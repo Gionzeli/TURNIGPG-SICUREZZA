@@ -50,7 +50,7 @@ function validateProposedFields(fields, { allowDate }) {
   if (Object.hasOwn(fields, "start_time") !== Object.hasOwn(fields, "end_time")) fail("invalid-argument", "Shift start and end times must be supplied together.");
   if (fields.start_time && fields.end_time && fields.start_time === fields.end_time) fail("invalid-argument", "Shift start and end times must differ.");
 }
-function validateProposalChanges(changes) {
+export function validateEmployeeShiftProposalChanges(changes) {
   if (!Array.isArray(changes) || changes.length < 1 || changes.length > 30) fail("invalid-argument", "A proposal must contain 1 to 30 shift changes.");
   const seen = new Set();
   return changes.map(item => {
@@ -61,6 +61,12 @@ function validateProposalChanges(changes) {
       if (Object.keys(item).some(k => !["operation", "shift"].includes(k))) fail("invalid-argument", "Invalid create proposal.");
       validateProposedFields(item.shift, { allowDate: true });
       if (!validDate(item.shift.date) || typeof item.shift.type !== "string") fail("invalid-argument", "Create proposal requires date and type.");
+      if (item.shift.type === "turno" &&
+          (typeof item.shift.post !== "string" || !item.shift.post.trim() ||
+            typeof item.shift.start_time !== "string" || !item.shift.start_time ||
+            typeof item.shift.end_time !== "string" || !item.shift.end_time)) {
+        fail("invalid-argument", "A new working shift requires a post and complete time interval.");
+      }
       return { operation, shift: { ...item.shift } };
     }
     if (Object.keys(item).some(k => !["operation", "shiftId", "expectedRevision", "changes"].includes(k)) ||
@@ -166,7 +172,7 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
       const data = dataObject(request, ["accountId", "changes", "source"]);
       const identity = await actor(request), accountId = id(data.accountId);
       if (data.source !== undefined && data.source !== "employee_manual") fail("invalid-argument", "Only employee-entered proposals are accepted here.");
-      const changes = validateProposalChanges(data.changes);
+      const changes = validateEmployeeShiftProposalChanges(data.changes);
       const proposalId = randomUUID().replace(/-/g, "");
       return db.runTransaction(async tx => {
         const principal = await authorization.loadOwnPrincipal(tx, { accountId, actorUid: identity.uid, operation: "read" });
@@ -216,7 +222,7 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
               !["pending", "rejected", "approved", "superseded"].includes(proposal.status) ||
               !Array.isArray(proposal.changes) || !Number.isSafeInteger(proposal.createdAt)) return null;
           let safeChanges;
-          try { safeChanges = validateProposalChanges(proposal.changes); } catch { return null; }
+          try { safeChanges = validateEmployeeShiftProposalChanges(proposal.changes); } catch { return null; }
           const safeBefore = Array.isArray(proposal.before) && proposal.before.length === safeChanges.length
             ? proposal.before.map(item => {
                 if (item === null) return null;
@@ -262,7 +268,7 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
           fail("failed-precondition", "Only pending employee-entered or verified employer-email proposals can be approved.");
         }
         if (decisionSnap.exists) fail("already-exists", "Proposal decision already exists.");
-        const changes = validateProposalChanges(proposal.changes);
+        const changes = validateEmployeeShiftProposalChanges(proposal.changes);
         const timestamp = now();
         if (!Number.isSafeInteger(timestamp)) fail("failed-precondition", "Invalid trusted clock.");
 
