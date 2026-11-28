@@ -333,6 +333,14 @@ export async function runLocalAIEnabledIntegration() {
       }
     }
 
+    const wrongRequiredRolesManifest = structuredClone(manifest);
+    wrongRequiredRolesManifest.requiredRoles = [...wrongRequiredRolesManifest.requiredRoles].reverse();
+    await expectInstallFailure("ordine dei ruoli richiesti non canonico", wrongRequiredRolesManifest);
+
+    const disabledWithAssetsManifest = structuredClone(manifest);
+    disabledWithAssetsManifest.enabled = false;
+    await expectInstallFailure("manifest disabilitato con asset presenti", disabledWithAssetsManifest);
+
     const badHashManifest = structuredClone(manifest);
     badHashManifest.assets.find(item => item.role === "qwen-model").sha256 = "0".repeat(64);
     await expectInstallFailure("SHA-256 errato", badHashManifest);
@@ -385,7 +393,7 @@ export async function runLocalAIEnabledIntegration() {
 
     await put(temp, "local-ai-assets.json", JSON.stringify(manifest));
     console.log("PASS — service worker enabled-manifest install, SHA-256 cache, multi-file roles, bootstrap and fail-closed regressions");
-    return 10;
+    return 12;
   } finally {
     await browser.close();
     if (server) await new Promise(resolve => server.close(resolve));
