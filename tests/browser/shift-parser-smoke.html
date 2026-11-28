@@ -140,7 +140,7 @@
         const postNoteIsolation=parser([
           "02/12/2026 06:00 14:00 POSTAZIONE: Sede Alfa NOTA: cambio turno",
           "03/12/2026 06:00 14:00 POSTAZIONE: Sede Beta MESSAGGIO: presentarsi in anticipo"
-        ].join("\\n"));
+        ].join("\n"));
         if(postNoteIsolation.length!==2||postNoteIsolation[0].post!=="Sede Alfa"||postNoteIsolation[1].post!=="Sede Beta"){
           throw new Error("Una nota successiva alla Postazione è confluita nel campo sede: "+JSON.stringify(postNoteIsolation));
         }
