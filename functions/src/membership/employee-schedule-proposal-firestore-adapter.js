@@ -31,7 +31,13 @@ function validateFields(fields, { allowDate, requireCompleteInterval = false }) 
     if (FLAGS.includes(key) && typeof value !== "boolean") fail("invalid-argument", "Invalid shift flag.");
   }
   if ((requireCompleteInterval && Object.hasOwn(fields, "start_time") !== Object.hasOwn(fields, "end_time")) ||
-      (fields.start_time && fields.end_time && fields.start_time === fields.end_time)) fail("invalid-argument", "Invalid shift interval.");
+      (fields.start_time && fields.end_time && fields.start_time === fields.end_time) ||
+      (allowDate && fields.type === "turno" &&
+        (typeof fields.post !== "string" || !fields.post.trim() ||
+          typeof fields.start_time !== "string" || !fields.start_time ||
+          typeof fields.end_time !== "string" || !fields.end_time))) {
+    fail("invalid-argument", "Invalid shift interval or incomplete new working shift.");
+  }
 }
 function validateChanges(changes, before) {
   if (!Array.isArray(changes) || changes.length < 1 || changes.length > 30 ||
