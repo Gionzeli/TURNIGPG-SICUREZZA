@@ -111,9 +111,26 @@ for (const item of manifest.assets) {
     continue;
   }
   try {
-    const fileStat = await lstat(absolute);
-    if (fileStat.isSymbolicLink() || !fileStat.isFile() || fileStat.size !== item.sizeBytes) {
-      fail("dimensione o tipo file errato: " + item.path);
+    const segments = item.path.split("/");
+    let cursor = root;
+    let unsafePath = false;
+    for (let index = 0; index < segments.length; index += 1) {
+      cursor = path.join(cursor, segments[index]);
+      const segmentStat = await lstat(cursor);
+      if (segmentStat.isSymbolicLink() ||
+          (index < segments.length - 1 && !segmentStat.isDirectory())) {
+        unsafePath = true;
+        break;
+      }
+      if (index === segments.length - 1 &&
+          (!segmentStat.isFile() || segmentStat.size !== item.sizeBytes)) {
+        fail("dimensione o tipo file errato: " + item.path);
+        unsafePath = true;
+        break;
+      }
+    }
+    if (unsafePath) {
+      fail("percorso attraversa un collegamento simbolico o una directory non valida: " + item.path);
       continue;
     }
     const bytes = await readFile(absolute);
@@ -122,7 +139,7 @@ for (const item of manifest.assets) {
       fail("SHA-256 errato: " + item.path);
     }
   } catch {
-    fail("asset mancante: " + item.path);
+    fail("asset mancante o directory non accessibile: " + item.path);
   }
 }
 const missing = requiredRoles.filter(role => !seenRoles.has(role));
