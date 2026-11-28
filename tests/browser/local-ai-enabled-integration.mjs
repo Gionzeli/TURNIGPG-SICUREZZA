@@ -229,9 +229,30 @@ export async function runLocalAIEnabledIntegration() {
     });
     await expectInstallFailure("entrypoint singolo duplicato", duplicateRoleManifest);
 
+    const badSizeManifest = structuredClone(manifest);
+    badSizeManifest.assets.find(item => item.role === "qwen-model").sizeBytes += 1;
+    await expectInstallFailure("dimensione dichiarata errata", badSizeManifest);
+
+    const duplicatePathManifest = structuredClone(manifest);
+    duplicatePathManifest.assets.push({
+      ...duplicatePathManifest.assets.find(item => item.role === "qwen-model"),
+      role: "onnxruntime-wasm"
+    });
+    await expectInstallFailure("percorso duplicato tra ruoli", duplicatePathManifest);
+
+    const traversalManifest = structuredClone(manifest);
+    const traversalAsset = traversalManifest.assets.find(item => item.role === "qwen-model");
+    traversalAsset.path = "models/qwen2.5-0.5b-instruct/../../escape.bin";
+    await expectInstallFailure("percorso con traversal", traversalManifest);
+
+    const wrongDirectoryManifest = structuredClone(manifest);
+    wrongDirectoryManifest.assets.find(item => item.role === "paddle-model").path =
+      "models/qwen2.5-0.5b-instruct/model-a.onnx";
+    await expectInstallFailure("directory non coerente con il ruolo", wrongDirectoryManifest);
+
     await put(temp, "local-ai-assets.json", JSON.stringify(manifest));
     console.log("PASS — service worker enabled-manifest install, SHA-256 cache, multi-file roles, bootstrap and fail-closed regressions");
-    return 4;
+    return 8;
   } finally {
     await browser.close();
     if (server) await new Promise(resolve => server.close(resolve));
