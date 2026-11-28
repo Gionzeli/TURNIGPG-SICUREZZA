@@ -31,7 +31,7 @@ I nomi dei file specifici di ONNX, Tesseract e dei pesi Qwen/Paddle dipendono da
 
 ## Cardinalità degli asset nel manifest
 
-Il manifest elenca **un record per file**, non un record per cartella. Più record possono condividere lo stesso ruolo (ad esempio shard Qwen, file ONNX/WASM, core Tesseract o componenti di un modello PaddleOCR), purché ogni percorso sia distinto e ogni file abbia dimensione, SHA-256, versione, licenza e origine. Gli entrypoint browser restano singoli e devono usare esattamente i percorsi canonici. La completezza del ruolo è soddisfatta solo se è presente almeno un file per quel ruolo; per gli entrypoint è richiesto anche il percorso esatto.
+Il manifest elenca **un record per file**, non un record per cartella. Più record possono condividere esclusivamente i ruoli di componenti: `tesseract-core`, `paddle-model`, `onnxruntime-wasm` e `qwen-model`. I ruoli degli entrypoint browser e dei dati lingua Tesseract restano singoli e devono usare esattamente i percorsi canonici. Ogni file deve avere percorso distinto, dimensione, SHA-256, versione, licenza e origine. La completezza del ruolo è soddisfatta solo se è presente almeno un file per quel ruolo; per gli entrypoint è richiesto anche il percorso esatto.
 
 ## Contratti di caricamento
 
