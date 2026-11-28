@@ -457,7 +457,7 @@ function parseTurns(text){
    periodEnd="";
    continue;
   }
-  if(found.length===1){currentDate=found[0].date;segment=line.slice(found[0].end)}
+  if(found.length===1){currentDate=found[0].date;if(periodStart&&periodEnd&&(currentDate<periodStart||currentDate>periodEnd)){periodStart="";periodEnd=""}segment=line.slice(found[0].end)}
   else{const day=line.match(/^\s*(\d{1,2})\s+(domenica|dom|luned[iì]|lun|marted[iì]|mar|mercoled[iì]|mer|gioved[iì]|gio|venerd[iì]|ven|sabato|sab)\b/i);if(day){if(!periodStart||!periodEnd){currentDate="";continue}const d=+day[1],weekday=({dom:0,domenica:0,lun:1,lunedi:1,"lunedì":1,mar:2,martedi:2,"martedì":2,mer:3,mercoledi:3,"mercoledì":3,gio:4,giovedi:4,"giovedì":4,ven:5,venerdi:5,"venerdì":5,sab:6,sabato:6})[day[2].toLowerCase()],start=new Date(periodStart+"T00:00:00Z"),end=new Date(periodEnd+"T00:00:00Z"),candidates=[];for(let y=start.getUTCFullYear(),m=start.getUTCMonth();y<end.getUTCFullYear()||(y===end.getUTCFullYear()&&m<=end.getUTCMonth());){const dt=new Date(Date.UTC(y,m,d));if(dt.getUTCDate()===d&&dt>=start&&dt<=end&&dt.getUTCDay()===weekday)candidates.push(dt);m++;if(m>11){m=0;y++}}if(candidates.length===1){const dt=candidates[0];currentDate=dt.toISOString().slice(0,10);segment=line.replace(day[0],"")}else{currentDate="";continue}}}
   if(!currentDate||!segment.trim())continue;
   const matches=[...segment.matchAll(timeRe)];
