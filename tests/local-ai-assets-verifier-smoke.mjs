@@ -22,7 +22,7 @@ const exactPaths = {
   "tesseract-eng": "vendor/tesseract/lang/eng.traineddata.gz",
   "paddle-wrapper": "vendor/paddleocr/local-paddleocr.js",
   "transformers-runtime": "vendor/transformers/transformers.min.js",
-  "tesseract-core": "vendor/tesseract/core.wasm",
+  "tesseract-core": "vendor/tesseract/core/core.wasm",
   "paddle-model": "models/paddleocr/pp-ocrv6/model.onnx",
   "onnxruntime-wasm": "vendor/onnxruntime/ort-wasm.wasm",
   "qwen-model": "models/qwen2.5-0.5b-instruct/model.safetensors"
@@ -96,7 +96,7 @@ for (const [role, assetPath] of [
   }, true);
 }
 for (const [role, assetPath] of [
-  ["tesseract-core", "models/tesseract/extra.wasm"],
+  ["tesseract-core", "vendor/tesseract/lang/core-extra.wasm"],
   ["paddle-model", "models/paddleocr/other-version/extra.onnx"],
   ["onnxruntime-wasm", "vendor/other-runtime/extra.wasm"],
   ["qwen-model", "models/other-qwen/extra.safetensors"]
