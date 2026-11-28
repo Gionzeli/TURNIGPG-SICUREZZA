@@ -401,7 +401,9 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
           if (current && (current.accountId !== accountId || current.employeeId !== principal.employeeId || current.date !== affectedDates[index] || !Number.isSafeInteger(current.revision) || current.revision < 0)) {
             fail("failed-precondition", "Employee shift date lock is malformed.");
           }
-          return { ref: lockRefs[index], date: affectedDates[index], revision: (current?.revision ?? 0) + 1 };
+          const revision = (current?.revision ?? 0) + 1;
+          if (!Number.isSafeInteger(revision)) fail("failed-precondition", "Employee shift date lock revision exhausted.");
+          return { ref: lockRefs[index], date: affectedDates[index], revision };
         });
         // Also compare the proposal with all unchanged active shifts on the affected dates.
         if (affectedDates.length) {
