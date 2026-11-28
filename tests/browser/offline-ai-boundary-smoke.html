@@ -72,6 +72,14 @@
       if(NativeWorker)await expectBlocked("Worker",()=>new window.Worker("https://outside.invalid/probe"));
       if(NativeSharedWorker)await expectBlocked("SharedWorker",()=>new window.SharedWorker("https://outside.invalid/probe"));
       if(NativeWebTransport)await expectBlocked("WebTransport",()=>new window.WebTransport("https://outside.invalid/probe"));
+      const localResponse=await window.fetch(location.pathname,{cache:"no-store"});
+      if(!localResponse.ok)throw new Error("fetch same-origin è stato rifiutato: HTTP "+localResponse.status);
+      checks.push("fetch same-origin: consentito");
+      const localXhr=new XMLHttpRequest();
+      localXhr.open("GET",location.pathname);
+      localXhr.abort();
+      checks.push("XHR open same-origin: consentito");
+      if(externalAttempts.length)throw new Error("Il controllo same-origin ha prodotto tentativi esterni: "+externalAttempts.join("; "));
       return checks;
     };
     const run=async()=>{
