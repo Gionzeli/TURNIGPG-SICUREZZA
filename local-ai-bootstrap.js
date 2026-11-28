@@ -68,8 +68,11 @@ async function bootstrapLocalAI() {
   if (!response.ok) throw new Error("Manifest AI locale non disponibile.");
   const manifest = await response.json();
   if (manifest?.schemaVersion !== 1 || typeof manifest.enabled !== "boolean" ||
-      !Array.isArray(manifest.assets)) {
-    throw new Error("Manifest AI locale non valido.");
+      manifest.mode !== "bundled-offline" || !Array.isArray(manifest.assets) ||
+      !Array.isArray(manifest.requiredRoles) ||
+      manifest.requiredRoles.length !== REQUIRED_ROLES.length ||
+      manifest.requiredRoles.some((role, index) => role !== REQUIRED_ROLES[index])) {
+    throw new Error("Manifest AI locale non valido o non coerente con i ruoli canonici.");
   }
   if (!manifest.enabled) {
     window.LocalAIAssets = Object.freeze({ ready: false, reason: "asset-non-distribuiti" });
