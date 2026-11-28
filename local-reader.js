@@ -419,7 +419,7 @@ function parseTurns(text){
   const rawDatesInCell=[...dateCell.matchAll(dateRe)];
   const datesInCell=rawDatesInCell.filter(match=>fullDate(match[0]));
   if(rawDatesInCell.length!==datesInCell.length||datesInCell.length>1){
-   // Una cella Data con più date è ambigua: interrompe anche la data unita.
+   // Una data esplicita non valida o multipla interrompe anche la data unita.
    geoCurrentDate="";
    continue;
   }
@@ -450,8 +450,8 @@ function parseTurns(text){
   dateRe.lastIndex=0;const found=[],rawDates=[];let dm;while((dm=dateRe.exec(line))!==null){rawDates.push(dm[0]);const d=fullDate(dm[0]);if(d)found.push({date:d,end:dm.index+dm[0].length})}
   let segment=line;
   if(rawDates.length!==found.length||found.length>1){
-   // Più date sulla stessa riga indicano una disposizione multi-colonna o ambigua.
-   // Non scegliere la prima data: potrebbe contaminare le righe orarie successive.
+   // Una data esplicita non valida o multipla rende ambigua la riga.
+   // Non ereditare il contesto precedente nelle righe orarie successive.
    currentDate="";
    periodStart="";
    continue;
