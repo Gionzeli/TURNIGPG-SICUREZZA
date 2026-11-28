@@ -53,6 +53,7 @@ function validateProposedFields(fields, { allowDate }) {
 export function validateEmployeeShiftProposalChanges(changes) {
   if (!Array.isArray(changes) || changes.length < 1 || changes.length > 30) fail("invalid-argument", "A proposal must contain 1 to 30 shift changes.");
   const seen = new Set();
+  const createdShifts = new Set();
   return changes.map(item => {
     if (!item || typeof item !== "object" || Array.isArray(item) ||
         !["create", "update", "delete"].includes(item.operation)) fail("invalid-argument", "Invalid shift proposal operation.");
@@ -67,6 +68,13 @@ export function validateEmployeeShiftProposalChanges(changes) {
             typeof item.shift.end_time !== "string" || !item.shift.end_time)) {
         fail("invalid-argument", "A new working shift requires a post and complete time interval.");
       }
+      const createKey = [
+        item.shift.date, item.shift.type,
+        typeof item.shift.post === "string" ? item.shift.post.trim().normalize("NFC").toLowerCase() : "",
+        item.shift.start_time ?? "", item.shift.end_time ?? ""
+      ].join("|");
+      if (createdShifts.has(createKey)) fail("invalid-argument", "Proposal contains duplicate new shifts.");
+      createdShifts.add(createKey);
       return { operation, shift: { ...item.shift } };
     }
     if (Object.keys(item).some(k => !["operation", "shiftId", "expectedRevision", "changes"].includes(k)) ||
