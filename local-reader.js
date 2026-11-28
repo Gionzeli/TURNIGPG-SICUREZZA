@@ -447,9 +447,9 @@ function parseTurns(text){
  for(const raw of lines){
   const line=raw.replace(/^\s*(?:RIGA|Riga)\s+\d+\s*:\s*/i,"").trim();if(!line)continue;
   const period=line.match(/\bDAL\s+(\d{1,2}[/. -]\d{1,2}[/. -]\d{2,4})\s+AL\b/i);if(period){periodStart=fullDate(period[1]);continue}
-  dateRe.lastIndex=0;const found=[];let dm;while((dm=dateRe.exec(line))!==null){const d=fullDate(dm[0]);if(d)found.push({date:d,end:dm.index+dm[0].length})}
+  dateRe.lastIndex=0;const found=[],rawDates=[];let dm;while((dm=dateRe.exec(line))!==null){rawDates.push(dm[0]);const d=fullDate(dm[0]);if(d)found.push({date:d,end:dm.index+dm[0].length})}
   let segment=line;
-  if(found.length>1){
+  if(rawDates.length!==found.length||found.length>1){
    // Più date sulla stessa riga indicano una disposizione multi-colonna o ambigua.
    // Non scegliere la prima data: potrebbe contaminare le righe orarie successive.
    currentDate="";
