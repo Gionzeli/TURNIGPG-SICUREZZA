@@ -111,6 +111,14 @@
         if(verticalLayoutFailClosed.length!==0){
           throw new Error("Una tabella verticale priva di geometria è stata interpretata come turni certi: "+JSON.stringify(verticalLayoutFailClosed));
         }
+        const ambiguousDateReset=parser([
+          "14/12/2026 06:00 14:00 POSTAZIONE: Sede Alfa",
+          "15/12/2026 | 16/12/2026",
+          "06:00 14:00 POSTAZIONE: Sede Beta"
+        ].join("\n"));
+        if(ambiguousDateReset.length!==1||ambiguousDateReset[0].date!=="2026-12-14"||ambiguousDateReset[0].post!=="Sede Alfa"){
+          throw new Error("Una data precedente è stata ereditata dopo una riga con date ambigue: "+JSON.stringify(ambiguousDateReset));
+        }
         const missingHeaderFence=parser([
           "RIGA 1: @100:Data | @300:Orario | @600:Postazione",
           "RIGA 2: @100:15/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Pi | @900:Nota cliente senza intestazione"
@@ -124,7 +132,7 @@
         ].join("\n"));
         if(duplicatePostHeader.length!==0)throw new Error("Intestazione Postazione/Post duplicata accettata: "+JSON.stringify(duplicatePostHeader));
         status.textContent="PASS — coordinate OCR: solo data, orari e Postazione; date unite, intestazioni ripetute/ambigue e colonne escluse verificate.";
-        result.textContent=JSON.stringify({withoutPostazione:a,withPostazione:labelled[0],geometryColumns:geometry[0],negativeCoordinates,splitTimeColumns:split[0],excludedColumns:excluded[0],multiwordHeader:multiword[0],splitStartEndLabels:splitLabels[0],mergedDateRows:mergedDate,repeatedHeader,changedGeometry,verticalLayoutFailClosed,missingHeaderFence,duplicatePostHeader},null,2);
+        result.textContent=JSON.stringify({withoutPostazione:a,withPostazione:labelled[0],geometryColumns:geometry[0],negativeCoordinates,splitTimeColumns:split[0],excludedColumns:excluded[0],multiwordHeader:multiword[0],splitStartEndLabels:splitLabels[0],mergedDateRows:mergedDate,repeatedHeader,changedGeometry,verticalLayoutFailClosed,ambiguousDateReset,missingHeaderFence,duplicatePostHeader},null,2);
       }catch(error){
         status.textContent="FAIL — controllo parser non superato.";
         result.textContent=String(error?.stack||error?.message||error);
