@@ -9,6 +9,14 @@ function validDate(value) {
     !Number.isNaN(Date.parse(value + "T00:00:00Z")) &&
     new Date(value + "T00:00:00Z").toISOString().slice(0, 10) === value;
 }
+export function deriveEmployeeShiftServiceHours(startTime, endTime) {
+  if (!startTime || !endTime) return 0;
+  const [startHour, startMinute] = startTime.split(":").map(Number);
+  const [endHour, endMinute] = endTime.split(":").map(Number);
+  let minutes = endHour * 60 + endMinute - (startHour * 60 + startMinute);
+  if (minutes < 0) minutes += 24 * 60;
+  return minutes / 60;
+}
 function normalizeShift(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) fail("invalid-argument", "Shift payload must be an object.");
   for (const key of Object.keys(input)) if (!KEYS.has(key)) fail("invalid-argument", "Unrecognized shift field.");
@@ -30,7 +38,7 @@ function normalizeShift(input) {
     if (typeof value !== "boolean") fail("invalid-argument", "Invalid shift flag.");
     flags[key] = value;
   }
-  return { date: input.date, type: input.type, post, start_time, end_time, hours, ...flags };
+  return { date: input.date, type: input.type, post, start_time, end_time, hours: deriveEmployeeShiftServiceHours(start_time, end_time), ...flags };
 }
 function assertPlacement(placement, { accountId, employeeId, date }) {
   if (!placement || placement.accountId !== accountId || placement.employeeId !== employeeId ||
