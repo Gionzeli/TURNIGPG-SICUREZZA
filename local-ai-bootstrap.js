@@ -85,10 +85,13 @@ async function bootstrapLocalAI() {
   }
 
   const seenPaths = new Set();
+  const seenRoles = new Set();
   for (const item of manifest.assets) {
     if (!item || typeof item.role !== "string" || !knownRoles.has(item.role)) {
       throw new Error("Ruolo AI sconosciuto o non valido.");
     }
+    if (seenRoles.has(item.role)) throw new Error("Ruolo AI duplicato: " + item.role);
+    seenRoles.add(item.role);
     const path = localPath(item);
     if (seenPaths.has(item.path)) throw new Error("Percorso AI duplicato: " + item.path);
     seenPaths.add(item.path);
