@@ -15,7 +15,8 @@ PDF di turni e cedolini, immagini rasterizzate, testo OCR, output del modello e 
 - Parser turni: non usa più alias appresi per reinterpretare righe del calendario; non deduce postazione da testo residuo e non ricava flag piantonamento/notturno dal PDF. La postazione viene valorizzata soltanto se il testo contiene un'etichetta esplicita `POSTAZIONE:`. Data e coppie di orari restano i soli altri dati letti.
 
 
-- Il bootstrap AI verifica tramite `MessageChannel` che la pagina sia controllata dalla versione attesa del service worker prima di caricare i runtime locali; la versione cache PWA e l'URL di registrazione in `index.html` sono allineati (`tg-v3.180`). La suite Playwright verifica l'handshake con un service worker realmente installato.
+- Il bootstrap AI verifica tramite `MessageChannel` che la pagina sia controllata dalla versione attesa del service worker prima di caricare i runtime locali; la versione cache PWA e l'URL di registrazione in `index.html` sono allineati (`tg-v3.182`). La suite Playwright verifica l'handshake con un service worker realmente installato.
+- Dopo l'handshake, il bootstrap rilegge ogni asset AI dalla cache controllata e ricontrolla header SHA-256, dimensione effettiva e digest dei byte prima di caricare script o runtime. La verifica non si limita quindi al manifest validato durante l'installazione del service worker.
 
 ## Stato reale: fail-closed, non ancora pacchetto offline completo
 Nel repository non risultano ancora distribuiti i file vendor necessari: SDK PDF.js, worker PDF.js, SDK SheetJS, SDK Mammoth, QR generator, SDK PaddleOCR, runtime ONNX/WASM e relativi pesi PP-OCRv6, SDK/worker/core/language data Tesseract, runtime Transformers.js e modello Qwen quantizzato. Non è corretto dichiarare che l'OCR o Qwen siano già utilizzabili senza rete finché tali file non sono inclusi e verificati.
