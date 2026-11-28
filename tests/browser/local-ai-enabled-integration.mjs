@@ -240,6 +240,37 @@ export async function runLocalAIEnabledIntegration() {
       await tamperContext.close();
     }
 
+    // With AI disabled, every vendor/model URL must remain unavailable (503),
+    // never fall through to the network.
+    const disabledManifest = {
+      schemaVersion: 1, enabled: false, mode: "bundled-offline",
+      requiredRoles: ROLES, assets: []
+    };
+    await put(temp, "local-ai-assets.json", JSON.stringify(disabledManifest));
+    const disabledContext = await browser.newContext();
+    try {
+      const disabledPage = await disabledContext.newPage();
+      await disabledPage.goto(origin, { waitUntil: "load" });
+      await disabledPage.evaluate(async () => {
+        await navigator.serviceWorker.register("/sw.js?v=tg-v3.182", { updateViaCache: "none" });
+        await navigator.serviceWorker.ready;
+      });
+      await disabledPage.reload({ waitUntil: "load" });
+      await disabledPage.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+      const blocked = await disabledPage.evaluate(async () => {
+        const response = await fetch("/vendor/pdfjs/pdf.min.js", { cache: "no-store" });
+        return { status: response.status, body: await response.text() };
+      });
+      assert.equal(blocked.status, 503, "Un asset AI assente deve restituire 503.");
+      assert.match(blocked.body, /non installato o non verificato/,
+        "Il 503 deve indicare che l'asset non è installato/verificato.");
+    } finally {
+      await disabledContext.close();
+    }
+
+    // Restore the enabled manifest for the negative installation fixtures.
+    await put(temp, "local-ai-assets.json", JSON.stringify(manifest));
+
     async function expectInstallFailure(label, alteredManifest) {
       await put(temp, "local-ai-assets.json", JSON.stringify(alteredManifest));
       const negativeContext = await browser.newContext();
@@ -306,7 +337,7 @@ export async function runLocalAIEnabledIntegration() {
 
     await put(temp, "local-ai-assets.json", JSON.stringify(manifest));
     console.log("PASS — service worker enabled-manifest install, SHA-256 cache, multi-file roles, bootstrap and fail-closed regressions");
-    return 9;
+    return 10;
   } finally {
     await browser.close();
     if (server) await new Promise(resolve => server.close(resolve));
