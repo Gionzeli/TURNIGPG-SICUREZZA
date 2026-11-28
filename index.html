@@ -696,7 +696,7 @@ for(let i=1;i<=count;i++){
   for(const v of items){const x=Number(v.tr[4])||0,y=Number(v.tr[5])||0,key=vertical?x:y;let row=rows.find(z=>Math.abs(z.anchor-key)<3.5);if(!row){row={key,anchor:key,items:[]};rows.push(row)}row.items.push({x,y,t:v.t})}
   pageText=vertical
    ?rows.sort((a,b)=>b.key-a.key).map(row=>row.items.sort((a,b)=>b.y-a.y).map(v=>v.t).join(" | ")).filter(Boolean).join("\n")
-   :rows.sort((a,b)=>b.key-a.key).map(row=>row.items.sort((a,b)=>a.x-b.x).map(v=>withGeometry?"@"+Math.max(0,Math.round(v.x))+":"+v.t:v.t).join(" | ")).filter(Boolean).join("\n"); }catch(e){console.warn("Estrazione testo PDF pagina "+i,e)}
+   :rows.sort((a,b)=>b.key-a.key).map(row=>row.items.sort((a,b)=>a.x-b.x).map(v=>withGeometry?"@"+Math.round(v.x)+":"+v.t:v.t).join(" | ")).filter(Boolean).join("\n"); }catch(e){console.warn("Estrazione testo PDF pagina "+i,e)}
  if(pageText)texts.push("PAGINA "+i+":\n"+pageText);
  const readableChars=(pageText.match(/[A-Za-zÀ-ÿ0-9]/g)||[]).length;
  // Il testo PDF può essere leggibile ma avere celle della tabella separate su righe diverse.
@@ -1026,7 +1026,7 @@ if(!X.onb&&!X.pin)startOnb();
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.9"></script>
 <script type="module" src="local-reader.js?v=2.3.87"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=1"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.190").then(r=>{r.addEventListener("updatefound",()=>{const n=r.installing;n&&n.addEventListener("statechange",()=>{if(n.state==="installed"&&navigator.serviceWorker.controller){try{snack("Nuova versione pronta: riapri l’app per usarla")}catch(e){}}})})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.191").then(r=>{r.addEventListener("updatefound",()=>{const n=r.installing;n&&n.addEventListener("statechange",()=>{if(n.state==="installed"&&navigator.serviceWorker.controller){try{snack("Nuova versione pronta: riapri l’app per usarla")}catch(e){}}})})}).catch(()=>{})})}</script>
 
 
 </body>
