@@ -416,8 +416,9 @@ function parseTurns(text){
   }
   const dateCell=cells.date.join(" "),timeCell=cells.time.join(" "),startCell=cells.start.join(" "),endCell=cells.end.join(" "),postCell=cells.post.join(" ").trim();
   dateRe.lastIndex=0;
-  const datesInCell=[...dateCell.matchAll(dateRe)].filter(match=>fullDate(match[0]));
-  if(datesInCell.length>1){
+  const rawDatesInCell=[...dateCell.matchAll(dateRe)];
+  const datesInCell=rawDatesInCell.filter(match=>fullDate(match[0]));
+  if(rawDatesInCell.length!==datesInCell.length||datesInCell.length>1){
    // Una cella Data con più date è ambigua: interrompe anche la data unita.
    geoCurrentDate="";
    continue;
