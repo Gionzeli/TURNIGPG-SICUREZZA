@@ -159,3 +159,19 @@ test("unbounded or malformed additional information is rejected before transacti
   }), { code: "invalid-argument" });
   assert.equal(db.values.size, 2);
 });
+
+
+test("new working-shift proposals require a post and complete non-empty times", async () => {
+  const { adapter, db } = harness();
+  for (const shift of [
+    { date: "2026-12-01", type: "turno" },
+    { date: "2026-12-01", type: "turno", post: "A", start_time: "08:00" },
+    { date: "2026-12-01", type: "turno", post: "   ", start_time: "08:00", end_time: "16:00" },
+    { date: "2026-12-01", type: "turno", post: "A", start_time: "", end_time: "" }
+  ]) {
+    await assert.rejects(adapter.createEmployeeProposal({
+      ...input, changes: [{ operation: "create", shift }], before: [null]
+    }), { code: "invalid-argument" });
+  }
+  assert.equal(db.values.size, 2);
+});
