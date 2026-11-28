@@ -18,7 +18,7 @@ Al commit di questa specifica, nell'albero del ramo non risultano directory `ven
 |---|---|---|---|
 | PDF.js browser | `vendor/pdfjs/pdf.min.js` | espone `window.pdfjsLib` | non incluso |
 | PDF.js worker | `vendor/pdfjs/pdf.worker.min.js` | worker locale same-origin | non incluso |
-| Tesseract.js 5.1.1 | `vendor/tesseract/tesseract.min.js` + worker/core/dati lingua sotto `vendor/tesseract/` | espone `window.Tesseract.createWorker` | non incluso |
+| Tesseract.js 5.1.1 | `vendor/tesseract/tesseract.min.js`, worker sotto `vendor/tesseract/`, core sotto `vendor/tesseract/core/` e lingue sotto `vendor/tesseract/lang/` | espone `window.Tesseract.createWorker` | non incluso |
 | Tesseract worker/core | `vendor/tesseract/worker.min.js`, core WASM sotto `vendor/tesseract/core/` | `workerPath` e `corePath` locali | non inclusi |
 | Lingue Tesseract | `vendor/tesseract/lang/ita.traineddata.gz`, `eng.traineddata.gz` (o formato esatto supportato dalla build scelta) | `langPath` locale | non incluse |
 | Wrapper PaddleOCR | `vendor/paddleocr/local-paddleocr.js` | espone `window.LocalPaddleOCR.createOffline` | non incluso |
