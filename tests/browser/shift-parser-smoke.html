@@ -137,6 +137,13 @@
         if(fullWeekdayInference.length!==1||fullWeekdayInference[0].date!=="2026-12-15"||fullWeekdayInference[0].post!=="Sede Beta"){
           throw new Error("Il nome esteso del giorno della settimana non è stato riconosciuto: "+JSON.stringify(fullWeekdayInference));
         }
+        const postNoteIsolation=parser([
+          "02/12/2026 06:00 14:00 POSTAZIONE: Sede Alfa NOTA: cambio turno",
+          "03/12/2026 06:00 14:00 POSTAZIONE: Sede Beta MESSAGGIO: presentarsi in anticipo"
+        ].join("\\n"));
+        if(postNoteIsolation.length!==2||postNoteIsolation[0].post!=="Sede Alfa"||postNoteIsolation[1].post!=="Sede Beta"){
+          throw new Error("Una nota successiva alla Postazione è confluita nel campo sede: "+JSON.stringify(postNoteIsolation));
+        }
         const weekdayMismatch=parser([
           "DAL 01/12/2026 AL 31/12/2026",
           "15 mer 06:00 14:00 POSTAZIONE: Sede Beta"
@@ -211,7 +218,7 @@
         ].join("\n"));
         if(duplicatePostHeader.length!==0)throw new Error("Intestazione Postazione/Post duplicata accettata: "+JSON.stringify(duplicatePostHeader));
         status.textContent="PASS — coordinate OCR: solo data, orari e Postazione; date unite, intestazioni ripetute/ambigue e colonne escluse verificate.";
-        result.textContent=JSON.stringify({withoutPostazione:a,withPostazione:labelled[0],geometryColumns:geometry[0],negativeCoordinates,splitTimeColumns:split[0],excludedColumns:excluded[0],multiwordHeader:multiword[0],splitStartEndLabels:splitLabels[0],mergedDateRows:mergedDate,repeatedHeader,changedGeometry,verticalLayoutFailClosed,ambiguousDateReset,ambiguousRangeReset,outOfRangeDateClearsPeriod,fullWeekdayInference,weekdayMismatch,dayWithoutRangeReset,dayOutsidePeriod,ambiguousMonthInference,validPeriodInference,periodHeaderReset,invalidDateReset,ambiguousGeometryDateReset,missingHeaderFence,duplicatePostHeader},null,2);
+        result.textContent=JSON.stringify({withoutPostazione:a,withPostazione:labelled[0],geometryColumns:geometry[0],negativeCoordinates,splitTimeColumns:split[0],excludedColumns:excluded[0],multiwordHeader:multiword[0],splitStartEndLabels:splitLabels[0],mergedDateRows:mergedDate,repeatedHeader,changedGeometry,verticalLayoutFailClosed,ambiguousDateReset,ambiguousRangeReset,outOfRangeDateClearsPeriod,fullWeekdayInference,postNoteIsolation,weekdayMismatch,dayWithoutRangeReset,dayOutsidePeriod,ambiguousMonthInference,validPeriodInference,periodHeaderReset,invalidDateReset,ambiguousGeometryDateReset,missingHeaderFence,duplicatePostHeader},null,2);
       }catch(error){
         status.textContent="FAIL — controllo parser non superato.";
         result.textContent=String(error?.stack||error?.message||error);
