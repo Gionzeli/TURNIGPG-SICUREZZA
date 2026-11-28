@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { mkdtemp, mkdir, writeFile, rm, symlink } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import os from "node:os";
@@ -13,6 +14,37 @@ const roles = [
   "paddle-wrapper", "paddle-model", "onnxruntime-wasm",
   "transformers-runtime", "qwen-model"
 ];
+const sourceFiles = [
+  "tools/verify-local-ai-assets.mjs",
+  "sw.js",
+  "local-ai-bootstrap.js",
+  "tests/browser/local-ai-enabled-integration.mjs"
+];
+
+function extractStringList(source, expression, label) {
+  const match = source.match(expression);
+  if (!match) throw new Error("Contratto AI non trovato in " + label);
+  return [...match[1].matchAll(/"([^"]+)"/g)].map(entry => entry[1]);
+}
+
+const sourceTexts = await Promise.all(sourceFiles.map(file => readFile(path.join(repoRoot, file), "utf8")));
+const canonicalRoles = JSON.stringify(roles);
+for (let index = 0; index < sourceTexts.length; index += 1) {
+  const file = sourceFiles[index];
+  const required = extractStringList(sourceTexts[index],
+    /const\\s+(?:requiredRoles|REQUIRED_ROLES|ROLES)\\s*=\\s*\\[([\\s\\S]*?)\\];/, file);
+  if (JSON.stringify(required) !== canonicalRoles) {
+    throw new Error("Elenco ruoli AI divergente in " + file);
+  }
+  const multi = extractStringList(sourceTexts[index],
+    /(?:const\\s+multiFileRoles\\s*=\\s*new Set|const\\s+MULTI_FILE_ROLES\\s*=\\s*new Set)\\(\\[([\\s\\S]*?)\\]\\)/, file);
+  const expectedMulti = ["tesseract-core", "paddle-model", "onnxruntime-wasm", "qwen-model"];
+  if (JSON.stringify(multi) !== JSON.stringify(expectedMulti)) {
+    throw new Error("Ruoli multi-file AI divergenti in " + file);
+  }
+}
+console.log("PASS — contratto ruoli AI coerente tra verificatore, Service Worker, bootstrap e test browser.");
+
 const exactPaths = {
   "pdfjs-browser": "vendor/pdfjs/pdf.min.js",
   "pdfjs-worker": "vendor/pdfjs/pdf.worker.min.js",
