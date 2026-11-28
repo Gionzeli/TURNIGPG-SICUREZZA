@@ -441,7 +441,13 @@ function parseTurns(text){
   const period=line.match(/\bDAL\s+(\d{1,2}[/. -]\d{1,2}[/. -]\d{2,4})\s+AL\b/i);if(period){periodStart=fullDate(period[1]);continue}
   dateRe.lastIndex=0;const found=[];let dm;while((dm=dateRe.exec(line))!==null){const d=fullDate(dm[0]);if(d)found.push({date:d,end:dm.index+dm[0].length})}
   let segment=line;
-  if(found.length){currentDate=found[0].date;segment=line.slice(found[0].end);if(found.length>1)continue}
+  if(found.length>1){
+   // Più date sulla stessa riga indicano una disposizione multi-colonna o ambigua.
+   // Non scegliere la prima data: potrebbe contaminare le righe orarie successive.
+   currentDate="";
+   continue;
+  }
+  if(found.length===1){currentDate=found[0].date;segment=line.slice(found[0].end)}
   else{const day=line.match(/^\s*(\d{1,2})\s+(?:lun|mar|mer|gio|ven|sab|dom)\b/i);if(day&&periodStart){const d=+day[1],p=periodStart.split("-").map(Number);let y=p[0],mo=p[1];if(d<p[2]){mo++;if(mo>12){mo=1;y++}}const dt=new Date(y,mo-1,d);if(dt.getFullYear()===y&&dt.getMonth()===mo-1&&dt.getDate()===d){currentDate=y+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0");segment=line.replace(day[0],"")}}}
   if(!currentDate||!segment.trim())continue;
   const matches=[...segment.matchAll(timeRe)];
