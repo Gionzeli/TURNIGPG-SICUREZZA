@@ -75,6 +75,9 @@ async function bootstrapLocalAI() {
     throw new Error("Manifest AI locale non valido o non coerente con i ruoli canonici.");
   }
   if (!manifest.enabled) {
+    if (manifest.assets.length !== 0) {
+      throw new Error("Manifest AI disabilitato ma contiene asset.");
+    }
     window.LocalAIAssets = Object.freeze({ ready: false, reason: "asset-non-distribuiti" });
     return;
   }
