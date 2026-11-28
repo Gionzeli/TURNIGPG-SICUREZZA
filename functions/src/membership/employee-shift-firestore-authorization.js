@@ -67,6 +67,7 @@ export function createEmployeeShiftFirestoreAuthorization({ db, now = () => Date
         control.bindingRevision < 1 || !Number.isSafeInteger(control.placementRevision) ||
         control.placementRevision < 1) deny();
     const history = historySnap.docs.map(s => placementFrom(s, accountId, employeeId));
+    if (history.length !== control.placementRevision) deny();
     let placement = null;
     if (date !== null) {
       const matches = history.filter(p => p.employeeId === employeeId && p.validFrom <= date &&
