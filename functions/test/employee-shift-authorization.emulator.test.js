@@ -52,6 +52,16 @@ test("Firestore Emulator: canonical Employee shift adapter proves self binding a
     assert.equal(allowed.employeeId, employeeId);
     assert.equal(allowed.placement.placementId, "synthetic-placement");
 
+    await db.doc(`accounts/${accountId}/employeeControl/${employeeId}`).update({ placementRevision: 2 });
+    await assert.rejects(
+      db.runTransaction(tx => adapter.authorizeActor(tx, {
+        accountId, actorUid: uid, operation: "read", date: "2026-02-01"
+      })),
+      error => error.code === "permission-denied",
+      "canonical placement revision must match the number of immutable history entries"
+    );
+    await db.doc(`accounts/${accountId}/employeeControl/${employeeId}`).update({ placementRevision: 1 });
+
     await db.doc(`accounts/${accountId}/employeeControl/${employeeId}`).update({ placementRevision: -1 });
     await assert.rejects(
       db.runTransaction(tx => adapter.authorizeActor(tx, {
