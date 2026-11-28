@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rm, symlink } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
@@ -56,7 +56,7 @@ async function fixture() {
 async function check(name, mutate, expectedPass) {
   const f = await fixture();
   try {
-    mutate(f.manifest);
+    await mutate(f.manifest, f.root);
     await writeFile(path.join(f.root, "local-ai-assets.json"), JSON.stringify(f.manifest));
     const result = spawnSync(process.execPath, [verifier, "--test-root", f.root], { encoding: "utf8" });
     const passed = result.status === 0;
@@ -79,3 +79,12 @@ await check("entrypoint non canonico rifiutato", m => { m.assets[0].path = "vend
 await check("hash errato rifiutato", m => { m.assets[0].sha256 = "0".repeat(64); }, false);
 await check("metadati licenza mancanti rifiutati", m => { delete m.assets[0].license; }, false);
 await check("ruolo richiesto mancante rifiutato", m => { m.assets.pop(); }, false);
+await check("directory intermedia simbolica rifiutata", async (m, root) => {
+  const linkPath = path.join(root, "vendor/pdfjs");
+  const targetPath = path.join(root, "outside-target");
+  await rm(linkPath, { recursive: true, force: true });
+  await mkdir(targetPath, { recursive: true });
+  const bytes = Buffer.from("synthetic-fixture:pdfjs-browser");
+  await writeFile(path.join(targetPath, "pdf.min.js"), bytes);
+  await symlink(targetPath, linkPath, "dir");
+}, false);
