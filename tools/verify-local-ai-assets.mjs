@@ -61,9 +61,8 @@ if (manifest.schemaVersion !== 1 || typeof manifest.enabled !== "boolean" ||
   process.exit();
 }
 const declaredRoles = manifest.requiredRoles;
-if (new Set(declaredRoles).size !== declaredRoles.length ||
-    declaredRoles.length !== requiredRoles.length ||
-    requiredRoles.some(role => !declaredRoles.includes(role))) {
+if (declaredRoles.length !== requiredRoles.length ||
+    requiredRoles.some((role, index) => declaredRoles[index] !== role)) {
   fail("requiredRoles non corrisponde al contratto canonico degli asset AI");
   process.exit();
 }
