@@ -19,6 +19,7 @@ const requiredRoles = [
   "paddle-wrapper", "paddle-model", "onnxruntime-wasm",
   "transformers-runtime", "qwen-model"
 ];
+const multiFileRoles = new Set(["tesseract-core", "paddle-model", "onnxruntime-wasm", "qwen-model"]);
 const requireReady = process.argv.includes("--require-ready");
 try {
   const rootStat = await lstat(root);
@@ -95,6 +96,10 @@ for (const item of manifest.assets) {
   }
   if (seenPaths.has(item.path)) {
     fail("percorso duplicato: " + item.path);
+    continue;
+  }
+  if (!multiFileRoles.has(item.role) && seenRoles.has(item.role)) {
+    fail("ruolo non ripetibile: " + item.role);
     continue;
   }
   seenPaths.add(item.path);
