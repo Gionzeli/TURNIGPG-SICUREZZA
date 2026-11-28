@@ -485,6 +485,27 @@ test("non-text PDF time cells are blocked without throwing or creating a proposa
 });
 
 
+test("postazione whitespace is normalized before matching an existing shift", async () => {
+  const { service, calls } = harness({
+    extractSchedule: async () => ({ documents: [{
+      employeeMatchKey: "verified-employee-code",
+      confidence: 0.999,
+      shifts: [{
+        date: "2026-06-02", type: "turno", post: "  Reception   ",
+        start_time: "08:00", end_time: "14:00"
+      }]
+    }] }),
+    loadEmployeeShifts: async () => [{
+      accountId, employeeId: "synthetic-employee", shiftId: "existing-shift",
+      date: "2026-06-02", type: "turno", post: "Reception",
+      start_time: "08:00", end_time: "14:00", hours: 6, revision: 4
+    }]
+  });
+  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  assert.equal(result[0].status, "unchanged");
+  assert.equal(calls.proposals.length, 0);
+});
+
 test("control characters are stripped from informational notes before proposal persistence", async () => {
   const { service, calls } = harness({
     extractSchedule: async () => ({ documents: [{
