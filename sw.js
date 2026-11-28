@@ -16,6 +16,17 @@ const EXPECTED_ENTRYPOINTS={
 const APP_SCOPE=new URL("./",self.registration.scope);
 
 async function installLocalAIAssets(cache){
+  // Never retain AI files from a previous or interrupted install attempt.
+  // Only assets revalidated against the current manifest may survive this pass.
+  const cachedRequests=await cache.keys();
+  for(const request of cachedRequests){
+    const cachedUrl=new URL(request.url);
+    if(cachedUrl.origin!==self.location.origin||!cachedUrl.pathname.startsWith(APP_SCOPE.pathname))continue;
+    const relativePath=cachedUrl.pathname.slice(APP_SCOPE.pathname.length);
+    if(relativePath.startsWith("vendor/")||relativePath.startsWith("models/")){
+      await cache.delete(request);
+    }
+  }
   const response=await fetch(new URL("local-ai-assets.json",APP_SCOPE),{cache:"no-store",credentials:"same-origin"});
   if(!response.ok)throw new Error("Manifest asset AI locale non leggibile");
   const manifest=await response.json();
