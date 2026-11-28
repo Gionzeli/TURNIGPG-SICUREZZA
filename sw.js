@@ -1,5 +1,5 @@
 /* Turni GPG/sicurezza - service worker. Gli asset AI sono preinstallati e verificati. */
-const VERSION="tg-v3.182";
+const VERSION="tg-v3.183";
 const ASSETS=["./","index.html","favicon.ico","manifest.webmanifest","updates.json","local-ai-assets.json","local-reader.js?v=2.3.87","local-qwen.js","local-ai-bootstrap.js","local-learning.js","src/ui/legacy-migration-page.js?v=1","src/ui/dsm-canonical-account-bridge.js","src/ui/dsm-canonical-account-bootstrap.js","src/ui/dsm-membership-invite-page.js","src/adapters/firebase/firebase-auth-adapter.js","src/core/legacy/legacy-read-adapter.js","favicon-32.png","icon-192.png","icon-512.png","icon.svg"];
 const REQUIRED_ROLES=["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng","paddle-wrapper","paddle-model","onnxruntime-wasm","transformers-runtime","qwen-model"];
 const MULTI_FILE_ROLES=new Set(["tesseract-core","paddle-model","onnxruntime-wasm","qwen-model"]);
@@ -109,7 +109,7 @@ self.addEventListener("fetch",event=>{
   const relativePath=appAssetPath?url.pathname.slice(APP_SCOPE.pathname.length):"";
   const isBundledAI=relativePath.startsWith("vendor/")||relativePath.startsWith("models/");
   if(isBundledAI){
-    event.respondWith(caches.match(request).then(hit=>hit||new Response("Asset AI locale non installato o non verificato.",{
+    event.respondWith(caches.open(VERSION).then(cache=>cache.match(request)).then(hit=>hit||new Response("Asset AI locale non installato o non verificato.",{
       status:503,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}
     })));
     return;
