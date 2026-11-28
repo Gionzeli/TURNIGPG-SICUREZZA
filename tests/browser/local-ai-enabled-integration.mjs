@@ -185,6 +185,46 @@ export async function runLocalAIEnabledIntegration() {
       "Gli asset sintetici serviti non corrispondono alla fixture.");
     await context.close();
 
+    // A same-origin page can mutate CacheStorage. Even if it forges the worker's
+    // integrity header, bootstrap must hash the bytes again before loading scripts.
+    await put(temp, "setup.html", '<!doctype html><meta charset="utf-8"><p>setup</p>');
+    await put(temp, "tampered.html",
+      '<!doctype html><meta charset="utf-8"><script type="module" src="/local-ai-bootstrap.js"></script>');
+    const tamperContext = await browser.newContext();
+    try {
+      const tamperPage = await tamperContext.newPage();
+      await tamperPage.goto(origin + "/setup.html", { waitUntil: "load" });
+      await tamperPage.evaluate(async () => {
+        await navigator.serviceWorker.register("/sw.js?v=tg-v3.182", { updateViaCache: "none" });
+        await navigator.serviceWorker.ready;
+      });
+      await tamperPage.reload({ waitUntil: "load" });
+      await tamperPage.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+      await tamperPage.evaluate(async () => {
+        const cache = await caches.open("tg-v3.182");
+        const response = await cache.match("/vendor/pdfjs/pdf.min.js");
+        if (!response) throw new Error("Asset PDF.js non trovato nella cache fixture");
+        const headers = new Headers(response.headers);
+        headers.set("X-Local-AI-SHA256", "0".repeat(64));
+        await cache.put("/vendor/pdfjs/pdf.min.js", new Response("tampered bytes", {
+          status: 200, headers
+        }));
+      });
+      await tamperPage.goto(origin + "/tampered.html", { waitUntil: "load" });
+      await tamperPage.waitForFunction(() => window.LocalAIAssets?.ready === false, null, { timeout: 10000 });
+      const tamperState = await tamperPage.evaluate(() => ({
+        ready: window.LocalAIAssets?.ready,
+        reason: window.LocalAIAssets?.reason || ""
+      }));
+      assert.equal(tamperState.ready, false, "Bootstrap ha accettato byte alterati in CacheStorage.");
+      assert.match(tamperState.reason, /Dimensione asset AI non verificata|Integrità asset AI non verificata/,
+        "Bootstrap non ha rifiutato il contenuto alterato per dimensione/hash.");
+      assert.equal(await tamperPage.evaluate(() => Boolean(window.pdfjsLib)),
+        false, "Lo script AI non deve essere caricato prima della verifica integrità.");
+    } finally {
+      await tamperContext.close();
+    }
+
     async function expectInstallFailure(label, alteredManifest) {
       await put(temp, "local-ai-assets.json", JSON.stringify(alteredManifest));
       const negativeContext = await browser.newContext();
@@ -251,7 +291,7 @@ export async function runLocalAIEnabledIntegration() {
 
     await put(temp, "local-ai-assets.json", JSON.stringify(manifest));
     console.log("PASS — service worker enabled-manifest install, SHA-256 cache, multi-file roles, bootstrap and fail-closed regressions");
-    return 8;
+    return 9;
   } finally {
     await browser.close();
     if (server) await new Promise(resolve => server.close(resolve));
