@@ -34,6 +34,22 @@
       if(parsed.origin!==location.origin){externalAttempts.push("XHR "+parsed.href);throw new Error("Richiesta XHR esterna bloccata dal test")}
       return nativeOpen.call(this,method,url,...rest);
     };
+    const externalUrl=(raw,kind)=>{
+      const parsed=new URL(String(raw),location.href);
+      if(parsed.protocol==="blob:"||parsed.protocol==="data:")return null;
+      const normalized=parsed.protocol==="ws:"?"http:":parsed.protocol==="wss:"?"https:":parsed.protocol;
+      const origin=normalized+"//"+parsed.host;
+      if(origin!==location.origin){externalAttempts.push(kind+" "+parsed.href);return parsed}
+      return null;
+    };
+    const NativeWebSocket=window.WebSocket;
+    if(NativeWebSocket)window.WebSocket=new Proxy(NativeWebSocket,{construct(target,args){if(externalUrl(args[0],"WebSocket"))throw new Error("WebSocket esterno bloccato dal test");return Reflect.construct(target,args)}});
+    const NativeEventSource=window.EventSource;
+    if(NativeEventSource)window.EventSource=new Proxy(NativeEventSource,{construct(target,args){if(externalUrl(args[0],"EventSource"))throw new Error("EventSource esterno bloccato dal test");return Reflect.construct(target,args)}});
+    const nativeSendBeacon=navigator.sendBeacon?.bind(navigator);
+    if(nativeSendBeacon)navigator.sendBeacon=(url,...args)=>{if(externalUrl(url,"sendBeacon"))throw new Error("Beacon esterno bloccato dal test");return nativeSendBeacon(url,...args)};
+    const NativeWorker=window.Worker;
+    if(NativeWorker)window.Worker=new Proxy(NativeWorker,{construct(target,args){if(externalUrl(args[0],"Worker"))throw new Error("Worker esterno bloccato dal test");return Reflect.construct(target,args)}});
     const run=async()=>{
       try{
         window.Tesseract=undefined;
