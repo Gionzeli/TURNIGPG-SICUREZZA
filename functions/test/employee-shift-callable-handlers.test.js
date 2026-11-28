@@ -54,4 +54,7 @@ test("approved shift duration is derived from times, including overnight shifts"
   assert.equal(deriveApprovedEmployeeShiftHours({
     start_time: "08:00", end_time: "16:30", hours: 99
   }), 8.5, "client-supplied hours must not override the time-derived duration");
+  assert.equal(deriveApprovedEmployeeShiftHours({
+    start_time: "", end_time: "", hours: 12
+  }), 0, "an update retaining empty times must also clear stale stored hours");
 });
