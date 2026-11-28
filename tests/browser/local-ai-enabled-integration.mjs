@@ -164,8 +164,54 @@ export async function runLocalAIEnabledIntegration() {
     assert.ok(cachedAssets.every(asset => asset.body.startsWith("synthetic:")),
       "Gli asset sintetici serviti non corrispondono alla fixture.");
     await context.close();
-    console.log("PASS — service worker enabled-manifest install, SHA-256 cache, multi-file roles and browser bootstrap");
-    return 1;
+
+    async function expectInstallFailure(label, alteredManifest) {
+      await put(temp, "local-ai-assets.json", JSON.stringify(alteredManifest));
+      const negativeContext = await browser.newContext();
+      try {
+        const negativePage = await negativeContext.newPage();
+        await negativePage.goto(origin, { waitUntil: "load" });
+        const outcome = await negativePage.evaluate(async () => {
+          const registration = await navigator.serviceWorker.register("/sw.js?v=tg-v3.182", {
+            updateViaCache: "none"
+          });
+          const worker = registration.installing;
+          if (!worker) return { state: "missing-installing-worker", controlled: Boolean(navigator.serviceWorker.controller) };
+          await new Promise(resolve => {
+            const finish = () => {
+              if (worker.state === "redundant" || worker.state === "activated") resolve();
+            };
+            worker.addEventListener("statechange", finish);
+            finish();
+            setTimeout(resolve, 5000);
+          });
+          return { state: worker.state, controlled: Boolean(navigator.serviceWorker.controller) };
+        });
+        assert.equal(outcome.state, "redundant", label + " — install del service worker doveva fallire.");
+        assert.equal(outcome.controlled, false, label + " — un worker non valido non deve controllare la pagina.");
+      } finally {
+        await negativeContext.close();
+      }
+    }
+
+    const badHashManifest = structuredClone(manifest);
+    badHashManifest.assets.find(item => item.role === "qwen-model").sha256 = "0".repeat(64);
+    await expectInstallFailure("SHA-256 errato", badHashManifest);
+
+    const missingRoleManifest = structuredClone(manifest);
+    missingRoleManifest.assets = missingRoleManifest.assets.filter(item => item.role !== "qwen-model");
+    await expectInstallFailure("ruolo richiesto assente", missingRoleManifest);
+
+    const duplicateRoleManifest = structuredClone(manifest);
+    duplicateRoleManifest.assets.push({
+      ...duplicateRoleManifest.assets.find(item => item.role === "pdfjs-browser"),
+      path: "vendor/pdfjs/second-entrypoint.js"
+    });
+    await expectInstallFailure("entrypoint singolo duplicato", duplicateRoleManifest);
+
+    await put(temp, "local-ai-assets.json", JSON.stringify(manifest));
+    console.log("PASS — service worker enabled-manifest install, SHA-256 cache, multi-file roles, bootstrap and fail-closed regressions");
+    return 4;
   } finally {
     await browser.close();
     if (server) await new Promise(resolve => server.close(resolve));
