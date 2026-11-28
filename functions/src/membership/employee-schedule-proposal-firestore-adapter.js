@@ -55,7 +55,7 @@ function validateChanges(changes, before) {
       validateFields(change.shift, { allowDate: true, requireCompleteInterval: true });
       if (!validDate(change.shift.date) || !TYPES.has(change.shift.type)) fail("invalid-argument", "Create proposal requires a valid date and type.");
       const createKey = [
-        change.shift.date, change.shift.type,
+        change.shift.date,
         typeof change.shift.post === "string" ? change.shift.post.trim().normalize("NFC").toLowerCase() : "",
         change.shift.start_time ?? "", change.shift.end_time ?? ""
       ].join("|");
