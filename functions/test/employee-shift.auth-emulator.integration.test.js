@@ -178,6 +178,28 @@ test("Auth + Functions + Firestore Emulators: own shift date-range callable enfo
     const dateLock = await db.doc(`accounts/${accountId}/employeeShiftDateLocks/${employeeId}_${concurrentShift.date}`).get();
     assert.equal(dateLock.exists, true);
     assert.equal(dateLock.data().revision, 1);
+    // Deletion keeps the date lock; recreating on that date advances its revision.
+    const concurrentShiftId = concurrentMatches.docs[0].id;
+    const deleteProposalResponse = await callFunction("proposeOwnEmployeeShiftChanges", idToken, {
+      accountId, changes: [{ operation: "delete", shiftId: concurrentShiftId, expectedRevision: 1 }]
+    });
+    const deleteProposalPayload = await deleteProposalResponse.json();
+    assert.equal(deleteProposalResponse.ok, true, JSON.stringify(deleteProposalPayload));
+    const deleteApproval = await callFunction("approveOwnEmployeeShiftProposal", idToken, { accountId, proposalId: deleteProposalPayload.result.proposalId });
+    assert.equal(deleteApproval.ok, true, JSON.stringify(await deleteApproval.json()));
+    assert.equal((await dateLock.ref.get()).exists, true);
+    assert.equal((await dateLock.ref.get()).data().revision, 1);
+    const recreateProposalResponse = await callFunction("proposeOwnEmployeeShiftChanges", idToken, {
+      accountId, changes: [{ operation: "create", shift: { ...concurrentShift, post: "Postazione ripristinata", start_time: "09:00", end_time: "17:00" } }]
+    });
+    const recreateProposalPayload = await recreateProposalResponse.json();
+    assert.equal(recreateProposalResponse.ok, true, JSON.stringify(recreateProposalPayload));
+    const recreateApproval = await callFunction("approveOwnEmployeeShiftProposal", idToken, { accountId, proposalId: recreateProposalPayload.result.proposalId });
+    assert.equal(recreateApproval.ok, true, JSON.stringify(await recreateApproval.json()));
+    assert.equal((await dateLock.ref.get()).data().revision, 2);
+    const restoredMatches = await shifts.where("employeeId", "==", employeeId).where("date", "==", concurrentShift.date).where("status", "==", "active").get();
+    assert.equal(restoredMatches.size, 1);
+
 
   } finally {
     await db.recursiveDelete(accountRef).catch(() => {});
