@@ -175,3 +175,18 @@ test("new working-shift proposals require a post and complete non-empty times", 
   }
   assert.equal(db.values.size, 2);
 });
+
+
+test("duplicate new shifts are rejected before proposal persistence", async () => {
+  const { adapter, db } = harness();
+  const shift = input.changes[0].shift;
+  await assert.rejects(adapter.createEmployeeProposal({
+    ...input,
+    changes: [
+      { operation: "create", shift },
+      { operation: "create", shift: { ...shift, post: "  a  " } }
+    ],
+    before: [null, null]
+  }), { code: "invalid-argument" });
+  assert.equal(db.values.size, 2);
+});
