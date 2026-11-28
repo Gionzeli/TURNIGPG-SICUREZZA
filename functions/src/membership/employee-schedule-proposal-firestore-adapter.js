@@ -61,7 +61,7 @@ function validateChanges(changes, before) {
       fail("invalid-argument", "Create proposal must not include a before snapshot.");
     }
     if (change.operation === "update") {
-      validateFields(change.changes, { allowDate: false });
+      validateFields(change.changes, { allowDate: false, requireCompleteInterval: true });
     }
     if (change.operation === "update" || change.operation === "delete") {
       if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot) ||
