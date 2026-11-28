@@ -125,7 +125,7 @@ export async function runLocalAIEnabledIntegration() {
     page.on("pageerror", error => pageErrors.push(error.message));
     await page.goto(origin, { waitUntil: "load" });
     await page.evaluate(async () => {
-      await navigator.serviceWorker.register("/sw.js?v=tg-v3.182", { updateViaCache: "none" });
+      await navigator.serviceWorker.register("/sw.js?v=tg-v3.183", { updateViaCache: "none" });
       await navigator.serviceWorker.ready;
     });
     await page.reload({ waitUntil: "load" });
@@ -195,7 +195,7 @@ export async function runLocalAIEnabledIntegration() {
       const tamperPage = await tamperContext.newPage();
       await tamperPage.goto(origin + "/setup.html", { waitUntil: "load" });
       await tamperPage.evaluate(async () => {
-        await navigator.serviceWorker.register("/sw.js?v=tg-v3.182", { updateViaCache: "none" });
+        await navigator.serviceWorker.register("/sw.js?v=tg-v3.183", { updateViaCache: "none" });
         await navigator.serviceWorker.ready;
       });
       await tamperPage.reload({ waitUntil: "load" });
@@ -252,12 +252,15 @@ export async function runLocalAIEnabledIntegration() {
       const disabledPage = await disabledContext.newPage();
       await disabledPage.goto(origin, { waitUntil: "load" });
       await disabledPage.evaluate(async () => {
-        await navigator.serviceWorker.register("/sw.js?v=tg-v3.182", { updateViaCache: "none" });
+        await navigator.serviceWorker.register("/sw.js?v=tg-v3.183", { updateViaCache: "none" });
         await navigator.serviceWorker.ready;
       });
       await disabledPage.reload({ waitUntil: "load" });
       await disabledPage.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
       const blocked = await disabledPage.evaluate(async () => {
+        const poisoned = await caches.open("untrusted-page-cache");
+        await poisoned.put(new URL("/vendor/pdfjs/pdf.min.js", location.origin).href,
+          new Response("unverified attacker bytes", { status: 200 }));
         const response = await fetch("/vendor/pdfjs/pdf.min.js", { cache: "no-store" });
         return { status: response.status, body: await response.text() };
       });
@@ -278,7 +281,7 @@ export async function runLocalAIEnabledIntegration() {
         const negativePage = await negativeContext.newPage();
         await negativePage.goto(origin, { waitUntil: "load" });
         const outcome = await negativePage.evaluate(async () => {
-          const registration = await navigator.serviceWorker.register("/sw.js?v=tg-v3.182", {
+          const registration = await navigator.serviceWorker.register("/sw.js?v=tg-v3.183", {
             updateViaCache: "none"
           });
           const worker = registration.installing;
