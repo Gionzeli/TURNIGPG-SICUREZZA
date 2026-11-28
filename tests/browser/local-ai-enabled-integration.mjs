@@ -103,7 +103,8 @@ export async function runLocalAIEnabledIntegration() {
           response.writeHead(400).end("bad path"); return;
         }
         const body = await readFile(target);
-        const type = relative.endsWith(".js") ? "text/javascript" :
+        const type = relative.endsWith(".html") ? "text/html; charset=utf-8" :
+          relative.endsWith(".js") ? "text/javascript" :
           relative.endsWith(".json") || relative.endsWith(".webmanifest") ? "application/json" :
           relative.endsWith(".wasm") ? "application/wasm" : "application/octet-stream";
         response.writeHead(200, {
