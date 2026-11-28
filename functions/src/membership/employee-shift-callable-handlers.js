@@ -103,6 +103,15 @@ function isVerifiedEmployerProposal(proposal) {
 function canEmployeeDecideProposal(proposal) {
   return proposal?.source === "employee_manual" || isVerifiedEmployerProposal(proposal);
 }
+function shiftIdentityKey(shift) {
+  return [shift.date, typeof shift.post === "string" ? shift.post.trim().normalize("NFC").toLowerCase() : "", shift.start_time ?? "", shift.end_time ?? ""].join("|");
+}
+function validateNoCreateUpdateDuplicates(changes, before) {
+  const created = new Set(changes.filter(item => item.operation === "create").map(item => shiftIdentityKey(item.shift)));
+  for (let index = 0; index < changes.length; index++) {
+    if (changes[index].operation === "update" && created.has(shiftIdentityKey({ ...before[index], ...changes[index].changes }))) fail("invalid-argument", "Proposal creates a shift that duplicates an updated shift.");
+  }
+}
 function safeAdditionalInfo(value) {
   if (!Array.isArray(value) || value.length > 8) return [];
   const items = value.filter(item => typeof item === "string" && item.length <= 300 &&
@@ -205,6 +214,7 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
           if (placement.placementId !== shift.placementId || placement.siteId !== shift.siteId || placement.departmentId !== shift.departmentId || !principal.scopeIds.includes(principal.scopeType === "site" ? placement.siteId : placement.departmentId)) fail("permission-denied", "Shift placement no longer matches canonical membership history.");
           before.push({ ...Object.fromEntries(DTO_KEYS.filter(key => Object.hasOwn(shift, key)).map(key => [key, shift[key]])), revision: shift.revision });
         }
+        validateNoCreateUpdateDuplicates(changes, before);
         const timestamp = now();
         if (!Number.isSafeInteger(timestamp)) fail("failed-precondition", "Invalid trusted clock.");
         const ref = db.doc(`accounts/${accountId}/employeeShiftProposals/${proposalId}`);
