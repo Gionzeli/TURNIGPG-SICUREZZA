@@ -190,3 +190,18 @@ test("duplicate new shifts are rejected before proposal persistence", async () =
   }), { code: "invalid-argument" });
   assert.equal(db.values.size, 2);
 });
+
+
+test("same date, post and interval cannot be created twice under different shift types", async () => {
+  const { adapter, db } = harness();
+  const shift = input.changes[0].shift;
+  await assert.rejects(adapter.createEmployeeProposal({
+    ...input,
+    changes: [
+      { operation: "create", shift },
+      { operation: "create", shift: { ...shift, type: "turno_riposo" } }
+    ],
+    before: [null, null]
+  }), { code: "invalid-argument" });
+  assert.equal(db.values.size, 2);
+});
