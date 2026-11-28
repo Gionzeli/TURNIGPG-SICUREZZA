@@ -37,7 +37,11 @@ for (let index = 0; index < sourceTexts.length; index += 1) {
     throw new Error("Elenco ruoli AI divergente in " + file);
   }
   const multi = file === "tests/browser/local-ai-enabled-integration.mjs"
-    ? extractStringList(sourceTexts[index], /const\s+MULTI_FILES\s*=\s*\{([\s\S]*?)\n\};/, file)
+    ? (() => {
+        const match = sourceTexts[index].match(/const\s+MULTI_FILES\s*=\s*\{([\s\S]*?)\n\};/);
+        if (!match) throw new Error("Ruoli multi-file non trovati in " + file);
+        return [...match[1].matchAll(/"([^"]+)"\s*:/g)].map(entry => entry[1]);
+      })()
     : extractStringList(sourceTexts[index],
       /(?:const\s+multiFileRoles\s*=\s*new Set|const\s+MULTI_FILE_ROLES\s*=\s*new Set)\(\[([\s\S]*?)\]\)/, file);
   const expectedMulti = ["tesseract-core", "paddle-model", "onnxruntime-wasm", "qwen-model"];
