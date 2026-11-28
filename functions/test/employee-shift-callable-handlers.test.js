@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createEmployeeShiftCallableHandlers, deriveEmployeeShiftHours, deriveApprovedEmployeeShiftHours, safeOwnShiftDTO, validateEmployeeShiftProposalChanges, validateNoCreateUpdateDuplicates, assertNoActiveShiftCollisions } from "../src/membership/employee-shift-callable-handlers.js";
+import { createEmployeeShiftCallableHandlers, deriveEmployeeShiftHours, deriveApprovedEmployeeShiftHours, safeOwnShiftDTO, validateEmployeeShiftProposalChanges, validateNoCreateUpdateDuplicates, assertNoActiveShiftCollisions, employeeShiftDateLockId } from "../src/membership/employee-shift-callable-handlers.js";
 
 test("Direct employee shift mutations are disabled pending personal approval workflow", async () => {
   const handlers = createEmployeeShiftCallableHandlers({
@@ -142,4 +142,10 @@ test("approval ignores the prior version of a shift updated by the proposal", ()
   const prepared = [{ operation: "update", shiftId: "existing", normalized: { date: "2026-06-01", post: "Reception", start_time: "08:00", end_time: "16:00" } }];
   const existing = [{ id: "existing", data: () => ({ accountId: "account-1", employeeId: "employee-1", status: "active", date: "2026-06-01", post: "Reception", start_time: "08:00", end_time: "16:00" }) }];
   assert.doesNotThrow(() => assertNoActiveShiftCollisions(prepared, existing, "account-1", "employee-1"));
+});
+
+test("employee shift date lock IDs are deterministic and scoped to a valid date", () => {
+  assert.equal(employeeShiftDateLockId("employee-1", "2026-06-01"), "employee-1_2026-06-01");
+  assert.throws(() => employeeShiftDateLockId("employee-1", "2026-02-30"), { code: "invalid-argument" });
+  assert.throws(() => employeeShiftDateLockId("bad/id", "2026-06-01"), { code: "invalid-argument" });
 });
