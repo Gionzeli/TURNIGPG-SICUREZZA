@@ -1,4 +1,4 @@
-const EXPECTED_SW_VERSION = "turnigpg-tg-v3.187";
+const EXPECTED_SW_VERSION = "turnigpg-tg-v3.188";
 const REQUIRED_ROLES = [
   "pdfjs-browser","pdfjs-worker",
   "tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng",
@@ -99,7 +99,7 @@ async function bootstrapLocalAI() {
     const path = localPath(item);
     if (seenPaths.has(item.path)) throw new Error("Percorso AI duplicato: " + item.path);
     seenPaths.add(item.path);
-    if ((item.role === "tesseract-core" && !item.path.startsWith("vendor/tesseract/")) ||
+    if ((item.role === "tesseract-core" && !item.path.startsWith("vendor/tesseract/core/")) ||
         (item.role === "paddle-model" && !item.path.startsWith("models/paddleocr/pp-ocrv6/")) ||
         (item.role === "onnxruntime-wasm" && !item.path.startsWith("vendor/onnxruntime/")) ||
         (item.role === "qwen-model" && !item.path.startsWith("models/qwen2.5-0.5b-instruct/"))) {
@@ -129,7 +129,7 @@ async function bootstrapLocalAI() {
   }
   if (!byRole.get("paddle-model").every(item => item.path.startsWith("models/paddleocr/pp-ocrv6/")) ||
       !byRole.get("onnxruntime-wasm").every(item => item.path.startsWith("vendor/onnxruntime/")) ||
-      !byRole.get("tesseract-core").every(item => item.path.startsWith("vendor/tesseract/")) ||
+      !byRole.get("tesseract-core").every(item => item.path.startsWith("vendor/tesseract/core/")) ||
       !byRole.get("transformers-runtime").some(item => item.path === "vendor/transformers/transformers.min.js") ||
       !byRole.get("qwen-model").every(item => item.path.startsWith("models/qwen2.5-0.5b-instruct/"))) {
     throw new Error("Percorsi di modello/runtime non coerenti con il contratto offline.");
