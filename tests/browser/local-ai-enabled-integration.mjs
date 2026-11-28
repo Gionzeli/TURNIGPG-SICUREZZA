@@ -200,16 +200,31 @@ export async function runLocalAIEnabledIntegration() {
       });
       await tamperPage.reload({ waitUntil: "load" });
       await tamperPage.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-      await tamperPage.evaluate(async () => {
-        const cache = await caches.open("tg-v3.182");
-        const response = await cache.match("/vendor/pdfjs/pdf.min.js");
-        if (!response) throw new Error("Asset PDF.js non trovato nella cache fixture");
-        const headers = new Headers(response.headers);
-        headers.set("X-Local-AI-SHA256", "0".repeat(64));
-        await cache.put("/vendor/pdfjs/pdf.min.js", new Response("tampered bytes", {
+      const expectedPdfHash = manifest.assets.find(item => item.role === "pdfjs-browser").sha256;
+      await tamperPage.evaluate(async expectedHash => {
+        const requestUrl = new URL("/vendor/pdfjs/pdf.min.js", location.origin).href;
+        const cacheNames = await caches.keys();
+        let targetCache = null;
+        let original = null;
+        for (const name of cacheNames) {
+          const candidate = await caches.open(name);
+          const hit = await candidate.match(requestUrl);
+          if (hit) {
+            targetCache = candidate;
+            original = hit;
+            break;
+          }
+        }
+        if (!targetCache || !original) {
+          throw new Error("Asset PDF.js non trovato nelle cache: " + cacheNames.join(", "));
+        }
+        const headers = new Headers(original.headers);
+        // Keep a forged-but-matching metadata header so the byte digest check is exercised.
+        headers.set("X-Local-AI-SHA256", expectedHash);
+        await targetCache.put(requestUrl, new Response("tampered bytes", {
           status: 200, headers
         }));
-      });
+      }, expectedPdfHash);
       await tamperPage.goto(origin + "/tampered.html", { waitUntil: "load" });
       await tamperPage.waitForFunction(() => window.LocalAIAssets?.ready === false, null, { timeout: 10000 });
       const tamperState = await tamperPage.evaluate(() => ({
