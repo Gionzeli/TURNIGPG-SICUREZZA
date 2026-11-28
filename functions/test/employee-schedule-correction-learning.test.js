@@ -89,3 +89,18 @@ test("rejects unsafe or irrelevant correction payloads", async () => {
   await assert.rejects(service.capture({ ...base, field: "employeeName" }));
   await assert.rejects(service.capture({ ...base, observed: "bad\u0000value" }));
 });
+
+test("one actor cannot satisfy the consensus threshold through repeated records", async () => {
+  let stored;
+  const service = createScheduleCorrectionLearning({
+    recordCorrection: async record => { stored = record; return { duplicate: false }; },
+    listCorrections: async () => [stored, { ...stored }, { ...stored }]
+  });
+  await service.capture(base);
+  const suggestion = await service.suggestRule({
+    accountId: base.accountId, stage: base.stage, issueCode: base.issueCode,
+    field: base.field, observed: base.observed
+  });
+  assert.equal(suggestion.status, "insufficient_consensus");
+});
+
