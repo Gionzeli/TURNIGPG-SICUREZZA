@@ -32,12 +32,12 @@ const canonicalRoles = JSON.stringify(roles);
 for (let index = 0; index < sourceTexts.length; index += 1) {
   const file = sourceFiles[index];
   const required = extractStringList(sourceTexts[index],
-    /const\\s+(?:requiredRoles|REQUIRED_ROLES|ROLES)\\s*=\\s*\\[([\\s\\S]*?)\\];/, file);
+    /const\s+(?:requiredRoles|REQUIRED_ROLES|ROLES)\s*=\s*\[([\s\S]*?)\];/, file);
   if (JSON.stringify(required) !== canonicalRoles) {
     throw new Error("Elenco ruoli AI divergente in " + file);
   }
   const multi = extractStringList(sourceTexts[index],
-    /(?:const\\s+multiFileRoles\\s*=\\s*new Set|const\\s+MULTI_FILE_ROLES\\s*=\\s*new Set)\\(\\[([\\s\\S]*?)\\]\\)/, file);
+    /(?:const\s+multiFileRoles\s*=\s*new Set|const\s+MULTI_FILE_ROLES\s*=\s*new Set)\(\[([\s\S]*?)\]\)/, file);
   const expectedMulti = ["tesseract-core", "paddle-model", "onnxruntime-wasm", "qwen-model"];
   if (JSON.stringify(multi) !== JSON.stringify(expectedMulti)) {
     throw new Error("Ruoli multi-file AI divergenti in " + file);
