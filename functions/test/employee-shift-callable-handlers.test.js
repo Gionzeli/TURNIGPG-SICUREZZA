@@ -90,3 +90,12 @@ test("manual creation proposals reject incomplete working shifts but allow leave
   }
   assert.equal(validateEmployeeShiftProposalChanges([{ operation: "create", shift: { date: "2026-06-01", type: "ferie" } }]).length, 1);
 });
+
+
+test("manual proposals reject duplicate new shifts after post normalization", () => {
+  const shift = { date: "2026-06-01", type: "turno", post: "Reception", start_time: "08:00", end_time: "16:00" };
+  assert.throws(() => validateEmployeeShiftProposalChanges([
+    { operation: "create", shift },
+    { operation: "create", shift: { ...shift, post: "  RECEPTION  " } }
+  ]), { code: "invalid-argument" });
+});
