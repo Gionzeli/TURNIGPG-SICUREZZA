@@ -131,12 +131,12 @@ self.addEventListener("fetch",event=>{
     return response;
   };
   if(request.mode==="navigate"){
-    event.respondWith(fetch(request,{cache:"no-store"}).then(save).catch(()=>caches.match(request).then(hit=>hit||caches.match(new URL("index.html",APP_SCOPE).href))));
+    event.respondWith(fetch(request,{cache:"no-store"}).then(save).catch(()=>caches.open(VERSION).then(cache=>cache.match(request).then(hit=>hit||cache.match(new URL("index.html",APP_SCOPE).href)))));
     return;
   }
   if(url.pathname.endsWith("/updates.json")){
-    event.respondWith(fetch(request,{cache:"no-store"}).then(save).catch(()=>caches.match(request)));
+    event.respondWith(fetch(request,{cache:"no-store"}).then(save).catch(()=>caches.open(VERSION).then(cache=>cache.match(request))));
     return;
   }
-  event.respondWith(caches.match(request).then(hit=>hit||fetch(request).then(save)));
+  event.respondWith(caches.open(VERSION).then(cache=>cache.match(request).then(hit=>hit||fetch(request).then(save))));
 });
