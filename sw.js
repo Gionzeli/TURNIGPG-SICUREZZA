@@ -1,6 +1,6 @@
 /* Turni GPG/sicurezza - service worker. Gli asset AI sono preinstallati e verificati. */
 const CACHE_PREFIX="turnigpg-tg-v";
-const VERSION=CACHE_PREFIX+"3.187";
+const VERSION=CACHE_PREFIX+"3.188";
 const ASSETS=["./","index.html","favicon.ico","manifest.webmanifest","updates.json","local-ai-assets.json","local-reader.js?v=2.3.87","local-qwen.js","local-ai-bootstrap.js","local-learning.js","src/ui/legacy-migration-page.js?v=1","src/ui/dsm-canonical-account-bridge.js","src/ui/dsm-canonical-account-bootstrap.js","src/ui/dsm-membership-invite-page.js","src/adapters/firebase/firebase-auth-adapter.js","src/core/legacy/legacy-read-adapter.js","favicon-32.png","icon-192.png","icon-512.png","icon.svg"];
 const REQUIRED_ROLES=["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng","paddle-wrapper","paddle-model","onnxruntime-wasm","transformers-runtime","qwen-model"];
 const MULTI_FILE_ROLES=new Set(["tesseract-core","paddle-model","onnxruntime-wasm","qwen-model"]);
@@ -66,7 +66,7 @@ async function installLocalAIAssets(cache){
     if(!item||typeof item.path!=="string"||! /^(vendor|models)\/[a-zA-Z0-9._/-]+$/.test(item.path)||item.path.split("/").some(segment=>!segment||segment==="."||segment==="..")){
       throw new Error("Percorso asset AI non valido");
     }
-    if(item.role==="tesseract-core"&&!item.path.startsWith("vendor/tesseract/"))throw new Error("Core Tesseract fuori directory");
+    if(item.role==="tesseract-core"&&!item.path.startsWith("vendor/tesseract/core/"))throw new Error("Core Tesseract fuori directory");
     if(item.role==="paddle-model"&&!item.path.startsWith("models/paddleocr/pp-ocrv6/"))throw new Error("Modello PaddleOCR fuori directory");
     if(item.role==="onnxruntime-wasm"&&!item.path.startsWith("vendor/onnxruntime/"))throw new Error("ONNX Runtime fuori directory");
     if(item.role==="qwen-model"&&!item.path.startsWith("models/qwen2.5-0.5b-instruct/"))throw new Error("Modello Qwen fuori directory");
