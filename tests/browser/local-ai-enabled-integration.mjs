@@ -252,6 +252,10 @@ export async function runLocalAIEnabledIntegration() {
       const disabledPage = await disabledContext.newPage();
       await disabledPage.goto(origin, { waitUntil: "load" });
       await disabledPage.evaluate(async () => {
+        // Simulate residue from an interrupted install using the same cache version.
+        const stale = await caches.open("tg-v3.183");
+        await stale.put(new URL("/vendor/pdfjs/pdf.min.js", location.origin).href,
+          new Response("stale previously enabled bytes", { status: 200 }));
         await navigator.serviceWorker.register("/sw.js?v=tg-v3.183", { updateViaCache: "none" });
         await navigator.serviceWorker.ready;
       });
