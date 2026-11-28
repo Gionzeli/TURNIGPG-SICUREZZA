@@ -45,9 +45,13 @@ export async function transferDepartment({
   const sourceRef = db.doc(`accounts/${accountId}/sites/${sourceSiteId}`);
   const destinationRef = db.doc(`accounts/${accountId}/sites/${destinationSiteId}`);
   const auditRef = db.collection(`accounts/${accountId}/organizationAudit`).doc();
+  const placementsQuery = db.collectionGroup("placements")
+    .where("accountId", "==", accountId)
+    .where("departmentId", "==", departmentId)
+    .limit(1);
   return db.runTransaction(async tx => {
-    const [accountSnap, departmentSnap, sourceSnap, destinationSnap, auditSnap] = await Promise.all([
-      tx.get(accountRef), tx.get(departmentRef), tx.get(sourceRef), tx.get(destinationRef), tx.get(auditRef)
+    const [accountSnap, departmentSnap, sourceSnap, destinationSnap, auditSnap, placementSnap] = await Promise.all([
+      tx.get(accountRef), tx.get(departmentRef), tx.get(sourceRef), tx.get(destinationRef), tx.get(auditRef), tx.get(placementsQuery)
     ]);
     const timestamp = now();
     if (!Number.isSafeInteger(timestamp) || timestamp <= 0) fail("failed-precondition", "Trusted server clock unavailable.");
@@ -71,6 +75,7 @@ export async function transferDepartment({
       fail("failed-precondition", "Active source and destination sites in the same account are required.");
     }
     if (auditSnap.exists) fail("already-exists", "Audit event collision.");
+    if (!placementSnap.empty) fail("failed-precondition", "A department with employee placement history cannot be transferred; preserve historical placement references.");
     const authorizationArgs = {
       accountId, actorUid, permission: "dsm:transfer:departments",
       sourceSiteId, destinationSiteId, departmentId
