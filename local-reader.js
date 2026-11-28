@@ -406,7 +406,13 @@ function parseTurns(text){
     if(d<distance){best=header;distance=d;ambiguous=false}
     else if(d===distance&&best&&header.key!==best.key){ambiguous=true}
    }
-   if(best&&!ambiguous&&best.key&&Object.prototype.hasOwnProperty.call(cells,best.key))cells[best.key].push(token.text);
+   // A nearest-header match alone is insufficient: if an OCR column heading
+   // was missed, distant notes can otherwise spill into the final Post column.
+   // Bound each token to half the gap to its nearest neighboring header, with
+   // a small allowance for OCR word-box offsets. Unknown headers remain fences.
+   const neighborGaps=headers.filter(header=>header!==best).map(header=>Math.abs(header.x-best?.x)).filter(gap=>gap>0);
+   const maxDistance=neighborGaps.length?Math.min(...neighborGaps)/2+24:0;
+   if(best&&!ambiguous&&distance<=maxDistance&&best.key&&Object.prototype.hasOwnProperty.call(cells,best.key))cells[best.key].push(token.text);
   }
   const dateCell=cells.date.join(" "),timeCell=cells.time.join(" "),startCell=cells.start.join(" "),endCell=cells.end.join(" "),postCell=cells.post.join(" ").trim();
   const parsedDate=fullDate(dateCell)||(!geoHeader.dateX?fullDate(line):"");
