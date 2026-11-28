@@ -22,7 +22,7 @@ function id(value) { if (!validId(value)) fail("invalid-argument", "Invalid iden
 function validDate(value) { if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false; const d = new Date(value + "T00:00:00Z"); return Number.isFinite(d.getTime()) && d.toISOString().slice(0, 10) === value; }
 const DTO_KEYS = ["date", "type", "post", "start_time", "end_time", "hours", "is_night", "is_sunday", "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher", "scheduleInfo"];
 
-function deriveShiftHours(startTime, endTime) {
+export function deriveEmployeeShiftHours(startTime, endTime) {
   if (!startTime || !endTime) return 0;
   const [startHour, startMinute] = startTime.split(":").map(Number);
   const [endHour, endMinute] = endTime.split(":").map(Number);
@@ -255,7 +255,7 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
               date: change.shift.date, type: change.shift.type, post: change.shift.post ?? "",
               start_time: change.shift.start_time ?? "", end_time: change.shift.end_time ?? "",
               hours: change.shift.start_time && change.shift.end_time
-                ? deriveShiftHours(change.shift.start_time, change.shift.end_time)
+                ? deriveEmployeeShiftHours(change.shift.start_time, change.shift.end_time)
                 : change.shift.hours ?? 0,
               scheduleInfo: safeAdditionalInfo(proposal.additionalInfo),
               is_night: change.shift.is_night ?? false, is_sunday: change.shift.is_sunday ?? false,
@@ -299,10 +299,10 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
             validateProposedFields(change.changes, { allowDate: false });
             if (Object.hasOwn(change.changes, "start_time") || Object.hasOwn(change.changes, "end_time")) {
               merged.hours = merged.start_time && merged.end_time
-                ? deriveShiftHours(merged.start_time, merged.end_time)
+                ? deriveEmployeeShiftHours(merged.start_time, merged.end_time)
                 : 0;
             } else if (merged.start_time && merged.end_time) {
-              merged.hours = deriveShiftHours(merged.start_time, merged.end_time);
+              merged.hours = deriveEmployeeShiftHours(merged.start_time, merged.end_time);
             }
             if (typeof merged.type !== "string" || !["turno", "turno_riposo", "riposo", "riposo_compensativo", "ferie", "permesso", "malattia"].includes(merged.type)) fail("failed-precondition", "Existing shift data is not valid for an update.");
             if (merged.start_time && merged.end_time && merged.start_time === merged.end_time) fail("invalid-argument", "Shift start and end times must differ.");
