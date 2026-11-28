@@ -52,6 +52,16 @@ test("Firestore Emulator: canonical Employee shift adapter proves self binding a
     assert.equal(allowed.employeeId, employeeId);
     assert.equal(allowed.placement.placementId, "synthetic-placement");
 
+    await db.doc(`accounts/${accountId}/employeeControl/${employeeId}`).update({ placementRevision: -1 });
+    await assert.rejects(
+      db.runTransaction(tx => adapter.authorizeActor(tx, {
+        accountId, actorUid: uid, operation: "read", date: "2026-02-01"
+      })),
+      error => error.code === "permission-denied",
+      "malformed canonical placement revision must fail closed"
+    );
+    await db.doc(`accounts/${accountId}/employeeControl/${employeeId}`).update({ placementRevision: 1 });
+
     await db.doc(`accounts/${accountId}/employees/${employeeId}/placements/synthetic-overlap`).set({
       accountId, employeeId, placementId: "synthetic-overlap",
       siteId: "synthetic-shift-site", departmentId: "synthetic-shift-department",
