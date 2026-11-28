@@ -8,6 +8,7 @@ const REQUIRED_ROLES = [
 
 const byRole = new Map();
 const knownRoles = new Set(REQUIRED_ROLES);
+const MULTI_FILE_ROLES = new Set(["tesseract-core", "paddle-model", "onnxruntime-wasm", "qwen-model"]);
 const EXPECTED_ENTRYPOINTS = {
   "pdfjs-browser": "vendor/pdfjs/pdf.min.js",
   "pdfjs-worker": "vendor/pdfjs/pdf.worker.min.js",
@@ -91,6 +92,9 @@ async function bootstrapLocalAI() {
   for (const item of manifest.assets) {
     if (!item || typeof item.role !== "string" || !knownRoles.has(item.role)) {
       throw new Error("Ruolo AI sconosciuto o non valido.");
+    }
+    if (!MULTI_FILE_ROLES.has(item.role) && byRole.has(item.role)) {
+      throw new Error("Ruolo AI non ripetibile: " + item.role);
     }
     const path = localPath(item);
     if (seenPaths.has(item.path)) throw new Error("Percorso AI duplicato: " + item.path);
