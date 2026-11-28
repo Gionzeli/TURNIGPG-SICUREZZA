@@ -29,6 +29,10 @@ Al commit di questa specifica, nell'albero del ramo non risultano directory `ven
 
 I nomi dei file specifici di ONNX, Tesseract e dei pesi Qwen/Paddle dipendono dalla build e dalla quantizzazione selezionate: prima di fissarli occorre scegliere una release compatibile, registrarne licenza e SHA-256 e adattare i loader a quegli artefatti reali. Non creare file segnaposto che facciano apparire disponibile un motore non installato.
 
+## Cardinalità degli asset nel manifest
+
+Il manifest elenca **un record per file**, non un record per cartella. Più record possono condividere lo stesso ruolo (ad esempio shard Qwen, file ONNX/WASM, core Tesseract o componenti di un modello PaddleOCR), purché ogni percorso sia distinto e ogni file abbia dimensione, SHA-256, versione, licenza e origine. Gli entrypoint browser restano singoli e devono usare esattamente i percorsi canonici. La completezza del ruolo è soddisfatta solo se è presente almeno un file per quel ruolo; per gli entrypoint è richiesto anche il percorso esatto.
+
 ## Contratti di caricamento
 
 ### Tesseract
