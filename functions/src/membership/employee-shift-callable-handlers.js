@@ -254,9 +254,9 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
             const normalized = {
               date: change.shift.date, type: change.shift.type, post: change.shift.post ?? "",
               start_time: change.shift.start_time ?? "", end_time: change.shift.end_time ?? "",
-              hours: change.shift.start_time && change.shift.end_time
-                ? deriveEmployeeShiftHours(change.shift.start_time, change.shift.end_time)
-                : change.shift.hours ?? 0,
+              hours: deriveEmployeeShiftHours(
+                change.shift.start_time ?? "", change.shift.end_time ?? ""
+              ),
               scheduleInfo: safeAdditionalInfo(proposal.additionalInfo),
               is_night: change.shift.is_night ?? false, is_sunday: change.shift.is_sunday ?? false,
               is_piantonato: change.shift.is_piantonato ?? false,
