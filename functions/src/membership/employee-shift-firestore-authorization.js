@@ -64,7 +64,8 @@ export function createEmployeeShiftFirestoreAuthorization({ db, now = () => Date
         employee.accountId !== accountId || employee.employeeId !== employeeId || employee.status !== "active" ||
         control.accountId !== accountId || control.employeeId !== employeeId ||
         control.bindingRevision !== binding.revision || !Number.isSafeInteger(control.bindingRevision) ||
-        control.bindingRevision < 1) deny();
+        control.bindingRevision < 1 || !Number.isSafeInteger(control.placementRevision) ||
+        control.placementRevision < 1) deny();
     const history = historySnap.docs.map(s => placementFrom(s, accountId, employeeId));
     let placement = null;
     if (date !== null) {
