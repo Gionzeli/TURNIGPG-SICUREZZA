@@ -69,7 +69,7 @@ export function validateEmployeeShiftProposalChanges(changes) {
         fail("invalid-argument", "A new working shift requires a post and complete time interval.");
       }
       const createKey = [
-        item.shift.date, item.shift.type,
+        item.shift.date,
         typeof item.shift.post === "string" ? item.shift.post.trim().normalize("NFC").toLowerCase() : "",
         item.shift.start_time ?? "", item.shift.end_time ?? ""
       ].join("|");
