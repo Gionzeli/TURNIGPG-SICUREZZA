@@ -99,7 +99,7 @@ function safeAdditionalInfo(value) {
 
 const SHIFT_TYPES = new Set(["turno", "turno_riposo", "riposo", "riposo_compensativo", "ferie", "permesso", "malattia"]);
 const SHIFT_FLAGS = ["is_night", "is_sunday", "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher"];
-function safeOwnShiftDTO(shift, shiftId) {
+export function safeOwnShiftDTO(shift, shiftId) {
   if (!shift || typeof shift !== "object" || !SHIFT_TYPES.has(shift.type)) return null;
   const post = shift.post ?? "";
   const startTime = shift.start_time ?? "";
