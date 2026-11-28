@@ -135,6 +135,30 @@ async function bootstrapLocalAI() {
     throw new Error("Percorsi di modello/runtime non coerenti con il contratto offline.");
   }
 
+  // Verifica nuovamente i byte dalla cache controllata: il solo handshake del worker
+  // non deve essere sufficiente per usare file che non corrispondono al manifest.
+  for (const item of manifest.assets) {
+    const assetUrl = new URL(localPath(item), location.href);
+    const assetResponse = await fetch(assetUrl.href, {
+      cache: "no-store",
+      credentials: "same-origin"
+    });
+    if (!assetResponse.ok ||
+        assetResponse.headers.get("X-Local-AI-SHA256")?.toLowerCase() !== item.sha256.toLowerCase()) {
+      throw new Error("Asset AI non presente nella cache verificata: " + item.path);
+    }
+    const assetBytes = await assetResponse.arrayBuffer();
+    if (assetBytes.byteLength !== item.sizeBytes) {
+      throw new Error("Dimensione asset AI non verificata: " + item.path);
+    }
+    const assetDigest = await crypto.subtle.digest("SHA-256", assetBytes);
+    const assetHash = [...new Uint8Array(assetDigest)]
+      .map(value => value.toString(16).padStart(2, "0")).join("");
+    if (assetHash.toLowerCase() !== item.sha256.toLowerCase()) {
+      throw new Error("Integrità asset AI non verificata: " + item.path);
+    }
+  }
+
   // Gli script classici espongono le API browser richieste dai lettori.
   await loadClassicScript(localPath(first("pdfjs-browser")));
   await loadClassicScript(localPath(first("tesseract-browser")));
