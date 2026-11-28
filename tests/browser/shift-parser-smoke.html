@@ -106,10 +106,7 @@
           "RIGA 1: @100:Data | @300:Orario | @600:Postazione | @800:Post",
           "RIGA 2: @100:14/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Omicron | @800:Sede Pi"
         ].join("\n"));
-        if(duplicatePostHeader.length!==1||duplicatePostHeader[0].date!=="2026-12-13"||duplicatePostHeader[0].post!=="Sede Omicron"){
-          // Duplicate allowed-column headers should invalidate that geometry; only the earlier valid table may remain.
-          if(duplicatePostHeader.length!==0)throw new Error("Intestazione Postazione/Post duplicata accettata: "+JSON.stringify(duplicatePostHeader));
-        }
+        if(duplicatePostHeader.length!==0)throw new Error("Intestazione Postazione/Post duplicata accettata: "+JSON.stringify(duplicatePostHeader));
         status.textContent="PASS — coordinate OCR: solo data, orari e Postazione; date unite, intestazioni ripetute e colonne escluse verificate.";
         result.textContent=JSON.stringify({withoutPostazione:a,withPostazione:labelled[0],geometryColumns:geometry[0],negativeCoordinates,splitTimeColumns:split[0],excludedColumns:excluded[0],multiwordHeader:multiword[0],splitStartEndLabels:splitLabels[0],mergedDateRows:mergedDate,repeatedHeader,changedGeometry},null,2);
       }catch(error){
