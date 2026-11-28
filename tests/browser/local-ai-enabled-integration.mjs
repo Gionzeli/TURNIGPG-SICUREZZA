@@ -373,6 +373,16 @@ export async function runLocalAIEnabledIntegration() {
       "models/qwen2.5-0.5b-instruct/model-a.onnx";
     await expectInstallFailure("directory non coerente con il ruolo", wrongDirectoryManifest);
 
+    const wrongOnnxDirectoryManifest = structuredClone(manifest);
+    wrongOnnxDirectoryManifest.assets.find(item => item.role === "onnxruntime-wasm").path =
+      "vendor/other-runtime/ort-invalid.wasm";
+    await expectInstallFailure("ONNX Runtime fuori directory dedicata", wrongOnnxDirectoryManifest);
+
+    const wrongQwenDirectoryManifest = structuredClone(manifest);
+    wrongQwenDirectoryManifest.assets.find(item => item.role === "qwen-model").path =
+      "models/other-qwen/model-invalid.safetensors";
+    await expectInstallFailure("modello Qwen fuori directory dedicata", wrongQwenDirectoryManifest);
+
     await put(temp, "local-ai-assets.json", JSON.stringify(manifest));
     console.log("PASS — service worker enabled-manifest install, SHA-256 cache, multi-file roles, bootstrap and fail-closed regressions");
     return 10;
