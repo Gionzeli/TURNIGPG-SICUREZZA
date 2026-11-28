@@ -44,7 +44,7 @@ try {
   const swPage = await swContext.newPage();
   await swPage.goto("http://127.0.0.1:8000/", { waitUntil: "domcontentloaded" });
   await swPage.evaluate(async () => {
-    await navigator.serviceWorker.register("/sw.js?v=tg-v3.180", { updateViaCache: "none" });
+    await navigator.serviceWorker.register("/sw.js?v=tg-v3.181", { updateViaCache: "none" });
     await navigator.serviceWorker.ready;
   });
   await swPage.reload({ waitUntil: "domcontentloaded" });
