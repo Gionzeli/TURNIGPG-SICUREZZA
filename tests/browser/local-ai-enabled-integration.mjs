@@ -262,6 +262,8 @@ export async function runLocalAIEnabledIntegration() {
         const otherAppVersionCache = await caches.open("tg-v-other-app-cache");
         await otherAppVersionCache.put(new URL("/other-app-entry", location.origin).href,
           new Response("other app cache data", { status: 200 }));
+        await unrelated.put(new URL("/cache-poison-probe.txt", location.origin).href,
+          new Response("foreign cache payload", { status: 200 }));
         await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.186", { updateViaCache: "none" });
         await navigator.serviceWorker.ready;
       });
@@ -275,13 +277,20 @@ export async function runLocalAIEnabledIntegration() {
         const otherAppCache = await caches.open("tg-v-other-app-cache");
         const otherAppEntry = await otherAppCache.match(new URL("/other-app-entry", location.origin).href);
         const response = await fetch("/vendor/pdfjs/pdf.min.js", { cache: "no-store" });
+        const poisonedFallback = await fetch("/cache-poison-probe.txt", { cache: "no-store" });
         return {
           status: response.status, body: await response.text(),
+          poisonedFallbackStatus: poisonedFallback.status,
+          poisonedFallbackBody: await poisonedFallback.text(),
           unrelatedCachePreserved: Boolean(unrelatedEntry),
           otherAppVersionCachePreserved: Boolean(otherAppEntry)
         };
       });
       assert.equal(blocked.status, 503, "Un asset AI assente deve restituire 503.");
+      assert.notEqual(blocked.poisonedFallbackStatus, 200,
+        "Una cache estranea non deve fornire risposte per risorse dell'app non presenti nella cache di versione.");
+      assert.notEqual(blocked.poisonedFallbackBody, "foreign cache payload",
+        "Il Service Worker non deve servire byte provenienti da cache non possedute.");
       assert.match(blocked.body, /non installato o non verificato/,
         "Il 503 deve indicare che l'asset non è installato/verificato.");
       assert.equal(blocked.unrelatedCachePreserved, true,
