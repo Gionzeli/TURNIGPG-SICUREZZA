@@ -36,8 +36,10 @@ for (let index = 0; index < sourceTexts.length; index += 1) {
   if (JSON.stringify(required) !== canonicalRoles) {
     throw new Error("Elenco ruoli AI divergente in " + file);
   }
-  const multi = extractStringList(sourceTexts[index],
-    /(?:const\s+multiFileRoles\s*=\s*new Set|const\s+MULTI_FILE_ROLES\s*=\s*new Set)\(\[([\s\S]*?)\]\)/, file);
+  const multi = file === "tests/browser/local-ai-enabled-integration.mjs"
+    ? extractStringList(sourceTexts[index], /const\s+MULTI_FILES\s*=\s*\{([\s\S]*?)\n\};/, file)
+    : extractStringList(sourceTexts[index],
+      /(?:const\s+multiFileRoles\s*=\s*new Set|const\s+MULTI_FILE_ROLES\s*=\s*new Set)\(\[([\s\S]*?)\]\)/, file);
   const expectedMulti = ["tesseract-core", "paddle-model", "onnxruntime-wasm", "qwen-model"];
   if (JSON.stringify(multi) !== JSON.stringify(expectedMulti)) {
     throw new Error("Ruoli multi-file AI divergenti in " + file);
