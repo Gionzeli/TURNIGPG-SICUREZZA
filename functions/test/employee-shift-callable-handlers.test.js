@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createEmployeeShiftCallableHandlers, deriveEmployeeShiftHours, deriveApprovedEmployeeShiftHours } from "../src/membership/employee-shift-callable-handlers.js";
+import { createEmployeeShiftCallableHandlers, deriveEmployeeShiftHours, deriveApprovedEmployeeShiftHours, safeOwnShiftDTO } from "../src/membership/employee-shift-callable-handlers.js";
 
 test("Direct employee shift mutations are disabled pending personal approval workflow", async () => {
   const handlers = createEmployeeShiftCallableHandlers({
@@ -57,4 +57,23 @@ test("approved shift duration is derived from times, including overnight shifts"
   assert.equal(deriveApprovedEmployeeShiftHours({
     start_time: "", end_time: "", hours: 12
   }), 0, "an update retaining empty times must also clear stale stored hours");
+});
+
+
+test("employee shift read DTO validates fields and derives hours from times", () => {
+  const valid = safeOwnShiftDTO({
+    date: "2026-06-01", type: "turno", post: "Reception",
+    start_time: "08:00", end_time: "16:30", hours: 99,
+    revision: 2, is_night: false
+  }, "shift-1");
+  assert.equal(valid.hours, 8.5);
+  assert.equal(valid.post, "Reception");
+  assert.equal(valid.is_sunday, false);
+  assert.equal(safeOwnShiftDTO({
+    date: "2026-06-01", type: "turno", start_time: "08:00",
+    end_time: "invalid", revision: 1
+  }, "shift-2"), null);
+  assert.equal(safeOwnShiftDTO({
+    date: "2026-06-01", type: "unknown", revision: 1
+  }, "shift-3"), null);
 });
