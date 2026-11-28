@@ -115,6 +115,10 @@ export function validateNoCreateUpdateDuplicates(changes, before) {
     finalIntervals.add(key);
   }
 }
+export function employeeShiftDateLockId(employeeId, date) {
+  if (!validId(employeeId) || !validDate(date)) fail("invalid-argument", "Invalid employee shift lock identity.");
+  return `${employeeId}_${date}`;
+}
 export function assertNoActiveShiftCollisions(prepared, existingShifts, accountId, employeeId) {
   const touched = new Set(prepared.filter(item => item.operation !== "create").map(item => item.shiftId));
   const proposed = new Set();
@@ -388,8 +392,18 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
             if (historySnap.exists) fail("already-exists", "Shift revision history already exists.");
           }
         }
-        // Read active shifts on every affected date so unchanged records cannot be duplicated.
-        const affectedDates = [...new Set(prepared.filter(item => item.operation !== "delete").map(item => item.normalized.date))];
+        // Read per-employee/date locks before writes. Competing approvals for the same date conflict and retry.
+        const affectedDates = [...new Set(prepared.filter(item => item.operation !== "delete").map(item => item.normalized.date))].sort();
+        const lockRefs = affectedDates.map(date => db.doc(`accounts/${accountId}/employeeShiftDateLocks/${employeeShiftDateLockId(principal.employeeId, date)}`));
+        const lockSnapshots = await Promise.all(lockRefs.map(ref => tx.get(ref)));
+        const lockUpdates = lockSnapshots.map((snapshot, index) => {
+          const current = snapshot.exists ? snapshot.data() : null;
+          if (current && (current.accountId !== accountId || current.employeeId !== principal.employeeId || current.date !== affectedDates[index] || !Number.isSafeInteger(current.revision) || current.revision < 0)) {
+            fail("failed-precondition", "Employee shift date lock is malformed.");
+          }
+          return { ref: lockRefs[index], date: affectedDates[index], revision: (current?.revision ?? 0) + 1 };
+        });
+        // Also compare the proposal with all unchanged active shifts on the affected dates.
         if (affectedDates.length) {
           const existingQuery = db.collection(`accounts/${accountId}/employeeShifts`)
             .where("employeeId", "==", principal.employeeId)
@@ -398,6 +412,10 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
           const existingSnapshots = await tx.get(existingQuery);
           if (existingSnapshots.size > 200) fail("resource-exhausted", "Too many shifts on affected dates to safely approve this proposal.");
           assertNoActiveShiftCollisions(prepared, existingSnapshots.docs, accountId, principal.employeeId);
+        }
+        // Persist lock revisions in the same transaction as the shift mutations.
+        for (const lock of lockUpdates) {
+          tx.set(lock.ref, { accountId, employeeId: principal.employeeId, date: lock.date, revision: lock.revision, updatedAt: timestamp });
         }
         // No writes have occurred before this point.
         for (const item of prepared) {
