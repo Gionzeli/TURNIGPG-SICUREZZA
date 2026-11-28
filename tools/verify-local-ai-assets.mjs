@@ -20,6 +20,16 @@ const requiredRoles = [
   "transformers-runtime", "qwen-model"
 ];
 const requireReady = process.argv.includes("--require-ready");
+try {
+  const rootStat = await lstat(root);
+  if (rootStat.isSymbolicLink() || !rootStat.isDirectory()) {
+    console.error("ERRORE PACCHETTO AI LOCALE: root non è una directory reale");
+    process.exit(1);
+  }
+} catch {
+  console.error("ERRORE PACCHETTO AI LOCALE: root non accessibile");
+  process.exit(1);
+}
 const exactPaths = {
   "pdfjs-browser": "vendor/pdfjs/pdf.min.js",
   "pdfjs-worker": "vendor/pdfjs/pdf.worker.min.js",
