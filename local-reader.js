@@ -445,6 +445,7 @@ function parseTurns(text){
    // Più date sulla stessa riga indicano una disposizione multi-colonna o ambigua.
    // Non scegliere la prima data: potrebbe contaminare le righe orarie successive.
    currentDate="";
+   periodStart="";
    continue;
   }
   if(found.length===1){currentDate=found[0].date;segment=line.slice(found[0].end)}
