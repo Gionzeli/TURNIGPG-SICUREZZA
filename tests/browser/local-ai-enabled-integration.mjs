@@ -133,14 +133,14 @@ export async function runLocalAIEnabledIntegration() {
       window.LocalAIAssets?.ready === false, null, { timeout: 10000 });
     const state = await page.evaluate(() => ({
       ready: window.LocalAIAssets?.ready,
-      reason: window.LocalAIAssets?.reason,
+      reason: window.LocalAIAssets?.reason || null,
       mode: window.LocalAIAssets?.mode,
       pdfjs: window.pdfjsLib?.synthetic,
       tesseract: window.Tesseract?.synthetic,
       paddle: window.LocalPaddleOCR?.synthetic
     }));
     assert.deepEqual(state, {
-      ready: true, reason: undefined, mode: "bundled-offline",
+      ready: true, reason: null, mode: "bundled-offline",
       pdfjs: true, tesseract: true, paddle: true
     }, "Bootstrap AI non ha accettato il manifest sintetico verificato.");
     assert.deepEqual(pageErrors, [], "Errori browser durante il bootstrap AI sintetico.");
