@@ -104,7 +104,7 @@ for (const item of manifest.assets) {
   }
   seenPaths.add(item.path);
   seenRoles.add(item.role);
-  if (item.role === "tesseract-core" && !item.path.startsWith("vendor/tesseract/")) fail("core Tesseract fuori directory");
+  if (item.role === "tesseract-core" && !item.path.startsWith("vendor/tesseract/core/")) fail("core Tesseract fuori directory");
   if (item.role === "paddle-model" && !item.path.startsWith("models/paddleocr/pp-ocrv6/")) fail("modello PaddleOCR fuori directory");
   if (item.role === "onnxruntime-wasm" && !item.path.startsWith("vendor/onnxruntime/")) fail("ONNX Runtime fuori directory");
   if (item.role === "qwen-model" && !item.path.startsWith("models/qwen2.5-0.5b-instruct/")) fail("modello Qwen fuori directory");
