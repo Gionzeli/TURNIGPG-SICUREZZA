@@ -37,7 +37,7 @@
         const negativeCoordinates=parser([
           "RIGA 1: @-200:Data | @-50:Orario | @120:Postazione",
           "RIGA 2: @-200:13/12/2026 | @-50:06:00 | @-10:14:00 | @120:Sede Omicron"
-        ].join("\\n"));
+        ].join("\n"));
         if(negativeCoordinates.length!==1||negativeCoordinates[0].date!=="2026-12-13"||negativeCoordinates[0].start_time!=="06:00"||negativeCoordinates[0].end_time!=="14:00"||negativeCoordinates[0].post!=="Sede Omicron"){
           throw new Error("Coordinate PDF negative non gestite: "+JSON.stringify(negativeCoordinates));
         }
