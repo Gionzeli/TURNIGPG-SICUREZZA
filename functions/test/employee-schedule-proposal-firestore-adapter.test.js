@@ -205,3 +205,15 @@ test("same date, post and interval cannot be created twice under different shift
   }), { code: "invalid-argument" });
   assert.equal(db.values.size, 2);
 });
+
+
+test("rejects a create that duplicates the resulting interval of an updated shift", async () => {
+  const { adapter, db } = harness();
+  const shift = input.changes[0].shift;
+  const before = { date: shift.date, type: shift.type, post: "Old post", start_time: "07:00", end_time: "15:00", revision: 1 };
+  await assert.rejects(adapter.createEmployeeProposal({ ...input, changes: [
+    { operation: "create", shift },
+    { operation: "update", shiftId: "existing-shift", expectedRevision: 1, changes: { post: "Reception", start_time: "08:00", end_time: "16:00" } }
+  ], before: [null, before] }), { code: "invalid-argument" });
+  assert.equal(db.values.size, 2);
+});
