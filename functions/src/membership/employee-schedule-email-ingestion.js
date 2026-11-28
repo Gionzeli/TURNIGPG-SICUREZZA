@@ -30,7 +30,7 @@ function normalizeShift(input, { existing = false } = {}) {
   if (!existing && ["post", "start_time", "end_time"].some(key => !Object.hasOwn(input, key))) {
     fail("invalid-argument", "Parsed shift must explicitly include post and start/end times.");
   }
-  const post = typeof input.post === "string" ? input.post.replace(/\\s+/g, " ").trim() : input.post ?? "";
+  const post = typeof input.post === "string" ? input.post.replace(/\s+/g, " ").trim() : input.post ?? "";
   const start_time = input.start_time ?? "";
   const end_time = input.end_time ?? "";
   const type = existing ? input.type : "turno";
