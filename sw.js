@@ -2,6 +2,7 @@
 const VERSION="tg-v3.181";
 const ASSETS=["./","index.html","favicon.ico","manifest.webmanifest","updates.json","local-ai-assets.json","local-reader.js?v=2.3.87","local-qwen.js","local-ai-bootstrap.js","local-learning.js","src/ui/legacy-migration-page.js?v=1","src/ui/dsm-canonical-account-bridge.js","src/ui/dsm-canonical-account-bootstrap.js","src/ui/dsm-membership-invite-page.js","src/adapters/firebase/firebase-auth-adapter.js","src/core/legacy/legacy-read-adapter.js","favicon-32.png","icon-192.png","icon-512.png","icon.svg"];
 const REQUIRED_ROLES=["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng","paddle-wrapper","paddle-model","onnxruntime-wasm","transformers-runtime","qwen-model"];
+const MULTI_FILE_ROLES=new Set(["tesseract-core","paddle-model","onnxruntime-wasm","qwen-model"]);
 const EXPECTED_ENTRYPOINTS={
   "pdfjs-browser":"vendor/pdfjs/pdf.min.js",
   "pdfjs-worker":"vendor/pdfjs/pdf.worker.min.js",
@@ -34,7 +35,13 @@ async function installLocalAIAssets(cache){
       throw new Error("Ruolo asset AI sconosciuto o non valido");
     }
   }
-  const roles=new Set(manifest.assets.map(item=>item.role));
+  const roles=new Set();
+  for(const item of manifest.assets){
+    if(!MULTI_FILE_ROLES.has(item.role)&&roles.has(item.role)){
+      throw new Error("Ruolo asset AI non ripetibile: "+item.role);
+    }
+    roles.add(item.role);
+  }
   const missing=REQUIRED_ROLES.filter(role=>!roles.has(role));
   if(missing.length)throw new Error("Pacchetto AI incompleto: "+missing.join(", "));
   for(const [role,expectedPath] of Object.entries(EXPECTED_ENTRYPOINTS)){
