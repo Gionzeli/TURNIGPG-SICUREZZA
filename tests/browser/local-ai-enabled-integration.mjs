@@ -125,7 +125,7 @@ export async function runLocalAIEnabledIntegration() {
     page.on("pageerror", error => pageErrors.push(error.message));
     await page.goto(origin, { waitUntil: "load" });
     await page.evaluate(async () => {
-      await navigator.serviceWorker.register("/sw.js?v=tg-v3.186", { updateViaCache: "none" });
+      await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.186", { updateViaCache: "none" });
       await navigator.serviceWorker.ready;
     });
     await page.reload({ waitUntil: "load" });
@@ -195,7 +195,7 @@ export async function runLocalAIEnabledIntegration() {
       const tamperPage = await tamperContext.newPage();
       await tamperPage.goto(origin + "/setup.html", { waitUntil: "load" });
       await tamperPage.evaluate(async () => {
-        await navigator.serviceWorker.register("/sw.js?v=tg-v3.186", { updateViaCache: "none" });
+        await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.186", { updateViaCache: "none" });
         await navigator.serviceWorker.ready;
       });
       await tamperPage.reload({ waitUntil: "load" });
@@ -262,7 +262,7 @@ export async function runLocalAIEnabledIntegration() {
         const otherAppVersionCache = await caches.open("tg-v-other-app-cache");
         await otherAppVersionCache.put(new URL("/other-app-entry", location.origin).href,
           new Response("other app cache data", { status: 200 }));
-        await navigator.serviceWorker.register("/sw.js?v=tg-v3.186", { updateViaCache: "none" });
+        await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.186", { updateViaCache: "none" });
         await navigator.serviceWorker.ready;
       });
       await disabledPage.reload({ waitUntil: "load" });
@@ -302,7 +302,7 @@ export async function runLocalAIEnabledIntegration() {
         const negativePage = await negativeContext.newPage();
         await negativePage.goto(origin, { waitUntil: "load" });
         const outcome = await negativePage.evaluate(async () => {
-          const registration = await navigator.serviceWorker.register("/sw.js?v=tg-v3.186", {
+          const registration = await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.186", {
             updateViaCache: "none"
           });
           const worker = registration.installing;
