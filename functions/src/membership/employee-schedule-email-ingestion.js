@@ -78,7 +78,9 @@ function shiftKey(shift) {
   return [shift.date, shift.post.toLowerCase(), shift.start_time, shift.end_time].join("|");
 }
 function sameShift(a, b) {
-  return Object.keys(a).every(key => a[key] === b[key]);
+  return Object.keys(a).every(key => key === "post"
+    ? typeof a.post === "string" && typeof b.post === "string" && a.post.toLowerCase() === b.post.toLowerCase()
+    : a[key] === b[key]);
 }
 function buildChanges(incoming, existing) {
   const existingRows = existing.map(row => ({ ...row }));
