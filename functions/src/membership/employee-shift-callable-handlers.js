@@ -105,8 +105,8 @@ export function safeOwnShiftDTO(shift, shiftId) {
   const startTime = shift.start_time ?? "";
   const endTime = shift.end_time ?? "";
   if (typeof post !== "string" || post.length > 80 ||
-      typeof startTime !== "string" || (startTime !== "" && !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(startTime)) ||
-      typeof endTime !== "string" || (endTime !== "" && !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(endTime)) ||
+      typeof startTime !== "string" || (startTime !== "" && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(startTime)) ||
+      typeof endTime !== "string" || (endTime !== "" && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(endTime)) ||
       (!!startTime !== !!endTime) || (startTime && startTime === endTime) ||
       SHIFT_FLAGS.some(key => shift[key] !== undefined && typeof shift[key] !== "boolean")) return null;
   const dto = {
