@@ -88,19 +88,13 @@ async function bootstrapLocalAI() {
   }
 
   const seenPaths = new Set();
-  const seenRoles = new Set();
   for (const item of manifest.assets) {
     if (!item || typeof item.role !== "string" || !knownRoles.has(item.role)) {
       throw new Error("Ruolo AI sconosciuto o non valido.");
     }
-    if (seenRoles.has(item.role)) throw new Error("Ruolo AI duplicato: " + item.role);
-    seenRoles.add(item.role);
     const path = localPath(item);
     if (seenPaths.has(item.path)) throw new Error("Percorso AI duplicato: " + item.path);
     seenPaths.add(item.path);
-    if (EXPECTED_ENTRYPOINTS[item.role] && item.path !== EXPECTED_ENTRYPOINTS[item.role]) {
-      throw new Error("Percorso entrypoint inatteso per " + item.role);
-    }
     if ((item.role === "tesseract-core" && !item.path.startsWith("vendor/tesseract/")) ||
         (item.role === "paddle-model" && !item.path.startsWith("models/paddleocr/pp-ocrv6/")) ||
         (item.role === "onnxruntime-wasm" && !item.path.startsWith("vendor/onnxruntime/")) ||
