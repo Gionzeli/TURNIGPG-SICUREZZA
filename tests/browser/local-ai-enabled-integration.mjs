@@ -349,6 +349,17 @@ export async function runLocalAIEnabledIntegration() {
     delete missingProvenanceManifest.assets.find(item => item.role === "qwen-model").source;
     await expectInstallFailure("origine asset mancante", missingProvenanceManifest);
 
+    const blankProvenanceManifest = structuredClone(manifest);
+    blankProvenanceManifest.assets.find(item => item.role === "qwen-model").source = "   ";
+    await expectInstallFailure("origine asset vuota", blankProvenanceManifest);
+
+    const duplicateNonRepeatableRoleManifest = structuredClone(manifest);
+    duplicateNonRepeatableRoleManifest.assets.push({
+      ...duplicateNonRepeatableRoleManifest.assets.find(item => item.role === "tesseract-ita"),
+      path: "vendor/tesseract/lang/ita-extra.traineddata.gz"
+    });
+    await expectInstallFailure("ruolo Tesseract lingua non ripetibile", duplicateNonRepeatableRoleManifest);
+
     const badHashManifest = structuredClone(manifest);
     badHashManifest.assets.find(item => item.role === "qwen-model").sha256 = "0".repeat(64);
     await expectInstallFailure("SHA-256 errato", badHashManifest);
@@ -401,7 +412,7 @@ export async function runLocalAIEnabledIntegration() {
 
     await put(temp, "local-ai-assets.json", JSON.stringify(manifest));
     console.log("PASS — service worker enabled-manifest install, SHA-256 cache, multi-file roles, bootstrap and fail-closed regressions");
-    return 14;
+    return 16;
   } finally {
     await browser.close();
     if (server) await new Promise(resolve => server.close(resolve));
