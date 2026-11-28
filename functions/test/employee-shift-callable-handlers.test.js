@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createEmployeeShiftCallableHandlers, deriveEmployeeShiftHours, deriveApprovedEmployeeShiftHours, safeOwnShiftDTO, validateEmployeeShiftProposalChanges } from "../src/membership/employee-shift-callable-handlers.js";
+import { createEmployeeShiftCallableHandlers, deriveEmployeeShiftHours, deriveApprovedEmployeeShiftHours, safeOwnShiftDTO, validateEmployeeShiftProposalChanges, validateNoCreateUpdateDuplicates } from "../src/membership/employee-shift-callable-handlers.js";
 
 test("Direct employee shift mutations are disabled pending personal approval workflow", async () => {
   const handlers = createEmployeeShiftCallableHandlers({
@@ -110,11 +110,12 @@ test("manual proposals reject the same interval under different shift types", ()
 });
 
 
-test("manual proposals reject a create duplicating an updated shift resulting interval", async () => {
-  const { handlers, db, request } = harness();
-  db.seedShift("existing-shift", { date: "2026-06-01", type: "turno", post: "Old post", start_time: "07:00", end_time: "15:00", revision: 1 });
-  await assert.rejects(handlers.proposeOwn({ ...request, data: { accountId: "account-1", changes: [
-    { operation: "create", shift: { date: "2026-06-01", type: "turno", post: "Reception", start_time: "08:00", end_time: "16:00" } },
+test("manual proposals reject a create duplicating an updated shift resulting interval", () => {
+  const created = { date: "2026-06-01", type: "turno", post: "Reception", start_time: "08:00", end_time: "16:00" };
+  const changes = [
+    { operation: "create", shift: created },
     { operation: "update", shiftId: "existing-shift", expectedRevision: 1, changes: { post: "Reception", start_time: "08:00", end_time: "16:00" } }
-  ] } }), { code: "invalid-argument" });
+  ];
+  const before = [null, { date: "2026-06-01", type: "turno", post: "Old post", start_time: "07:00", end_time: "15:00", revision: 1 }];
+  assert.throws(() => validateNoCreateUpdateDuplicates(changes, before), { code: "invalid-argument" });
 });
