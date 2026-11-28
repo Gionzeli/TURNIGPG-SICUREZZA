@@ -321,7 +321,7 @@ function parseTurns(text){
  // Turni: nessuna etichetta appresa può trasformare note/flag in campi calendario.
  const out=[],seen=new Set(),dateRe=/\b(?:\d{1,2}[/. -]\d{1,2}[/. -](?:\d{2}|\d{4})|\d{4}-\d{2}-\d{2})\b/g;
  const timeRe=/\b([01]?\d|2[0-3])\s*[:,.]\s*([0-5]\d)\b/g;
- const lines=String(text||"").replace(/\r/g,"\n").split("\n");let currentDate="",periodStart="";
+ const lines=String(text||"").replace(/\r/g,"\n").split("\n");let currentDate="",periodStart="",periodEnd="";
  // Map only explicitly labelled PDF table columns when OCR word coordinates exist.
  // Text outside the date, time and workstation columns is never used as a shift field.
  let geoHeader=null,geoTable=false,geoCurrentDate="";
@@ -446,7 +446,7 @@ function parseTurns(text){
  };
  for(const raw of lines){
   const line=raw.replace(/^\s*(?:RIGA|Riga)\s+\d+\s*:\s*/i,"").trim();if(!line)continue;
-  const period=line.match(/\bDAL\s+(\d{1,2}[/. -]\d{1,2}[/. -]\d{2,4})\s+AL\b/i);if(period){periodStart=fullDate(period[1]);currentDate="";continue}
+  const period=line.match(/\bDAL\s+(\d{1,2}[/. -]\d{1,2}[/. -]\d{2,4})\s+AL\s+(\d{1,2}[/. -]\d{1,2}[/. -]\d{2,4})\b/i);if(period){periodStart=fullDate(period[1]);periodEnd=fullDate(period[2]);if(!periodStart||!periodEnd||periodEnd<periodStart){periodStart="";periodEnd=""}currentDate="";continue}
   dateRe.lastIndex=0;const found=[],rawDates=[];let dm;while((dm=dateRe.exec(line))!==null){rawDates.push(dm[0]);const d=fullDate(dm[0]);if(d)found.push({date:d,end:dm.index+dm[0].length})}
   let segment=line;
   if(rawDates.length!==found.length||found.length>1){
@@ -454,10 +454,11 @@ function parseTurns(text){
    // Non ereditare il contesto precedente nelle righe orarie successive.
    currentDate="";
    periodStart="";
+   periodEnd="";
    continue;
   }
   if(found.length===1){currentDate=found[0].date;segment=line.slice(found[0].end)}
-  else{const day=line.match(/^\s*(\d{1,2})\s+(?:lun|mar|mer|gio|ven|sab|dom)\b/i);if(day&&periodStart){const d=+day[1],p=periodStart.split("-").map(Number);let y=p[0],mo=p[1];if(d<p[2]){mo++;if(mo>12){mo=1;y++}}const dt=new Date(y,mo-1,d);if(dt.getFullYear()===y&&dt.getMonth()===mo-1&&dt.getDate()===d){currentDate=y+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0");segment=line.replace(day[0],"")}}}
+  else{const day=line.match(/^\s*(\d{1,2})\s+(?:lun|mar|mer|gio|ven|sab|dom)\b/i);if(day&&periodStart&&periodEnd){const d=+day[1],start=new Date(periodStart+"T00:00:00Z"),end=new Date(periodEnd+"T00:00:00Z"),candidates=[];for(let y=start.getUTCFullYear(),m=start.getUTCMonth();y<end.getUTCFullYear()||(y===end.getUTCFullYear()&&m<=end.getUTCMonth());){const dt=new Date(Date.UTC(y,m,d));if(dt.getUTCDate()===d&&dt>=start&&dt<=end)candidates.push(dt);m++;if(m>11){m=0;y++}}if(candidates.length===1){const dt=candidates[0];currentDate=dt.toISOString().slice(0,10);segment=line.replace(day[0],"")}else{currentDate="";continue}}}
   if(!currentDate||!segment.trim())continue;
   const matches=[...segment.matchAll(timeRe)];
   if(matches.length>=2){const sharedPost=segment.replace(timeRe," ").replace(/\s+/g," ").trim();for(let i=0;i+1<matches.length;i+=2){const a=matches[i],b=matches[i+1],next=matches[i+2],start=String(a[1]).padStart(2,"0")+":"+a[2],end=String(b[1]).padStart(2,"0")+":"+b[2],localPost=segment.slice(b.index+b[0].length,next?next.index:segment.length);addShift(currentDate,segment,start,end,localPost.trim()?localPost:sharedPost)}continue}
