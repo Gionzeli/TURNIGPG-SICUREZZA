@@ -115,6 +115,22 @@ export function validateNoCreateUpdateDuplicates(changes, before) {
     finalIntervals.add(key);
   }
 }
+export function assertNoActiveShiftCollisions(prepared, existingShifts, accountId, employeeId) {
+  const touched = new Set(prepared.filter(item => item.operation !== "create").map(item => item.shiftId));
+  const proposed = new Set();
+  for (const item of prepared) {
+    if (item.operation === "delete") continue;
+    const key = shiftIdentityKey(item.normalized);
+    if (proposed.has(key)) fail("failed-precondition", "Proposal would create duplicate active shift intervals.");
+    proposed.add(key);
+  }
+  for (const snapshot of existingShifts) {
+    if (touched.has(snapshot.id)) continue;
+    const shift = snapshot.data();
+    if (shift.accountId !== accountId || shift.employeeId !== employeeId || shift.status !== "active") continue;
+    if (proposed.has(shiftIdentityKey(shift))) fail("failed-precondition", "Proposal conflicts with another active shift.");
+  }
+}
 function safeAdditionalInfo(value) {
   if (!Array.isArray(value) || value.length > 8) return [];
   const items = value.filter(item => typeof item === "string" && item.length <= 300 &&
@@ -372,13 +388,16 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
             if (historySnap.exists) fail("already-exists", "Shift revision history already exists.");
           }
         }
-        // Recheck final active intervals against live records at approval time.
-        const finalIntervals = new Set();
-        for (const item of prepared) {
-          if (item.operation === "delete") continue;
-          const key = shiftIdentityKey(item.normalized);
-          if (finalIntervals.has(key)) fail("failed-precondition", "Proposal would create duplicate active shift intervals.");
-          finalIntervals.add(key);
+        // Read active shifts on every affected date so unchanged records cannot be duplicated.
+        const affectedDates = [...new Set(prepared.filter(item => item.operation !== "delete").map(item => item.normalized.date))];
+        if (affectedDates.length) {
+          const existingQuery = db.collection(`accounts/${accountId}/employeeShifts`)
+            .where("employeeId", "==", principal.employeeId)
+            .where("date", "in", affectedDates)
+            .limit(201);
+          const existingSnapshots = await tx.get(existingQuery);
+          if (existingSnapshots.size > 200) fail("resource-exhausted", "Too many shifts on affected dates to safely approve this proposal.");
+          assertNoActiveShiftCollisions(prepared, existingSnapshots.docs, accountId, principal.employeeId);
         }
         // No writes have occurred before this point.
         for (const item of prepared) {
