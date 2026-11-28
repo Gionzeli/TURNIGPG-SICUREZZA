@@ -45,6 +45,7 @@ function validateChanges(changes, before) {
     fail("invalid-argument", "Proposal changes and before snapshots are invalid.");
   }
   const seen = new Set();
+  const createdShifts = new Set();
   for (const [index, change] of changes.entries()) {
     if (!change || typeof change !== "object" || Array.isArray(change) ||
         !["create", "update", "delete"].includes(change.operation)) fail("invalid-argument", "Invalid proposal operation.");
@@ -53,6 +54,13 @@ function validateChanges(changes, before) {
           !change.shift || typeof change.shift !== "object" || Array.isArray(change.shift)) fail("invalid-argument", "Invalid proposed shift.");
       validateFields(change.shift, { allowDate: true, requireCompleteInterval: true });
       if (!validDate(change.shift.date) || !TYPES.has(change.shift.type)) fail("invalid-argument", "Create proposal requires a valid date and type.");
+      const createKey = [
+        change.shift.date, change.shift.type,
+        typeof change.shift.post === "string" ? change.shift.post.trim().normalize("NFC").toLowerCase() : "",
+        change.shift.start_time ?? "", change.shift.end_time ?? ""
+      ].join("|");
+      if (createdShifts.has(createKey)) fail("invalid-argument", "Proposal contains duplicate new shifts.");
+      createdShifts.add(createKey);
     } else if (Object.keys(change).some(key => !["operation", "shiftId", "expectedRevision", "changes"].includes(key)) ||
       typeof change.shiftId !== "string" || !ID.test(change.shiftId) || seen.has(change.shiftId) ||
       !Number.isSafeInteger(change.expectedRevision) || change.expectedRevision < 1 ||
