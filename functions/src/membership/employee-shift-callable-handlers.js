@@ -393,7 +393,7 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
           }
         }
         // Read per-employee/date locks before writes. Competing approvals for the same date conflict and retry.
-        const affectedDates = [...new Set(prepared.filter(item => item.operation !== "delete").map(item => item.normalized.date))].sort();
+        const affectedDates = [...new Set(prepared.map(item => item.normalized.date))].sort();
         const lockRefs = affectedDates.map(date => db.doc(`accounts/${accountId}/employeeShiftDateLocks/${employeeShiftDateLockId(principal.employeeId, date)}`));
         const lockSnapshots = await Promise.all(lockRefs.map(ref => tx.get(ref)));
         const lockUpdates = lockSnapshots.map((snapshot, index) => {
