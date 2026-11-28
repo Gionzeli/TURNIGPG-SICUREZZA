@@ -51,6 +51,20 @@ test("Firestore Emulator: canonical Employee shift adapter proves self binding a
     }));
     assert.equal(allowed.employeeId, employeeId);
     assert.equal(allowed.placement.placementId, "synthetic-placement");
+
+    await db.doc(`accounts/${accountId}/employees/${employeeId}/placements/synthetic-overlap`).set({
+      accountId, employeeId, placementId: "synthetic-overlap",
+      siteId: "synthetic-shift-site", departmentId: "synthetic-shift-department",
+      validFrom: "2026-02-01", validUntil: null, revision: 1
+    });
+    await assert.rejects(
+      db.runTransaction(tx => adapter.authorizeActor(tx, {
+        accountId, actorUid: uid, operation: "read", date: "2026-02-01"
+      })),
+      error => error.code === "permission-denied",
+      "overlapping canonical placement intervals must fail closed"
+    );
+    await db.doc(`accounts/${accountId}/employees/${employeeId}/placements/synthetic-overlap`).delete();
     await assert.rejects(
       db.runTransaction(tx => adapter.authorizeActor(tx, {
         accountId, actorUid: uid, operation: "create", date: "2026-02-01"
