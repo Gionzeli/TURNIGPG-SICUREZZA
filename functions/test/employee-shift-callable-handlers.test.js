@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createEmployeeShiftCallableHandlers } from "../src/membership/employee-shift-callable-handlers.js";
+import { createEmployeeShiftCallableHandlers, deriveEmployeeShiftHours } from "../src/membership/employee-shift-callable-handlers.js";
 
 test("Direct employee shift mutations are disabled pending personal approval workflow", async () => {
   const handlers = createEmployeeShiftCallableHandlers({
@@ -41,4 +41,11 @@ test("Employee shift list rejects malformed or reversed date ranges", async () =
     );
   }
   assert.equal(verificationCalls, 3);
+});
+
+
+test("approved shift duration is derived from times, including overnight shifts", () => {
+  assert.equal(deriveEmployeeShiftHours("08:00", "16:30"), 8.5);
+  assert.equal(deriveEmployeeShiftHours("22:00", "06:00"), 8);
+  assert.equal(deriveEmployeeShiftHours("", ""), 0);
 });
