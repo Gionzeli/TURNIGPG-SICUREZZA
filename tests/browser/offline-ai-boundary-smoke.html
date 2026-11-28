@@ -54,8 +54,29 @@
     if(NativeSharedWorker)window.SharedWorker=new Proxy(NativeSharedWorker,{construct(target,args){if(externalUrl(args[0],"SharedWorker"))throw new Error("SharedWorker esterno bloccato dal test");return Reflect.construct(target,args)}});
     const NativeWebTransport=window.WebTransport;
     if(NativeWebTransport)window.WebTransport=new Proxy(NativeWebTransport,{construct(target,args){if(externalUrl(args[0],"WebTransport"))throw new Error("WebTransport esterno bloccato dal test");return Reflect.construct(target,args)}});
+    const verifyNetworkGuards=async()=>{
+      const checks=[];
+      const expectBlocked=async(label,operation)=>{
+        const before=externalAttempts.length;
+        let blocked=false;
+        try{await operation()}catch{blocked=true}
+        if(!blocked||externalAttempts.length!==before+1)throw new Error(label+" non è stato bloccato dall'intercettore.");
+        checks.push(label+": bloccato");
+        externalAttempts.length=0;
+      };
+      await expectBlocked("fetch",()=>window.fetch("https://outside.invalid/probe"));
+      await expectBlocked("XHR",()=>{const xhr=new XMLHttpRequest();xhr.open("GET","https://outside.invalid/probe")});
+      if(NativeWebSocket)await expectBlocked("WebSocket",()=>new window.WebSocket("wss://outside.invalid/probe"));
+      if(NativeEventSource)await expectBlocked("EventSource",()=>new window.EventSource("https://outside.invalid/probe"));
+      if(nativeSendBeacon)await expectBlocked("sendBeacon",()=>navigator.sendBeacon("https://outside.invalid/probe",new Blob(["probe"])));
+      if(NativeWorker)await expectBlocked("Worker",()=>new window.Worker("https://outside.invalid/probe"));
+      if(NativeSharedWorker)await expectBlocked("SharedWorker",()=>new window.SharedWorker("https://outside.invalid/probe"));
+      if(NativeWebTransport)await expectBlocked("WebTransport",()=>new window.WebTransport("https://outside.invalid/probe"));
+      return checks;
+    };
     const run=async()=>{
       try{
+        const guardChecks=await verifyNetworkGuards();
         window.Tesseract=undefined;
         window.LocalPaddleOCR=undefined;
         const {createLocalQwen}=await import("../../local-qwen.js");
@@ -71,7 +92,7 @@
         const externalResources=performance.getEntriesByType("resource").map(x=>x.name).filter(name=>{try{return new URL(name).origin!==location.origin}catch{return false}});
         if(externalResources.length)throw new Error("Risorse esterne caricate: "+externalResources.join("; "));
         status.textContent="PASS — tre motori assenti, tre arresti espliciti, zero richieste esterne intercettate.";
-        result.textContent=failures.join("\n")+"\nNessun PDF personale utilizzato.";
+        result.textContent=guardChecks.join("\n")+"\n"+failures.join("\n")+"\nNessun PDF personale utilizzato.";
       }catch(error){
         status.textContent="FAIL — confine offline non rispettato.";
         result.textContent=String(error?.stack||error?.message||error);
