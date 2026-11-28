@@ -119,3 +119,15 @@ test("manual proposals reject a create duplicating an updated shift resulting in
   const before = [null, { date: "2026-06-01", type: "turno", post: "Old post", start_time: "07:00", end_time: "15:00", revision: 1 }];
   assert.throws(() => validateNoCreateUpdateDuplicates(changes, before), { code: "invalid-argument" });
 });
+
+test("manual proposals reject duplicate resulting intervals across updated shifts", () => {
+  const changes = [
+    { operation: "update", shiftId: "shift-one", expectedRevision: 1, changes: { post: "Reception", start_time: "08:00", end_time: "16:00" } },
+    { operation: "update", shiftId: "shift-two", expectedRevision: 1, changes: { post: " reception ", start_time: "08:00", end_time: "16:00" } }
+  ];
+  const before = [
+    { date: "2026-06-01", type: "turno", post: "First", start_time: "07:00", end_time: "15:00", revision: 1 },
+    { date: "2026-06-01", type: "turno", post: "Second", start_time: "09:00", end_time: "17:00", revision: 1 }
+  ];
+  assert.throws(() => validateNoCreateUpdateDuplicates(changes, before), { code: "invalid-argument" });
+});
