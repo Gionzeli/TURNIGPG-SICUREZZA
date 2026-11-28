@@ -107,9 +107,12 @@ function shiftIdentityKey(shift) {
   return [shift.date, typeof shift.post === "string" ? shift.post.trim().normalize("NFC").toLowerCase() : "", shift.start_time ?? "", shift.end_time ?? ""].join("|");
 }
 export function validateNoCreateUpdateDuplicates(changes, before) {
-  const created = new Set(changes.filter(item => item.operation === "create").map(item => shiftIdentityKey(item.shift)));
+  const finalIntervals = new Set(changes.filter(item => item.operation === "create").map(item => shiftIdentityKey(item.shift)));
   for (let index = 0; index < changes.length; index++) {
-    if (changes[index].operation === "update" && created.has(shiftIdentityKey({ ...before[index], ...changes[index].changes }))) fail("invalid-argument", "Proposal creates a shift that duplicates an updated shift.");
+    if (changes[index].operation !== "update") continue;
+    const key = shiftIdentityKey({ ...before[index], ...changes[index].changes });
+    if (finalIntervals.has(key)) fail("invalid-argument", "Proposal produces duplicate active shift intervals.");
+    finalIntervals.add(key);
   }
 }
 function safeAdditionalInfo(value) {
@@ -368,6 +371,14 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
             const historySnap = await tx.get(item.historyRef);
             if (historySnap.exists) fail("already-exists", "Shift revision history already exists.");
           }
+        }
+        // Recheck final active intervals against live records at approval time.
+        const finalIntervals = new Set();
+        for (const item of prepared) {
+          if (item.operation === "delete") continue;
+          const key = shiftIdentityKey(item.normalized);
+          if (finalIntervals.has(key)) fail("failed-precondition", "Proposal would create duplicate active shift intervals.");
+          finalIntervals.add(key);
         }
         // No writes have occurred before this point.
         for (const item of prepared) {
