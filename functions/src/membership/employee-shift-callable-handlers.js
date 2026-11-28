@@ -97,6 +97,28 @@ function safeAdditionalInfo(value) {
   return unique.join("\n").length <= 1500 ? unique : [];
 }
 
+const SHIFT_TYPES = new Set(["turno", "turno_riposo", "riposo", "riposo_compensativo", "ferie", "permesso", "malattia"]);
+const SHIFT_FLAGS = ["is_night", "is_sunday", "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher"];
+function safeOwnShiftDTO(shift, shiftId) {
+  if (!shift || typeof shift !== "object" || !SHIFT_TYPES.has(shift.type)) return null;
+  const post = shift.post ?? "";
+  const startTime = shift.start_time ?? "";
+  const endTime = shift.end_time ?? "";
+  if (typeof post !== "string" || post.length > 80 ||
+      typeof startTime !== "string" || (startTime !== "" && !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(startTime)) ||
+      typeof endTime !== "string" || (endTime !== "" && !/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(endTime)) ||
+      (!!startTime !== !!endTime) || (startTime && startTime === endTime) ||
+      SHIFT_FLAGS.some(key => shift[key] !== undefined && typeof shift[key] !== "boolean")) return null;
+  const dto = {
+    shiftId, date: shift.date, type: shift.type, post, start_time: startTime, end_time: endTime,
+    hours: deriveEmployeeShiftHours(startTime, endTime),
+    scheduleInfo: safeAdditionalInfo(shift.scheduleInfo),
+    revision: shift.revision
+  };
+  for (const key of SHIFT_FLAGS) dto[key] = shift[key] ?? false;
+  return dto;
+}
+
 export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () => Date.now() }) {
   if (!db || typeof verifyToken !== "function") throw new TypeError("Trusted Firestore and token verifier required.");
   const authorization = createEmployeeShiftFirestoreAuthorization({ db, now });
@@ -132,10 +154,8 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
             : principal.scopeType === "department" && principal.scopeIds.includes(placement.departmentId);
           if (!inMembershipScope || placement.placementId !== shift.placementId ||
               placement.siteId !== shift.siteId || placement.departmentId !== shift.departmentId) continue;
-          const dto = { shiftId: snapshot.id };
-          for (const key of DTO_KEYS) if (Object.hasOwn(shift, key)) dto[key] = shift[key];
-          dto.scheduleInfo = safeAdditionalInfo(shift.scheduleInfo);
-          dto.revision = shift.revision;
+          const dto = safeOwnShiftDTO(shift, snapshot.id);
+          if (!dto) continue;
           result.push(dto);
         }
         return result.sort((a, b) => a.date.localeCompare(b.date));
