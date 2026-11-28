@@ -35,6 +35,7 @@ async function installLocalAIAssets(cache){
     }
   }
   const roles=new Set(manifest.assets.map(item=>item.role));
+  if(roles.size!==manifest.assets.length)throw new Error("Ruolo asset AI duplicato");
   const missing=REQUIRED_ROLES.filter(role=>!roles.has(role));
   if(missing.length)throw new Error("Pacchetto AI incompleto: "+missing.join(", "));
   const seen=new Set();
