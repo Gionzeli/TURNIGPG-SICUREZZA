@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createEmployeeShiftCallableHandlers, deriveEmployeeShiftHours, deriveApprovedEmployeeShiftHours, safeOwnShiftDTO, validateEmployeeShiftProposalChanges, validateNoCreateUpdateDuplicates } from "../src/membership/employee-shift-callable-handlers.js";
+import { createEmployeeShiftCallableHandlers, deriveEmployeeShiftHours, deriveApprovedEmployeeShiftHours, safeOwnShiftDTO, validateEmployeeShiftProposalChanges, validateNoCreateUpdateDuplicates, assertNoActiveShiftCollisions } from "../src/membership/employee-shift-callable-handlers.js";
 
 test("Direct employee shift mutations are disabled pending personal approval workflow", async () => {
   const handlers = createEmployeeShiftCallableHandlers({
@@ -130,4 +130,16 @@ test("manual proposals reject duplicate resulting intervals across updated shift
     { date: "2026-06-01", type: "turno", post: "Second", start_time: "09:00", end_time: "17:00", revision: 1 }
   ];
   assert.throws(() => validateNoCreateUpdateDuplicates(changes, before), { code: "invalid-argument" });
+});
+
+test("approval rejects an unchanged active shift that matches a proposed final interval", () => {
+  const prepared = [{ operation: "create", shiftId: "new-shift", normalized: { date: "2026-06-01", post: "Reception", start_time: "08:00", end_time: "16:00" } }];
+  const existing = [{ id: "untouched", data: () => ({ accountId: "account-1", employeeId: "employee-1", status: "active", date: "2026-06-01", post: " reception ", start_time: "08:00", end_time: "16:00" }) }];
+  assert.throws(() => assertNoActiveShiftCollisions(prepared, existing, "account-1", "employee-1"), { code: "failed-precondition" });
+});
+
+test("approval ignores the prior version of a shift updated by the proposal", () => {
+  const prepared = [{ operation: "update", shiftId: "existing", normalized: { date: "2026-06-01", post: "Reception", start_time: "08:00", end_time: "16:00" } }];
+  const existing = [{ id: "existing", data: () => ({ accountId: "account-1", employeeId: "employee-1", status: "active", date: "2026-06-01", post: "Reception", start_time: "08:00", end_time: "16:00" }) }];
+  assert.doesNotThrow(() => assertNoActiveShiftCollisions(prepared, existing, "account-1", "employee-1"));
 });
