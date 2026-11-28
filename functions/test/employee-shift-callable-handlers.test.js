@@ -99,3 +99,12 @@ test("manual proposals reject duplicate new shifts after post normalization", ()
     { operation: "create", shift: { ...shift, post: "  RECEPTION  " } }
   ]), { code: "invalid-argument" });
 });
+
+
+test("manual proposals reject the same interval under different shift types", () => {
+  const shift = { date: "2026-06-01", type: "turno", post: "Reception", start_time: "08:00", end_time: "16:00" };
+  assert.throws(() => validateEmployeeShiftProposalChanges([
+    { operation: "create", shift },
+    { operation: "create", shift: { ...shift, type: "turno_riposo" } }
+  ]), { code: "invalid-argument" });
+});
