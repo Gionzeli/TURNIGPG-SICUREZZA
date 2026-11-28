@@ -125,7 +125,7 @@ export async function runLocalAIEnabledIntegration() {
     page.on("pageerror", error => pageErrors.push(error.message));
     await page.goto(origin, { waitUntil: "load" });
     await page.evaluate(async () => {
-      await navigator.serviceWorker.register("/sw.js?v=tg-v3.183", { updateViaCache: "none" });
+      await navigator.serviceWorker.register("/sw.js?v=tg-v3.184", { updateViaCache: "none" });
       await navigator.serviceWorker.ready;
     });
     await page.reload({ waitUntil: "load" });
@@ -195,7 +195,7 @@ export async function runLocalAIEnabledIntegration() {
       const tamperPage = await tamperContext.newPage();
       await tamperPage.goto(origin + "/setup.html", { waitUntil: "load" });
       await tamperPage.evaluate(async () => {
-        await navigator.serviceWorker.register("/sw.js?v=tg-v3.183", { updateViaCache: "none" });
+        await navigator.serviceWorker.register("/sw.js?v=tg-v3.184", { updateViaCache: "none" });
         await navigator.serviceWorker.ready;
       });
       await tamperPage.reload({ waitUntil: "load" });
@@ -253,10 +253,10 @@ export async function runLocalAIEnabledIntegration() {
       await disabledPage.goto(origin, { waitUntil: "load" });
       await disabledPage.evaluate(async () => {
         // Simulate residue from an interrupted install using the same cache version.
-        const stale = await caches.open("tg-v3.183");
+        const stale = await caches.open("tg-v3.184");
         await stale.put(new URL("/vendor/pdfjs/pdf.min.js", location.origin).href,
           new Response("stale previously enabled bytes", { status: 200 }));
-        await navigator.serviceWorker.register("/sw.js?v=tg-v3.183", { updateViaCache: "none" });
+        await navigator.serviceWorker.register("/sw.js?v=tg-v3.184", { updateViaCache: "none" });
         await navigator.serviceWorker.ready;
       });
       await disabledPage.reload({ waitUntil: "load" });
@@ -285,7 +285,7 @@ export async function runLocalAIEnabledIntegration() {
         const negativePage = await negativeContext.newPage();
         await negativePage.goto(origin, { waitUntil: "load" });
         const outcome = await negativePage.evaluate(async () => {
-          const registration = await navigator.serviceWorker.register("/sw.js?v=tg-v3.183", {
+          const registration = await navigator.serviceWorker.register("/sw.js?v=tg-v3.184", {
             updateViaCache: "none"
           });
           const worker = registration.installing;
