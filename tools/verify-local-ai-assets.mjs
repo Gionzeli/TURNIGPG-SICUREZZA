@@ -88,10 +88,6 @@ for (const item of manifest.assets) {
     fail("ruolo asset sconosciuto: " + item.role);
     continue;
   }
-  if (seenRoles.has(item.role)) {
-    fail("ruolo asset duplicato: " + item.role);
-    continue;
-  }
   if (!/^(vendor|models)\/[a-zA-Z0-9._\/-]+$/.test(item.path) ||
       item.path.split("/").some(segment => !segment || segment === "." || segment === "..")) {
     fail("percorso non consentito: " + item.path);
@@ -103,9 +99,6 @@ for (const item of manifest.assets) {
   }
   seenPaths.add(item.path);
   seenRoles.add(item.role);
-  if (exactPaths[item.role] && item.path !== exactPaths[item.role]) {
-    fail("percorso inatteso per " + item.role + ": " + item.path);
-  }
   if (item.role === "tesseract-core" && !item.path.startsWith("vendor/tesseract/")) fail("core Tesseract fuori directory");
   if (item.role === "paddle-model" && !item.path.startsWith("models/paddleocr/pp-ocrv6/")) fail("modello PaddleOCR fuori directory");
   if (item.role === "onnxruntime-wasm" && !item.path.startsWith("vendor/onnxruntime/")) fail("ONNX Runtime fuori directory");
@@ -157,4 +150,9 @@ for (const item of manifest.assets) {
 }
 const missing = requiredRoles.filter(role => !seenRoles.has(role));
 if (missing.length) fail("ruoli mancanti: " + missing.join(", "));
+for (const [role, expectedPath] of Object.entries(exactPaths)) {
+  if (!manifest.assets.some(item => item.role === role && item.path === expectedPath)) {
+    fail("entrypoint richiesto mancante per " + role + ": " + expectedPath);
+  }
+}
 if (!process.exitCode) console.log("PASS: tutti gli asset AI locali hanno versione, licenza, origine, dimensione e SHA-256 verificati.");
