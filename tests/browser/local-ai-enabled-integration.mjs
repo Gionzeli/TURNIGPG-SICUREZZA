@@ -1,0 +1,173 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { createServer } from "node:http";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const ROLES = [
+  "pdfjs-browser", "pdfjs-worker", "tesseract-browser", "tesseract-worker",
+  "tesseract-core", "tesseract-ita", "tesseract-eng", "paddle-wrapper",
+  "paddle-model", "onnxruntime-wasm", "transformers-runtime", "qwen-model"
+];
+const ENTRYPOINTS = {
+  "pdfjs-browser": "vendor/pdfjs/pdf.min.js",
+  "pdfjs-worker": "vendor/pdfjs/pdf.worker.min.js",
+  "tesseract-browser": "vendor/tesseract/tesseract.min.js",
+  "tesseract-worker": "vendor/tesseract/worker.min.js",
+  "tesseract-ita": "vendor/tesseract/lang/ita.traineddata.gz",
+  "tesseract-eng": "vendor/tesseract/lang/eng.traineddata.gz",
+  "paddle-wrapper": "vendor/paddleocr/local-paddleocr.js",
+  "transformers-runtime": "vendor/transformers/transformers.min.js"
+};
+const MULTI_FILES = {
+  "tesseract-core": ["vendor/tesseract/core/core-a.wasm", "vendor/tesseract/core/core-b.wasm"],
+  "paddle-model": ["models/paddleocr/pp-ocrv6/model-a.onnx", "models/paddleocr/pp-ocrv6/model-b.onnx"],
+  "onnxruntime-wasm": ["vendor/onnxruntime/ort-a.wasm", "vendor/onnxruntime/ort-b.wasm"],
+  "qwen-model": ["models/qwen2.5-0.5b-instruct/shard-a.bin", "models/qwen2.5-0.5b-instruct/shard-b.bin"]
+};
+const CACHE_ASSETS = [
+  "./", "index.html", "favicon.ico", "manifest.webmanifest", "updates.json",
+  "local-ai-assets.json", "local-reader.js?v=2.3.87", "local-qwen.js",
+  "local-ai-bootstrap.js", "local-learning.js", "src/ui/legacy-migration-page.js?v=1",
+  "src/ui/dsm-canonical-account-bridge.js", "src/ui/dsm-canonical-account-bootstrap.js",
+  "src/ui/dsm-membership-invite-page.js", "src/adapters/firebase/firebase-auth-adapter.js",
+  "src/core/legacy/legacy-read-adapter.js", "favicon-32.png", "icon-192.png",
+  "icon-512.png", "icon.svg"
+];
+
+async function put(root, relative, content) {
+  const target = path.join(root, relative);
+  await mkdir(path.dirname(target), { recursive: true });
+  await writeFile(target, content);
+}
+
+export async function runLocalAIEnabledIntegration() {
+  const temp = await mkdtemp(path.join(os.tmpdir(), "dsm-local-ai-sw-"));
+  const browser = await chromium.launch({ headless: true });
+  let server;
+  try {
+    await put(temp, "sw.js", await readFile(path.join(ROOT, "sw.js")));
+    await put(temp, "local-ai-bootstrap.js", await readFile(path.join(ROOT, "local-ai-bootstrap.js")));
+
+    const scripts = {
+      [ENTRYPOINTS["pdfjs-browser"]]: "window.pdfjsLib = { synthetic: true };",
+      [ENTRYPOINTS["tesseract-browser"]]: "window.Tesseract = { synthetic: true };",
+      [ENTRYPOINTS["paddle-wrapper"]]: "window.LocalPaddleOCR = { synthetic: true };",
+      [ENTRYPOINTS["transformers-runtime"]]:
+        "export const env = { backends: { onnx: { wasm: {} } } }; export async function pipeline() { return { synthetic: true }; }"
+    };
+    for (const [file, body] of Object.entries(scripts)) await put(temp, file, body);
+
+    const files = [];
+    for (const role of ROLES) {
+      const paths = ENTRYPOINTS[role] ? [ENTRYPOINTS[role]] : MULTI_FILES[role] || [
+        role === "tesseract-ita" ? "vendor/tesseract/lang/ita.traineddata.gz" :
+        role === "tesseract-eng" ? "vendor/tesseract/lang/eng.traineddata.gz" :
+        role === "tesseract-worker" ? "vendor/tesseract/worker.min.js" :
+        role === "pdfjs-worker" ? "vendor/pdfjs/pdf.worker.min.js" : null
+      ].filter(Boolean);
+      for (const [index, assetPath] of paths.entries()) {
+        const bytes = Buffer.from(scripts[assetPath] || `synthetic:${role}:${index}`);
+        await put(temp, assetPath, bytes);
+        files.push({
+          role, path: assetPath, sizeBytes: bytes.length,
+          sha256: createHash("sha256").update(bytes).digest("hex"),
+          version: "synthetic-ci-1", license: "test-only", source: "synthetic fixture"
+        });
+      }
+    }
+
+    const manifest = {
+      schemaVersion: 1, enabled: true, mode: "bundled-offline",
+      requiredRoles: ROLES, assets: files
+    };
+    await put(temp, "local-ai-assets.json", JSON.stringify(manifest));
+    for (const asset of CACHE_ASSETS) {
+      const clean = asset.replace(/^\.\//, "").split("?")[0];
+      if (!clean || clean === "local-ai-assets.json" || clean === "local-ai-bootstrap.js") continue;
+      await put(temp, clean, clean === "index.html"
+        ? '<!doctype html><meta charset="utf-8"><script type="module" src="/local-ai-bootstrap.js"></script><output id="result">loading</output>'
+        : "synthetic cache fixture");
+    }
+
+    server = createServer(async (request, response) => {
+      try {
+        const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
+        const relative = pathname === "/" ? "index.html" : pathname.replace(/^\//, "");
+        const target = path.resolve(temp, relative);
+        if (!target.startsWith(temp + path.sep) && target !== temp) {
+          response.writeHead(400).end("bad path"); return;
+        }
+        const body = await readFile(target);
+        const type = relative.endsWith(".js") ? "text/javascript" :
+          relative.endsWith(".json") || relative.endsWith(".webmanifest") ? "application/json" :
+          relative.endsWith(".wasm") ? "application/wasm" : "application/octet-stream";
+        response.writeHead(200, {
+          "Content-Type": type,
+          "Service-Worker-Allowed": "/",
+          "Cache-Control": "no-store"
+        }).end(body);
+      } catch {
+        response.writeHead(404).end("not found");
+      }
+    });
+    await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address();
+    const origin = `http://127.0.0.1:${port}`;
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.on("pageerror", error => pageErrors.push(error.message));
+    await page.goto(origin, { waitUntil: "load" });
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.register("/sw.js?v=tg-v3.182", { updateViaCache: "none" });
+      await navigator.serviceWorker.ready;
+    });
+    await page.reload({ waitUntil: "load" });
+    await page.waitForFunction(() => window.LocalAIAssets?.ready === true ||
+      window.LocalAIAssets?.ready === false, null, { timeout: 10000 });
+    const state = await page.evaluate(() => ({
+      ready: window.LocalAIAssets?.ready,
+      reason: window.LocalAIAssets?.reason,
+      mode: window.LocalAIAssets?.mode,
+      pdfjs: window.pdfjsLib?.synthetic,
+      tesseract: window.Tesseract?.synthetic,
+      paddle: window.LocalPaddleOCR?.synthetic
+    }));
+    assert.deepEqual(state, {
+      ready: true, reason: undefined, mode: "bundled-offline",
+      pdfjs: true, tesseract: true, paddle: true
+    }, "Bootstrap AI non ha accettato il manifest sintetico verificato.");
+    assert.deepEqual(pageErrors, [], "Errori browser durante il bootstrap AI sintetico.");
+
+    const multiFilePaths = Object.values(MULTI_FILES).flat();
+    const cachedAssets = await page.evaluate(async paths => {
+      const output = [];
+      for (const assetPath of paths) {
+        const response = await fetch("/" + assetPath, { cache: "no-store" });
+        output.push({
+          path: assetPath, status: response.status,
+          verified: Boolean(response.headers.get("X-Local-AI-SHA256")),
+          body: await response.text()
+        });
+      }
+      return output;
+    }, multiFilePaths);
+    assert.equal(cachedAssets.length, 8);
+    assert.ok(cachedAssets.every(asset => asset.status === 200 && asset.verified),
+      "Il service worker non ha servito tutti i file multipli dalla cache verificata.");
+    assert.ok(cachedAssets.every(asset => asset.body.startsWith("synthetic:")),
+      "Gli asset sintetici serviti non corrispondono alla fixture.");
+    await context.close();
+    console.log("PASS — service worker enabled-manifest install, SHA-256 cache, multi-file roles and browser bootstrap");
+    return 1;
+  } finally {
+    await browser.close();
+    if (server) await new Promise(resolve => server.close(resolve));
+    await rm(temp, { recursive: true, force: true });
+  }
+}
