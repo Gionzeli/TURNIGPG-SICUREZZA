@@ -80,6 +80,20 @@ await check("entrypoint non canonico rifiutato", m => { m.assets[0].path = "vend
 await check("hash errato rifiutato", m => { m.assets[0].sha256 = "0".repeat(64); }, false);
 await check("metadati licenza mancanti rifiutati", m => { delete m.assets[0].license; }, false);
 await check("ruolo richiesto mancante rifiutato", m => { m.assets.pop(); }, false);
+{
+  const f = await fixture();
+  const linkRoot = f.root + "-link";
+  try {
+    await writeFile(path.join(f.root, "local-ai-assets.json"), JSON.stringify(f.manifest));
+    await symlink(f.root, linkRoot, "dir");
+    const result = spawnSync(process.execPath, [verifier, "--test-root", linkRoot], { encoding: "utf8" });
+    if (result.status === 0) throw new Error("root simbolica accettata");
+    console.log("PASS — root del pacchetto simbolica rifiutata");
+  } finally {
+    await rm(linkRoot, { recursive: true, force: true });
+    await rm(f.root, { recursive: true, force: true });
+  }
+}
 await check("directory intermedia simbolica rifiutata", async (m, root) => {
   const linkPath = path.join(root, "vendor/pdfjs");
   const targetPath = path.join(root, "outside-target");
