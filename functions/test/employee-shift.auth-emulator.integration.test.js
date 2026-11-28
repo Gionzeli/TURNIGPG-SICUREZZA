@@ -154,6 +154,31 @@ test("Auth + Functions + Firestore Emulators: own shift date-range callable enfo
     assert.equal(unchanged.hours, 8);
     assert.equal(unchanged.revision, 1);
     assert.equal((await db.collection(`accounts/${accountId}/employeeAudit`).get()).size, 0);
+    // Competing approvals for the same employee/date must serialize through the date lock.
+    const concurrentShift = { date: "2026-06-22", type: "turno", post: "Postazione concorrente", start_time: "08:00", end_time: "16:00" };
+    const proposalResponses = await Promise.all([
+      callFunction("proposeOwnEmployeeShiftChanges", idToken, { accountId, changes: [{ operation: "create", shift: concurrentShift }] }),
+      callFunction("proposeOwnEmployeeShiftChanges", idToken, { accountId, changes: [{ operation: "create", shift: concurrentShift }] })
+    ]);
+    const proposals = await Promise.all(proposalResponses.map(async response => {
+      const payload = await response.json();
+      assert.equal(response.ok, true, JSON.stringify(payload));
+      return payload.result.proposalId;
+    }));
+    const approvalResponses = await Promise.all(proposals.map(proposalId =>
+      callFunction("approveOwnEmployeeShiftProposal", idToken, { accountId, proposalId })
+    ));
+    const approvalResults = await Promise.all(approvalResponses.map(async response => ({
+      ok: response.ok, payload: await response.json()
+    })));
+    assert.equal(approvalResults.filter(result => result.ok).length, 1, JSON.stringify(approvalResults));
+    assert.equal(approvalResults.filter(result => !result.ok && result.payload.error?.status === "FAILED_PRECONDITION").length, 1, JSON.stringify(approvalResults));
+    const concurrentMatches = await shifts.where("employeeId", "==", employeeId).where("date", "==", concurrentShift.date).where("status", "==", "active").get();
+    assert.equal(concurrentMatches.size, 1);
+    const dateLock = await db.doc(`accounts/${accountId}/employeeShiftDateLocks/${employeeId}_${concurrentShift.date}`).get();
+    assert.equal(dateLock.exists, true);
+    assert.equal(dateLock.data().revision, 1);
+
   } finally {
     await db.recursiveDelete(accountRef).catch(() => {});
     if (uid) await auth.deleteUser(uid).catch(() => {});
