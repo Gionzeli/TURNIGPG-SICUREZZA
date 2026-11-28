@@ -72,6 +72,7 @@ async function check(name, mutate, expectedPass) {
 await check("fixture sintetica completa accettata", () => {}, true);
 await check("manifest disabilitato con asset rifiutato", m => { m.enabled = false; }, false);
 await check("requiredRoles alterato rifiutato", m => { m.requiredRoles.pop(); }, false);
+await check("ordine requiredRoles non canonico rifiutato", m => { [m.requiredRoles[0], m.requiredRoles[1]] = [m.requiredRoles[1], m.requiredRoles[0]]; }, false);
 await check("ruolo asset duplicato rifiutato", m => { m.assets.push({ ...m.assets[0], path: "vendor/extra/duplicate.js" }); }, false);
 await check("ruolo sconosciuto rifiutato", m => { m.assets.push({ ...m.assets[0], role: "unknown-role", path: "vendor/extra/unknown.js" }); }, false);
 await check("percorso duplicato rifiutato", m => { m.assets[1].path = m.assets[0].path; }, false);
