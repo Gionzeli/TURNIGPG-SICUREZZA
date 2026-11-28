@@ -18,8 +18,11 @@ async function installLocalAIAssets(cache){
   const response=await fetch(new URL("local-ai-assets.json",APP_SCOPE),{cache:"no-store",credentials:"same-origin"});
   if(!response.ok)throw new Error("Manifest asset AI locale non leggibile");
   const manifest=await response.json();
-  if(manifest?.schemaVersion!==1||!Array.isArray(manifest.assets)||typeof manifest.enabled!=="boolean"){
-    throw new Error("Manifest asset AI locale non valido");
+  if(manifest?.schemaVersion!==1||!Array.isArray(manifest.assets)||typeof manifest.enabled!=="boolean"||
+    manifest.mode!=="bundled-offline"||!Array.isArray(manifest.requiredRoles)||
+    manifest.requiredRoles.length!==REQUIRED_ROLES.length||
+    manifest.requiredRoles.some((role,index)=>role!==REQUIRED_ROLES[index])){
+    throw new Error("Manifest asset AI locale non valido o non coerente con i ruoli canonici");
   }
   if(!manifest.enabled){
     if(manifest.assets.length)throw new Error("Manifest AI disabilitato ma contiene asset");
