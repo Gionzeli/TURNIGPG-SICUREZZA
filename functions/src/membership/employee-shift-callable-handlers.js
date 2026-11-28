@@ -31,6 +31,10 @@ export function deriveEmployeeShiftHours(startTime, endTime) {
   return minutes / 60;
 }
 
+export function deriveApprovedEmployeeShiftHours(shift) {
+  return deriveEmployeeShiftHours(shift?.start_time ?? "", shift?.end_time ?? "");
+}
+
 const PROPOSAL_FIELDS = new Set(["date", "type", "post", "start_time", "end_time", "hours", "is_night", "is_sunday", "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher"]);
 function validateProposedFields(fields, { allowDate }) {
   if (!fields || typeof fields !== "object" || Array.isArray(fields)) fail("invalid-argument", "Shift fields must be an object.");
@@ -254,9 +258,7 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
             const normalized = {
               date: change.shift.date, type: change.shift.type, post: change.shift.post ?? "",
               start_time: change.shift.start_time ?? "", end_time: change.shift.end_time ?? "",
-              hours: deriveEmployeeShiftHours(
-                change.shift.start_time ?? "", change.shift.end_time ?? ""
-              ),
+              hours: deriveApprovedEmployeeShiftHours(change.shift),
               scheduleInfo: safeAdditionalInfo(proposal.additionalInfo),
               is_night: change.shift.is_night ?? false, is_sunday: change.shift.is_sunday ?? false,
               is_piantonato: change.shift.is_piantonato ?? false,
