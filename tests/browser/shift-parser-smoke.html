@@ -121,6 +121,15 @@
         }
         const ambiguousRangeReset=parser(["DAL 01/12/2026 AL 31/12/2026","15/12/2026 | 16/12/2026","17 gio 06:00 14:00 POSTAZIONE: Sede Gamma"].join("\n"));
         if(ambiguousRangeReset.length!==0){throw new Error("Intervallo precedente riutilizzato dopo date ambigue: "+JSON.stringify(ambiguousRangeReset));}
+        const ambiguousGeometryDateReset=parser([
+          "RIGA 1: @100:Data | @300:Orario | @600:Postazione",
+          "RIGA 2: @100:14/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Alfa",
+          "RIGA 3: @100:15/12/2026 16/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Beta",
+          "RIGA 4: @100: | @300:06:00 | @360:14:00 | @600:Sede Gamma"
+        ].join("\\n"));
+        if(ambiguousGeometryDateReset.length!==1||ambiguousGeometryDateReset[0].date!=="2026-12-14"||ambiguousGeometryDateReset[0].post!=="Sede Alfa"){
+          throw new Error("La data unita della tabella è sopravvissuta a una cella Data ambigua: "+JSON.stringify(ambiguousGeometryDateReset));
+        }
         const missingHeaderFence=parser([
           "RIGA 1: @100:Data | @300:Orario | @600:Postazione",
           "RIGA 2: @100:15/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Pi | @900:Nota cliente senza intestazione"
@@ -134,7 +143,7 @@
         ].join("\n"));
         if(duplicatePostHeader.length!==0)throw new Error("Intestazione Postazione/Post duplicata accettata: "+JSON.stringify(duplicatePostHeader));
         status.textContent="PASS — coordinate OCR: solo data, orari e Postazione; date unite, intestazioni ripetute/ambigue e colonne escluse verificate.";
-        result.textContent=JSON.stringify({withoutPostazione:a,withPostazione:labelled[0],geometryColumns:geometry[0],negativeCoordinates,splitTimeColumns:split[0],excludedColumns:excluded[0],multiwordHeader:multiword[0],splitStartEndLabels:splitLabels[0],mergedDateRows:mergedDate,repeatedHeader,changedGeometry,verticalLayoutFailClosed,ambiguousDateReset,ambiguousRangeReset,missingHeaderFence,duplicatePostHeader},null,2);
+        result.textContent=JSON.stringify({withoutPostazione:a,withPostazione:labelled[0],geometryColumns:geometry[0],negativeCoordinates,splitTimeColumns:split[0],excludedColumns:excluded[0],multiwordHeader:multiword[0],splitStartEndLabels:splitLabels[0],mergedDateRows:mergedDate,repeatedHeader,changedGeometry,verticalLayoutFailClosed,ambiguousDateReset,ambiguousRangeReset,ambiguousGeometryDateReset,missingHeaderFence,duplicatePostHeader},null,2);
       }catch(error){
         status.textContent="FAIL — controllo parser non superato.";
         result.textContent=String(error?.stack||error?.message||error);
