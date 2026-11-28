@@ -81,6 +81,7 @@ await check("più file dello stesso ruolo accettati", async (m, root) => {
   m.assets.push({ ...m.assets.find(item => item.role === "qwen-model"), path: assetPath,
     sizeBytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") });
 }, true);
+await check("entrypoint con ruolo singolo duplicato rifiutato", m => { m.assets.push({ ...m.assets[0], path: "vendor/pdfjs/second-entrypoint.js" }); }, false);
 await check("ruolo sconosciuto rifiutato", m => { m.assets.push({ ...m.assets[0], role: "unknown-role", path: "vendor/extra/unknown.js" }); }, false);
 await check("percorso duplicato rifiutato", m => { m.assets[1].path = m.assets[0].path; }, false);
 await check("percorso traversal rifiutato", m => { m.assets[0].path = "vendor/../outside.js"; }, false);
