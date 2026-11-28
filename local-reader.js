@@ -415,6 +415,13 @@ function parseTurns(text){
    if(best&&!ambiguous&&distance<=maxDistance&&best.key&&Object.prototype.hasOwnProperty.call(cells,best.key))cells[best.key].push(token.text);
   }
   const dateCell=cells.date.join(" "),timeCell=cells.time.join(" "),startCell=cells.start.join(" "),endCell=cells.end.join(" "),postCell=cells.post.join(" ").trim();
+  dateRe.lastIndex=0;
+  const datesInCell=[...dateCell.matchAll(dateRe)].filter(match=>fullDate(match[0]));
+  if(datesInCell.length>1){
+   // Una cella Data con più date è ambigua: interrompe anche la data unita.
+   geoCurrentDate="";
+   continue;
+  }
   const parsedDate=fullDate(dateCell)||(!geoHeader.dateX?fullDate(line):"");
   // Nei PDF le date sono spesso celle unite: la data vale anche per le righe
   // successive finché una nuova data esplicita non la sostituisce.
