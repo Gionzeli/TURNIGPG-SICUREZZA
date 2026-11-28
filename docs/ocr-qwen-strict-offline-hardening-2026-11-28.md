@@ -15,8 +15,8 @@ PDF di turni e cedolini, immagini rasterizzate, testo OCR, output del modello e 
 - Parser turni: non usa più alias appresi per reinterpretare righe del calendario; non deduce postazione da testo residuo e non ricava flag piantonamento/notturno dal PDF. La postazione viene valorizzata soltanto se il testo contiene un'etichetta esplicita `POSTAZIONE:`. Data e coppie di orari restano i soli altri dati letti.
 
 
-- Il bootstrap AI verifica tramite `MessageChannel` che la pagina sia controllata dalla versione attesa del service worker prima di caricare i runtime locali; la versione cache PWA e l'URL di registrazione in `index.html` sono allineati (`tg-v3.184`). La suite Playwright verifica l'handshake con un service worker realmente installato.
-- Le richieste a `vendor/` e `models/` leggono esclusivamente dalla cache nominata della versione attiva (`tg-v3.184`), mai da una cache arbitraria di `CacheStorage`; il test inserisce byte non verificati in una cache estranea e conferma che il Service Worker risponde `503`.
+- Il bootstrap AI verifica tramite `MessageChannel` che la pagina sia controllata dalla versione attesa del service worker prima di caricare i runtime locali; la versione cache PWA e l'URL di registrazione in `index.html` sono allineati (`tg-v3.185`). La suite Playwright verifica l'handshake con un service worker realmente installato.
+- Le richieste a `vendor/` e `models/` leggono esclusivamente dalla cache nominata della versione attiva (`tg-v3.185`), mai da una cache arbitraria di `CacheStorage`; il test inserisce byte non verificati in una cache estranea e conferma che il Service Worker risponde `503`.
 - Prima di elaborare il manifest, l'installazione elimina dalla cache di versione ogni residuo `vendor/`/`models/`; un test pre-carica un vecchio PDF.js nella stessa cache, installa il manifest AI disabilitato e verifica che il residuo non venga servito (`503`).
 - Dopo l'handshake, il bootstrap rilegge ogni asset AI dalla cache controllata e ricontrolla header SHA-256, dimensione effettiva e digest dei byte prima di caricare script o runtime. La verifica non si limita quindi al manifest validato durante l'installazione del service worker.
 
@@ -35,3 +35,5 @@ In loro assenza, le funzioni PDF/OCR/AI si fermano in sicurezza invece di tentar
 
 ## Verifiche
 Le modifiche sono state salvate sul ramo autorizzato `codex/employee-shift-date-range-query`. In questa sessione non sono stati eseguiti test browser, Node, Emulator o prove di rete offline. Non è stato aperto alcun PDF personale e non è stata usata Firebase reale.
+
+- L'attivazione elimina soltanto le cache di versione con prefisso `tg-v` appartenenti all'app; non cancella cache estranee create da altre parti della pagina. Il test di installazione AI disabilitata verifica che una cache estranea sopravviva e che i suoi byte non possano comunque essere serviti come asset AI.
