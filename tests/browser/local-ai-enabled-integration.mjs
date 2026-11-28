@@ -341,6 +341,14 @@ export async function runLocalAIEnabledIntegration() {
     disabledWithAssetsManifest.enabled = false;
     await expectInstallFailure("manifest disabilitato con asset presenti", disabledWithAssetsManifest);
 
+    const unknownRoleManifest = structuredClone(manifest);
+    unknownRoleManifest.assets[0].role = "unrecognized-runtime";
+    await expectInstallFailure("ruolo asset sconosciuto", unknownRoleManifest);
+
+    const missingProvenanceManifest = structuredClone(manifest);
+    delete missingProvenanceManifest.assets.find(item => item.role === "qwen-model").source;
+    await expectInstallFailure("origine asset mancante", missingProvenanceManifest);
+
     const badHashManifest = structuredClone(manifest);
     badHashManifest.assets.find(item => item.role === "qwen-model").sha256 = "0".repeat(64);
     await expectInstallFailure("SHA-256 errato", badHashManifest);
@@ -393,7 +401,7 @@ export async function runLocalAIEnabledIntegration() {
 
     await put(temp, "local-ai-assets.json", JSON.stringify(manifest));
     console.log("PASS — service worker enabled-manifest install, SHA-256 cache, multi-file roles, bootstrap and fail-closed regressions");
-    return 12;
+    return 14;
   } finally {
     await browser.close();
     if (server) await new Promise(resolve => server.close(resolve));
