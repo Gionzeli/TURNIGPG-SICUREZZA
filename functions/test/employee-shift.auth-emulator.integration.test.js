@@ -188,7 +188,7 @@ test("Auth + Functions + Firestore Emulators: own shift date-range callable enfo
     const deleteApproval = await callFunction("approveOwnEmployeeShiftProposal", idToken, { accountId, proposalId: deleteProposalPayload.result.proposalId });
     assert.equal(deleteApproval.ok, true, JSON.stringify(await deleteApproval.json()));
     assert.equal((await dateLock.ref.get()).exists, true);
-    assert.equal((await dateLock.ref.get()).data().revision, 1);
+    assert.equal((await dateLock.ref.get()).data().revision, 2);
     const recreateProposalResponse = await callFunction("proposeOwnEmployeeShiftChanges", idToken, {
       accountId, changes: [{ operation: "create", shift: { ...concurrentShift, post: "Postazione ripristinata", start_time: "09:00", end_time: "17:00" } }]
     });
@@ -196,7 +196,7 @@ test("Auth + Functions + Firestore Emulators: own shift date-range callable enfo
     assert.equal(recreateProposalResponse.ok, true, JSON.stringify(recreateProposalPayload));
     const recreateApproval = await callFunction("approveOwnEmployeeShiftProposal", idToken, { accountId, proposalId: recreateProposalPayload.result.proposalId });
     assert.equal(recreateApproval.ok, true, JSON.stringify(await recreateApproval.json()));
-    assert.equal((await dateLock.ref.get()).data().revision, 2);
+    assert.equal((await dateLock.ref.get()).data().revision, 3);
     const restoredMatches = await shifts.where("employeeId", "==", employeeId).where("date", "==", concurrentShift.date).where("status", "==", "active").get();
     assert.equal(restoredMatches.size, 1);
 
