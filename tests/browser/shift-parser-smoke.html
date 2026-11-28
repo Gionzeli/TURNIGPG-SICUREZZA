@@ -119,6 +119,8 @@
         if(ambiguousDateReset.length!==1||ambiguousDateReset[0].date!=="2026-12-14"||ambiguousDateReset[0].post!=="Sede Alfa"){
           throw new Error("Una data precedente è stata ereditata dopo una riga con date ambigue: "+JSON.stringify(ambiguousDateReset));
         }
+        const ambiguousRangeReset=parser(["DAL 01/12/2026 AL 31/12/2026","15/12/2026 | 16/12/2026","17 gio 06:00 14:00 POSTAZIONE: Sede Gamma"].join("\n"));
+        if(ambiguousRangeReset.length!==0){throw new Error("Intervallo precedente riutilizzato dopo date ambigue: "+JSON.stringify(ambiguousRangeReset));}
         const missingHeaderFence=parser([
           "RIGA 1: @100:Data | @300:Orario | @600:Postazione",
           "RIGA 2: @100:15/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Pi | @900:Nota cliente senza intestazione"
