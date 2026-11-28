@@ -108,3 +108,13 @@ test("manual proposals reject the same interval under different shift types", ()
     { operation: "create", shift: { ...shift, type: "turno_riposo" } }
   ]), { code: "invalid-argument" });
 });
+
+
+test("manual proposals reject a create duplicating an updated shift resulting interval", async () => {
+  const { handlers, db, request } = harness();
+  db.seedShift("existing-shift", { date: "2026-06-01", type: "turno", post: "Old post", start_time: "07:00", end_time: "15:00", revision: 1 });
+  await assert.rejects(handlers.proposeOwn({ ...request, data: { accountId: "account-1", changes: [
+    { operation: "create", shift: { date: "2026-06-01", type: "turno", post: "Reception", start_time: "08:00", end_time: "16:00" } },
+    { operation: "update", shiftId: "existing-shift", expectedRevision: 1, changes: { post: "Reception", start_time: "08:00", end_time: "16:00" } }
+  ] } }), { code: "invalid-argument" });
+});
