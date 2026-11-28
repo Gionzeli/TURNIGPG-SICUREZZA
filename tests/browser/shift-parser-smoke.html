@@ -134,7 +134,7 @@
         ].join("\n"));
         if(duplicatePostHeader.length!==0)throw new Error("Intestazione Postazione/Post duplicata accettata: "+JSON.stringify(duplicatePostHeader));
         status.textContent="PASS — coordinate OCR: solo data, orari e Postazione; date unite, intestazioni ripetute/ambigue e colonne escluse verificate.";
-        result.textContent=JSON.stringify({withoutPostazione:a,withPostazione:labelled[0],geometryColumns:geometry[0],negativeCoordinates,splitTimeColumns:split[0],excludedColumns:excluded[0],multiwordHeader:multiword[0],splitStartEndLabels:splitLabels[0],mergedDateRows:mergedDate,repeatedHeader,changedGeometry,verticalLayoutFailClosed,ambiguousDateReset,missingHeaderFence,duplicatePostHeader},null,2);
+        result.textContent=JSON.stringify({withoutPostazione:a,withPostazione:labelled[0],geometryColumns:geometry[0],negativeCoordinates,splitTimeColumns:split[0],excludedColumns:excluded[0],multiwordHeader:multiword[0],splitStartEndLabels:splitLabels[0],mergedDateRows:mergedDate,repeatedHeader,changedGeometry,verticalLayoutFailClosed,ambiguousDateReset,ambiguousRangeReset,missingHeaderFence,duplicatePostHeader},null,2);
       }catch(error){
         status.textContent="FAIL — controllo parser non superato.";
         result.textContent=String(error?.stack||error?.message||error);
