@@ -58,6 +58,10 @@ if (new Set(declaredRoles).size !== declaredRoles.length ||
   process.exit();
 }
 if (!manifest.enabled) {
+  if (manifest.assets.length !== 0) {
+    fail("manifest disabilitato ma contiene asset");
+    process.exit();
+  }
   console.log("AI LOCALE NON DISTRIBUITA: il manifest è disabilitato; nessun asset verrà scaricato all'avvio.");
   if (requireReady) fail("release bloccata: asset locali non ancora confezionati");
   process.exit();
