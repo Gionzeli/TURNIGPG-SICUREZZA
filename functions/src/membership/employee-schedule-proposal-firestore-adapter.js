@@ -39,6 +39,9 @@ function validateFields(fields, { allowDate, requireCompleteInterval = false }) 
     fail("invalid-argument", "Invalid shift interval or incomplete new working shift.");
   }
 }
+function shiftIdentityKey(shift) {
+  return [shift.date, typeof shift.post === "string" ? shift.post.trim().normalize("NFC").toLowerCase() : "", shift.start_time ?? "", shift.end_time ?? ""].join("|");
+}
 function validateChanges(changes, before) {
   if (!Array.isArray(changes) || changes.length < 1 || changes.length > 30 ||
       !Array.isArray(before) || before.length !== changes.length) {
@@ -46,6 +49,7 @@ function validateChanges(changes, before) {
   }
   const seen = new Set();
   const createdShifts = new Set();
+  const createdKeys = new Set();
   for (const [index, change] of changes.entries()) {
     if (!change || typeof change !== "object" || Array.isArray(change) ||
         !["create", "update", "delete"].includes(change.operation)) fail("invalid-argument", "Invalid proposal operation.");
@@ -61,6 +65,7 @@ function validateChanges(changes, before) {
       ].join("|");
       if (createdShifts.has(createKey)) fail("invalid-argument", "Proposal contains duplicate new shifts.");
       createdShifts.add(createKey);
+      createdKeys.add(createKey);
     } else if (Object.keys(change).some(key => !["operation", "shiftId", "expectedRevision", "changes"].includes(key)) ||
       typeof change.shiftId !== "string" || !ID.test(change.shiftId) || seen.has(change.shiftId) ||
       !Number.isSafeInteger(change.expectedRevision) || change.expectedRevision < 1 ||
@@ -84,6 +89,11 @@ function validateChanges(changes, before) {
         fail("invalid-argument", "Existing shift before snapshot does not match the expected revision.");
       }
     }
+  }
+  for (let index = 0; index < changes.length; index++) {
+    const change = changes[index];
+    if (change.operation !== "update") continue;
+    if (createdKeys.has(shiftIdentityKey({ ...before[index], ...change.changes }))) fail("invalid-argument", "Proposal creates a shift that duplicates an updated shift.");
   }
 }
 
