@@ -35,16 +35,17 @@ async function installLocalAIAssets(cache){
     }
   }
   const roles=new Set(manifest.assets.map(item=>item.role));
-  if(roles.size!==manifest.assets.length)throw new Error("Ruolo asset AI duplicato");
   const missing=REQUIRED_ROLES.filter(role=>!roles.has(role));
   if(missing.length)throw new Error("Pacchetto AI incompleto: "+missing.join(", "));
+  for(const [role,expectedPath] of Object.entries(EXPECTED_ENTRYPOINTS)){
+    if(!manifest.assets.some(item=>item.role===role&&item.path===expectedPath)){
+      throw new Error("Entry point AI richiesto mancante per "+role);
+    }
+  }
   const seen=new Set();
   for(const item of manifest.assets){
     if(!item||typeof item.path!=="string"||! /^(vendor|models)\/[a-zA-Z0-9._/-]+$/.test(item.path)||item.path.split("/").some(segment=>!segment||segment==="."||segment==="..")){
       throw new Error("Percorso asset AI non valido");
-    }
-    if(EXPECTED_ENTRYPOINTS[item.role]&&item.path!==EXPECTED_ENTRYPOINTS[item.role]){
-      throw new Error("Percorso entrypoint AI inatteso per "+item.role);
     }
     if(item.role==="tesseract-core"&&!item.path.startsWith("vendor/tesseract/"))throw new Error("Core Tesseract fuori directory");
     if(item.role==="paddle-model"&&!item.path.startsWith("models/paddleocr/pp-ocrv6/"))throw new Error("Modello PaddleOCR fuori directory");
