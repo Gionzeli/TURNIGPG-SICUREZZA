@@ -366,7 +366,7 @@ function parseTurns(text){
  for(const raw of lines){
   const line=raw.replace(/^\s*(?:RIGA|Riga)\s+\d+\s*:\s*/i,"").trim();
   if(!line)continue;
-  const tokens=line.split("|").map(cell=>{const m=cell.trim().match(/^@(\d+):\s*(.*)$/);return m?{x:Number(m[1]),text:m[2].trim()}:null}).filter(Boolean);
+  const tokens=line.split("|").map(cell=>{const m=cell.trim().match(/^@(-?\d+):\s*(.*)$/);return m?{x:Number(m[1]),text:m[2].trim()}:null}).filter(Boolean);
   if(!tokens.length)continue;
   const joined=norm(tokens.map(t=>t.text).join(" "));
   if(!geoHeader){
