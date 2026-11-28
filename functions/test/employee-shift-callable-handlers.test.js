@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createEmployeeShiftCallableHandlers, deriveEmployeeShiftHours } from "../src/membership/employee-shift-callable-handlers.js";
+import { createEmployeeShiftCallableHandlers, deriveEmployeeShiftHours, deriveApprovedEmployeeShiftHours } from "../src/membership/employee-shift-callable-handlers.js";
 
 test("Direct employee shift mutations are disabled pending personal approval workflow", async () => {
   const handlers = createEmployeeShiftCallableHandlers({
@@ -48,4 +48,10 @@ test("approved shift duration is derived from times, including overnight shifts"
   assert.equal(deriveEmployeeShiftHours("08:00", "16:30"), 8.5);
   assert.equal(deriveEmployeeShiftHours("22:00", "06:00"), 8);
   assert.equal(deriveEmployeeShiftHours("", ""), 0);
+  assert.equal(deriveApprovedEmployeeShiftHours({
+    start_time: "", end_time: "", hours: 8
+  }), 0, "client-supplied hours must not survive when shift times are empty");
+  assert.equal(deriveApprovedEmployeeShiftHours({
+    start_time: "08:00", end_time: "16:30", hours: 99
+  }), 8.5, "client-supplied hours must not override the time-derived duration");
 });
