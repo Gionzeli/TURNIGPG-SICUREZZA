@@ -235,8 +235,7 @@ export async function runLocalAIEnabledIntegration() {
 
     const duplicatePathManifest = structuredClone(manifest);
     duplicatePathManifest.assets.push({
-      ...duplicatePathManifest.assets.find(item => item.role === "qwen-model"),
-      role: "onnxruntime-wasm"
+      ...duplicatePathManifest.assets.find(item => item.role === "qwen-model")
     });
     await expectInstallFailure("percorso duplicato tra ruoli", duplicatePathManifest);
 
