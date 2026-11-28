@@ -196,3 +196,25 @@ await check("directory intermedia simbolica rifiutata", async (m, root) => {
   await writeFile(path.join(targetPath, "pdf.min.js"), bytes);
   await symlink(targetPath, linkPath, "dir");
 }, false);
+
+
+const versionFiles = [
+  "sw.js",
+  "local-ai-bootstrap.js",
+  "index.html",
+  "tests/browser/local-ai-enabled-integration.mjs"
+];
+const versionTexts = await Promise.all(versionFiles.map(file => readFile(path.join(repoRoot, file), "utf8")));
+const swVersionMatch = versionTexts[0].match(/const VERSION=CACHE_PREFIX\+"([^"]+)"/);
+if (!swVersionMatch) throw new Error("Versione Service Worker non trovata");
+const canonicalVersion = "turnigpg-tg-v" + swVersionMatch[1];
+for (let index = 1; index < versionTexts.length; index += 1) {
+  if (!versionTexts[index].includes(canonicalVersion)) {
+    throw new Error("Versione Service Worker divergente in " + versionFiles[index]);
+  }
+}
+const bootstrapVersion = versionTexts[1].match(/EXPECTED_SW_VERSION\s*=\s*"([^"]+)"/);
+if (!bootstrapVersion || bootstrapVersion[1] !== canonicalVersion) {
+  throw new Error("Versione attesa dal bootstrap divergente");
+}
+console.log("PASS — versione Service Worker coerente tra cache, bootstrap, registrazione app e test browser.");
