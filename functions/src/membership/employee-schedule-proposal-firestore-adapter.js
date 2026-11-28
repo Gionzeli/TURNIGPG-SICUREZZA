@@ -90,10 +90,13 @@ function validateChanges(changes, before) {
       }
     }
   }
+  const finalIntervals = new Set(createdKeys);
   for (let index = 0; index < changes.length; index++) {
     const change = changes[index];
     if (change.operation !== "update") continue;
-    if (createdKeys.has(shiftIdentityKey({ ...before[index], ...change.changes }))) fail("invalid-argument", "Proposal creates a shift that duplicates an updated shift.");
+    const key = shiftIdentityKey({ ...before[index], ...change.changes });
+    if (finalIntervals.has(key)) fail("invalid-argument", "Proposal produces duplicate active shift intervals.");
+    finalIntervals.add(key);
   }
 }
 
