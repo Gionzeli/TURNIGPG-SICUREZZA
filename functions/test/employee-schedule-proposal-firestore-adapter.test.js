@@ -217,3 +217,17 @@ test("rejects a create that duplicates the resulting interval of an updated shif
   ], before: [null, before] }), { code: "invalid-argument" });
   assert.equal(db.values.size, 2);
 });
+
+test("rejects duplicate final intervals across multiple updated shifts", async () => {
+  const { adapter, db } = harness();
+  const shift = input.changes[0].shift;
+  const before = [
+    { date: shift.date, type: shift.type, post: "First", start_time: "07:00", end_time: "15:00", revision: 1 },
+    { date: shift.date, type: shift.type, post: "Second", start_time: "09:00", end_time: "17:00", revision: 1 }
+  ];
+  await assert.rejects(adapter.createEmployeeProposal({ ...input, changes: [
+    { operation: "update", shiftId: "shift-one", expectedRevision: 1, changes: { post: "Reception", start_time: "08:00", end_time: "16:00" } },
+    { operation: "update", shiftId: "shift-two", expectedRevision: 1, changes: { post: " reception ", start_time: "08:00", end_time: "16:00" } }
+  ], before }), { code: "invalid-argument" });
+  assert.equal(db.values.size, 2);
+});
