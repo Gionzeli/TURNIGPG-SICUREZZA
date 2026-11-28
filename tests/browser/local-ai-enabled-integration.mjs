@@ -256,6 +256,9 @@ export async function runLocalAIEnabledIntegration() {
         const stale = await caches.open("tg-v3.184");
         await stale.put(new URL("/vendor/pdfjs/pdf.min.js", location.origin).href,
           new Response("stale previously enabled bytes", { status: 200 }));
+        const unrelated = await caches.open("untrusted-page-cache");
+        await unrelated.put(new URL("/unrelated-entry", location.origin).href,
+          new Response("page-owned cache data", { status: 200 }));
         await navigator.serviceWorker.register("/sw.js?v=tg-v3.184", { updateViaCache: "none" });
         await navigator.serviceWorker.ready;
       });
@@ -265,12 +268,18 @@ export async function runLocalAIEnabledIntegration() {
         const poisoned = await caches.open("untrusted-page-cache");
         await poisoned.put(new URL("/vendor/pdfjs/pdf.min.js", location.origin).href,
           new Response("unverified attacker bytes", { status: 200 }));
+        const unrelatedEntry = await poisoned.match(new URL("/unrelated-entry", location.origin).href);
         const response = await fetch("/vendor/pdfjs/pdf.min.js", { cache: "no-store" });
-        return { status: response.status, body: await response.text() };
+        return {
+          status: response.status, body: await response.text(),
+          unrelatedCachePreserved: Boolean(unrelatedEntry)
+        };
       });
       assert.equal(blocked.status, 503, "Un asset AI assente deve restituire 503.");
       assert.match(blocked.body, /non installato o non verificato/,
         "Il 503 deve indicare che l'asset non è installato/verificato.");
+      assert.equal(blocked.unrelatedCachePreserved, true,
+        "L'attivazione del service worker non deve cancellare cache estranee all'app.");
     } finally {
       await disabledContext.close();
     }
