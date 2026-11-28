@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createEmployeeShiftCallableHandlers, deriveEmployeeShiftHours, deriveApprovedEmployeeShiftHours, safeOwnShiftDTO } from "../src/membership/employee-shift-callable-handlers.js";
+import { createEmployeeShiftCallableHandlers, deriveEmployeeShiftHours, deriveApprovedEmployeeShiftHours, safeOwnShiftDTO, validateEmployeeShiftProposalChanges } from "../src/membership/employee-shift-callable-handlers.js";
 
 test("Direct employee shift mutations are disabled pending personal approval workflow", async () => {
   const handlers = createEmployeeShiftCallableHandlers({
@@ -76,4 +76,17 @@ test("employee shift read DTO validates fields and derives hours from times", ()
   assert.equal(safeOwnShiftDTO({
     date: "2026-06-01", type: "unknown", revision: 1
   }, "shift-3"), null);
+});
+
+
+test("manual creation proposals reject incomplete working shifts but allow leave types", () => {
+  for (const shift of [
+    { date: "2026-06-01", type: "turno" },
+    { date: "2026-06-01", type: "turno", post: "A", start_time: "08:00" },
+    { date: "2026-06-01", type: "turno", post: " ", start_time: "08:00", end_time: "16:00" },
+    { date: "2026-06-01", type: "turno", post: "A", start_time: "", end_time: "" }
+  ]) {
+    assert.throws(() => validateEmployeeShiftProposalChanges([{ operation: "create", shift }]), { code: "invalid-argument" });
+  }
+  assert.equal(validateEmployeeShiftProposalChanges([{ operation: "create", shift: { date: "2026-06-01", type: "ferie" } }]).length, 1);
 });
