@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createEmployeeShiftService } from "../src/membership/employee-shift-service.js";
+import { createEmployeeShiftService, deriveEmployeeShiftServiceHours } from "../src/membership/employee-shift-service.js";
 
 test("Employee shift service rejects unknown update fields before Firestore access", async () => {
   let docCalls = 0;
@@ -72,4 +72,11 @@ test("Employee shift service rejects unknown create fields before Firestore acce
   );
   assert.equal(docCalls, 0);
   assert.equal(transactionCalls, 0);
+});
+
+
+test("Employee shift service derives hours from start and end times", () => {
+  assert.equal(deriveEmployeeShiftServiceHours("08:00", "16:30"), 8.5);
+  assert.equal(deriveEmployeeShiftServiceHours("22:00", "06:00"), 8);
+  assert.equal(deriveEmployeeShiftServiceHours("", ""), 0);
 });
