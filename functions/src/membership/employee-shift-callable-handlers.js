@@ -299,15 +299,17 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
           };
           if (change.operation === "update") {
             validateProposedFields(change.changes, { allowDate: false });
-            if (Object.hasOwn(change.changes, "start_time") || Object.hasOwn(change.changes, "end_time")) {
-              merged.hours = merged.start_time && merged.end_time
-                ? deriveEmployeeShiftHours(merged.start_time, merged.end_time)
-                : 0;
-            } else if (merged.start_time && merged.end_time) {
-              merged.hours = deriveEmployeeShiftHours(merged.start_time, merged.end_time);
+            merged.hours = deriveApprovedEmployeeShiftHours(merged);
+            const validatedFields = Object.fromEntries(
+              [...PROPOSAL_FIELDS]
+                .filter(key => Object.hasOwn(merged, key))
+                .map(key => [key, merged[key]])
+            );
+            try {
+              validateProposedFields(validatedFields, { allowDate: true });
+            } catch {
+              fail("failed-precondition", "Existing or proposed shift fields are not valid for an update.");
             }
-            if (typeof merged.type !== "string" || !["turno", "turno_riposo", "riposo", "riposo_compensativo", "ferie", "permesso", "malattia"].includes(merged.type)) fail("failed-precondition", "Existing shift data is not valid for an update.");
-            if (merged.start_time && merged.end_time && merged.start_time === merged.end_time) fail("invalid-argument", "Shift start and end times must differ.");
           }
           const historyRef = db.doc(`accounts/${accountId}/employeeShiftRevisions/${change.shiftId}_${current.revision}`);
           prepared.push({ operation: change.operation, shiftId: change.shiftId, shiftRef, historyRef, current, normalized: merged, index });
