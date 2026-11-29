@@ -147,6 +147,8 @@ test("Auth + Functions + Firestore Emulators: callable enforces identity, select
     assert.deepEqual(acceptedBody.result?.principal?.permissions, [
     "dsm:read:own-scope",
     "dsm:employee:shift:read:self",
+    "dsm:employee:shift:propose:self",
+    "dsm:employee:shift:decide:self",
     "dsm:employee:employment-profile:read:self"
   ]);
 
