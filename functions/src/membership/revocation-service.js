@@ -7,6 +7,13 @@ function fail(code, message) {
   throw error;
 }
 function validId(value) { return typeof value === "string" && ID_PATTERN.test(value); }
+function validAccount(snapshot, accountId) {
+  if (!snapshot.exists) return false;
+  const account = snapshot.data();
+  return account.accountId === accountId && snapshot.id === accountId &&
+    account.status === "active" && Number.isSafeInteger(account.schemaVersion) &&
+    account.schemaVersion >= 1 && Number.isSafeInteger(account.version) && account.version >= 1;
+}
 
 /**
  * Revokes an active canonical membership and appends an audit event atomically.
@@ -17,6 +24,7 @@ export async function revokeMembership({ db, accountId, actorUid, targetUid, eve
   if (!validId(accountId) || !validId(actorUid) || !validId(targetUid) || !validId(eventId)) {
     fail("invalid-argument", "Invalid revocation selector.");
   }
+  const accountRef = db.doc(`accounts/${accountId}`);
   const actorRef = db.doc(`accounts/${accountId}/members/${actorUid}`);
   const targetRef = db.doc(`accounts/${accountId}/members/${targetUid}`);
   const eventRef = db.doc(`accounts/${accountId}/membershipAudit/${eventId}`);
@@ -25,11 +33,12 @@ export async function revokeMembership({ db, accountId, actorUid, targetUid, eve
     .where("status", "==", "active");
 
   return db.runTransaction(async tx => {
-    const [actorSnap, targetSnap, adminsSnap, eventSnap] = await Promise.all([
-      tx.get(actorRef), tx.get(targetRef), tx.get(adminsQuery), tx.get(eventRef)
+    const [accountSnap, actorSnap, targetSnap, adminsSnap, eventSnap] = await Promise.all([
+      tx.get(accountRef), tx.get(actorRef), tx.get(targetRef), tx.get(adminsQuery), tx.get(eventRef)
     ]);
     const revokedAt = now();
     if (!Number.isSafeInteger(revokedAt)) fail("failed-precondition", "Trusted clock returned an invalid revocation timestamp.");
+    if (!validAccount(accountSnap, accountId)) fail("failed-precondition", "Active canonical account required.");
     const actor = validateCanonicalMembership(actorSnap.exists ? actorSnap.data() : null, actorUid, accountId, revokedAt);
     if (!actor || actor.role !== "admin") fail("permission-denied", "Active canonical account admin required.");
     if (!targetSnap.exists) fail("not-found", "Membership not found.");
