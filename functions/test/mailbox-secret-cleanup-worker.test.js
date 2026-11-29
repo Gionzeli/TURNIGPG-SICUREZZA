@@ -860,3 +860,64 @@ test("worker rejects malformed secret reference before vault access", async () =
   assert.equal(gateChecks, 0);
   assert.equal(revoked, 0);
 });
+
+
+test("worker reconciles an active failed-setup connection before the cleanup gate and vault deletion", async () => {
+  const calls = [];
+  const setupTicket = {...ticket, reason: "connection_setup_failed"};
+  const worker = createMailboxSecretCleanupWorker({
+    reconcileSetupFailure: async input => {
+      calls.push({reconciled: input});
+      return {status: "revocation_pending"};
+    },
+    assertRevocationPending: async input => {
+      calls.push({gate: input});
+      return {status: "revocation_pending"};
+    },
+    cleanupAdapters: {
+      listPendingSecretCleanup: async () => [setupTicket],
+      completeSecretCleanup: async input => calls.push({completed: input}),
+      recordSecretCleanupFailure: async input => calls.push({retry: input}),
+      listPendingCleanupAlerts: async () => [],
+      recordCleanupAlertFailure: async () => {},
+      markCleanupAlertDelivered: async () => {}
+    },
+    credentialVault: {revokeSecret: async input => calls.push({revoked: input})},
+    alert: async () => assert.fail("unexpected alert"),
+    now: () => 1000
+  });
+  assert.deepEqual(await worker.runOnce({accountId: ticket.accountId}), {
+    scanned: 1, completed: 1, deferred: 0, exhausted: 0
+  });
+  assert.deepEqual(calls.map(call => Object.keys(call)[0]), [
+    "reconciled", "gate", "revoked", "completed"
+  ]);
+  assert.equal(calls[0].reconciled.secretRef, setupTicket.secretRef);
+});
+
+test("worker never cleans a failed-setup secret when reconciliation is absent or not confirmed", async () => {
+  for (const result of [undefined, {status: "active"}]) {
+    let gateCalls = 0, revokeCalls = 0;
+    const failures = [];
+    const worker = createMailboxSecretCleanupWorker({
+      reconcileSetupFailure: async () => result,
+      assertRevocationPending: async () => { gateCalls++; return {status: "revocation_pending"}; },
+      cleanupAdapters: {
+        listPendingSecretCleanup: async () => [{...ticket, reason: "connection_setup_failed"}],
+        completeSecretCleanup: async () => assert.fail("must not complete"),
+        recordSecretCleanupFailure: async input => failures.push(input),
+        listPendingCleanupAlerts: async () => [],
+        recordCleanupAlertFailure: async () => {},
+        markCleanupAlertDelivered: async () => {}
+      },
+      credentialVault: {revokeSecret: async () => {revokeCalls++;}},
+      alert: async () => {},
+      now: () => 1000
+    });
+    const summary = await worker.runOnce({accountId: ticket.accountId});
+    assert.equal(summary.deferred, 1);
+    assert.equal(gateCalls, 0);
+    assert.equal(revokeCalls, 0);
+    assert.equal(failures[0].lastErrorCode, "failed-precondition");
+  }
+});
