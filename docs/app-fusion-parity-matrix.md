@@ -847,3 +847,39 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 - Non cancellare documenti Employee, placement, turni o audit per effetto della sola revoca. Retention e cancellazione devono essere processi separati, autorizzati e verificabili.
 
 **Esito:** i controlli di autorizzazione negano correttamente l'accesso quando membership/account/binding non sono attivi, e i servizi di revoca hanno transazioni e audit. Tuttavia la revoca membership non è esposta come callable, non esiste un workflow di sospensione/chiusura account e manca un orchestratore per coordinare cessazione, binding e mailbox. Il ciclo di vita amministrativo non è quindi completo per uso operativo o fusione. Nessun runtime, dato, credenziale o configurazione Firebase è stato modificato.
+
+
+### Audit supplementare — accesso allo storico dopo revoca e conservazione dati (2026-11-29)
+
+**Perimetro:** privacy locale, history audit, session/lifecycle, Employee shift service e Firestore authorization. Analisi statica; nessuna lettura di dati personali reali, nessuna cancellazione o esportazione eseguita.
+
+**Evidenze**
+
+- Lo storico DSM locale registra eventi di turni, profili, impostazioni e assenze nella stessa transazione IndexedDB. Il servizio espone metadati minimali e non payload o valori precedenti; non è un audit immutabile, backup o sistema di restore. IndexedDB non è cifrato dal componente.
+- La separazione account DSM è logica e client-side. Il lifecycle coordinator può invalidare risultati stale e pulire viste collegate, ma il wiring UI non è universale e non sostituisce autenticazione/autorizzazione.
+- Nel backend Employee, l'autorizzazione turni richiede account, membership, binding reciproco, Employee attivo, controllo revisioni, storico placement integro e scope corrispondente. Di conseguenza la revoca membership/binding o lo stato Employee non attivo blocca anche le letture self dei turni storici tramite il medesimo percorso.
+- I turni e gli eventi audit backend restano conservati dopo la revoca binding; non è stata individuata una API separata di accesso storico post-cessazione, né una procedura di export autorizzato per ex dipendenti o responsabili.
+- Lo storico placement è caricato con limite 501 e le operazioni protette negano se supera 500 record o se il conteggio non coincide con placementRevision. È un fail-closed utile, ma non una strategia di archiviazione/partizionamento.
+- La documentazione privacy dichiara che Firebase e servizi connessi possono trattare dati fuori dal dispositivo; la modalità OCR/AI locale non equivale a modalità local-only né a certificazione legale.
+- Non è emersa una policy tecnica completa per retention, legal hold, export, cancellazione selettiva, backup/restore e distruzione verificabile dei dati Employee/turni/audit.
+
+**Gap e rischi**
+
+1. La revoca che blocca l'accesso operativo impedisce anche l'accesso personale allo storico precedente. Non esiste un percorso storico separato con identità verificata, scope limitato, durata e audit, né una procedura di consegna/export prima della cessazione.
+2. Non esiste una policy per distinguere dati operativi correnti, storico lavorativo, audit di sicurezza, dati locali personali e segreti mailbox; applicare una cancellazione uniforme sarebbe rischioso e potrebbe distruggere prove o obblighi di conservazione.
+3. Il servizio History DSM è locale, non cifrato e non resistente a modifiche dirette IndexedDB; non va presentato come prova ufficiale di turni o modifiche.
+4. Le schermate operative non sono universalmente collegate al lifecycle coordinator: una vista non integrata potrebbe mantenere dati già caricati in memoria dopo switch/logout, anche se il backend nega le richieste successive.
+5. Il limite di 500 placement può bloccare tutte le operazioni protette e quindi anche consultazione/gestione dei turni storici per dipendenti con storici lunghi.
+6. Nessuna evidenza di test end-to-end su export autorizzato, revoca durante export, cancellazione account con più account associati, retention scaduta, legal hold, restore e verifica di assenza residui.
+
+**Gate richiesti**
+
+- Definire una matrice di retention per categoria, titolare, finalità, base autorizzativa, periodo, legal hold, destinatari export e procedura di cancellazione; approvazione umana e legale prima dell'implementazione.
+- Separare accesso ai turni correnti da accesso storico post-cessazione: identità forte, soli record del dipendente, intervallo temporale e DTO minimali, scadenza, audit, nessun accesso manager implicito.
+- Definire export firmato/integrità verificabile e minimizzato, con tracciamento di chi lo genera e consegna sicura; non usare `verificationRef` testuale come prova crittografica.
+- Collegare lifecycle coordinator a tutte le viste/cache dell'app o dimostrare un composition root universale; testare switch/logout durante letture, export e operazioni pendenti.
+- Progettare archiviazione placement oltre 500 senza indebolire i controlli storici; mantenere verifica di integrità e paginazione limitata.
+- Implementare cancellazione e retention come processi separati e idempotenti, con inventario dei residui su Firestore, Secret Manager, backup e dispositivi; non cancellare audit o storico in base alla sola revoca.
+- Aggiungere test Emulator/browser sintetici per accesso storico prima/dopo revoca, export, account multi-tenant, vista stale, retention, legal hold, cancellazione e restore.
+
+**Esito:** i dati storici non vengono eliminati automaticamente, ma la revoca dell'identità Employee blocca anche la consultazione self dello storico attraverso le API correnti. Il progetto non dimostra ancora una policy di retention/export/cancellazione né una modalità di accesso storico post-cessazione. Non dichiarare pronto il trattamento dello storico per uso operativo o fusione. Nessun runtime, dato, segreto o configurazione è stato modificato.
