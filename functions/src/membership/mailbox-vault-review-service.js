@@ -176,6 +176,7 @@ export function createMailboxVaultReviewService({
           await authorized(transaction, identity, account, membership);
           const snapshot = await transaction.get(ticket);
           const current = snapshot?.data?.() || {};
+          validateTicket(current, identity, snapshot);
           resolvedAt = safeTime(now());
           if (!snapshot?.exists || current.accountId !== accountId ||
               current.schemaVersion !== 2 || current.status !== "claimed" ||
