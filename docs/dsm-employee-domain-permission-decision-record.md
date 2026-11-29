@@ -135,7 +135,9 @@ Approved workflow in principle:
 - Approval/rejection and the resulting mutation must be server-authorized and audited; mutations require expected revision and conflict handling.
 - No self-approval of one's own proposal.
 
-**Still required before implementation:** define eligible manager and approver roles, site/department scope, permitted change types and fields, approval quorum/independence, notification and expiry behavior, and the canonical schedule fields. The target employee's placement and scope must be checked for the shift date. No direct manager create/update/cancel endpoint is authorized by this decision; no client-provided owner, site, department, role, or permission is trusted. Unknown or unmapped fields remain denied.
+**Verifica implementativa sul Core attuale:** `membership-policy.js` assegna al ruolo `member` soltanto i permessi self shift (`read:self`, `propose:self`, `decide:self`); manager e admin non ricevono permessi Employee shift equivalenti. `employee-shift-firestore-authorization.js` verifica membership e ruolo `member`, binding UID↔Employee, placement canonico per la data e stato attivo di site/department; il modulo dichiara esplicitamente che l'accesso delegated manager/admin resta negato. Non è quindi un adapter riutilizzabile per il team schedule senza un disegno autorizzativo distinto. Non risulta nel Core esaminato un workflow callable completo per proposta manageriale, approvazione indipendente e applicazione atomica del cambiamento.
+
+**Ancora richiesto prima dell'implementazione:** definire ruoli manager eleggibili e approvatori distinti, scope (il manager attuale è site-scoped; department non è modellato per quel ruolo), tipi/campi di modifica ammessi, quorum e indipendenza dell'approvazione, notifiche/scadenza, campi canonici del turno, gestione conflitti/revisioni e audit. Placement del dipendente e scope devono essere verificati sul giorno del turno, non sulla sola assegnazione attuale. No direct manager create/update/cancel endpoint è autorizzato; nessun owner, site, department, ruolo o permesso inviato dal client è attendibile. Campi non mappati restano negati.
 
 ### D-05 — Absence visibility
 
@@ -3189,7 +3191,7 @@ Record each decision explicitly, including approver, date, exact option and fiel
 | D-01 Own ordinary profile | Approved — option B self-read; implementation gated on schema field mapping |
 | D-02 Own compensation | Approved — option B limited self-read; no payroll permission/DTO/callable confirmed in current Core; implementation gated on schema mapping, units/periods, dedicated permission and Emulator tests |
 | D-03 Manager/team profile | Approved — option B minimal roster; current Core manager scope is site-only and lacks a roster permission/callable/UI; department eligibility, schema mapping and negative Emulator tests remain gates |
-| D-04 Manager/team shifts | Approved — option B proposed changes with separate approval; implementation gated on roles/scope/workflow |
+| D-04 Manager/team shifts | Approved — option B team visibility plus proposals requiring independent approval; current Core adapter is member-self-only and explicitly denies delegated manager/admin; manager/approver roles, scope, fields and workflow remain gates |
 | D-05 Manager absence visibility | Approved — option B minimal availability, dates and request status; implementation gated on roles/scope/schema |
 | D-06 Audit read | Approved — option B scoped, minimized manager event visibility; implementation gated on roles/scope/event taxonomy/retention |
 | D-07 Export/report | Approved — option B narrow per-domain exports in principle; no endpoint until per-export details and review are approved |
