@@ -123,7 +123,7 @@ test("Firestore Emulator: Employee provisioning requires two admins and atomical
         proposalId: "proposal-5", targetUid: "member-target",
         employeeId: "employee-5", verificationRef: "manual-check-005", now: () => 9000
       }),
-      error => error.code === "failed-precondition"
+      error => error.code === "already-exists"
     );
   } finally {
     const collections = [
