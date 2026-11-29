@@ -501,3 +501,12 @@ L'ispezione del flusso `index.html` conferma che il restore operativo non implem
 - La vista manager delle assenze resta non attivabile finché un test Emulator end-to-end non usa il resolver canonico reale e prova membership, assegnazione manager, scope e revoca al momento della lettura.
 - D-03 roster e D-04 turni manageriali restano negati. Nessun payroll, motivo sanitario o nota privata deve entrare nel DTO manager.
 - Nessun test è stato eseguito in questa sessione; la verifica è statica sui sorgenti e sulle definizioni CI. Le suite emulator sono presenti ma non vanno descritte come superate sul commit corrente.
+### Chiusura codice FR-12b / FR-25 — in attesa di CI
+
+Nel branch candidato sono state ristrette le Firestore Rules per le richieste legacy:
+
+- Creazione: ora richiede `signedIn()` (claim `email_verified == true`), oltre alla corrispondenza UID/email e allo stato pending.
+- Aggiornamento del proprietario: i soli campi modificabili sono `name`, `role` e `note`; `createdAt` non è più modificabile dal proprietario e `status` non può essere riscritto dal percorso self-service.
+- I test FR-12b e FR-25 sono stati invertiti in asserzioni negative (`assertFails`); FR-05 continua a verificare la creazione valida da utente verificato e FR-09 l'aggiornamento di un campo consentito.
+
+**Stato:** correzione sorgente e test presenti nel branch, ma non ancora verificati da esecuzione Emulator/CI sul commit corrente. Non considerare i gate chiusi fino a una run verde. La modifica riguarda esclusivamente il flusso legacy `accessRequests`; non attiva Firebase canonical auth e non modifica membership Employee.
