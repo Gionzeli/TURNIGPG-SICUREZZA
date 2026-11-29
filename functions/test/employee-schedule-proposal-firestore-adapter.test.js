@@ -32,7 +32,7 @@ function harness({ employeeStatus = "active" } = {}) {
   ]);
   const db = {
     values,
-    doc: path => ({ path, id: path.split("/").at(-1) }),
+    doc: path => ({ path, id: path.split("/").at(-1), get: async () => ({ exists: values.has(path), data: () => values.get(path) }) }),
     runTransaction: callback => callback({
       get: async ref => ({ exists: values.has(ref.path), id: ref.id, data: () => values.get(ref.path) }),
       create: (ref, value) => {
