@@ -8,7 +8,9 @@ const REASONS = new Set([
   "pointer_commit_ambiguous",
   "conflict_cleanup_failed",
   "journal_completion_failed",
-  "provider_write_claim_ambiguous"
+  "provider_write_claim_ambiguous",
+  "provider_refresh_claim_ambiguous",
+  "refresh_response_ambiguous"
 ]);
 
 function failure(code, message) {
@@ -71,6 +73,27 @@ export function createMailboxVaultOperationJournal({
   }
 
   return Object.freeze({
+    async claimProviderRefresh(input) {
+      const {identity, operationRef} = scope(input);
+      const claimedAt = timestamp();
+      try {
+        await firestore.runTransaction(async transaction => {
+          const snapshot = await transaction.get(operationRef);
+          const current = snapshot?.data?.() || {};
+          if (!snapshot?.exists || current.accountId !== identity.accountId ||
+              current.connectionId !== identity.connectionId || current.operationId !== identity.operationId ||
+              current.schemaVersion !== 1 || !["started", "provider_refresh_started"].includes(current.status)) {
+            throw failure("failed-precondition", "Mailbox refresh operation cannot be claimed.");
+          }
+          transaction.update(operationRef, {status: "provider_refresh_started", updatedAt: claimedAt});
+        });
+      } catch (error) {
+        if (error?.code === "failed-precondition") throw error;
+        throw failure("unavailable", "Mailbox provider-refresh claim could not be persisted.");
+      }
+      return Object.freeze({...identity, status: "provider_refresh_started"});
+    },
+
     async claimProviderWrite(input) {
       const {identity, operationRef} = scope(input);
       const claimedAt = timestamp();
@@ -80,7 +103,7 @@ export function createMailboxVaultOperationJournal({
           const current = snapshot?.data?.() || {};
           if (!snapshot?.exists || current.accountId !== identity.accountId ||
               current.connectionId !== identity.connectionId || current.operationId !== identity.operationId ||
-              current.schemaVersion !== 1 || current.status !== "started") {
+              current.schemaVersion !== 1 || !["started", "provider_refresh_started", "provider_write_started"].includes(current.status)) {
             throw failure("failed-precondition", "Mailbox vault operation cannot claim a provider write.");
           }
           transaction.update(operationRef, {status: "provider_write_started", updatedAt: claimedAt});
