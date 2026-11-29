@@ -361,7 +361,6 @@ export function inspectLegacyArchive(entries) {
               quarantine("Identificativo evento non valido."); return;
             }
             if (seenIds.has(event.id)) { quarantine("Identificativo evento duplicato."); return; }
-            seenIds.add(event.id);
             if (typeof event.at !== "string" || !Number.isFinite(Date.parse(event.at)) ||
                 new Date(event.at).toISOString() !== event.at) {
               quarantine("Timestamp evento non valido o non canonico."); return;
@@ -380,6 +379,7 @@ export function inspectLegacyArchive(entries) {
                   ? hasRecordId(event.before) && hasRecordId(event.after) && event.before.id === event.after.id
                   : hasRecordId(event.before) && event.after === null;
             if (!validPayload) { quarantine("Contenuto prima/dopo incoerente con il tipo evento."); return; }
+            seenIds.add(event.id);
             inventory.history.ready++;
           });
           inventory.history.kinds = [...new Set(parsed.value
