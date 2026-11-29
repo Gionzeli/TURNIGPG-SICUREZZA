@@ -16,7 +16,7 @@ test('loads version and atomically compare-and-swaps synthetic secret', async()=
   }
  }});
  assert.deepEqual(await adapter.loadSecret({secretRef:ref}),{...secret,version:'v1'});
- const result=await adapter.storeSecret({secretRef:ref,secretMaterial:{...secret,accessToken:'synthetic-refreshed-access-token'},expectedVersion:'v1'});
+ const result=await adapter.storeSecret({secretRef:ref,secretMaterial:{...secret,accessToken:'synthetic-refreshed-access-token'},expectedVersion:'v1',leaseProof:{ownerId:'synthetic_owner_identifier',fencingToken:1}});
  assert.equal(result.version,'v2'); assert.equal(record.payload.accessToken,'synthetic-refreshed-access-token');
  assert.equal(calls[1][2],'v1');
 });
@@ -56,7 +56,7 @@ test('only one concurrent writer can replace the same secret version', async()=>
  };
  const adapter=createMailboxTokenLifecycleVaultAdapter({backend});
  const outcomes=await Promise.allSettled([
-  adapter.storeSecret({secretRef:ref,secretMaterial:{...secret,accessToken:'writer-one-access-token'},expectedVersion:'v7'}),
+  adapter.storeSecret({secretRef:ref,secretMaterial:{...secret,accessToken:'writer-one-access-token'},expectedVersion:'v7',leaseProof:{ownerId:'synthetic_owner_identifier',fencingToken:7}}),
   adapter.storeSecret({secretRef:ref,secretMaterial:{...secret,accessToken:'writer-two-access-token'},expectedVersion:'v7'})
  ]);
  assert.equal(outcomes.filter(x=>x.status==='fulfilled').length,1);
