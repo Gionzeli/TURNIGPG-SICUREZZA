@@ -345,3 +345,37 @@ test('reports cleanup failure when a definitive CAS conflict cannot destroy its 
  assert.equal(destroyed,1);
  assert.equal(activeVersion,'1');
 });
+
+
+test('records journal completion failure after successful cleanup of a definitive conflict', async () => {
+ const events=[];
+ const operationJournal={
+  begin:async()=>{},
+  claimProviderWrite:async()=>{},
+  complete:async()=>{throw new Error('synthetic completion transaction uncertainty');},
+  recordReview:async value=>{events.push(value.reason);}
+ };
+ let destroyed=0;
+ const secretManager={
+  addSecretVersion:async({parent})=>[{name:parent+'/versions/2'}],
+  accessSecretVersion:async()=>[],
+  destroySecretVersion:async()=>{destroyed++;}
+ };
+ const pointerRef={get:async()=>({exists:true,data:()=>({version:'9'})})};
+ const leaseRef={get:async()=>({exists:true,data:()=>({ownerId:'synthetic_owner_identifier',fencingToken:3,expiresAt:50000})})};
+ const backend=createGoogleSecretManagerTokenCasBackend({
+  secretManager,operationJournal,
+  firestore:{runTransaction:async callback=>callback({get:async ref=>ref.get(),update:()=>{}})},
+  secretNameForRef:()=> 'projects/test-project/secrets/mailbox-test',
+  pointerRefForRef:()=>pointerRef,
+  leaseRefForConnection:()=>leaseRef,
+  now:()=>10000
+ });
+ await assert.rejects(()=>backend.replaceSecret({
+  secretRef:ref,payload:{accessToken:'synthetic-access-token-0002'},
+  expectedVersion:'1',leaseProof:{ownerId:'synthetic_owner_identifier',fencingToken:3},
+  operationId:'0123456789abcdef01234567'
+ }),{code:'review-record-failed'});
+ assert.equal(destroyed,1);
+ assert.deepEqual(events,['journal_completion_failed']);
+});
