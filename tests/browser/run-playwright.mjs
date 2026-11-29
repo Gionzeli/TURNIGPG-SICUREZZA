@@ -658,8 +658,9 @@ try {
     buffer: Buffer.from(JSON.stringify(syntheticLegacyExport))
   });
   await migrationPage.locator('form button[type="submit"]').click();
-  await migrationPage.getByText("Anteprima senza anomalie rilevate").waitFor({ state: "visible" });
-  assert.match(await migrationPage.locator("#dsm-migration-root").textContent(), /Non è un'autorizzazione all'importazione/i);
+  await migrationPage.getByText("Anteprima incompleta o da verificare").waitFor({ state: "visible" });
+  assert.match(await migrationPage.locator("#dsm-migration-root").textContent(), /leavePayslip/);
+  assert.match(await migrationPage.locator("#dsm-migration-root").textContent(), /tg_change_history_v1/);
   assert.match(await migrationPage.locator("#dsm-migration-root").textContent(), /Turni validi/);
   assert.match(await migrationPage.locator("#dsm-migration-root").textContent(), /il file non viene caricato, salvato o importato/i);
   assert.equal(migrationErrors.length, 0, migrationErrors.join("; "));
