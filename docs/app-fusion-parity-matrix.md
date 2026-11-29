@@ -32,6 +32,19 @@ Questa matrice è una prima ricognizione statica. “Core presente” significa 
 
 Questi punti distinguono componenti presenti, test sintetici e funzionalità effettivamente abilitate. Nessuna callable Employee viene collegata al client Firebase reale in questa fase.
 
+## Verifica dei confini Employee — stato del backend
+
+Ricognizione statica di `functions/src/membership/` e dei test Emulator:
+
+- **Self shift:** esiste un callable per il dipendente autenticato, con binding UID↔Employee, placement canonico per data e DTO allowlist. La lettura per intervallo ha un test Emulator che verifica anche il limite dei risultati e l'assenza di campi payroll, sanitari e audit nella risposta.
+- **Self employment profile D-01:** mapper, loader e callable sono presenti, ma la callable usa il percorso `employees/{employeeId}/employmentProfiles/current`. Il documento di mapping D-01 dichiara ancora non approvati schema fisico, provenienza e display label. Quindi questa implementazione resta sperimentale e non va collegata alla UI né attivata come servizio utente prima di chiudere i gate.
+- **Permessi membership correnti:** `membership-policy.js` assegna al ruolo `member` i permessi self shift e `dsm:employee:employment-profile:read:self`; manager e admin non ricevono permessi Employee-domain equivalenti. Il ruolo non sostituisce comunque il binding individuale né la verifica di placement.
+- **Manager shift D-04:** l'adapter Firestore esistente dichiara esplicitamente che l'accesso delegated manager/admin resta negato. Non è quindi una funzione di roster/schedule manager già disponibile.
+- **Manager absence D-05:** esiste un servizio che, con un authorizer trusted iniettato, restituisce soltanto intervalli di indisponibilità e scrive audit minimizzato. Non è una callable end-to-end: l'autorizzatore deve verificare membership, permission dedicata e placement per l'intero intervallo; il test Emulator usa un authorizer sintetico e non dimostra l'integrazione con membership reale. Inoltre non espone workflow status pending/approved/rejected, richiesto dalla decisione D-05: è solo una base tecnica, non una feature pronta.
+- **Roster manager D-03:** non è stata trovata una callable/UI di roster Employee. La decisione resta bloccata dal mapping dei campi, dai ruoli eleggibili e dallo scope canonico.
+
+I test Emulator presenti nel repository non sono da confondere con un'esecuzione CI appena completata: la CI indexeddb-browser-tests citata sopra verifica la demo browser e IndexedDB, non esegue automaticamente l'intera suite Firebase Emulator backend.
+
 ## Verifiche statiche dei test esistenti
 
 Nel file `tests/browser/database-core.test.js` sono presenti casi dedicati:
