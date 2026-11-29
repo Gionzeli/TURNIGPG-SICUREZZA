@@ -1397,3 +1397,29 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 - Preparare piano cutover/rollback con backup cifrato completo verificato, finestra di sola lettura legacy, conteggi e hash pre/post, report differenze, prova restore e approvazione dell'utente prima di dismettere il legacy.
 
 **Esito:** oggi esistono due superfici distinte: l'app legacy operativa e un Core con servizi/UI/test parzialmente predisposti. Il collegamento canonico è opzionale e read-only rispetto ai dati legacy; la pagina di migrazione è soltanto una preview. Non esistono import, sincronizzazione, dual-write, cutover o parità UI dimostrati. La fusione funzionale e dei dati non è pronta e non deve iniziare. Nessun flag, account, archivio, dato o runtime è stato modificato.
+
+
+### Audit supplementare — isolamento dei dati legacy rispetto all'identità Firebase (2026-11-29)
+
+**Perimetro:** `index.html` (bootstrap, `KEY`, `XK`, `HISTORY_KEY`, caricamento `S`/`X`, `save`, `xsave`, `lock`, `okAccess`, `show`, evento `turni-firebase-session`), `firebase-ui-v3-13.js` (login/logout e membership listener) e `firebase-client.js`. Analisi statica; nessun account o dato utente è stato aperto.
+
+**Evidenza:**
+
+- Il legacy carica `S` da una sola chiave globale `tg_online_v1` e `X` da `tg_extra_v1`; anche cronologia e archivio formazione sono globali (`tg_change_history_v1`, `tg_training_local_v1`). `save()` e `xsave()` scrivono nuovamente su queste chiavi senza accountId/UID.
+- All'avvio, prima che Firebase completi l'autenticazione, i dati locali vengono già caricati in memoria. `okAccess()` controlla membership/admin e `show()` nasconde le pagine operative quando non autorizzato, ma non partiziona, cifra, ricarica o associa i dati locali all'identità autenticata.
+- Quando arriva `turni-firebase-session`, il codice aggiorna `ME`, `ADMIN`, `MEM` e la visibilità delle schermate; non cambia `KEY`/`XK`, non seleziona un archivio per UID e non esegue un reset/isolamento dei dati legacy al cambio account.
+- Il PIN è un unico attributo opzionale dentro `tg_extra_v1`, condiviso sul dispositivo e non legato all'UID. `lock()` lo richiede soltanto se esiste; se non è impostato, l'accesso a una sessione Firebase autorizzata non richiede un secondo segreto locale. Il testo UI lo descrive come blocco dispositivo, non cifratura.
+- Il modulo Firebase dichiara che turni e buste paga restano sul dispositivo. La membership autorizza l'accesso all'interfaccia, ma non prova che i dati locali appartengano a quello specifico UID.
+- All'avvio esiste anche una copia automatica da `tg_online_v1_user_*`/`tg_extra_v1_user_*` alle chiavi globali quando viene trovata una sola chiave per famiglia; non è una verifica di ownership e non elimina la necessità di un mapping account verificato.
+
+**Impatto:** su un browser condiviso, due account Firebase distinti che risultano entrambi autorizzati possono arrivare alla stessa base locale. In assenza di PIN, il secondo account può vedere i dati presenti; con PIN impostato, il PIN resta comune al dispositivo e non costituisce isolamento per account. Il controllo membership governa la visibilità dell'app, non l'ownership dei record locali. Questo è un rischio di riservatezza e commistione tra dipendenti, non una dimostrazione di accesso remoto ai dati: il perimetro osservato è il browser/dispositivo condiviso.
+
+**Gate P0 prima di attivare multi-account o fusione:**
+
+1. Introdurre namespace per UID verificato e account canonico, con mapping esplicito e non derivato da email/nome/chiavi legacy; rifiutare fail-closed ogni ambiguità o collisione.
+2. Separare dati personali, PIN, skill, saldi, cedolini e storico per account. Il PIN deve essere account-bound o sostituito da un meccanismo appropriato; non trattarlo come cifratura.
+3. Implementare cambio account/logout con invalidazione delle viste, annullamento operazioni pendenti, chiusura del DB e verifica che nessun dato del precedente account resti visibile; non cancellare o migrare dati senza backup e consenso.
+4. Migrare le chiavi globali solo tramite PREPARE/COMMIT: inventario, ownership verificata, fingerprint, report conflitti, backup completo, approvazione esplicita, staging atomico e rollback. Se l'ownership non è dimostrabile, mettere in quarantena e non assegnare automaticamente.
+5. Aggiungere test browser con due UID approvati sullo stesso browser, account senza PIN, PIN impostato, logout/cambio account durante richieste e reload; verificare che account B non legga, esporti o modifichi record di A e viceversa. Includere localStorage legacy, IndexedDB Core e cache/service worker.
+
+**Esito:** l'autenticazione Firebase legacy non isola i dati locali per identità. Il modello attuale è un archivio condiviso per browser con gate di visibilità e PIN locale facoltativo. Prima di qualsiasi attivazione multi-account, importazione o fusione è necessario risolvere questo P0. Nessuna chiave, dato, regola, account o runtime è stato modificato; non sono stati eseguiti test in questa sessione.
