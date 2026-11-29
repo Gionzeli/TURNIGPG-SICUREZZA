@@ -91,7 +91,7 @@ async function startDemo() {
   await waitForShiftState(() => shiftRoot.querySelector(".dsm-shift-list")?.textContent.includes("Nessun turno registrato."));
   document.documentElement.dataset.shiftSmokeResult = "pass";
 
-  status.textContent = "Sessione locale attiva — turni e cronologia collegati a DSM Core; dati sintetici.";
+  status.textContent = "3 eventi sintetici caricati — Sessione locale attiva; turni e cronologia collegati a DSM Core.";
   closeButton.disabled = false;
 }
 
