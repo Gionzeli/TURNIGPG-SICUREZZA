@@ -5,10 +5,11 @@ const MAX_TTL_MS = 5 * 60 * 1000;
 function leaseError(code, message) { const error = new Error(message); error.code = code; return error; }
 
 export function createMailboxTokenFirestoreLeaseService({
-  firestore, leaseRefForConnection, now = () => Date.now(), createOwnerId = randomUUID
+  firestore, leaseRefForConnection, connectionRefForConnection, now = () => Date.now(), createOwnerId = randomUUID
 }) {
   if (!firestore || typeof firestore.runTransaction !== "function" ||
-      typeof leaseRefForConnection !== "function") {
+      typeof leaseRefForConnection !== "function" ||
+      typeof connectionRefForConnection !== "function") {
     throw new TypeError("Firestore lease dependencies are required.");
   }
 
@@ -147,19 +148,35 @@ export function createMailboxTokenFirestoreLeaseService({
 
   async function assertRevocationPending({accountId, connectionId}) {
     const ref = getRef(accountId, connectionId);
-    let snapshot;
+    const connectionRef = connectionRefForConnection({accountId, connectionId});
+    if (!connectionRef || typeof connectionRef.get !== "function") {
+      throw new TypeError("Trusted mailbox connection reference is invalid.");
+    }
     try {
-      snapshot = await ref.get();
-    } catch {
+      return await firestore.runTransaction(async transaction => {
+        const [snapshot, connectionSnapshot] = await Promise.all([
+          transaction.get(ref), transaction.get(connectionRef)
+        ]);
+        const current = snapshot?.data?.() || {};
+        const connection = connectionSnapshot?.data?.() || {};
+        if (!snapshot?.exists || current.revocationPending !== true ||
+            !Number.isSafeInteger(current.fencingToken) || current.fencingToken < 0 ||
+            !Number.isSafeInteger(current.expiresAt) || current.expiresAt < 0) {
+          throw leaseError("failed-precondition", "Mailbox cleanup requires a durable revocation gate.");
+        }
+        // A lease fence alone is insufficient: never delete a credential while
+        // connection metadata still advertises an active mailbox. A missing
+        // connection is safe only after the durable lease gate is present.
+        if (connectionSnapshot?.exists && connection.status !== "revocation_pending" &&
+            connection.status !== "revoked") {
+          throw leaseError("failed-precondition", "Mailbox connection metadata is not revoked.");
+        }
+        return Object.freeze({status: "revocation_pending"});
+      });
+    } catch (error) {
+      if (["failed-precondition", "unavailable"].includes(error?.code)) throw error;
       throw leaseError("unavailable", "Mailbox revocation gate could not be verified.");
     }
-    const current = snapshot?.data?.() || {};
-    if (!snapshot?.exists || current.revocationPending !== true ||
-        !Number.isSafeInteger(current.fencingToken) || current.fencingToken < 0 ||
-        !Number.isSafeInteger(current.expiresAt) || current.expiresAt < 0) {
-      throw leaseError("failed-precondition", "Mailbox cleanup requires a durable revocation gate.");
-    }
-    return Object.freeze({status: "revocation_pending"});
   }
 
   async function release({accountId, connectionId, lease}) {
