@@ -11,6 +11,12 @@ const now = 1_800_000_000_000;
 function canonicalFirestore() {
   const values = new Map();
   const put = (path, value) => values.set(path, value);
+  put(`accounts/${accountId}/mailboxConnections/mailbox-1`, {
+    accountId, connectionId: "mailbox-1", provider: "gmail_api", status: "active"
+  });
+  put(`accounts/${accountId}/mailboxRefreshLeases/mailbox-1`, {
+    ownerId: "synthetic_mailbox_owner", fencingToken: 2, expiresAt: now + 60_000
+  });
   put(`accounts/${accountId}`, {
     accountId, status: "active", schemaVersion: 1, version: 1
   });
@@ -115,7 +121,8 @@ test("composed persistence claims a job, authorizes the reciprocal employee bind
   assert.equal(claim.duplicate, false);
 
   const proposal = await persistence.createEmployeeProposal({
-    accountId, employeeId, employeeUid: uid, ...proposalFields,
+    accountId, connectionId: "mailbox-1", employeeId, employeeUid: uid, ...proposalFields,
+    mailboxLeaseProof: { ownerId: "synthetic_mailbox_owner", fencingToken: 2 },
     ingestionJobId: claim.jobId, ingestionLeaseToken: claim.leaseToken,
     ingestionFencingToken: claim.fencingToken, attachmentSha256,
     idempotencyKey: claim.jobId + "_" + employeeId
@@ -146,7 +153,8 @@ test("composed persistence rejects a proposal for an employee other than the UID
     messageId: "message-2", attachmentSha256, idempotencyKey
   });
   await assert.rejects(persistence.createEmployeeProposal({
-    accountId, employeeId: "employee-2", employeeUid: uid, ...proposalFields,
+    accountId, connectionId: "mailbox-1", employeeId: "employee-2", employeeUid: uid, ...proposalFields,
+    mailboxLeaseProof: { ownerId: "synthetic_mailbox_owner", fencingToken: 2 },
     ingestionJobId: claim.jobId, ingestionLeaseToken: claim.leaseToken,
     ingestionFencingToken: claim.fencingToken, attachmentSha256,
     idempotencyKey: claim.jobId + "_employee-2"
