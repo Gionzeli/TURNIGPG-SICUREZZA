@@ -656,3 +656,32 @@ Nessuna modifica runtime o alle regole; nessuna run CI/test attribuita al commit
 La matrice di parità deve classificare ciascuna capacità in modo distinto: implementazione di libreria, handler callable esportato, trigger/worker attivo, integrazione provider, UI collegata e test end-to-end. Per questa revisione, assenze manager e mailbox schedulata restano non attive; roster e turni delegati restano negati. Non considerare i moduli isolati equivalenti a funzionalità disponibili nell'applicazione.
 
 **Gate:** prima di dichiarare una funzione pronta, verificare export nel composition root, configurazione di deploy, collegamento UI, autorizzazione server-side, test Emulator end-to-end e run CI riferita al commit. Nessuna modifica runtime o di configurazione è stata apportata; nessun servizio è stato attivato.
+
+
+### Audit supplementare — provisioning dipendente e coerenza dei binding (2026-11-29)
+
+**Perimetro:** `employee-provisioning-service.js`, handler callable, `employee-binding-service.js`, `employee-binding.js`, `membership-policy.js`, `verify-identity.js`, `index.js` e test di provisioning/revoca. Analisi statica; non sono stati eseguiti test in questa sessione.
+
+**Controlli positivi nel flusso attivo**
+
+- Le callable `proposeEmployeeProvisioning`, `approveEmployeeProvisioning` e `revokeEmployeeBinding` sono esportate da `index.js`. L'identità deriva dal bearer token verificato con `checkRevoked=true`; è richiesta email verificata.
+- Proposta e approvazione richiedono un membro admin canonico attivo, con autenticazione recente (finestra 5 minuti) e secondo fattore TOTP. La proposta ha scadenza di 24 ore.
+- L'approvazione richiede un secondo UID amministratore distinto dal proponente, ricontrolla che entrambi siano ancora admin attivi e che il destinatario sia un membro canonico attivo.
+- Creazione Employee, binding UID→Employee, binding inverso, controllo revisioni, transizione proposta e audit sono scritti nella stessa transazione Firestore. Collisioni su Employee o binding esistenti sono negate; non c'è sovrascrittura automatica.
+- La revoca aggiorna entrambi i binding, incrementa la revisione del controllo e aggiunge l'audit nella stessa transazione. Il loader turni rifiuta binding revocati o revisioni incoerenti.
+- I test Emulator presenti costruiscono fixture sintetiche e verificano approvazione a due persone, target inattivo, collisioni, account non valido, atomicità dei binding e revoca delle due direzioni.
+
+**Limiti e ambiguità da non ignorare**
+
+1. `verificationRef` è validato solo come stringa ID opaca e conservato nella proposta. Il commento del servizio chiarisce che non è prova crittografica né sostituto della verifica umana. Il codice non dimostra chi abbia svolto il controllo, quale evidenza abbia esaminato o che la persona corrisponda al UID target. La procedura umana deve essere definita, tracciata e verificata fuori da questo campo.
+2. Il modulo separato `employee-binding.js` usa uno schema diverso (`profileId`) e dichiara che il path canonico e il provisioning non sono ancora approvati. Il flusso attivo di provisioning e autorizzazione turni usa invece `employeeId` e le collezioni `employeeBindingsByUid/ByEmployee`. Il modulo separato non è importato dal composition root `index.js`; non va considerato prova di un secondo binding runtime né mescolato allo schema attivo senza decisione di migrazione.
+3. I test callable verificano derivazione dell'attore e rifiuto di campi extra, ma i test Emulator di provisioning invocano direttamente i servizi. La combinazione copre servizio e handler separatamente; non equivale a un singolo test end-to-end che attraversi callable Functions Emulator, verifica token Auth Emulator e transazione Firestore Emulator per l'intero ciclo.
+4. La revoca del binding non sospende automaticamente la membership dell'utente né cancella lo storico Employee/placement. Il risultato atteso è negare il collegamento al dipendente; eventuale sospensione account/membership è un'operazione distinta e deve restare esplicita.
+
+**Gate richiesti**
+
+- Definire e documentare il protocollo di verifica umana dell'identità target e la gestione dell'evidenza; mantenere `verificationRef` come semplice riferimento non autorevole finché non esiste un processo verificabile.
+- Scegliere formalmente un solo schema Employee/binding e classificare `employee-binding.js` come legacy/isolato oppure pianificare una migrazione esplicita; non unire `profileId` e `employeeId` implicitamente.
+- Aggiungere un test integrato callable + Auth Emulator + Firestore Emulator con identità sintetiche per proposta, approvazione da secondo admin, collisione, revoca e successivo diniego di lettura turni.
+
+**Esito:** il percorso canonico `employeeId` ha solide garanzie transazionali nel servizio e test Emulator mirati; l'identificazione umana del destinatario e la coesistenza di un modulo binding alternativo restano punti da chiudere prima di considerare il provisioning pienamente pronto per la fusione. Nessun dato reale, credenziale reale o servizio Firebase di produzione è stato usato o modificato.
