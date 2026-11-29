@@ -158,3 +158,10 @@ The nomination service uses Firestore transactions and reads the actor's canonic
 ## 9. Explicit non-authorization
 
 This proposal does not add permissions to code, approve Firestore paths or schemas, create employee bindings, implement protected APIs, change root Firestore Rules, alter operational Firebase configuration, modify production UI/composition, migrate real data or authorize deployment. The existing member scope behavior remains unchanged by this document. The PR must remain open and Draft pending review.
+
+
+## Stato successivo della permission Employee self-profile (2026-11-29)
+
+La tabella delle candidate permission sopra è una proposta storica e non riflette interamente il codice corrente. `membership-policy.js` assegna ora al ruolo `member` la permission `dsm:employee:employment-profile:read:self`; il relativo loader e handler callable sono presenti nel repository e hanno test sintetici/Emulator. Questa permission è distinta da `dsm:read:own-scope` e non viene concessa a manager o admin dalla policy attuale.
+
+La presenza della permission e del codice non equivale ad approvazione dello schema fisico `employmentProfiles/current`, della provenienza dei valori, della semantica temporale o dell'integrazione con la UI. Il profilo resta isolato e non autorizzato per produzione. Il nome candidato `dsm:read:employee:self` nella tabella precedente non è la permission implementata e non deve essere usato come alias implicito.
