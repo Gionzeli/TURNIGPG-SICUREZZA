@@ -467,3 +467,14 @@ Questa sezione riassume i prerequisiti di integrazione; non costituisce autorizz
 - Per il commit corrente non è stata verificata una run CI verde. La presenza dei test nel repository non equivale alla loro esecuzione.
 
 Questi punti sono gate autonomi: la sola disponibilità della seconda applicazione non li risolve e non autorizza ad allargare le permission esistenti.
+### Gate aggiuntivo P0 — restore legacy reale non sicuro
+
+L'ispezione del flusso `index.html` conferma che il restore operativo non implementa il contratto PREPARE/COMMIT simulato da HAR:
+
+- lo snapshot di annullamento omette `skills` e `leavePayslip`;
+- `cleanX` imposta `leavePayslip` a null quando il campo manca dall'oggetto extra; l'export standard non lo include;
+- l'annullamento non ripristina skills o leavePayslip;
+- non è presente un rollback esplicito nel catch per un errore successivo a mutazioni parziali;
+- turni incompleti vengono filtrati, ID mancanti generati e deduplicazione eseguita nel flusso operativo.
+
+**Decisione:** ripristino legacy non idoneo a migrazione o uso su dati da preservare. HAR-001..018 è un modello test-only e non prova il comportamento del restore reale. Il gate resta P0 fino a estrazione di logica pura, manifest completo, staging, rollback verificato e test sintetici collegati al codice operativo.
