@@ -91,7 +91,12 @@ export const resolveAuthorization = onCall(async (request) => {
   } catch {
     throw new HttpsError("unauthenticated", "Identity verification failed.");
   }
-  const accountId = request.data?.accountId;
+  const data = request?.data;
+  if (!data || typeof data !== "object" || Array.isArray(data) ||
+      Object.keys(data).some(key => key !== "accountId")) {
+    throw new HttpsError("invalid-argument", "Only the accountId selector is accepted.");
+  }
+  const accountId = data.accountId;
   if (typeof accountId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(accountId)) {
     throw new HttpsError("invalid-argument", "A valid accountId selector is required.");
   }
