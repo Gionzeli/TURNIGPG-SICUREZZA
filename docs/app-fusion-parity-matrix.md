@@ -1603,3 +1603,29 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 6. Mantenere PREPARE/COMMIT e rollback completo come prerequisiti; non utilizzare il ripristino attuale per migrazione o recupero di dati da preservare.
 
 **Esito:** il contenitore cifrato è autenticato crittograficamente ma non è legato a un proprietario o a una revisione canonica; l'importazione è portabile e può essere applicata localmente senza verifica account. L'importazione dell'archivio formazione può perdere record privi di ID e ignorare aggiornamenti con ID già presente. Backup/restore e migrazione restano bloccati. Nessun runtime o dato è stato modificato.
+
+
+### Audit supplementare — validazione del file di backup in ingresso (2026-11-29)
+
+**Perimetro:** handler effettivo `#file.onchange` in `index.html`, decifratura v2/v3 e percorso di restore. Analisi statica; nessun file utente è stato caricato.
+
+**Evidenze:**
+
+- Il file viene letto integralmente con `FileReader.readAsText` e passato a `JSON.parse`; non è presente in questo handler un limite preventivo alla dimensione del file o al numero di record. Un JSON molto grande può consumare memoria e bloccare la scheda prima della validazione.
+- La validazione strutturale iniziale verifica essenzialmente che esista `shifts` e che sia un array. Non richiede una versione/schema del payload per il ramo JSON plaintext e non applica una validazione completa campo-per-campo di params, profile, extra e di ogni turno prima di iniziare il ripristino.
+- `params` e `profile` vengono combinati con spread dell'oggetto in ingresso; i turni che hanno `date` e `type` vengono mantenuti e combinati con default, senza un allowlist completo di proprietà e tipi per il restore. Campi aggiuntivi o valori semanticamente non validi possono quindi entrare nello stato locale e raggiungere le funzioni di rendering/calcolo.
+- Il ripristino filtra i turni incompleti e assegna un ID a quelli mancanti, poi chiama deduplicazione e scritture sequenziali. Queste trasformazioni non sono mostrate come piano PREPARE, non richiedono approvazione per record e possono modificare silenziosamente il contenuto importato.
+- Per v3 il tag AES-GCM autentica il payload cifrato rispetto alla chiave; non rende affidabile lo schema applicativo né impedisce a chi conosce la password di creare un payload cifrato malformato. Anche il ramo plaintext è direttamente importabile.
+- Il catch mostra un messaggio generico di file non valido/danneggiato; non fornisce un report per record e non dimostra rollback dopo una scrittura parziale. Il limite di dimensione e la validazione completa devono precedere qualsiasi mutazione.
+- Il backup v2/v3 non è un formato di scambio account-bound e il restore non applica un vincolo di identità canonica; si somma ai rischi di ownership e anti-rollback già documentati.
+
+**Gate aggiuntivi:**
+
+1. Definire uno schema JSON versionato e validatore rigoroso per ogni dominio e proprietà; rifiutare proprietà sconosciute o quarantinarle esplicitamente, senza propagare oggetti arbitrari allo stato runtime.
+2. Imporre limiti prima della lettura/decifratura e dopo la decodifica: byte massimi, conteggio record, profondità, lunghezze stringhe e dimensioni dei campi; gestire errori di memoria in modo esplicito.
+3. Separare parsing/validazione pura da mutazioni. Generare un piano PREPARE con conteggi di importati, scartati, trasformati, duplicati e conflitti, con riferimenti non sensibili; richiedere conferma prima del COMMIT.
+4. Validare date, orari, ore, enum, ID, riferimenti e intervalli secondo il contratto canonico, senza generare ID o deduplicare silenziosamente.
+5. Eseguire COMMIT atomico con snapshot completo e rollback verificato; fault-injection dopo ogni fase e test di uguaglianza profonda dello stato dopo errori.
+6. Test sintetici per JSON enormi, array enormi, proprietà sconosciute, tipi errati, date impossibili, turni parziali, ID duplicati, payload v2/v3 malformati e payload GCM valido ma schema non valido.
+
+**Esito:** il controllo d'ingresso del restore è troppo permissivo rispetto a un archivio che contiene dati personali e valori usati da calcoli/rendering. Il fatto che un backup v3 sia autenticato crittograficamente non sostituisce la validazione dello schema. Non usare il restore attuale per dati da preservare o migrazione. Nessun runtime o dato è stato modificato.
