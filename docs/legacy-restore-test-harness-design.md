@@ -44,6 +44,8 @@ HAR-018 verifica che un oggetto extra vuoto preservi tutte le chiavi extra esist
 
 Il caso aggiuntivo verifica inoltre che un archivio formazione valido ma vuoto (`[]`) sia distinto da un archivio assente: i corsi dei backup restano non abbinati e la revisione è obbligatoria.
 
+Nell'anteprima dell'archivio formazione l'ID generato `legacy-training-N` resta un identificativo tecnico di posizione; l'eventuale ID originario è conservato separatamente in `sourceId` (null se assente). Non viene usato come prova d'identità né come chiave automatica di abbinamento: può mancare, ripetersi o non essere stabile tra esportazioni. La riconciliazione resta basata sui campi descrittivi e segnala le ambiguità per revisione.
+
 La riconciliazione formazione normalizza Unicode, spazi ripetuti e maiuscole/minuscole nei campi testuali prima di confrontare le firme. Un titolo uguale con scadenza diversa è classificato come corrispondenza da rivedere, non come duplicato certo: può rappresentare un rinnovo. I test coprono entrambe le condizioni. È stato corretto anche il pattern di normalizzazione degli spazi, che prima non collassava correttamente sequenze di whitespace.
 
 ## Limiti del modello attuale
