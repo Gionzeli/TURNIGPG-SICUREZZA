@@ -124,6 +124,23 @@ La cifratura v3 usa AES-256-GCM con chiave dati casuale, chiavi di wrapping deri
 - `MigrationJobRepository` e `QuarantineRepository` persistono metadati minimali e stati controllati, ma non implementano il trasferimento effettivo, la risoluzione/release dei dati o una transazione multi-store. Il rilascio dalla quarantena è esplicitamente bloccato.
 - L'inventario archivio riconosce le chiavi LocalStorage principali, le copie pre-backup, le chiavi per-utente, lo storico e la formazione separata; per i backup cifrati registra solo versione/contenitore e non può valutarne il contenuto senza decifratura.
 
+### Verifica della copertura test esistente (ispezione statica)
+
+Nel file `tests/browser/database-core.test.js` sono presenti fixture sintetiche per:
+
+- `LEGACY-006/007/008`: parsing extra, quote, valori mensili, modelli, skills, snapshot ferie/permessi e mancata esposizione di PIN/salt; quarantena di record formazione senza titolo.
+- `LEGACY-009/010`: inventario read-only di chiavi LocalStorage, backup precedenti, chiavi per-utente, storico e formazione separata; riconoscimento del contenitore cifrato v3 senza decifrarlo.
+- `LEGACY-011/012/013` e `LEGACY-019/020/021/022`: copie identiche, ID discordanti, possibili duplicati con/senza ID e record non validi.
+- `LEGACY-014/015) e `LEGACY-023/024/026`: anteprima export non cifrato, differenze nei dati extra, campi mancanti e parametri/profilo discordanti.
+- `LEGACY-025/027/028`: conteggio quarantena, blocco import automatico e minimizzazione degli errori rispetto a etichette potenzialmente personali.
+- `DB-009A/C/D` e `QUAR-001`: isolamento account, persistenza di job/quarantena e transizioni consentite.
+
+**Copertura mancante confermata dalla suite e dal suo README:** nessun test end-to-end di generazione backup legacy, round-trip cifrato v2/v3, decifratura password/codice di recupero, restore del backup nell'app legacy, rollback completo, errore simulato tra scritture, ripristino di `leavePayslip` e di tutti gli extra, idempotenza di un import, o migrazione effettiva verso Core. Il README dichiara esplicitamente che backup, cifratura e migrazione non sono coperti. Le fixture di parsing e riconciliazione non colmano questi gap.
+
+Nota di precisione: `inspectLegacyExtras` riconosce e restituisce una rappresentazione minimizzata di `leavePayslip`, e il test LEGACY-006 ne verifica il parsing. Questo non significa che il pulsante backup lo serializzi: il payload dei pulsanti legacy include soltanto `quota/real/tpl/skills` dentro `extra`, quindi il dato resta fuori dal backup prodotto. La lacuna riguarda il round-trip del backup, non il parser read-only.
+
+Questa verifica è una lettura statica dei test e del README: **non è stata eseguita la suite in questa sessione** e non viene dichiarato alcun nuovo esito PASS/FAIL.
+
 ### Gate obbligatori prima di qualsiasi migrazione
 
 1. Definire un manifest di copertura versionato: ogni chiave/store legacy, ogni campo, cardinalità, fonte, sensibilità, destinazione Core e trattamento (migrare, mantenere locale, ignorare motivatamente, quarantena).
