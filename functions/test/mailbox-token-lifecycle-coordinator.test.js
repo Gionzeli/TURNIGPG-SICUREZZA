@@ -8,7 +8,7 @@ const testLeaseService = {
  release: async () => true
 };
 function createMailboxTokenLifecycleCoordinator(options) {
- return createCoordinator({ leaseService: testLeaseService, ...options });
+ return createCoordinator({ leaseService: testLeaseService, allowUnjournaledOperations: true, ...options });
 }
 
 test('coordinator refuses construction without distributed lease service', () => {
@@ -16,6 +16,15 @@ test('coordinator refuses construction without distributed lease service', () =>
   vault: { loadSecret: async () => ({}), storeSecret: async () => {} },
   refreshService: { refresh: async () => ({}) }
  }), TypeError);
+});
+
+
+test('coordinator requires a durable operation journal by default', () => {
+ assert.throws(() => createCoordinator({
+  vault: { loadSecret: async () => expired, storeSecret: async () => {} },
+  refreshService: { refresh: async () => ({}) },
+  leaseService: testLeaseService
+ }), /Mailbox token lifecycle dependencies are required/);
 });
 
 const expired = { accessToken: 'synthetic-old-access-token', refreshToken: 'synthetic-refresh-token', expiresAt: 0, version: 'v1', scopes: ['Mail.Read'] };
