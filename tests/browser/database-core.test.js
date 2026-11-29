@@ -1444,6 +1444,13 @@ async function run() {
       "Campo evento non mappato non rilevato.");
     assert(archive.history.quarantined.some(item => item.index === 7 && /duplicato/.test(item.reason)),
       "ID evento duplicato non rilevato.");
+    const outOfOrder = inspectLegacyArchive({ tg_change_history_v1: JSON.stringify([
+      valid[0], { ...valid[1], at: "2026-11-29T09:59:00.000Z" }, valid[2]
+    ]) });
+    assert(outOfOrder.history.ready === 2 && outOfOrder.history.quarantined.length === 1 &&
+      outOfOrder.history.quarantined[0].index === 1 &&
+      /Ordine temporale/.test(outOfOrder.history.quarantined[0].reason),
+      "Evento fuori sequenza temporale non quarantinato.");
     assert(!JSON.stringify(archive).includes("privateValue") && !JSON.stringify(archive).includes("unexpected"),
       "Inventario espone payload o campi privati dello storico.");
     assert(archive.writesPerformed === false, "Validazione storico ha eseguito scritture.");
