@@ -74,7 +74,8 @@ test("invalid vault references persist a fingerprinted manual review and never c
     assert.equal(ticket.classification, classification);
     assert.equal(ticket.accountId, base.accountId);
     assert.equal(ticket.connectionId, "synthetic-connection");
-    assert.equal(typeof ticket.referenceFingerprint, typeof badRef === "string" ? "string" : "object");\n    if (typeof badRef === "string") assert.equal(ticket.referenceFingerprint.length, 64);\n    else assert.equal(ticket.referenceFingerprint, null);
+    assert.equal(typeof ticket.referenceFingerprint, typeof badRef === "string" ? "string" : "object");
+    if (typeof badRef === "string") assert.equal(ticket.referenceFingerprint.length, 64);\n    else assert.equal(ticket.referenceFingerprint, null);
     assert.equal(calls.cleanupRecorded.length, 0);
     assert.equal(calls.revoked.length, 0);
     assert.equal(calls.saved.length, 0);
