@@ -18,9 +18,47 @@ Questa matrice è una prima ricognizione statica. “Core presente” significa 
 | Backup/export/import | Export legacy e guide | Adapter di sola lettura, report e quarantine | Analisi, non import | Definire regole per duplicati, conflitti, fonte autorevole e checkpoint di rollback |
 | Formazione/qualifiche | Dati extra legacy | Riconoscimento legacy e quarantine; nessuna parità UI/core confermata | Migrazione non pronta | Inventario campi, validazione e test; mantenere record ambigui in quarantena |
 | OCR/documenti/AI locale | Script bootstrap e reader/AI locali; asset dichiarati incompleti | Non è stata individuata una sostituzione Core completa | Legacy/feature limitata | Inventario moduli, asset e stato reale; mantenere offline e senza servizi remoti |
-| Busta paga/cedolino | Calcoli e import legacy | Non individuato servizio Core equivalente completo | Legacy-only per ora | Isolare formule e parser, creare fixture e test di parità prima di portare UI |
+| Busta paga/cedolino | Calcolo mensile, previsione, import OCR e alias locali; formula legacy dettagliata sotto | `ProfileService` conserva parametri/profile, ma nessun motore payroll Core né DTO/endpoint payroll | Legacy-only; Core contiene solo storage parametri incompleto rispetto al legacy | Specificare contratto e unità dei parametri, isolare formule, costruire fixture di riferimento e test di parità prima di portare UI o dati payroll |
 | Condivisione/QR/notifiche | Funzioni runtime legacy | Non è stata verificata parità Core | Da inventariare | Catalogare modalità e permessi; non trasferire credenziali o dati sensibili nei link |
 | Tema/accessibilità/UI mobile | UI legacy | Nessuna shell Core sostitutiva confermata | Legacy mantenuto | Portare design system e accessibilità dopo shell e navigazione |
+
+## Audit tecnico del calcolo busta paga legacy
+
+File di riferimento: `index.html` (funzioni `mergeTurni`, `dailyOvertimeMap`, `calc`, `render` e forecast). Verifica statica del codice, senza esecuzione su dati personali.
+
+### Formula e regole rilevate
+
+- **Fisso mensile:** somma `paga_base + scatti + altre_fisse`, conteggiata una volta nel mese.
+- **Accorpamento turni:** `mergeTurni` raggruppa turni lavorativi con stessa data, tipo e orari, sommando ore e unendo flag/postazioni. Il raggruppamento ignora la postazione come chiave; la parità deve preservare questa regola o decidere esplicitamente se correggerla.
+- **Straordinario giornaliero:** per ogni data assegna fino a `min(7.25, ore_turno)` ore ordinarie; nel riposo lavorato assegna zero ordinarie, quindi tutte le ore diventano straordinarie.
+- **Tariffa straordinario:** usa `straordinario_ora` se maggiore di zero; altrimenti `(fisso / (ore_mensili || 173)) * (1 + straordinario_perc / 100)`.
+- **Indennità:** importo fisso per turno notturno e piantonato; importo orario domenica/festivo; importo fisso per riposo non goduto o tipo `turno_riposo`. Le condizioni possono sommarsi sullo stesso turno.
+- **Lordo:** fisso + straordinario + indennità.
+- **Trattenute stimate:** INPS percentuale sul lordo; IRPEF percentuale sul lordo meno INPS, con minimo imponibile zero; poi sindacato, cessione e altre trattenute fisse. Netto limitato inferiormente a zero.
+- **Buoni pasto:** massimo uno per data con almeno un turno lavorativo marcato; mostrati separatamente e non sommati al netto.
+- **Previsione mensile:** variabile maturato + turni futuri registrati + proiezione lineare del variabile medio per giorno trascorso sui giorni rimanenti senza turni registrati; fisso conteggiato una volta.
+
+### Gap e rischi di parità
+
+1. Il Core `ProfileService` ammette 17 parametri economici ma non include `payroll_aliases`, né il Core contiene un servizio di calcolo equivalente.
+2. La previsione legacy è una stima semplificata; non equivale a un calcolo fiscale/contributivo ufficiale e usa un'aliquota IRPEF effettiva piatta, non scaglioni/detrazioni/conguagli.
+3. Le regole di accorpamento, pairing 12h e straordinario giornaliero devono essere verificate con casi limite. Il pairing 12h è usato per la presentazione/contatori, mentre la logica di straordinario usa la mappa giornaliera.
+4. Le flag notturno/festivo possono essere inserite o calcolate in momenti diversi; occorre testare cambio data, turno notturno oltre mezzanotte, festività mobili e sovrapposizioni.
+5. Aliquote, maggiorazioni e valori sono personali e contrattuali: non introdurre default fiscali o contrattuali universali e non importare esempi dimostrativi come dati reali.
+6. Il D-02 approvato riguarda una vista limitata dei compensi propri, non autorizza il trasferimento nel Core di trattenute, cedolino completo o export payroll.
+
+### Set minimo di fixture sintetiche prima di implementare
+
+- turno ordinario 7,25 ore; turno 8 ore; turno 12 ore; turno riposo lavorato;
+- due postazioni con stessi orari nella stessa data; due turni distinti nella stessa giornata;
+- notturno che attraversa mezzanotte; domenica e festività fissa/mobile; flag sovrapposti (notturno + piantonato + festivo);
+- buono pasto su più segmenti nella stessa data e su date diverse;
+- tariffa straordinario esplicita e tariffa derivata; ore mensili zero (fallback 173);
+- aliquote zero, INPS e IRPEF non zero, trattenute fisse e netto a zero;
+- mese corrente con soli turni passati, futuri, giorni non pianificati e nessun giorno trascorso;
+- dati incompleti o duplicati e valori decimali/arrotondamenti.
+
+Per ogni fixture salvare input, output atteso del legacy e confronto con il futuro motore Core. Non usare dati di cedolini reali in CI. Nessun calcolo payroll va esposto a utenti o sincronizzato finché mapping, D-02 e test dedicati non sono chiusi.
 
 ## Stato verificato — vertical slice e dominio Employee
 
