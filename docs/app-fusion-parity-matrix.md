@@ -1961,3 +1961,30 @@ Le revisioni precedenti sono conservate lato server e sono utilizzate come prova
 4. Testare con Emulator: dipendente proprietario, altro dipendente, membership revocata, revisioni malformate, limiti pagina e assenza di campi payroll/privati.
 
 **Esito:** snapshot storici scritti atomicamente ma non consultabili dal percorso UI Core esaminato. Gate P1 di parità/consultabilità BLOCCATO in attesa di decisione di prodotto e, se richiesto, endpoint/UI e test. Nessun runtime modificato; nessun test eseguito in questa sessione.
+
+
+## Audit supplementare — identità, atomicità e collisioni delle revisioni turno
+
+Verifica statica di `employee-shift-callable-handlers.js`, `employee-shift-service.js`, `functions/src/index.js` e test Emulator collegati.
+
+### Evidenze positive nel flusso callable attualmente esportato
+
+- Per update/delete, l'identità dello snapshot è deterministica: `{shiftId}_{current.revision}`. Lo snapshot viene creato con `tx.create`, non sovrascritto; se il documento esiste già, la transazione fallisce.
+- Prima della scrittura, la transazione rilegge il turno e richiede stato `active`, Employee/account coerenti e `current.revision === expectedRevision`. Due proposte concorrenti sullo stesso turno/revisione non possono entrambe applicare quella revisione: la transazione perdente deve rileggere lo stato aggiornato e fallire il controllo di revisione.
+- Snapshot, incremento revisione del turno, audit evento, stato della proposta e decision document sono scritti nella stessa transazione Firestore. Un errore di conflitto o una collisione su uno dei documenti impedisce il commit parziale.
+- L'identificatore audit è deterministico per proposta e indice della modifica; viene controllato prima delle scritture e creato con `tx.create`. Anche il decision document è unico per proposta.
+- Il test Emulator `employee-shift-list-range.emulator.test.js` verifica il contenuto allowlist dello snapshot, il passaggio da revisione 2 a 3, l'evento audit e il decision document per un'approvazione composta; il test Auth + Functions + Firestore copre due approvazioni concorrenti su turni nuovi nella stessa data e la persistenza del lock.
+
+### Limiti e copertura mancante
+
+- Non è stato individuato un test d'integrazione che esegua due approvazioni concorrenti di proposte diverse sullo stesso shift con la stessa `expectedRevision`, né un test parallelo update-vs-delete sul medesimo shift.
+- Non è stato individuato un test che controlli esplicitamente l'assenza di snapshot, audit e decision parziali dopo un conflitto concorrente. L'atomicità discende dal perimetro della transazione e dai controlli statici, ma va confermata con test Emulator fault/concurrency.
+- Lo snapshot iniziale della revisione 1 non viene creato alla creazione del turno: viene materializzato quando la prima modifica o cancellazione supera la revisione 1. È sufficiente a ricostruire il valore precedente dopo la prima modifica, ma non costituisce un archivio append-only di ogni evento di creazione.
+- Il modulo separato `employee-shift-service.js` e il suo test Emulator mostrano un vecchio percorso di mutazione revisionato con audit ma senza snapshot `employeeShiftRevisions`; nell'entrypoint corrente le callable create/update/delete delegano invece a handler che rifiutano esplicitamente le mutazioni dirette. Non considerare il test isolato del service prova del percorso callable attivo; va chiarito se il modulo è legacy/dead code o mantenuto per un uso futuro.
+- Non è stata verificata una policy operativa di retention, esportazione o cancellazione degli snapshot storici.
+
+### Gate P1
+
+Aggiungere test Auth/Functions/Firestore Emulator per due proposte concorrenti sullo stesso turno/revisione (update/update e update/delete), e asserire che esista un solo esito applicato, una sola revisione successiva, un solo snapshot della revisione precedente, un audit coerente e una decisione per la proposta vincente, senza scritture parziali per la perdente. Chiarire inoltre il destino del service legacy e definire retention/accesso allo storico.
+
+**Esito:** il disegno transazionale del percorso callable appare coerente e fail-closed per collisioni di revisione; la copertura di concorrenza sullo stesso turno e l'atomicità negativa non sono dimostrate da test Emulator dedicati. Nessun runtime modificato; test non eseguiti in questa sessione.
