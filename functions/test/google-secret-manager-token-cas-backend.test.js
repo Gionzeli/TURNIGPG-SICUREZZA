@@ -17,7 +17,8 @@ function fixture() {
       const version = String(nextVersion++);
       versions.set(version, JSON.parse(Buffer.from(payload.data).toString('utf8')));
       return [{name: parent + '/versions/' + version}];
-    }
+    },
+    destroySecretVersion: async ({name}) => { versions.delete(name.split('/').at(-1)); }
   };
   const pointerRef = {
     get: async () => ({exists:true,data:()=>({version:activeVersion})})
@@ -73,15 +74,16 @@ test('rejects stale pointer writers without moving the active pointer',async()=>
     expectedVersion:'1',leaseProof:{ownerId:f.lease.ownerId,fencingToken:f.lease.fencingToken}
   }),{code:'conflict'});
   assert.equal(f.activeVersion,'2');
-  // Secret Manager versions are immutable: the losing write may leave an orphan.
-  assert.equal(f.versions.size,3);
+  // A definitive CAS conflict destroys the unreferenced immutable version.
+  assert.equal(f.versions.size,2);
+  assert.equal(f.activeVersion,'2');
 });
 
 test('rejects malformed references and untrusted resource mappings',async()=>{
   const f=fixture();
   await assert.rejects(()=>f.backend.readSecret({secretRef:'../../secret'}),/secret backend read failed/);
   const bad=createGoogleSecretManagerTokenCasBackend({
-    secretManager:{accessSecretVersion:async()=>[],addSecretVersion:async()=>[]},
+    secretManager:{accessSecretVersion:async()=>[],addSecretVersion:async()=>[],destroySecretVersion:async()=>{}},
     firestore:{runTransaction:async()=>{}},
     secretNameForRef:()=> 'https://attacker.invalid/secret',
     pointerRefForRef:()=>({get:async()=>({})}),
@@ -113,7 +115,8 @@ test('fences Secret Manager pointer update against the live Firestore lease in t
    versions.set(version,JSON.parse(Buffer.from(payload.data).toString('utf8')));
    return [{name:parent+'/versions/'+version}];
   },
-  accessSecretVersion:async({name})=>[{payload:{data:Buffer.from(JSON.stringify(versions.get(name.split('/').at(-1))))}}]
+  accessSecretVersion:async({name})=>[{payload:{data:Buffer.from(JSON.stringify(versions.get(name.split('/').at(-1))))}}],
+  destroySecretVersion:async({name})=>{versions.delete(name.split('/').at(-1));}
  };
  const backend=createGoogleSecretManagerTokenCasBackend({
   secretManager,firestore,now:()=>clock,
@@ -148,7 +151,7 @@ test('requires a trusted mailbox lease mapper at construction', () => {
 });
 
 test('requires a lease proof for every backend configuration',async()=>{
- const secretManager={accessSecretVersion:async()=>[],addSecretVersion:async()=>[{name:'projects/test-project/secrets/x/versions/2'}]};
+ const secretManager={accessSecretVersion:async()=>[],addSecretVersion:async()=>[{name:'projects/test-project/secrets/x/versions/2'}],destroySecretVersion:async()=>{}};
  const pointerRef={get:async()=>({exists:true,data:()=>({version:'1'})})};
  const backend=createGoogleSecretManagerTokenCasBackend({
   secretManager,firestore:{runTransaction:async()=>{}},
@@ -181,7 +184,8 @@ test('CAS rejects malformed revocation marker and negative or unsafe lease expir
   let next=2;
   const secretManager={
    addSecretVersion:async({parent})=>[{name:parent+'/versions/'+(next++)}],
-   accessSecretVersion:async()=>[]
+   accessSecretVersion:async()=>[],
+   destroySecretVersion:async({name})=>{versions.delete(name.split('/').at(-1));}
   };
   const backend=createGoogleSecretManagerTokenCasBackend({
    secretManager,firestore,now:()=>10000,
