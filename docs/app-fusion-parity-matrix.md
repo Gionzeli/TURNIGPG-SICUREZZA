@@ -1815,3 +1815,30 @@ Verifica statica del wiring UI in `dsm-canonical-account-bootstrap.js`, `dsm-can
 4. Aggiungere test multi-tab sintetici sul wiring effettivo, non soltanto unit test isolati del bridge: logout in A, cambio account in A, chiusura canale, messaggio duplicato/perduto, cleanup fallito e operazione in volo in B.
 
 **Esito:** gate lifecycle cross-tab P0 BLOCCATO: il modulo è presente ma non collegato al percorso UI canonico osservato. Nessuna modifica runtime o sessione reale è stata eseguita.
+
+
+## Audit supplementare — confine tra dati cloud canonici e archivio locale Core
+
+Verifica statica del bootstrap canonico, del bridge UI, della factory sessione e dei repository IndexedDB.
+
+### Riscontro
+
+- Il bridge canonico apre `DSM_ENTERPRISE_DB` e crea una sessione Core locale quando l'utente sceglie di collegare un account Firebase.
+- Il profilo lavorativo, i turni personali e le proposte vengono invece letti tramite callable Firebase dedicate (`readOwnEmployeeEmploymentProfile`, `listOwnEmployeeShifts`, `listOwnEmployeeShiftProposals`). Le risposte sono renderizzate direttamente nella UI.
+- Nel percorso verificato non viene chiamato alcun metodo dei repository Core per salvare tali risposte; non emerge un adapter di sincronizzazione cloud→IndexedDB né una coda di sincronizzazione per questi dati.
+- Il bridge dichiara esplicitamente che la consultazione non importa né modifica dati locali. Pertanto la presenza di una sessione Firebase e l'apertura del database locale non equivalgono a una sincronizzazione.
+- La consultazione cloud dipende dalle callable e dalla connettività; i dati locali Core restano un archivio distinto. Non è dimostrata continuità offline o disponibilità cross-device dei dati locali.
+- `closeDSMDatabase()` chiude la connessione IndexedDB, non cancella l'archivio persistente del browser. Il logout/session dispose non deve essere interpretato come cancellazione dei dati locali.
+
+### Impatto sulla fusione
+
+Questo è un gap di architettura e parità funzionale, non la prova di perdita o divulgazione di dati: senza una strategia esplicita, l'utente può vedere i turni cloud nella schermata canonica ma non ritrovarli nei repository, nelle viste offline o negli export Core. Viceversa, i dati locali non vengono automaticamente caricati nel cloud.
+
+### Gate P1
+
+1. Definire per ogni dominio il sistema autorevole (locale o cloud), la direzione di sincronizzazione e le regole di conflitto/versione.
+2. Specificare se i dati cloud devono essere disponibili offline; se sì, implementare cache locale con ownership, scadenza, invalidazione e protezione al cambio account.
+3. Definire export, backup e cancellazione distinguendo dati cloud da dati IndexedDB persistenti.
+4. Aggiungere test emulator sintetici per account su due dispositivi, offline/online, revoca membership e conflitti, verificando che nessun dato di un account sia riutilizzato da un altro.
+
+**Esito:** gate di sincronizzazione/parità cross-device P1 BLOCCATO finché non è definito e verificato il contratto di sincronizzazione. Nessuna modifica runtime o importazione è stata eseguita.
