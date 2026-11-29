@@ -9,7 +9,9 @@ import { createEmployeeShiftFirestoreAuthorization } from "./employee-shift-fire
  * inside the same proposal transaction.
  */
 export function createEmployeeScheduleEmailIngestionFirestorePersistence({
-  db, now = () => Date.now(), leaseMs
+  db, now = () => Date.now(), leaseMs,
+  connectionRefForConnection = ({ accountId, connectionId }) => db.doc(`accounts/${accountId}/mailboxConnections/${connectionId}`),
+  leaseRefForConnection = ({ accountId, connectionId }) => db.doc(`accounts/${accountId}/mailboxRefreshLeases/${connectionId}`)
 }) {
   if (!db || typeof db.runTransaction !== "function" || typeof db.doc !== "function") {
     throw new TypeError("Trusted Firestore is required.");
@@ -19,7 +21,7 @@ export function createEmployeeScheduleEmailIngestionFirestorePersistence({
     db, now, ...(leaseMs === undefined ? {} : { leaseMs })
   });
   const proposals = createEmployeeScheduleProposalFirestoreAdapter({
-    db, now,
+    db, now, connectionRefForConnection, leaseRefForConnection,
     authorizeEmployee: async (tx, { accountId, employeeId, employeeUid }) => {
       const principal = await authorization.loadOwnPrincipal(tx, {
         accountId, actorUid: employeeUid, operation: "read"
