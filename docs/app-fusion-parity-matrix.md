@@ -538,3 +538,12 @@ Verifica statica dei file `firebase-client.js`, `firebase-ui.js`, `firebase-conf
 - Audit statico; nessuna modifica runtime in questa sezione e nessun test Emulator eseguito in questa sessione.
 - Per il commit `90e03eb08eb599922de0c9f018d9091407dd632b` la ricerca delle run associate e dei commit status non ha restituito run/check. Questo non è un esito CI verde.
 - Azioni prima di riattivare o migrare l'accesso: riallineare la sequenza di registrazione con il requisito email verificata; aggiungere test Emulator d'integrazione del flusso; definire identità amministrativa autorevole; verificare separatamente il backend del percorso legacy `requests` senza presumere che sia Firestore.
+
+
+### Correzione del flusso di registrazione Firebase — in attesa di verifica
+
+Nel branch, `firebase-client.js` è stato aggiornato affinché `register(email, password)` crei l'account, invii il messaggio di verifica ed esegua il logout senza tentare di creare subito `accessRequests/{uid}`. La UI chiama ora la funzione senza nome/mansione: dopo aver verificato l'indirizzo e aver effettuato il login, `activate()` mostra il modulo per inserire nome e mansione e `submitAccessRequest()` crea la richiesta con l'utente verificato.
+
+La modifica elimina la scrittura che veniva negata dalla regola FR-12b durante la registrazione. Il nome inserito nel form di registrazione non viene conservato né trasferito automaticamente: l'utente lo inserisce nuovamente nel modulo richiesta dopo il login verificato. Non vengono memorizzati localmente dati aggiuntivi per colmare il passaggio.
+
+**Verifica ancora necessaria:** test d'integrazione con Firebase Auth + Firestore Emulator che copra account nuovo, email non verificata, invio verifica, logout, login dopo verifica e creazione richiesta; test UI per messaggi ed errori e verifica che nessun documento `accessRequests` venga creato prima della verifica. I test Rules FR-05/FR-12b coprono le regole isolate, non l'intera sequenza Auth/UI. Nessun test è stato eseguito in questa sessione.
