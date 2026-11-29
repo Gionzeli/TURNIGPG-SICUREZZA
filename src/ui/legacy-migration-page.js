@@ -83,7 +83,8 @@ export function mountLegacyMigrationPage(container) {
 
   function render(preview) {
     clearResults();
-    const readiness = preview.snapshot.importable &&
+    const readiness = preview.coverage?.complete === true &&
+      preview.snapshot.importable &&
       (preview.quarantinedShifts?.length ?? 0) === 0 &&
       preview.warnings.length === 0 &&
       (!preview.extras || (
@@ -108,6 +109,26 @@ export function mountLegacyMigrationPage(container) {
       metric("Profilo", preview.snapshot.profileValid ? "Valido" : "Da verificare")
     );
     results.append(state, stats);
+
+    if (preview.coverage) {
+      const coverageCard = node("div", "card");
+      coverageCard.append(node("h3", "", "Copertura del backup"));
+      const coverageList = node("ul", "");
+      for (const section of preview.coverage.missingSections) {
+        coverageList.append(node("li", "", `Sezione principale assente: ${section}`));
+      }
+      for (const section of preview.coverage.missingExtraKeys) {
+        coverageList.append(node("li", "", `Sezione extra assente: ${section}`));
+      }
+      for (const section of preview.coverage.unknownSections) {
+        coverageList.append(node("li", "", `Sezione non mappata: ${section}`));
+      }
+      for (const item of preview.coverage.excludedDomains) {
+        coverageList.append(node("li", "", `Non inclusa in questo export — ${item.key}: ${item.reason}`));
+      }
+      coverageCard.append(coverageList);
+      results.append(coverageCard);
+    }
 
     if (preview.quarantinedShifts?.length) {
       const card = node("div", "card");
