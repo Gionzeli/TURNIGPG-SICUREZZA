@@ -213,6 +213,9 @@ test('revocation gate prevents an in-flight refresh from persisting rotated cred
       scopes: ['https://www.googleapis.com/auth/gmail.readonly']
     });
     await pointerRef.create({ version: '1' });
+    const operationId = await operationJournal.getOrCreateForTokenVersion({
+      accountId, connectionId, provider: 'gmail_api', secretRef, version: '1'
+    });
 
     const refresh = coordinator.ensureFresh({
       accountId, connectionId, provider: 'gmail_api', secretRef,
@@ -238,6 +241,7 @@ test('revocation gate prevents an in-flight refresh from persisting rotated cred
         expiresAt: Date.now() + 3_600_000
       },
       expectedVersion: '1',
+      operationId,
       leaseProof: {
         ownerId: leaseAtRefresh.ownerId,
         fencingToken: leaseAtRefresh.fencingToken
