@@ -145,6 +145,20 @@ test("failed refresh disable gate prevents credential deletion", async () => {
   assert.equal(calls.saved.at(-1).connection.status, "revocation_pending");
 });
 
+test("durable cleanup ticket is recorded before attempting the revocation gate", async () => {
+  const order = [];
+  const { service } = harness({
+    recordSecretCleanup: async () => { order.push("ticket"); },
+    disableRefresh: async () => { order.push("disable"); return { status: "revocation_pending" }; },
+    revokeSecret: async () => { order.push("revoke"); }
+  });
+  await service.connect(base);
+  await service.revoke({
+    accountId: base.accountId, actorUid: base.actorUid, connectionId: "synthetic-connection"
+  });
+  assert.deepEqual(order, ["ticket", "disable", "revoke"]);
+});
+
 test("refresh is disabled before vault revocation is attempted", async () => {
   const order = [];
   const { service } = harness({
@@ -307,7 +321,7 @@ test("missing or malformed refresh gate confirmation prevents credential deletio
       accountId: base.accountId, actorUid: base.actorUid, connectionId: "synthetic-connection"
     }), error => error.code === "failed-precondition");
     assert.equal(calls.revoked.length, 0);
-    assert.equal(calls.cleanupRecorded.length, 0);
+    assert.equal(calls.cleanupRecorded.length, 1, "cleanup intent survives a failed revocation gate");
     assert.equal(calls.saved.at(-1).connection.status, "revocation_pending");
   }
 });
