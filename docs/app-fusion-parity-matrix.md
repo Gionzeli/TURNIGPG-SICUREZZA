@@ -1,13 +1,13 @@
 # Matrice di parità funzionale — Legacy → DSM Core
 
 Riferimento branch: `codex/employee-shift-date-range-query`
-Commit base: `92c4eaf9865b6a2f24538eb2809f02724b0b3abb`
+Commit base inventario: `92c4eaf9865b6a2f24538eb2809f02724b0b3abb`
 
 Questa matrice è una prima ricognizione statica. “Core presente” significa che esistono repository/servizi o componenti di base, non che la UI completa sia migrata o pronta per gli utenti.
 
 | Area | Runtime legacy | DSM Core / nuova struttura | Stato | Passo per la fusione |
-|---|---|---|---| 
-| Avvio/PWA/offline | `index.html`, manifest, service worker | Non sostituito | Legacy mantenuto | Conservare avvio e offline; progettare nuova shell solo dopo inventario UI |
+|---|---|---|---|
+| Avvio/PWA/offline | `index.html`, manifest, service worker | Non sostituito | Conservare avvio e offline; progettare nuova shell solo dopo inventario UI |
 | Turni/calendario | UI e logica nel runtime legacy | `ShiftRepository`, `ShiftService`, validazione e revisioni | Core dati parziale | Test di parità su tipi turno, ore, date, flag e viste; poi collegare una vista isolata |
 | Profilo e parametri paga | UI/calcoli legacy | `ProfileRepository`, `ProfileService` e schema parametri | Core dati parziale | Verificare tutte le variabili e formule, confrontare calcoli con fixture sintetiche |
 | Assenze/ferie/permessi | Dati legacy e funzioni runtime | `AbsenceRepository`, `AbsenceService` | Core parziale | Mappare categorie, quote, maturazione e workflow; riconciliare prima di importare |
@@ -21,6 +21,21 @@ Questa matrice è una prima ricognizione statica. “Core presente” significa 
 | Busta paga/cedolino | Calcoli e import legacy | Non individuato servizio Core equivalente completo | Legacy-only per ora | Isolare formule e parser, creare fixture e test di parità prima di portare UI |
 | Condivisione/QR/notifiche | Funzioni runtime legacy | Non è stata verificata parità Core | Da inventariare | Catalogare modalità e permessi; non trasferire credenziali o dati sensibili nei link |
 | Tema/accessibilità/UI mobile | UI legacy | Nessuna shell Core sostitutiva confermata | Legacy mantenuto | Portare design system e accessibilità dopo shell e navigazione |
+
+## Verifiche statiche dei test esistenti
+
+Nel file `tests/browser/database-core.test.js` sono presenti casi dedicati:
+- DB-007 — persistenza turno dopo riapertura del database.
+- SVC-001–003 — normalizzazione, rifiuto dati invalidi e update profilo con revisione.
+- SVC-004–005 — turno valido normalizzato e rifiuto data/orario/flag invalidi.
+- SVC-005A — date con anni inferiori a 0100.
+- SVC-006 — conflitto revisione update turno.
+- SVC-009 — intervalli incompleti o durata zero rifiutati.
+- SVC-011 — turno notturno con passaggio a mezzanotte.
+- SVC-012–013 — validazione ore e campi sconosciuti.
+- HIST-000 — eventi profilo e turno registrati automaticamente.
+
+Sono **inventariati dal codice**, non eseguiti in questo aggiornamento. Il commit della matrice non ha workflow run associati al momento della verifica.
 
 ## Decisioni operative
 
