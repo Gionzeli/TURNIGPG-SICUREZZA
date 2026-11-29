@@ -6,7 +6,8 @@ const REASONS = new Set([
   "create_response_ambiguous",
   "created_version_unaddressable",
   "pointer_commit_ambiguous",
-  "conflict_cleanup_failed"
+  "conflict_cleanup_failed",
+  "journal_completion_failed"
 ]);
 
 function failure(code, message) {
