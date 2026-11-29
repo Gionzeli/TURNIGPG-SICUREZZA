@@ -53,6 +53,15 @@ function harness(overrides = {}) {
   return { service, calls };
 }
 
+test("mailbox lease proof is mandatory before ingestion side effects", async () => {
+  const { service, calls } = harness();
+  await assert.rejects(service.ingest({ accountId, connectionId, message, attachments: [attachment] }), {
+    code: "invalid-argument"
+  });
+  assert.equal(calls.claims.length, 0);
+  assert.equal(calls.scans, 0);
+});
+
 test("personal mailbox is bound to one verified Employee even when the PDF has no employee identifier", async () => {
   const owner = {
     accountId, employeeId: "synthetic-employee", employeeUid: "synthetic-employee-uid",
