@@ -221,7 +221,7 @@ test("Firestore Emulator: listOwn applies the requested date range before the 20
       accountId, source: "employee_manual",
       changes: [
         { operation: "create", shift: { date: "2026-06-24", type: "turno", post: "Postazione B", start_time: "09:00", end_time: "17:00", hours: 8 } },
-        { operation: "update", shiftId: "in-range-2026-06-04", expectedRevision: 2, changes: { end_time: "15:00" } },
+        { operation: "update", shiftId: "in-range-2026-06-04", expectedRevision: 2, changes: { start_time: "08:00", end_time: "15:00" } },
         { operation: "delete", shiftId: "in-range-2026-06-18", expectedRevision: 1 }
       ]
     }));
