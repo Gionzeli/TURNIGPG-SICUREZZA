@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createMailboxVaultOperationJournalFirestoreAdapter } from "../src/membership/mailbox-vault-operation-journal-firestore-adapter.js";
 
-function fakeFirestore() {
+function fakeFirestore({failAfterCommit = false} = {}) {
+  let failedAfterCommit = false;
   const paths = [];
   const records = new Map();
   const firestore = {
@@ -28,6 +29,10 @@ function fakeFirestore() {
         records.set(write.ref.path, write.kind === "update"
           ? {...records.get(write.ref.path), ...write.value}
           : write.value);
+      }
+      if (failAfterCommit && !failedAfterCommit) {
+        failedAfterCommit = true;
+        throw new Error("synthetic transaction response lost after commit");
       }
     }
   };
@@ -110,4 +115,18 @@ test("rejects malformed token-version request identity before Firestore access",
     secretRef: "synthetic-secret-reference", version: "version-7"
   }), {code: "invalid-argument"});
   assert.equal(paths.length, 0);
+});
+
+
+test("recovers the same random operation ID when the initial transaction response is lost", async () => {
+  const {firestore, records} = fakeFirestore({failAfterCommit: true});
+  const journal = createMailboxVaultOperationJournalFirestoreAdapter({firestore, now: () => 300});
+  const request = {
+    accountId: "acct_1", connectionId: "conn_1", provider: "gmail_api",
+    secretRef: "synthetic-secret-reference", version: "version-9"
+  };
+  await assert.rejects(() => journal.getOrCreateForTokenVersion(request), /response lost/);
+  const recovered = await journal.getOrCreateForTokenVersion(request);
+  assert.match(recovered, /^[a-f0-9]{32}$/);
+  assert.ok(records.has("accounts/acct_1/mailboxVaultOperations/" + recovered));
 });
