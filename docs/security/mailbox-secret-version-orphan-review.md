@@ -175,9 +175,11 @@ write after an uncertain prior attempt.
 ### Remaining limitations
 
 - The Firestore journal must be injected as the same instance into both the
-  lifecycle coordinator and CAS backend. The backend dependency remains
-  optional for compatibility, so the protection is not automatic unless the
-  production composition supplies it.
+  lifecycle coordinator and CAS backend. The CAS backend now rejects
+  construction without a journal by default. A deliberate
+  `allowUnjournaledOperations: true` escape hatch remains for isolated legacy
+  fixtures and must never be enabled in production. The repository still has
+  no production composition, so there is no production instance to verify.
 - The mailbox lifecycle composition and scheduled ingestion worker remain
   disabled/unwired. No production OAuth composition has been added.
 - Review tickets are persisted but there is no notification, claim, or human
@@ -185,6 +187,9 @@ write after an uncertain prior attempt.
   versions.
 - The current tests are committed but have not been executed by CI in this
   review. The branch has no reported status checks or workflow runs.
+- The unjournaled compatibility escape hatch is a residual footgun: static
+  repository review must ensure it appears only in synthetic legacy tests and
+  never in production composition or exported callable/worker code.
 
 ### Verification boundary
 
