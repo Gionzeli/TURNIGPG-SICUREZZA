@@ -10,6 +10,13 @@ const RESOLUTIONS = new Set([
   "escalated"
 ]);
 const PERMISSION = "dsm:review:mailbox-vault:account";
+const REVIEW_REASONS = new Set([
+  "create_response_ambiguous", "created_version_unaddressable",
+  "pointer_commit_ambiguous", "conflict_cleanup_failed",
+  "journal_completion_failed", "provider_write_claim_ambiguous",
+  "provider_refresh_claim_ambiguous", "refresh_response_ambiguous",
+  "operation_interrupted"
+]);
 
 function fail(code, message) {
   const error = new Error(message);
@@ -89,11 +96,10 @@ export function createMailboxVaultReviewService({
     if (!ticketSnapshot?.exists || ticket.accountId !== identity.accountId ||
         ticket.schemaVersion !== 2 || ticket.status !== "open" &&
           ticket.status !== "claimed" ||
-        ticket.connectionId !== ticket.connectionId ||
         !ID_RE.test(ticket.connectionId || "") ||
         !/^[a-f0-9]{64}$/.test(ticket.operationIdFingerprint || "") ||
         !Number.isSafeInteger(ticket.createdAt) || ticket.createdAt < 0 ||
-        typeof ticket.reason !== "string" || ticket.reason.length > 64) {
+        !REVIEW_REASONS.has(ticket.reason)) {
       throw fail("failed-precondition", "Mailbox review ticket is missing, malformed, or terminal.");
     }
   }
