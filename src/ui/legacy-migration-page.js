@@ -83,17 +83,22 @@ export function mountLegacyMigrationPage(container) {
 
   function render(preview) {
     clearResults();
-    const readiness = preview.snapshot.importable && preview.warnings.length === 0 &&
+    const readiness = preview.snapshot.importable &&
+      (preview.quarantinedShifts?.length ?? 0) === 0 &&
+      preview.warnings.length === 0 &&
       (!preview.extras || (
         preview.extras.credentialsDetected === false &&
         preview.extras.skillsQuarantined === 0 &&
         preview.extras.templatesQuarantined === 0 &&
-        preview.warnings.length === 0
+        (preview.extras.quarantinedItems?.length ?? 0) === 0
       ));
     const state = node("div", "card");
     state.append(
-      node("h3", "", readiness ? "Backup pronto per la revisione d'importazione" : "Revisione necessaria prima dell'importazione"),
-      node("p", "hint", "Questa analisi non esegue ancora alcuna scrittura nel database DSM.")
+      node("h3", "", readiness ? "Anteprima senza anomalie rilevate" : "Anteprima incompleta o da verificare"),
+      node("p", "hint", readiness
+        ? "I controlli preliminari non hanno rilevato anomalie nelle sezioni analizzate. Non è un'autorizzazione all'importazione."
+        : "Sono presenti anomalie, dati in quarantena o sezioni da verificare. Non è possibile considerare completa questa anteprima."),
+      node("p", "hint", "Modalità esclusivamente di lettura: nessuna scrittura o importazione nel database DSM.")
     );
     const stats = node("div", "kpis");
     stats.append(
