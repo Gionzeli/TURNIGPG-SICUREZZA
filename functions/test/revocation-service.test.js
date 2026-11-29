@@ -5,7 +5,7 @@ import { revokeMembership } from "../src/membership/revocation-service.js";
 const admin = uid => ({uid,accountId:"ac1",status:"active",validFrom:new Date(0),validUntil:null,role:"admin",scopeType:"account",scopeIds:[]});
 const member = uid => ({uid,accountId:"ac1",status:"active",validFrom:new Date(0),validUntil:null,role:"member",scopeType:"department",scopeIds:["d1"]});
 function fakeDb(seed={}) {
-  const store=new Map(Object.entries(seed));
+  const store=new Map([["accounts/ac1",{accountId:"ac1",status:"active",schemaVersion:1,version:1}],...Object.entries(seed)]);
   const db={
     doc(path){return {path};},
     collection(path){const query={path,filters:[],where(field,op,value){return {...this,filters:[...this.filters,[field,op,value]]};}};return query;},
@@ -17,7 +17,7 @@ function fakeDb(seed={}) {
             const docs=[...store.entries()].filter(([p,v])=>p.startsWith(ref.path+"/")&&ref.filters.every(([field,op,val])=>op==="=="&&v[field]===val)).map(([path,data])=>({id:path.split("/").pop(),data:()=>data,ref:{path}}));
             return {docs};
           }
-          return {exists:store.has(ref.path),data:()=>store.get(ref.path)};
+          return {id:ref.path.split("/").at(-1),exists:store.has(ref.path),data:()=>store.get(ref.path)};
         },
         update(ref,data){writes.push(["update",ref.path,data]);},
         create(ref,data){writes.push(["create",ref.path,data]);}
@@ -44,6 +44,16 @@ test("revokes active member and appends audit event atomically",async()=>{
   assert.deepEqual(store.get("accounts/ac1/membershipAudit/evt1"),{
     eventId:"evt1",type:"membership.revoked",accountId:"ac1",targetUid:"m1",targetRole:"member",actorUid:"adminA",occurredAt:111
   });
+});
+test("rejects revocation when canonical account version is malformed", async () => {
+  const { db, store } = fakeDb({
+    "accounts/ac1": { accountId: "ac1", status: "active", schemaVersion: 1, version: 0 },
+    "accounts/ac1/members/adminA": admin("adminA"),
+    "accounts/ac1/members/m1": member("m1")
+  });
+  await assert.rejects(revokeMembership(request({ db })), error => error.code === "failed-precondition");
+  assert.equal(store.get("accounts/ac1/members/m1").status, "active");
+  assert.equal(store.has("accounts/ac1/membershipAudit/evt1"), false);
 });
 test("non-admin denied and invalid target rejected without writes",async()=>{
   const {db,store}=fakeDb({"accounts/ac1/members/m1":member("m1"),"accounts/ac1/members/m2":member("m2")});
