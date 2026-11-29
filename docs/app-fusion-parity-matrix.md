@@ -15,7 +15,7 @@ Questa matrice è una prima ricognizione statica. “Core presente” significa 
 | Impostazioni | Runtime legacy | `SettingsRepository` con limiti; nessun SettingsService allowlist/UI completa | Solo base dati | Definire allowlist e interfaccia; escludere segreti e dati personali non necessari |
 | Account e identità | Login e account Firebase legacy | Account context/guard/lifecycle, Firebase adapter, bridge canonico | Integrazione predisposta ma non attivata | Non abilitare auth; verificare flusso di sessione in emulatori prima della migrazione |
 | Collaboratori/inviti/ruoli | UI legacy e Firebase client | Membership service/UI inviti e policy backend; binding canonico UID↔Employee | Backend e UI inviti parziali; nessun roster manager autorizzato o collegamento attivo | Completare policy per ruolo/scope e UI solo dopo mapping e test; mantenere deny-by-default |
-| Backup/export/import | Export legacy e guide | Adapter di sola lettura, report e quarantine | Analisi, non import | Definire regole per duplicati, conflitti, fonte autorevole e checkpoint di rollback |
+| Backup/export/import | JSON in chiaro e cifrato v3, restore legacy e CSV; backup non include tutto `X` | Adapter e riconciliazione read-only; job/quarantine senza esecuzione | Preview presente, restore legacy non transazionale e copertura backup incompleta | Inventariare ogni store/campo, correggere round-trip/rollback, validare tutto prima di mutare e testare fixture/restore atomici |
 | Formazione/qualifiche | CRUD locale attestati/corsi/abilitazioni, date rilascio/scadenza, ente, ore, note e promemoria locali | `inspectLegacyExtras` anteprima read-only e quarantine; nessun repository/service/UI Core dedicato | Dati riconosciuti in anteprima, non migrati; nessuna parità funzionale | Validare date/ore/tipi, provenienza e privacy note, scadenze e notifiche; creare modello/servizio/UI Core e test prima dell'importazione |
 | OCR/documenti/AI locale | Script bootstrap e reader/AI locali; asset dichiarati incompleti | Non è stata individuata una sostituzione Core completa | Legacy/feature limitata | Inventario moduli, asset e stato reale; mantenere offline e senza servizi remoti |
 | Busta paga/cedolino | Calcolo mensile, previsione, import OCR e alias locali; formula legacy dettagliata sotto | `ProfileService` conserva parametri/profile, ma nessun motore payroll Core né DTO/endpoint payroll | Legacy-only; Core contiene solo storage parametri incompleto rispetto al legacy | Specificare contratto e unità dei parametri, isolare formule, costruire fixture di riferimento e test di parità prima di portare UI o dati payroll |
@@ -98,6 +98,44 @@ Per ogni fixture salvare input, output atteso del legacy e confronto con il futu
 - Preparare fixture sintetiche con saldi iniziali separati, consumo per date/ore, duplicati, sovrapposizioni, anno bisestile, fine anno e rettifiche; confrontare output legacy e Core prima di qualsiasi import.
 
 Non è stata modificata logica runtime, non sono stati importati dati personali e non è stata eseguita una migrazione di saldi.
+
+## Audit tecnico backup, ripristino e riconciliazione — legacy/Core
+
+### Backup legacy: copertura effettiva
+
+I due pulsanti di backup (`index.html`) serializzano `params`, `profile`, `shifts` e solo una selezione di `extra`: `quota`, `real`, `tpl`, `skills`. Il backup cifrato v3 usa lo stesso payload. L'oggetto locale `X` contiene anche `leavePayslip`, quindi lo snapshot cedolino ferie/permessi non è incluso in questi due backup. Lo storico modifiche e la chiave separata `tg_training_local_v1` non sono inclusi nel payload principale, benché l'archivio read-only sappia riconoscere chiavi separate.
+
+La cifratura v3 usa AES-256-GCM con chiave dati casuale, chiavi di wrapping derivate da password/codice di recupero via PBKDF2-HMAC-SHA256 e autenticazione dei dati tramite AAD. Il codice di recupero è mostrato all'utente una sola volta. Il vecchio formato v2 è ancora decifrabile; l'adapter di inventario riconosce i contenitori cifrati ma non li decifra.
+
+### Ripristino legacy: rischi osservati
+
+- Il restore richiede soltanto che `shifts` sia un array; quindi non applica in modo uniforme la validazione approfondita dell'adapter read-only prima di mutare lo stato.
+- Filtra silenziosamente gli elementi turno privi di `date` o `type`, assegna valori predefiniti e richiama `dedupe(true)`: dati scartati o accorpati possono non essere evidenziati in un report completo.
+- Aggiorna parametri, profilo, turni ed extra in memoria e poi scrive su LocalStorage. Non emerge una fase di staging con validazione completa e commit atomico di tutti gli store.
+- Il ripristino degli extra chiama `cleanX` sul sottoinsieme presente. Se il backup non contiene `leavePayslip`, il valore locale può essere azzerato; il payload attuale non lo esporta.
+- Il rollback offerto tramite azione dello snackbar ripristina `params`, `profile`, `shifts` e soltanto `quota/real/tpl` di `X`: non ripristina `skills` né `leavePayslip`. Non è un rollback completo.
+- Se si verifica un errore dopo alcune mutazioni ma prima del completamento, il catch mostra un messaggio ma non ripristina esplicitamente lo snapshot precedente. La gestione errori non equivale a transazione atomica.
+- Il backup JSON senza password contiene dati personali e contrattuali leggibili: va trattato come documento sensibile, non caricato su servizi terzi o condiviso senza consapevolezza.
+
+### Core: stato e limiti
+
+- `inspectLegacyExport`, `inspectLegacyArchive` e `inspectLegacyReconciliation` sono funzioni di analisi in memoria/read-only. La riconciliazione confronta differenze profilo/extra, ID turno, firme dei record e possibili duplicati; non sceglie una fonte vincente e non produce un piano di scrittura.
+- `legacy-migration-page.js` visualizza conteggi e warning e dichiara che non esegue scritture nel database.
+- `MigrationJobRepository` e `QuarantineRepository` persistono metadati minimali e stati controllati, ma non implementano il trasferimento effettivo, la risoluzione/release dei dati o una transazione multi-store. Il rilascio dalla quarantena è esplicitamente bloccato.
+- L'inventario archivio riconosce le chiavi LocalStorage principali, le copie pre-backup, le chiavi per-utente, lo storico e la formazione separata; per i backup cifrati registra solo versione/contenitore e non può valutarne il contenuto senza decifratura.
+
+### Gate obbligatori prima di qualsiasi migrazione
+
+1. Definire un manifest di copertura versionato: ogni chiave/store legacy, ogni campo, cardinalità, fonte, sensibilità, destinazione Core e trattamento (migrare, mantenere locale, ignorare motivatamente, quarantena).
+2. Includere o escludere esplicitamente `leavePayslip`, storico, formazione legacy separata e ogni dato `X`; backup e restore devono avere round-trip completo o dichiarare chiaramente i dati esclusi.
+3. Implementare restore in due fasi: parsing/validazione e preview senza mutazioni; poi applicazione atomica con checkpoint/rollback completo di tutti gli store, inclusi extra e skills.
+4. Nessuna eliminazione silenziosa: ogni record scartato, normalizzato, accorpato o duplicato deve comparire nel report con fonte e motivo.
+5. Definire regole per backup parziali: un campo assente non deve azzerare automaticamente dati locali; richiedere scelta esplicita tra sostituzione completa e merge selettivo.
+6. Riconciliare più snapshot senza assumere che il più recente sia autorevole; conflitti di profilo/parametri e turni con ID diversi richiedono revisione.
+7. Testare con fixture sintetiche: backup v2/v3 cifrati, password/codice errati, JSON troncato, sezioni mancanti, extra sconosciuti, 0/1/200/201 skills, duplicati intra/inter fonte, leavePayslip presente/assente, errore simulato a ogni fase, rollback completo e ripetizione idempotente.
+8. Prima di importare dati reali, fornire all'utente riepilogo leggibile, backup originale conservato, consenso esplicito e piano di ripristino verificato.
+
+L'audit è statico sul codice del branch. Non sono stati generati backup reali, non sono stati decifrati file utente, non è stato eseguito restore o import, e non sono state modificate funzioni runtime.
 
 ## Audit tecnico formazione, attestati e qualifiche — legacy/Core
 
