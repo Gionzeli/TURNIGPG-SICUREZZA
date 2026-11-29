@@ -16,7 +16,7 @@ Questa matrice è una prima ricognizione statica. “Core presente” significa 
 | Account e identità | Login e account Firebase legacy | Account context/guard/lifecycle, Firebase adapter, bridge canonico | Integrazione predisposta ma non attivata | Non abilitare auth; verificare flusso di sessione in emulatori prima della migrazione |
 | Collaboratori/inviti/ruoli | UI legacy e Firebase client | Membership service/UI inviti e policy backend; binding canonico UID↔Employee | Backend e UI inviti parziali; nessun roster manager autorizzato o collegamento attivo | Completare policy per ruolo/scope e UI solo dopo mapping e test; mantenere deny-by-default |
 | Backup/export/import | Export legacy e guide | Adapter di sola lettura, report e quarantine | Analisi, non import | Definire regole per duplicati, conflitti, fonte autorevole e checkpoint di rollback |
-| Formazione/qualifiche | Dati extra legacy | Riconoscimento legacy e quarantine; nessuna parità UI/core confermata | Migrazione non pronta | Inventario campi, validazione e test; mantenere record ambigui in quarantena |
+| Formazione/qualifiche | CRUD locale attestati/corsi/abilitazioni, date rilascio/scadenza, ente, ore, note e promemoria locali | `inspectLegacyExtras` anteprima read-only e quarantine; nessun repository/service/UI Core dedicato | Dati riconosciuti in anteprima, non migrati; nessuna parità funzionale | Validare date/ore/tipi, provenienza e privacy note, scadenze e notifiche; creare modello/servizio/UI Core e test prima dell'importazione |
 | OCR/documenti/AI locale | Script bootstrap e reader/AI locali; asset dichiarati incompleti | Non è stata individuata una sostituzione Core completa | Legacy/feature limitata | Inventario moduli, asset e stato reale; mantenere offline e senza servizi remoti |
 | Busta paga/cedolino | Calcolo mensile, previsione, import OCR e alias locali; formula legacy dettagliata sotto | `ProfileService` conserva parametri/profile, ma nessun motore payroll Core né DTO/endpoint payroll | Legacy-only; Core contiene solo storage parametri incompleto rispetto al legacy | Specificare contratto e unità dei parametri, isolare formule, costruire fixture di riferimento e test di parità prima di portare UI o dati payroll |
 | Condivisione/QR/notifiche | Funzioni runtime legacy | Non è stata verificata parità Core | Da inventariare | Catalogare modalità e permessi; non trasferire credenziali o dati sensibili nei link |
@@ -98,6 +98,47 @@ Per ogni fixture salvare input, output atteso del legacy e confronto con il futu
 - Preparare fixture sintetiche con saldi iniziali separati, consumo per date/ore, duplicati, sovrapposizioni, anno bisestile, fine anno e rettifiche; confrontare output legacy e Core prima di qualsiasi import.
 
 Non è stata modificata logica runtime, non sono stati importati dati personali e non è stata eseguita una migrazione di saldi.
+
+## Audit tecnico formazione, attestati e qualifiche — legacy/Core
+
+### Funzioni presenti nel legacy (`index.html`)
+
+- La schermata Skill supporta i tipi Attestato, Corso, Qualifica, Abilitazione, Certificazione e Altro.
+- Campi: titolo obbligatorio (max 100), ente/organizzatore (max 100), data rilascio, data scadenza, durata in ore non negativa e note (max 500).
+- CRUD locale: creazione, modifica e cancellazione; limite di 200 record nella struttura `X.skills`.
+- Visualizza stato in base alla scadenza: non indicata, scaduta, oggi, entro 30 giorni o valida; ordinamento per data di scadenza.
+- Promemoria a 30 giorni, 7 giorni, il giorno della scadenza e dopo la scadenza. Le notifiche sono controllate all'apertura e al ritorno in primo piano; non sono pianificate in background e non sono garantite se l'app resta chiusa.
+- Lettura formazione tramite OCR/parser locale con anteprima e conferma; salva solo dopo conferma esplicita. Gli asset/runtime AI non inclusi restano un limite operativo.
+- Backup JSON normale e cifrato include `extra.skills`; la chiave legacy `tg_training_local_v1` viene riconciliata come corsi legacy evitando duplicati tramite ID derivato.
+
+### Adapter Core di migrazione
+
+- `src/core/legacy/legacy-read-adapter.js` espone `inspectLegacyExtras` e `inspectLegacyArchive` in modalità read-only; riconosce skills e restituisce record pronti/quarantena, ma non scrive nel database.
+- Per le skills verifica la presenza di un titolo testuale non vuoto, limita lunghezze e quantità e normalizza alcuni campi. Record senza titolo finiscono in quarantena.
+- Le date sono controllate con un pattern ISO superficiale, non con validazione del giorno reale; ore non numeriche/negative sono normalizzate a zero invece di essere sempre messe in quarantena. Tipo, coerenza rilascio/scadenza e note non hanno ancora una validazione semantica completa.
+- L'adapter non restituisce PIN/hash/salt; la presenza di materiale credenziale produce un warning e non viene importato.
+- La quarantena accetta `skill` come tipo, ma ciò non equivale a un flusso di importazione o a una UI di revisione completa per i dati formazione.
+
+### Gap e rischi prima della parità
+
+1. **Nessun Core operativo:** nell'albero `src/core/services`, `src/core/repositories` e `src/ui` non è presente un servizio, repository o pagina Skill dedicata.
+2. **Validazione date insufficiente nell'adapter:** una stringa come data formalmente ISO ma impossibile può superare il controllo regex; servono date reali, anni limite e regola expiry >= date.
+3. **Normalizzazione distruttiva:** ore malformate possono diventare zero e perdere l'indicazione di dato non attendibile; meglio quarantena con codice motivazione.
+4. **Identità e duplicati:** l'ID derivato per `tg_training_local_v1` e l'ID del record `extra.skills` devono essere riconciliati con regole esplicite; titolo/ente/data non bastano da soli per deduplicare certificazioni ricorrenti.
+5. **Scadenze:** i promemoria dipendono dall'apertura/visibilità dell'app; non promettere notifiche in background. Le chiavi di deduplica notifiche sono locali e non costituiscono audit server.
+6. **Privacy:** note libere possono contenere dati non necessari o sensibili; OCR può leggere documenti con dati personali. Conservare solo i campi necessari, non inviare immagini o testo a servizi remoti e non includere note in roster o export non autorizzati.
+7. **Provenienza:** distinguere inserimento manuale, OCR confermato, backup legacy e archivio training locale; conservare fonte e data di importazione per ogni record.
+
+### Gate e fixture sintetiche
+
+- Definire schema Core allowlistato: tipo, titolo, ente, data rilascio, scadenza, ore, note minimizzate, fonte/provenienza e revision.
+- Validare date calendario reali (incluso 29 febbraio), data futura/assente ammessa, expiry precedente al rilascio, stringhe malformate, ore decimali/negative/non numeriche e limiti massimi.
+- Testare tutti i tipi, record senza titolo, 200/201 elementi, ID duplicati, stessa certificazione rinnovata, record legacy `tg_training_local_v1`, campi extra e credenziali legacy.
+- Testare scadenze a -1, 0, 7, 30 e 31 giorni, cambio fuso/orario e ritorno in primo piano; documentare il limite no-background.
+- Verificare che backup/restore e rollback includano l'intero insieme extra, senza perdita di skills o snapshot; nessun dato reale nei test.
+- Non sincronizzare note o documenti OCR e non esporre formazione nel roster manager finché campi e permessi non sono approvati.
+
+L'audit è statico: nessun OCR è stato eseguito su documenti reali, nessun record è stato importato e nessuna logica runtime è stata modificata.
 
 ## Stato verificato — vertical slice e dominio Employee
 
