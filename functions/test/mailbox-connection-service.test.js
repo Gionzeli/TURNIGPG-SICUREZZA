@@ -12,7 +12,7 @@ const base = {
 };
 
 function harness(overrides = {}) {
-  const calls = { secrets: [], revoked: [], disabled: [], cleanupRecorded: [], cleanupCompleted: [], saved: [], audits: [], exchanges: 0, pollingInitialized: [] };
+  const calls = { secrets: [], revoked: [], disabled: [], cleanupRecorded: [], cleanupCompleted: [], vaultReviews: [], saved: [], audits: [], exchanges: 0, pollingInitialized: [] };
   const principal = {
     accountId: base.accountId, uid: base.actorUid, status: "active",
     role: "member", employeeId: "synthetic-employee",
@@ -31,7 +31,7 @@ function harness(overrides = {}) {
     storeSecret: async input => { calls.secrets.push(input); return `mailbox/${input.accountId}/${input.connectionId}/syntheticopaqueid123`; },
     revokeSecret: async input => { calls.revoked.push(input); },
     disableRefresh: async input => { calls.disabled.push(input); return { status: "revocation_pending" }; },
-    recordSecretCleanup: async input => { calls.cleanupRecorded.push(input); },
+    recordSecretCleanup: async input => { calls.cleanupRecorded.push(input); },\n    recordVaultManualReview: async input => { calls.vaultReviews.push(input); },
     completeSecretCleanup: async input => { calls.cleanupCompleted.push(input); },
     saveConnection: async input => { calls.saved.push(input); },
     loadConnection: async () => calls.saved.at(-1)?.connection,
@@ -58,6 +58,26 @@ test("personal connection binds verified mailbox to the employee and stores only
   assert.equal(calls.secrets.length, 1);
   assert.deepEqual(calls.pollingInitialized, [{ accountId: base.accountId, connectionId: "synthetic-connection", timestamp: 1795766400000 }]);
   assert.deepEqual(calls.secrets[0].secretMaterial, { accessToken: "synthetic-secret" });
+});
+
+test("invalid vault references persist a fingerprinted manual review and never create cleanup targets", async () => {
+  for (const [badRef, classification] of [
+    ["x".repeat(513), "malformed_reference"],
+    ["mailbox/synthetic-account/another-connection/syntheticopaqueid123", "cross_scope_reference"],
+    [null, "malformed_reference"]
+  ]) {
+    const { service, calls } = harness({ storeSecret: async () => badRef });
+    await assert.rejects(service.connect(base), error => error.code === "failed-precondition");
+    assert.equal(calls.vaultReviews.length, 1);
+    const ticket = calls.vaultReviews[0];
+    assert.equal(ticket.classification, classification);
+    assert.equal(ticket.accountId, base.accountId);
+    assert.equal(ticket.connectionId, "synthetic-connection");
+    assert.equal(typeof ticket.referenceFingerprint, "string", "string refs are fingerprinted without being stored");
+    assert.equal(calls.cleanupRecorded.length, 0);
+    assert.equal(calls.revoked.length, 0);
+    assert.equal(calls.saved.length, 0);
+  }
 });
 
 test("personal mailbox cannot be connected when provider identity differs from verified member email", async () => {
