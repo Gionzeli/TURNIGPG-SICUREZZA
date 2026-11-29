@@ -348,6 +348,7 @@ export function inspectLegacyArchive(entries) {
         else if (Array.isArray(parsed.value)) {
           inventory.history.count = parsed.value.length;
           const seenIds = new Set();
+          let previousTimestamp = null;
           const allowedKinds = new Set(["params", "turn_add", "turn_edit", "turn_delete"]);
           parsed.value.forEach((event, index) => {
             const quarantine = reason => inventory.history.quarantined.push({ index, reason });
@@ -365,6 +366,10 @@ export function inspectLegacyArchive(entries) {
                 new Date(event.at).toISOString() !== event.at) {
               quarantine("Timestamp evento non valido o non canonico."); return;
             }
+            const timestamp = Date.parse(event.at);
+            if (previousTimestamp !== null && timestamp < previousTimestamp) {
+              quarantine("Ordine temporale dello storico regressivo."); return;
+            }
             if (!allowedKinds.has(event.kind)) { quarantine("Tipo evento non riconosciuto."); return; }
             if (typeof event.label !== "string" || !event.label.trim() || event.label.length > 200) {
               quarantine("Etichetta evento non valida."); return;
@@ -380,6 +385,7 @@ export function inspectLegacyArchive(entries) {
                   : hasRecordId(event.before) && event.after === null;
             if (!validPayload) { quarantine("Contenuto prima/dopo incoerente con il tipo evento."); return; }
             seenIds.add(event.id);
+            previousTimestamp = timestamp;
             inventory.history.ready++;
           });
           inventory.history.kinds = [...new Set(parsed.value
