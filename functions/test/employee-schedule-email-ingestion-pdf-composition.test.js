@@ -62,6 +62,7 @@ test("PDF composition routes parsed data through strict columns before proposing
   const result = await service.ingest({
     accountId: "account-1",
     connectionId: "mailbox-1",
+    mailboxLeaseProof: { ownerId: "synthetic_mailbox_owner", fencingToken: 1 },
     message,
     attachments: [{
       filename: "turni.pdf",
