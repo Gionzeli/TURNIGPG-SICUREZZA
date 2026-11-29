@@ -359,22 +359,46 @@ export function inspectLegacyArchive(entries) {
         if (parsed.error) inventory.warnings.push(parsed.error);
         else if (Array.isArray(parsed.value)) {
           inventory.training.valid = true;
-          parsed.value.slice(0, 200).forEach((item, index) => {
-            if (!isObject(item) || typeof item.title !== "string" || !item.title.trim()) {
-              inventory.training.quarantined.push({ index, reason: "Voce formazione senza titolo valido." });
+          parsed.value.forEach((item, index) => {
+            const quarantine = reason => inventory.training.quarantined.push({ index, reason });
+            if (index >= 200) {
+              quarantine("Voce oltre il limite di 200: richiede revisione, non viene scartata.");
               return;
             }
-            const validDate = value => typeof value === "string" && isRealDate(value) ? value : "";
-            const hours = item.hours == null ? null : finiteNonNegative(item.hours);
+            if (!isObject(item) || typeof item.title !== "string" || !item.title.trim() || item.title.length > 100) {
+              quarantine("Voce formazione senza titolo valido o oltre 100 caratteri.");
+              return;
+            }
+            for (const [field, max] of [["id", 60], ["provider", 100], ["added", 40]]) {
+              if (item[field] !== undefined && (typeof item[field] !== "string" || item[field].length > max)) {
+                quarantine(`Campo ${field} non testuale o oltre ${max} caratteri.`);
+                return;
+              }
+            }
+            const unknownFields = Object.keys(item).filter(field =>
+              !["id", "title", "provider", "date", "expiry", "hours", "added"].includes(field));
+            if (unknownFields.length) {
+              quarantine(`Campi formazione non mappati: ${unknownFields.join(", ")}.`);
+              return;
+            }
+            const validOptionalDate = value => value === undefined || value === null || value === "" || isRealDate(value);
+            if (!validOptionalDate(item.date) || !validOptionalDate(item.expiry)) {
+              quarantine("Data formazione o scadenza inesistente/non valida.");
+              return;
+            }
+            const hours = item.hours == null ? null :
+              (typeof item.hours === "number" ? finiteNonNegative(item.hours) : null);
+            if (item.hours != null && (hours === null || hours > 10000)) {
+              quarantine("Ore formazione non numeriche o fuori intervallo 0–10000.");
+              return;
+            }
             inventory.training.ready.push({
-              id: `legacy-training-${index}`, title: item.title.slice(0, 100),
-              issuer: String(item.provider ?? "").slice(0, 100),
-              date: validDate(item.date), expiry: validDate(item.expiry), hours,
-              added: typeof item.added === "string" ? item.added.slice(0, 40) : ""
+              id: `legacy-training-${index}`, title: item.title,
+              issuer: item.provider ?? "",
+              date: item.date ?? "", expiry: item.expiry ?? "", hours,
+              added: item.added ?? ""
             });
-            if (item.hours != null && hours === null) inventory.warnings.push(`Durata formazione non valida alla voce ${index}.`);
           });
-          if (parsed.value.length > 200) inventory.warnings.push("Formazione oltre il limite di 200 voci: le eccedenti richiedono inventario separato.");
         } else inventory.warnings.push("La formazione legacy non è un array.");
       }
       continue;
