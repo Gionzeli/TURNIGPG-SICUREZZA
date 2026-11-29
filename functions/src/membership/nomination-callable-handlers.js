@@ -21,7 +21,8 @@ function readBearerToken(request) {
 
 function readData(request, allowed) {
   const data = request?.data;
-  if (!data || typeof data !== "object" || Array.isArray(data) ||\n      Object.keys(data).some(key => !allowed.includes(key))) {
+  if (!data || typeof data !== "object" || Array.isArray(data) ||
+      Object.keys(data).some(key => !allowed.includes(key))) {
     const error = new Error("Callable data must be an object.");
     error.code = "invalid-argument";
     throw error;
