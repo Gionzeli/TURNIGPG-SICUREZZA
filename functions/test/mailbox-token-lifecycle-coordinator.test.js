@@ -316,3 +316,24 @@ test('fails closed before provider refresh if the durable refresh claim cannot b
   }), {code:'review-required'});
   assert.equal(refreshes, 0);
 });
+
+
+test('classifies a previously claimed refresh operation as interrupted on retry', async () => {
+  const reviews = [];
+  const coordinator = createMailboxTokenLifecycleCoordinator({
+    operationJournal: {
+      getOrCreateForTokenVersion: async () => '3123456789abcdef0123456789abcdef',
+      begin: async () => {},
+      claimProviderRefresh: async () => { const error = new Error('already claimed'); error.code = 'failed-precondition'; throw error; },
+      recordReview: async value => { reviews.push(value); }
+    },
+    vault: { loadSecret: async () => expired, storeSecret: async () => {} },
+    refreshService: { refresh: async () => { throw new Error('must not refresh again'); } },
+    now: () => 1000
+  });
+  await assert.rejects(() => coordinator.ensureFresh({
+    accountId:'acct',connectionId:'conn',provider:'gmail_api',secretRef:'opaque',
+    clientId:'client-id-12345',clientSecret:'secret'
+  }), {code:'review-required'});
+  assert.equal(reviews[0].reason, 'operation_interrupted');
+});
