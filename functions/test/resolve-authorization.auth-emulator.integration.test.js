@@ -30,7 +30,7 @@ test("Auth + Functions + Firestore Emulators: callable enforces identity, select
   const email = `dsm-emulator-${uidSuffix}@example.invalid`;
   const password = `Synthetic-${randomUUID()}-9a!`;
 
-  async function callAuthorization({ token = idToken, selector = accountId, includeAuthorization = true } = {}) {
+  async function callAuthorization({ token = idToken, selector = accountId, includeAuthorization = true, extraData = {} } = {}) {
     const headers = { "content-type": "application/json" };
     if (includeAuthorization) headers.authorization = `Bearer ${token}`;
     return fetch(
@@ -38,7 +38,7 @@ test("Auth + Functions + Firestore Emulators: callable enforces identity, select
       {
         method: "POST",
         headers,
-        body: JSON.stringify({ data: { accountId: selector } })
+        body: JSON.stringify({ data: { accountId: selector, ...extraData } })
       }
     );
   }
@@ -116,6 +116,9 @@ test("Auth + Functions + Firestore Emulators: callable enforces identity, select
     // Exercise selector and membership validation with a verified identity.
     const malformedSelector = await callAuthorization({ selector: "../other-account" });
     assert.equal((await errorStatus(malformedSelector)).status, "INVALID_ARGUMENT");
+
+    const unsupportedField = await callAuthorization({ extraData: { actorUid: uid } });
+    assert.equal((await errorStatus(unsupportedField)).status, "INVALID_ARGUMENT");
 
     const missingMembership = await callAuthorization({ selector: `${accountId}-missing` });
     assert.equal((await errorStatus(missingMembership)).status, "PERMISSION_DENIED");
