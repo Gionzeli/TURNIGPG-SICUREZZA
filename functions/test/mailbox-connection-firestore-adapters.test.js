@@ -1357,7 +1357,11 @@ test("vault manual review ticket stores only a reference fingerprint and is quer
   await adapters.recordVaultManualReview({ ...input, timestamp: input.timestamp + 100 });
   const path = "accounts/" + active.accountId + "/mailboxVaultManualReview/" + active.connectionId;
   assert.deepEqual(docs.get(path), {
-    ...input, status: "open", createdAt: input.timestamp, updatedAt: input.timestamp
+    accountId: input.accountId, connectionId: input.connectionId,
+    classification: input.classification,
+    referenceFingerprint: input.referenceFingerprint,
+    referenceLength: input.referenceLength,
+    status: "open", createdAt: input.timestamp, updatedAt: input.timestamp
   });
   const open = await adapters.listOpenVaultManualReviews({ accountId: active.accountId });
   assert.equal(open.length, 1);
