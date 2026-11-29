@@ -780,8 +780,12 @@ export function inspectLegacyReconciliation(candidates, archiveEntries = null) {
     idConflicts.length > 0 || possibleDuplicates.length > 0 || quarantinedShifts.length > 0 ||
     quarantinedTemplates.length > 0 || quarantinedSkills.length > 0 || warnings.length > 0 ||
     sourceSummary.some(item => !item.profileValid) ||
-    Boolean(trainingReconciliation && (trainingReconciliation.archiveQuarantined > 0 ||
-      trainingReconciliation.sameTitleDifferentDataPairs > 0));
+    Boolean(trainingReconciliation?.archivePresent && (
+      trainingReconciliation.archiveQuarantined > 0 ||
+      trainingReconciliation.sameTitleDifferentDataPairs > 0 ||
+      trainingReconciliation.unmatchedArchiveRecords > 0 ||
+      trainingReconciliation.unmatchedBackupRecords > 0
+    ));
 
   return Object.freeze({
     mode: "read-only-reconciliation",
