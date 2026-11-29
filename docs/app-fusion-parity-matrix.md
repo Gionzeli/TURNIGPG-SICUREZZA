@@ -1867,3 +1867,26 @@ Verifica statica di `dsm-canonical-account-bridge.js`, `create-dsm-session.js`, 
 5. Aggiungere test emulator sintetici per revoca mentre la pagina è inattiva, revoca durante query e mutazione, cambio account mentre una callable è in volo, ripristino dopo cleanup fallito, scadenza principal e riapertura browser con IndexedDB persistente.
 
 **Esito:** invalidazione su logout/cambio account e ripristino transizione sono presenti nel codice esaminato; resta aperto il gate di freschezza UI dopo revoca membership remota e la definizione esplicita della retention locale. Nessuna modifica runtime, sessione reale o test eseguito.
+
+
+## Audit supplementare — callback di proposta non vincolate alla generazione UI
+
+Verifica statica degli handler submit della proposta personale e delle callback Approva/Rifiuta in `dsm-canonical-account-bridge.js`. Nessuna callable reale invocata.
+
+### Riscontri
+
+- Le query di turni e il caricamento iniziale delle proposte catturano una generazione e, dopo l'await, confrontano generazione, account Firebase attivo e account selezionato prima di renderizzare i risultati.
+- Gli handler di approvazione e rifiuto non catturano la revisione della selezione o la generazione della schermata. Dopo l'await scrivono direttamente in `proposalStatus` e avviano un nuovo caricamento delle proposte usando l'`accountId` catturato all'inizio dell'handler.
+- Anche l'invio di una proposta manuale, dopo l'await, resetta il form, aggiorna il messaggio e ricarica le proposte senza verificare che sessione, account selezionato e generazione siano ancora quelli iniziali. Il blocco `finally` riabilita il pulsante anche se la vista è stata nel frattempo azzerata.
+- Il caricamento successivo delle proposte applica un controllo di generazione/account prima di renderizzare i record, e `hideShiftView()` incrementa la generazione delle query. Questo riduce il rischio che una risposta di lettura tardiva ripopoli la lista dopo il cambio account, ma non protegge le scritture sullo stato condiviso della UI eseguite direttamente dagli handler.
+- Una mutazione già inviata può essere completata dal server per l'account indicato, se la callable la autorizza al momento dell'elaborazione. Il cambio selezione nel browser non annulla una richiesta già accettata; il server resta il confine di autorizzazione. Il difetto osservato è quindi di coerenza/freschezza UI, non prova di bypass delle callable o di modifica cross-account.
+- Possibili effetti visibili: un messaggio di esito riferito alla vecchia proposta può sovrascrivere lo stato della nuova vista; un form appena azzerato può essere nuovamente resettato da una risposta tardiva; un pulsante appartenente a un pannello ormai nascosto può essere riabilitato senza che la sessione originaria sia ancora attiva.
+
+### Gate P1
+
+1. Catturare all'avvio di ogni handler `accountId`, `selectionRevision` e una generazione UI dedicata; dopo ogni `await`, verificare che controller, sessione, account attivo/selezionato e generazione coincidano prima di aggiornare messaggi, form, pulsanti o avviare altre query.
+2. Separare l'esito server della mutazione dall'aggiornamento della vista: se l'operazione termina dopo il cambio account, non aggiornare la UI corrente; mostrare l'esito solo dopo una nuova verifica dell'account originario.
+3. Invalidare le callback in volo quando `resetAccounts`, `hideShiftView` o `destroy` vengono eseguiti; mantenere comunque l'autorizzazione server-side e l'idempotenza/concorrenza della callable.
+4. Aggiungere test sintetici con promise controllabili: approvazione/rifiuto/invio completati dopo cambio account, logout, revoca membership e destroy; verificare che nessuna callback tardiva tocchi la vista successiva e che una mutazione autorizzata già accettata abbia un esito tracciabile senza contaminare la UI.
+
+**Esito:** le query di lettura hanno guard di generazione/account, ma gli handler di mutazione della UI non applicano un controllo post-await equivalente. Gate P1 BLOCCATO fino a guard uniformi e test di concorrenza. Nessuna modifica runtime o test eseguito.
