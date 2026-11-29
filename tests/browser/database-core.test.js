@@ -1411,6 +1411,35 @@ async function run() {
       "Il riepilogo espone titoli, etichette o identificativi sorgente.");
   });
 
+  await test("LEGACY-032 — riconciliazione formazione segnala fonti assenti e gruppi ambigui", async () => {
+    const skill = { id: "s1", title: "Antincendio", issuer: "Ente", date: "2025-01-01", expiry: "2027-01-01", hours: 8 };
+    const candidates = [
+      { source: "backup-a", rawJson: JSON.stringify({
+        app: "Turni Gpg/sicurezza online", params: {}, profile: {}, shifts: [], extra: { skills: [skill, { ...skill, id: "s2" }] }
+      }) },
+      { source: "backup-b", rawJson: JSON.stringify({ params: {}, profile: {}, shifts: [] }) }
+    ];
+    const missing = inspectLegacyReconciliation(candidates, {});
+    assert(missing.trainingReconciliation.reconciliationAvailable === false &&
+      missing.trainingReconciliation.needsReview === true &&
+      missing.migrationReadiness.reviewRequired === true,
+      "Fonte formazione separata assente non richiede revisione.");
+    const duplicated = inspectLegacyReconciliation(candidates, {
+      tg_training_local_v1: JSON.stringify([
+        { title: "Antincendio", provider: "Ente", date: "2025-01-01", expiry: "2027-01-01", hours: 8 },
+        { title: "Antincendio", provider: "Ente", date: "2025-01-01", expiry: "2027-01-01", hours: 8 }
+      ])
+    });
+    assert(duplicated.trainingReconciliation.identicalPairs === 2 &&
+      duplicated.trainingReconciliation.ambiguousGroups === 1,
+      "Abbinamento uno-a-uno o gruppo ambiguo non rilevato.");
+    assert(duplicated.trainingReconciliation.unmatchedArchiveRecords === 0 &&
+      duplicated.trainingReconciliation.unmatchedBackupRecords === 0,
+      "Conteggio residui errato per gruppo ambiguo bilanciato.");
+    assert(duplicated.migrationReadiness.reviewRequired === true,
+      "Gruppo ambiguo non richiede revisione.");
+  });
+
   await test("LEGACY-030 — storico valida struttura, timestamp, payload e ID senza esporre i dati", async () => {
     const valid = [
       { id: "event-1", at: "2026-11-29T10:00:00.000Z", kind: "turn_add",
