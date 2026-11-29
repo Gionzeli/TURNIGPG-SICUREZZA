@@ -120,3 +120,13 @@ Questi risultati verificano il codice e i test sintetici in CI; non dimostrano i
 Il mapper puro è pronto come componente di proiezione, ma il prossimo passo runtime resta bloccato dai gate 1–4: schema fisico, provenienza, semantica temporale e identità/display label. Anche la permission self dedicata resta un gate autonomo e non va dedotta da `dsm:read:own-scope`.
 
 Questo documento restringe il lavoro successivo: il prossimo cambiamento runtime potrà iniziare solo dopo le decisioni mancanti e l'approvazione della permission. Non è una certificazione di sicurezza né un'autorizzazione al deploy.
+
+## 10. Riconciliazione implementazione presente vs autorizzazione runtime (2026-11-29)
+
+Una ricognizione successiva ha rilevato che il repository contiene ora `employment-profile-dto.js`, `employee-employment-profile-firestore-loader.js` e `employee-employment-profile-callable-handlers.js`; inoltre `membership-policy.js` assegna al ruolo `member` la permission `dsm:employee:employment-profile:read:self`. Quindi le precedenti frasi “permission ... non implementata” e “callable self profile non implementata” descrivono uno stato storico e non sono più accurate come inventario del codice.
+
+**Stato corretto:** mapper, loader e handler callable sono presenti come codice isolato e coperti da test sintetici/Emulator nel repository. Il loader legge `accounts/{accountId}/employees/{employeeId}/employmentProfiles/current`, valida membership, binding UID↔Employee e documento Employee, poi restituisce il DTO allowlist. La permission è già nel codice della policy membership per `member`.
+
+**Gate di attivazione ancora aperti:** la presenza del percorso nel loader non prova che lo schema fisico specifico del profilo sia stato approvato; la decisione Firestore generale definisce il dominio Employee e alcuni percorsi, ma non approva esplicitamente la subcollection `employmentProfiles/current`. La provenienza/verifica dei cinque campi e la semantica temporale restano da definire; manca inoltre un campo nominativo/display label canonico. Non collegare questa callable al client, non aggiungere scritture, non attivare accesso a Firebase reale e non considerare il profilo pronto all'uso finché tali decisioni e i test di integrazione end-to-end non sono chiusi.
+
+Questa distinzione è intenzionale: **codice esistente ≠ schema approvato ≠ integrazione UI ≠ autorizzazione alla produzione**. Il test CI browser IndexedDB non esegue né certifica il backend Functions/Firestore Emulator.
