@@ -35,17 +35,17 @@ test("Firestore Emulator persists a fenced job and proposal only for the recipro
   try {
     await Promise.all([
       refs[0].create({ accountId, status: "active", schemaVersion: 1, version: 1 }),
-      refs[7].create({ accountId, connectionId, provider: "gmail_api", status: "active" }),
-      refs[8].create({ ownerId: "synthetic_mailbox_owner", fencingToken: 1, expiresAt: Date.now() + 60_000 }),
-      refs[1].create({
+      refs[1].create({ accountId, connectionId, provider: "gmail_api", status: "active" }),
+      refs[2].create({ ownerId: "synthetic_mailbox_owner", fencingToken: 1, expiresAt: Date.now() + 60_000 }),
+      refs[3].create({
         uid, accountId, status: "active", role: "member", scopeType: "site",
         scopeIds: ["site-1"], validFrom: Timestamp.fromMillis(1), validUntil: null
       }),
-      refs[2].create({ accountId, uid, employeeId, status: "active", revision: 1 }),
-      refs[3].create({ accountId, uid, employeeId, status: "active", revision: 1 }),
-      refs[4].create({ accountId, employeeId, status: "active" }),
-      refs[5].create({ accountId, employeeId, bindingRevision: 1 }),
-      refs[6].create({
+      refs[4].create({ accountId, uid, employeeId, status: "active", revision: 1 }),
+      refs[5].create({ accountId, uid, employeeId, status: "active", revision: 1 }),
+      refs[6].create({ accountId, employeeId, status: "active" }),
+      refs[7].create({ accountId, employeeId, bindingRevision: 1 }),
+      refs[8].create({
         accountId, employeeId, placementId: "placement-1", siteId: "site-1",
         departmentId: "department-1", validFrom: "2026-01-01", validUntil: null, revision: 1
       })
