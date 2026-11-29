@@ -30,7 +30,9 @@ test("Firestore Emulator persists a fenced job and proposal only for the recipro
     db.doc(`accounts/${accountId}/employeeBindingsByEmployee/${employeeId}`),
     db.doc(`accounts/${accountId}/employees/${employeeId}`),
     db.doc(`accounts/${accountId}/employeeControl/${employeeId}`),
-    db.doc(`accounts/${accountId}/employees/${employeeId}/placements/placement-1`)
+    db.doc(`accounts/${accountId}/employees/${employeeId}/placements/placement-1`),
+    db.doc(`accounts/${accountId}/sites/site-1`),
+    db.doc(`accounts/${accountId}/departments/department-1`)
   ];
   try {
     await Promise.all([
@@ -44,11 +46,13 @@ test("Firestore Emulator persists a fenced job and proposal only for the recipro
       refs[4].create({ accountId, uid, employeeId, status: "active", revision: 1 }),
       refs[5].create({ accountId, uid, employeeId, status: "active", revision: 1 }),
       refs[6].create({ accountId, employeeId, status: "active" }),
-      refs[7].create({ accountId, employeeId, bindingRevision: 1 }),
+      refs[7].create({ accountId, employeeId, bindingRevision: 1, placementRevision: 1 }),
       refs[8].create({
         accountId, employeeId, placementId: "placement-1", siteId: "site-1",
         departmentId: "department-1", validFrom: "2026-01-01", validUntil: null, revision: 1
-      })
+      }),
+      refs[9].create({ accountId, siteId: "site-1", status: "active" }),
+      refs[10].create({ accountId, departmentId: "department-1", siteId: "site-1", status: "active" })
     ]);
     const persistence = createEmployeeScheduleEmailIngestionFirestorePersistence({ db });
     const claim = await persistence.claimIngestionJob({
