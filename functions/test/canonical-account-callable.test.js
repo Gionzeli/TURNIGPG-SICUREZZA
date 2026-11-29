@@ -74,6 +74,8 @@ test("lists only active canonical accounts for the verified UID", async () => {
   assert.deepEqual(result[0].permissions, [
     "dsm:read:own-scope",
     "dsm:employee:shift:read:self",
+    "dsm:employee:shift:propose:self",
+    "dsm:employee:shift:decide:self",
     "dsm:employee:employment-profile:read:self"
   ]);
   assert.deepEqual(verifyCalls, [["signed-token", true]]);
