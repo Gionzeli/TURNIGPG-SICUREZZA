@@ -6,6 +6,7 @@ import { createGoogleSecretManagerTokenCasBackend } from '../src/membership/goog
 import { createMailboxTokenFirestoreLeaseService } from '../src/membership/mailbox-token-firestore-lease-service.js';
 import { createMailboxTokenLifecycleVaultAdapter } from '../src/membership/mailbox-token-lifecycle-vault-adapter.js';
 import { createMailboxTokenLifecycleCoordinator } from '../src/membership/mailbox-token-lifecycle-coordinator.js';
+import { createMailboxVaultOperationJournalFirestoreAdapter } from '../src/membership/mailbox-vault-operation-journal-firestore-adapter.js';
 
 const emulatorAvailable = typeof process.env.FIRESTORE_EMULATOR_HOST === 'string' &&
   process.env.FIRESTORE_EMULATOR_HOST.length > 0;
@@ -16,6 +17,7 @@ test('two independent coordinators serialize refresh and persist one rotated cre
   const projectId = process.env.GCLOUD_PROJECT || 'demo-dsm-mailbox';
   const app = initializeApp({ projectId }, 'mailbox-lifecycle-emulator-' + process.pid);
   const db = getFirestore(app);
+  const operationJournal = createMailboxVaultOperationJournalFirestoreAdapter({ firestore: db });
   const suffix = process.pid + '-' + Date.now();
   const accountId = 'it_account_' + suffix;
   const connectionId = 'it_connection_' + suffix;
@@ -50,18 +52,21 @@ test('two independent coordinators serialize refresh and persist one rotated cre
     secretNameForRef: () => secretName,
     pointerRefForRef: () => pointerRef,
     leaseRefForConnection: () => leaseRef,
-    connectionRefForConnection: () => db.doc('accounts/' + accountId + '/mailboxConnections/' + connectionId)
+    connectionRefForConnection: () => db.doc('accounts/' + accountId + '/mailboxConnections/' + connectionId),
+    operationJournal
   });
   const vault = createMailboxTokenLifecycleVaultAdapter({ backend });
   const leaseServiceA = createMailboxTokenFirestoreLeaseService({
     firestore: db,
     leaseRefForConnection: () => leaseRef,
-    connectionRefForConnection: () => db.doc('accounts/' + accountId + '/mailboxConnections/' + connectionId)
+    connectionRefForConnection: () => db.doc('accounts/' + accountId + '/mailboxConnections/' + connectionId),
+    operationJournal
   });
   const leaseServiceB = createMailboxTokenFirestoreLeaseService({
     firestore: db,
     leaseRefForConnection: () => leaseRef,
-    connectionRefForConnection: () => db.doc('accounts/' + accountId + '/mailboxConnections/' + connectionId)
+    connectionRefForConnection: () => db.doc('accounts/' + accountId + '/mailboxConnections/' + connectionId),
+    operationJournal
   });
   const refreshService = {
     async refresh() {
@@ -77,10 +82,10 @@ test('two independent coordinators serialize refresh and persist one rotated cre
     }
   };
   const coordinatorA = createMailboxTokenLifecycleCoordinator({
-    vault, refreshService, leaseService: leaseServiceA
+    vault, refreshService, leaseService: leaseServiceA, operationJournal
   });
   const coordinatorB = createMailboxTokenLifecycleCoordinator({
-    vault, refreshService, leaseService: leaseServiceB
+    vault, refreshService, leaseService: leaseServiceB, operationJournal
   });
 
   try {
@@ -141,6 +146,7 @@ test('revocation gate prevents an in-flight refresh from persisting rotated cred
   const suffix = process.pid + '-' + Date.now() + '-revoke';
   const app = initializeApp({ projectId }, 'mailbox-revocation-emulator-' + suffix);
   const db = getFirestore(app);
+  const operationJournal = createMailboxVaultOperationJournalFirestoreAdapter({ firestore: db });
   const accountId = 'it_account_' + suffix;
   const connectionId = 'it_connection_' + suffix;
   const secretRef = 'mailbox/' + accountId + '/' + connectionId + '/abcdefghijklmnop';
@@ -173,13 +179,15 @@ test('revocation gate prevents an in-flight refresh from persisting rotated cred
     secretNameForRef: () => secretName,
     pointerRefForRef: () => pointerRef,
     leaseRefForConnection: () => leaseRef,
-    connectionRefForConnection: () => db.doc('accounts/' + accountId + '/mailboxConnections/' + connectionId)
+    connectionRefForConnection: () => db.doc('accounts/' + accountId + '/mailboxConnections/' + connectionId),
+    operationJournal
   });
   const vault = createMailboxTokenLifecycleVaultAdapter({ backend });
   const leaseService = createMailboxTokenFirestoreLeaseService({
     firestore: db,
     leaseRefForConnection: () => leaseRef,
-    connectionRefForConnection: () => db.doc('accounts/' + accountId + '/mailboxConnections/' + connectionId)
+    connectionRefForConnection: () => db.doc('accounts/' + accountId + '/mailboxConnections/' + connectionId),
+    operationJournal
   });
   const refreshService = {
     async refresh() {
@@ -194,7 +202,7 @@ test('revocation gate prevents an in-flight refresh from persisting rotated cred
     }
   };
   const coordinator = createMailboxTokenLifecycleCoordinator({
-    vault, refreshService, leaseService
+    vault, refreshService, leaseService, operationJournal
   });
 
   try {
