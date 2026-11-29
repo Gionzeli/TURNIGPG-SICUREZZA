@@ -76,7 +76,7 @@ test("Firestore Emulator persists a fenced job and proposal only for the recipro
       before: [null]
     }), { code: "permission-denied" });
 
-    const created = await persistence.createEmployeeProposal({
+    const proposalInput = {
       accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_mailbox_owner", fencingToken: 1 },
       employeeId, employeeUid: uid, proposerUid: uid,
       source: "employer_email", sourceVerified: true,
@@ -92,7 +92,8 @@ test("Firestore Emulator persists a fenced job and proposal only for the recipro
         }
       }],
       before: [null]
-    });
+    };
+    const created = await persistence.createEmployeeProposal(proposalInput);
     assert.equal(created.status, "pending");
     assert.equal(created.duplicate, false);
 
@@ -101,6 +102,15 @@ test("Firestore Emulator persists a fenced job and proposal only for the recipro
     assert.equal(proposal.employeeId, employeeId);
     assert.equal(proposal.proposerUid, uid);
     assert.equal(proposal.status, "pending");
+
+    // A revocation racing with proposal persistence must block even an
+    // idempotent retry: both mailbox documents are read in the proposal tx.
+    await refs[1].update({ status: "revocation_pending" });
+    await refs[2].update({ revocationPending: true });
+    await assert.rejects(
+      persistence.createEmployeeProposal(proposalInput),
+      { code: "failed-precondition" }
+    );
 
     const finished = await persistence.finishIngestionJob({
       accountId, jobId: claim.jobId, leaseToken: claim.leaseToken,
