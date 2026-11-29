@@ -636,3 +636,23 @@ Verifica del file realmente caricato:
 - Prima di attivare assenze manager: implementare un resolver server-side reale e callable, con lettura transazionale della membership e delle deleghe correnti, controllo revoca token, scope intersecting date range, DTO minimizzato e test Emulator integrato che non usi stub per il ramo autorizzativo; aggiungere test di sospensione/revoca e cambio placement.
 
 Nessuna modifica runtime o alle regole; nessuna run CI/test attribuita al commit corrente. Non si autorizza alcuna attivazione manager/delegata.
+
+
+### Audit supplementare — inventario callable esportate e moduli backend non attivati (2026-11-29)
+
+**Perimetro:** `functions/src/index.js`, `functions/package.json`, directory `functions/src/membership`, test backend e workflow `functions-backend-tests.yml`. Analisi statica del branch; nessuna esecuzione test/deploy.
+
+**Distinzione tra codice presente e API effettivamente pubblicate**
+
+- Il punto d'ingresso `functions/src/index.js` istanzia ed esporta callable per account canonici, inviti membership, provisioning dipendenti, mutazioni organizzative, turni personali e lettura del profilo occupazionale personale. Le operazioni esportate inoltrano ai relativi handler e convertono gli errori in HttpsError.
+- Il medesimo entrypoint non esporta callable per disponibilità assenze manager, roster, turni delegati, approvazione amministrativa legacy, né per connessione/lettura caselle email o ingestione pianificata.
+- `employee-absence-availability-service.js` è un servizio isolato con authorizer iniettato; il test Emulator usa uno stub. Non è istanziato dall'entrypoint.
+- Il worker mailbox e il composition root esistono come moduli, ma il composition root dichiara espressamente che non è esportato come trigger Firebase. Lo scheduler è default-off e non ha wiring di trigger. Non risultano esportati da `index.js` handler di connessione OAuth, worker o trigger pianificato. I test unit/integration di questi moduli non equivalgono a un servizio attivo.
+- La risposta `health` è esplicita: `employeeScheduleEmailIngestionCoreImplemented: true`, ma `employeeScheduleEmailWorkerEnabled: false`, `employeeScheduleEmailProviderConnectionsEnabled: false`, `employeeSchedulePdfParserEnabled: false`, `employeeDelegatedShiftAuthorizationImplemented: false`, `protectedEmployeeDataApisImplemented: false`. Questi flag descrivono capacità differenti; non devono essere riassunti come “ingestione email attiva” o “API dati dipendenti complete”.
+- `functions/package.json` descrive il backend come scaffold isolato per test Firebase Emulator; il workflow esegue suite unit e Auth/Functions/Firestore Emulator con identità sintetiche. La presenza del workflow non dimostra una run riuscita sul commit corrente.
+
+**Conseguenza per parità e attivazione**
+
+La matrice di parità deve classificare ciascuna capacità in modo distinto: implementazione di libreria, handler callable esportato, trigger/worker attivo, integrazione provider, UI collegata e test end-to-end. Per questa revisione, assenze manager e mailbox schedulata restano non attive; roster e turni delegati restano negati. Non considerare i moduli isolati equivalenti a funzionalità disponibili nell'applicazione.
+
+**Gate:** prima di dichiarare una funzione pronta, verificare export nel composition root, configurazione di deploy, collegamento UI, autorizzazione server-side, test Emulator end-to-end e run CI riferita al commit. Nessuna modifica runtime o di configurazione è stata apportata; nessun servizio è stato attivato.
