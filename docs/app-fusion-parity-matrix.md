@@ -2034,3 +2034,19 @@ Verifica statica estesa dei moduli callable turni, adapter Firestore delle propo
 Definire se `superseded` sia uno stato realmente previsto o soltanto compatibilità per dati preesistenti. Se previsto, implementare una transizione atomica e deterministica che colleghi proposta sostitutiva e sostituita, preservi decisione/audit e impedisca di chiudere una proposta già decisa; aggiungere test Emulator su email duplicate, nuove revisioni, proposte concorrenti e approvazione/rifiuto simultanei. Se non previsto, rimuovere o documentare le whitelist e chiarire in UI la gestione delle proposte obsolete che falliscono la revisione.
 
 **Esito:** il ciclo pending/approved/rejected è esplicito; la semantica operativa di `superseded` non è implementata/dimostrata nei moduli attivi esaminati. Rilievo P1 di coerenza funzionale; nessun runtime modificato; test non eseguiti in questa sessione.
+
+
+## Audit supplementare — deduplicazione tra proposte manuali ed email
+
+### Evidenze
+
+- L'ingestione email applica idempotenza durevole per coppia job/employee: il medesimo job ripetuto restituisce la proposta già creata. La chiave deriva da `ingestionJobId + employeeId`.
+- Un job email distinto usa una chiave diversa. Il calcolo del diff confronta il PDF con i turni esistenti caricati, non con le proposte `pending` già aperte. Se una prima proposta è ancora in attesa, il turno live non è stato modificato: un secondo messaggio/job con lo stesso contenuto può quindi generare una seconda proposta pendente equivalente.
+- La callable di proposta manuale crea un nuovo documento con ID casuale e verifica i turni/revisioni interessati, ma non controlla l'esistenza di proposte pendenti equivalenti. Lo stesso contenuto può pertanto essere proposto anche manualmente mentre esiste già una proposta email o manuale in attesa.
+- Le protezioni in approvazione limitano l'effetto sui turni: una seconda creazione sovrapposta incontra il controllo di collisione; una seconda modifica sullo stesso turno incontra il controllo della revisione attesa. Non emerge quindi un'applicazione silenziosa doppia, ma possono accumularsi richieste duplicate che poi falliscono o richiedono decisioni manuali.
+
+### Rilievo P2 — duplicati pendenti cross-source
+
+Manca una riconciliazione atomica tra proposte pendenti per dipendente e intervallo/turno, indipendente dalla sorgente. Valutare una fingerprint canonica dei cambiamenti e una transazione che riutilizzi/colleghi una proposta equivalente oppure segnali il conflitto senza creare un'altra richiesta. La deduplicazione deve distinguere aggiornamenti realmente diversi e preservare provenienza, audit e decisioni già prese. Aggiungere test Emulator: stessa email con job distinto, email più inserimento manuale, due modifiche concorrenti sullo stesso shift e richieste parzialmente sovrapposte.
+
+**Esito:** l'idempotenza del singolo job è presente; la deduplicazione tra job e tra sorgenti non è dimostrata. Impatto principalmente di usabilità e carico decisionale; i controlli transazionali in approvazione restano la barriera contro l'applicazione incoerente. Nessun runtime modificato; test non eseguiti in questa sessione.
