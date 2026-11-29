@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 const ALLOWED = new Set(["gmail_api", "microsoft_graph"]);
 const ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 const REFRESH_SKEW_MS = 5 * 60 * 1000;
