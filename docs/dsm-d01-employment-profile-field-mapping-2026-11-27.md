@@ -134,18 +134,26 @@ Questa distinzione è intenzionale: **codice esistente ≠ schema approvato ≠ 
 
 ## 11. Verifica incrociata con la decisione Firestore (2026-11-29)
 
-La decisione `docs/dsm-employee-firestore-decision.md` approva Firestore come datastore Employee per prototipo isolato e definisce, tra gli altri, `accounts/{accountId}/employees/{employeeId}` come identità minima. La tabella dei percorsi fisici iniziali non elenca però `employees/{employeeId}/employmentProfiles/current`. La proposta `docs/dsm-employee-domain-schema-proposal.md` dichiara inoltre che la struttura fisica dei termini contrattuali non è definita in quella proposta. La decisione D-01 approva invece semanticamente la lettura self di CCNL, section, level, role ed effective date, ma rinvia il mapping semantico→campo fisico.
+La decisione `docs/dsm-employee-firestore-decision.md` approva Firestore come datastore Employee per prototipo isolato e definisce `accounts/{accountId}/employees/{employeeId}` come documento identitario minimo. La tabella generale dei percorsi non elenca tutte le sottocollezioni di dominio e, in particolare, non ripete `employmentProfiles/current`.
 
-**Conclusione:** le approvazioni esistenti non bastano a dimostrare che la subcollection `employmentProfiles/current` sia stata approvata come schema canonico. Il codice loader e i test Emulator la usano come fixture/prototipo; non costituiscono approvazione del percorso. Prima di collegare la callable occorre una decisione esplicita che chiarisca se questi campi appartengano a un documento `employmentProfiles`, a un dominio `employmentTerms` versionato o ad altra struttura approvata, con provenienza e validità temporale. Non modificare il loader per indovinare il percorso e non migrare dati.
+La collocazione del profilo è però approvata da una decisione D-01 più specifica, già presente nel repository: `docs/dsm-d01-employment-profile-self-read-implementation-2026-11-27.md`, sezione “Collocazione canonica approvata”. Essa definisce il percorso:
+
+`accounts/{accountId}/employees/{employeeId}/employmentProfiles/current`
+
+Questa decisione specifica integra la decisione storage generale per il solo documento del profilo lavorativo D-01. Il documento separato dall'identità Employee prevede `accountId`, `employeeId`, `status`, `schemaVersion`, `revision` e i cinque campi allowlist `ccnl`, `section`, `level`, `role`, `effectiveDate`.
+
+**Conclusione aggiornata:** il percorso fisico D-01 è approvato e non costituisce più un gate aperto. La decisione del percorso non approva tuttavia la provenienza o la veridicità dei valori, non definisce uno storico dei termini e non risolve la mancanza di un nominativo/display label canonico. Il loader esistente non va cambiato per il solo motivo della mancata enumerazione del percorso nella tabella storage generale.
 
 ### Evidenze e separazione delle decisioni
 
 - Firestore datastore e gerarchia account/Employee: approvati per prototipo isolato.
 - D-01 allowlist semantica self: approvata.
+- Documento `employmentProfiles/current`: collocazione approvata nella decisione D-01 specifica del 2026-11-27.
 - Permission nel codice per member self-profile: presente.
-- Path specifico `employmentProfiles/current`: usato dal codice, ma non elencato nella decisione storage; approvazione non dimostrata.
-- Provenienza dei cinque campi, decorrenza/versionamento e display label: ancora da definire.
-- Integrazione UI, migrazione e produzione: non autorizzate.
+- Provenienza e verifica manuale dei cinque valori: ancora da definire.
+- Semantica temporale/versionamento di `effectiveDate` e gestione delle variazioni: ancora da definire.
+- Display label/nome canonico e relativa fonte: ancora da definire.
+- Test end-to-end, wiring UI, migrazione e produzione: non autorizzati.
 
 
 ## 12. Rettifica della verifica incrociata sul percorso fisico (2026-11-29)
