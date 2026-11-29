@@ -227,3 +227,33 @@ test('CAS rejects malformed revocation marker and negative or unsafe lease expir
   assert.equal(activeVersion,'1');
  }
 });
+
+
+test('retains a Secret Manager version when the create response is malformed', async () => {
+ const versions=new Map();
+ let destroyed=0;
+ const secretManager={
+  addSecretVersion:async({payload})=>{
+   versions.set('unreported-version',JSON.parse(Buffer.from(payload.data).toString('utf8')));
+   // The provider may have created the immutable version even though its
+   // response cannot be trusted to identify it for safe cleanup.
+   return [{name:'malformed-resource-name'}];
+  },
+  accessSecretVersion:async()=>[],
+  destroySecretVersion:async()=>{destroyed++;}
+ };
+ const backend=createGoogleSecretManagerTokenCasBackend({
+  secretManager,
+  firestore:{runTransaction:async()=>{throw new Error('must not reach pointer transaction');}},
+  secretNameForRef:()=> 'projects/test-project/secrets/mailbox-test',
+  pointerRefForRef:()=>({get:async()=>({exists:true,data:()=>({version:'1'})})}),
+  leaseRefForConnection:()=>({get:async()=>({exists:true,data:()=>({exists:true,ownerId:'owner_identifier_123',fencingToken:7,expiresAt:50000})})}),
+  now:()=>10000
+ });
+ await assert.rejects(()=>backend.replaceSecret({
+  secretRef:ref,payload:{accessToken:'synthetic-access-token-0002'},expectedVersion:'1',
+  leaseProof:{ownerId:'owner_identifier_123',fencingToken:7}
+ }),/secret version creation failed/);
+ assert.equal(versions.has('unreported-version'),true);
+ assert.equal(destroyed,0,'never destroy a version whose exact provider resource name is unknown');
+});
