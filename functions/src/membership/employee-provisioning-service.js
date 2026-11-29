@@ -10,6 +10,13 @@ function fail(code, message) {
   throw error;
 }
 function validId(value) { return typeof value === "string" && ID.test(value); }
+function validAccount(snapshot, accountId) {
+  if (!snapshot.exists) return false;
+  const account = snapshot.data();
+  return account.accountId === accountId && snapshot.id === accountId &&
+    account.status === "active" && Number.isSafeInteger(account.schemaVersion) &&
+    account.schemaVersion >= 1 && Number.isSafeInteger(account.version) && account.version >= 1;
+}
 
 function requireRecentAdmin(membership, uid, accountId, identity, nowMs) {
   if (!Number.isSafeInteger(nowMs) || !identity || identity.uid !== uid ||
@@ -47,8 +54,8 @@ export async function proposeEmployeeProvisioning({
       tx.get(accountRef), tx.get(actorRef), tx.get(proposalRef)
     ]);
     const createdAt = now();
-    if (!accountSnap.exists || accountSnap.data().status !== "active") {
-      fail("failed-precondition", "Active account required.");
+    if (!validAccount(accountSnap, accountId)) {
+      fail("failed-precondition", "Active canonical account required.");
     }
     requireRecentAdmin(actorSnap.exists ? actorSnap.data() : null, actorUid, accountId, actorIdentity, createdAt);
     if (proposalSnap.exists) fail("already-exists", "Provisioning proposal ID already used.");
@@ -83,8 +90,8 @@ export async function approveEmployeeProvisioning({
       tx.get(accountRef), tx.get(actorRef), tx.get(proposalRef)
     ]);
     const approvedAt = now();
-    if (!accountSnap.exists || accountSnap.data().status !== "active") {
-      fail("failed-precondition", "Active account required.");
+    if (!validAccount(accountSnap, accountId)) {
+      fail("failed-precondition", "Active canonical account required.");
     }
     requireRecentAdmin(actorSnap.exists ? actorSnap.data() : null, actorUid, accountId, actorIdentity, approvedAt);
     if (!proposalSnap.exists) fail("not-found", "Provisioning proposal not found.");
