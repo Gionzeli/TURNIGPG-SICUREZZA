@@ -1378,26 +1378,37 @@ async function run() {
   });
 
   await test("LEGACY-030 — storico valida struttura, timestamp, payload e ID senza esporre i dati", async () => {
-    const valid = { id: "event-1", at: "2026-11-29T10:00:00.000Z", kind: "turn_add",
-      before: null, after: { id: "shift-1", privateValue: "non esporre" }, label: "Aggiunta turno" };
-    const invalid = [
-      { ...valid, id: "event-2", at: "2026-02-30T10:00:00.000Z" },
-      { ...valid, id: "event-3", kind: "turn_edit", after: { id: "different-shift" } },
-      { ...valid, id: "event-4", unexpected: "private" },
-      { ...valid, id: "event-1" }
+    const valid = [
+      { id: "event-1", at: "2026-11-29T10:00:00.000Z", kind: "turn_add",
+        before: null, after: { id: "shift-1", privateValue: "non esporre" }, label: "Aggiunta turno" },
+      { id: "event-params", at: "2026-11-29T10:01:00.000Z", kind: "params",
+        before: { paga_base: 1 }, after: { paga_base: 2 }, label: "Parametro modificato" },
+      { id: "event-edit", at: "2026-11-29T10:02:00.000Z", kind: "turn_edit",
+        before: { id: "shift-2" }, after: { id: "shift-2" }, label: "Modifica turno" },
+      { id: "event-delete", at: "2026-11-29T10:03:00.000Z", kind: "turn_delete",
+        before: { id: "shift-3" }, after: null, label: "Eliminazione turno" }
     ];
-    const archive = inspectLegacyArchive({ tg_change_history_v1: JSON.stringify([valid, ...invalid]) });
-    assert(archive.history.count === 5 && archive.history.ready === 1,
+    const invalid = [
+      { ...valid[0], id: "event-2", at: "2026-02-30T10:00:00.000Z" },
+      { ...valid[0], id: "event-3", kind: "turn_edit", after: { id: "different-shift" } },
+      { ...valid[0], id: "event-4", unexpected: "private" },
+      { ...valid[0], id: "event-1" }
+    ];
+    const validArchive = inspectLegacyArchive({ tg_change_history_v1: JSON.stringify(valid) });
+    assert(validArchive.history.valid === true && validArchive.history.ready === 4,
+      "Uno dei quattro tipi evento legacy validi è stato rifiutato.");
+    const archive = inspectLegacyArchive({ tg_change_history_v1: JSON.stringify([...valid, ...invalid]) });
+    assert(archive.history.count === 8 && archive.history.ready === 4,
       "Conteggio eventi validi/non validi dello storico errato.");
     assert(archive.history.quarantined.length === 4 && archive.history.valid === false,
       "Eventi incompleti o duplicati non messi in quarantena.");
-    assert(archive.history.quarantined.some(item => item.index === 1 && /Timestamp/.test(item.reason)),
+    assert(archive.history.quarantined.some(item => item.index === 4 && /Timestamp/.test(item.reason)),
       "Timestamp impossibile non rilevato.");
-    assert(archive.history.quarantined.some(item => item.index === 2 && /incoerente/.test(item.reason)),
+    assert(archive.history.quarantined.some(item => item.index === 5 && /incoerente/.test(item.reason)),
       "Payload incoerente non rilevato.");
-    assert(archive.history.quarantined.some(item => item.index === 3 && /non mappati/.test(item.reason)),
+    assert(archive.history.quarantined.some(item => item.index === 6 && /non mappati/.test(item.reason)),
       "Campo evento non mappato non rilevato.");
-    assert(archive.history.quarantined.some(item => item.index === 4 && /duplicato/.test(item.reason)),
+    assert(archive.history.quarantined.some(item => item.index === 7 && /duplicato/.test(item.reason)),
       "ID evento duplicato non rilevato.");
     assert(!JSON.stringify(archive).includes("privateValue") && !JSON.stringify(archive).includes("unexpected"),
       "Inventario espone payload o campi privati dello storico.");
