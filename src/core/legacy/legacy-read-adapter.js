@@ -462,7 +462,7 @@ export function inspectLegacyExport(rawJson) {
     { key: "tg_training_local_v1", reason: "La formazione separata può non essere inclusa in questo export." }
   ];
   const coverage = {
-    complete: missingSections.length === 0 && missingExtraKeys.length === 0 && unknown.length === 0,
+    complete: missingSections.length === 0 && missingExtraKeys.length === 0 && unknown.length === 0 && excludedDomains.length === 0,
     missingSections, missingExtraKeys, unknownSections: unknown,
     excludedDomains
   };
