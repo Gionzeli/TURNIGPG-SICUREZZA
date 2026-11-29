@@ -883,3 +883,47 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 - Aggiungere test Emulator/browser sintetici per accesso storico prima/dopo revoca, export, account multi-tenant, vista stale, retention, legal hold, cancellazione e restore.
 
 **Esito:** i dati storici non vengono eliminati automaticamente, ma la revoca dell'identità Employee blocca anche la consultazione self dello storico attraverso le API correnti. Il progetto non dimostra ancora una policy di retention/export/cancellazione né una modalità di accesso storico post-cessazione. Non dichiarare pronto il trattamento dello storico per uso operativo o fusione. Nessun runtime, dato, segreto o configurazione è stato modificato.
+
+
+### Audit supplementare — cifratura, copertura e ripristino backup legacy (2026-11-29)
+
+**Perimetro:** export JSON/cifrato e restore in `index.html`, design PREPARE/COMMIT, harness e adapter test-only. Ispezione statica; nessun file personale aperto, nessun backup creato/decifrato/ripristinato.
+
+**Controlli presenti**
+
+- Export cifrato v3 usa AES-256-GCM per il payload e per avvolgere una chiave dati casuale; PBKDF2-HMAC-SHA256 deriva separatamente la chiave da password e codice di recupero, con salt e IV casuali e AAD distinti per payload e wrapper.
+- La creazione del backup v3 prova a decifrare il contenitore sia con password sia con codice di recupero prima del download.
+- Il decoder conserva compatibilità con v2 AES-256-GCM/PBKDF2; per v2 il decoder accetta iterazioni tra 100.000 e 5.000.000. V3 applica lo stesso intervallo ai wrapper.
+- Il backup JSON non cifrato e quello cifrato contengono params, profile, shifts e extra quota/real/tpl/skills. La UI non invia automaticamente questi file a Firebase.
+- Il modello HAR-001..018 verifica PREPARE/COMMIT/rollback in memoria e l'adapter reale ha test read-only di validazione/quarantena. Sono fixture e modelli, non esecuzione del restore runtime.
+
+**Gap P0**
+
+1. L'export standard e cifrato omette `leavePayslip`, storico modifiche e archivio formazione separato. Non c'è manifest di copertura versionato nel file; un utente può ragionevolmente scambiare il backup per completo.
+2. Il restore reale modifica params, profile, shifts ed extra in sequenza. Filtra turni incompleti, genera ID mancanti e deduplica; queste trasformazioni non sono sottoposte a una preview completa né a conferma per singolo elemento.
+3. Lo snapshot di undo conserva riferimenti precedenti a params/profile/shifts e solo quota/real/tpl in extra; omette skills e leavePayslip. Se una fase successiva fallisce, il catch mostra errore ma non ripristina esplicitamente le scritture già avvenute.
+4. Anche il percorso Annulla non è un rollback integrale: può ripristinare solo le sezioni presenti nello snapshot parziale. Le modifiche a skills e leavePayslip possono quindi sopravvivere all'annullamento.
+5. Il restore usa `cleanX` per ricostruire extra; se il backup standard non contiene leavePayslip, il valore può essere normalizzato a null e sovrascrivere quello esistente. Campo assente non è trattato in modo distinto da campo vuoto/escluso.
+6. Il JSON non cifrato contiene dati personali e lavorativi in chiaro; non è protetto da password o autenticazione. Deve essere trattato come documento sensibile quando scaricato, copiato o condiviso.
+7. Il cifrato v3 protegge riservatezza e integrità del contenitore, ma non risolve completezza, provenienza, freschezza, ownership o autorizzazione del ripristino. Chi possiede file e segreto può ripristinarlo; il contenitore non prova che sia l'ultimo backup né che appartenga all'account attivo.
+8. Il decoder non implementa una policy anti-rollback o confronto di revisioni/freschezza: un backup valido ma vecchio può sostituire turni e parametri recenti. Non è previsto un confronto conflitti affidabile prima della scrittura.
+
+**Limiti della prova**
+
+- HAR-001..018 è un modello test-only, non importa il codice restore di produzione e non dimostra transazioni atomiche o rollback multi-store.
+- I test adapter reali esercitano solo funzioni read-only e riconciliazione; non eseguono il ripristino.
+- La presenza dei test nel runner non dimostra che siano stati eseguiti. In questa sessione non sono stati eseguiti test e non è stata trovata una run CI sul commit corrente.
+- La specifica PREPARE/COMMIT è proposta documentale, non implementata.
+
+**Gate richiesti prima di qualsiasi uso su dati da preservare**
+
+- Implementare manifest esplicito di schema e copertura con stato incluso/escluso/assente per ogni store e dominio; mostrare l'anteprima prima del ripristino.
+- Separare PREPARE senza scritture da COMMIT con conferma legata a fingerprint del piano e snapshot target; rifiutare piani obsoleti.
+- Usare transazione atomica o journal/staging con rollback completo di tutti i domini interessati; in caso di rollback non verificabile entrare in recovery-required e bloccare ulteriori mutazioni.
+- Non generare ID, filtrare, deduplicare o normalizzare record senza conteggio, motivazione e approvazione esplicita.
+- Definire comportamento distinto per campo assente, vuoto, null, invalido ed escluso; preservare di default i dati non rappresentati nel backup.
+- Aggiungere test collegati al codice runtime con fault injection dopo ogni fase, deep equality dell'intero stato, undo, idempotenza, backup v2/v3 golden, password/codice errati, ciphertext/tag alterati, file malformati e limiti dimensione.
+- Definire avvisi e istruzioni per la custodia del backup plaintext; mantenere password e codice di recupero separati dal file e non registrarli in log.
+- Non importare backup legacy nel DSM Core e non usare restore legacy per migrazioni finché i gate P0 non sono superati.
+
+**Esito:** la cifratura v3 ha primitive moderne e autenticazione GCM, ma il perimetro del backup è incompleto e il restore runtime non è atomico né annullabile integralmente. Un restore può perdere o sovrascrivere dati locali, inclusi campi esclusi dal backup. Il ripristino legacy resta BLOCCATO per dati reali e fusione. Nessun runtime, backup, dato, segreto o configurazione è stato modificato.
