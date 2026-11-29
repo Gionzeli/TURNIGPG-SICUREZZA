@@ -66,6 +66,9 @@ export function createMailboxConnectionService({
     await recordSecretCleanup({
       accountId, connectionId, secretRef, reason, timestamp: now()
     });
+    // The durable ticket is visible to the worker before the gate operation.
+    // The worker independently verifies revocationPending before deletion.
+    await disableRefreshAndConfirm({ accountId, connectionId });
     await revokeSecret({ secretRef, accountId, connectionId });
     await completeSecretCleanup({ accountId, connectionId, timestamp: now() });
   }
@@ -145,7 +148,6 @@ export function createMailboxConnectionService({
           cleanupAllowed = !persisted || persisted.status === "revocation_pending";
         }
         if (cleanupAllowed) {
-          await disableRefreshAndConfirm({ accountId, connectionId });
           await cleanupSecret({ accountId, connectionId, secretRef, reason: "connection_setup_failed" });
         }
         throw error;
@@ -170,7 +172,6 @@ export function createMailboxConnectionService({
       const timestamp = now();
       const pending = { ...connection, status: "revocation_pending", updatedAt: timestamp };
       await saveConnection({ accountId, connectionId, connection: pending });
-      await disableRefreshAndConfirm({ accountId, connectionId });
       if (typeof connection.credentialSecretRef !== "string" || !connection.credentialSecretRef) {
         fail("failed-precondition", "Credential reference is missing; manual vault review is required.");
       }
