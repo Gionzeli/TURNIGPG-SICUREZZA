@@ -244,3 +244,72 @@ test('refuses to refresh when the persisted token version is missing', async () 
   }), {code: 'unavailable'});
   assert.equal(writes, 0);
 });
+
+
+test('journals the refresh claim before calling the OAuth provider', async () => {
+  const events = [];
+  const operationJournal = {
+    begin: async value => { events.push(['begin', value.operationId]); },
+    claimProviderRefresh: async value => { events.push(['claim', value.operationId]); },
+    recordReview: async value => { events.push(['review', value.reason]); }
+  };
+  const coordinator = createMailboxTokenLifecycleCoordinator({
+    operationJournal,
+    vault: { loadSecret: async () => expired, storeSecret: async args => { events.push(['store', args.operationId]); } },
+    refreshService: { refresh: async () => {
+      events.push(['refresh']);
+      return {accessToken:'synthetic-new-access-token',refreshToken:'synthetic-new-refresh-token',expiresInSeconds:3600};
+    } },
+    now: () => 1000
+  });
+  await coordinator.ensureFresh({
+    accountId:'acct',connectionId:'conn',provider:'gmail_api',secretRef:'opaque',
+    clientId:'client-id-12345',clientSecret:'secret'
+  });
+  assert.deepEqual(events.map(event => event[0]), ['begin','claim','refresh','store']);
+  assert.equal(events[0][1], events[1][1]);
+  assert.equal(events[1][1], events[3][1]);
+});
+
+test('quarantines ambiguous OAuth refresh responses before token persistence', async () => {
+  const reviews = [];
+  const operationJournal = {
+    begin: async () => {},
+    claimProviderRefresh: async () => {},
+    recordReview: async value => { reviews.push(value); }
+  };
+  let writes = 0;
+  const coordinator = createMailboxTokenLifecycleCoordinator({
+    operationJournal,
+    vault: { loadSecret: async () => expired, storeSecret: async () => { writes++; } },
+    refreshService: { refresh: async () => { throw new Error('synthetic provider timeout'); } },
+    now: () => 1000
+  });
+  await assert.rejects(() => coordinator.ensureFresh({
+    accountId:'acct',connectionId:'conn',provider:'gmail_api',secretRef:'opaque',
+    clientId:'client-id-12345',clientSecret:'secret'
+  }), {code:'reauth-required'});
+  assert.equal(writes, 0);
+  assert.equal(reviews.length, 1);
+  assert.equal(reviews[0].reason, 'refresh_response_ambiguous');
+  assert.match(reviews[0].operationId, /^[a-f0-9]{64}$/);
+});
+
+test('fails closed before provider refresh if the durable refresh claim cannot be recorded', async () => {
+  let refreshes = 0;
+  const coordinator = createMailboxTokenLifecycleCoordinator({
+    operationJournal: {
+      begin: async () => {},
+      claimProviderRefresh: async () => { throw new Error('synthetic transaction uncertainty'); },
+      recordReview: async () => {}
+    },
+    vault: { loadSecret: async () => expired, storeSecret: async () => {} },
+    refreshService: { refresh: async () => { refreshes++; return {}; } },
+    now: () => 1000
+  });
+  await assert.rejects(() => coordinator.ensureFresh({
+    accountId:'acct',connectionId:'conn',provider:'gmail_api',secretRef:'opaque',
+    clientId:'client-id-12345',clientSecret:'secret'
+  }), {code:'review-required'});
+  assert.equal(refreshes, 0);
+});
