@@ -1768,3 +1768,27 @@ Verifica statica dell'handler di export/import in `index.html`, del normalizzato
 5. Aggiungere fixture sintetiche per `extra` assente/vuoto/parziale, `leavePayslip` assente, skills preesistenti, turni filtrati, ID mancanti/duplicati, errore dopo ogni mutazione e undo con confronto profondo di tutti gli store.
 
 **Esito:** gate P0 BLOCCATO. Il restore legacy attivo non offre ancora semantica sicura per backup parziali, rollback integrale e ripristino senza perdita. Nessuna modifica runtime, importazione o migrazione è stata eseguita.
+
+
+## Audit supplementare — namespace account locale/Firebase e isolamento IndexedDB
+
+Verifica statica di `account-context.js`, `account-guard.js`, `database-schema.js`, `BaseRepository`, lifecycle coordinator e bootstrap account. Nessuna sessione reale attivata e nessun dato locale consultato.
+
+### Riscontro
+
+- Il contesto account distingue `identitySource` (`local` o `firebase`), ma i repository usano come chiave di partizione esclusivamente `accountId`.
+- Tutti gli object store applicativi hanno indice `accountId` e indice univoco composto `accountId_id`; i record persistiti non includono `identitySource` come parte della chiave.
+- La validazione degli identificativi locali e quella degli account Firebase ammettono lo stesso alfabeto e intervallo di lunghezza. Il codice non impone prefissi o namespace disgiunti tra le due sorgenti.
+- Il database IndexedDB ha un nome comune (`DSM_ENTERPRISE_DB)); il lifecycle cambia il contesto attivo e invalida operazioni, ma non crea partizioni distinte per tipo di identità.
+- Pertanto l'isolamento tra account è garantito solo se l'emittente degli ID assicura globalmente che un ID locale non possa coincidere con un accountId Firebase. Tale unicità cross-namespace non è dimostrata dal modello locale. In caso di collisione, i repository potrebbero leggere record appartenenti all'altra sorgente perché il filtro è il solo `accountId`. È un rischio strutturale condizionato, non evidenza che una collisione sia già avvenuta.
+- Il bridge cross-tab invalida le sessioni in altre schede, ma il messaggio BroadcastChannel è best-effort e non è una prova di identità; non sostituisce la partizione persistente.
+
+### Gate P0
+
+1. Rendere la chiave di partizione composta dalla sorgente d'identità e dall'identificativo stabile, oppure imporre e validare namespace non sovrapponibili lato trusted boundary.
+2. Includere il namespace nei record, negli indici, nei vincoli univoci e in tutte le query repository; migrare in modo versionato i record già presenti senza attribuzione automatica ambigua.
+3. Definire una policy per la transizione local→Firebase: collegamento esplicito, inventario dei due namespace, conflitti messi in quarantena e nessuna fusione automatica basata sul solo ID.
+4. Aggiungere fixture sintetiche con ID locale uguale all'accountId Firebase, stesso ID record nei due namespace, cambio account durante transazioni e due schede con identità diverse; verificare assenza di letture incrociate.
+5. Trattare il segnale cross-tab come invalidazione e coordinamento, non come controllo di autorizzazione; mantenere ogni verifica server-side per le operazioni remote.
+
+**Esito:** gate isolamento account P0 BLOCCATO finché la separazione tra sorgenti identità non è dimostrata dalle chiavi persistenti e dalle fixture di collisione. Nessuna modifica runtime o migrazione è stata eseguita.
