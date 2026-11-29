@@ -35,9 +35,7 @@ test("create derives actor UID and immutable identity from verified bearer claim
   const { handlers, calls, verifyCalls, db } = makeHarness();
   await handlers.create(request({
     accountId: "ac1", nominationId: "n1", targetUid: "target",
-    role: "manager", scopeType: "site", scopeIds: ["site1"],
-    actorUid: "attacker",
-    actorIdentity: { uid: "attacker", emailVerified: true, authTime: 1_000, secondFactor: "totp" }
+    role: "manager", scopeType: "site", scopeIds: ["site1"]
   }));
   assert.deepEqual(verifyCalls, [{ token: "synthetic-id-token", checkRevoked: true }]);
   assert.equal(calls[0].name, "createAdminNomination");
@@ -54,12 +52,11 @@ test("create derives actor UID and immutable identity from verified bearer claim
 test("approve and cancel derive actor identity from token and pass only operation data", async () => {
   const { handlers, calls, verifyCalls } = makeHarness();
   await handlers.approve(request({
-    accountId: "ac1", nominationId: "n1", actorUid: "spoof",
-    actorIdentity: { uid: "spoof" }
+    accountId: "ac1", nominationId: "n1"
   }));
   await handlers.cancel(request({
     accountId: "ac1", nominationId: "n1", eventId: "event1",
-    reason: "Synthetic reason", actorUid: "spoof", actorIdentity: { uid: "spoof" }
+    reason: "Synthetic reason"
   }));
   assert.equal(calls[0].name, "approveAdminNomination");
   assert.equal(calls[1].name, "cancelAdminNomination");
@@ -70,6 +67,20 @@ test("approve and cancel derive actor identity from token and pass only operatio
   }
   assert.equal(verifyCalls.length, 2);
   assert.ok(verifyCalls.every(call => call.checkRevoked === true));
+});
+
+test("nomination callables reject client-supplied identity and unsupported fields", async () => {
+  const { handlers, calls, verifyCalls } = makeHarness();
+  await assert.rejects(handlers.create(request({
+    accountId: "ac1", nominationId: "n1", targetUid: "target",
+    role: "manager", scopeType: "site", scopeIds: ["site1"], actorUid: "attacker"
+  })), error => error.code === "invalid-argument");
+  await assert.rejects(handlers.approve(request({ accountId: "ac1", nominationId: "n1", actorIdentity: { uid: "attacker" } })),
+    error => error.code === "invalid-argument");
+  await assert.rejects(handlers.cancel(request({ accountId: "ac1", nominationId: "n1", eventId: "e1", reason: "close", actorUid: "attacker" })),
+    error => error.code === "invalid-argument");
+  assert.equal(calls.length, 0);
+  assert.equal(verifyCalls.length, 0);
 });
 
 test("all operations reject missing or malformed bearer authorization before service calls", async () => {
