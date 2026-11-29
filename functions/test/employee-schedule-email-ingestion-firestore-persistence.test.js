@@ -34,8 +34,10 @@ function canonicalFirestore() {
     accountId, employeeId, status: "active"
   });
   put(`accounts/${accountId}/employeeControl/${employeeId}`, {
-    accountId, employeeId, bindingRevision: 3
+    accountId, employeeId, bindingRevision: 3, placementRevision: 1
   });
+  put(`accounts/${accountId}/sites/site-1`, { accountId, siteId: "site-1", status: "active" });
+  put(`accounts/${accountId}/departments/department-1`, { accountId, departmentId: "department-1", siteId: "site-1", status: "active" });
   put(`accounts/${accountId}/employees/${employeeId}/placements/placement-1`, {
     accountId, employeeId, placementId: "placement-1", siteId: "site-1",
     departmentId: "department-1", validFrom: "2026-01-01", validUntil: null, revision: 1
