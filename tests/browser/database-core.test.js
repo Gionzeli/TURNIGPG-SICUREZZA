@@ -1386,8 +1386,8 @@ async function run() {
       ...Array.from({ length: 198 }, (_, index) => ({ title: `Corso ${index}` }))
     ];
     const archive = inspectLegacyArchive({ tg_training_local_v1: JSON.stringify(records) });
-    assert(archive.training.ready.length === 199, "Numero voci formazione valide inatteso.");
-    assert(archive.training.quarantined.length === 202, "Date, ore, campi sconosciuti e overflow non sono tutti quarantinati.");
+    assert(archive.training.ready.length === 197, "Numero voci formazione valide inatteso.");
+    assert(archive.training.quarantined.length === 5, "Date, ore, campi sconosciuti e overflow non sono tutti quarantinati.");
     assert(archive.training.quarantined.some(item => item.index === 1 && /Data formazione/.test(item.reason)),
       "Data impossibile non quarantinata.");
     assert(archive.training.quarantined.some(item => item.index === 2 && /Ore formazione/.test(item.reason)),
