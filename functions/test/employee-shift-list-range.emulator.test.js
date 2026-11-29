@@ -58,7 +58,8 @@ test("Firestore Emulator: listOwn applies the requested date range before the 20
       batch.set(collection.doc(`historical-${String(i).padStart(3, "0")}`), {
         accountId, employeeId, date, type: "turno", status: "active",
         placementId: "range-placement", siteId: "synthetic-range-site",
-        departmentId: "synthetic-range-department", revision: 1, hours: 8
+        departmentId: "synthetic-range-department", revision: 1, hours: 8,
+        start_time: "08:00", end_time: "16:00"
       });
     }
     for (const date of ["2026-06-04", "2026-06-18"]) {
