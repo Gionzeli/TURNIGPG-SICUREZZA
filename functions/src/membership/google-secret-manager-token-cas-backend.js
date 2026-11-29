@@ -80,6 +80,7 @@ export function createGoogleSecretManagerTokenCasBackend({
       }
       if(typeof expectedVersion!=="string" || !VERSION_RE.test(expectedVersion)) throw new Error("invalid expected version");
       const {parts,secretName,pointerRef}=resources(secretRef);
+      const leaseRef=leaseResource(parts,leaseProof);
       if(operationJournal) {
         if(typeof operationId !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(operationId)) {
           const error=new Error("A durable mailbox operation identity is required."); error.code="failed-precondition"; throw error;
@@ -87,7 +88,6 @@ export function createGoogleSecretManagerTokenCasBackend({
         await operationJournal.begin({accountId:parts.accountId,connectionId:parts.connectionId,operationId});
         await operationJournal.claimProviderWrite({accountId:parts.accountId,connectionId:parts.connectionId,operationId});
       }
-      const leaseRef=leaseResource(parts,leaseProof);
       let newVersion;
       let createFailureReason="create_response_ambiguous";
       try {
