@@ -1548,3 +1548,32 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 5. Testare update/skipWaiting/clients.claim con più schede, richieste in corso e cambio account; assicurare che nessuna scheda mantenga dati o codice di sessione precedente.
 
 **Esito:** il service worker ha una politica cache troppo ampia per essere sicura come default in presenza di futuri endpoint privati, ma non è stata trovata evidenza che attualmente memorizzi turni o cedolini remoti. La copia legacy conserva più copie locali e non costituisce migrazione o cancellazione. Il gate privacy/isolamento e la fusione restano bloccati. Nessun runtime, cache reale, dato o account è stato modificato.
+
+
+### Audit supplementare — logout, cancellazione e recupero delle copie locali (2026-11-29)
+
+**Perimetro:** `index.html`, `src/core/database/database.js`, `src/core/database/create-dsm-session.js`, `src/core/account/account-lifecycle-coordinator.js`, schema IndexedDB, `local-reader.js` e pagina di sola lettura migrazione. Analisi statica; nessun browser, profilo utente, file scaricato o archivio reale è stato aperto.
+
+**Evidenze:**
+
+- Nel legacy, `save()`, `xsave()` e `storeHistory()` persistono rispettivamente `tg_online_v1`, `tg_extra_v1` e `tg_change_history_v1` in localStorage. La gestione di uscita `closeApp()` arresta la lettura vocale, svuota i campi password/PIN temporanei e tenta di chiudere la finestra; non cancella le chiavi persistenti, le copie `*_user_*`, i backup precedenti o la cache.
+- Il logout Firebase legacy gestisce la sessione Firebase ma non è collegato a un wipe dell'archivio locale. La scadenza/revoca dell'accesso può quindi nascondere la UI protetta senza cancellare i dati già presenti sul dispositivo.
+- Il bootstrap mantiene la copia automatica delle chiavi `tg_online_v1_user_*` e `tg_extra_v1_user_*` verso le chiavi globali quando ne trova una sola; conserva le chiavi sorgente e può conservare il valore globale precedente in `*_pre_local_backup`.
+- `local-reader.js` importa record da `tg_training_local_v1` nell'archivio `X.skills` con ID derivati dal vecchio ID, quindi salva `X`; la chiave sorgente separata non viene rimossa. È una seconda copia locale, non una migrazione con verifica e rimozione della sorgente.
+- Il Core usa il database IndexedDB persistente `DSM_ENTERPRISE_DB`. `createDSMCoreSession.logout()` avvia la transizione lifecycle, invalida il contesto account e interrompe le risorse registrate; `dispose()` dismette la sessione e i listener. Nessuno dei due esegue `indexedDB.deleteDatabase` o cancella gli object store. `closeDSMDatabase()` chiude la connessione e invalida aperture pendenti, ma non elimina i record.
+- Gli object store Core sono partizionati logicamente per `accountId`; la chiusura del contesto impedisce l'accesso tramite i repository, ma i record restano sul dispositivo per una successiva riattivazione dello stesso account. La partizione logica non è cancellazione né cifratura.
+- L'export legacy genera file JSON plaintext o cifrati tramite download del browser/host. Il nome include la data ma non un ID univoco; l'app non tiene un inventario dei file creati, non ne verifica le copie successive e non può cancellare i file dalla cartella Download, da backup del sistema operativo, cloud drive o copie condivise. Il browser può rinominare i duplicati secondo le proprie regole; questo non è controllato dall'app.
+- Il payload di backup resta incompleto rispetto all'archivio locale: include params/profile/shifts e alcune sezioni extra, ma non copre `leavePayslip`, `tg_change_history_v1` e l'archivio formazione separato come fonti autonome. Il ripristino non è una strategia generale di recupero delle copie residue e può sovrascrivere valori presenti.
+- La pagina di migrazione analizza il file selezionato in memoria e non lo carica né lo importa; non esegue scansione del dispositivo, inventario dei download, deduplicazione delle copie, cancellazione o verifica di ownership. Non può certificare che non esistano altre copie.
+- Nessun percorso esaminato dimostra una cancellazione completa e verificabile di localStorage, IndexedDB, Cache Storage, memoria delle schede, archivi legacy separati e file esterni. Non è possibile promettere cancellazione dei download o delle copie gestite dal sistema operativo/browser.
+
+**Gate aggiuntivi:**
+
+1. Distinguere esplicitamente logout, revoca accesso, chiusura database, cancellazione locale e cancellazione dei backup esterni; non presentare una di queste operazioni come equivalente alle altre.
+2. Progettare un wipe locale esplicito, con conferma e inventario per origine e account: chiavi legacy e varianti, IndexedDB/object store, Cache Storage, memoria e schede, archivi formazione/storico e residui. La procedura deve essere idempotente, gestire database bloccati da altre schede e riportare esito parziale/fallimenti senza dichiarare successo.
+3. Separare cancellazione locale da file già scaricati: offrire istruzioni per la loro gestione, ma dichiarare che l'app non può attestare né imporre l'eliminazione di download, copie cloud o backup del dispositivo.
+4. Definire un manifest di copertura versionato per backup e restore, con provenienza, account sorgente, data, schema, hash e inventario dei domini inclusi/esclusi; nessun hash o timestamp da solo prova ownership o freschezza.
+5. Aggiungere test sintetici end-to-end: logout senza wipe, wipe completo, database bloccato, più schede, copie legacy e archivio formazione, download duplicati simulati, restore parziale e verifica post-operazione che nessuna sorgente venga rimossa prima di un commit verificato.
+6. Mantenere il restore bloccato fino a staging/rollback atomico e copertura completa dei domini che si intende preservare.
+
+**Esito:** logout e revoca non sono cancellazione; la persistenza locale è intenzionale e il codice esaminato non offre un wipe completo verificabile. Le copie legacy e l'archivio formazione separato possono coesistere; i file scaricati restano fuori dal controllo dell'app. Il recupero tramite backup è parziale e il restore resta P0. Fusione bloccata. Nessun dato, file, account, database o runtime è stato modificato.
