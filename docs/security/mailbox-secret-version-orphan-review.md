@@ -203,3 +203,22 @@ This is a persistence primitive only. The coordinator, vault adapter and
 Secret Manager CAS backend have not yet been changed to require or propagate
 the operation ID, and the backend does not yet invoke `recordReview` on
 ambiguous outcomes. No production composition or trigger is wired to it.
+
+
+## Account-scoped Firestore path adapter
+
+Added `mailbox-vault-operation-journal-firestore-adapter.js` and focused
+unit coverage. The adapter owns the document paths and maps journal records to:
+
+- `accounts/{accountId}/mailboxVaultOperations/{operationId}`
+- `accounts/{accountId}/mailboxVaultOperationReviews/{ticketId}`
+
+Callers cannot provide arbitrary Firestore references or collection names.
+Account, connection and operation identifiers are validated before document
+mapping; review IDs must be fixed-length SHA-256 hex digests.
+
+This adapter still is not connected to the token lifecycle coordinator or CAS
+backend. The next integration step must pass a caller-persisted operation ID
+through the refresh flow and make ticket persistence mandatory on ambiguous
+Secret Manager outcomes. Client access and production triggers remain out of
+scope.
