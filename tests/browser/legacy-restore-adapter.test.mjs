@@ -214,5 +214,41 @@ export function runLegacyRestoreAdapterTests() {
     assert.equal(report.automaticMergePerformed, false);
   });
 
+
+  check("training signatures normalize repeated whitespace before exact matching", () => {
+    const make = title => JSON.stringify({
+      app: "Turni Gpg/sicurezza online", params: {}, profile: {}, shifts: [],
+      extra: { quota: {}, real: {}, tpl: [], skills: [
+        { title, issuer: "Ente   A", date: "2024-02-29", expiry: "2027-02-28", hours: 8 }
+      ] }
+    });
+    const report = inspectLegacyReconciliation(
+      [{ source: "backup-A", rawJson: make("Primo   soccorso") }],
+      { tg_training_local_v1: JSON.stringify([
+        { title: " Primo soccorso ", provider: "Ente A", date: "2024-02-29", expiry: "2027-02-28", hours: 8 }
+      ]) }
+    );
+    assert.equal(report.trainingReconciliation.identicalPairs, 1);
+    assert.equal(report.trainingReconciliation.sameTitleDifferentDataPairs, 0);
+  });
+
+  check("same course title with a different expiry is review-only, not auto-deduplicated", () => {
+    const report = inspectLegacyReconciliation(
+      [{ source: "backup-A", rawJson: JSON.stringify({
+        app: "Turni Gpg/sicurezza online", params: {}, profile: {}, shifts: [],
+        extra: { quota: {}, real: {}, tpl: [], skills: [
+          { title: "Antincendio", issuer: "Ente A", date: "2024-02-29", expiry: "2027-02-28", hours: 8 }
+        ] }
+      }) }],
+      { tg_training_local_v1: JSON.stringify([
+        { title: "Antincendio", provider: "Ente A", date: "2024-02-29", expiry: "2028-02-29", hours: 8 }
+      ]) }
+    );
+    assert.equal(report.trainingReconciliation.identicalPairs, 0);
+    assert.equal(report.trainingReconciliation.sameTitleDifferentDataPairs, 1);
+    assert.equal(report.trainingReconciliation.needsReview, true);
+    assert.equal(report.automaticMergePerformed, false);
+  });
+
   return count;
 }
