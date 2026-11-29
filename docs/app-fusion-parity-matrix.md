@@ -2080,3 +2080,10 @@ La medesima verifica viene usata nell'approvazione delle proposte; il lock per d
 **Verifica richiesta:** aggiungere test Emulator per intervalli parziali, contenimento, identici orari su postazioni diverse e turni notturni che attraversano la mezzanotte; controllare sia proposte singole sia proposte composte e approvazioni concorrenti. Definire esplicitamente se il confine adiacente (es. 08:00–12:00 e 12:00–16:00) è consentito. Il controllo dovrà considerare soltanto turni attivi finali, escludendo gli shift aggiornati/eliminati dalla loro vecchia posizione.
 
 **Esito:** lacuna nel controllo di intervallo osservata nel codice; test di conferma non eseguiti. Nessun runtime modificato in questo audit.
+
+
+### Rettifica audit atomicità multi-operazione
+
+Una verifica più approfondita del test `employee-shift-list-range.emulator.test.js` ha individuato già un caso negativo multi-operazione: la proposta contiene una create e un update; dopo l'invio, la revisione del turno da aggiornare viene resa obsoleta. L'approvazione deve fallire e il test verifica che la create non sia stata applicata. Pertanto il gap precedentemente descritto come assenza di test per revisione superata era sovrastimato e va considerato coperto per questo scenario.
+
+Resta utile estendere la matrice negativa a delete obsoleta/mancante, collisione su una sola create in una proposta mista e verifica esplicita dell'assenza di snapshot, audit, decisione e incremento dei lock dopo il rollback. La conclusione sull'atomicità transazionale resta invariata; il rilievo P2 riguarda soltanto l'estensione della copertura, non l'assenza totale del test negativo.
