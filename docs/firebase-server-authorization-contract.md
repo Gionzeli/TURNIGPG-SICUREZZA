@@ -196,8 +196,8 @@ Prima di qualunque dato reale, testare ogni endpoint dati con:
 
 Il contratto può essere considerato pronto per una revisione di implementazione solo quando:
 
-1. schema canonico membership e fonte autoritativa sono approvati;
-2. policy di ruolo/permessi e semantica di account multipli sono formalizzate;
+1. **Completato per il dominio organizzativo isolato:** schema canonico membership e fonte server-side sono definiti da ORG-01–ORG-05; restano da risolvere separatamente il binding UID↔Employee e la proprietà dei singoli record.
+2. **Completato per il dominio organizzativo:** ruoli, permessi base, scope e selettore multi-account sono definiti da ORG-03–ORG-06; le autorizzazioni per i domini Employee (profilo, compensi, turni, assenze) restano quelle distinte e limitate nei record D-01–D-07.
 3. TTL lease e obiettivo di propagazione revoca sono definiti;
 4. threat model, origini CORS, hosting e gestione segreti sono approvati;
 5. tutti i test negativi/positivi pertinenti sono automatizzati in ambiente isolato;
@@ -316,7 +316,7 @@ Questa policy non definisce ancora il modello canonico completo delle membership
 - Esiste un adapter browser isolato che richiede a `resolveAuthorization` un oggetto con `verifiedBy`, `uid`, `status`, `accountId`, `role`, `permissions` ed `expiresAt`; la risposta viene validata sintatticamente e convertita in principal congelato.
 - Nel backend Functions isolato esiste anche una callable `resolveAuthorization`, esportata da `functions/src/index.js`. Il callable verifica il Bearer ID token tramite Firebase Admin con controllo di revoca, richiede email verificata, risolve la membership server-side per l'account selezionato e restituisce il principal con lease breve. È una funzione di risoluzione identità/membership, non un'API per leggere o modificare dati DSM.
 - Il callable non equivale all'endpoint HTTP `POST /v1/dsm/authorization/resolve` descritto nella sezione 2: quel path resta una proposta e non è implementato come route HTTP.
-- La risoluzione della membership usa il modello attualmente presente nel prototipo isolato; non rende approvato lo schema organizzativo canonico definitivo, né sostituisce le decisioni aperte su identità dipendente, ownership individuale, lifecycle account/sede/reparto e matrice dei permessi.
+- La risoluzione membership usa ancora il modello implementato nel prototipo isolato. ORG-01–ORG-10 hanno approvato schema organizzativo, lifecycle account/sede/reparto, ruoli, permessi base, scope e multi-account per implementazione isolata ed Emulator; tali decisioni non attestano che il callable attuale implementi già tutti i campi lifecycle approvati. Restano aperti il binding UID↔Employee e la prova di ownership individuale dei record, le mappature dei campi D-01/D-02 e i gate di ruolo/scope/workflow/schema D-03/D-04/D-05.
 - I test browser correnti usano resolver sintetici per il percorso adapter/lifecycle: non dimostrano da soli la verifica server-side del token o della membership. I test backend storici includono test sintetici della callable `resolveAuthorization`; non costituiscono un test Auth/Functions end-to-end con identità reali.
 - Non sono implementate API DSM protette per leggere o modificare profili, turni, assenze o altri dati. Non è presente un adapter Firestore canonico per caricare le risorse organizzative; i moduli di risoluzione risorsa restano isolati e basati su loader iniettati. Il controllo autorizzativo autonomo per ogni API dati resta quindi un gate distinto e non superato.
 - Gli handler nomination restano non esposti e non collegati a callable `onCall`; la loro presenza nel prototipo non attiva un flusso di nomina.
