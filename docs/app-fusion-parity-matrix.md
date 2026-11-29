@@ -81,3 +81,7 @@ Sono **inventariati dal codice**, non eseguiti in questo aggiornamento. Per l'es
 ## Non autorizzato / non eseguito
 
 Nessuna modifica a main, merge, deploy, pubblicazione, account reali, auth canonica, Firebase reale o dati personali.
+
+### D-01 — gate aggiuntivo: approvazione del percorso fisico
+
+La decisione Firestore Employee approva la collection `employees/{employeeId}` e definisce l'identità Employee minimale, ma non elenca `employees/{employeeId}/employmentProfiles/current` tra i percorsi canonici iniziali. D-01 approva l'allowlist semantica dei campi self, non il loro contenitore fisico. Il loader e i test attuali usano quel percorso come implementazione prototipale; non sono prova di approvazione dello schema. Prima dell'integrazione occorre scegliere e approvare esplicitamente contenitore, versione e validità temporale dei termini/profilo. Non cambiare il loader per supposizione.
