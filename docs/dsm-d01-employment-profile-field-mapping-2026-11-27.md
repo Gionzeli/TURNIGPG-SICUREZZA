@@ -16,7 +16,7 @@ Non contiene nome, CCNL, sezione, livello, mansione o decorrenza.
 
 Il binding UID↔Employee risolve l'identità e non restituisce i campi del documento Employee. Il test Emulator aggiunto sul commit `c2b8a6742742c47729c89dc8e605855c7f77eb06` verifica esplicitamente che il resolver non esponga campi di profilo, retribuzione, IBAN o assenza.
 
-**Conclusione:** il mapping semantico è sufficientemente chiaro per una proposta di DTO, ma non è ancora sufficiente per implementare un endpoint sicuro. Restano da approvare la collocazione fisica del documento del profilo lavorativo, la provenienza dei valori e il campo minimo d'identità.
+**Conclusione aggiornata:** il mapping semantico è sufficientemente chiaro per il DTO e la collocazione fisica `accounts/{accountId}/employees/{employeeId}/employmentProfiles/current` è stata approvata dalla decisione D-01 specifica del 2026-11-27 (vedere sezione 12). Restano aperte la provenienza/verifica dei valori, la semantica temporale di `effectiveDate` e la fonte del display label canonico. Il codice isolato di mapper, loader e callable è presente, ma questi gate impediscono ancora il wiring UI e l'uso operativo.
 
 ## 2. Mapping semantico proposto
 
@@ -73,22 +73,22 @@ L'esempio è interamente sintetico e illustra solo la forma del DTO. I valori no
 
 ## 6. Gate necessari prima del codice runtime
 
-1. Approvare un percorso Firestore distinto dal documento identitario Employee, con proprietario e schema versionato.
+1. **Completato:** percorso Firestore `employmentProfiles/current` approvato dalla decisione D-01 specifica del 2026-11-27; schema versionato e proprietario sono descritti nella decisione.
 2. Definire la provenienza autorizzata dei cinque campi e la procedura manuale di inserimento/verifica; nessuna importazione automatica da LocalStorage.
 3. Definire se `effectiveDate` vale per l'intero profilo o per ciascun termine contrattuale, e come rappresentare variazioni nel tempo. D-01 non approva storico o accesso storico.
 4. Definire se il DTO include solo `employeeId` o anche un display label canonico. Non inventare un nome.
-5. Introdurre una permission self dedicata, distinta da `dsm:read:own-scope`, e concederla solo al member secondo la policy approvata.
-6. Implementare loader server-side che ricavino UID dal token verificato, risolvano binding attivo, ricontrollino account/Employee lifecycle e leggano solo i campi allowlist.
-7. Test Emulator negativi per UID non associato, binding revocato/incoerente, Employee/account inattivi, campi extra, payload malformati e tentativi di leggere un altro Employee.
-8. Verificare che la callable non restituisca mai documenti grezzi e che non vi siano scritture client dirette.
+5. **Completato nel codice isolato:** permission self dedicata `dsm:employee:employment-profile:read:self`, distinta da `dsm:read:own-scope`, assegnata al member.
+6. **Completato nel codice isolato:** loader server-side e callable verificano il contesto canonico, binding UID↔Employee e DTO allowlist; resta da completare la validazione della provenienza dei valori e da eseguire i test end-to-end prima del wiring UI.
+7. Mantenere e ampliare i test Emulator negativi per UID non associato, binding revocato/incoerente, Employee/account inattivi, campi extra, payload malformati e tentativi di leggere un altro Employee.
+8. Verificare con test end-to-end che la callable non restituisca mai documenti grezzi e che non vi siano scritture client dirette.
 
 ## 7. Stato implementativo
 
 - D-01 policy semantica: approvata.
 - Campi legacy identificati: sì, ma solo come riferimenti di mapping, non come fonte canonica.
-- Schema fisico del profilo lavorativo: non approvato.
-- Provenienza e verifica dei valori: non approvate.
-- Permission dedicata e callable self profile: non implementate.
+- Schema fisico del profilo lavorativo: approvato nel percorso `employmentProfiles/current`.
+- Provenienza e verifica dei valori: ancora da definire.
+- Permission dedicata, mapper DTO, loader e callable self profile: presenti nel codice isolato; non collegati alla UI e non autorizzati per uso operativo.
 - Migrazione/sincronizzazione legacy: non autorizzata.
 - Produzione e Firebase reale: non coinvolti.
 
