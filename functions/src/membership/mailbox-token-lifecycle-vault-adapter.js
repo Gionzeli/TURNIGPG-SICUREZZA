@@ -30,7 +30,7 @@ export function createMailboxTokenLifecycleVaultAdapter({ backend }) {
     },
     async storeSecret({ secretRef, secretMaterial, expectedVersion, leaseProof }) {
       if (typeof secretRef !== "string" || !REF_RE.test(secretRef) || !validVersion(expectedVersion) ||
-          !validMaterial(secretMaterial) || (secretMaterial.scopes !== undefined &&
+          !validMaterial(secretMaterial) || !leaseProof || typeof leaseProof !== "object" ||\n          typeof leaseProof.ownerId !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(leaseProof.ownerId) ||\n          !Number.isSafeInteger(leaseProof.fencingToken) || leaseProof.fencingToken < 1 ||\n          (secretMaterial.scopes !== undefined &&
           (!Array.isArray(secretMaterial.scopes) || secretMaterial.scopes.length > 20 ||
           !secretMaterial.scopes.every(s => typeof s === "string" && s.length <= 256)))) {
         throw new Error("Credential vault rejected the request.");
@@ -41,7 +41,7 @@ export function createMailboxTokenLifecycleVaultAdapter({ backend }) {
         ...(secretMaterial.scopes ? { scopes: [...new Set(secretMaterial.scopes)] } : {})
       };
       try {
-        const result = await backend.replaceSecret({ secretRef, payload, expectedVersion, ...(leaseProof ? { leaseProof } : {}) });
+        const result = await backend.replaceSecret({ secretRef, payload, expectedVersion, leaseProof });
         if (!result || !validVersion(result.version) || result.version === expectedVersion) throw new Error("invalid version result");
         return Object.freeze({ version: result.version });
       } catch (error) {
