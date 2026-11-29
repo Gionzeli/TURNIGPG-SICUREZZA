@@ -1110,3 +1110,38 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 - Gestire in modo esplicito il limite 100 account e mostrare errore/azione amministrativa, mai degradare a selezione legacy implicita.
 
 **Esito:** i moduli canonici contengono buone difese server-side e contro race condition, ma non provano da soli un'integrazione completa con le schermate operative. Il coordinatore di rinnovo è autonomo; la UI legacy e il Core canonico restano due sistemi distinti. La superficie admin legacy continua a dipendere da identità hardcoded. Nessun runtime, policy, account, token, configurazione Firebase o dato è stato modificato.
+
+
+### Audit supplementare — concorrenza, idempotenza e integrità delle approvazioni turno (2026-11-29)
+
+**Perimetro:** `employee-shift-callable-handlers.js`, `employee-shift-firestore-authorization.js`, `employee-shift-service.js`, test callable e test Auth/Functions/Firestore Emulator. Analisi statica di implementazione e fixture; nessuna suite è stata eseguita in questa sessione.
+
+**Controlli presenti**
+
+- Le proposte sono limitate a 1–30 operazioni, validano campi e revisioni attese e memorizzano uno snapshot `before`; il client non può impostare account, Employee, placement o provenienza aziendale.
+- L'approvazione rilegge nella stessa transazione account, membership, binding reciproco, Employee, storico placement, proposta, turni target e revisioni. Revoca o modifica concorrente dei documenti letti può causare retry o diniego.
+- La decisione è protetta da un documento univoco per proposta e dalla transizione `pending`→`approved`/`rejected` nella stessa transazione delle modifiche: approvazione e rifiuto concorrenti non dovrebbero completarsi entrambi.
+- Le approvazioni leggono e incrementano lock per dipendente/data nella stessa transazione delle scritture. Le collisioni di intervallo esatto sono ricontrollate contro i turni attivi invariati; revisioni precedenti vengono archiviate e audit, turni, decisione e stato proposta sono aggiornati atomicamente.
+- Il test Auth + Functions + Firestore Emulator include due proposte concorrenti di creazione per stesso dipendente/data: si attende una sola approvazione, un solo turno attivo e revisione lock 1. Copre inoltre cancellazione e ricreazione con avanzamento lock a 2 e 3.
+- Retry Firestore mantiene gli ID dei turni creati stabili durante i retry della singola transazione. Le mutazioni callable dirette restano disabilitate; il vecchio servizio interno separato usa revisioni attese e transazioni per turno/audit.
+
+**Gap e rischi**
+
+1. **Collisione significa duplicato esatto, non sovrapposizione temporale.** `shiftIdentityKey` confronta data, postazione normalizzata e orari identici. Due turni con intervalli parzialmente sovrapposti (es. 08:00–16:00 e 15:00–23:00) non sono bloccati da questo controllo. Serve una regola di dominio esplicita per turni sovrapposti, eccezioni e attraversamento mezzanotte; non presumere che ogni sovrapposizione sia sempre illegittima.
+2. **Il lock è applicato al percorso di approvazione delle proposte.** Le callable dirette sono disabilitate, ma il servizio interno `employee-shift-service.js` conserva metodi create/update/delete. Prima di abilitarli o esporli, devono condividere lo stesso protocollo lock/collisione e la stessa policy di approvazione; altrimenti diventerebbero un percorso concorrente non coordinato.
+3. **La prova concorrente è circoscritta.** Il test integrato verifica due creazioni concorrenti sulla stessa data e il ciclo delete/recreate. Non prova ancora due proposte concorrenti che modificano/cancellano lo stesso shift, approve contro reject della stessa proposta, trasferimento placement o revoca membership/binding mentre l'approvazione è in corso.
+4. **La transazione garantisce atomicità Firestore, non l'intero processo esterno.** Non sono dimostrati test di fault injection su retry esauriti, timeout/risposta persa dopo commit, doppio invio callable da client e riconciliazione UI dello stato incerto. Il documento decisione aiuta a rileggere lo stato, ma il comportamento client idempotente va verificato.
+5. **Proposte pendenti senza scadenza applicativa.** Non emerge una TTL o una policy esplicita di invalidazione temporale. Revisioni e autorizzazioni vengono ricontrollate all'approvazione, ma una proposta vecchia può restare visibile e tentare di essere approvata finché rimane `pending` e le condizioni sono ancora valide.
+6. **Limiti query e conflitti:** la scansione turni esistenti è limitata a 200 record per dipendente/date e fallisce chiusa oltre il limite; va gestita senza fallback. I lock serializzano le approvazioni che li usano, ma non sostituiscono un vincolo canonico di unicità per ogni altro writer.
+7. **Il servizio interno non equivale al percorso callable attivo.** I test del vecchio servizio usano authorizer e placement loader stub; non dimostrano che una sua futura esposizione sia protetta da Auth, membership e lock canonici.
+
+**Gate richiesti**
+
+- Definire e versionare la policy di sovrapposizione: intervalli semiaperti, pause, turni notturni, postazioni multiple, turni spezzati e casi leciti; implementarla identicamente in proposta, approvazione e ogni writer.
+- Mantenere un solo percorso di scrittura: non esporre il servizio interno finché non riusa transazioni, lock, collision scan, autorizzazione e audit del flusso proposte.
+- Aggiungere test Emulator concorrenti per update/update dello stesso shift, delete/update, approve/reject della stessa proposta, due proposte con intervalli parzialmente sovrapposti, revoca membership/binding e trasferimento placement concorrenti.
+- Testare retry esauriti, timeout e risposta persa, reinvio della stessa callable, lettura dello stato dopo esito incerto e assenza di doppio audit/turno; definire un idempotency key lato richiesta se necessario.
+- Definire scadenza e invalidazione delle proposte pendenti, con motivi di supersessione e comportamento UI; conservare la rivalidazione server-side al momento della decisione.
+- Conservare il fail-closed oltre il limite 200 e documentare monitoraggio/gestione; verificare che nessun writer non coordinato possa ignorare i lock.
+
+**Esito:** il percorso di approvazione ha una buona base transazionale e un test integrato concreto per due creazioni concorrenti sulla stessa data. La garanzia non copre ancora le sovrapposizioni parziali, tutti i conflitti tra operazioni e gli eventuali writer futuri. Non sono state eseguite suite o modifiche runtime; nessuna callable, autorizzazione, account o configurazione Firebase è stata attivata.
