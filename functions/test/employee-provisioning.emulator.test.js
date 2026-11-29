@@ -118,6 +118,7 @@ test("Firestore Emulator: Employee provisioning requires two admins and atomical
       error => error.code === "failed-precondition"
     );
     assert.equal((await db.doc(`accounts/${accountId}/employees/employee-4`).get()).exists, false);
+    await account.update({ schemaVersion: 1 });
     await assert.rejects(
       proposeEmployeeProvisioning({
         db, accountId, actorUid: "admin-proposer",
