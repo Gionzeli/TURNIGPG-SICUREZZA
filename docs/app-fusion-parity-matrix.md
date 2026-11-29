@@ -1988,3 +1988,22 @@ Verifica statica di `employee-shift-callable-handlers.js`, `employee-shift-servi
 Aggiungere test Auth/Functions/Firestore Emulator per due proposte concorrenti sullo stesso turno/revisione (update/update e update/delete), e asserire che esista un solo esito applicato, una sola revisione successiva, un solo snapshot della revisione precedente, un audit coerente e una decisione per la proposta vincente, senza scritture parziali per la perdente. Chiarire inoltre il destino del service legacy e definire retention/accesso allo storico.
 
 **Esito:** il disegno transazionale del percorso callable appare coerente e fail-closed per collisioni di revisione; la copertura di concorrenza sullo stesso turno e l'atomicità negativa non sono dimostrate da test Emulator dedicati. Nessun runtime modificato; test non eseguiti in questa sessione.
+
+
+## Audit supplementare — completezza dell'elenco proposte personali
+
+Verifica statica di `employee-shift-callable-handlers.js`, `dsm-canonical-account-bridge.js` e bootstrap callable.
+
+### Evidenze
+
+- La callable `listOwnProposals` filtra per Employee e applica `.limit(50)` senza `orderBy`, senza cursore e senza parametro di paginazione. Solo dopo aver ricevuto il sottoinsieme, ordina in memoria per `createdAt` decrescente.
+- Di conseguenza, l'ordinamento non garantisce di selezionare le 50 proposte più recenti; oltre 50 documenti, una parte dello storico non è raggiungibile da questa API e il sottoinsieme restituito dipende dall'ordinamento Firestore della query non esplicitato.
+- Il client Core chiama la callable una sola volta, rifiuta risposte con più di 50 elementi e visualizza esclusivamente gli elementi ricevuti. Non sono presenti controlli “carica altro” o richieste con cursore.
+- La query comprende stati pending, rejected, approved e superseded; quindi il limite può nascondere sia proposte in attesa sia decisioni passate, non soltanto elementi archivistici.
+- Non è stato individuato un test che crei più di 50 proposte e verifichi ordine, copertura e paginazione.
+
+### Gate P1 — completezza e ordinamento
+
+Definire l'ordine stabile server-side (ad esempio `createdAt` decrescente con tie-breaker document ID), introdurre cursore e limite esplicito, integrare il caricamento progressivo nel client e testare dataset oltre 50 elementi con timestamp uguali, stati misti e confini pagina. Se il prodotto intende mostrare soltanto le proposte recenti, rendere esplicita la finestra temporale e offrire un accesso separato allo storico completo.
+
+**Esito:** l'elenco personale è autorizzato per Employee ma non garantisce completezza né ordinamento globale oltre 50 record. Lacuna funzionale P1; nessun runtime modificato; test non eseguiti in questa sessione.
