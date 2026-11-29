@@ -5,12 +5,12 @@ import { createGoogleSecretManagerTokenCasBackend } from "../src/membership/goog
 const secretRef = "mailbox/acct_1/conn_1/abcdefghijklmnop";
 const leaseProof = {ownerId:"owner_identifier_123",fencingToken:4};
 
-function setup({create, transaction} = {}) {
+function setup({create, transaction, complete} = {}) {
   const calls = {provider:0, reviews:[], begins:[]};
   const journal = {
     begin: async value => { calls.begins.push(value); },
     claimProviderWrite: async () => {},
-    complete: async () => {},
+    complete: complete || (async () => {}),
     recordReview: async value => { calls.reviews.push(value); }
   };
   const secretManager = {
@@ -107,4 +107,13 @@ test("fails closed when durable review persistence fails", async () => {
     secretRef,payload,expectedVersion:"1",leaseProof,operationId:identity.operationId
   }), {code:"review-record-failed"});
   assert.equal(calls.provider,0);
+});
+
+
+test("records manual review if the pointer commit succeeds but journal completion fails", async () => {
+  const {backend,calls}=setup({complete: async () => { throw new Error("synthetic journal outage"); }});
+  await assert.rejects(() => backend.replaceSecret({
+    secretRef,payload,expectedVersion:"1",leaseProof,operationId:identity.operationId
+  }), {code:"review-record-failed"});
+  assert.deepEqual(calls.reviews,[{...identity,reason:"journal_completion_failed"}]);
 });
