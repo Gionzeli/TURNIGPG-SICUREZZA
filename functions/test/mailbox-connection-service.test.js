@@ -284,7 +284,7 @@ test("setup failure never deletes credentials while persisted metadata remains a
     loadConnection: async () => ({
       accountId: base.accountId, connectionId: "synthetic-connection",
       provider: "imap", mode: "personal", status: "active",
-      credentialSecretRef: "vault://synthetic/secret-1",
+      credentialSecretRef: "mailbox/synthetic-account/synthetic-connection/syntheticopaqueid123",
       ownerUid: base.actorUid, ownerEmployeeId: "synthetic-employee"
     }),
     writeAudit: async () => { throw new Error("synthetic audit outage"); }
