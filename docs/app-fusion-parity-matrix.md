@@ -1686,3 +1686,25 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 6. Aggiungere fixture sintetiche con ID duplicati/mancanti, riordino e inserimento di record, due rinnovi con titolo uguale, date invertite, provider diversi, campi sconosciuti e 199/200/201 record. Ripetere l'analisi dopo riordino e verificare che la provenienza resti stabile.
 
 **Esito:** il codice di anteprima evita alcune perdite silenziose, ma l'identità delle voci formazione non è ancora stabile e la copertura dell'archivio separato non è dimostrata nella UI ordinaria. Nessun import automatico o deduplicazione è autorizzato. Nessun runtime o dato è stato modificato.
+
+
+### Audit supplementare — ambiguità nella riconciliazione formazione multi-sorgente (2026-11-29)
+
+**Perimetro:** `inspectLegacyReconciliation(candidates, archiveEntries)` e il suo utilizzo nella UI di migrazione. Analisi statica; nessun dato personale elaborato.
+
+**Evidenze aggiuntive:**
+
+- La riconciliazione segnala correttamente gruppi con firme identiche ripetute e gruppi con lo stesso titolo ma dati diversi come ambigui. Tuttavia, dopo averli marcati, costruisce comunque coppie `trainingMatches` e `sameTitleDifferentData` abbinando gli elementi per posizione nell'array fino al minimo dei conteggi.
+- Di conseguenza, i riferimenti di coppia prodotti anche per gruppi ambigui non dimostrano corrispondenza tra attestati: l'ordine degli elementi può determinare quale record viene accoppiato. Un consumatore futuro non deve trattare tali coppie come associazioni certe né usarle per deduplicare o sovrascrivere.
+- Il risultato espone conteggi e riferimenti limitati, ma non una classificazione individuale con motivazione e livello di confidenza per ciascun record. Oltre i primi riferimenti, il confronto è troncato e il solo conteggio non basta a una revisione puntuale.
+- La UI `legacy-migration-page.js` usa `inspectLegacyExport`, non `inspectLegacyReconciliation`; non offre selezione di più snapshot o `archiveEntries`. Quindi la riconciliazione multi-sorgente esiste come funzione tecnica, ma non è una procedura accessibile e verificabile nel flusso ordinario.
+
+**Gate aggiuntivi:**
+
+1. Separare esplicitamente le coppie certe dalle candidate ambigue; non produrre coppie individuali definitive per gruppi con duplicati o solo titolo coincidente.
+2. Se serve proporre candidati, restituire insiemi di possibili corrispondenze senza assegnazione posizionale e senza azioni distruttive.
+3. Ogni associazione deve essere verificabile con provenienza stabile, campi confrontati e motivazione; una revisione umana deve poter mantenere entrambi i record come attestati distinti.
+4. Rendere visibile nel flusso di revisione il numero di fonti, archivi assenti, record non confrontabili e record esclusi per troncamento; impedire stato `ready` se la copertura è parziale.
+5. Aggiungere fixture sintetiche permutando l'ordine degli stessi record: l'insieme dei candidati e l'esito di ambiguità devono restare invariati. Verificare che nessuna coppia ambigua venga promossa a identità certa.
+
+**Esito:** la riconciliazione è solo diagnostica e non deve essere interpretata come abbinamento affidabile quando segnala ambiguità. La UI ordinaria non la espone. Il gate formazione resta aperto; nessuna modifica runtime o importazione è stata effettuata.
