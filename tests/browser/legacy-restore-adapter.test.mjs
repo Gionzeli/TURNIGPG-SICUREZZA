@@ -64,8 +64,8 @@ export function runLegacyRestoreAdapterTests() {
     }));
     assert.equal(report.coverage.complete, false);
     assert(report.coverage.excludedDomains.some(item => item.key === "leavePayslip"));
-    assert.equal(report.migrationReadiness.automaticImportAllowed, false);
     assert.equal(report.writesPerformed, false);
+    assert.equal(report.mode, "read-only-preview");
   });
 
   check("real reconciliation detects differences and never merges automatically", () => {
