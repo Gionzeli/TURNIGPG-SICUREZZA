@@ -1074,3 +1074,39 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 - Non dichiarare AI offline o local-only fino a bundle asset verificato, test offline/zero richieste esterne e disattivazione esplicita dei servizi remoti per il profilo interessato.
 
 **Esito:** esistono buone misure di minimizzazione e invalidazione nel perimetro DSM, ma non una garanzia uniforme sull'intera applicazione. Logout, cambio account e revoca non equivalgono a cancellazione dei dati persistenti; IndexedDB resta non cifrato. L'esportazione cronologia è minimizzata ma non è audit ufficiale. La postura privacy complessiva non è ancora pronta per uso operativo multi-account o fusione. Nessun runtime, account, storage, dato personale o configurazione Firebase è stato modificato.
+
+
+### Audit supplementare — confine Auth/UI, rinnovo sessione e superfici amministrative (2026-11-29)
+
+**Perimetro:** adapter Firebase DSM, session factory/lifecycle, coordinatore di rinnovo, endpoint `resolveAuthorization`, callable protette e entrypoint legacy `firebase-ui-v3-13.js`. Analisi statica di codice e test; nessun login reale, token o account utilizzato.
+
+**Controlli presenti**
+
+- L'adapter Firebase richiede email verificata, forza il refresh del token ID, delega la decisione a un resolver server-side e confronta UID, account selezionato e revisione della selezione prima di accettare il principal.
+- L'endpoint canonico `resolveAuthorization` verifica il bearer token con controllo revoca, rilegge account e membership canonici e restituisce principal e scadenza breve (5 minuti).
+- Le callable turni e profilo verificano autonomamente il bearer token e ricostruiscono membership/binding/placement sul server; la UI non è la fonte dell'autorizzazione.
+- Il lifecycle Core invalida il contesto prima del cambio account/logout e tenta la pulizia delle risorse registrate. Le operazioni locali catturano generazione e account per scartare risultati tardivi.
+- Il coordinatore rinnovo è fail-closed e protegge da risposte tardive con epoch, ma resta un modulo autonomo configurato dal chiamante.
+- La UI Firebase legacy usa listener Auth e listener Firestore per aggiornare la presentazione; le regole Firestore costituiscono il confine effettivo delle operazioni legacy coperte, non il fatto che un pulsante sia nascosto.
+
+**Gap e rischi**
+
+1. **Rinnovo non integrato:** `firebase-auth-renewal-coordinator.js` dichiara di non osservare Firebase Auth e non è collegato automaticamente al session factory. La session factory accetta un adapter opzionale e attiva Firebase solo su chiamata esplicita. Non è dimostrato un flusso di produzione end-to-end che colleghi Auth state, resolver, selezione account, rinnovo a 5 minuti, invalidazione e UI.
+2. **Scadenza locale non equivale a revoca immediata:** il lifecycle controlla `expiresAt` alle operazioni che catturano il contesto; non riceve autonomamente una notifica server di revoca membership. La garanzia effettiva dipende dalla nuova risoluzione e dai controlli server eseguiti da ogni callable protetta. Le viste che usano solo stato client non devono mostrare dati protetti come se la sessione fosse ancora valida.
+3. **Doppio sistema di identità:** l'entrypoint legacy gestisce Auth, richieste e membership legacy, mentre DSM Core usa account/membership canonici e resolver separato. Non è presente un bridge approvato che trasformi una sessione legacy in principal DSM; non riutilizzare eventi UI, email, nome o ruolo legacy come credenziale canonica.
+4. **Superficie admin legacy:** la visibilità del pannello e le azioni UI si basano sul valore admin configurato lato client, mentre le Firestore Rules confrontano una email letterale verificata. Non è un ruolo canonico basato su membership/claim e non deve essere migrato nel nuovo sistema come autorità. Le operazioni amministrative multi-scrittura restano non atomiche come già annotato nell'audit del ciclo amministrativo.
+5. **Sessione e storage persistente:** invalidare il principal e svuotare viste non cancella IndexedDB né il contenuto già esportato. Una scheda sospesa o una vista legacy non collegata al lifecycle può conservare contenuto renderizzato; il test del solo adapter non dimostra il comportamento di tutte le schermate.
+6. **Test a livelli separati:** i test adapter e renewal esercitano moduli isolati; le integrazioni Auth/Functions/Firestore esistenti coprono specifiche callable. Non risulta una prova unica UI→Auth→resolver→session lifecycle→rinnovo/scadenza→revoca membership→pulizia di tutte le viste, né un test end-to-end della UI amministrativa legacy con regole effettive.
+7. **Risoluzione account:** il resolver canonico accetta un accountId come selettore non autorevole e poi verifica la membership per quel preciso account; il selettore non concede accesso. La lista account canonici ha limite 100 e fallisce oltre il limite, comportamento sicuro ma da gestire in UI senza fallback su account legacy.
+
+**Gate richiesti**
+
+- Definire un composition root unico per Auth, adapter, session factory, renewal coordinator e UI; rendere obbligatoria la revalidazione server-side e fail-closed a scadenza, revoca, cambio account e perdita rete.
+- Aggiungere integrazione sintetica completa: login verificato, selezione account, principal server, scadenza/renewal, cambio account concorrente, risposta tardiva, revoca membership e binding, logout, errore di pulizia e ripresa.
+- Collegare tutte le viste, cache e listener al lifecycle; testare contenuto già renderizzato, schede sospese/riaperte, logout e revoca mentre una richiesta è in volo.
+- Separare formalmente identità legacy da identità canonica; nessuna promozione di email, display name, ruolo UI o evento custom a principal DSM.
+- Sostituire il modello admin email-hardcoded con una fonte autorevole approvata e una callable atomica con schema/validazione; fino ad allora mantenere le operazioni admin legacy fuori dalla fusione.
+- Verificare che ogni endpoint che usa Admin SDK applichi autorizzazione server-side corrente; Firestore Rules non proteggono automaticamente le callable Admin SDK.
+- Gestire in modo esplicito il limite 100 account e mostrare errore/azione amministrativa, mai degradare a selezione legacy implicita.
+
+**Esito:** i moduli canonici contengono buone difese server-side e contro race condition, ma non provano da soli un'integrazione completa con le schermate operative. Il coordinatore di rinnovo è autonomo; la UI legacy e il Core canonico restano due sistemi distinti. La superficie admin legacy continua a dipendere da identità hardcoded. Nessun runtime, policy, account, token, configurazione Firebase o dato è stato modificato.
