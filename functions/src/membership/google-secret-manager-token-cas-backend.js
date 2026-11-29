@@ -10,7 +10,7 @@ function conflict() { const error=new Error("version or lease conflict"); error.
 
 export function createGoogleSecretManagerTokenCasBackend({
   secretManager,firestore,secretNameForRef,pointerRefForRef,
-  leaseRefForConnection,now=()=>Date.now()
+  leaseRefForConnection,operationJournal,now=()=>Date.now()
 }) {
   if(!secretManager || typeof secretManager.accessSecretVersion!=="function" ||
      typeof secretManager.addSecretVersion!=="function" ||
@@ -21,6 +21,20 @@ export function createGoogleSecretManagerTokenCasBackend({
   }
   if(typeof leaseRefForConnection!=="function") {
     throw new TypeError("A trusted Firestore mailbox lease mapper is required.");
+  }
+  if(operationJournal !== undefined && (!operationJournal || typeof operationJournal.begin !== "function" || typeof operationJournal.recordReview !== "function")) {
+    throw new TypeError("A valid mailbox vault operation journal is required.");
+  }
+  async function recordReview(parts,operationId,reason) {
+    if(!operationJournal) return;
+    if(typeof operationId !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(operationId)) {
+      const error=new Error("Mailbox vault operation identity is required."); error.code="failed-precondition"; throw error;
+    }
+    try {
+      await operationJournal.recordReview({accountId:parts.accountId,connectionId:parts.connectionId,operationId,reason});
+    } catch {
+      const error=new Error("Mailbox vault review could not be durably recorded."); error.code="review-record-failed"; throw error;
+    }
   }
   function resources(secretRef) {
     const parts=parseRef(secretRef);
@@ -60,12 +74,18 @@ export function createGoogleSecretManagerTokenCasBackend({
         throw new Error("secret backend read failed");
       }
     },
-    async replaceSecret({secretRef,payload,expectedVersion,leaseProof}) {
+    async replaceSecret({secretRef,payload,expectedVersion,leaseProof,operationId}) {
       if(leaseProof===undefined) {
         const error=new Error("A live mailbox lease proof is required."); error.code="failed-precondition"; throw error;
       }
       if(typeof expectedVersion!=="string" || !VERSION_RE.test(expectedVersion)) throw new Error("invalid expected version");
       const {parts,secretName,pointerRef}=resources(secretRef);
+      if(operationJournal) {
+        if(typeof operationId !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(operationId)) {
+          const error=new Error("A durable mailbox operation identity is required."); error.code="failed-precondition"; throw error;
+        }
+        await operationJournal.begin({accountId:parts.accountId,connectionId:parts.connectionId,operationId});
+      }
       const leaseRef=leaseResource(parts,leaseProof);
       let newVersion;
       try {
@@ -73,9 +93,13 @@ export function createGoogleSecretManagerTokenCasBackend({
           parent:secretName,payload:{data:Buffer.from(JSON.stringify(payload),"utf8")}
         });
         const match=/\/versions\/([1-9][0-9]{0,19})$/.exec(created?.name||"");
-        if(!match) throw new Error("invalid created version");
+        if(!match) {
+          await recordReview(parts,operationId,"created_version_unaddressable");
+          throw new Error("invalid created version");
+        }
         newVersion=match[1];
       } catch {
+        await recordReview(parts,operationId,"create_response_ambiguous");
         throw new Error("secret version creation failed");
       }
       try {
@@ -105,6 +129,7 @@ export function createGoogleSecretManagerTokenCasBackend({
               name:secretName+"/versions/"+newVersion
             });
           } catch {
+            await recordReview(parts,operationId,"conflict_cleanup_failed");
             const cleanupError=new Error("orphaned secret version cleanup failed");
             cleanupError.code="cleanup-failed";
             throw cleanupError;
@@ -113,6 +138,7 @@ export function createGoogleSecretManagerTokenCasBackend({
         }
         // A non-conflict transaction error may have an ambiguous commit
         // outcome. Keep the version rather than risk destroying an active one.
+        await recordReview(parts,operationId,"pointer_commit_ambiguous");
         throw new Error("secret pointer update failed");
       }
     }
