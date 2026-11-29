@@ -238,6 +238,80 @@ export function createMailboxConnectionFirestoreAdapters(db) {
       return connection;
     },
 
+    async recordVaultManualReview({
+      accountId, connectionId, classification, referenceFingerprint,
+      referenceLength, timestamp = Date.now()
+    }) {
+      if (!validId(accountId) || !validId(connectionId) ||
+          !["malformed_reference", "cross_scope_reference"].includes(classification) ||
+          (referenceFingerprint !== null &&
+            (typeof referenceFingerprint !== "string" || !/^[a-f0-9]{64}$/.test(referenceFingerprint))) ||
+          (referenceLength !== null &&
+            (!Number.isSafeInteger(referenceLength) || referenceLength < 0 || referenceLength > 1000000)) ||
+          !Number.isSafeInteger(timestamp) || timestamp < 1) {
+        invalid("Mailbox vault manual-review ticket is malformed.");
+      }
+      const ref = db.doc(`accounts/${accountId}/mailboxVaultManualReview/${connectionId}`);
+      const record = {
+        accountId, connectionId, classification,
+        referenceFingerprint: referenceFingerprint ?? null,
+        referenceLength: referenceLength ?? null,
+        status: "open", createdAt: timestamp, updatedAt: timestamp
+      };
+      await db.runTransaction(async tx => {
+        const snapshot = await tx.get(ref);
+        if (snapshot.exists) {
+          const previous = snapshot.data();
+          const sameTicket = previous && previous.accountId === accountId &&
+            previous.connectionId === connectionId && previous.classification === classification &&
+            previous.referenceFingerprint === record.referenceFingerprint &&
+            previous.referenceLength === record.referenceLength &&
+            previous.status === "open" && Number.isSafeInteger(previous.createdAt) &&
+            previous.createdAt > 0 && Number.isSafeInteger(previous.updatedAt) &&
+            previous.updatedAt >= previous.createdAt;
+          if (!sameTicket) {
+            const error = new Error("A conflicting vault manual-review ticket exists.");
+            error.code = "failed-precondition";
+            throw error;
+          }
+          return;
+        }
+        tx.create(ref, record);
+      });
+    },
+
+    async listOpenVaultManualReviews({ accountId, limit = 50 }) {
+      if (!validId(accountId) || !Number.isInteger(limit) || limit < 1 || limit > 100) {
+        invalid("Vault manual-review query is malformed.");
+      }
+      if (typeof db.collection !== "function") {
+        const error = new Error("Firestore collection queries are unavailable.");
+        error.code = "failed-precondition";
+        throw error;
+      }
+      const snapshot = await db.collection(`accounts/${accountId}/mailboxVaultManualReview`)
+        .where("status", "==", "open").orderBy("createdAt", "asc").limit(limit).get();
+      return snapshot.docs.map(doc => {
+        const value = doc.data();
+        if (!value || value.accountId !== accountId || value.connectionId !== doc.id ||
+            !validId(value.connectionId) ||
+            !["malformed_reference", "cross_scope_reference"].includes(value.classification) ||
+            (value.referenceFingerprint !== null &&
+              (typeof value.referenceFingerprint !== "string" || !/^[a-f0-9]{64}$/.test(value.referenceFingerprint))) ||
+            (value.referenceLength !== null &&
+              (!Number.isSafeInteger(value.referenceLength) || value.referenceLength < 0 || value.referenceLength > 1000000)) ||
+            value.status !== "open" || !Number.isSafeInteger(value.createdAt) ||
+            value.createdAt < 1 || !Number.isSafeInteger(value.updatedAt) ||
+            value.updatedAt < value.createdAt) return null;
+        return {
+          accountId: value.accountId, connectionId: value.connectionId,
+          classification: value.classification, referenceFingerprint: value.referenceFingerprint,
+          referenceLength: value.referenceLength, status: value.status,
+          createdAt: value.createdAt, updatedAt: value.updatedAt
+        };
+      }).filter(Boolean);
+    },
+
     async recordSecretCleanup({ accountId, connectionId, secretRef, reason, timestamp = Date.now() }) {
       if (!validId(accountId) || !validId(connectionId) ||
           !validSecretRef(secretRef, accountId, connectionId) ||
