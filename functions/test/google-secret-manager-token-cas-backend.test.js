@@ -257,3 +257,34 @@ test('retains a Secret Manager version when the create response is malformed', a
  assert.equal(versions.has('unreported-version'),true);
  assert.equal(destroyed,0,'never destroy a version whose exact provider resource name is unknown');
 });
+
+
+test('preserves a possibly-created version when Secret Manager creation rejects ambiguously', async () => {
+ const versions=new Map();
+ let destroyed=0;
+ let pointerTransactions=0;
+ const secretManager={
+  addSecretVersion:async({payload})=>{
+   versions.set('provider-committed-version',JSON.parse(Buffer.from(payload.data).toString('utf8')));
+   // Simulate provider commit followed by a lost response.
+   throw new Error('synthetic response lost after provider commit');
+  },
+  accessSecretVersion:async()=>[],
+  destroySecretVersion:async()=>{destroyed++;}
+ };
+ const backend=createGoogleSecretManagerTokenCasBackend({
+  secretManager,
+  firestore:{runTransaction:async()=>{pointerTransactions++;}},
+  secretNameForRef:()=> 'projects/test-project/secrets/mailbox-test',
+  pointerRefForRef:()=>({get:async()=>({exists:true,data:()=>({version:'1'})})}),
+  leaseRefForConnection:()=>({get:async()=>({exists:true,data:()=>({ownerId:'owner_identifier_123',fencingToken:7,expiresAt:50000})})}),
+  now:()=>10000
+ });
+ await assert.rejects(()=>backend.replaceSecret({
+  secretRef:ref,payload:{accessToken:'synthetic-access-token-0002'},expectedVersion:'1',
+  leaseProof:{ownerId:'owner_identifier_123',fencingToken:7}
+ }),/secret version creation failed/);
+ assert.equal(versions.has('provider-committed-version'),true);
+ assert.equal(destroyed,0,'a provider timeout must never trigger speculative version deletion');
+ assert.equal(pointerTransactions,0,'pointer CAS must not run without a verified version resource name');
+});
