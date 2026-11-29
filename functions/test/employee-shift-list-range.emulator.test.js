@@ -151,7 +151,7 @@ test("Firestore Emulator: listOwn applies the requested date range before the 20
     const staleProposal = await handlers.proposeOwn(proposalRequest({
       accountId, source: "employee_manual",
       changes: [
-        { operation: "create", shift: { date: "2026-06-23", type: "turno", hours: 6 } },
+        { operation: "create", shift: { date: "2026-06-23", type: "turno", post: "Postazione A", start_time: "08:00", end_time: "14:00", hours: 6 } },
         { operation: "update", shiftId: "in-range-2026-06-04", expectedRevision: 1, changes: { hours: 7 } }
       ]
     }));
