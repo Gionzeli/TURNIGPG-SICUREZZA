@@ -112,3 +112,25 @@ test("refuses to resume an operation after it has entered review_required", asyn
   await journal.recordReview({...identity, reason: "pointer_commit_ambiguous"});
   await assert.rejects(() => journal.begin(identity), {code: "failed-precondition"});
 });
+
+
+test("provider write claim is one-shot and completed operations cannot be reclaimed", async () => {
+  const {journal} = fixture();
+  await journal.begin(identity);
+  await journal.claimProviderWrite(identity);
+  await assert.rejects(() => journal.claimProviderWrite(identity), {code: "failed-precondition"});
+  await journal.complete(identity);
+  await assert.rejects(() => journal.claimProviderWrite(identity), {code: "failed-precondition"});
+});
+
+test("review can be recorded only after a provider write claim", async () => {
+  const {journal} = fixture();
+  await journal.begin(identity);
+  await assert.rejects(
+    () => journal.recordReview({...identity, reason: "create_response_ambiguous"}),
+    {code: "failed-precondition"}
+  );
+  await journal.claimProviderWrite(identity);
+  await journal.recordReview({...identity, reason: "create_response_ambiguous"});
+  await assert.rejects(() => journal.begin(identity), {code: "failed-precondition"});
+});
