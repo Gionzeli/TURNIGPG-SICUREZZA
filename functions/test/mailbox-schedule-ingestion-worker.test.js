@@ -31,6 +31,7 @@ test("worker processes messages and advances cursor only after ingestion", async
   const result = await worker.run({ accountId });
   assert.deepEqual(result, [{ connectionId, status: "processed", messageCount: 1, attachmentCount: 1 }]);
   assert.equal(calls.ingested.length, 1);
+  assert.deepEqual(calls.ingested[0].mailboxLeaseProof, { ownerId: "synthetic_worker_identifier", fencingToken: 1 });
   assert.deepEqual(calls.checkpoints[0], {
     accountId, connectionId, expectedCursor: "cursor-0", nextCursor: "cursor-1", lease: { acquired: true, ownerId: "synthetic_worker_identifier", fencingToken: 1, expiresAt: 120100 }, timestamp: 100
   });
