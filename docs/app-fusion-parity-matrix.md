@@ -1660,3 +1660,29 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 6. Includere casi con pause, 08:00–16:00/7,5 ore, intervalli notturni, orari mancanti/parziali, 29:75, ID duplicati e date 0099/0100; testare la parità e le trasformazioni, non soltanto l'accettazione del singolo livello.
 
 **Esito:** oggi non esiste equivalenza semantica dimostrata tra i tre percorsi. La discrepanza sulle ore è concreta e può alterare dati usati nei riepiloghi; il mapping Legacy→Core→backend non deve essere attivato finché le regole non sono deliberate e verificate end-to-end. Nessun runtime o dato è stato modificato.
+
+
+### Audit supplementare — identità e rinnovi dell'archivio formazione (2026-11-29)
+
+**Perimetro:** `inspectLegacyExtras`, `inspectLegacyArchive` in `src/core/legacy/legacy-read-adapter.js`, schema Core e test plan di migrazione. Analisi statica su codice e contratti; nessun archivio personale aperto.
+
+**Evidenze:**
+
+- L'archivio `tg_training_local_v1` viene analizzato separatamente da `tg_extra_v1.skills`. Le due collezioni hanno campi sorgente differenti: l'archivio usa `provider`, mentre la sezione skills usa `issuer`. Il mapper traduce provider→issuer, ma non esiste ancora un contratto di equivalenza verificato per tutti i campi e le versioni storiche.
+- Per l'archivio formazione, l'ID Core temporaneo è costruito come `legacy-training-<indice>`; l'ID sorgente è conservato separatamente come `sourceId`. L'indice cambia se vengono inserite, rimosse o riordinate voci nella fonte: non è quindi un'identità stabile tra snapshot.
+- Il validatore dell'archivio non rileva ID sorgente duplicati. Due record con lo stesso `sourceId` possono essere entrambi dichiarati `ready`, pur non essendo distinguibili con certezza. Anche `inspectLegacyExtras` non applica un controllo di unicità agli ID delle skills.
+- Il limite di 200 elementi mette in quarantena le voci oltre soglia, ma non esiste nel risultato un identificatore stabile che consenta di riallinearle dopo riordino o modifica della fonte. Un piano di migrazione non può usare il solo indice come chiave di riconciliazione.
+- Le date di corso e scadenza sono validate come date di calendario, ma non viene imposta una relazione temporale tra loro: scadenza precedente al conseguimento, date future o rinnovi sovrapposti restano possibili senza un esito semantico dedicato. L'assenza di una data resta distinta da una data non valida, ma non viene stabilita la regola di validità per qualifiche senza data.
+- La riconciliazione già presente confronta firme composte da titolo, ente, date e ore e segnala gruppi ambigui; non prova che due record con firma uguale siano lo stesso attestato né che due rinnovi con titolo uguale siano duplicati. Non deve deduplicare automaticamente.
+- Il report read-only può inventariare l'archivio separato, ma la UI di migrazione non gli passa `archiveEntries`: la preview ordinaria non dimostra quindi la copertura effettiva di `tg_training_local_v1`. Il conteggio nell'inventario non equivale a importazione o riconciliazione.
+
+**Gate aggiuntivi:**
+
+1. Definire un ID di provenienza stabile per ogni record, basato su identificatore sorgente verificato oppure su fingerprint versionato della fonte; conservare indice solo come posizione diagnostica.
+2. Rilevare ID duplicati e collisioni dopo normalizzazione; metterli in quarantena senza scegliere un record vincitore.
+3. Definire esplicitamente il mapping `provider`/`issuer`, campi assenti, ente sconosciuto, date mancanti e versioni dell'archivio.
+4. Deliberare regole per data conseguimento, scadenza, rinnovo, validità futura e attestati senza scadenza; non inferire equivalenza da titolo o firma.
+5. Collegare la preview all'archivio separato e dimostrare la copertura di tutte le fonti con conteggi riconciliati; una fonte non letta deve apparire come `incomplete`, non come vuota o valida.
+6. Aggiungere fixture sintetiche con ID duplicati/mancanti, riordino e inserimento di record, due rinnovi con titolo uguale, date invertite, provider diversi, campi sconosciuti e 199/200/201 record. Ripetere l'analisi dopo riordino e verificare che la provenienza resti stabile.
+
+**Esito:** il codice di anteprima evita alcune perdite silenziose, ma l'identità delle voci formazione non è ancora stabile e la copertura dell'archivio separato non è dimostrata nella UI ordinaria. Nessun import automatico o deduplicazione è autorizzato. Nessun runtime o dato è stato modificato.
