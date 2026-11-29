@@ -703,7 +703,8 @@ export function inspectLegacyReconciliation(candidates, archiveEntries = null) {
     identicalPairRefs: trainingMatches.slice(0, 20),
     differingPairRefs: sameTitleDifferentData.slice(0, 20),
     comparisonTruncated: trainingMatches.length + sameTitleDifferentData.length > 40,
-    needsReview: !archivePreview.training.present || archivePreview.training.quarantined.length > 0 ||
+    needsReview: !archivePreview.training.present || !archivePreview.training.valid ||
+      archivePreview.training.quarantined.length > 0 ||
       sameTitleDifferentData.length > 0 || ambiguousGroups.length > 0 ||
       unusedArchive.size > 0 || unusedBackup.size > 0
   } : null;
