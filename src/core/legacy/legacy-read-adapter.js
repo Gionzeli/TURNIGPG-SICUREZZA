@@ -625,26 +625,68 @@ export function inspectLegacyReconciliation(candidates, archiveEntries = null) {
       sourceNumber: snapshotIndex + 1, index, skill
     })));
   const archiveTraining = archivePreview?.training.ready ?? [];
-  const normalizeSkillText = value => String(value ?? "").normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("it-IT");
+  const normalizeSkillText = value => String(value ?? "").normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase("it-IT");
   const skillSignature = skill => JSON.stringify([
     normalizeSkillText(skill.title), normalizeSkillText(skill.issuer),
     skill.date ?? "", skill.expiry ?? "", skill.hours ?? null
   ]);
+  const groupBy = (items, signature) => {
+    const groups = new Map();
+    items.forEach((item, index) => {
+      const key = signature(item);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(index);
+    });
+    return groups;
+  };
+  const unusedArchive = new Set(archiveTraining.map((_, index) => index));
+  const unusedBackup = new Set(backupSkills.map((_, index) => index));
   const trainingMatches = [];
   const sameTitleDifferentData = [];
-  const matchedTrainingIndexes = new Set();
-  const matchedSkillRefs = new Set();
-  if (archivePreview) {
-    archiveTraining.forEach((training, trainingIndex) => {
-      backupSkills.forEach(backup => {
-        if (normalizeSkillText(training.title) !== normalizeSkillText(backup.skill.title)) return;
-        const ref = { trainingIndex, sourceNumber: backup.sourceNumber, skillIndex: backup.index };
-        matchedTrainingIndexes.add(trainingIndex);
-        matchedSkillRefs.add(`${backup.sourceNumber}:${backup.index}`);
-        if (skillSignature(training) === skillSignature(backup.skill)) trainingMatches.push(ref);
-        else sameTitleDifferentData.push(ref);
-      });
-    });
+  const ambiguousGroups = [];
+  if (archivePreview?.training.present) {
+    const archiveExact = groupBy(archiveTraining, skillSignature);
+    const backupExact = groupBy(backupSkills, item => skillSignature(item.skill));
+    for (const [signature, archiveIndexes] of archiveExact) {
+      const backupIndexes = backupExact.get(signature) ?? [];
+      if (archiveIndexes.length > 1 || backupIndexes.length > 1) {
+        ambiguousGroups.push({ kind: "identical-signature", archiveCount: archiveIndexes.length, backupCount: backupIndexes.length });
+      }
+      const count = Math.min(archiveIndexes.length, backupIndexes.length);
+      for (let offset = 0; offset < count; offset++) {
+        const archiveIndex = archiveIndexes[offset], backupIndex = backupIndexes[offset];
+        unusedArchive.delete(archiveIndex);
+        unusedBackup.delete(backupIndex);
+        trainingMatches.push({
+          trainingIndex: archiveIndex,
+          sourceNumber: backupSkills[backupIndex].sourceNumber,
+          skillIndex: backupSkills[backupIndex].index
+        });
+      }
+    }
+    const archiveByTitle = groupBy([...unusedArchive].map(index => archiveTraining[index]), skill => normalizeSkillText(skill.title));
+    const remainingArchiveIndexes = [...unusedArchive];
+    const remainingBackupIndexes = [...unusedBackup];
+    const backupByTitle = groupBy(remainingBackupIndexes.map(index => backupSkills[index]), item => normalizeSkillText(item.skill.title));
+    for (const [title, localArchiveIndexes] of archiveByTitle) {
+      const localBackupIndexes = backupByTitle.get(title) ?? [];
+      if (!title || !localBackupIndexes.length) continue;
+      if (localArchiveIndexes.length > 1 || localBackupIndexes.length > 1) {
+        ambiguousGroups.push({ kind: "same-title", archiveCount: localArchiveIndexes.length, backupCount: localBackupIndexes.length });
+      }
+      const count = Math.min(localArchiveIndexes.length, localBackupIndexes.length);
+      for (let offset = 0; offset < count; offset++) {
+        const archiveIndex = remainingArchiveIndexes[localArchiveIndexes[offset]];
+        const backupIndex = remainingBackupIndexes[localBackupIndexes[offset]];
+        unusedArchive.delete(archiveIndex);
+        unusedBackup.delete(backupIndex);
+        sameTitleDifferentData.push({
+          trainingIndex: archiveIndex,
+          sourceNumber: backupSkills[backupIndex].sourceNumber,
+          skillIndex: backupSkills[backupIndex].index
+        });
+      }
+    }
   }
   const trainingReconciliation = archivePreview ? {
     archivePresent: archivePreview.training.present,
@@ -652,13 +694,18 @@ export function inspectLegacyReconciliation(candidates, archiveEntries = null) {
     archiveReady: archiveTraining.length,
     archiveQuarantined: archivePreview.training.quarantined.length,
     backupSkills: backupSkills.length,
+    reconciliationAvailable: archivePreview.training.present,
     identicalPairs: trainingMatches.length,
     sameTitleDifferentDataPairs: sameTitleDifferentData.length,
-    unmatchedArchiveRecords: archiveTraining.length - matchedTrainingIndexes.size,
-    unmatchedBackupRecords: backupSkills.length - matchedSkillRefs.size,
+    ambiguousGroups: ambiguousGroups.length,
+    unmatchedArchiveRecords: unusedArchive.size,
+    unmatchedBackupRecords: unusedBackup.size,
     identicalPairRefs: trainingMatches.slice(0, 20),
     differingPairRefs: sameTitleDifferentData.slice(0, 20),
-    comparisonTruncated: trainingMatches.length + sameTitleDifferentData.length > 40
+    comparisonTruncated: trainingMatches.length + sameTitleDifferentData.length > 40,
+    needsReview: !archivePreview.training.present || archivePreview.training.quarantined.length > 0 ||
+      sameTitleDifferentData.length > 0 || ambiguousGroups.length > 0 ||
+      unusedArchive.size > 0 || unusedBackup.size > 0
   } : null;
 
   const profileConflicts = [];
@@ -786,12 +833,7 @@ export function inspectLegacyReconciliation(candidates, archiveEntries = null) {
     idConflicts.length > 0 || possibleDuplicates.length > 0 || quarantinedShifts.length > 0 ||
     quarantinedTemplates.length > 0 || quarantinedSkills.length > 0 || warnings.length > 0 ||
     sourceSummary.some(item => !item.profileValid) ||
-    Boolean(trainingReconciliation?.archivePresent && (
-      trainingReconciliation.archiveQuarantined > 0 ||
-      trainingReconciliation.sameTitleDifferentDataPairs > 0 ||
-      trainingReconciliation.unmatchedArchiveRecords > 0 ||
-      trainingReconciliation.unmatchedBackupRecords > 0
-    ));
+    Boolean(trainingReconciliation?.needsReview);
 
   return Object.freeze({
     mode: "read-only-reconciliation",
