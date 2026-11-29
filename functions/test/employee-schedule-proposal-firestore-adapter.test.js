@@ -7,8 +7,12 @@ const jobId = "a".repeat(64);
 const leaseToken = "b".repeat(64);
 const employeeId = "synthetic-employee";
 const employeeUid = "synthetic-uid";
+const connectionId = "synthetic-mailbox";
+const mailboxOwnerId = "synthetic_mailbox_owner";
+const mailboxFence = 4;
 const input = {
-  accountId, employeeId, employeeUid, proposerUid: employeeUid,
+  accountId, connectionId, employeeId, employeeUid, proposerUid: employeeUid,
+  mailboxLeaseProof: { ownerId: mailboxOwnerId, fencingToken: mailboxFence },
   source: "employer_email", sourceVerified: true, ingestionJobId: jobId,
   ingestionLeaseToken: leaseToken, ingestionFencingToken: 2,
   attachmentSha256: "c".repeat(64), receivedAt: 1_000,
@@ -20,6 +24,8 @@ const input = {
 function harness({ employeeStatus = "active" } = {}) {
   const values = new Map([
     [`accounts/${accountId}`, { status: "active" }],
+    [`accounts/${accountId}/mailboxConnections/${connectionId}`, { accountId, connectionId, provider: "gmail_api", status: "active" }],
+    [`accounts/${accountId}/mailboxRefreshLeases/${connectionId}`, { ownerId: mailboxOwnerId, fencingToken: mailboxFence, expiresAt: 30_000 }],
     [`accounts/${accountId}/scheduleIngestionJobs/${jobId}`, {
       jobId, idempotencyKey: jobId, attachmentSha256: input.attachmentSha256, accountId, status: "processing", leaseToken, fencingToken: 2, leaseExpiresAt: 20_000
     }]
@@ -37,6 +43,8 @@ function harness({ employeeStatus = "active" } = {}) {
   };
   const adapter = createEmployeeScheduleProposalFirestoreAdapter({
     db, now: () => 10_000,
+    connectionRefForConnection: ({ accountId, connectionId }) => db.doc(`accounts/${accountId}/mailboxConnections/${connectionId}`),
+    leaseRefForConnection: ({ accountId, connectionId }) => db.doc(`accounts/${accountId}/mailboxRefreshLeases/${connectionId}`),
     authorizeEmployee: async (_tx, args) => ({
       accountId: args.accountId, employeeId: args.employeeId, uid: args.employeeUid, status: employeeStatus
     })
@@ -49,7 +57,7 @@ test("creates a proposal only under a live matching fenced ingestion lease", asy
   const result = await adapter.createEmployeeProposal(input);
   assert.equal(result.status, "pending");
   assert.equal(result.duplicate, false);
-  assert.equal(db.values.size, 3);
+  assert.equal(db.values.size, 5);
   const proposal = [...db.values.entries()].find(([path]) => path.includes("/employeeShiftProposals/"))[1];
   assert.equal(proposal.sourceVerified, true);
   assert.equal(proposal.employeeId, employeeId);
@@ -61,7 +69,7 @@ test("retries return the same proposal without duplicating it", async () => {
   const retry = await adapter.createEmployeeProposal(input);
   assert.equal(retry.proposalId, first.proposalId);
   assert.equal(retry.duplicate, true);
-  assert.equal(db.values.size, 3);
+  assert.equal(db.values.size, 5);
 });
 
 test("stale fencing token and expired lease cannot persist a proposal", async () => {
@@ -71,7 +79,23 @@ test("stale fencing token and expired lease cannot persist a proposal", async ()
     ...db.values.get(`accounts/${accountId}/scheduleIngestionJobs/${jobId}`), leaseExpiresAt: 10_000
   });
   await assert.rejects(adapter.createEmployeeProposal(input), { code: "failed-precondition" });
-  assert.equal(db.values.size, 2);
+  assert.equal(db.values.size, 4);
+});
+
+test("revoked mailbox and stale mailbox fencing proof block proposal persistence", async () => {
+  const { adapter, db } = harness();
+  db.values.set(`accounts/${accountId}/mailboxConnections/${connectionId}`, {
+    accountId, connectionId, provider: "gmail_api", status: "revocation_pending"
+  });
+  await assert.rejects(adapter.createEmployeeProposal(input), { code: "failed-precondition" });
+  db.values.set(`accounts/${accountId}/mailboxConnections/${connectionId}`, {
+    accountId, connectionId, provider: "gmail_api", status: "active"
+  });
+  db.values.set(`accounts/${accountId}/mailboxRefreshLeases/${connectionId}`, {
+    ownerId: "successor_mailbox_owner", fencingToken: mailboxFence + 1, expiresAt: 30_000
+  });
+  await assert.rejects(adapter.createEmployeeProposal(input), { code: "failed-precondition" });
+  assert.equal([...db.values.keys()].some(path => path.includes("employeeShiftProposals")), false);
 });
 
 test("inactive canonical Employee binding blocks proposal persistence", async () => {
