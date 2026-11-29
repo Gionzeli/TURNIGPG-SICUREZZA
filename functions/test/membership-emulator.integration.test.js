@@ -22,6 +22,14 @@ test("Firestore Emulator: nomination approval, cancellation and membership revoc
   }
 
   try {
+    await Promise.all([
+      db.doc("accounts/integration-account").set({ accountId: "integration-account", status: "active", schemaVersion: 1, version: 1 }),
+      db.doc("accounts/race-approval-account").set({ accountId: "race-approval-account", status: "active", schemaVersion: 1, version: 1 }),
+      db.doc("accounts/race-cancel-account").set({ accountId: "race-cancel-account", status: "active", schemaVersion: 1, version: 1 }),
+      db.doc("accounts/race-approval-revocation-account").set({ accountId: "race-approval-revocation-account", status: "active", schemaVersion: 1, version: 1 }),
+      db.doc("accounts/revoked-proposer-account").set({ accountId: "revoked-proposer-account", status: "active", schemaVersion: 1, version: 1 }),
+      db.doc("accounts/race-account").set({ accountId: "race-account", status: "active", schemaVersion: 1, version: 1 })
+    ]);
     await Promise.all([clear(members), clear(nominations), clear(audit)]);
     const admin = uid => ({
       uid, accountId, status: "active", validFrom: new Date(0), validUntil: null, role: "admin",
