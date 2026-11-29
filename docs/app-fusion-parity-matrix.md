@@ -609,3 +609,30 @@ Verifica del file realmente caricato:
 - Aggiungere test Emulator/backend con identità sintetiche per campi extra, date invalide/invertite, approvazione parzialmente fallita, retry, sospensione e revoca durante sessione, senza usare credenziali reali.
 
 **Esito:** ciclo amministrativo non ancora sufficientemente robusto per essere assunto come fondamento della fusione o per autorizzare accessi a dati sensibili. Nessuna modifica runtime, nessun test eseguito in questo audit e nessuna run CI attribuita al commit corrente.
+
+
+### Audit supplementare — freschezza autorizzazioni callable e assenze manager (2026-11-29)
+
+**Perimetro:** `functions/src/index.js`, `auth/verify-identity.js`, `membership/employee-shift-firestore-authorization.js`, `membership/employee-shift-callable-handlers.js`, `membership/employee-domain-authorization.js`, `membership/employee-absence-availability-service.js` e relativi test Emulator. Analisi statica; nessun test eseguito in questo intervento.
+
+**Controlli positivi confermati per il percorso turni self-service**
+
+- Le callable turni passano il bearer token a `verifyIdentity`; il verificatore chiama `verifyIdToken(token, true)`, quindi richiede il controllo di revoca del token.
+- Ogni operazione turni esegue il caricamento del principal dentro una transazione Firestore. Il loader rilegge account, membership, binding UID→Employee, binding inverso, Employee, controllo e storico placement; controlla stato attivo, revisioni reciproche, permesso specifico, scope e stato di sito/reparto.
+- Il percorso implementato resta esplicitamente self-service: il loader richiede ruolo `member`; accesso manager/admin delegato ai turni è negato. La health callable dichiara `employeeDelegatedShiftAuthorizationImplemented: false`.
+- Il test Emulator del loader esercita sospensione account, cambio scope, ruolo manager, sospensione Employee e revoca binding. Questo costituisce evidenza di test sul loader; non prova ogni race condition distribuita o ogni endpoint non ancora implementato.
+
+**Limite importante — disponibilità assenze manager**
+
+- Il servizio `employee-absence-availability-service.js` richiede un authorizer iniettato e documenta correttamente che esso deve provare identità revocation-checked, membership attiva, permesso esplicito e scope placement/delega.
+- Il test Emulator relativo inietta però uno stub `authorizeManagerAvailability` che restituisce placement IDs sintetici secondo una modalità di test. Verifica minimizzazione del DTO, filtro placement e rami di diniego per scope errato/oversized, ma non prova che il sistema risolva davvero membership manager, ruolo, delega, placement e revoca.
+- Nel composition root `functions/src/index.js` esaminato non è istanziato né esportato alcun handler callable per questo servizio. Quindi non è un endpoint manager attivato: è un servizio isolato con test del contratto e authorizer sostituito.
+- Il DTO restituito contiene solo employeeId, intervallo e intervalli indisponibili; non restituisce tipo assenza, diagnosi, note o riferimenti documentali. Questo confine di minimizzazione va preservato.
+
+**Gate e decisione**
+
+- Il percorso turni self-service può essere considerato implementato in modo ristretto e con controlli server-side aggiornati a ogni transazione, soggetto alle run CI sul commit da verificare.
+- Non estendere tale conclusione a roster, turni delegati o disponibilità assenze manager: restano non implementati/non provati end-to-end e devono continuare a negare l'accesso.
+- Prima di attivare assenze manager: implementare un resolver server-side reale e callable, con lettura transazionale della membership e delle deleghe correnti, controllo revoca token, scope intersecting date range, DTO minimizzato e test Emulator integrato che non usi stub per il ramo autorizzativo; aggiungere test di sospensione/revoca e cambio placement.
+
+Nessuna modifica runtime o alle regole; nessuna run CI/test attribuita al commit corrente. Non si autorizza alcuna attivazione manager/delegata.
