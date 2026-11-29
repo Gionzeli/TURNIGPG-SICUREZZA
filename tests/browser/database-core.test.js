@@ -1468,6 +1468,22 @@ async function run() {
     assert(!Object.hasOwn(report, "params") && !Object.hasOwn(report, "profile"), "Report espone dati personali grezzi.");
   });
 
+  await test("LEGACY-014A — anteprima export espone motivi quarantena senza dati grezzi", async () => {
+    const report = inspectLegacyExport(JSON.stringify({
+      app: "Turni Gpg/sicurezza online", params: {}, profile: {},
+      shifts: [{ id: "bad", date: "2026-02-30", type: "turno", hours: 8 }],
+      extra: {
+        skills: [{ title: "Ore errate", hours: -2 }],
+        tpl: [{ type: "UNKNOWN", st: "08:00", en: "16:00" }]
+      }
+    }));
+    assert(report.quarantinedShifts.length === 1, "Motivo turno in quarantena non esposto.");
+    assert(report.extras.quarantinedItems.length === 2, "Motivi extra in quarantena non esposti.");
+    assert(report.quarantinedShifts[0].reason.includes("Data turno"), "Motivo turno non descrittivo.");
+    assert(!JSON.stringify(report).includes('"raw"'), "L'anteprima espone record sorgente grezzi.");
+    assert(report.writesPerformed === false, "L'anteprima ha dichiarato scritture.");
+  });
+
   await test("LEGACY-015 — export ufficiali confrontano anche quote e formazione", async () => {
     const make = (ferie, skillTitle) => JSON.stringify({
       app: "Turni Gpg/sicurezza online", params: {}, profile: {},
@@ -1525,7 +1541,8 @@ async function run() {
       { source: "export-recente", rawJson: make([]) }
     ]);
     assert(report.quarantine.shifts === 1, "Conteggio quarantena errato.");
-    assert(!Object.hasOwn(report, "quarantinedShifts"), "Il report espone dettagli dei record in quarantena.");
+    assert(report.quarantinedShifts.length === 1 && report.quarantinedShifts[0].index === 1, "Indice e motivo quarantena non esposti nel report.");
+    assert(!Object.hasOwn(report.quarantinedShifts[0], "raw"), "Il report espone dati grezzi in quarantena.");
     assert(report.writesPerformed === false && report.automaticMergePerformed === false, "La riconciliazione ha modificato dati.");
   });
 
