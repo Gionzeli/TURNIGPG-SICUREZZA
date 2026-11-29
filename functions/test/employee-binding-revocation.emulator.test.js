@@ -26,6 +26,12 @@ test("Firestore Emulator: Employee binding revocation updates both mirrors, cont
     ]);
     await proposeEmployeeProvisioning({ db, accountId, actorUid: "admin-a", actorIdentity: identity("admin-a", 1000), proposalId: "proposal-1", targetUid: "member-1", employeeId: "employee-1", verificationRef: "manual-check-1", now: () => 1000 });
     await approveEmployeeProvisioning({ db, accountId, actorUid: "admin-b", actorIdentity: identity("admin-b", 2000), proposalId: "proposal-1", now: () => 2000 });
+    const historicalPlacement = db.doc("accounts/" + accountId + "/employees/employee-1/placements/placement-history");
+    await historicalPlacement.set({
+      accountId, employeeId: "employee-1", placementId: "placement-history",
+      siteId: "synthetic-site", departmentId: "synthetic-department",
+      validFrom: "2025-01-01", validUntil: "2025-12-31", revision: 1
+    });
     const initial = await Promise.all([byUid.get(), byEmployee.get(), control.get()]);
     assert.equal(initial[0].data().revision, 1);
     assert.equal(initial[1].data().revision, 1);
@@ -41,11 +47,17 @@ test("Firestore Emulator: Employee binding revocation updates both mirrors, cont
     assert.equal(employeeAfter.data().revision, 2);
     assert.equal(controlAfter.data().bindingRevision, 2);
     assert.equal(audit.data().type, "employee.binding.revoked");
+    const placementAfterRevocation = await historicalPlacement.get();
+    assert.equal(placementAfterRevocation.exists, true);
+    assert.equal(placementAfterRevocation.data().placementId, "placement-history");
+    assert.equal(placementAfterRevocation.data().validFrom, "2025-01-01");
     await assert.rejects(revokeEmployeeBinding({
       db, accountId, actorUid: "admin-a", actorIdentity: identity("admin-a", 4000),
       employeeId: "employee-1", eventId: "revoke-2", now: () => 4000
     }), error => error.code === "failed-precondition");
   } finally {
+    const placementDocs = await db.collection("accounts/" + accountId + "/employees/employee-1/placements").get();
+    await Promise.all(placementDocs.docs.map(doc => doc.ref.delete()));
     for (const name of ["members", "employees", "employeeBindingsByUid", "employeeBindingsByEmployee", "employeeControl", "employeeProvisioningProposals", "employeeAudit"]) {
       const snapshot = await db.collection("accounts/" + accountId + "/" + name).get();
       await Promise.all(snapshot.docs.map(doc => doc.ref.delete()));
