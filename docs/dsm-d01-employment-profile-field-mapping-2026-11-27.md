@@ -146,3 +146,20 @@ La decisione `docs/dsm-employee-firestore-decision.md` approva Firestore come da
 - Path specifico `employmentProfiles/current`: usato dal codice, ma non elencato nella decisione storage; approvazione non dimostrata.
 - Provenienza dei cinque campi, decorrenza/versionamento e display label: ancora da definire.
 - Integrazione UI, migrazione e produzione: non autorizzate.
+
+
+## 12. Rettifica della verifica incrociata sul percorso fisico (2026-11-29)
+
+La conclusione della sezione 11 secondo cui l'approvazione del percorso `employmentProfiles/current` non sarebbe dimostrata è superata da una decisione specifica già presente nel repository: `docs/dsm-d01-employment-profile-self-read-implementation-2026-11-27.md`, sezione “Collocazione canonica approvata”. Tale documento registra l'approvazione esplicita della collocazione:
+
+`accounts/{accountId}/employees/{employeeId}/employmentProfiles/current`
+
+La decisione specifica D-01 integra la decisione Firestore generale, che definisce la struttura Employee di base ma non elenca tutte le sottocollezioni di dominio. Di conseguenza il percorso non è più un gate aperto e il loader non deve essere modificato per questo motivo.
+
+Restano invece effettivamente aperti:
+1. provenienza autorizzata dei cinque valori e processo manuale di inserimento/verifica;
+2. semantica di `effectiveDate`, versionamento e gestione delle variazioni nel tempo (senza presumere uno storico autorizzato);
+3. eventuale display label/nome canonico e relativa fonte;
+4. test end-to-end e decisione separata prima del wiring UI o dell'uso operativo.
+
+La decisione del percorso non certifica la correttezza dei valori presenti nel documento, non autorizza importazioni dal browser, scritture client, cache offline, accesso manager, migrazioni o produzione. Il precedente paragrafo 11 va letto con questa rettifica.
