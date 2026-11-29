@@ -26,11 +26,13 @@ function readClock(now) {
   return value;
 }
 
-export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, leaseService, now = () => Date.now() }) {
+export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, leaseService, operationJournal, now = () => Date.now() }) {
   if (!vault || typeof vault.loadSecret !== "function" || typeof vault.storeSecret !== "function" ||
       !refreshService || typeof refreshService.refresh !== "function" ||
       !leaseService || typeof leaseService.acquire !== "function" ||
-      typeof leaseService.renew !== "function" || typeof leaseService.release !== "function") {
+      typeof leaseService.renew !== "function" || typeof leaseService.release !== "function" ||
+      (operationJournal !== undefined && (!operationJournal || typeof operationJournal.begin !== "function" ||
+        typeof operationJournal.claimProviderRefresh !== "function" || typeof operationJournal.recordReview !== "function"))) {
     throw new TypeError("Mailbox token lifecycle dependencies are required.");
   }
   const inFlight = new Map();
@@ -79,17 +81,35 @@ export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, 
           if(typeof stored.refreshToken!=="string" || stored.refreshToken.length<16) {
             const error=new Error("Mailbox requires reauthentication."); error.code="reauth-required"; throw error;
           }
+          const operationId=operationIdFor({accountId,connectionId,provider,secretRef,version:stored.version});
+          if(operationJournal) {
+            const identity={accountId,connectionId,operationId};
+            await operationJournal.begin(identity);
+            try { await operationJournal.claimProviderRefresh(identity); }
+            catch {
+              try { await operationJournal.recordReview({...identity,reason:"provider_refresh_claim_ambiguous"}); }
+              catch { const error=new Error("Mailbox refresh review could not be durably recorded."); error.code="review-record-failed"; throw error; }
+              const error=new Error("Mailbox refresh requires manual review."); error.code="review-required"; throw error;
+            }
+          }
           let fresh;
           try { fresh=await refreshService.refresh({provider,refreshToken:stored.refreshToken,clientId,clientSecret,tenant}); }
           catch(error) {
-            if(error?.code==="invalid-argument") throw error;
-            const e=new Error("Mailbox requires reauthentication or retry.");
+            if(operationJournal) {
+              try { await operationJournal.recordReview({accountId,connectionId,operationId,reason:"refresh_response_ambiguous"}); }
+              catch { const reviewError=new Error("Mailbox refresh review could not be durably recorded."); reviewError.code="review-record-failed"; throw reviewError; }
+            }
+            const e=new Error("Mailbox requires reauthentication or manual review.");
             e.code=error?.code==="unavailable"?"unavailable":"reauth-required"; throw e;
           }
           if(!fresh || typeof fresh.accessToken!=="string" || fresh.accessToken.length<16 ||
              !Number.isSafeInteger(fresh.expiresInSeconds) || fresh.expiresInSeconds<1 ||
              fresh.expiresInSeconds>31_536_000 ||
              (fresh.refreshToken!=null && (typeof fresh.refreshToken!=="string" || fresh.refreshToken.length<16))) {
+            if(operationJournal) {
+              try { await operationJournal.recordReview({accountId,connectionId,operationId,reason:"refresh_response_ambiguous"}); }
+              catch { const reviewError=new Error("Mailbox refresh review could not be durably recorded."); reviewError.code="review-record-failed"; throw reviewError; }
+            }
             const error=new Error("Mailbox provider returned invalid token material."); error.code="unavailable"; throw error;
           }
           const refreshedAt = readClock(now);
@@ -97,7 +117,6 @@ export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, 
           if (!Number.isSafeInteger(newExpiry)) {
             const error=new Error("Mailbox token expiry is invalid."); error.code="unavailable"; throw error;
           }
-          const operationId=operationIdFor({accountId,connectionId,provider,secretRef,version:stored.version});
           const nextSecret={
             accessToken:fresh.accessToken,
             refreshToken:fresh.refreshToken||stored.refreshToken,
