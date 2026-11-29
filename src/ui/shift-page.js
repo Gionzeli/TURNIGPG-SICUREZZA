@@ -1,0 +1,225 @@
+const TYPES = Object.freeze([
+  ["turno", "Turno"],
+  ["turno_riposo", "Turno di riposo"],
+  ["riposo", "Riposo"],
+  ["riposo_compensativo", "Riposo compensativo"],
+  ["ferie", "Ferie"],
+  ["permesso", "Permesso"],
+  ["malattia", "Malattia"]
+]);
+
+function node(tag, text = "") {
+  const item = document.createElement(tag);
+  if (text) item.textContent = text;
+  return item;
+}
+
+function field(labelText, control) {
+  const label = node("label");
+  label.className = "dsm-shift-field";
+  label.append(node("span", labelText), control);
+  return label;
+}
+
+function localDateValue() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatDate(value) {
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(0);
+  date.setHours(12, 0, 0, 0);
+  date.setFullYear(year, month - 1, day);
+  return new Intl.DateTimeFormat("it-IT", { dateStyle: "medium" }).format(date);
+}
+
+function shiftLabel(type) {
+  return TYPES.find(([value]) => value === type)?.[1] ?? "Tipo non riconosciuto";
+}
+
+/**
+ * Prima vista turni DSM. Opera esclusivamente tramite ShiftService dell'account
+ * locale già attivato dal composition root; non accede direttamente al DB.
+ */
+export async function mountShiftPage(container, { shiftService, lifecycleCoordinator = null } = {}) {
+  if (!container || typeof container.replaceChildren !== "function") {
+    throw new TypeError("Contenitore turni non valido.");
+  }
+  if (!shiftService || typeof shiftService.getAll !== "function" ||
+      typeof shiftService.create !== "function" || typeof shiftService.delete !== "function") {
+    throw new TypeError("ShiftService non disponibile.");
+  }
+  if (lifecycleCoordinator && (
+    typeof lifecycleCoordinator.capture !== "function" ||
+    typeof lifecycleCoordinator.isCurrent !== "function" ||
+    typeof lifecycleCoordinator.subscribe !== "function"
+  )) throw new TypeError("Coordinatore lifecycle non valido.");
+
+  const capture = lifecycleCoordinator ? lifecycleCoordinator.capture() : null;
+  const heading = node("h1", "Turni");
+  const intro = node("p", "Gestione locale dei turni tramite DSM Core. I dati restano nel database locale di questa sessione.");
+  intro.className = "dsm-shift-intro";
+  const form = node("form");
+  form.className = "dsm-shift-form";
+  const date = node("input");
+  date.type = "date";
+  date.required = true;
+  date.value = localDateValue();
+  const type = node("select");
+  type.required = true;
+  for (const [value, label] of TYPES) {
+    const option = node("option", label);
+    option.value = value;
+    type.append(option);
+  }
+  const post = node("input");
+  post.type = "text";
+  post.maxLength = 80;
+  post.placeholder = "Sede o nota (facoltativa)";
+  const start = node("input");
+  start.type = "time";
+  const end = node("input");
+  end.type = "time";
+  const hours = node("input");
+  hours.type = "number";
+  hours.min = "0";
+  hours.max = "48";
+  hours.step = "0.25";
+  hours.value = "0";
+  const night = node("input");
+  night.type = "checkbox";
+  const nightLabel = field("Turno notturno", night);
+  nightLabel.classList.add("dsm-shift-checkbox");
+  const submit = node("button", "Aggiungi turno");
+  submit.type = "submit";
+  const status = node("p", "Caricamento turni…");
+  status.className = "dsm-shift-status";
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+  const list = node("ol");
+  list.className = "dsm-shift-list";
+  form.append(
+    field("Data", date),
+    field("Tipo", type),
+    field("Sede / nota", post),
+    field("Inizio", start),
+    field("Fine", end),
+    field("Ore", hours),
+    nightLabel,
+    submit
+  );
+  container.replaceChildren(heading, intro, form, status, list);
+
+  let destroyed = false;
+  let busy = false;
+  const listeners = [];
+  let unsubscribeLifecycle = null;
+  const on = (target, eventName, handler) => {
+    target.addEventListener(eventName, handler);
+    listeners.push(() => target.removeEventListener(eventName, handler));
+  };
+  const isCurrent = () => !destroyed && (!lifecycleCoordinator || lifecycleCoordinator.isCurrent(capture));
+
+  async function refresh() {
+    if (!isCurrent()) return;
+    const records = await shiftService.getAll();
+    if (!isCurrent()) return;
+    records.sort((a, b) => b.data.date.localeCompare(a.data.date) || b.createdAt.localeCompare(a.createdAt));
+    list.replaceChildren();
+    if (records.length === 0) {
+      list.append(node("li", "Nessun turno registrato."));
+      status.textContent = "Nessun turno presente.";
+      return;
+    }
+    for (const record of records) {
+      const item = node("li");
+      item.className = "dsm-shift-item";
+      const title = node("strong", `${formatDate(record.data.date)} · ${shiftLabel(record.data.type)}`);
+      const details = node("span", [
+        record.data.post,
+        record.data.start_time && record.data.end_time ? `${record.data.start_time}–${record.data.end_time}` : "",
+        `${record.data.hours} ore`,
+        record.data.is_night ? "Notturno" : ""
+      ].filter(Boolean).join(" · "));
+      const remove = node("button", "Elimina");
+      remove.type = "button";
+      remove.addEventListener("click", async () => {
+        if (!isCurrent() || busy) return;
+        busy = true;
+        remove.disabled = true;
+        try {
+          await shiftService.delete(record.id, { expectedRevision: record.revision });
+          if (isCurrent()) {
+            status.textContent = "Turno eliminato.";
+            await refresh();
+          }
+        } catch (error) {
+          if (isCurrent()) status.textContent = error?.message || "Impossibile eliminare il turno.";
+        } finally {
+          busy = false;
+          if (isCurrent()) remove.disabled = false;
+        }
+      });
+      item.append(title, details, remove);
+      list.append(item);
+    }
+    status.textContent = `${records.length} turni registrati.`;
+  }
+
+  on(form, "submit", async event => {
+    event.preventDefault();
+    if (!isCurrent() || busy) return;
+    busy = true;
+    submit.disabled = true;
+    status.textContent = "Salvataggio turno…";
+    try {
+      await shiftService.create({
+        date: date.value,
+        type: type.value,
+        post: post.value,
+        start_time: start.value,
+        end_time: end.value,
+        hours: Number(hours.value),
+        is_night: night.checked
+      });
+      if (!isCurrent()) return;
+      form.reset();
+      date.value = localDateValue();
+      hours.value = "0";
+      status.textContent = "Turno salvato.";
+      await refresh();
+    } catch (error) {
+      if (isCurrent()) status.textContent = error?.message || "Impossibile salvare il turno.";
+    } finally {
+      busy = false;
+      if (isCurrent()) submit.disabled = false;
+    }
+  });
+
+  if (lifecycleCoordinator) {
+    unsubscribeLifecycle = lifecycleCoordinator.subscribe(event => {
+      if (event.type === "transition-start") destroy();
+    });
+  }
+
+  try {
+    await refresh();
+  } catch (error) {
+    status.textContent = error?.message || "Impossibile caricare i turni.";
+  }
+
+  function destroy() {
+    if (destroyed) return;
+    destroyed = true;
+    for (const remove of listeners.splice(0)) remove();
+    unsubscribeLifecycle?.();
+    unsubscribeLifecycle = null;
+    container.replaceChildren();
+  }
+
+  return Object.freeze({ destroy });
+}
