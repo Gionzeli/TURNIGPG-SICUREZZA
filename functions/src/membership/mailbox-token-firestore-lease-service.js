@@ -146,6 +146,66 @@ export function createMailboxTokenFirestoreLeaseService({
     }
   }
 
+  async function reconcileSetupFailure({accountId, connectionId, secretRef}) {
+    const ref = getRef(accountId, connectionId);
+    const connectionRef = connectionRefForConnection({accountId, connectionId});
+    if (!connectionRef || typeof connectionRef.get !== "function" ||
+        typeof secretRef !== "string" ||
+        !new RegExp("^mailbox/" + accountId + "/" + connectionId + "/[A-Za-z0-9_-]{16,128}$").test(secretRef)) {
+      throw leaseError("invalid-argument", "Mailbox setup cleanup scope is invalid.");
+    }
+    const timestamp = readClock();
+    try {
+      await firestore.runTransaction(async transaction => {
+        const [leaseSnapshot, connectionSnapshot] = await Promise.all([
+          transaction.get(ref), transaction.get(connectionRef)
+        ]);
+        const current = leaseSnapshot?.data?.() || {};
+        const connection = connectionSnapshot?.data?.() || {};
+        if (leaseSnapshot?.exists && (!Number.isSafeInteger(current.fencingToken) ||
+            current.fencingToken < 0 || !Number.isSafeInteger(current.expiresAt) ||
+            current.expiresAt < 0 ||
+            (current.revocationPending !== undefined && typeof current.revocationPending !== "boolean"))) {
+          throw leaseError("unavailable", "Mailbox lease record is malformed.");
+        }
+        if (connectionSnapshot?.exists) {
+          if (connection.accountId !== accountId || connection.connectionId !== connectionId) {
+            throw leaseError("failed-precondition", "Mailbox setup cleanup metadata scope does not match.");
+          }
+          if (connection.status === "active" || connection.status === "revocation_pending") {
+            if (connection.credentialSecretRef !== secretRef) {
+              throw leaseError("failed-precondition", "Mailbox setup cleanup credential reference does not match.");
+            }
+            if (connection.status === "active") {
+              transaction.update(connectionRef, {status: "revocation_pending", updatedAt: timestamp});
+            }
+          } else if (connection.status !== "revoked" || connection.credentialSecretRef !== null) {
+            throw leaseError("failed-precondition", "Mailbox setup cleanup metadata state is not safe.");
+          }
+        }
+        if (!leaseSnapshot?.exists) {
+          transaction.create(ref, {
+            ownerId: null, fencingToken: 0, acquiredAt: timestamp, expiresAt: 0,
+            revocationPending: true, revocationRequestedAt: timestamp
+          });
+        } else if (current.revocationPending !== true) {
+          transaction.update(ref, {
+            ownerId: current.ownerId ?? null,
+            fencingToken: current.fencingToken,
+            acquiredAt: current.acquiredAt ?? timestamp,
+            expiresAt: current.expiresAt,
+            revocationPending: true,
+            revocationRequestedAt: timestamp
+          });
+        }
+      });
+      return Object.freeze({status: "revocation_pending"});
+    } catch (error) {
+      if (["invalid-argument", "failed-precondition", "unavailable"].includes(error?.code)) throw error;
+      throw leaseError("unavailable", "Mailbox setup cleanup could not be reconciled.");
+    }
+  }
+
   async function assertRevocationPending({accountId, connectionId}) {
     const ref = getRef(accountId, connectionId);
     const connectionRef = connectionRefForConnection({accountId, connectionId});
@@ -201,5 +261,5 @@ export function createMailboxTokenFirestoreLeaseService({
     }
   }
 
-  return Object.freeze({acquire, renew, release, disable, assertRevocationPending});
+  return Object.freeze({acquire, renew, release, disable, assertRevocationPending, reconcileSetupFailure});
 }
