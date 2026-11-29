@@ -1,0 +1,155 @@
+import { createHash } from "node:crypto";
+
+const ID_RE = /^[A-Za-z0-9_-]{16,128}$/;
+const SCOPE_RE = /^[A-Za-z0-9_-]{1,128}$/;
+const REASONS = new Set([
+  "create_response_ambiguous",
+  "created_version_unaddressable",
+  "pointer_commit_ambiguous",
+  "conflict_cleanup_failed"
+]);
+
+function failure(code, message) {
+  const error = new Error(message);
+  error.code = code;
+  return error;
+}
+
+function ticketIdFor({accountId, connectionId, operationId}) {
+  // Length-prefix each component to avoid ambiguous tuple encodings.
+  const tuple = [accountId, connectionId, operationId]
+    .map(value => value.length + ":" + value).join("|");
+  return createHash("sha256").update("mailbox-vault-operation-review:v1|")
+    .update(tuple).digest("hex");
+}
+
+/**
+ * Durable operation journal for mailbox Secret Manager CAS.
+ *
+ * The caller must generate operationId with a cryptographically secure source
+ * (for example node:crypto randomUUID) and persist/reuse it for retries.
+ * This adapter deliberately does not mint IDs: a process restart must resume
+ * the caller's original operation, not silently create a new logical one.
+ */
+export function createMailboxVaultOperationJournal({
+  firestore, operationRefForOperation, reviewRefForOperation, now = () => Date.now()
+}) {
+  if (!firestore || typeof firestore.runTransaction !== "function" ||
+      typeof operationRefForOperation !== "function" ||
+      typeof reviewRefForOperation !== "function") {
+    throw new TypeError("Mailbox vault operation journal dependencies are required.");
+  }
+
+  function scope(input) {
+    const {accountId, connectionId, operationId} = input || {};
+    if (typeof accountId !== "string" || !SCOPE_RE.test(accountId) ||
+        typeof connectionId !== "string" || !SCOPE_RE.test(connectionId) ||
+        typeof operationId !== "string" || !ID_RE.test(operationId)) {
+      throw failure("invalid-argument", "Mailbox vault operation identity is invalid.");
+    }
+    const identity = Object.freeze({accountId, connectionId, operationId});
+    const operationRef = operationRefForOperation(identity);
+    const reviewRef = reviewRefForOperation({
+      accountId, connectionId,
+      ticketId: ticketIdFor(identity)
+    });
+    if (!operationRef || typeof operationRef.get !== "function" ||
+        !reviewRef || typeof reviewRef.get !== "function") {
+      throw new TypeError("Trusted mailbox vault journal references are invalid.");
+    }
+    return {identity, operationRef, reviewRef};
+  }
+
+  function timestamp() {
+    const value = now();
+    if (!Number.isSafeInteger(value) || value < 0) {
+      throw failure("unavailable", "Mailbox vault journal clock is invalid.");
+    }
+    return value;
+  }
+
+  return Object.freeze({
+    async begin(input) {
+      const {identity, operationRef} = scope(input);
+      const startedAt = timestamp();
+      try {
+        await firestore.runTransaction(async transaction => {
+          const snapshot = await transaction.get(operationRef);
+          if (snapshot?.exists) {
+            const current = snapshot.data?.() || {};
+            if (current.accountId !== identity.accountId ||
+                current.connectionId !== identity.connectionId ||
+                current.operationId !== identity.operationId ||
+                current.schemaVersion !== 1 ||
+                !["started", "review_required", "completed"].includes(current.status)) {
+              throw failure("failed-precondition", "Mailbox vault operation identity conflicts with its journal.");
+            }
+            return;
+          }
+          transaction.create(operationRef, {
+            ...identity, schemaVersion: 1, status: "started", createdAt: startedAt
+          });
+        });
+      } catch (error) {
+        if (error?.code === "failed-precondition") throw error;
+        throw failure("unavailable", "Mailbox vault operation journal could not be persisted.");
+      }
+      return Object.freeze({...identity, status: "started"});
+    },
+
+    async recordReview(input) {
+      const {identity, operationRef, reviewRef} = scope(input);
+      const reason = input?.reason;
+      if (!REASONS.has(reason)) {
+        throw failure("invalid-argument", "Mailbox vault review reason is invalid.");
+      }
+      const recordedAt = timestamp();
+      try {
+        await firestore.runTransaction(async transaction => {
+          const [operationSnapshot, reviewSnapshot] = await Promise.all([
+            transaction.get(operationRef), transaction.get(reviewRef)
+          ]);
+          if (!operationSnapshot?.exists) {
+            throw failure("failed-precondition", "Mailbox vault operation was not journaled.");
+          }
+          const operation = operationSnapshot.data?.() || {};
+          if (operation.accountId !== identity.accountId ||
+              operation.connectionId !== identity.connectionId ||
+              operation.operationId !== identity.operationId ||
+              operation.schemaVersion !== 1 ||
+              !["started", "review_required"].includes(operation.status)) {
+            throw failure("failed-precondition", "Mailbox vault operation is not reviewable.");
+          }
+          if (reviewSnapshot?.exists) {
+            const existing = reviewSnapshot.data?.() || {};
+            if (existing.accountId !== identity.accountId ||
+                existing.connectionId !== identity.connectionId ||
+                existing.operationId !== identity.operationId ||
+                existing.reason !== reason || existing.schemaVersion !== 1) {
+              throw failure("failed-precondition", "Mailbox vault review ticket identity conflicts.");
+            }
+          } else {
+            transaction.create(reviewRef, {
+              ...identity, schemaVersion: 1, reason, status: "open", createdAt: recordedAt
+            });
+          }
+          if (operation.status !== "review_required") {
+            transaction.update(operationRef, {status: "review_required", reviewReason: reason, updatedAt: recordedAt});
+          } else if (operation.reviewReason !== reason) {
+            throw failure("failed-precondition", "Mailbox vault operation already has a different review reason.");
+          }
+        });
+      } catch (error) {
+        if (error?.code === "failed-precondition") throw error;
+        throw failure("unavailable", "Mailbox vault review ticket could not be persisted.");
+      }
+      return Object.freeze({
+        accountId: identity.accountId,
+        connectionId: identity.connectionId,
+        ticketId: ticketIdFor(identity),
+        reason,
+        status: "open"
+      });
+    }
+  });
+}
