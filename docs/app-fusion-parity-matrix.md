@@ -1936,3 +1936,28 @@ Restano da aggiungere o confermare esplicitamente:
 - verifica completa di decisione, snapshot storico e audit per ciascun esito concorrente, inclusi i casi di fallimento.
 
 **Esito aggiornato:** copertura testuale presente per la gara su stessa data e per il lock persistente; copertura non dimostrata per le gare decisionali e sullo stesso turno. Gate P1 ridotto a questi casi residui e all'esecuzione CI/Emulator verificabile.
+
+
+## Audit supplementare — consultabilità dello storico revisioni turni Core
+
+Verifica statica di `employee-shift-callable-handlers.js`, `functions/src/index.js`, `firestore.rules`, `dsm-canonical-account-bootstrap.js` e `dsm-canonical-account-bridge.js`.
+
+### Evidenze
+
+- L'approvazione di una proposta di aggiornamento o cancellazione crea uno snapshot in `employeeShiftRevisions/{shiftId}_{revision}`, con i campi del DTO turno, stato, revisione, timestamp e riferimento alla proposta che lo ha superato.
+- La callable `listOwnEmployeeShifts` restituisce soltanto i turni attivi correnti; `listOwnEmployeeShiftProposals` restituisce le proposte e il loro snapshot `before`, non la sequenza completa delle revisioni già applicate.
+- Nell'entrypoint `functions/src/index.js` non risulta esportata una callable di lettura dello storico revisioni. Il bootstrap UI collega solo le callable per turni correnti, proposte e profilo; il bridge UI non riceve un adapter per leggere `employeeShiftRevisions`.
+- Le Firestore Rules terminano con una regola catch-all che nega lettura e scrittura. Il client non può quindi consultare direttamente la collection delle revisioni; le scritture Admin SDK del backend non implicano un accesso client.
+
+### Impatto e limite
+
+Le revisioni precedenti sono conservate lato server e sono utilizzate come prova storica interna, ma il flusso Core del dipendente non offre una vista o un endpoint per ricostruire il calendario storico completo. Non è una perdita di dati né un bypass autorizzativo: è una lacuna di consultabilità e parità funzionale rispetto a un eventuale storico turni atteso.
+
+### Gate P1 — accesso controllato allo storico
+
+1. Definire se il dipendente deve poter consultare le proprie revisioni e per quale intervallo/retention.
+2. Se confermato, aggiungere una callable read-only che derivi UID ed Employee dal principal canonico, limiti query e DTO, e verifichi ownership per ogni revisione.
+3. Esporre la callable nella UI Core con gestione di account/generation e senza letture dirette Firestore.
+4. Testare con Emulator: dipendente proprietario, altro dipendente, membership revocata, revisioni malformate, limiti pagina e assenza di campi payroll/privati.
+
+**Esito:** snapshot storici scritti atomicamente ma non consultabili dal percorso UI Core esaminato. Gate P1 di parità/consultabilità BLOCCATO in attesa di decisione di prodotto e, se richiesto, endpoint/UI e test. Nessun runtime modificato; nessun test eseguito in questa sessione.
