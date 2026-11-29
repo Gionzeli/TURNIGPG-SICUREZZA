@@ -163,3 +163,14 @@ test("records an ambiguous OAuth refresh result and blocks another refresh attem
   assert.equal(ticket.status, "open");
   await assert.rejects(() => journal.begin(identity), {code: "failed-precondition"});
 });
+
+
+test("records an interrupted operation after an earlier provider claim", async () => {
+  const {journal} = fixture();
+  await journal.begin(identity);
+  await journal.claimProviderRefresh(identity);
+  await journal.claimProviderWrite(identity);
+  const ticket = await journal.recordReview({...identity, reason: "operation_interrupted"});
+  assert.equal(ticket.status, "open");
+  assert.equal(ticket.reason, "operation_interrupted");
+});
