@@ -56,7 +56,7 @@ than the existing connection-keyed manual-review document:
 
 Persist only operational metadata:
 
-- accountId, connectionId, ticketId and operationId fingerprint;
+- accountId, connectionId, ticketId and SHA-256 operationId fingerprint (review-ticket schema version 2; no raw operationId);
 - a fixed reason code from an allowlist;
 - status (`open`, `claimed`, `reviewed`, `resolved`);
 - timestamps, bounded attempt count and retry metadata;
