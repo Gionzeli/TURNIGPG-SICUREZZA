@@ -1000,3 +1000,41 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 - Conservare la modalità read-only finché identità, ownership, mapper e restore/import atomico non sono approvati.
 
 **Esito:** l'isolamento account-scoped e le revisioni locali sono buone basi, ma il modello locale e quello Firestore non sono ancora equivalenti. Sono emersi due rischi concreti di divergenza: calcolo ore non uniforme e accettazione di anni 0000–0099. Il Core non è pronto per una migrazione dati automatica o una fusione senza contratto canonico e test incrociati. Nessun runtime, schema, dato, account o configurazione Firebase è stato modificato.
+
+
+### Audit supplementare — semantica economica, cedolini e saldi assenze (2026-11-29)
+
+**Perimetro:** legacy `index.html`, `src/core/services/profile-service.js`, `absence-service.js`, repository profilo/assenze, DTO e loader employment-profile, decisione D-02 e mapping legacy. Analisi statica; nessun cedolino o dato personale reale è stato caricato o usato.
+
+**Riscontri**
+
+- Il mapping D-02 esistente è prudente: distingue candidati retributivi, campi non retributivi e trattenute escluse; non esiste ancora uno schema payroll, DTO, permission o callable per leggere compensi. Payroll resta deny-by-default.
+- Il Core locale conserva 17 parametri numerici in un oggetto piatto. Applica default a zero a molti campi e `ore_turno=7.25`; questi valori sono fallback tecnici, non valori contrattuali verificati.
+- Un solo `profile.effective_date` copre l'intero profilo; non esiste decorrenza separata per paga base, scatti, straordinario, notturno, domenica, piantonato o buono pasto.
+- L'interfaccia legacy dichiara che il contratto non è identificato e che nessuna tabella contrattuale è applicata automaticamente. Il dizionario delle diciture cedolino è personale e locale; l'associazione OCR/alias è assistenza all'inserimento, non prova del significato contabile.
+- Il loader server D-01 restituisce soltanto CCNL, sezione, livello, mansione e data decorrenza. Non restituisce parametri economici. Il mapper ammette il codice CCNL `HV17` e tre sezioni, ma il campo CCNL/sezione non prova da solo il contratto individuale né autorizza un calcolo paga.
+- Il modello assenze Core registra intervalli datati e tipizzati (`ferie`, `permesso`, `malattia`), ma non rappresenta quote maturate, godute o residue. Il legacy conserva invece saldi aggregati (`quota.ferie`, `quota.perm`) e un riepilogo cedolino separato (`leavePayslip`, maturate/godute/residue). Non esiste un mapper che riconcili questi saldi con gli intervalli di assenza.
+- `AbsenceService` valida date e intervalli, ma consente record sovrapposti; il riepilogo segnala le sovrapposizioni e conta giorni calendario unici per categoria. Non calcola maturazione contrattuale, festività, part-time, arrotondamenti, conversione ore/giorni o saldo progressivo.
+- I parametri legacy includono anche contributi, imposte e trattenute aggregate. Il mapping D-02 li esclude dal self-read approvato; non devono essere copiati nel DTO D-01 né reintrodotti indirettamente in un profilo generico.
+
+**Rischi di migrazione**
+
+1. Copiare un default zero come se fosse un valore verificato può cancellare o falsare un dato contrattuale reale.
+2. Riutilizzare la singola data decorrenza del profilo per tutti i componenti economici può attribuire importi al periodo sbagliato.
+3. Sommare `paga_base`, `scatti` e `altre_fisse` senza definizioni di lordo/netto, periodo e inclusione può produrre doppio conteggio.
+4. Trattare `straordinario_perc` e `straordinario_ora` come equivalenti o cumulabili senza una formula approvata può sovrastimare o sottostimare la paga.
+5. Trasferire `quota.ferie/perm` o `leavePayslip` negli intervalli assenza, o viceversa, confonde saldo contabile e singoli eventi. Nessuna conversione automatica è giustificata.
+6. Conteggiare intervalli sovrapposti come assenze distinte può duplicare giorni; il riepilogo attuale li segnala ma non decide quale record prevalga.
+7. Le etichette OCR, le diciture personalizzate e i valori letti da un cedolino non dimostrano autenticità, completezza o decorrenza contrattuale.
+
+**Gate richiesti**
+
+- Approvare un dizionario semantico per ogni voce: natura, unità, valuta, periodo, lordo/netto, formula, eleggibilità, cumulo, arrotondamento e fonte autorevole.
+- Sostituire il profilo economico piatto con componenti separati e intervalli di validità non sovrapposti, revisione e provenienza verificata; mantenere ogni componente non definito in quarantena.
+- Non materializzare default zero come dato reale: distinguere assente, sconosciuto, non applicabile e valore verificato.
+- Tenere D-01 (dati contrattuali descrittivi) separato da D-02 (compensi) e dalle trattenute escluse; ogni futuro DTO deve essere allowlist e self-only.
+- Definire un modello separato per saldo ferie/permessi e per eventi di assenza, con regole approvate di maturazione, unità, conversione, festività e riconciliazione; non inferire i saldi dalle sole date.
+- Aggiungere fixture sintetiche per decorrenze differenti, importi mancanti/zero, voci aggregate, OCR ambiguo, sovrapposizioni, conversione ore/giorni e variazioni contrattuali. Confrontare risultati con esempi attesi approvati dal responsabile del dominio.
+- Non importare cedolini, trattenute, saldi o valori economici nel Core fino all'approvazione formale del contratto dati e della permission dedicata.
+
+**Esito:** non è ancora possibile garantire equivalenza economica tra legacy e Core. Il profilo descrittivo D-01 è intenzionalmente ristretto; D-02 non è implementato. I saldi ferie/permessi legacy non sono equivalenti agli intervalli di assenza Core. La migrazione di importi e saldi deve rimanere esclusa e in quarantena finché le semantiche e le regole di calcolo non siano approvate. Nessun runtime, permission, callable, account, cedolino o dato reale è stato modificato.
