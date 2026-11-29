@@ -104,6 +104,17 @@ export function mountLegacyMigrationPage(container) {
     );
     results.append(state, stats);
 
+    if (preview.quarantinedShifts?.length) {
+      const card = node("div", "card");
+      card.append(node("h3", "", "Turni in quarantena"));
+      const list = node("ul", "");
+      for (const item of preview.quarantinedShifts) {
+        list.append(node("li", "", `Record #${item.index + 1}: ${item.reason}`));
+      }
+      card.append(list);
+      results.append(card);
+    }
+
     if (preview.extras) {
       const extraStats = node("div", "kpis");
       extraStats.append(
@@ -115,6 +126,16 @@ export function mountLegacyMigrationPage(container) {
         metric("Credenziali legacy rilevate", preview.extras.credentialsDetected ? "Sì" : "No")
       );
       results.append(node("h3", "", "Altri dati rilevati"), extraStats);
+      if (preview.extras.quarantinedItems?.length) {
+        const card = node("div", "card");
+        card.append(node("h3", "", "Altri elementi in quarantena"));
+        const list = node("ul", "");
+        for (const item of preview.extras.quarantinedItems) {
+          list.append(node("li", "", `${item.type === "skill" ? "Qualifica" : "Modello turno"} #${item.index + 1}: ${item.reason}`));
+        }
+        card.append(list);
+        results.append(card);
+      }
     }
 
     if (preview.warnings.length) {
