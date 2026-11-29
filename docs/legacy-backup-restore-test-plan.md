@@ -43,12 +43,21 @@ Non introdurre un test che importa `index.html` o esegue i listener di produzion
 | RST-004 | P0 | Undo dopo ripristino riuscito | Ripristino esatto dello snapshot precedente, incluse tutte le sezioni; nessun riferimento mutabile condiviso |
 | RST-005 | P0 | JSON malformato, file vuoto, formato sconosciuto o `shifts` non array | Rifiuto senza variazione di alcun dato o UI persistente |
 | RST-006 | P0 | Restore ripetuto dello stesso file | Idempotenza definita e verificata; niente duplicati o mutazioni cumulative inattese |
+| RST-007 | P0 | Stato locale con `leavePayslip`, restore del backup standard che omette il campo | Il campo assente non deve azzerare lo snapshot; se la policy prevede sostituzione, richiede scelta esplicita e anteprima |
+| RST-008 | P0 | Restore con `extra` assente, `extra` vuoto e `extra` completo | I tre casi hanno semantica distinta e verificata; nessuna sovrascrittura implicita di skills, quote o modelli |
+| RST-009 | P0 | Errore simulato dopo modifica in memoria, dopo salvataggio extra e dopo salvataggio turni | Ogni interruzione ripristina lo stato completo, inclusi skills e snapshot ferie/permessi, oppure il commit non diventa visibile |
 | COV-001 | P0 | Confronto tra manifest del backup e dati supportati | Inclusioni/esclusioni esplicite per `leavePayslip`, storico, formazione separata e ogni store; nessuna promessa di backup completo se esclusi |
 | COV-002 | P1 | Backup parziale con campo assente rispetto allo stato locale | Politica esplicita: preserva, sostituisce o chiede conferma; mai azzeramento implicito |
 | SEC-001 | P0 | Alterazione ciphertext, tag, AAD o wrapper | Autenticazione GCM fallisce; nessun plaintext restituito o stato applicato |
 | SEC-002 | P1 | Segreti, PIN/hash/salt e dati sensibili nei log/report/errori | Nessun segreto o valore personale nei messaggi, log o riepiloghi |
 | SEC-003 | P1 | File molto grande, sezioni sovradimensionate, array oltre limiti | Limiti documentati e rifiuto controllato prima di allocazioni/applicazioni eccessive |
 | COMP-001 | P1 | Backup v2 storico e v3 nuovo con fixture golden | Compatibilità documentata e mantenuta, oppure migrazione esplicita del formato |
+
+### Casi aggiuntivi derivati dall'audit del 2026-11-29
+
+Il ripristino attuale ricostruisce `leavePayslip` tramite `cleanX` anche quando il campo manca dal backup; il backup standard lo omette. Inoltre lo snapshot di annullamento non comprende `skills` e `leavePayslip`. I test RST-007/008/009 sono quindi gate P0, non semplici casi di regressione opzionali.
+
+La pagina Core di anteprima usa al momento `inspectLegacyExport` e non passa un archivio a `inspectLegacyReconciliation`. La riconciliazione tra `extra.skills` e `tg_training_local_v1` va testata separatamente dall'importatore: non considerare il report dell'adapter visibile o approvato finché la UI non riceve esplicitamente l'archivio e non mostra gli esiti in modo minimizzato.
 
 ## Regole di implementazione e accettazione
 
