@@ -117,9 +117,9 @@ Questi risultati verificano il codice e i test sintetici in CI; non dimostrano i
 
 ## 9. Prossimo passo e limiti
 
-Il mapper puro è pronto come componente di proiezione, ma il prossimo passo runtime resta bloccato dai gate 1–4: schema fisico, provenienza, semantica temporale e identità/display label. Anche la permission self dedicata resta un gate autonomo e non va dedotta da `dsm:read:own-scope`.
+Il mapper puro è pronto come componente di proiezione. Il loader, l'handler callable e la permission self dedicata sono stati aggiunti successivamente (vedere sezione 10), quindi questo paragrafo è una fotografia storica precedente e non descrive più l'inventario corrente del codice.
 
-Questo documento restringe il lavoro successivo: il prossimo cambiamento runtime potrà iniziare solo dopo le decisioni mancanti e l'approvazione della permission. Non è una certificazione di sicurezza né un'autorizzazione al deploy.
+I gate di attivazione restano lo schema fisico specifico, la provenienza, la semantica temporale e l'identità/display label. La presenza della permission nel codice non approva da sola la fonte dati né autorizza il collegamento alla UI o l'uso in produzione. Non è una certificazione di sicurezza né un'autorizzazione al deploy.
 
 ## 10. Riconciliazione implementazione presente vs autorizzazione runtime (2026-11-29)
 
