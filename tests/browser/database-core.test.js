@@ -1377,6 +1377,40 @@ async function run() {
     assert(archive.snapshots.tg_extra_v1_pre_local_backup.counts.skills === 0, "Extra backup precedente non analizzato.");
   });
 
+  await test("LEGACY-031 — riconcilia formazione separata e competenze backup senza merge", async () => {
+    const backupSkills = [
+      { id: "skill-1", title: "Primo soccorso", issuer: "Ente A", date: "2025-01-10", expiry: "2027-01-10", hours: 8 },
+      { id: "skill-2", title: "Antincendio", issuer: "Ente B", date: "2024-05-01", expiry: "2026-05-01", hours: 4 },
+      { id: "skill-3", title: "Corso solo backup", issuer: "Ente C", date: "2023-02-01", expiry: "", hours: 2 }
+    ];
+    const archiveTraining = [
+      { id: "training-1", title: "Primo soccorso", provider: "Ente A", date: "2025-01-10", expiry: "2027-01-10", hours: 8 },
+      { id: "training-2", title: "Antincendio", provider: "Ente B", date: "2024-05-01", expiry: "2026-05-01", hours: 6 },
+      { id: "training-3", title: "Corso solo archivio", provider: "Ente D", date: "2022-03-01", expiry: "", hours: 3 }
+    ];
+    const result = inspectLegacyReconciliation([
+      { source: "backup-sintetico", rawJson: JSON.stringify({
+        app: "Turni Gpg/sicurezza online", params: {}, profile: {}, shifts: [], extra: { skills: backupSkills }
+      }) },
+      { source: "snapshot-sintetico", rawJson: JSON.stringify({ params: {}, profile: {}, shifts: [] }) }
+    ], { tg_training_local_v1: JSON.stringify(archiveTraining) });
+    const comparison = result.trainingReconciliation;
+    assert(comparison.archiveReady === 3 && comparison.backupSkills === 3,
+      "Conteggi delle due fonti formazione errati.");
+    assert(comparison.identicalPairs === 1 && comparison.sameTitleDifferentDataPairs === 1,
+      "Copia identica o stesso titolo con dati diversi non riconosciuti.");
+    assert(comparison.unmatchedArchiveRecords === 1 && comparison.unmatchedBackupRecords === 1,
+      "Record senza corrispondenza non conteggiati.");
+    assert(result.writesPerformed === false && result.automaticMergePerformed === false,
+      "Riconciliazione formazione ha eseguito o dichiarato un merge.");
+    assert(result.migrationReadiness.reviewRequired === true,
+      "Differenze formazione non hanno richiesto revisione.");
+    assert(!JSON.stringify(result).includes("Primo soccorso") &&
+      !JSON.stringify(result).includes("backup-sintetico") &&
+      !JSON.stringify(result).includes("skill-1"),
+      "Il riepilogo espone titoli, etichette o identificativi sorgente.");
+  });
+
   await test("LEGACY-030 — storico valida struttura, timestamp, payload e ID senza esporre i dati", async () => {
     const valid = [
       { id: "event-1", at: "2026-11-29T10:00:00.000Z", kind: "turn_add",
