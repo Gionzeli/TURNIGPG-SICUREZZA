@@ -231,7 +231,7 @@ export function inspectLegacyExtras(rawJson) {
       }
       let hours = null;
       if (item.hours != null) {
-        hours = finiteNonNegative(item.hours);
+        hours = typeof item.hours === "number" ? finiteNonNegative(item.hours) : null;
         if (hours === null || hours > 10000) {
           quarantine("Ore formazione non numeriche o fuori intervallo 0–10000.");
           return;
