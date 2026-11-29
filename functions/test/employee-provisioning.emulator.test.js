@@ -27,7 +27,7 @@ test("Firestore Emulator: Employee provisioning requires two admins and atomical
   const audit = db.doc(`accounts/${accountId}/employeeAudit/provision-proposal-1`);
   try {
     await Promise.all([
-      account.set({ accountId, status: "active" }),
+      account.set({ accountId, status: "active", schemaVersion: 1, version: 1 }),
       proposer.set(admin("admin-proposer")),
       approver.set(admin("admin-approver")),
       member.set({ uid: "member-target", accountId, status: "active", validFrom: new Date(0), validUntil: null, role: "member", scopeType: "department", scopeIds: ["dept-1"] })
@@ -99,6 +99,32 @@ test("Firestore Emulator: Employee provisioning requires two admins and atomical
     );
     assert.equal((await db.doc(`accounts/${accountId}/employees/employee-3`).get()).exists, false);
     assert.equal((await db.doc(`accounts/${accountId}/employeeBindingsByUid/member-inactive`).get()).exists, false);
+
+    await proposeEmployeeProvisioning({
+      db, accountId, actorUid: "admin-proposer",
+      actorIdentity: identity("admin-proposer", 7000),
+      proposalId: "proposal-4", targetUid: "member-target",
+      employeeId: "employee-4", verificationRef: "manual-check-004", now: () => 7000
+    });
+    await account.update({ schemaVersion: 1 });
+    await assert.rejects(
+      approveEmployeeProvisioning({
+        db, accountId, actorUid: "admin-approver",
+        actorIdentity: identity("admin-approver", 8000),
+        proposalId: "proposal-4", now: () => 8000
+      }),
+      error => error.code === "failed-precondition"
+    );
+    assert.equal((await db.doc(`accounts/${accountId}/employees/employee-4`).get()).exists, false);
+    await assert.rejects(
+      proposeEmployeeProvisioning({
+        db, accountId, actorUid: "admin-proposer",
+        actorIdentity: identity("admin-proposer", 9000),
+        proposalId: "proposal-5", targetUid: "member-target",
+        employeeId: "employee-5", verificationRef: "manual-check-005", now: () => 9000
+      }),
+      error => error.code === "failed-precondition"
+    );
   } finally {
     const collections = [
       db.collection(`accounts/${accountId}/members`),
