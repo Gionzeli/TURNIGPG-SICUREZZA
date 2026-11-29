@@ -103,7 +103,7 @@ test("personal mailbox cannot create a proposal for a different Employee", async
       status: "active", mappingVerified: true
     })
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].status, "needs_review");
   assert.equal(calls.proposals.length, 0);
 });
@@ -120,14 +120,14 @@ test("personal mailbox rejects a PDF split into multiple employee documents", as
       { employeeMatchKey: "two", confidence: 0.999, shifts: [{ date: "2026-06-02", type: "turno", post: "B", start_time: "14:00", end_time: "20:00", hours: 6 }] }
     ] })
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].status, "needs_review");
   assert.equal(calls.proposals.length, 0);
 });
 
 test("trusted email ingestion creates per-employee proposals but never mutates the live schedule", async () => {
   const { service, calls } = harness();
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].status, "proposals_created");
   assert.equal(result[0].proposals[0].status, "pending");
   assert.equal(calls.proposals.length, 1);
@@ -175,7 +175,7 @@ test("a PDF containing multiple collaborators is partitioned into separate perso
       return { proposalId: "proposal-" + input.employeeId, status: "pending", duplicate: false };
     }
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].proposals.length, 2);
   assert.deepEqual(calls.proposals.map(item => item.employeeId).sort(), ["employee-A", "employee-B"]);
   assert.equal(calls.proposals.find(item => item.employeeId === "employee-A").before[0].post, "Reception A");
@@ -190,7 +190,7 @@ test("unverified sender is rejected before an ingestion job or PDF scan", async 
     verifyMessage: async () => ({ authenticated: false, senderAllowed: false, dmarc: "fail", dkim: "fail", spf: "fail" })
   });
   await assert.rejects(
-    service.ingest({ accountId, connectionId, message, attachments: [attachment] }),
+    service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] }),
     error => error.code === "permission-denied"
   );
   assert.equal(calls.claims.length, 0);
@@ -209,7 +209,7 @@ test("an absent optional flag in a PDF does not clear a previously recorded valu
       start_time: "08:00", end_time: "13:00", hours: 5, is_night: true, revision: 4
     }]
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].status, "unchanged");
   assert.equal(calls.proposals.length, 0);
 });
@@ -222,7 +222,7 @@ test("authenticated but non-allowlisted sender is rejected", async () => {
     })
   });
   await assert.rejects(
-    service.ingest({ accountId, connectionId, message, attachments: [attachment] }),
+    service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] }),
     error => error.code === "permission-denied"
   );
   assert.equal(calls.claims.length, 0);
@@ -236,7 +236,7 @@ test("duplicate provider message and attachment are idempotently skipped", async
       return { jobId: "synthetic-job-01", duplicate: true };
     }
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].status, "duplicate");
   assert.equal(calls.scans, 0);
   assert.equal(calls.proposals.length, 0);
@@ -250,7 +250,7 @@ test("low-confidence employee extraction is blocked without creating a proposal"
       ] }]
     })
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].status, "needs_review");
   assert.equal(result[0].proposals.length, 0);
   assert.equal(result[0].blocked[0].reason, "low_confidence_or_invalid_document");
@@ -268,7 +268,7 @@ test("ambiguous shift matching is blocked instead of guessing", async () => {
       { accountId, employeeId: "synthetic-employee", shiftId: "shift-b", date: "2026-06-02", type: "turno", post: "Reception", start_time: "08:00", end_time: "14:00", hours: 6, revision: 1 }
     ]
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].status, "needs_review");
   assert.equal(calls.proposals.length, 0);
 });
@@ -298,8 +298,8 @@ test("replayed ingestion presents the same stable employee proposal idempotency 
       return { proposalId: "stable-proposal", status: "pending", duplicate: false };
     }
   });
-  const first = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
-  const second = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const first = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
+  const second = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(first[0].status, "proposals_created");
   assert.equal(second[0].status, "proposals_created");
   assert.equal(calls.claims[0].idempotencyKey, calls.claims[1].idempotencyKey);
@@ -315,7 +315,7 @@ test("recovered proposal keeps its current decision status in the ingestion resu
       return { proposalId: "already-decided-proposal", status: "approved", duplicate: true };
     }
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].status, "proposals_created");
   assert.equal(result[0].proposals[0].status, "approved");
   assert.equal(calls.finished[0].status, "proposals_created");
@@ -346,7 +346,7 @@ test("partially recognized multi-employee PDF creates only the verified employee
       return { proposalId: "proposal-" + input.employeeId, status: "pending", duplicate: false };
     }
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].status, "partially_processed");
   assert.deepEqual(calls.proposals.map(item => item.employeeId), ["employee-A"]);
   assert.equal(result[0].proposals.length, 1);
@@ -368,7 +368,7 @@ test("shared mailbox rejects blank or control-character employee match keys", as
     }] }),
     resolveEmployee: async () => { resolutions++; return null; }
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].status, "needs_review");
   assert.equal(result[0].blocked[0].reason, "low_confidence_or_invalid_document");
   assert.equal(resolutions, 0);
@@ -388,7 +388,7 @@ test("PDF extra notes are kept separate from calendar shift fields for the info 
       }]
     }] })
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].status, "proposals_created");
   const proposal = calls.proposals[0];
   assert.deepEqual(proposal.additionalInfo, ["Portare il badge", "Cambio ingresso dalle 18:00"]);
@@ -409,7 +409,7 @@ test("excessive PDF extra notes are blocked instead of entering a proposal", asy
       }]
     }] })
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].status, "needs_review");
   assert.equal(result[0].blocked[0].reason, "invalid_additional_information");
   assert.equal(calls.proposals.length, 0);
@@ -428,7 +428,7 @@ test("PDF calendar extraction derives duration from the time column and ignores 
     }] }),
     loadEmployeeShifts: async () => []
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].status, "proposals_created");
   assert.equal(calls.proposals[0].changes[0].shift.hours, 8);
   assert.equal(Object.keys(calls.proposals[0].changes[0].shift).some(key => key.startsWith("is_")), false);
@@ -445,7 +445,7 @@ test("PDF parser cannot inject flags or unrelated columns into calendar shifts",
       }]
     }] })
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].status, "needs_review");
   assert.equal(result[0].blocked[0].reason, "invalid_parsed_shift");
   assert.equal(calls.proposals.length, 0);
@@ -464,7 +464,7 @@ test("PDF rows need only date context, postazione and start/end time", async () 
     }] }),
     loadEmployeeShifts: async () => []
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].status, "proposals_created");
   assert.deepEqual(calls.proposals[0].changes[0].shift, {
     date: "2026-06-02", type: "turno", post: "Reception",
@@ -487,7 +487,7 @@ test("non-text PDF time cells are blocked without throwing or creating a proposa
       }]
     })
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(calls.proposals.length, 0);
   assert.equal(result[0].status, "needs_review");
   assert.ok(result[0].blocked.some(item => item.reason === "invalid_parsed_shift"));
@@ -510,7 +510,7 @@ test("canonically equivalent Unicode post names do not create a false change", a
       start_time: "08:00", end_time: "14:00", hours: 6, revision: 4
     }]
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].status, "unchanged");
   assert.equal(calls.proposals.length, 0);
 });
@@ -531,7 +531,7 @@ test("postazione whitespace and capitalization are normalized before matching an
       start_time: "08:00", end_time: "14:00", hours: 6, revision: 4
     }]
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].status, "unchanged");
   assert.equal(calls.proposals.length, 0);
 });
@@ -548,7 +548,7 @@ test("control characters are stripped from informational notes before proposal p
       }]
     }] })
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].status, "proposals_created");
   assert.deepEqual(calls.proposals[0].additionalInfo, ["Portare il badge", "Cambio ingresso"]);
 });
