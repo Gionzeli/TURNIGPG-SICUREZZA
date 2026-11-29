@@ -1365,7 +1365,7 @@ async function run() {
       tg_extra_v1_pre_local_backup: JSON.stringify({ quota: { ferie: 8 }, skills: [] }),
       tg_online_v1_user_privateSuffix: JSON.stringify({ params: {}, profile: {}, shifts: [{ date: "2026-11-22", type: "turno", hours: 8 }] }),
       tg_extra_v1_user_privateSuffix: JSON.stringify({ quota: { perm: 3 }, pin: "a".repeat(64), salt: "b".repeat(32) }),
-      tg_change_history_v1: JSON.stringify([{ kind: "turn_add", before: null, after: { secret: "not returned" } }]),
+      tg_change_history_v1: JSON.stringify([{ id: "history-1", at: "2026-11-29T10:00:00.000Z", kind: "turn_add", before: null, after: { id: "shift-1", secret: "not returned" }, label: "Aggiunta turno" }]),
       tg_training_local_v1: JSON.stringify([{ id: "x", title: "Primo soccorso", provider: "Ente", date: "2026-01-01", hours: 8 }, { title: "" }])
     });
     assert(archive.mode === "read-only-inventory" && archive.writesPerformed === false, "Inventario non read-only.");
@@ -1375,6 +1375,33 @@ async function run() {
     assert(archive.training.ready.length === 1 && archive.training.quarantined.length === 1, "Formazione non inventariata/quarantinata.");
     assert(archive.snapshots.tg_online_v1_pre_local_backup.shifts.total === 0, "Backup precedente non analizzato.");
     assert(archive.snapshots.tg_extra_v1_pre_local_backup.counts.skills === 0, "Extra backup precedente non analizzato.");
+  });
+
+  await test("LEGACY-030 — storico valida struttura, timestamp, payload e ID senza esporre i dati", async () => {
+    const valid = { id: "event-1", at: "2026-11-29T10:00:00.000Z", kind: "turn_add",
+      before: null, after: { id: "shift-1", privateValue: "non esporre" }, label: "Aggiunta turno" };
+    const invalid = [
+      { ...valid, id: "event-2", at: "2026-02-30T10:00:00.000Z" },
+      { ...valid, id: "event-3", kind: "turn_edit", after: { id: "different-shift" } },
+      { ...valid, id: "event-4", unexpected: "private" },
+      { ...valid, id: "event-1" }
+    ];
+    const archive = inspectLegacyArchive({ tg_change_history_v1: JSON.stringify([valid, ...invalid]) });
+    assert(archive.history.count === 5 && archive.history.ready === 1,
+      "Conteggio eventi validi/non validi dello storico errato.");
+    assert(archive.history.quarantined.length === 4 && archive.history.valid === false,
+      "Eventi incompleti o duplicati non messi in quarantena.");
+    assert(archive.history.quarantined.some(item => item.index === 1 && /Timestamp/.test(item.reason)),
+      "Timestamp impossibile non rilevato.");
+    assert(archive.history.quarantined.some(item => item.index === 2 && /prima\\/dopo/.test(item.reason)),
+      "Payload incoerente non rilevato.");
+    assert(archive.history.quarantined.some(item => item.index === 3 && /non mappati/.test(item.reason)),
+      "Campo evento non mappato non rilevato.");
+    assert(archive.history.quarantined.some(item => item.index === 4 && /duplicato/.test(item.reason)),
+      "ID evento duplicato non rilevato.");
+    assert(!JSON.stringify(archive).includes("privateValue") && !JSON.stringify(archive).includes("unexpected"),
+      "Inventario espone payload o campi privati dello storico.");
+    assert(archive.writesPerformed === false, "Validazione storico ha eseguito scritture.");
   });
 
   await test("LEGACY-029 — formazione separata non normalizza date, ore o campi sconosciuti", async () => {
