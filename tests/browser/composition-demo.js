@@ -1,10 +1,12 @@
 import { openDSMDatabase, closeDSMDatabase, getDSMDatabaseStatus } from "../../src/core/database/index.js";
 import { createDSMComposition } from "../../src/ui/create-dsm-composition.js";
 import { mountHistoryPage } from "../../src/ui/history-page.js";
+import { mountShiftPage } from "../../src/ui/shift-page.js";
 
 const status = document.querySelector("#demo-status");
 const closeButton = document.querySelector("#demo-close");
-const root = document.querySelector("#demo-history");
+const historyRoot = document.querySelector("#demo-history");
+const shiftRoot = document.querySelector("#demo-shifts");
 let composition;
 let databaseName;
 let terminating = false;
@@ -40,17 +42,24 @@ async function startDemo() {
       if (new URLSearchParams(window.location.search).has("fail-mount")) {
         throw new Error("synthetic demo mount failure");
       }
-      const view = await mountHistoryPage(root, {
+      const historyView = await mountHistoryPage(historyRoot, {
         historyService: session.services.history,
         lifecycleCoordinator: session.lifecycle,
         pageSize: 10
       });
-      return () => view.destroy();
+      const shiftView = await mountShiftPage(shiftRoot, {
+        shiftService: session.services.shifts,
+        lifecycleCoordinator: session.lifecycle
+      });
+      return () => {
+        shiftView.destroy();
+        historyView.destroy();
+      };
     },
     closeDatabase: async () => closeDSMDatabase()
   });
   await composition.start();
-  status.textContent = "Sessione locale attiva — 3 eventi sintetici caricati.";
+  status.textContent = "Sessione locale attiva — turni e cronologia collegati a DSM Core; dati sintetici.";
   closeButton.disabled = false;
 }
 
@@ -62,7 +71,7 @@ closeButton.addEventListener("click", async () => {
   try {
     await composition.teardown();
     await removeDemoDatabase();
-    status.textContent = "Dimostrazione terminata. Vista distrutta e database temporaneo cancellato.";
+    status.textContent = "Dimostrazione terminata. Viste distrutte e database temporaneo cancellato.";
     document.documentElement.dataset.demoResult = "closed";
   } catch {
     status.textContent = "Chiusura incompleta. Non riavviare: ripetere il teardown dopo aver risolto il problema.";
