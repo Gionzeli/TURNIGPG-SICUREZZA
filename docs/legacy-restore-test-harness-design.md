@@ -42,6 +42,8 @@ HAR-018 verifica che un oggetto extra vuoto preservi tutte le chiavi extra esist
 
 `tests/browser/legacy-restore-adapter.test.mjs` importa le funzioni reali dell'adapter e verifica validazione/quarantena, copertura backup, conflitti tra snapshot e riconciliazione formazione. I tre casi aggiunti sulla formazione verificano firme duplicate ambigue, conteggio dei record non abbinati e limite a 20 riferimenti nel report quando il confronto supera 40 coppie. Questi test esercitano l'adapter in memoria e non il restore, non accedono a storage e non dimostrano l'esecuzione CI.
 
+Il caso aggiuntivo verifica inoltre che un archivio formazione valido ma vuoto (`[]`) sia distinto da un archivio assente: i corsi dei backup restano non abbinati e la revisione è obbligatoria.
+
 ## Limiti del modello attuale
 
 - Il modello è una simulazione sintetica e non chiama adapter o codice di restore reali.
