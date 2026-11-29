@@ -3,13 +3,16 @@ import assert from 'node:assert/strict';
 import { createMailboxTokenFirestoreLeaseService } from '../src/membership/mailbox-token-firestore-lease-service.js';
 
 function fixture() {
-  let record=null, clock=10_000, owner=0, queue=Promise.resolve();
+  let record=null, connectionRecord=null, clock=10_000, owner=0, queue=Promise.resolve();
   const ref={get:async()=>({exists:record!==null,data:()=>record||{}})};
+  const connectionRef={get:async()=>({exists:connectionRecord!==null,data:()=>connectionRecord||{}})};
   const firestore={runTransaction:async callback=>{
     const run=queue.then(async()=>{
       const pending=[];
       const tx={
-        get:async target=>target.get(),
+        get:async target=>target===connectionRef
+          ? {exists:connectionRecord!==null,data:()=>connectionRecord||{}}
+          : {exists:record!==null,data:()=>record||{}},
         create:(_ref,value)=>pending.push(['create',value]),
         update:(_ref,value)=>pending.push(['update',value])
       };
@@ -21,10 +24,10 @@ function fixture() {
     return run;
   }};
   const service=createMailboxTokenFirestoreLeaseService({
-    firestore,leaseRefForConnection:()=>ref,now:()=>clock,
+    firestore,leaseRefForConnection:()=>ref,connectionRefForConnection:()=>connectionRef,now:()=>clock,
     createOwnerId:()=>('owner_identifier_'+(++owner))
   });
-  return {service,advance:ms=>{clock+=ms;},set record(value){record=value;},get record(){return record;}};
+  return {service,advance:ms=>{clock+=ms;},set record(value){record=value;},get record(){return record;},set connection(value){connectionRecord=value;},get connection(){return connectionRecord;}};
 }
 
 const scope={accountId:'account_1',connectionId:'connection_1'};
@@ -72,7 +75,7 @@ test('rejects malformed persisted lease state instead of resetting fencing',asyn
   update:(_ref,value)=>{record={...record,...value};}
  })};
  const service=createMailboxTokenFirestoreLeaseService({
-  firestore,leaseRefForConnection:()=>ref,now:()=>1000,
+  firestore,leaseRefForConnection:()=>ref,connectionRefForConnection:()=>({get:async()=>({exists:false,data:()=>({})})}),now:()=>1000,
   createOwnerId:()=> 'owner_identifier_malformed'
  });
  await assert.rejects(()=>service.acquire({...scope}),{code:'unavailable'});
@@ -82,7 +85,7 @@ test('rejects invalid clock values',async()=>{
  const ref={get:async()=>({exists:false,data:()=>({})})};
  const firestore={runTransaction:async callback=>callback({get:async()=>({exists:false,data:()=>({})}),create:()=>{}})};
  const service=createMailboxTokenFirestoreLeaseService({
-  firestore,leaseRefForConnection:()=>ref,now:()=>Number.NaN,
+  firestore,leaseRefForConnection:()=>ref,connectionRefForConnection:()=>({get:async()=>({exists:false,data:()=>({})})}),now:()=>Number.NaN,
   createOwnerId:()=> 'owner_identifier_clock'
  });
  await assert.rejects(()=>service.acquire({...scope}),{code:'unavailable'});
@@ -132,7 +135,7 @@ test('cleanup gate assertion fails closed when Firestore read is unavailable',as
  const ref={get:async()=>{throw new Error('synthetic firestore outage');}};
  const service=createMailboxTokenFirestoreLeaseService({
   firestore:{runTransaction:async()=>{throw new Error('not used');}},
-  leaseRefForConnection:()=>ref,now:()=>1000
+  leaseRefForConnection:()=>ref,connectionRefForConnection:()=>({get:async()=>({exists:false,data:()=>({})})}),now:()=>1000
  });
  await assert.rejects(()=>service.assertRevocationPending(scope),error=>{
   assert.equal(error.code,'unavailable');
@@ -210,4 +213,23 @@ test('renew and release reject malformed lease proofs before transaction', async
   assert.equal(await f.service.release({
     ...scope, lease:{ownerId:'bad owner',fencingToken:1}
   }), false);
+});
+
+
+test('cleanup gate refuses deletion while connection metadata remains active',async()=>{
+ const f=fixture();
+ f.connection={status:'active'};
+ await f.service.disable(scope);
+ await assert.rejects(()=>f.service.assertRevocationPending(scope),{code:'failed-precondition'});
+ f.connection={status:'revocation_pending'};
+ assert.deepEqual(await f.service.assertRevocationPending(scope),{status:'revocation_pending'});
+ f.connection={status:'revoked'};
+ assert.deepEqual(await f.service.assertRevocationPending(scope),{status:'revocation_pending'});
+});
+
+test('cleanup gate rejects unknown connection metadata states',async()=>{
+ const f=fixture();
+ f.connection={status:'unexpected'};
+ await f.service.disable(scope);
+ await assert.rejects(()=>f.service.assertRevocationPending(scope),{code:'failed-precondition'});
 });
