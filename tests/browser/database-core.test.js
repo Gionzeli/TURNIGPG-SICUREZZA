@@ -1393,7 +1393,7 @@ async function run() {
       "Eventi incompleti o duplicati non messi in quarantena.");
     assert(archive.history.quarantined.some(item => item.index === 1 && /Timestamp/.test(item.reason)),
       "Timestamp impossibile non rilevato.");
-    assert(archive.history.quarantined.some(item => item.index === 2 && /prima\\/dopo/.test(item.reason)),
+    assert(archive.history.quarantined.some(item => item.index === 2 && /Contenuto prima\\/dopo/.test(item.reason)),
       "Payload incoerente non rilevato.");
     assert(archive.history.quarantined.some(item => item.index === 3 && /non mappati/.test(item.reason)),
       "Campo evento non mappato non rilevato.");
