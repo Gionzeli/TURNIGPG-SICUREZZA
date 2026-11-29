@@ -201,49 +201,46 @@ test('does not share an in-flight token result across different secret reference
 });
 
 
-test('does not coalesce concurrent refreshes with different durable operation IDs', async () => {
-  let releaseRead;
-  const gate = new Promise(resolve => { releaseRead = resolve; });
-  let reads = 0;
-  const coordinator = createMailboxTokenLifecycleCoordinator({
+
+test('derives the same durable operation ID from the same persisted token version', async () => {
+  const operationIds = [];
+  const makeCoordinator = version => createMailboxTokenLifecycleCoordinator({
     vault: {
-      loadSecret: async () => { reads++; await gate; return expired; },
-      storeSecret: async () => {}
+      loadSecret: async () => ({ ...expired, version }),
+      storeSecret: async args => { operationIds.push(args.operationId); }
     },
     refreshService: { refresh: async () => ({
       accessToken: 'synthetic-new-access-token', refreshToken: null, expiresInSeconds: 3600
     }) },
     now: () => 1000
   });
-  const first = coordinator.ensureFresh({
+  const args = {
     accountId: 'acct', connectionId: 'conn', provider: 'gmail_api', secretRef: 'opaque',
-    clientId: 'client-id-12345', clientSecret: 'secret', operationId: 'operation_identifier_0001'
-  });
-  await new Promise(resolve => setImmediate(resolve));
-  await assert.rejects(() => coordinator.ensureFresh({
-    accountId: 'acct', connectionId: 'conn', provider: 'gmail_api', secretRef: 'opaque',
-    clientId: 'client-id-12345', clientSecret: 'secret', operationId: 'operation_identifier_0002'
-  }), {code: 'failed-precondition'});
-  releaseRead();
-  await first;
-  assert.equal(reads, 1);
+    clientId: 'client-id-12345', clientSecret: 'secret'
+  };
+  await makeCoordinator('version-17').ensureFresh(args);
+  await makeCoordinator('version-17').ensureFresh(args);
+  await makeCoordinator('version-18').ensureFresh(args);
+  assert.match(operationIds[0], /^[a-f0-9]{64}$/);
+  assert.equal(operationIds[0], operationIds[1]);
+  assert.notEqual(operationIds[0], operationIds[2]);
 });
 
-test('forwards the caller-supplied operation ID to vault persistence', async () => {
-  let persisted;
+test('refuses to refresh when the persisted token version is missing', async () => {
+  let writes = 0;
   const coordinator = createMailboxTokenLifecycleCoordinator({
     vault: {
-      loadSecret: async () => expired,
-      storeSecret: async args => { persisted = args.operationId; }
+      loadSecret: async () => ({ ...expired, version: undefined }),
+      storeSecret: async () => { writes++; }
     },
     refreshService: { refresh: async () => ({
       accessToken: 'synthetic-new-access-token', refreshToken: null, expiresInSeconds: 3600
     }) },
     now: () => 1000
   });
-  await coordinator.ensureFresh({
+  await assert.rejects(() => coordinator.ensureFresh({
     accountId: 'acct', connectionId: 'conn', provider: 'gmail_api', secretRef: 'opaque',
-    clientId: 'client-id-12345', clientSecret: 'secret', operationId: 'operation_identifier_0003'
-  });
-  assert.equal(persisted, 'operation_identifier_0003');
+    clientId: 'client-id-12345', clientSecret: 'secret'
+  }), {code: 'unavailable'});
+  assert.equal(writes, 0);
 });
