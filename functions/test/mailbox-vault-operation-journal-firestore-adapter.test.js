@@ -69,3 +69,45 @@ test("review ticket document IDs are opaque fixed-length digests", async () => {
   const ticket = await journal.recordReview({...identity, reason: "pointer_commit_ambiguous"});
   assert.match(ticket.ticketId, /^[a-f0-9]{64}$/);
 });
+
+
+test("creates a random durable operation ID and reuses it for the same token version", async () => {
+  const {firestore, paths, records} = fakeFirestore();
+  const journal = createMailboxVaultOperationJournalFirestoreAdapter({
+    firestore, now: () => 200
+  });
+  const request = {
+    accountId: "acct_1", connectionId: "conn_1", provider: "gmail_api",
+    secretRef: "synthetic-secret-reference", version: "version-7"
+  };
+  const first = await journal.getOrCreateForTokenVersion(request);
+  const second = await journal.getOrCreateForTokenVersion(request);
+  assert.match(first, /^[a-f0-9]{32}$/);
+  assert.equal(second, first);
+  assert.ok(paths.some(path => path.startsWith("accounts/acct_1/mailboxVaultOperationRequests/")));
+  assert.ok(records.has("accounts/acct_1/mailboxVaultOperations/" + first));
+  const serialized = JSON.stringify([...records.values()]);
+  assert.equal(serialized.includes(request.secretRef), false);
+});
+
+test("creates a distinct random operation for a new persisted token version", async () => {
+  const {firestore} = fakeFirestore();
+  const journal = createMailboxVaultOperationJournalFirestoreAdapter({firestore});
+  const base = {
+    accountId: "acct_1", connectionId: "conn_1", provider: "microsoft_graph",
+    secretRef: "synthetic-secret-reference"
+  };
+  const first = await journal.getOrCreateForTokenVersion({...base, version: "version-7"});
+  const second = await journal.getOrCreateForTokenVersion({...base, version: "version-8"});
+  assert.notEqual(first, second);
+});
+
+test("rejects malformed token-version request identity before Firestore access", async () => {
+  const {firestore, paths} = fakeFirestore();
+  const journal = createMailboxVaultOperationJournalFirestoreAdapter({firestore});
+  await assert.rejects(() => journal.getOrCreateForTokenVersion({
+    accountId: "acct_1", connectionId: "../other", provider: "gmail_api",
+    secretRef: "synthetic-secret-reference", version: "version-7"
+  }), {code: "invalid-argument"});
+  assert.equal(paths.length, 0);
+});
