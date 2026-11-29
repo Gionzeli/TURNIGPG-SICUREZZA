@@ -7,7 +7,8 @@ const REASONS = new Set([
   "created_version_unaddressable",
   "pointer_commit_ambiguous",
   "conflict_cleanup_failed",
-  "journal_completion_failed"
+  "journal_completion_failed",
+  "provider_write_claim_ambiguous"
 ]);
 
 function failure(code, message) {
@@ -160,7 +161,8 @@ export function createMailboxVaultOperationJournal({
               operation.connectionId !== identity.connectionId ||
               operation.operationId !== identity.operationId ||
               operation.schemaVersion !== 1 ||
-              !["provider_write_started", "review_required"].includes(operation.status)) {
+              !(["provider_write_started", "review_required"].includes(operation.status) ||
+                (reason === "provider_write_claim_ambiguous" && operation.status === "started"))) {
             throw failure("failed-precondition", "Mailbox vault operation is not reviewable.");
           }
           if (reviewSnapshot?.exists) {
