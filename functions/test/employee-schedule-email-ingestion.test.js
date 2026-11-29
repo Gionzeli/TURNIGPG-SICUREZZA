@@ -276,7 +276,7 @@ test("ambiguous shift matching is blocked instead of guessing", async () => {
 test("non-PDF and malformed PDF attachments never reach the parser", async () => {
   const { service, calls } = harness();
   const result = await service.ingest({
-    accountId, connectionId, message,
+    accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message,
     attachments: [
       { filename: "cedolino.pdf", contentType: "application/pdf", bytes: Buffer.from("not a PDF") },
       { filename: "note.txt", contentType: "text/plain", bytes: Buffer.from("hello") }
