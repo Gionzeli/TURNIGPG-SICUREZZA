@@ -4,7 +4,7 @@ import { createAdminNomination, approveAdminNomination, cancelAdminNomination } 
 
 const admin = uid => ({ uid, accountId:"ac1", status:"active", validFrom:new Date(0), validUntil:null, role:"admin", scopeType:"account", scopeIds:[] });
 function fakeDb(seed={}) {
-  const store = new Map(Object.entries(seed));
+  const store = new Map([["accounts/ac1", { accountId: "ac1", status: "active", schemaVersion: 1, version: 1 }], ...Object.entries(seed)]);
   const db = {
     doc(path){ return {path}; },
     async runTransaction(fn){
