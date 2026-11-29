@@ -566,3 +566,19 @@ La modifica elimina la scrittura che veniva negata dalla regola FR-12b durante l
 3. Verificare che nessun dato payroll, sanitario o altro dato escluso entri nel payload cloud.
 
 Audit statico dei file `firebase-client.js`, `firebase-ui.js`, `firestore.rules` e workflow `firebase-rules-emulator-tests.yml`; nessuna scrittura dati o test eseguito. Il workflow Rules Emulator si attiva su push con path pertinenti nei branch configurati, ma non è stata trovata una run sul commit corrente. Il flusso cloud Firebase legacy resta non idoneo all'attivazione/uso operativo finché il gate non è chiuso.
+
+
+### Rettifica audit cloud Firebase legacy — entrypoint effettivamente caricato (2026-11-29)
+
+**Rettifica importante alla sezione immediatamente precedente.** Il controllo precedente ha esaminato `firebase-ui.js`, ma non è il file caricato dall'applicazione: `index.html` include `firebase-ui-v3-13.js?v=2.3.9`. L'affermazione che il percorso UI effettivo invochi `loadPrivateData` e `savePrivateData` è quindi errata e non deve essere usata come diagnosi del runtime attivo.
+
+Verifica del file realmente caricato:
+
+- `firebase-ui-v3-13.js` non importa né invoca `loadPrivateData` o `savePrivateData`; non installa il listener `turni-data-save` e non invia eventi `turni-firebase-data-load`.
+- Il codice effettivo indica che turni e buste paga restano sul dispositivo; l'accesso Firebase attivo gestisce account, richiesta/approvazione, notifiche e aggiornamenti. Non è implementata in questo entrypoint la sincronizzazione cloud dei dati privati.
+- Il file `firebase-ui.js` che invoca le due funzioni è un artefatto alternativo/non referenziato dall'`index.html` corrente. Va trattato come codice obsoleto o non attivo fino a prova contraria; non è una regressione runtime dimostrata.
+- Il form di registrazione passa quattro argomenti a `register`, mentre `firebase-client.js` ne dichiara due. Gli argomenti aggiuntivi JavaScript vengono ignorati: nome e mansione non vengono salvati in quella chiamata; la UI effettiva prevede un modulo separato per la richiesta dopo login verificato.
+- `firebase-config.js` imposta `enabled: true`, mentre il commento iniziale dice che l'integrazione resta disattivata. Il comportamento reale è determinato dal valore runtime `enabled`; il commento è incoerente e va aggiornato o il flag va gestito con una decisione esplicita. Non modificato in questo audit.
+- Rimangono validi e separati i gate già documentati: identità amministrativa basata su email letterale, assenza di test end-to-end della sequenza Auth/UI sul commit corrente e necessità di verificare le autorizzazioni delle operazioni amministrative. Le Rules negano `privateData/{uid}`, ma l'entrypoint attivo non tenta di usarla.
+
+**Conclusione corretta:** al momento non risulta una sincronizzazione cloud dei dati privati nell'entrypoint caricato; i dati turni/buste paga sono dichiarati locali. Non aprire `privateData` né aggiungere funzioni di sincronizzazione come correzione automatica. Prima occorre una decisione di prodotto e un disegno di sicurezza; in alternativa, mantenere esplicitamente il modello locale. Audit statico, nessun test eseguito.
