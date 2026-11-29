@@ -82,7 +82,7 @@ export function createMailboxVaultOperationJournal({
           const current = snapshot?.data?.() || {};
           if (!snapshot?.exists || current.accountId !== identity.accountId ||
               current.connectionId !== identity.connectionId || current.operationId !== identity.operationId ||
-              current.schemaVersion !== 1 || !["started", "provider_refresh_started"].includes(current.status)) {
+              current.schemaVersion !== 1 || current.status !== "started") {
             throw failure("failed-precondition", "Mailbox refresh operation cannot be claimed.");
           }
           transaction.update(operationRef, {status: "provider_refresh_started", updatedAt: claimedAt});
@@ -103,7 +103,7 @@ export function createMailboxVaultOperationJournal({
           const current = snapshot?.data?.() || {};
           if (!snapshot?.exists || current.accountId !== identity.accountId ||
               current.connectionId !== identity.connectionId || current.operationId !== identity.operationId ||
-              current.schemaVersion !== 1 || !["started", "provider_refresh_started", "provider_write_started"].includes(current.status)) {
+              current.schemaVersion !== 1 || !["started", "provider_refresh_started"].includes(current.status)) {
             throw failure("failed-precondition", "Mailbox vault operation cannot claim a provider write.");
           }
           transaction.update(operationRef, {status: "provider_write_started", updatedAt: claimedAt});
@@ -148,7 +148,7 @@ export function createMailboxVaultOperationJournal({
                 current.connectionId !== identity.connectionId ||
                 current.operationId !== identity.operationId ||
                 current.schemaVersion !== 1 ||
-                current.status !== "started") {
+                !["started", "provider_refresh_started", "provider_write_started"].includes(current.status)) {
               throw failure("failed-precondition", "Mailbox vault operation identity conflicts with its journal.");
             }
             return;
