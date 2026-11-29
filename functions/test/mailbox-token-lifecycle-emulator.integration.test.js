@@ -164,7 +164,8 @@ test('revocation gate prevents an in-flight refresh from persisting rotated cred
       const version = String(nextVersion++);
       versions.set(version, JSON.parse(Buffer.from(payload.data).toString('utf8')));
       return [{ name: parent + '/versions/' + version }];
-    }
+    },
+    destroySecretVersion: async ({ name }) => { versions.delete(name.split('/').at(-1)); }
   };
   const backend = createGoogleSecretManagerTokenCasBackend({
     secretManager,
