@@ -68,6 +68,11 @@ test("review ticket is durable, scoped, and idempotent for the same operation", 
   assert.equal(records.size, 2);
   const ticket = [...records.entries()].find(([key]) => key.startsWith("review/"))[1];
   assert.equal(ticket.status, "open");
+  assert.equal(ticket.operationIdFingerprint,
+    createHash("sha256").update("mailbox-vault-operation-id:v1|")
+      .update(identity.operationId).digest("hex"));
+  assert.equal(Object.hasOwn(ticket, "operationId"), false);
+  assert.equal(ticket.schemaVersion, 2);
   assert.equal(ticket.reason, "pointer_commit_ambiguous");
 });
 
