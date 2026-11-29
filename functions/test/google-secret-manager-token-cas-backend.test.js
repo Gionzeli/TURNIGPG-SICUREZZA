@@ -41,7 +41,7 @@ function fixture() {
     pointerRefForRef: () => pointerRef,
     leaseRefForConnection: () => leaseRef
   });
-  return {backend,versions,get activeVersion(){return activeVersion;}};
+  return {backend,versions,lease,get activeVersion(){return activeVersion;}};
 }
 
 const ref='mailbox/account_1/conn_1/abcdefghijklmnop';
@@ -64,7 +64,7 @@ test('rejects stale pointer writers without moving the active pointer',async()=>
   await f.backend.replaceSecret({
     secretRef:ref,
     payload:{accessToken:'synthetic-access-token-0002',refreshToken:'synthetic-refresh-token-0002',expiresAt:990000},
-    expectedVersion:'1'
+    expectedVersion:'1',leaseProof:{ownerId:lease.ownerId,fencingToken:lease.fencingToken}
   });
   await assert.rejects(()=>f.backend.replaceSecret({
     secretRef:ref,
@@ -86,7 +86,7 @@ test('rejects malformed references and untrusted resource mappings',async()=>{
     pointerRefForRef:()=>({get:async()=>({})}),
     leaseRefForConnection:()=>({get:async()=>({exists:true,data:()=>({ownerId:'synthetic_owner_identifier',fencingToken:1,expiresAt:50000})})})
   });
-  await assert.rejects(()=>bad.replaceSecret({secretRef:ref,payload:{},expectedVersion:'1'}),/invalid trusted resource mapping/);
+  await assert.rejects(()=>bad.replaceSecret({secretRef:ref,payload:{},expectedVersion:'1',leaseProof:{ownerId:'synthetic_owner_identifier',fencingToken:1}}),/invalid trusted resource mapping/);
 });
 
 test('fences Secret Manager pointer update against the live Firestore lease in the same transaction',async()=>{
