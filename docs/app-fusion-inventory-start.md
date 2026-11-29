@@ -48,3 +48,46 @@ La prima attività implementativa deve essere una matrice di parità delle funzi
 - Nessuna attivazione dell'autenticazione canonica.
 - Usare fixture sintetiche ed emulatori; niente credenziali reali.
 - Non importare, sovrascrivere o cancellare dati dell'utente durante l'inventario.
+
+
+## Inventario funzionale verificato — aggiornamento 2026-11-29
+
+### Runtime legacy (entry point `index.html`)
+
+La navigazione principale espone Turni, Busta paga, Skill, DSM, Aggiornamenti e, in base all'accesso, Collaboratori/Condividi e Accesso. Nell'entry point sono presenti inoltre:
+- calendario mensile, registrazione/modifica/eliminazione turni, riepiloghi e dettaglio ore per categoria;
+- calcolo paga/forecast, parametri personali, profilo contrattuale, dizionario delle voci cedolino e valori mensili;
+- skill/corsi/qualifiche e promemoria scadenze;
+- lettura locale di cedolini, turni e formazione, con OCR e parser; i runtime/modelli non inclusi restano non disponibili e non devono essere sostituiti da servizi remoti;
+- backup cifrato, export JSON senza password, CSV e ripristino;
+- autenticazione e gestione collaboratori legacy, richieste, periodi di accesso e condivisione;
+- PWA/offline, aggiornamenti e stampa/PDF.
+
+Questa è una ricognizione del codice dell'entry point, non una certificazione che ogni funzione sia operativa in ogni build o dispositivo. In particolare l'assenza degli asset OCR/AI è dichiarata nella documentazione e blocca la lettura automatica in modalità fail-closed.
+
+### DSM Core / UI attualmente individuati
+
+- Servizi/repository Core: profili, turni, assenze, cronologia, impostazioni primitive, migration jobs e quarantine.
+- UI Core: composizione sessione, pagina turni, pagina cronologia con CSV, anteprima migrazione legacy read-only, bridge account canonico e inviti membership.
+- La pagina di migrazione analizza backup JSON in memoria e non importa automaticamente.
+- Il bridge canonico espone al collaboratore il proprio profilo lavorativo e i propri turni; il bootstrap Firebase è condizionato dal flag `TURNI_DSM_CANONICAL_AUTH_ENABLED`, che resta disattivato.
+- La pagina Skill, il calcolo paga completo, il calendario mensile legacy, la gestione backup/ripristino, la condivisione legacy e gli strumenti OCR non hanno ancora una UI Core sostitutiva completa attestata nell'albero `src/ui`.
+
+### Gap prioritari di parità
+
+| Area legacy | Stato Core rilevato | Gap prima della sostituzione |
+|---|---|---|
+| Turni e calendario | Servizio turni, pagina turni isolata e bridge self-service | Parità calendario mensile, riepiloghi e workflow; test comparativi su casi limite |
+| Busta paga | Profilo e parametri base nel Core; D-02 compensi canonici non esposti | Motore paga/forecast, voci, periodi, unità e confronto numerico |
+| Skill/formazione | Riconoscimento legacy e quarantine nell'adapter; nessuna pagina Core completa | Repository/servizio/UI, scadenze, provenienza e privacy |
+| OCR documenti | Runtime legacy locale dichiarato ma asset mancanti; nessun percorso Core equivalente | Bundle asset verificato, licenze, test offline e revisione parser |
+| Backup/import | Ispezione e riconciliazione read-only | Piano import esplicito, mapping, deduplica, quarantine, rollback e consenso |
+| Collaboratori/accesso | Bridge canonico e inviti predisposti, flag auth spento | Ruoli/scope, lifecycle e migrazione senza sovrapporre policy legacy e canonica |
+| Cronologia | HistoryService, UI e CSV locale | Parità eventi, retention e confine tra export locale e D-06/D-07 |
+| PWA/offline | PWA legacy; Core IndexedDB isolato | Cache/versioning, transizioni lifecycle, offline e aggiornamento senza perdita dati |
+
+### Criterio di completamento
+
+Non dichiarare una funzione migrata sulla sola presenza di un repository o servizio. Per ogni riga servono: contratto dati canonico, UI sostitutiva, comportamento comparabile su fixture sintetiche, test di regressione, percorso di rollback e decisione esplicita sul dato legacy. Nessuna feature legacy va rimossa finché la relativa parità non è verificata.
+
+La seconda applicazione autonoma non è contenuta in questo repository: l'inventario non può attestare la fusione app-to-app finché non viene identificato il secondo repository o fornito un export sorgente.
