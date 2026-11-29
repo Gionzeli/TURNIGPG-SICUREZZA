@@ -199,3 +199,51 @@ test('does not share an in-flight token result across different secret reference
   assert.equal(result.refreshed, false);
   assert.equal(reads, 1);
 });
+
+
+test('does not coalesce concurrent refreshes with different durable operation IDs', async () => {
+  let releaseRead;
+  const gate = new Promise(resolve => { releaseRead = resolve; });
+  let reads = 0;
+  const coordinator = createMailboxTokenLifecycleCoordinator({
+    vault: {
+      loadSecret: async () => { reads++; await gate; return expired; },
+      storeSecret: async () => {}
+    },
+    refreshService: { refresh: async () => ({
+      accessToken: 'synthetic-new-access-token', refreshToken: null, expiresInSeconds: 3600
+    }) },
+    now: () => 1000
+  });
+  const first = coordinator.ensureFresh({
+    accountId: 'acct', connectionId: 'conn', provider: 'gmail_api', secretRef: 'opaque',
+    clientId: 'client-id-12345', clientSecret: 'secret', operationId: 'operation_identifier_0001'
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  await assert.rejects(() => coordinator.ensureFresh({
+    accountId: 'acct', connectionId: 'conn', provider: 'gmail_api', secretRef: 'opaque',
+    clientId: 'client-id-12345', clientSecret: 'secret', operationId: 'operation_identifier_0002'
+  }), {code: 'failed-precondition'});
+  releaseRead();
+  await first;
+  assert.equal(reads, 1);
+});
+
+test('forwards the caller-supplied operation ID to vault persistence', async () => {
+  let persisted;
+  const coordinator = createMailboxTokenLifecycleCoordinator({
+    vault: {
+      loadSecret: async () => expired,
+      storeSecret: async args => { persisted = args.operationId; }
+    },
+    refreshService: { refresh: async () => ({
+      accessToken: 'synthetic-new-access-token', refreshToken: null, expiresInSeconds: 3600
+    }) },
+    now: () => 1000
+  });
+  await coordinator.ensureFresh({
+    accountId: 'acct', connectionId: 'conn', provider: 'gmail_api', secretRef: 'opaque',
+    clientId: 'client-id-12345', clientSecret: 'secret', operationId: 'operation_identifier_0003'
+  });
+  assert.equal(persisted, 'operation_identifier_0003');
+});
