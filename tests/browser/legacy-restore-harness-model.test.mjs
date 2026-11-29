@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 /**
  * TEST-ONLY model for the proposed PREPARE/COMMIT/ROLLBACK contract.
- * It does not import or exercise the production legacy restore code.
+ * It does not import or exercise production legacy restore code.
  */
 const clone = value => structuredClone(value);
 const baseline = () => ({
@@ -17,7 +17,16 @@ const backup = () => ({
   extra: { quota: "quota-new", real: "real-new", tpl: "tpl-new", skills: ["skill-new"] }
 });
 function fingerprint(value) {
-  return JSON.stringify(value, Object.keys(value || {}).sort());
+  const canonical = input => Array.isArray(input) ? input.map(canonical) :
+    input && typeof input === "object" ? Object.fromEntries(Object.keys(input).sort().map(key => [key, canonical(input[key])])) : input;
+  return JSON.stringify(canonical(value));
+}
+function deepFreeze(value) {
+  if (value && typeof value === "object") {
+    Object.values(value).forEach(deepFreeze);
+    Object.freeze(value);
+  }
+  return value;
 }
 function prepareRestore(raw, target) {
   const parsed = typeof raw === "string" ? JSON.parse(raw) : clone(raw);
@@ -26,7 +35,7 @@ function prepareRestore(raw, target) {
   const targetSnapshot = clone(target);
   const sections = ["params", "profile", "shifts", "extra"];
   const missing = sections.filter(key => !(key in plan));
-  return Object.freeze({ plan, missing, targetSnapshot, targetFingerprint: fingerprint(targetSnapshot) });
+  return deepFreeze({ plan, missing, targetSnapshot, targetFingerprint: fingerprint(targetSnapshot) });
 }
 function commitModel(target, prepared, { failAt = null } = {}) {
   if (fingerprint(target) !== prepared.targetFingerprint) throw new Error("stale plan");
@@ -47,11 +56,12 @@ function commitModel(target, prepared, { failAt = null } = {}) {
   }
 }
 function undoModel(target, receipt) {
+  if (!receipt || fingerprint(receipt.snapshot) !== receipt.fingerprint) throw new Error("invalid receipt");
   Object.keys(target).forEach(key => delete target[key]);
-  Object.assign(target, clone(receipt));
+  Object.assign(target, clone(receipt.snapshot));
 }
-function report(plan) {
-  return { missing: plan.missing, sections: Object.keys(plan.plan), hasPayload: false };
+function safeReport(prepared) {
+  return { missing: prepared.missing, included: Object.keys(prepared.plan), payloadIncluded: false };
 }
 
 export async function runLegacyRestoreHarnessTests() {
@@ -71,25 +81,23 @@ export async function runLegacyRestoreHarnessTests() {
     const state = baseline(), plan = prepareRestore({ shifts: [] }, state);
     assert.deepEqual(plan.missing.sort(), ["extra", "params", "profile"]);
   });
-  check("HAR-004 bad shifts shape rejected", () => {
-    assert.throws(() => prepareRestore({ shifts: "bad" }, baseline()));
-  });
-  check("HAR-005 target snapshot fingerprint gates stale plan", () => {
+  check("HAR-004 bad shifts shape rejected", () => assert.throws(() => prepareRestore({ shifts: "bad" }, baseline())));
+  check("HAR-005 target fingerprint gates stale plan", () => {
     const state = baseline(), plan = prepareRestore(backup(), state);
     state.profile.sentinel = "changed";
     assert.throws(() => commitModel(state, plan), /stale/);
   });
-  check("HAR-006 plan carries isolated deep snapshot", () => {
+  check("HAR-006 plan snapshot is isolated", () => {
     const state = baseline(), plan = prepareRestore(backup(), state);
     state.extra.skills.push("later");
     assert.equal(plan.targetSnapshot.extra.skills.includes("later"), false);
   });
-  check("HAR-007 injected failure at params stage rolls back", () => {
+  check("HAR-007 injected failure rolls back", () => {
     const state = baseline(), before = clone(state), plan = prepareRestore(backup(), state);
     assert.equal(commitModel(state, plan, { failAt: 0 }).rolledBack, true);
     assert.deepEqual(state, before);
   });
-  check("HAR-008 failure injected at every apply domain rolls back", () => {
+  check("HAR-008 failures at every apply domain roll back", () => {
     for (let stage = 0; stage < 4; stage++) {
       const state = baseline(), before = clone(state), plan = prepareRestore(backup(), state);
       assert.equal(commitModel(state, plan, { failAt: stage }).rolledBack, true);
@@ -101,38 +109,34 @@ export async function runLegacyRestoreHarnessTests() {
     assert.equal(commitModel(state, plan, { failAt: 4 }).rolledBack, true);
     assert.deepEqual(state, before);
   });
-  check("HAR-010 failed rollback is marked recovery-required", () => {
+  check("HAR-010 rollback failure is marked recovery-required", () => {
     const state = baseline(), plan = prepareRestore(backup(), state);
     assert.equal(commitModel(state, plan, { failAt: 5 }).recoveryRequired, true);
   });
-  check("HAR-011 repeat application rejected as stale plan", () => {
+  check("HAR-011 repeated plan rejected as stale after commit", () => {
     const state = baseline(), plan = prepareRestore(backup(), state);
-    const first = commitModel(state, plan);
-    assert.equal(first.success, true);
+    assert.equal(commitModel(state, plan).success, true);
     assert.throws(() => commitModel(state, plan), /stale/);
   });
-  check("HAR-012 undo restores all sentinel fields", () => {
+  check("HAR-012 undo restores complete baseline", () => {
     const state = baseline(), before = clone(state), plan = prepareRestore(backup(), state);
     const receipt = commitModel(state, plan).receipt;
     undoModel(state, receipt);
     assert.deepEqual(state, before);
   });
-  check("HAR-013 altered receipt cannot be silently trusted by model", () => {
+  check("HAR-013 tampered receipt is rejected", () => {
     const state = baseline(), plan = prepareRestore(backup(), state);
     const receipt = commitModel(state, plan).receipt;
-    receipt.params.sentinel = "tampered";
-    undoModel(state, receipt);
-    assert.equal(state.params.sentinel, "tampered");
+    assert.throws(() => undoModel(state, { ...receipt, fingerprint: "altered" }), /receipt/);
   });
-  check("HAR-014 report excludes payload values", () => {
-    const plan = prepareRestore(backup(), baseline());
-    const text = JSON.stringify(report(plan));
+  check("HAR-014 report excludes payload", () => {
+    const plan = prepareRestore(backup(), baseline()), text = JSON.stringify(safeReport(plan));
     assert.equal(text.includes("params-new"), false);
-    assert.equal(report(plan).hasPayload, false);
+    assert.equal(safeReport(plan).payloadIncluded, false);
   });
-  check("HAR-015 missing sections summarized", () => {
+  check("HAR-015 missing sections appear in report", () => {
     const plan = prepareRestore({ shifts: [] }, baseline());
-    assert.deepEqual(report(plan).missing.sort(), ["extra", "params", "profile"]);
+    assert.deepEqual(safeReport(plan).missing.sort(), ["extra", "params", "profile"]);
   });
   return count;
 }
