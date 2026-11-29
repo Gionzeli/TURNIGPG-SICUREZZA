@@ -1744,3 +1744,27 @@ Verifica statica di `ProfileService`, `ProfileRepository`, `BaseRepository`, `Hi
 6. Preparare fixture sintetiche con variazioni di paga e livello a metà anno, decorrenze retroattive, mesi con cedolino ma senza profilo storico, parametri discordanti tra snapshot, storico troncato a 50 eventi, restore senza storico e aggiornamenti concorrenti.
 
 **Esito:** gate BLOCCATO. Il Core conserva il profilo corrente e una cronologia delle operazioni, ma non offre ancora la continuità storica necessaria per ricostruire parametri economici/contrattuali applicabili a ciascun periodo. Nessuna modifica runtime, migrazione o importazione è stata eseguita.
+
+
+## Audit supplementare — semantica effettiva del ripristino legacy e perdita da backup parziale
+
+Verifica statica dell'handler di export/import in `index.html`, del normalizzatore `cleanX`, dell'adapter read-only e delle fixture `legacy-restore-adapter.test.mjs`. Nessun file personale aperto e nessun ripristino eseguito.
+
+### Riscontri sul percorso attivo
+
+- L'export JSON senza password serializza `params`, `profile`, `shifts` e `extra.quota/real/tpl/skills`. Non include `extra.leavePayslip`, la chiave separata `tg_change_history_v1` né l'archivio formazione separato `tg_training_local_v1`.
+- Il restore accetta il file se `shifts` è un array, sostituisce profilo/parametri e ricostruisce i turni filtrando quelli privi di `date` o `type`; assegna ID ai record senza ID e invoca la deduplicazione. Queste trasformazioni non sono precedute da un piano di commit che mostri al chiamante conteggi e record esclusi.
+- Se `extra` è presente come oggetto, il restore applica `cleanX(o.extra)`. Per le chiavi omesse il normalizzatore produce valori di default: quota a zero, valori mensili vuoti, modelli vuoti, qualifiche vuote e `leavePayslip: null`. Un export parziale può quindi cancellare dati locali che il file non conteneva.
+- Lo snapshot usato dalla snackbar per annullare il ripristino salva solo quota, valori mensili e modelli. Non include `skills` né `leavePayslip`: l'annullamento non può ripristinare integralmente questi due domini dopo un restore.
+- Il blocco `catch` mostra un messaggio di backup non valido ma non ripristina esplicitamente lo stato precedente. Se un'eccezione avviene dopo una o più assegnazioni in memoria o scritture, non è dimostrato un rollback atomico.
+- Le fixture esistenti dell'adapter provano la sola lettura e l'esclusione di alcuni domini dal report, ma non dimostrano ancora che il restore UI preservi lo stato completo dopo input parziale o errore in ogni fase.
+
+### Gate P0
+
+1. Distinguere nel manifest ogni campo come presente, presente-vuoto, assente, escluso o non valido. Per impostazione predefinita un campo assente deve preservare il dato locale; la sostituzione richiede scelta esplicita.
+2. Separare PREPARE senza scritture da COMMIT: mostrare inclusioni, esclusioni, filtri, deduplicazioni e ID generati; associare conferma e fingerprint al piano immutabile.
+3. Acquisire uno snapshot integrale di tutti gli store interessati, inclusi qualifiche e snapshot ferie/permessi, e dimostrare rollback completo in caso di errore in ogni fase.
+4. Rendere esplicita la copertura di storico modifiche e formazione separata; un export che li omette non deve essere presentato come backup completo.
+5. Aggiungere fixture sintetiche per `extra` assente/vuoto/parziale, `leavePayslip` assente, skills preesistenti, turni filtrati, ID mancanti/duplicati, errore dopo ogni mutazione e undo con confronto profondo di tutti gli store.
+
+**Esito:** gate P0 BLOCCATO. Il restore legacy attivo non offre ancora semantica sicura per backup parziali, rollback integrale e ripristino senza perdita. Nessuna modifica runtime, importazione o migrazione è stata eseguita.
