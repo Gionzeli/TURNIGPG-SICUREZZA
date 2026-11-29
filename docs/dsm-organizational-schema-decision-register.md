@@ -40,40 +40,42 @@ Le proprietà `permissions` inviate o memorizzate nella membership non sono font
 
 Attenzione: `scopeIds` consente attualmente più ID per manager e member. Questo è un comportamento del validatore, non una decisione esplicita sul prodotto. L'eventuale disabilitazione delle assegnazioni multiple richiede modifica di policy e test dedicati.
 
-## 3. Incongruenza documentale da risolvere
+## 3. Contratto account multipli — decisione risolta
 
-Il callable corrente `resolveAuthorization` richiede `accountId` come selettore nella richiesta e poi legge la membership canonica per la coppia account/UID verificato. Il contratto documentale `firebase-server-authorization-contract.md` descrive invece una richiesta senza `accountId`, con account determinato dal backend.
+La decisione ORG-03 del 2026-11-27 ha scelto il **selettore account non autorevole**: `accountId` può essere indicato dal client solo per selezionare l'account da tentare; il backend deve verificare la membership canonica attiva per la coppia account/UID derivata dal token verificato. Ruolo, scope e permessi non sono mai accettati dal client.
 
-Entrambi i modelli possono essere resi sicuri solo con un contratto coerente:
-- **Selettore account non autorevole:** il client può indicare l'account da tentare; il server verifica comunque una membership attiva per UID verificato in quell'account e non accetta ruolo o permessi dal client.
-- **Account scelto dal server:** il backend risolve tutte le membership dell'UID e applica una regola esplicita per selezione o ambiguità.
+Il callable `resolveAuthorization` che richiede `accountId` è coerente con questa scelta a livello di modello. La descrizione precedente del contratto `firebase-server-authorization-contract.md` senza `accountId` va considerata documentazione da riallineare, non una decisione alternativa ancora aperta. Non modificare il callable per rimuovere il selettore. Ogni API dati deve comunque ripetere i controlli server-side su membership e risorse canoniche.
 
-Il repository non documenta ancora la UX e la policy per l'utente con membership in più account. Non cambiare il callable finché questa scelta non è approvata. In entrambi i modelli ogni API dati deve rifare i controlli server-side.
+## 4. Decisioni approvate — sintesi vigente
 
-## 4. Decisioni da approvare
+Le decisioni vincolanti sono nel documento `dsm-organizational-schema-decision.md`; questa sintesi non lo sostituisce.
 
-| ID | Decisione | Evidenza/limite | Default prudenziale proposto, non approvato |
-|---|---|---|---|
-| ORG-01 | Percorsi e campi canonici account/sedi/reparti | I loader non esistono; la proposta indica percorsi possibili. | Approvare una sola gerarchia e campi obbligatori prima dei loader. |
-| ORG-02 | Stati risorsa e archiviazione | Il resolver attuale non verifica `status`. | `active` obbligatorio per ogni antenato; valori mancanti/sconosciuti negano. Definire `archived` e retention. |
-| ORG-03 | Membership multi-account | Il callable attuale accetta un account selector; non c'è discovery UX documentata. | Nessun account implicito; risolvere ogni selezione contro membership canonica attiva. |
-| ORG-04 | Assegnazioni multiple | Gli array attuali ammettono più sedi/reparti dello stesso scope type. | Conservare il comportamento solo dopo conferma esplicita del product owner. |
-| ORG-05 | Scadenza/sospensione membership | Validatore controlla solo `status: active`. | Definire `validFrom`, `validUntil`, sospensione e revoca usando il clock server; negare in caso di ambiguità. |
-| ORG-06 | Matrice permessi | Esistono permessi fissi per tre ruoli. | Approvare ogni operazione (read/create/update/archive/transfer/export) prima di esporla. |
-| ORG-07 | Trasferimento reparto | La proposta richiede che il reparto segua la sede corrente. | Aggiornamento atomico del legame canonico e audit append-only nella stessa transazione, dopo approvazione del modello. |
-| ORG-08 | Identificativi | Il resolver applica un pattern sintattico, ma non una policy di allocazione. | Generazione server-side; ID immutabili e non riutilizzati, se confermato. |
-| ORG-09 | Audit e retention | Non esiste un contratto completo per audit organizzativo. | Definire eventi, attori, motivazione, retention e accesso prima delle mutazioni. |
-| ORG-10 | API DSM protette | Nessuna API dati DSM è esportata attualmente. | Inventariare operazioni, query e invarianti; autenticare/autorizzare ogni chiamata. |
+| ID | Decisione vigente del 2026-11-27 | Limite operativo |
+|---|---|---|
+| ORG-01 | Gerarchia Firestore flat sotto `accounts/{accountId}` per sites, departments, members e organizationAudit. | Implementazione isolata ed Emulator soltanto. |
+| ORG-02 | Account/site/department: `active` o `archived`; risorse non attive o ambigue negano. | Nessuna modifica alle risorse Firebase operative. |
+| ORG-03 | Multi-account con `accountId` client non autorevole, verificato contro membership canonica. | Nessuna selezione implicita o fiducia nei claims client. |
+| ORG-04 | Scope multipli ammessi nello stesso `scopeType`, con risorse attive nello stesso account. | Nessuna estensione dei ruoli oltre la matrice approvata. |
+| ORG-05 | Membership effective-dated con `active`, `suspended`, `revoked`, `validFrom` e `validUntil`; clock server. | Record legacy senza lifecycle negati; nessuna migrazione automatica. |
+| ORG-06 | Matrice per ruolo e operazione definita nel documento decisionale. | Payroll, salute ed export non autorizzati dalla matrice base. |
+| ORG-07 | Trasferimento department→site transazionale, con controllo scope/versione e audit atomico. | Solo backend isolato; niente trasferimenti live. |
+| ORG-08 | ID opachi generati server-side, immutabili e non riutilizzati. | Il client non sceglie ID per creare o riassegnare risorse. |
+| ORG-09 | Audit append-only, minimizzato, senza TTL automatico. | Retention/accesso da revisionare prima dell'uso reale. |
+| ORG-10 | Ogni API dati deve verificare token, membership, lifecycle, permission, scope, DTO e audit server-side. | Nessuna API Employee viene attivata automaticamente da questa approvazione. |
 
-## 5. Sequenza minima prima di implementare
+Le tabelle e i default della vecchia sezione 4 non sono più proposte in attesa di approvazione: sono superati dalla decisione vincolante.
 
-1. Il responsabile dello schema approva ORG-01 e ORG-02.
-2. Il responsabile prodotto approva ORG-03–ORG-09, oppure registra esplicitamente le decisioni rinviate.
-3. Si aggiorna il contratto di autorizzazione per eliminare l'incongruenza ORG-03.
-4. Si implementano loader isolati solo su Firestore Emulator, con fixture sintetiche.
-5. Si aggiungono test fail-closed per record assenti, stati non attivi, relazioni incoerenti, revoche e trasferimenti concorrenti.
-6. Si inventariano e implementano le API dati una per una, con controlli server-side per ogni operazione.
-7. Si eseguono i test backend Functions/Auth/Firestore Emulator sul commit esatto e si revisionano i risultati prima di qualunque decisione di rilascio.
+## 5. Sequenza di implementazione e gate ancora validi
+
+L'approvazione ORG-01–ORG-10 ha già chiuso le decisioni di schema elencate sopra. Restano necessari, nell'ordine:
+
+1. Riallineare i contratti documentali secondari (in particolare `firebase-server-authorization-contract.md`) alla scelta ORG-03 senza cambiare il comportamento sicuro del callable.
+2. Implementare o completare validatori, lifecycle e loader canonici esclusivamente nel backend isolato e su Firestore Emulator.
+3. Aggiungere test Emulator positivi, negativi e concorrenti per record mancanti/archiviati, relazioni incoerenti, membership scadute/revocate, scope e trasferimenti.
+4. Implementare e verificare ogni API dati singolarmente, con autorizzazione server-side, DTO allowlist, query tenant-scoped e audit atomico.
+5. Eseguire la suite backend Functions/Auth/Firestore Emulator sul commit esatto e revisionare i log; la CI browser/IndexedDB non sostituisce questi test.
+
+Questi passi non autorizzano deploy, Rules operative, migrazioni, dati reali, credenziali reali o attivazione delle callable nell'app.
 
 ## 6. Stato dopo approvazione
 
