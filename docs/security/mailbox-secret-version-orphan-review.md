@@ -217,11 +217,11 @@ Callers cannot provide arbitrary Firestore references or collection names.
 Account, connection and operation identifiers are validated before document
 mapping; review IDs must be fixed-length SHA-256 hex digests.
 
-This adapter still is not connected to the token lifecycle coordinator or CAS
-backend. The next integration step must pass a caller-persisted operation ID
-through the refresh flow and make ticket persistence mandatory on ambiguous
-Secret Manager outcomes. Client access and production triggers remain out of
-scope.
+At the time this section was first written, the adapter was not connected
+to the token lifecycle coordinator or CAS backend. That integration has since
+been added as an opt-in backend dependency and is described below. The caller
+must still persist the operation ID before refresh; production composition,
+client access, and triggers remain out of scope.
 
 
 ## CAS backend journal integration (partial)
