@@ -249,6 +249,7 @@ test('refuses to refresh when the persisted token version is missing', async () 
 test('journals the refresh claim before calling the OAuth provider', async () => {
   const events = [];
   const operationJournal = {
+    getOrCreateForTokenVersion: async () => '0123456789abcdef0123456789abcdef',
     begin: async value => { events.push(['begin', value.operationId]); },
     claimProviderRefresh: async value => { events.push(['claim', value.operationId]); },
     recordReview: async value => { events.push(['review', value.reason]); }
@@ -274,6 +275,7 @@ test('journals the refresh claim before calling the OAuth provider', async () =>
 test('quarantines ambiguous OAuth refresh responses before token persistence', async () => {
   const reviews = [];
   const operationJournal = {
+    getOrCreateForTokenVersion: async () => '1123456789abcdef0123456789abcdef',
     begin: async () => {},
     claimProviderRefresh: async () => {},
     recordReview: async value => { reviews.push(value); }
@@ -292,13 +294,14 @@ test('quarantines ambiguous OAuth refresh responses before token persistence', a
   assert.equal(writes, 0);
   assert.equal(reviews.length, 1);
   assert.equal(reviews[0].reason, 'refresh_response_ambiguous');
-  assert.match(reviews[0].operationId, /^[a-f0-9]{64}$/);
+  assert.match(reviews[0].operationId, /^[a-f0-9]{32}$/);
 });
 
 test('fails closed before provider refresh if the durable refresh claim cannot be recorded', async () => {
   let refreshes = 0;
   const coordinator = createMailboxTokenLifecycleCoordinator({
     operationJournal: {
+      getOrCreateForTokenVersion: async () => '2123456789abcdef0123456789abcdef',
       begin: async () => {},
       claimProviderRefresh: async () => { throw new Error('synthetic transaction uncertainty'); },
       recordReview: async () => {}
