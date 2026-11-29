@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { createMailboxVaultOperationJournal } from "./mailbox-vault-operation-journal.js";
 
 const ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
-const OPERATION_ID_RE = /^[A-Za-z0-9_-]{16,128}$/;
+const OPERATION_ID_RE = /^[a-f0-9]{32}$/;
 const TICKET_ID_RE = /^[a-f0-9]{64}$/;
 
 /**
@@ -88,7 +88,8 @@ export function createMailboxVaultOperationJournalFirestoreAdapter({
           if (current.accountId !== accountId || current.connectionId !== connectionId ||
               current.provider !== provider || current.secretRefFingerprint !== requestIdentity.secretRefFingerprint ||
               current.versionFingerprint !== requestIdentity.versionFingerprint || current.requestKey !== requestKey ||
-              typeof current.operationId !== "string" || !OPERATION_ID_RE.test(current.operationId)) {
+              current.schemaVersion !== 1 || typeof current.operationId !== "string" ||
+              !OPERATION_ID_RE.test(current.operationId)) {
             const error = new Error("Mailbox token operation request identity conflicts.");
             error.code = "failed-precondition"; throw error;
           }
@@ -98,7 +99,9 @@ export function createMailboxVaultOperationJournalFirestoreAdapter({
           const operation = operationSnapshot?.data?.() || {};
           if (!operationSnapshot?.exists || operation.accountId !== accountId ||
               operation.connectionId !== connectionId || operation.operationId !== operationId ||
-              operation.schemaVersion !== 1) {
+              operation.schemaVersion !== 1 ||
+              !["started", "provider_refresh_started", "provider_write_started", "review_required", "completed"].includes(operation.status) ||
+              !Number.isSafeInteger(operation.createdAt) || operation.createdAt < 0) {
             const error = new Error("Mailbox token operation journal record is missing or malformed.");
             error.code = "failed-precondition"; throw error;
           }
