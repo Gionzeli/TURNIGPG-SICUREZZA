@@ -1038,3 +1038,39 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 - Non importare cedolini, trattenute, saldi o valori economici nel Core fino all'approvazione formale del contratto dati e della permission dedicata.
 
 **Esito:** non è ancora possibile garantire equivalenza economica tra legacy e Core. Il profilo descrittivo D-01 è intenzionalmente ristretto; D-02 non è implementato. I saldi ferie/permessi legacy non sono equivalenti agli intervalli di assenza Core. La migrazione di importi e saldi deve rimanere esclusa e in quarantena finché le semantiche e le regole di calcolo non siano approvate. Nessun runtime, permission, callable, account, cedolino o dato reale è stato modificato.
+
+
+### Audit supplementare — privacy operativa, cambio account, esportazione e cancellazione (2026-11-29)
+
+**Perimetro:** privacy boundary, account lifecycle, coordinatore cross-tab, BaseRepository, HistoryService/UI/CSV e specifica lifecycle. Analisi statica di documenti e codice; nessun dato reale, export o account è stato utilizzato.
+
+**Controlli presenti**
+
+- Il HistoryService espone DTO minimizzati: data, categoria, azione, descrizione e revisioni; non espone ID entità, nomi, importi, orari o payload. Il CSV riusa questi DTO e neutralizza i prefissi tipici delle formule di foglio elettronico.
+- Le modifiche a turni, profili, impostazioni e assenze registrano metadati History nella stessa transazione IndexedDB del record.
+- Il coordinatore lifecycle invalida le generazioni, svuota il contesto, scarta risultati obsoleti e prova ad abortire le transazioni di scrittura pendenti. La session factory condivide il coordinatore tra repository e servizi.
+- Il bridge cross-tab trasmette solo messaggi minimali di invalidazione, senza accountId o record; test sintetici coprono il comportamento tra schede.
+- La documentazione privacy distingue correttamente OCR/AI locale dai servizi connessi: Firebase e altri provider possono trattare dati fuori dal dispositivo. Il manifest AI è ancora disabilitato e senza asset, quindi la promessa di AI offline non è attualmente verificata.
+
+**Limiti e rischi**
+
+1. **UI non integrata universalmente:** solo la pagina cronologia risulta collegabile al coordinatore e solo se il chiamante passa esplicitamente l'istanza. L'app operativa legacy, Firebase UI e le altre viste non hanno un composition root universale che garantisca pulizia DOM/cache e scarto dei risultati stale.
+2. **Cross-tab best-effort:** il bridge è opzionale e non persistente; schede sospese/offline o aperte dopo una notifica possono non riceverla. Il canale non autentica i messaggi e non è una barriera di autorizzazione. Una notifica falsa può al più causare invalidazione/denial-of-service locale, non deve mai concedere accesso.
+3. **Logout non cancella i dati:** la sessione invalida il contesto, ma IndexedDB resta persistente e non cifrato. Non è implementato un processo verificato di cancellazione selettiva o distruzione delle chiavi per dispositivo/account.
+4. **Abort non equivale a rollback garantito:** il coordinatore tenta l'abort delle scritture ancora pendenti; una transazione già completata non può essere annullata. Le letture readonly vengono invalidate al ritorno, non necessariamente abortite.
+5. **History non è audit immutabile:** gli eventi sono metadati locali, modificabili da chi controlla il browser/storage, senza hash chain o firma. Il CSV è un export volontario ma non un export completo dei dati né una prova forense.
+6. **Export e retention non unificati:** backup JSON in chiaro, backup cifrati, CSV cronologia, archivio formazione separato, localStorage e IndexedDB hanno perimetri distinti. Non emerge un inventario unico di copie, scadenze, revoche, legal hold, cancellazione e verifica della distruzione su tutti i dispositivi/backup.
+7. **Privacy AI non pronta:** asset OCR/AI offline non presenti nel manifest; la modalità local-only richiederebbe inoltre disattivare Firebase, mailbox, condivisione e funzioni remote. La documentazione non autorizza a dichiarare il sistema integralmente locale.
+8. **Dati residui e viste non collegate:** anche se repository e cronologia DSM sono isolati correttamente quando configurati, non è dimostrato che tutte le viste legacy, cache, storage locali e schede si svuotino su logout, sospensione membership o revoca binding.
+
+**Gate richiesti**
+
+- Inventario dei dati per store e dispositivo: categorie, finalità, copie, esportazioni, provider, retention, titolare operativo e cancellazione.
+- Composition root obbligatorio per ogni vista, repository e cache; test end-to-end A→B, logout, revoca membership/binding, schede multiple, risultati tardivi e UI legacy/Firebase.
+- Protocollo cross-tab persistente e verificabile con gestione delle schede sospese/riaperte; mantenerlo come sola invalidazione, mai come autorizzazione.
+- Definire cancellazione separata da logout: selezione account, conferma, enumerazione delle copie, cancellazione idempotente, verifica esito e gestione backup/retention obbligatoria.
+- Cifrare i dati locali sensibili con chiavi gestite e ciclo di vita documentato; non confondere cifratura backup con cifratura IndexedDB.
+- Verificare export/import con minimizzazione, avvisi sui file in chiaro, protezione formula injection, tracciabilità e custodia; non usare History locale come audit ufficiale.
+- Non dichiarare AI offline o local-only fino a bundle asset verificato, test offline/zero richieste esterne e disattivazione esplicita dei servizi remoti per il profilo interessato.
+
+**Esito:** esistono buone misure di minimizzazione e invalidazione nel perimetro DSM, ma non una garanzia uniforme sull'intera applicazione. Logout, cambio account e revoca non equivalgono a cancellazione dei dati persistenti; IndexedDB resta non cifrato. L'esportazione cronologia è minimizzata ma non è audit ufficiale. La postura privacy complessiva non è ancora pronta per uso operativo multi-account o fusione. Nessun runtime, account, storage, dato personale o configurazione Firebase è stato modificato.
