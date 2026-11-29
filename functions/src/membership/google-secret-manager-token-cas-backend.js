@@ -10,7 +10,7 @@ function conflict() { const error=new Error("version or lease conflict"); error.
 
 export function createGoogleSecretManagerTokenCasBackend({
   secretManager,firestore,secretNameForRef,pointerRefForRef,
-  leaseRefForConnection,operationJournal,now=()=>Date.now()
+  leaseRefForConnection,operationJournal,allowUnjournaledOperations=false,now=()=>Date.now()
 }) {
   if(!secretManager || typeof secretManager.accessSecretVersion!=="function" ||
      typeof secretManager.addSecretVersion!=="function" ||
@@ -21,6 +21,9 @@ export function createGoogleSecretManagerTokenCasBackend({
   }
   if(typeof leaseRefForConnection!=="function") {
     throw new TypeError("A trusted Firestore mailbox lease mapper is required.");
+  }
+  if(!operationJournal && allowUnjournaledOperations !== true) {
+    throw new TypeError("A durable mailbox vault operation journal is required.");
   }
   if(operationJournal !== undefined && (!operationJournal || typeof operationJournal.begin !== "function" || typeof operationJournal.claimProviderWrite !== "function" || typeof operationJournal.complete !== "function" || typeof operationJournal.recordReview !== "function")) {
     throw new TypeError("A valid mailbox vault operation journal is required.");
