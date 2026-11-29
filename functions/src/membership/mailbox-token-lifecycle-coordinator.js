@@ -19,8 +19,8 @@ export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, 
       !refreshService || typeof refreshService.refresh !== "function" ||\n      !leaseService || typeof leaseService.acquire !== "function" ||\n      typeof leaseService.renew !== "function" || typeof leaseService.release !== "function") {
     throw new TypeError("Mailbox token lifecycle dependencies are required.");
   }
-  if (leaseService && (typeof leaseService.acquire !== "function" ||
-      typeof leaseService.renew !== "function" || typeof leaseService.release !== "function")) {
+  if (typeof leaseService.acquire !== "function" ||
+      typeof leaseService.renew !== "function" || typeof leaseService.release !== "function") {
     throw new TypeError("Mailbox refresh lease service is invalid.");
   }
   const inFlight = new Map();
