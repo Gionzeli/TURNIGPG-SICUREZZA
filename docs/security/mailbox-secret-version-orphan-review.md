@@ -222,3 +222,37 @@ backend. The next integration step must pass a caller-persisted operation ID
 through the refresh flow and make ticket persistence mandatory on ambiguous
 Secret Manager outcomes. Client access and production triggers remain out of
 scope.
+
+
+## CAS backend journal integration (partial)
+
+The Secret Manager CAS backend now accepts an optional operation journal.
+When configured, it requires a caller-supplied opaque `operationId`, creates
+or resumes its journal entry, and atomically claims the one allowed provider
+write before calling Secret Manager. The journal state moves:
+
+`started -> provider_write_started -> completed`
+
+Ambiguous provider creation, an unaddressable create response, ambiguous
+Firestore pointer commit, and failed cleanup after a definitive conflict are
+recorded using the allowlisted review reasons. If ticket persistence fails,
+the backend returns a generic durable-review failure and does not attempt
+speculative deletion.
+
+The lifecycle coordinator accepts and forwards the caller-supplied operation
+ID; the vault adapter forwards it to the CAS backend. Neither component
+generates a replacement ID. The caller must persist the ID before invoking
+the refresh flow and reuse it for retries. A claimed operation cannot be
+claimed again, including after a review ticket is written, preventing an
+ambiguous attempt from silently creating another provider version.
+
+Important remaining limits:
+- The journal integration is opt-in at CAS backend construction; a production
+  composition must explicitly inject the Firestore journal adapter.
+- The mailbox lifecycle composition and worker remain disabled/unwired.
+- The current coordinator does not itself persist an operation ID. Callers
+  without a durable operation identity cannot use a CAS backend configured
+  with the journal.
+- Review ticket persistence is not yet connected to a notification or human
+  resolution workflow. Automatic version deletion remains disabled except
+  for the existing definitive pointer/lease conflict cleanup path.
