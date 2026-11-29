@@ -187,8 +187,12 @@ write after an uncertain prior attempt.
   versions.
 - The current tests are committed but have not been executed by CI in this
   review. The branch has no reported status checks or workflow runs.
-- The unjournaled compatibility escape hatch is a residual footgun: static
-  repository review must ensure it appears only in synthetic legacy tests and
+- The lifecycle coordinator now also rejects construction without a durable
+  operation journal by default. Its
+  `allowUnjournaledOperations: true` compatibility escape hatch is reserved
+  for isolated legacy tests; production composition must not set it.
+- Both unjournaled compatibility escape hatches are residual footguns: static
+  repository review must ensure they appear only in synthetic legacy tests and
   never in production composition or exported callable/worker code.
 
 ### Verification boundary
