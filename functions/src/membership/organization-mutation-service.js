@@ -136,7 +136,7 @@ export async function archiveDepartment({ db, accountId, actorUid, departmentId,
           (d.validUntil !== null && (!validDate(d.validUntil) || d.validUntil <= d.validFrom))) {
         fail("failed-precondition", "Malformed Employee placement prevents department archival.");
       }
-      if (d.validUntil === null) fail("failed-precondition", "Transfer or close current Employee placements before archiving the department.");
+      fail("failed-precondition", "A department with Employee placement history cannot be archived; preserve historical placement references.");
     }
     const hasMemberAssignment = memberSnap.docs.some(doc => {
       const m = validateCanonicalMembership(doc.data(), doc.id, accountId, timestamp);
