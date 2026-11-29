@@ -557,6 +557,8 @@ try {
   assert.match(await demoPage.locator(".demo-banner").textContent(), /account locale non autenticato/i);
   assert.match(await demoPage.locator("#demo-status").textContent(), /3 eventi sintetici caricati/);
   assert.equal(await demoPage.locator("#demo-history .dsm-history-item").count(), 3);
+  assert.equal(await demoPage.locator("html").getAttribute("data-shift-smoke-result"), "pass",
+    "La demo deve completare creazione, visualizzazione ed eliminazione di un turno sintetico.");
   assert.equal(await demoPage.locator("#demo-close").isDisabled(), false);
   assert.equal(demoErrors.length, 0, demoErrors.join("; "));
   assert.ok(demoRequests.every(url => url.startsWith("http://127.0.0.1:8000/")),
