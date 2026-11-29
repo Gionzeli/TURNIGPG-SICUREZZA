@@ -143,3 +143,23 @@ test("records an ambiguous provider-write claim while operation remains started"
   assert.equal(ticket.status, "open");
   await assert.rejects(() => journal.begin(identity), {code: "failed-precondition"});
 });
+
+
+test("provider refresh claim is one-shot and transitions into the CAS claim", async () => {
+  const {journal} = fixture();
+  await journal.begin(identity);
+  await journal.claimProviderRefresh(identity);
+  await assert.rejects(() => journal.claimProviderRefresh(identity), {code: "failed-precondition"});
+  await journal.claimProviderWrite(identity);
+  await journal.complete(identity);
+  await assert.rejects(() => journal.claimProviderWrite(identity), {code: "failed-precondition"});
+});
+
+test("records an ambiguous OAuth refresh result and blocks another refresh attempt", async () => {
+  const {journal} = fixture();
+  await journal.begin(identity);
+  await journal.claimProviderRefresh(identity);
+  const ticket = await journal.recordReview({...identity, reason: "refresh_response_ambiguous"});
+  assert.equal(ticket.status, "open");
+  await assert.rejects(() => journal.begin(identity), {code: "failed-precondition"});
+});
