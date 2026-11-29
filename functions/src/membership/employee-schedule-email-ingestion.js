@@ -312,7 +312,7 @@ export function createEmployeeScheduleEmailIngestion({
             try { additionalInfo = normalizeAdditionalInfo(document.additionalInfo); }
             catch { blocked.push({ reason: "invalid_additional_information" }); continue; }
             const created = await createEmployeeProposal({
-              accountId, employeeId: employee.employeeId, employeeUid: employee.employeeUid,
+              accountId, connectionId, employeeId: employee.employeeId, employeeUid: employee.employeeUid,
               additionalInfo,
               source: "employer_email", sourceVerified: true, proposerUid: employee.employeeUid,
               ingestionJobId: claim.jobId, ingestionLeaseToken: claim.leaseToken, ingestionFencingToken: claim.fencingToken, attachmentSha256, receivedAt: message.receivedAt,
