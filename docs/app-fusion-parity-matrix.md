@@ -1577,3 +1577,29 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 6. Mantenere il restore bloccato fino a staging/rollback atomico e copertura completa dei domini che si intende preservare.
 
 **Esito:** logout e revoca non sono cancellazione; la persistenza locale è intenzionale e il codice esaminato non offre un wipe completo verificabile. Le copie legacy e l'archivio formazione separato possono coesistere; i file scaricati restano fuori dal controllo dell'app. Il recupero tramite backup è parziale e il restore resta P0. Fusione bloccata. Nessun dato, file, account, database o runtime è stato modificato.
+
+
+### Audit supplementare — identità, collisioni e completezza dei backup (2026-11-29)
+
+**Perimetro:** serializzazione JSON, cifratura v2/v3, nomi file, importazione backup e copia dell'archivio formazione legacy in `index.html`. Analisi statica; nessun backup reale creato o aperto.
+
+**Evidenze:**
+
+- Export plaintext e cifrato serializzano params/profile/shifts e `extra.quota/real/tpl/skills`. Non includono `leavePayslip`, `tg_change_history_v1` né `tg_training_local_v1` come archivio separato. La cifratura AES-GCM protegge integrità e riservatezza del contenitore, non dimostra chi lo ha creato, a quale account appartiene, se sia il backup più recente o se il contenuto sia completo.
+- Il formato v3 aggiunge `created` al payload, ma non un identificatore canonico account/UID, un manifest di copertura, un numero di sequenza monotono o una prova di ownership. Il v2 non ha neppure il campo `created`. Data e hash del file non sostituiscono una prova di identità o freschezza.
+- I nomi dei file plaintext e cifrati usano soltanto il giorno (`backup-turni-gpg-YYYY-MM-DD.json` e `backup-cifrato-turni-gpg-YYYY-MM-DD.json`). Più backup creati nello stesso giorno possono quindi avere lo stesso nome richiesto; eventuali suffissi/duplicati dipendono dal browser o dal provider download, non da un identificatore gestito dall'app.
+- Il codice di importazione accetta un JSON con `shifts` array senza verificare un account proprietario o una corrispondenza con l'utente autenticato. È un import locale: non è una prova che i dati appartengano all'account attivo. Un backup valido cifrato può essere riutilizzato su un altro profilo/dispositivo se chi importa possiede password o codice.
+- La copia automatica di `tg_training_local_v1` crea ID `legacy-<id>`; quando il record non ha ID, la chiave risultante è sempre `legacy-`. Il controllo di esistenza per ID fa sì che, in presenza di più record senza ID, soltanto il primo venga copiato. Se un record esistente cambia contenuto mantenendo lo stesso ID, l'importazione non aggiorna la copia già presente. La sorgente separata resta conservata: non c'è riconciliazione verificata né segnalazione delle collisioni.
+- La funzione di importazione backup salva uno snapshot temporaneo per l'undo che omette `skills` e `leavePayslip`; il percorso di errore dopo mutazioni non ha rollback atomico. Il pulsante di annullamento dopo successo ripristina solo i campi nello snapshot incompleto. Questi limiti sono già gate P0 e sono confermati dal codice attivo.
+- La decifratura v3 tenta wrapper password e recovery code e verifica il tag GCM prima di restituire il payload. Questa prova riguarda il contenitore, non la provenienza del documento né la correttezza semantica dei record importati.
+
+**Gate aggiuntivi:**
+
+1. Aggiungere manifest/versione con domini inclusi/esclusi, schema e conteggi; identificatore backup casuale univoco e timestamp, senza usarli come prova di ownership.
+2. Associare il backup a un contesto account verificato solo se esiste un mapping autorevole; altrimenti dichiararlo esplicitamente portabile e richiedere revisione/conferma prima dell'importazione in qualsiasi archivio account-bound.
+3. Definire una politica anti-rollback e di conflitto: un backup cifrato autentico ma vecchio non deve sovrascrivere silenziosamente dati più recenti. Richiedere anteprima e confronto, senza considerare l'orologio locale come autorità.
+4. Per `tg_training_local_v1`, rifiutare o mettere in quarantena record senza ID stabile, rilevare ID duplicati con contenuti differenti e mostrare conteggi di mancata importazione; preservare la sorgente fino a commit e verifica.
+5. Test sintetici per più backup nello stesso giorno, stesso file ripetuto, backup vecchio, cambio account, password/codice corretti ma account differente, record formazione senza ID, ID duplicato e stesso ID con contenuto mutato.
+6. Mantenere PREPARE/COMMIT e rollback completo come prerequisiti; non utilizzare il ripristino attuale per migrazione o recupero di dati da preservare.
+
+**Esito:** il contenitore cifrato è autenticato crittograficamente ma non è legato a un proprietario o a una revisione canonica; l'importazione è portabile e può essere applicata localmente senza verifica account. L'importazione dell'archivio formazione può perdere record privi di ID e ignorare aggiornamenti con ID già presente. Backup/restore e migrazione restano bloccati. Nessun runtime o dato è stato modificato.
