@@ -467,8 +467,13 @@ export function inspectLegacyExport(rawJson) {
       skills: extras.data.skills.length,
       skillsQuarantined: extras.skillsQuarantined.length,
       monthlyValues: Object.keys(extras.data.real).length,
-      credentialsDetected: extras.credentials.present
+      credentialsDetected: extras.credentials.present,
+      quarantinedItems: [
+        ...extras.templatesQuarantined.map(item => ({ type: "template", index: item.index, reason: item.reason })),
+        ...extras.skillsQuarantined.map(item => ({ type: "skill", index: item.index, reason: item.reason }))
+      ]
     } : null,
+    quarantinedShifts: snapshot.shifts.quarantined.map(item => ({ index: item.index, reason: item.reason })),
     warnings: [
       ...snapshot.warnings,
       ...(extras?.warnings ?? []),
