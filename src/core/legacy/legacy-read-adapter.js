@@ -625,7 +625,7 @@ export function inspectLegacyReconciliation(candidates, archiveEntries = null) {
       sourceNumber: snapshotIndex + 1, index, skill
     })));
   const archiveTraining = archivePreview?.training.ready ?? [];
-  const normalizeSkillText = value => String(value ?? "").normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase("it-IT");
+  const normalizeSkillText = value => String(value ?? "").normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("it-IT");
   const skillSignature = skill => JSON.stringify([
     normalizeSkillText(skill.title), normalizeSkillText(skill.issuer),
     skill.date ?? "", skill.expiry ?? "", skill.hours ?? null
