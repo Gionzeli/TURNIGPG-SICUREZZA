@@ -1,6 +1,13 @@
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 const validId = value => typeof value === "string" && ID.test(value);
 function fail(code, message) { const error = new Error(message); error.code = code; throw error; }
+function validAccount(snapshot, accountId) {
+  if (!snapshot.exists) return false;
+  const account = snapshot.data();
+  return account.accountId === accountId && snapshot.id === accountId &&
+    account.status === "active" && Number.isSafeInteger(account.schemaVersion) &&
+    account.schemaVersion >= 1 && Number.isSafeInteger(account.version) && account.version >= 1;
+}
 function validDate(value) {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
     !Number.isNaN(Date.parse(value + "T00:00:00Z")) &&
@@ -39,7 +46,7 @@ async function runPlacementTransaction({
     ]);
     const timestamp = now();
     if (!Number.isSafeInteger(timestamp)) fail("failed-precondition", "Trusted clock is invalid.");
-    if (!accountSnap.exists || accountSnap.data().status !== "active") fail("failed-precondition", "Active account required.");
+    if (!validAccount(accountSnap, accountId)) fail("failed-precondition", "Active canonical account required.");
     if (!employeeSnap.exists || employeeSnap.data().accountId !== accountId ||
         employeeSnap.data().employeeId !== employeeId || employeeSnap.data().status !== "active") fail("failed-precondition", "Active canonical Employee required.");
     if (!controlSnap.exists || controlSnap.data().accountId !== accountId ||
