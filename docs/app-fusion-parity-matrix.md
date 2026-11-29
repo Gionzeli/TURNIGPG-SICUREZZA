@@ -378,9 +378,9 @@ L'archivio read-only ora valida ogni voce di `tg_change_history_v1` rispetto all
 - espone soltanto conteggi, tipi e indice/motivo degli eventi in quarantena; non restituisce ID, etichette, timestamp né payload `before/after`;
 - marca lo storico non valido se almeno una voce è in quarantena. Non modifica o ripara il contenuto originale.
 
-Aggiunto il caso sintetico `LEGACY-030` per timestamp impossibile, payload incoerente, campo non mappato, ID duplicato e assenza di esposizione dei dati. La fixture storica precedente è stata aggiornata con un evento strutturalmente valido.
+Aggiornato il caso sintetico `LEGACY-030` per timestamp impossibile o regressivo, payload incoerente, campo non mappato, ID duplicato e assenza di esposizione dei dati. La fixture storica precedente è stata aggiornata con un evento strutturalmente valido.
 
-**Limiti residui:** la validazione è strutturale, non certifica la veridicità dell'evento, l'identità dell'autore, la completezza della cronologia o l'immutabilità. Non verifica ancora ordinamento temporale e coerenza con lo stato corrente. La riconciliazione incrociata `extra.skills` ↔ `tg_training_local_v1` resta da progettare; nessun merge o import è stato implementato.
+**Limiti residui:** la validazione è strutturale, non certifica la veridicità dell'evento, l'identità dell'autore, la completezza della cronologia o l'immutabilità. Verifica l'ordine temporale non decrescente rispetto alla sequenza legacy (gli eventi sono accodati con `push`); un timestamp regressivo viene messo in quarantena. Non verifica la coerenza degli eventi con lo stato corrente né prova che lo storico sia completo. La riconciliazione incrociata `extra.skills` ↔ `tg_training_local_v1` resta da progettare; nessun merge o import è stato implementato.
 
 ### Riconciliazione formazione tra archivio separato e backup
 
