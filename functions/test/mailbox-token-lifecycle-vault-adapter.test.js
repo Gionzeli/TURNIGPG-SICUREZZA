@@ -33,7 +33,7 @@ test('preserves compare-and-swap conflicts and masks backend failures',async()=>
   readSecret:async()=>({payload:secret,version:'v1'}),
   replaceSecret:async()=>{const e=new Error('provider detail');e.code='conflict';throw e;}
  }});
- await assert.rejects(()=>conflict.storeSecret({secretRef:ref,secretMaterial:secret,expectedVersion:'v1'}),{code:'conflict'});
+ await assert.rejects(()=>conflict.storeSecret({secretRef:ref,secretMaterial:secret,expectedVersion:'v1',leaseProof:{ownerId:'synthetic_owner_identifier',fencingToken:1}}),{code:'conflict'});
  const broken=createMailboxTokenLifecycleVaultAdapter({backend:{
   readSecret:async()=>{throw new Error('secret leak');},
   replaceSecret:async()=>{throw new Error('secret leak');}
@@ -57,7 +57,7 @@ test('only one concurrent writer can replace the same secret version', async()=>
  const adapter=createMailboxTokenLifecycleVaultAdapter({backend});
  const outcomes=await Promise.allSettled([
   adapter.storeSecret({secretRef:ref,secretMaterial:{...secret,accessToken:'writer-one-access-token'},expectedVersion:'v7',leaseProof:{ownerId:'synthetic_owner_identifier',fencingToken:7}}),
-  adapter.storeSecret({secretRef:ref,secretMaterial:{...secret,accessToken:'writer-two-access-token'},expectedVersion:'v7'})
+  adapter.storeSecret({secretRef:ref,secretMaterial:{...secret,accessToken:'writer-two-access-token'},expectedVersion:'v7',leaseProof:{ownerId:'synthetic_owner_identifier_two',fencingToken:8}})
  ]);
  assert.equal(outcomes.filter(x=>x.status==='fulfilled').length,1);
  assert.equal(outcomes.filter(x=>x.status==='rejected' && x.reason.code==='conflict').length,1);
