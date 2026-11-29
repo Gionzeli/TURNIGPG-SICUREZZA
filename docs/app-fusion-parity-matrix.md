@@ -964,3 +964,39 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 - Solo dopo la review, progettare un import PREPARE/COMMIT indipendente dal restore legacy, con mapping canonico, ownership server-side, idempotenza, transazione/rollback e log di decisione.
 
 **Esito:** il confronto read-only è utile per scoprire differenze e candidati duplicati, ma non stabilisce chi sia il proprietario delle fonti, quale copia sia autorevole o quali record debbano essere uniti. La UI attuale non collega l'archivio formazione separato al confronto multi-file. La riconciliazione è quindi diagnostica, non una base sufficiente per associare persone o importare dati. Nessun runtime, dato, credenziale, account o configurazione Firebase è stato modificato.
+
+
+### Audit supplementare — schema Core, isolamento record e coerenza dei turni (2026-11-29)
+
+**Perimetro:** IndexedDB schema/repository/service-validation, servizi turni Core, backend Employee shift service/authorization e test browser/Emulator. Analisi statica di implementazioni e test presenti; nessuna migrazione o scrittura dati eseguita.
+
+**Garanzie presenti**
+
+- IndexedDB DSM schema v2 crea object store separati per accounts, profiles, settings, shifts, absences, history, migration_jobs e migration_quarantine. I record account-scoped hanno indice `accountId` e indice composito unico `accountId_id`; il repository legge e modifica attraverso l'account attivo e la chiave composta.
+- Le operazioni create/update/delete dei domini con history scrivono record e metadato evento nella stessa transazione IndexedDB. Le modifiche usano revisioni attese per rilevare update concorrenti.
+- Test browser includono upgrade v1→v2 con conservazione di un profilo, collisione dello stesso ID tra account, cambio account durante operazioni pendenti, conflitti di revisione e validazione dei turni.
+- Il backend colloca turni sotto `accounts/{accountId}/employeeShifts/{shiftId}`, memorizza Employee e placement canonici, revisioni e audit; i test Emulator verificano binding, scope, placement storico, DTO minimizzato e range date.
+- I repository locali generano ID casuali con `crypto.randomUUID` o `getRandomValues` e rifiutano di operare senza account context attivo.
+
+**Disallineamenti e rischi**
+
+1. **Calcolo ore divergente:** `src/core/services/shift-service.js` conserva il valore `hours` fornito dall'utente anche quando sono presenti orari iniziale/finale; `functions/src/membership/employee-shift-service.js` ricalcola invece le ore dalla coppia oraria e ignora il valore fornito. Lo stesso turno (es. 08:00–16:00 con hours=7.5) può quindi avere rappresentazioni differenti nei due domini. Prima di migrare serve una regola canonica per pause, arrotondamenti, turni notturni e ore manuali.
+2. **Policy anni/data incoerente:** il validator Core usa `setUTCFullYear` e i test `SVC-005A` accettano esplicitamente date dell'anno 0096. I validator backend in `employee-shift-service.js`, `employee-shift-firestore-authorization.js` e placement service usano regex ISO + parsing/round-trip senza un limite minimo di anno. La validità tecnica della data non equivale a validità nel dominio lavorativo; il perimetro 0000–0099 resta non escluso in modo uniforme e contrasta con la regola di progetto di evitare tali anni.
+3. **Schema locale e backend non equivalenti:** IndexedDB usa un envelope comune `id/accountId/revision/schemaVersion/data`; Firestore usa documenti e campi di dominio con `employeeId`, placement, status e audit. Non è presente uno schema-versioned mapper unico che documenti conversione, valori mancanti, unità e provenienza per ogni campo.
+4. **Identificativi non intercambiabili:** l'ID locale di un turno è generato dal repository; l'ID Firestore è selezionato dal chiamante trusted/backend e legato ad account/Employee. Non esiste una regola che autorizzi a riutilizzare ID locali come Employee ID, UID, placement ID o shift ID server-side.
+5. **History locale non è audit server-side:** gli eventi IndexedDB registrano tipo entità, ID e revisioni, non un hash chain o firma. Sono modificabili da chi controlla il browser/storage; non vanno usati per autorizzare migrazioni o attestare provenienza.
+6. **Versionamento non omogeneo:** `schemaVersion` è presente nell'envelope locale e nel documento account Firestore, ma non emerge un contratto di compatibilità end-to-end tra versione IndexedDB, versione export legacy, DTO callable e schema documenti Firestore.
+7. **Migrazione schema limitata:** il test v1→v2 dimostra il caso sintetico del profilo conservato e l'aggiunta degli store, non la conversione/validazione di tutti i record storici, record senza accountId, duplicati preesistenti o recovery da upgrade interrotto su tutti gli object store.
+8. **Job di migrazione non eseguono import:** il repository consente solo mode `read-only`; gli stati `approved`, `ready-to-execute` e `completed` sono elencati ma non raggiungibili dalle transizioni attuali. È coerente col gate di sola lettura, ma non costituisce un workflow di migrazione approvata.
+
+**Gate richiesti**
+
+- Definire un contratto dati canonico e mapper versionati Core↔legacy↔backend con unità, timezone, semantica dei campi assenti/null, provenienza e compatibilità.
+- Unificare il calcolo ore e documentare pause, attraversamento mezzanotte, turni multipli, valori manuali e arrotondamenti; aggiungere test identici su Core e backend per gli stessi casi.
+- Stabilire un limite minimo e massimo di date di dominio e applicarlo uniformemente a Core, legacy adapter, callable, placement, query range e fixture. Rifiutare anni 0000–0099 secondo policy, senza trasformazioni silenziose.
+- Mantenere ID locali separati da UID/Employee/placement/shift server-side; ogni associazione deve essere prodotta da binding server-side e da un piano di migrazione approvato.
+- Aggiungere test di upgrade IndexedDB con fixture sintetiche complete, record malformati/orfani, duplicati, abort a ogni fase e verifica di tutti gli store; non dedurre la riuscita dal solo caso profilo.
+- Definire schemaVersion per ogni payload/documento e strategia di upgrade/rollback compatibile; non promuovere gli eventi History locali a prova o fonte di autorizzazione.
+- Conservare la modalità read-only finché identità, ownership, mapper e restore/import atomico non sono approvati.
+
+**Esito:** l'isolamento account-scoped e le revisioni locali sono buone basi, ma il modello locale e quello Firestore non sono ancora equivalenti. Sono emersi due rischi concreti di divergenza: calcolo ore non uniforme e accettazione di anni 0000–0099. Il Core non è pronto per una migrazione dati automatica o una fusione senza contratto canonico e test incrociati. Nessun runtime, schema, dato, account o configurazione Firebase è stato modificato.
