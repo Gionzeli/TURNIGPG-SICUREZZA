@@ -36,6 +36,16 @@ export function createGoogleSecretManagerTokenCasBackend({
       const error=new Error("Mailbox vault review could not be durably recorded."); error.code="review-record-failed"; throw error;
     }
   }
+  async function completeOperation(parts,operationId) {
+    if(!operationJournal) return;
+    try {
+      await operationJournal.complete({accountId:parts.accountId,connectionId:parts.connectionId,operationId});
+    } catch {
+      await recordReview(parts,operationId,"journal_completion_failed");
+      const error=new Error("Mailbox vault operation completion could not be durably recorded.");
+      error.code="review-record-failed"; throw error;
+    }
+  }
   function resources(secretRef) {
     const parts=parseRef(secretRef);
     const secretName=secretNameForRef(Object.freeze(parts));
@@ -121,7 +131,7 @@ export function createGoogleSecretManagerTokenCasBackend({
              !Number.isSafeInteger(checkedAt) || checkedAt < 0 || current.expiresAt<=checkedAt) throw conflict();
           transaction.update(pointerRef,{version:newVersion});
         });
-        if(operationJournal) await operationJournal.complete({accountId:parts.accountId,connectionId:parts.connectionId,operationId});
+        await completeOperation(parts,operationId);
         return {version:newVersion};
       } catch(error) {
         if(error?.code==="conflict") {
