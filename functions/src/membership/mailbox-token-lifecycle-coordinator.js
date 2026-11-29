@@ -23,10 +23,11 @@ export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, 
   }
   const inFlight = new Map();
   return Object.freeze({
-    async ensureFresh({accountId,connectionId,provider,secretRef,clientId,clientSecret,tenant}) {
+    async ensureFresh({accountId,connectionId,provider,secretRef,clientId,clientSecret,tenant,operationId}) {
       if (typeof accountId !== "string" || !ID_RE.test(accountId) ||
           typeof connectionId !== "string" || !ID_RE.test(connectionId) ||
           typeof secretRef !== "string" || secretRef.length < 1 || secretRef.length > 512 ||
+          (operationId !== undefined && (typeof operationId !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(operationId))) ||
           !ALLOWED.has(provider)) {
         const error=new Error("Token lifecycle input is invalid."); error.code="invalid-argument"; throw error;
       }
@@ -98,7 +99,7 @@ export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, 
               leaseProof=Object.freeze({ownerId:lease.ownerId,fencingToken:lease.fencingToken});
             } catch { const error=new Error("Mailbox refresh lease was lost."); error.code="unavailable"; throw error; }
           }
-          try { await vault.storeSecret({secretRef,secretMaterial:nextSecret,expectedVersion:stored.version,leaseProof}); }
+          try { await vault.storeSecret({secretRef,secretMaterial:nextSecret,expectedVersion:stored.version,leaseProof,operationId}); }
           catch { const error=new Error("Mailbox credential persistence failed."); error.code="unavailable"; throw error; }
           return Object.freeze({status:"active",accessToken:fresh.accessToken,expiresAt:newExpiry,refreshed:true});
         } finally {
