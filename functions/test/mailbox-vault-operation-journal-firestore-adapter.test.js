@@ -42,7 +42,7 @@ function fakeFirestore({failAfterCommit = false} = {}) {
 const identity = {
   accountId: "acct_1",
   connectionId: "conn_1",
-  operationId: "0123456789abcdef01234567"
+  operationId: "0123456789abcdef0123456789abcdef"
 };
 
 test("maps operations and reviews only into trusted account-scoped collections", async () => {
@@ -51,6 +51,7 @@ test("maps operations and reviews only into trusted account-scoped collections",
     firestore, now: () => 100
   });
   await journal.begin(identity);
+  await journal.claimProviderWrite(identity);
   const ticket = await journal.recordReview({...identity, reason: "create_response_ambiguous"});
   assert.ok(paths.includes("accounts/acct_1/mailboxVaultOperations/" + identity.operationId));
   assert.ok(paths.includes("accounts/acct_1/mailboxVaultOperationReviews/" + ticket.ticketId));
