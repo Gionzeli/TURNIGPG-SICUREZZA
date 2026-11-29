@@ -31,6 +31,14 @@ test("creates pending nomination with active canonical admin only", async()=>{
   assert.equal(result.status,"pending");
   assert.equal(store.get("accounts/ac1/adminNominations/n1").nominatedBy,"adminA");
 });
+test("rejects nomination when canonical account schema is malformed", async () => {
+  const { db, store } = fakeDb({ "accounts/ac1": { accountId: "ac1", status: "active", schemaVersion: 0, version: 1 }, "accounts/ac1/members/adminA": admin("adminA") });
+  await assert.rejects(createAdminNomination({
+    db, accountId: "ac1", actorUid: "adminA", actorIdentity: stepUp("adminA", 123),
+    nominationId: "invalid-account", ...baseNom, now: () => 123
+  }), error => error.code === "failed-precondition");
+  assert.equal(store.has("accounts/ac1/adminNominations/invalid-account"), false);
+});
 test("rejects non-admin proposer and duplicate nomination id",async()=>{
   const {db,store}=fakeDb({"accounts/ac1/members/memberA":{uid:"memberA",accountId:"ac1",status:"active",validFrom:new Date(0),validUntil:null,role:"member",scopeType:"department",scopeIds:["d1"]}});
   await assert.rejects(createAdminNomination({db,accountId:"ac1",actorUid:"memberA",actorIdentity:stepUp("memberA"),nominationId:"n1",...baseNom}),e=>e.code==="permission-denied");
