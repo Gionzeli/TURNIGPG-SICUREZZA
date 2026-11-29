@@ -273,3 +273,33 @@ Nessuna modifica a main, merge, deploy, pubblicazione, account reali, auth canon
 ### D-01 — gate residui del profilo lavorativo
 
 La collocazione `accounts/{accountId}/employees/{employeeId}/employmentProfiles/current` è approvata dalla decisione D-01 specifica del 2026-11-27 (`dsm-d01-employment-profile-self-read-implementation-2026-11-27.md`), che integra la decisione storage generale. La decisione autorizza il documento `current` con `schemaVersion`, `revision`, stato e i cinque campi D-01; non autorizza da sola la veridicità dei valori né uno storico dei termini. Restano da definire provenienza e verifica manuale, semantica/versionamento di `effectiveDate` e display label canonico. Nessun wiring UI, migrazione o uso in produzione finché i gate residui non sono chiusi.
+
+
+### Audit tecnico dell'adapter di migrazione — limiti di validazione e rischio di perdita silenziosa
+
+L'ispezione statica di `src/core/legacy/legacy-read-adapter.js`, `src/ui/legacy-migration-page.js` e dei test browser rileva i seguenti punti:
+
+1. **Limiti con troncamento non segnalato:** `inspectLegacyExtras` esamina `tpl.slice(0, 12)` e `skills.slice(0, 200)`. Gli elementi oltre soglia non vengono conteggiati, messi in quarantena o accompagnati da un warning. Il riepilogo può quindi rappresentare solo un sottoinsieme del file senza dichiararlo.
+2. **Date formazione validate superficialmente:** `date` ed `expiry` sono accettate con una regex `YYYY-MM-DD`, senza verifica del calendario. Una data come `2026-02-30` può essere conservata come se fosse valida.
+3. **Ore formazione normalizzate in modo distruttivo:** valori non numerici diventano zero tramite `Number(item.hours) || 0`; valori negativi sono portati a zero e quelli oltre 10000 limitati a 10000. Non viene messo in quarantena il record né conservato un esito di trasformazione che richieda conferma.
+4. **Campi testuali tagliati:** titolo, ente, note, tipo e ID vengono troncati ai limiti del mapper senza una quarantena esplicita o un warning per il valore modificato. Due identificativi diversi possono così convergere allo stesso valore troncato.
+5. **Modelli turno:** gli elementi oltre il dodicesimo sono ignorati; alcuni campi vengono convertiti con `String`/ `Boolean` o limitati a 80 caratteri senza un rapporto puntuale di trasformazione.
+6. **Riconciliazione non equivale a piano d'importazione:** `inspectLegacyReconciliation` produce conteggi e indicatori di conflitto, imposta sempre `automaticImportAllowed: false` e non restituisce una selezione canonica né operazioni di scrittura. Il valore `no-conflicts-detected` significa soltanto che i controlli implementati non hanno rilevato conflitti; non certifica completezza, correttezza semantica o importabilità.
+7. **UI di anteprima:** `legacy-migration-page.js` legge il file in memoria e non scrive su IndexedDB o Firebase. Il messaggio “Backup pronto per la revisione d'importazione” non significa che l'importazione sia implementata o autorizzata. La UI deve continuare a dichiarare esplicitamente che non avviene alcuna scrittura.
+8. **Copertura test:** i casi `LEGACY-006/008` verificano parsing e quarantena di alcune voci, ma non i limiti 12/200, date impossibili nelle qualifiche, ore negative/non numeriche, collisioni da troncamento o conteggio degli elementi scartati. Non esiste un test di importazione effettiva, coerentemente con l'assenza del relativo flusso.
+
+#### Test aggiuntivi obbligatori prima di qualsiasi import
+
+- `MIG-VAL-001`: 13 modelli e 201 qualifiche; il report deve conteggiare ogni elemento, senza omissioni silenziose.
+- `MIG-VAL-002`: date reali, impossibili, bisestili e anni inferiori a 0100 per data/expiry; le date impossibili devono essere messe in quarantena.
+- `MIG-VAL-003`: ore `-1`, stringa, `NaN`, infinito, zero e oltre soglia; nessuna correzione distruttiva senza decisione esplicita.
+- `MIG-VAL-004`: titolo/ente/note/tipo/ID ai limiti e oltre i limiti; nessuna collisione dopo normalizzazione e nessun taglio silenzioso.
+- `MIG-VAL-005`: ogni campo convertito o normalizzato deve apparire nel report con valore originale preservato in una quarantena protetta, oppure bloccare il record.
+- `MIG-REC-001`: export con campi top-level non riconosciuti e sezioni non previste; la riconciliazione deve segnalare la copertura incompleta, non mostrare un esito rassicurante.
+- `MIG-REC-002`: una fonte con sezione extra assente e una con sezione presente ma vuota; differenza semantica e politica di merge devono essere esplicite.
+- `MIG-REC-003`: fixture oltre i limiti e record scartati; i totali devono coincidere con il numero effettivo di elementi di origine.
+
+**Gate:** prima di progettare un importatore, introdurre un esito per ogni elemento sorgente (pronto invariato, trasformato con conferma, quarantena, escluso con motivazione), conteggi coerenti con l'input e un manifest di copertura. Nessun campo deve sparire o cambiare valore in modo implicito. Solo dopo si potrà definire un piano di importazione transazionale, con approvazione utente, rollback completo e test dedicati.
+
+Questa è un'analisi statica del codice e dei test esistenti: non sono state modificate funzioni runtime, non è stato importato alcun dato e i nuovi casi non sono ancora implementati o eseguiti.
+
