@@ -4,6 +4,8 @@ const ID = /^[A-Za-z0-9_-]{1,128}$/;
 const validId = value => typeof value === "string" && ID.test(value);
 const OPERATIONS = Object.freeze({
   read: "dsm:employee:shift:read:self",
+  propose: "dsm:employee:shift:propose:self",
+  decide: "dsm:employee:shift:decide:self",
   create: "dsm:employee:shift:create:self",
   update: "dsm:employee:shift:update:self",
   delete: "dsm:employee:shift:delete:self"
@@ -33,7 +35,7 @@ export function createEmployeeShiftFirestoreAuthorization({ db, now = () => Date
   if (!db || typeof db.doc !== "function" || typeof now !== "function") throw new TypeError("Trusted Firestore and clock are required.");
   async function load(tx, { accountId, actorUid, operation, date = null }) {
     if (!validId(accountId) || !validId(actorUid) || !Object.hasOwn(OPERATIONS, operation) ||
-        (date !== null && !validDate(date)) || (operation !== "read" && !validDate(date))) deny();
+        (date !== null && !validDate(date)) || ([ "create", "update", "delete" ].includes(operation) && !validDate(date))) deny();
     const accountRef = db.doc(`accounts/${accountId}`);
     const memberRef = db.doc(`accounts/${accountId}/members/${actorUid}`);
     const bindingRef = db.doc(`accounts/${accountId}/employeeBindingsByUid/${actorUid}`);
