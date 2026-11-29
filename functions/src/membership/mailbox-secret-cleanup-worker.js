@@ -82,7 +82,7 @@ function readWorkerTimestamp(now) {
  * log secret references or provider errors.
  */
 export function createMailboxSecretCleanupWorker({
-  cleanupAdapters, credentialVault, assertRevocationPending, reconcileSetupFailure, alert, now = () => Date.now()
+  cleanupAdapters, credentialVault, assertRevocationPending, reconcileSetupFailure, finalizeSetupFailure, alert, now = () => Date.now()
 }) {
   const required = [
     ["assertRevocationPending", assertRevocationPending],
@@ -136,8 +136,9 @@ export function createMailboxSecretCleanupWorker({
           // transient write/read failure. Reconcile only that explicit ticket
           // reason, atomically fencing metadata and the refresh lease.
           if (ticket.reason === "connection_setup_failed") {
-            if (typeof reconcileSetupFailure !== "function") {
-              const error = new Error("Mailbox setup cleanup reconciliation is unavailable.");
+            if (typeof reconcileSetupFailure !== "function" ||
+                typeof finalizeSetupFailure !== "function") {
+              const error = new Error("Mailbox setup cleanup reconciliation or finalization is unavailable.");
               error.code = "failed-precondition";
               throw error;
             }
@@ -169,6 +170,17 @@ export function createMailboxSecretCleanupWorker({
             connectionId: ticket.connectionId,
             secretRef: ticket.secretRef
           });
+          if (ticket.reason === "connection_setup_failed") {
+            const finalized = await finalizeSetupFailure({
+              accountId: ticket.accountId, connectionId: ticket.connectionId,
+              secretRef: ticket.secretRef, timestamp: readWorkerTimestamp(now)
+            });
+            if (!["revoked", "missing"].includes(finalized?.status)) {
+              const error = new Error("Mailbox setup cleanup finalization was not confirmed.");
+              error.code = "failed-precondition";
+              throw error;
+            }
+          }
           await cleanupAdapters.completeSecretCleanup({
             accountId: ticket.accountId, connectionId: ticket.connectionId,
             timestamp: readWorkerTimestamp(now)
