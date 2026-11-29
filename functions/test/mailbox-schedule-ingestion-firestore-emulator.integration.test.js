@@ -75,3 +75,46 @@ test("Firestore Emulator composes mailbox polling, fenced lease and ingestion ch
     await deleteApp(app);
   }
 });
+
+
+test("Firestore Emulator atomically reconciles failed setup metadata and mailbox refresh lease", {
+  skip: !emulatorAvailable
+}, async () => {
+  const projectId = process.env.GCLOUD_PROJECT || "demo-dsm-mailbox";
+  const app = initializeApp({ projectId }, "mailbox-setup-reconcile-emulator-" + process.pid);
+  const db = getFirestore(app);
+  const suffix = process.pid + "-" + Date.now();
+  const accountId = "it_account_" + suffix;
+  const connectionId = "it_connection_" + suffix;
+  const secretRef = "mailbox/" + accountId + "/" + connectionId + "/syntheticopaqueid123";
+  const connectionRef = db.doc(`accounts/${accountId}/mailboxConnections/${connectionId}`);
+  const leaseRef = db.doc(`accounts/${accountId}/mailboxRefreshLeases/${connectionId}`);
+  const leaseService = createMailboxTokenFirestoreLeaseService({
+    firestore: db,
+    leaseRefForConnection: () => leaseRef,
+    connectionRefForConnection: () => connectionRef
+  });
+  try {
+    await connectionRef.create({
+      accountId, connectionId, status: "active", credentialSecretRef: secretRef
+    });
+    const lease = await leaseService.acquire({accountId, connectionId, ttlMs: 5000});
+    const result = await leaseService.reconcileSetupFailure({
+      accountId, connectionId, secretRef
+    });
+    assert.deepEqual(result, {status: "revocation_pending"});
+    assert.equal((await connectionRef.get()).data().status, "revocation_pending");
+    assert.equal((await leaseRef.get()).data().revocationPending, true);
+    await assert.rejects(
+      leaseService.renew({accountId, connectionId, lease, ttlMs: 5000}),
+      error => error.code === "lease-lost"
+    );
+    assert.deepEqual(
+      await leaseService.assertRevocationPending({accountId, connectionId}),
+      {status: "revocation_pending"}
+    );
+  } finally {
+    await Promise.all([connectionRef.delete(), leaseRef.delete()]);
+    await deleteApp(app);
+  }
+});
