@@ -1524,3 +1524,27 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 5. Aggiungere test Playwright multi-page sullo stesso browser context: scritture concorrenti S/X, cambio account, logout, revoca, PIN, reload, export da scheda secondaria e chiusura/riapertura; asserire isolamento, invalidazione e assenza di lost update.
 
 **Esito:** l'archivio legacy non dimostra consistenza tra schede né propagazione di logout/revoca/blocco. I contatori PIN sono locali alla pagina e non costituiscono un limite condiviso. Questi gap rafforzano il blocco P0 di isolamento multi-account, integrità e privacy; nessun runtime, dato, regola o account è stato modificato.
+
+
+### Audit supplementare — cache PWA e copie locali persistenti (2026-11-29)
+
+**Perimetro:** `sw.js`, registrazione service worker in `index.html`, bootstrap legacy e migrazione delle chiavi locali. Analisi statica; nessuna cache di un browser reale ispezionata e nessun dato utente letto.
+
+**Evidenze:**
+
+- Il service worker intercetta tutte le richieste GET same-origin. Per le risposte riuscite usa `cache.put(request, response.clone())` senza esaminare `Cache-Control`, `private`, `no-store`, `Vary` o un'allowlist di percorsi pubblici. Navigazioni e `updates.json` hanno rami dedicati, ma le altre GET non hanno una distinzione tra asset statici e possibili risposte applicative private.
+- Nel codice esaminato non è stata dimostrata una sincronizzazione same-origin dei turni o dei parametri: l'entrypoint Firebase effettivo gestisce account, membership, richieste e notifiche, mentre i dati legacy restano in localStorage. Quindi non affermo che oggi la cache contenga turni o cedolini; il problema è che il service worker non impedirebbe preventivamente di memorizzare una futura risposta privata same-origin.
+- Le cache con prefisso `turnigpg-tg-` delle versioni precedenti vengono eliminate in `activate`; la pulizia è limitata a quel prefisso e non cancella localStorage, IndexedDB, download, backup o altre cache del browser. `clients.claim()` prende il controllo delle pagine aperte e l'installazione chiama `skipWaiting()`: resta valido il gap già registrato sulla transizione tra versioni e schede che possono eseguire codice di release differenti.
+- Il bootstrap legacy copia le chiavi `tg_online_v1_user_*` e `tg_extra_v1_user_*` nelle chiavi globali quando trova esattamente un profilo. Le chiavi sorgente non vengono eliminate e le precedenti chiavi globali possono essere conservate in `*_pre_local_backup`. È una copia, non una migrazione con ownership, cutover e cancellazione verificati; il materiale può quindi rimanere in più posizioni locali.
+- Il service worker non fornisce un comando di cancellazione completa dei dati dell'app. L'eliminazione delle vecchie cache di versione non equivale a logout o wipe dei dati locali; i gap di cancellazione localStorage/IndexedDB e degli archivi separati restano aperti.
+- La registrazione del service worker è best-effort e il catch non mostra un errore all'utente. Non sono stati individuati test PWA che verifichino risposte private no-store, cache di GET autenticati, pulizia completa, aggiornamento con più schede o recupero dopo interruzione.
+
+**Gate aggiuntivi:**
+
+1. Applicare una allowlist stretta di asset pubblici per la cache PWA; escludere esplicitamente API, richieste con credenziali, risposte private e qualsiasi risposta `no-store/private`. Non basarsi solo sull'origine della URL.
+2. Aggiungere test del service worker con risposte sintetiche pubbliche e private, header Cache-Control differenti, richieste con credenziali e verifica che i payload privati non vengano scritti in Cache Storage.
+3. Definire un'operazione di cancellazione distinta dal logout che inventari e verifichi Cache Storage, localStorage, IndexedDB, chiavi di backup, archivi separati e stato in memoria; mostrare esito e residui non cancellabili.
+4. Sostituire la copia automatica delle chiavi legacy con una migrazione esplicita, account-bound e verificabile; mantenere quarantena quando l'ownership è ambigua e prevedere verifica delle copie residue prima di dichiarare conclusa la migrazione.
+5. Testare update/skipWaiting/clients.claim con più schede, richieste in corso e cambio account; assicurare che nessuna scheda mantenga dati o codice di sessione precedente.
+
+**Esito:** il service worker ha una politica cache troppo ampia per essere sicura come default in presenza di futuri endpoint privati, ma non è stata trovata evidenza che attualmente memorizzi turni o cedolini remoti. La copia legacy conserva più copie locali e non costituisce migrazione o cancellazione. Il gate privacy/isolamento e la fusione restano bloccati. Nessun runtime, cache reale, dato o account è stato modificato.
