@@ -82,7 +82,7 @@ function readWorkerTimestamp(now) {
  * log secret references or provider errors.
  */
 export function createMailboxSecretCleanupWorker({
-  cleanupAdapters, credentialVault, assertRevocationPending, alert, now = () => Date.now()
+  cleanupAdapters, credentialVault, assertRevocationPending, reconcileSetupFailure, alert, now = () => Date.now()
 }) {
   const required = [
     ["assertRevocationPending", assertRevocationPending],
@@ -132,6 +132,25 @@ export function createMailboxSecretCleanupWorker({
           continue;
         }
         try {
+          // Failed connection setup may have left metadata active after a
+          // transient write/read failure. Reconcile only that explicit ticket
+          // reason, atomically fencing metadata and the refresh lease.
+          if (ticket.reason === "connection_setup_failed") {
+            if (typeof reconcileSetupFailure !== "function") {
+              const error = new Error("Mailbox setup cleanup reconciliation is unavailable.");
+              error.code = "failed-precondition";
+              throw error;
+            }
+            const reconciled = await reconcileSetupFailure({
+              accountId: ticket.accountId, connectionId: ticket.connectionId,
+              secretRef: ticket.secretRef
+            });
+            if (reconciled?.status !== "revocation_pending") {
+              const error = new Error("Mailbox setup cleanup reconciliation was not confirmed.");
+              error.code = "failed-precondition";
+              throw error;
+            }
+          }
           // A durable cleanup ticket is not itself proof that refresh has
           // been fenced. Verify the monotonic revocation gate before deletion.
           const gate = await assertRevocationPending({
