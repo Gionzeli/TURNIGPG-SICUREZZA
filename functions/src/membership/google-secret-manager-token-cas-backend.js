@@ -96,7 +96,13 @@ export function createGoogleSecretManagerTokenCasBackend({
           const error=new Error("A durable mailbox operation identity is required."); error.code="failed-precondition"; throw error;
         }
         await operationJournal.begin({accountId:parts.accountId,connectionId:parts.connectionId,operationId});
-        await operationJournal.claimProviderWrite({accountId:parts.accountId,connectionId:parts.connectionId,operationId});
+        try {
+          await operationJournal.claimProviderWrite({accountId:parts.accountId,connectionId:parts.connectionId,operationId});
+        } catch {
+          await recordReview(parts,operationId,"provider_write_claim_ambiguous");
+          const error=new Error("Mailbox vault provider-write claim is uncertain.");
+          error.code="review-record-failed"; throw error;
+        }
       }
       let newVersion;
       let createFailureReason="create_response_ambiguous";
