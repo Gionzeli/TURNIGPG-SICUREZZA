@@ -185,7 +185,7 @@ test('CAS rejects malformed revocation marker and negative or unsafe lease expir
   const secretManager={
    addSecretVersion:async({parent})=>[{name:parent+'/versions/'+(next++)}],
    accessSecretVersion:async()=>[],
-   destroySecretVersion:async({name})=>{versions.delete(name.split('/').at(-1));}
+   destroySecretVersion:async()=>{}
   };
   const backend=createGoogleSecretManagerTokenCasBackend({
    secretManager,firestore,now:()=>10000,
