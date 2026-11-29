@@ -167,7 +167,7 @@ export function createMailboxVaultReviewService({
           !RESOLUTIONS.has(resolutionCode)) {
         throw fail("invalid-argument", "Mailbox review resolution input is invalid.");
       }
-      const resolvedAt = safeTime(now());
+      let resolvedAt;
       const auditRef = auditRefFor(accountId, ticketId, randomUUID().replace(/-/g, ""));
       if (!auditRef || typeof auditRef.get !== "function") throw new TypeError("Trusted audit reference required.");
       let finalStatus;
@@ -176,6 +176,7 @@ export function createMailboxVaultReviewService({
           await authorized(transaction, identity, account, membership);
           const snapshot = await transaction.get(ticket);
           const current = snapshot?.data?.() || {};
+          resolvedAt = safeTime(now());
           if (!snapshot?.exists || current.accountId !== accountId ||
               current.schemaVersion !== 2 || current.status !== "claimed" ||
               current.claimReviewerUid !== reviewerUid ||
