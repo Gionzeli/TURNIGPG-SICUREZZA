@@ -230,7 +230,11 @@ export function createMailboxConnectionFirestoreAdapters(db) {
       if (!snapshot.exists) return null;
       const connection = snapshot.data();
       try { validateConnection(accountId, connectionId, connection); }
-      catch { return null; }
+      catch {
+        const error = new Error("Persisted mailbox connection metadata is malformed; cleanup must be deferred.");
+        error.code = "failed-precondition";
+        throw error;
+      }
       return connection;
     },
 
