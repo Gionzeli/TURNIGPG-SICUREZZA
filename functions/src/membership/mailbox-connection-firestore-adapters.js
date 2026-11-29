@@ -548,6 +548,74 @@ export function createMailboxConnectionFirestoreAdapters(db) {
       });
     },
 
+    async finalizeSetupFailure({ accountId, connectionId, secretRef, timestamp = Date.now() }) {
+      if (!validId(accountId) || !validId(connectionId) ||
+          !validSecretRef(secretRef, accountId, connectionId) ||
+          !Number.isSafeInteger(timestamp) || timestamp < 1) {
+        invalid("Mailbox setup cleanup finalization is malformed.");
+      }
+      const connectionRef = db.doc(`accounts/${accountId}/mailboxConnections/${connectionId}`);
+      const eventKey = createHash("sha256")
+        .update([accountId, connectionId, "mailbox_connection_revoked"].join("\\0"))
+        .digest("hex");
+      const auditRef = db.doc(`accounts/${accountId}/mailboxConnectionAudit/${eventKey}`);
+      let result = "missing";
+      await db.runTransaction(async tx => {
+        const [connectionSnapshot, auditSnapshot] = await Promise.all([
+          tx.get(connectionRef), tx.get(auditRef)
+        ]);
+        if (!connectionSnapshot.exists) {
+          result = "missing";
+          return;
+        }
+        const current = connectionSnapshot.data();
+        try { validateConnection(accountId, connectionId, current); }
+        catch {
+          const error = new Error("Mailbox setup cleanup metadata is malformed.");
+          error.code = "failed-precondition";
+          throw error;
+        }
+        if (current.status === "revocation_pending") {
+          if (current.credentialSecretRef !== secretRef || timestamp < current.updatedAt) {
+            const error = new Error("Mailbox setup cleanup metadata no longer matches its ticket.");
+            error.code = "failed-precondition";
+            throw error;
+          }
+        } else if (current.status !== "revoked" || current.credentialSecretRef !== null) {
+          const error = new Error("Mailbox setup cleanup cannot finalize an active connection.");
+          error.code = "failed-precondition";
+          throw error;
+        }
+        const auditRecord = {
+          accountId, actorUid: current.createdByUid,
+          action: "mailbox_connection_revoked", connectionId,
+          mode: current.mode, provider: current.provider, timestamp
+        };
+        if (auditSnapshot.exists) {
+          const previous = auditSnapshot.data();
+          const sameEvent = previous &&
+            ["accountId", "actorUid", "action", "connectionId", "mode", "provider"]
+              .every(key => previous[key] === auditRecord[key]) &&
+            Number.isSafeInteger(previous.timestamp) && previous.timestamp > 0;
+          if (!sameEvent) {
+            const error = new Error("A conflicting immutable mailbox revocation audit event exists.");
+            error.code = "failed-precondition";
+            throw error;
+          }
+        } else {
+          tx.create(auditRef, auditRecord);
+        }
+        if (current.status === "revocation_pending") {
+          tx.set(connectionRef, {
+            ...current, status: "revoked", credentialSecretRef: null,
+            updatedAt: timestamp, revokedAt: timestamp
+          });
+        }
+        result = "revoked";
+      });
+      return Object.freeze({status: result});
+    },
+
     async writeAudit(event) {
       if (!event || !validId(event.accountId) || !validId(event.actorUid) ||
           !validId(event.connectionId) ||
