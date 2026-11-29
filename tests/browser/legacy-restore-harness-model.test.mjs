@@ -43,7 +43,7 @@ function commitModel(target, prepared, { failAt = null } = {}) {
   try {
     const domains = ["params", "profile", "shifts", "extra"];
     for (const [i, domain] of domains.entries()) {
-      if (failAt === i) throw new Error("injected");
+      if (failAt === i || (failAt === 5 && i === 1)) throw new Error("injected");
       if (domain in prepared.plan) target[domain] = clone(prepared.plan[domain]);
     }
     if (failAt === domains.length) throw new Error("verify injected");
@@ -79,7 +79,7 @@ export async function runLegacyRestoreHarnessTests() {
   });
   check("HAR-003 missing sections distinguished", () => {
     const state = baseline(), plan = prepareRestore({ shifts: [] }, state);
-    assert.deepEqual(plan.missing.sort(), ["extra", "params", "profile"]);
+    assert.deepEqual(plan.missing.slice().sort(), ["extra", "params", "profile"]);
   });
   check("HAR-004 bad shifts shape rejected", () => assert.throws(() => prepareRestore({ shifts: "bad" }, baseline())));
   check("HAR-005 target fingerprint gates stale plan", () => {
@@ -111,7 +111,7 @@ export async function runLegacyRestoreHarnessTests() {
   });
   check("HAR-010 rollback failure is marked recovery-required", () => {
     const state = baseline(), plan = prepareRestore(backup(), state);
-    assert.equal(commitModel(state, plan, { failAt: 5 }).recoveryRequired, true);
+    const result = commitModel(state, plan, { failAt: 5);\n    assert.equal(result.recoveryRequired, true);\n    assert.notDeepEqual(state, baseline(), "Il test deve simulare il partial state quando rollback fallisce.");
   });
   check("HAR-011 repeated plan rejected as stale after commit", () => {
     const state = baseline(), plan = prepareRestore(backup(), state);
@@ -136,7 +136,7 @@ export async function runLegacyRestoreHarnessTests() {
   });
   check("HAR-015 missing sections appear in report", () => {
     const plan = prepareRestore({ shifts: [] }, baseline());
-    assert.deepEqual(safeReport(plan).missing.sort(), ["extra", "params", "profile"]);
+    assert.deepEqual(safeReport(plan).missing.slice().sort(), ["extra", "params", "profile"]);
   });
   return count;
 }
