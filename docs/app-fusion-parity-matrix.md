@@ -582,3 +582,30 @@ Verifica del file realmente caricato:
 - Rimangono validi e separati i gate già documentati: identità amministrativa basata su email letterale, assenza di test end-to-end della sequenza Auth/UI sul commit corrente e necessità di verificare le autorizzazioni delle operazioni amministrative. Le Rules negano `privateData/{uid}`, ma l'entrypoint attivo non tenta di usarla.
 
 **Conclusione corretta:** al momento non risulta una sincronizzazione cloud dei dati privati nell'entrypoint caricato; i dati turni/buste paga sono dichiarati locali. Non aprire `privateData` né aggiungere funzioni di sincronizzazione come correzione automatica. Prima occorre una decisione di prodotto e un disegno di sicurezza; in alternativa, mantenere esplicitamente il modello locale. Audit statico, nessun test eseguito.
+
+
+### Audit supplementare — ciclo amministrativo Firebase e integrità membership (2026-11-29)
+
+**Perimetro verificato:** entrypoint caricato `firebase-ui-v3-13.js`, `firebase-client.js`, `firestore.rules` e casi relativi in `tests/firebase-emulator/rules.test.mjs`. Solo analisi statica; nessuna operazione su account o dati reali.
+
+**Rischi e lacune rilevati**
+
+1. **Ruolo amministrativo legato all'email.** Le Rules usano un confronto letterale su `request.auth.token.email`; la UI usa `cfg.ADMIN_EMAIL` per mostrare il pannello e alcune azioni. È una singola identità configurata, non un ruolo canonico verificato tramite membership/claim amministrativo gestito server-side. Le prove FR-19/FR-23/FR-24 usano una claim sintetica con quell'indirizzo: provano il comportamento delle Rules nell'emulatore, non il processo di assegnazione/revoca del ruolo reale. Non cambiare identità né ampliare privilegi senza una fonte autorevole e una migrazione controllata.
+
+2. **Scritture membership senza schema stretto.** Le Rules consentono all'amministratore create/update/delete su `members/{uid}` senza allowlist dei campi, tipi o vincoli sulle date. La UI scrive `active`, `name`, `email`, `start`, `end`, `updatedAt`, ma le Rules non impongono che le date siano ISO valide, che start non superi end o che email/UID siano coerenti. I test FR-23f verificano che l'admin possa aggiornare/eliminare, non validano schema o intervalli temporali.
+
+3. **Approvazione non atomica.** `approveMember()` esegue in sequenza una scrittura su `members/{uid}`, un aggiornamento di `accessRequests/{uid}` e una creazione notifica. Se una fase successiva fallisce, le precedenti restano applicate: può esistere una membership attiva mentre la richiesta è ancora pending o senza notifica. Non è usata una transazione/batch e non sono presenti test di fault injection per i fallimenti intermedi.
+
+4. **Sospensione/rimozione e sessione.** La sospensione aggiorna `active:false` e poi crea la notifica separatamente. La UI ascolta il documento membership e aggiorna la presentazione, ma il token Auth resta valido; l'accesso a eventuali dati protetti deve quindi dipendere sempre da una verifica membership server-side a ogni operazione, non dal solo stato UI o dal token già emesso. La rimozione elimina il documento membership; il codice UI riceve snapshot e mostra stato non attivo, ma non è una prova di revoca immediata di ogni eventuale callable o sessione preesistente.
+
+5. **Date e stato lato UI.** L'entrypoint calcola la validità con confronto lessicografico di stringhe data e accetta start/end vuoti. Questo è coerente solo se il formato è rigorosamente `YYYY-MM-DD`, ma le Rules non lo garantiscono. Input date HTML aiuta l'utente ma non sostituisce validazione lato server/Rules.
+
+**Gate richiesti prima di considerare affidabile il ciclo amministrativo**
+
+- Definire un'autorità amministrativa canonica, con assegnazione/revoca tracciabile e nessuna dipendenza da email hardcoded nel client o nelle Rules.
+- Vincolare i documenti membership a schema allowlist, UID, tipi, date normalizzate e intervalli coerenti; validare anche in un backend fidato.
+- Rendere approvazione e sospensione coerenti/atomiche, ad esempio callable server-side con transazione e gestione esplicita di notifiche/outbox; stabilire semantica di retry e idempotenza.
+- Per ogni accesso a dati protetti, risolvere membership e scadenza sul backend al momento dell'operazione; la UI è solo presentazione.
+- Aggiungere test Emulator/backend con identità sintetiche per campi extra, date invalide/invertite, approvazione parzialmente fallita, retry, sospensione e revoca durante sessione, senza usare credenziali reali.
+
+**Esito:** ciclo amministrativo non ancora sufficientemente robusto per essere assunto come fondamento della fusione o per autorizzare accessi a dati sensibili. Nessuna modifica runtime, nessun test eseguito in questo audit e nessuna run CI attribuita al commit corrente.
