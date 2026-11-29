@@ -155,7 +155,7 @@ export function createGoogleSecretManagerTokenCasBackend({
             cleanupError.code="cleanup-failed";
             throw cleanupError;
           }
-          if(operationJournal) await operationJournal.complete({accountId:parts.accountId,connectionId:parts.connectionId,operationId});
+          await completeOperation(parts,operationId);
           throw error;
         }
         // A non-conflict transaction error may have an ambiguous commit
