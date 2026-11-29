@@ -104,3 +104,11 @@ test("does not overwrite an existing ticket with a different reason", async () =
     {code: "failed-precondition"}
   );
 });
+
+
+test("refuses to resume an operation after it has entered review_required", async () => {
+  const {journal} = fixture();
+  await journal.begin(identity);
+  await journal.recordReview({...identity, reason: "pointer_commit_ambiguous"});
+  await assert.rejects(() => journal.begin(identity), {code: "failed-precondition"});
+});
