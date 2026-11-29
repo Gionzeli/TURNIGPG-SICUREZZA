@@ -434,6 +434,8 @@ export function inspectLegacyArchive(entries) {
               added: item.added ?? ""
             });
           });
+          inventory.training.valid = inventory.training.quarantined.length === 0;
+          if (!inventory.training.valid) inventory.warnings.push("La formazione legacy contiene voci in quarantena da verificare.");
         } else inventory.warnings.push("La formazione legacy non è un array.");
       }
       continue;
