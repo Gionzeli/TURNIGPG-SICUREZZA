@@ -400,3 +400,4 @@ Il confronto è ora uno-a-uno: ogni voce dell'archivio può essere abbinata al m
 
 Aggiunto `LEGACY-032` per fonte assente, duplicati ambigui e abbinamento uno-a-uno. Test aggiunto, non ancora eseguito.
 
+Il flag di revisione considera anche gli archivi presenti ma non validi (ad esempio JSON malformato o contenuto non-array), anche quando non è possibile estrarre singoli record da mettere in quarantena. In questo modo un errore di parsing non viene scambiato per una fonte vuota e senza differenze.
