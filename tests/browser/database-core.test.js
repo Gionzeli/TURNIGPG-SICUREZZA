@@ -1339,11 +1339,12 @@ async function run() {
         { title: "Data impossibile", date: "2026-02-30", hours: 8 },
         { title: "Ore negative", date: "2026-02-28", hours: -3 },
         { title: "Ore testo", hours: "otto" },
+        { title: "Ore numeriche come testo", hours: "8" },
         { title: "Record valido", date: "2024-02-29", hours: 8 }
       ]
     }));
     assert(preview.data.skills.length === 1, "Record non valido trasformato o mantenuto tra quelli pronti.");
-    assert(preview.skillsQuarantined.length === 3, "Date/ore non valide non tutte in quarantena.");
+    assert(preview.skillsQuarantined.length === 4, "Date/ore non valide non tutte in quarantena.");
     assert(preview.data.skills[0].date === "2024-02-29", "Data bisestile valida non preservata.");
   });
 
