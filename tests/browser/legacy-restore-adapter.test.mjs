@@ -45,6 +45,18 @@ export function runLegacyRestoreAdapterTests() {
     assert.equal(JSON.stringify(report).includes("Aggiunta"), false);
   });
 
+  check("training archive preview preserves original source IDs separately from generated preview IDs", () => {
+    const report = inspectLegacyArchive({ tg_training_local_v1: JSON.stringify([
+      { id: "cert-origin-42", title: "Corso con ID", provider: "Ente A" },
+      { title: "Corso senza ID", provider: "Ente B" }
+    ]) });
+    assert.equal(report.training.ready[0].id, "legacy-training-0");
+    assert.equal(report.training.ready[0].sourceId, "cert-origin-42");
+    assert.equal(report.training.ready[1].id, "legacy-training-1");
+    assert.equal(report.training.ready[1].sourceId, null);
+    assert.equal(report.writesPerformed, false);
+  });
+
   check("real archive validator quarantines malformed separate training entries", () => {
     const report = inspectLegacyArchive({ tg_training_local_v1: JSON.stringify([
       { title: "Valido", date: "2024-02-29", hours: 2 },
