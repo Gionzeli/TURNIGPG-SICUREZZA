@@ -20,6 +20,7 @@ test("Firestore Emulator: Employee provisioning requires two admins and atomical
   const proposer = db.doc(`accounts/${accountId}/members/admin-proposer`);
   const approver = db.doc(`accounts/${accountId}/members/admin-approver`);
   const member = db.doc(`accounts/${accountId}/members/member-target`);
+  const schemaMember = db.doc(`accounts/${accountId}/members/member-target-schema`);
   const proposal = db.doc(`accounts/${accountId}/employeeProvisioningProposals/proposal-1`);
   const employee = db.doc(`accounts/${accountId}/employees/employee-1`);
   const byUid = db.doc(`accounts/${accountId}/employeeBindingsByUid/member-target`);
@@ -30,7 +31,8 @@ test("Firestore Emulator: Employee provisioning requires two admins and atomical
       account.set({ accountId, status: "active", schemaVersion: 1, version: 1 }),
       proposer.set(admin("admin-proposer")),
       approver.set(admin("admin-approver")),
-      member.set({ uid: "member-target", accountId, status: "active", validFrom: new Date(0), validUntil: null, role: "member", scopeType: "department", scopeIds: ["dept-1"] })
+      member.set({ uid: "member-target", accountId, status: "active", validFrom: new Date(0), validUntil: null, role: "member", scopeType: "department", scopeIds: ["dept-1"] }),
+      schemaMember.set({ uid: "member-target-schema", accountId, status: "active", validFrom: new Date(0), validUntil: null, role: "member", scopeType: "department", scopeIds: ["dept-1"] })
     ]);
     await proposeEmployeeProvisioning({
       db, accountId, actorUid: "admin-proposer",
@@ -103,7 +105,7 @@ test("Firestore Emulator: Employee provisioning requires two admins and atomical
     await proposeEmployeeProvisioning({
       db, accountId, actorUid: "admin-proposer",
       actorIdentity: identity("admin-proposer", 7000),
-      proposalId: "proposal-4", targetUid: "member-target",
+      proposalId: "proposal-4", targetUid: "member-target-schema",
       employeeId: "employee-4", verificationRef: "manual-check-004", now: () => 7000
     });
     await account.update({ schemaVersion: 1 });
