@@ -143,7 +143,7 @@ test('fences Secret Manager pointer update against the live Firestore lease in t
 
 test('requires a trusted mailbox lease mapper at construction', () => {
  assert.throws(() => createGoogleSecretManagerTokenCasBackend({
-  secretManager:{accessSecretVersion:async()=>[],addSecretVersion:async()=>[]},
+  secretManager:{accessSecretVersion:async()=>[],addSecretVersion:async()=>[],destroySecretVersion:async()=>{}},
   firestore:{runTransaction:async()=>{}},
   secretNameForRef:()=> 'projects/test-project/secrets/x',
   pointerRefForRef:()=>({get:async()=>({})})
