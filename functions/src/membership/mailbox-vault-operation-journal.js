@@ -194,8 +194,13 @@ export function createMailboxVaultOperationJournal({
             if (existing.accountId !== identity.accountId ||
                 existing.connectionId !== identity.connectionId ||
                 existing.operationId !== identity.operationId ||
-                existing.reason !== reason || existing.schemaVersion !== 1) {
-              throw failure("failed-precondition", "Mailbox vault review ticket identity conflicts.");
+                existing.reason !== reason || existing.schemaVersion !== 1 ||
+                existing.status !== "open" ||
+                !Number.isSafeInteger(existing.createdAt) || existing.createdAt < 0) {
+              // Idempotent retries may observe only the original open ticket.
+              // A future resolver's terminal state must never be reported as
+              // a newly-open ticket or silently reopened by a delayed retry.
+              throw failure("failed-precondition", "Mailbox vault review ticket is not open or its identity conflicts.");
             }
           } else {
             transaction.create(reviewRef, {
