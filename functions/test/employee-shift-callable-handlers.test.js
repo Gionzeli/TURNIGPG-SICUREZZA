@@ -12,6 +12,34 @@ test("Direct employee shift mutations are disabled pending personal approval wor
   }
 });
 
+test("employee callable cannot self-assert employer email provenance", async () => {
+  let transactionCalls = 0;
+  const handlers = createEmployeeShiftCallableHandlers({
+    db: {
+      doc: () => ({}),
+      runTransaction: async () => { transactionCalls++; }
+    },
+    verifyToken: async () => ({ uid: "synthetic-uid", email_verified: true })
+  });
+  const request = data => ({
+    rawRequest: { headers: { authorization: "Bearer synthetic-token" } },
+    data
+  });
+  const changes = [{ operation: "create", shift: {
+    date: "2026-06-01", type: "turno", post: "Reception",
+    start_time: "08:00", end_time: "16:00"
+  } }];
+  await assert.rejects(
+    handlers.proposeOwn(request({ accountId: "account-1", changes, source: "employer_email" })),
+    error => error.code === "invalid-argument"
+  );
+  await assert.rejects(
+    handlers.proposeOwn(request({ accountId: "account-1", changes, source: "employee_manual", sourceVerified: true })),
+    error => error.code === "invalid-argument"
+  );
+  assert.equal(transactionCalls, 0, "spoofed provenance must be rejected before Firestore writes");
+});
+
 test("Employee shift list rejects malformed or reversed date ranges", async () => {
   let verificationCalls = 0;
   const db = {
