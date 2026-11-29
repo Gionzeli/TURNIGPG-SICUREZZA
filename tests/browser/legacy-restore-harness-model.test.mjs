@@ -111,7 +111,7 @@ export async function runLegacyRestoreHarnessTests() {
   });
   check("HAR-010 rollback failure is marked recovery-required", () => {
     const state = baseline(), plan = prepareRestore(backup(), state);
-    const result = commitModel(state, plan, { failAt: 5);\n    assert.equal(result.recoveryRequired, true);\n    assert.notDeepEqual(state, baseline(), "Il test deve simulare il partial state quando rollback fallisce.");
+    const result = commitModel(state, plan, { failAt: 5 });\n    assert.equal(result.recoveryRequired, true);\n    assert.notDeepEqual(state, before, "Il test deve simulare il partial state quando rollback fallisce.");
   });
   check("HAR-011 repeated plan rejected as stale after commit", () => {
     const state = baseline(), plan = prepareRestore(backup(), state);
