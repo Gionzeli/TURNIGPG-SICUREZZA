@@ -165,8 +165,13 @@ export function createEmployeeScheduleEmailIngestion({
   }
 
   return Object.freeze({
-    async ingest({ accountId, connectionId, message, attachments }) {
-      if (!ID.test(accountId ?? "") || !ID.test(connectionId ?? "")) fail("invalid-argument", "Invalid account or mailbox connection.");
+    async ingest({ accountId, connectionId, message, attachments, mailboxLeaseProof }) {
+      if (!ID.test(accountId ?? "") || !ID.test(connectionId ?? "") ||
+          !mailboxLeaseProof || typeof mailboxLeaseProof.ownerId !== "string" ||
+          !/^[A-Za-z0-9_-]{16,128}$/.test(mailboxLeaseProof.ownerId) ||
+          !Number.isSafeInteger(mailboxLeaseProof.fencingToken) || mailboxLeaseProof.fencingToken < 1) {
+        fail("invalid-argument", "Invalid account, mailbox connection or fencing proof.");
+      }
       if (!message || typeof message !== "object" || Array.isArray(message) ||
           typeof message.messageId !== "string" || !message.messageId.trim() || message.messageId.length > 255 ||
           !Array.isArray(attachments) || attachments.length < 1 || attachments.length > 10) {
@@ -311,7 +316,7 @@ export function createEmployeeScheduleEmailIngestion({
               additionalInfo,
               source: "employer_email", sourceVerified: true, proposerUid: employee.employeeUid,
               ingestionJobId: claim.jobId, ingestionLeaseToken: claim.leaseToken, ingestionFencingToken: claim.fencingToken, attachmentSha256, receivedAt: message.receivedAt,
-              sender, idempotencyKey: claim.jobId + "_" + employee.employeeId,
+              sender, mailboxLeaseProof, idempotencyKey: claim.jobId + "_" + employee.employeeId,
               changes: diff.changes, before: diff.before
             });
             if (!created || typeof created.proposalId !== "string" || !ID.test(created.proposalId) ||
