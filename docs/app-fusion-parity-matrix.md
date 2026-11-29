@@ -1475,3 +1475,28 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 6. Definire una cancellazione locale verificabile, distinta dal logout, che copra localStorage, IndexedDB, memoria, cache e archivi separati, con anteprima, consenso e verifica post-operazione.
 
 **Esito:** gli export legacy sono locali e parziali; il CSV include anche stime economiche, il backup cifrato non rappresenta l'intero archivio e il recupero PIN tramite account non è implementato. La gestione silenziosa degli errori xsave e l'assenza di cancellazione completa verificabile impediscono di considerare conclusi i requisiti di continuità, recupero e privacy. Il gate resta bloccato; nessun runtime, dato, account o configurazione è stato modificato.
+
+
+### Audit supplementare — concorrenza cambio sessione e listener Firebase legacy (2026-11-29)
+
+**Perimetro:** flusso `watchAuth` in `firebase-ui-v3-13.js`, implementazione `watchAuth`/logout in `firebase-client.js`, evento `turni-firebase-session` e stato legacy in `index.html`. Analisi statica; nessun account reale o dato utente usato, nessun test eseguito.
+
+**Evidenze:**
+
+- Il callback passato a `watchAuth` è asincrono: dopo ogni evento Auth imposta `current`, ma poi attende `u.reload()`, lettura membership con `getAccess()`, lettura richiesta e attivazione listener prima di emettere la nuova sessione alla pagina legacy. Non è presente un contatore/generation token o un controllo finale che verifichi che l'UID elaborato sia ancora quello corrente.
+- Se gli eventi Auth A e poi B si sovrappongono, la verifica più lenta di A può terminare dopo quella di B e chiamare `activate/emit` con il vecchio utente. L'evento aggiorna `ME`, `ADMIN`, `MEM` e la navigazione, mentre `S`, `X` e lo storico legacy sono globali e non partizionati. Il codice non dimostra che un completamento tardivo venga sempre scartato.
+- All'inizio dell'elaborazione di un nuovo utente viene impostato `window.__TURNI_CLOUD_READY=false`, ma non viene emesso immediatamente uno stato neutro che chiuda e invalidi la sessione precedente. Se `reload()`, `getAccess()` o la lettura della richiesta falliscono, il catch mostra un messaggio ma non emette `turni-firebase-session` con UID nullo né forza il gate legacy. La sessione visibile precedente può quindi rimanere attiva fino a un successivo evento o aggiornamento.
+- `unsubNotes`, `unsubReq` e `unsubMember` sono gestiti per la sessione, ma il listener globale su `members` avviato per l'amministratore non conserva la funzione unsubscribe: usa solo `window.__TURNI_MEMBERS_WATCH=true`. Dopo logout/cambio account non viene disattivato esplicitamente; il flag impedisce anche una nuova sottoscrizione quando un amministratore rientra. Il callback può conservare `memberCache` e aggiornare `fb-admin` fuori dalla sessione per cui era stato creato. Le Firestore Rules possono interrompere il listener quando l'utente perde i permessi, ma questo non sostituisce la gestione esplicita del ciclo di vita né azzera la cache in memoria.
+- Il listener globale degli aggiornamenti è anch'esso persistente per scelta applicativa; va distinto dai listener contenenti dati amministrativi o personali e documentato con una policy esplicita. Il suo callback non è associato a una specifica sessione.
+- `watchAuth` restituisce l'unsubscribe di `onAuthStateChanged`, ma il chiamante non conserva il riferimento. Per una pagina che vive quanto il documento può essere intenzionale; resta però assente un teardown coordinato per test, remount o disattivazione del modulo.
+- Non è stato individuato un test d'integrazione browser che ritardi deliberatamente `reload/getAccess` per A, completi prima B e poi A, e verifichi che A non possa riaprire la UI; né un test che controlli la cessazione dei listener admin e l'azzeramento delle relative cache dopo logout/revoca.
+
+**Gate aggiuntivi:**
+
+1. Rendere sincrono il blocco della sessione precedente appena cambia l'UID o arriva null: chiudere le viste protette, invalidare operazioni in corso e azzerare lo stato di autorizzazione prima di qualsiasi `await`.
+2. Associare ogni callback Auth a un generation token/UID e ricontrollarlo dopo ogni `await`; scartare risultati tardivi e impedire che un vecchio `activate/emit` sovrascriva la sessione più recente.
+3. In ogni ramo di errore/revoca, emettere uno stato fail-closed e pulire principal, cache e viste; non lasciare attiva la precedente sessione in attesa di un nuovo evento.
+4. Conservare e invocare tutti gli unsubscribe; separare listener pubblici da listener amministrativi/personali. Azzerare `memberCache`, `itemsCache` e DOM amministrativo al cambio sessione e ricreare i listener solo dopo nuova autorizzazione.
+5. Aggiungere test sintetici con Auth Emulator e Firestore Emulator più test browser di eventi fuori ordine, errori di rete durante cambio account, logout/revoca mentre un listener è attivo, re-login admin e verifica che non restino dati/cache della sessione precedente.
+
+**Esito:** il flusso Auth legacy non dimostra una barriera fail-closed contro callback asincroni fuori ordine o errori durante il cambio account; inoltre il listener amministrativo globale non ha teardown esplicito e conserva cache. In combinazione con lo storage legacy globale già documentato, questi aspetti sono un blocco P0 per uso multi-account e fusione. Sono richiesti test concorrenti prima di dichiarare risolto il problema. Nessun runtime, regola, account o dato è stato modificato.
