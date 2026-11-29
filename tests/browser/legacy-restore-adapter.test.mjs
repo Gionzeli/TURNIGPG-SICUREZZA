@@ -194,5 +194,25 @@ export function runLegacyRestoreAdapterTests() {
     assert.equal(JSON.stringify(report).includes("Ente A"), false);
   });
 
+
+  check("empty valid training archive differs from missing archive and keeps backup records unmatched", () => {
+    const skill = { title: "Antincendio", issuer: "Ente A", date: "2024-02-29", hours: 4 };
+    const make = () => JSON.stringify({
+      app: "Turni Gpg/sicurezza online", params: {}, profile: {}, shifts: [],
+      extra: { quota: {}, real: {}, tpl: [], skills: [skill] }
+    });
+    const report = inspectLegacyReconciliation(
+      [{ source: "backup-A", rawJson: make() }, { source: "backup-B", rawJson: make() }],
+      { tg_training_local_v1: "[]" }
+    );
+    assert.equal(report.trainingReconciliation.archivePresent, true);
+    assert.equal(report.trainingReconciliation.archiveValid, true);
+    assert.equal(report.trainingReconciliation.archiveReady, 0);
+    assert.equal(report.trainingReconciliation.identicalPairs, 0);
+    assert.equal(report.trainingReconciliation.unmatchedBackupRecords, 2);
+    assert.equal(report.trainingReconciliation.needsReview, true);
+    assert.equal(report.automaticMergePerformed, false);
+  });
+
   return count;
 }
