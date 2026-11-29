@@ -1500,3 +1500,27 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 5. Aggiungere test sintetici con Auth Emulator e Firestore Emulator più test browser di eventi fuori ordine, errori di rete durante cambio account, logout/revoca mentre un listener è attivo, re-login admin e verifica che non restino dati/cache della sessione precedente.
 
 **Esito:** il flusso Auth legacy non dimostra una barriera fail-closed contro callback asincroni fuori ordine o errori durante il cambio account; inoltre il listener amministrativo globale non ha teardown esplicito e conserva cache. In combinazione con lo storage legacy globale già documentato, questi aspetti sono un blocco P0 per uso multi-account e fusione. Sono richiesti test concorrenti prima di dichiarare risolto il problema. Nessun runtime, regola, account o dato è stato modificato.
+
+
+### Audit supplementare — concorrenza tra schede, storage e blocco PIN (2026-11-29)
+
+**Perimetro:** bootstrap e writer legacy in `index.html`, gestione PIN e sessione Firebase in `firebase-ui-v3-13.js`/ `firebase-client.js`. Ricerca statica nel repository; nessuna sessione reale, nessun dato utente, nessun test eseguito.
+
+**Evidenze:**
+
+- Il bootstrap legge `tg_online_v1` e `tg_extra_v1` in ogni documento e mantiene copie in memoria (`S` e `X`). Le schede dello stesso profilo browser condividono le chiavi localStorage, ma non le copie in memoria.
+- I writer legacy aggiornano localStorage senza un listener `storage` o un protocollo `BroadcastChannel` che riconcili lo stato delle altre schede. Due schede aperte possono quindi lavorare su snapshot differenti e sovrascriversi: l'ultima scrittura dell'intero oggetto può eliminare modifiche fatte dall'altra scheda. Non è documentata una strategia di conflitto o revisione per questo archivio legacy.
+- Non è stato trovato un coordinamento cross-tab che propaghi logout, cambio UID, revoca membership o blocco PIN a tutte le schede. Il gate e l'evento `turni-firebase-session` operano nella singola finestra; una scheda già aperta può mantenere DOM e oggetti in memoria indipendenti. La verifica backend delle Rules resta applicabile alle operazioni Firestore, ma non protegge i dati locali già caricati né i relativi export.
+- Il PIN legacy è verificato da un handler nella pagina e i contatori `tries/until` sono variabili in memoria. Non sono condivisi tra schede e si azzerano quando la pagina viene ricreata: il limite di cinque tentativi/30 secondi non è un rate limit persistente o cross-tab. Il PIN resta comunque un blocco UI, non cifratura; non va presentato come protezione dei dati locali.
+- Il cambio account Firebase non ripartiziona l'archivio legacy. La combinazione tra localStorage condiviso, stato per-tab e assenza di invalidazione cross-tab lascia aperto il rischio di dati obsoleti, sovrascrittura e visibilità residua in altre schede.
+- La ricerca nel repository non ha trovato uso di `BroadcastChannel` o listener `storage` per coordinare la sessione legacy. Non è stato individuato un test browser multi-tab che apra due pagine sul medesimo profilo, modifichi dati concorrenti e verifichi logout/revoca/PIN su entrambe.
+
+**Gate aggiuntivi:**
+
+1. Definire un unico coordinatore cross-tab per sessione e account, con messaggi minimali e verificabili; ogni scheda deve chiudere viste e invalidare operazioni quando cambia UID o la sessione diventa nulla. Non trasmettere dati personali nei messaggi.
+2. Non affidare a notifiche cross-tab la prova di autorizzazione: ogni azione remota deve continuare a verificare token, membership e binding lato server; i dati locali devono restare segregati per account e ownership.
+3. Introdurre revisioni/locking o transazioni per scritture legacy concorrenti; evitare la riscrittura cieca di interi snapshot obsoleti. In caso di conflitto, bloccare e richiedere riconciliazione, senza perdita silenziosa.
+4. Definire esplicitamente il comportamento PIN multi-tab e il rate limit. Se il PIN resta solo UI, documentare che non protegge copie localStorage o export e non equivale a cifratura.
+5. Aggiungere test Playwright multi-page sullo stesso browser context: scritture concorrenti S/X, cambio account, logout, revoca, PIN, reload, export da scheda secondaria e chiusura/riapertura; asserire isolamento, invalidazione e assenza di lost update.
+
+**Esito:** l'archivio legacy non dimostra consistenza tra schede né propagazione di logout/revoca/blocco. I contatori PIN sono locali alla pagina e non costituiscono un limite condiviso. Questi gap rafforzano il blocco P0 di isolamento multi-account, integrità e privacy; nessun runtime, dato, regola o account è stato modificato.
