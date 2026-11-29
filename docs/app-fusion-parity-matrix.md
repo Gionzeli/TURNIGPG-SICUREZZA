@@ -275,6 +275,17 @@ Nessuna modifica a main, merge, deploy, pubblicazione, account reali, auth canon
 La collocazione `accounts/{accountId}/employees/{employeeId}/employmentProfiles/current` è approvata dalla decisione D-01 specifica del 2026-11-27 (`dsm-d01-employment-profile-self-read-implementation-2026-11-27.md`), che integra la decisione storage generale. La decisione autorizza il documento `current` con `schemaVersion`, `revision`, stato e i cinque campi D-01; non autorizza da sola la veridicità dei valori né uno storico dei termini. Restano da definire provenienza e verifica manuale, semantica/versionamento di `effectiveDate` e display label canonico. Nessun wiring UI, migrazione o uso in produzione finché i gate residui non sono chiusi.
 
 
+### Verifica formazione separata — inventario e quarantena
+
+La chiave separata `tg_training_local_v1` viene analizzata senza normalizzazioni distruttive:
+- Le voci oltre 200 sono conteggiate singolarmente in quarantena.
+- Titolo, provider e campi testuali opzionali sono controllati per tipo e lunghezza.
+- Date impossibili, ore non numeriche/negative/fuori limite e campi non mappati portano la singola voce in quarantena.
+- Il report espone solo indice e motivo; non restituisce il record grezzo né i campi sconosciuti.
+- Una data presente ma impossibile non viene trasformata in stringa vuota.
+
+Il test sintetico `LEGACY-029` copre data impossibile, ore testuali, campo sconosciuto e superamento del limite. L'inventario rimane read-only: non importa né unisce la formazione separata con `extra.skills`. Deduplicazione e provenienza tra le due fonti restano da definire prima di un trasferimento.
+
 ### Verifica copertura del backup standard — domini esclusi esplicitamente
 
 L'analisi di `inspectLegacyExport` conferma che un JSON formalmente valido non rappresenta tutti i dati locali:
