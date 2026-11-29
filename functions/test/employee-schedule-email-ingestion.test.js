@@ -76,7 +76,7 @@ test("personal mailbox is bound to one verified Employee even when the PDF has n
       return owner;
     }
   });
-  const result = await service.ingest({ accountId, connectionId, message, attachments: [attachment] });
+  const result = await service.ingest({ accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_worker_identifier", fencingToken: 1 }, message, attachments: [attachment] });
   assert.equal(result[0].status, "proposals_created");
   assert.equal(calls.proposals.length, 1);
   assert.equal(calls.proposals[0].employeeId, owner.employeeId);
