@@ -28,11 +28,12 @@ function readClock(now) {
   return value;
 }
 
-export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, leaseService, operationJournal, now = () => Date.now() }) {
+export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, leaseService, operationJournal, allowUnjournaledOperations = false, now = () => Date.now() }) {
   if (!vault || typeof vault.loadSecret !== "function" || typeof vault.storeSecret !== "function" ||
       !refreshService || typeof refreshService.refresh !== "function" ||
       !leaseService || typeof leaseService.acquire !== "function" ||
       typeof leaseService.renew !== "function" || typeof leaseService.release !== "function" ||
+      (!operationJournal && allowUnjournaledOperations !== true) ||
       (operationJournal !== undefined && (!operationJournal || typeof operationJournal.getOrCreateForTokenVersion !== "function" ||
         typeof operationJournal.begin !== "function" || typeof operationJournal.claimProviderRefresh !== "function" ||
         typeof operationJournal.recordReview !== "function"))) {
