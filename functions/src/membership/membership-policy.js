@@ -6,6 +6,8 @@ const PERMISSIONS = Object.freeze({
   member: [
     "dsm:read:own-scope",
     "dsm:employee:shift:read:self",
+    "dsm:employee:shift:propose:self",
+    "dsm:employee:shift:decide:self",
     "dsm:employee:employment-profile:read:self"
   ],
   manager: ["dsm:read:site", "dsm:manage:site", "dsm:manage:departments", "dsm:transfer:departments"],
