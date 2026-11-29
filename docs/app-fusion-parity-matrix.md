@@ -813,3 +813,37 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 - Non attivare connessioni, refresh o cleanup schedulato: i moduli restano isolati e l'entrypoint non li esporta. Richiedere verifica CI sul commit d'attivazione e test provider sintetici prima di qualsiasi rollout.
 
 **Esito:** il progetto contiene un disegno robusto di vault, CAS, lease, journal e cleanup fail-closed; tuttavia è un insieme di moduli non pubblicati e dipende da configurazione Secret Manager/IAM e policy di retention non dimostrate. La revoca Microsoft è esplicitamente solo locale nel codice presente. Non considerare le credenziali mailbox pronte per uso operativo o fusione. Nessun runtime, configurazione, segreto o dato reale è stato modificato.
+
+
+### Audit supplementare — revoca membership, binding e disattivazione account (2026-11-29)
+
+**Perimetro:** `revocation-service.js`, membership policy/callable exports, provisioning e binding, shift authorization, organizzazione e test Emulator. Analisi statica di codice e test; nessun dato reale o ambiente di produzione usato.
+
+**Controlli presenti**
+
+- `revokeMembership` richiede account attivo, admin canonico attivo e membership target valida; impedisce di revocare l'ultimo admin canonico e aggiorna membership + audit event nella stessa transazione.
+- Il resolver delle autorizzazioni e le callable turni rileggono membership effettiva. Una membership revocata non supera più il controllo, quindi l'accesso ai turni personali viene negato anche se il token Firebase resta valido.
+- `revokeEmployeeBinding` richiede admin con identità verificata e TOTP recente; revoca i due binding UID↔Employee, incrementa la revisione del controllo e scrive audit nella stessa transazione.
+- I dati Employee, placement e turni storici non vengono cancellati automaticamente dalla revoca binding: evita distruzione implicita dello storico e mantiene separati account identity e record lavorativo.
+- La policy membership usa intervalli effettivi `validFrom/validUntil`, ruoli e scope canonici; il token non costituisce da solo autorizzazione.
+
+**Gap e rischi**
+
+1. `revokeMembership` è un servizio interno ma non risulta esportato da `functions/src/index.js` né collegato a una callable. La suite Emulator lo invoca direttamente; non dimostra un percorso amministrativo effettivamente disponibile dall'app.
+2. Non è presente una callable di sospensione/chiusura dell'account canonico. Le operazioni protette controllano `account.status === active`, quindi un account reso inattivo lato trusted backend verrebbe negato, ma manca il workflow operativo per farlo, approvarlo e registrarlo.
+3. La revoca membership e la revoca Employee binding sono due operazioni distinte e non atomiche tra loro. La prima blocca l'accesso attraverso membership; la seconda invalida l'associazione UID↔Employee. Serve una procedura orchestrata per cessazione rapporto, compromissione account e uscita da un singolo account, con ordine, retry e audit definiti.
+4. La revoca membership non chiude `validUntil` e cambia `status` in `revoked`; il record conserva i campi temporali precedenti. È coerente con il controllo di stato attuale, ma la semantica temporale dell'evento deve essere esplicita nei report e nelle query storiche.
+5. La cancellazione dell'account Firebase Auth non è equivalente alla revoca della membership in ogni account e non deve essere usata come unico meccanismo: le membership sono multi-account e il backend deve negare immediatamente ogni scope interessato. Non è stato trovato un workflow di cancellazione Auth collegato a revoca globale, binding e retention.
+6. La revoca Employee binding non sospende la membership: l'utente può restare membro e accedere alle altre risorse consentite dal ruolo/scope, mentre perde l'accesso Employee. Questo è un confine intenzionale ma deve essere esplicitato nell'interfaccia amministrativa.
+7. I test Emulator verificano revoca, ultimo admin, audit duplicato e dinieghi; non è stata dimostrata una prova end-to-end con callable esportata, Auth Emulator revocato, più account dello stesso UID, revoca membership durante operazioni concorrenti e cleanup di credenziali mailbox.
+
+**Gate richiesti**
+
+- Esportare un flusso callable di revoca membership con verifica token revocation-checked, MFA recente, due-person approval dove richiesto, audit immutabile e test callable+Auth+Firestore Emulator.
+- Definire stati e workflow distinti per: revoca da singolo account, sospensione temporanea, cessazione rapporto Employee, revoca binding e cancellazione globale identità; non confondere i relativi effetti.
+- Implementare un orchestratore idempotente per cessazione/compromissione che applichi prima il blocco autorizzativo, poi invalidi binding/connessioni mailbox, registri gli esiti e mantenga lo storico Employee/turni secondo retention approvata.
+- Definire il lifecycle account (active/suspended/closed), chi può sospenderlo/riattivarlo, gestione ultimo admin, versionamento, audit e blocco coerente di tutte le callable.
+- Aggiungere test concorrenti e multi-account: revoca mentre una callable è in corso, token ancora valido, account chiuso, membership scaduta, binding attivo/revocato e connessione mailbox attiva; verificare assenza di scritture parziali e nessuna cancellazione dello storico.
+- Non cancellare documenti Employee, placement, turni o audit per effetto della sola revoca. Retention e cancellazione devono essere processi separati, autorizzati e verificabili.
+
+**Esito:** i controlli di autorizzazione negano correttamente l'accesso quando membership/account/binding non sono attivi, e i servizi di revoca hanno transazioni e audit. Tuttavia la revoca membership non è esposta come callable, non esiste un workflow di sospensione/chiusura account e manca un orchestratore per coordinare cessazione, binding e mailbox. Il ciclo di vita amministrativo non è quindi completo per uso operativo o fusione. Nessun runtime, dato, credenziale o configurazione Firebase è stato modificato.
