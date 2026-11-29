@@ -1344,3 +1344,40 @@ test("exhausted cleanup alert query and acknowledgement reject malformed ticket 
     timestamp: input.timestamp + 2
   }), error => error.code === "failed-precondition");
 });
+test("vault manual review ticket stores only a reference fingerprint and is queryable", async () => {
+  const { db, docs } = fakeFirestore();
+  const adapters = createMailboxConnectionFirestoreAdapters(db);
+  const input = {
+    accountId: active.accountId, connectionId: active.connectionId,
+    classification: "cross_scope_reference",
+    referenceFingerprint: "a".repeat(64), referenceLength: 72,
+    timestamp: active.createdAt
+  };
+  await adapters.recordVaultManualReview(input);
+  await adapters.recordVaultManualReview({ ...input, timestamp: input.timestamp + 100 });
+  const path = "accounts/" + active.accountId + "/mailboxVaultManualReview/" + active.connectionId;
+  assert.deepEqual(docs.get(path), {
+    ...input, status: "open", createdAt: input.timestamp, updatedAt: input.timestamp
+  });
+  const open = await adapters.listOpenVaultManualReviews({ accountId: active.accountId });
+  assert.equal(open.length, 1);
+  assert.equal(open[0].referenceFingerprint, "a".repeat(64));
+  assert.equal(Object.hasOwn(open[0], "secretRef"), false);
+  assert.equal(Object.hasOwn(open[0], "provider"), false);
+});
+
+test("vault manual review tickets reject conflicting duplicate reference fingerprints", async () => {
+  const { db } = fakeFirestore();
+  const adapters = createMailboxConnectionFirestoreAdapters(db);
+  const input = {
+    accountId: active.accountId, connectionId: active.connectionId,
+    classification: "malformed_reference",
+    referenceFingerprint: "b".repeat(64), referenceLength: 513,
+    timestamp: active.createdAt
+  };
+  await adapters.recordVaultManualReview(input);
+  await assert.rejects(adapters.recordVaultManualReview({
+    ...input, referenceFingerprint: "c".repeat(64), timestamp: input.timestamp + 1
+  }), error => error.code === "failed-precondition");
+});
+
