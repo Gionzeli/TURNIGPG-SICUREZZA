@@ -135,5 +135,64 @@ export function runLegacyRestoreAdapterTests() {
     assert.equal(invalid.trainingReconciliation.needsReview, true);
   });
 
+
+  check("training reconciliation marks repeated identical signatures as ambiguous", () => {
+    const skill = { title: "Antincendio", issuer: "Ente A", date: "2024-02-29", hours: 4 };
+    const make = () => JSON.stringify({
+      app: "Turni Gpg/sicurezza online", params: {}, profile: {}, shifts: [],
+      extra: { quota: {}, real: {}, tpl: [], skills: [skill, skill] }
+    });
+    const report = inspectLegacyReconciliation(
+      [{ source: "backup-A", rawJson: make() }, { source: "backup-B", rawJson: make() }],
+      { tg_training_local_v1: JSON.stringify([
+        { title: "Antincendio", provider: "Ente A", date: "2024-02-29", hours: 4 },
+        { title: "Antincendio", provider: "Ente A", date: "2024-02-29", hours: 4 }
+      ]) }
+    );
+    assert.equal(report.trainingReconciliation.identicalPairs, 2);
+    assert(report.trainingReconciliation.ambiguousGroups > 0);
+    assert.equal(report.trainingReconciliation.needsReview, true);
+    assert.equal(report.automaticMergePerformed, false);
+  });
+
+  check("training reconciliation preserves unmatched duplicate counts for review", () => {
+    const skill = { title: "Primo soccorso", issuer: "Ente A", date: "2024-02-29", hours: 4 };
+    const make = () => JSON.stringify({
+      app: "Turni Gpg/sicurezza online", params: {}, profile: {}, shifts: [],
+      extra: { quota: {}, real: {}, tpl: [], skills: [skill, skill] }
+    });
+    const report = inspectLegacyReconciliation(
+      [{ source: "backup-A", rawJson: make() }, { source: "backup-B", rawJson: make() }],
+      { tg_training_local_v1: JSON.stringify([
+        { title: "Primo soccorso", provider: "Ente A", date: "2024-02-29", hours: 4 }
+      ]) }
+    );
+    assert.equal(report.trainingReconciliation.identicalPairs, 1);
+    assert.equal(report.trainingReconciliation.unmatchedBackupRecords, 3);
+    assert(report.trainingReconciliation.ambiguousGroups > 0);
+    assert.equal(report.trainingReconciliation.needsReview, true);
+  });
+
+  check("training reconciliation bounds pair references for large comparisons", () => {
+    const skills = Array.from({ length: 41 }, (_, index) => ({
+      title: "Corso " + index, issuer: "Ente A", date: "2024-02-29", hours: index + 1
+    }));
+    const archive = skills.map(skill => ({
+      title: skill.title, provider: skill.issuer, date: skill.date, hours: skill.hours
+    }));
+    const make = () => JSON.stringify({
+      app: "Turni Gpg/sicurezza online", params: {}, profile: {}, shifts: [],
+      extra: { quota: {}, real: {}, tpl: [], skills }
+    });
+    const report = inspectLegacyReconciliation(
+      [{ source: "backup-A", rawJson: make() }, { source: "backup-B", rawJson: make() }],
+      { tg_training_local_v1: JSON.stringify(archive) }
+    );
+    assert.equal(report.trainingReconciliation.identicalPairs, 41);
+    assert.equal(report.trainingReconciliation.comparisonTruncated, true);
+    assert.equal(report.trainingReconciliation.identicalPairRefs.length, 20);
+    assert.equal(JSON.stringify(report).includes("Ente A"), false);
+  });
+
   return count;
 }
