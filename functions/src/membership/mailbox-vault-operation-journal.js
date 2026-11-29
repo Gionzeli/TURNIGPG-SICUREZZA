@@ -69,6 +69,48 @@ export function createMailboxVaultOperationJournal({
   }
 
   return Object.freeze({
+    async claimProviderWrite(input) {
+      const {identity, operationRef} = scope(input);
+      const claimedAt = timestamp();
+      try {
+        await firestore.runTransaction(async transaction => {
+          const snapshot = await transaction.get(operationRef);
+          const current = snapshot?.data?.() || {};
+          if (!snapshot?.exists || current.accountId !== identity.accountId ||
+              current.connectionId !== identity.connectionId || current.operationId !== identity.operationId ||
+              current.schemaVersion !== 1 || current.status !== "started") {
+            throw failure("failed-precondition", "Mailbox vault operation cannot claim a provider write.");
+          }
+          transaction.update(operationRef, {status: "provider_write_started", updatedAt: claimedAt});
+        });
+      } catch (error) {
+        if (error?.code === "failed-precondition") throw error;
+        throw failure("unavailable", "Mailbox vault provider-write claim could not be persisted.");
+      }
+      return Object.freeze({...identity, status: "provider_write_started"});
+    },
+
+    async complete(input) {
+      const {identity, operationRef} = scope(input);
+      const completedAt = timestamp();
+      try {
+        await firestore.runTransaction(async transaction => {
+          const snapshot = await transaction.get(operationRef);
+          const current = snapshot?.data?.() || {};
+          if (!snapshot?.exists || current.accountId !== identity.accountId ||
+              current.connectionId !== identity.connectionId || current.operationId !== identity.operationId ||
+              current.schemaVersion !== 1 || current.status !== "provider_write_started") {
+            throw failure("failed-precondition", "Mailbox vault operation cannot be completed.");
+          }
+          transaction.update(operationRef, {status: "completed", updatedAt: completedAt});
+        });
+      } catch (error) {
+        if (error?.code === "failed-precondition") throw error;
+        throw failure("unavailable", "Mailbox vault operation completion could not be persisted.");
+      }
+      return Object.freeze({...identity, status: "completed"});
+    },
+
     async begin(input) {
       const {identity, operationRef} = scope(input);
       const startedAt = timestamp();
@@ -117,7 +159,7 @@ export function createMailboxVaultOperationJournal({
               operation.connectionId !== identity.connectionId ||
               operation.operationId !== identity.operationId ||
               operation.schemaVersion !== 1 ||
-              !["started", "review_required"].includes(operation.status)) {
+              !["provider_write_started", "review_required"].includes(operation.status)) {
             throw failure("failed-precondition", "Mailbox vault operation is not reviewable.");
           }
           if (reviewSnapshot?.exists) {
