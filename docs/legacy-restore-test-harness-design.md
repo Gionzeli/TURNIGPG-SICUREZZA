@@ -22,7 +22,7 @@ I sentinel sono valori di test non realistici, senza PII. Baseline, piano e stat
 
 - Se una sezione è assente dal backup, il valore target esistente è preservato.
 - Se `params`, `profile` o `extra` sono presenti come oggetti, il modello applica una fusione superficiale delle sole chiavi esplicitamente presenti; le chiavi omesse restano invariate.
-- Un oggetto vuoto non equivale a un campo assente: non cancella le chiavi già presenti.
+- Un oggetto `extra: {}` è esplicito ma non cancella le chiavi già presenti; HAR-018 verifica questa condizione.
 - `extra: null` e sezioni oggetto con tipo errato sono rifiutate in PREPARE.
 - `shifts` è una sezione array richiesta dal modello; un array vuoto è esplicito e sostituisce la lista target.
 - leavePayslip, history e training non sono sezioni importabili del modello corrente e restano preservati.
@@ -30,11 +30,13 @@ I sentinel sono valori di test non realistici, senza PII. Baseline, piano e stat
 
 ## Casi presenti nel modello
 
-HAR-001..015 coprono PREPARE senza mutazioni, JSON malformato, sezioni mancanti, forma shifts errata, fingerprint obsoleto, isolamento snapshot, rollback dopo errori, fault post-apply, rollback fallito, piano ripetuto, undo, receipt alterato e report senza payload.
+HAR-001..015 coprono PREPARE senza mutazioni, JSON malformato, sezioni mancanti, forma shifts errata, fingerprint obsoleto dello stato target, isolamento snapshot, rollback dopo errori, fault post-apply, rollback fallito, piano ripetuto, undo, receipt alterato e report senza payload.
 
 HAR-016 verifica che le sezioni assenti preservino params/profile/extra e i domini esclusi (leavePayslip, history, training), mentre shifts esplicitamente vuoto sostituisce i turni.
 
 HAR-017 verifica che un extra parziale preservi le chiavi omesse, che skills esplicitamente vuoto sostituisca la lista e che extra null venga rifiutato.
+
+HAR-018 verifica che un oggetto extra vuoto preservi tutte le chiavi extra esistenti.
 
 ## Limiti del modello attuale
 
@@ -46,7 +48,7 @@ HAR-017 verifica che un extra parziale preservi le chiavi omesse, che skills esp
 
 ## Criteri di passaggio
 
-- Tutti i casi HAR-001..017 verdi su CI almeno in due run indipendenti.
+- Tutti i casi HAR-001..018 verdi su CI almeno in due run indipendenti.
 - Zero accessi a LocalStorage, IndexedDB, Firebase, network o download.
 - PREPARE con zero mutazioni e report minimizzato.
 - Fault injection a ogni punto di applicazione e rollback verificato.
