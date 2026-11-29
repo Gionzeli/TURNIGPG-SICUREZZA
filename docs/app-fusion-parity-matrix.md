@@ -1708,3 +1708,39 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 5. Aggiungere fixture sintetiche permutando l'ordine degli stessi record: l'insieme dei candidati e l'esito di ambiguità devono restare invariati. Verificare che nessuna coppia ambigua venga promossa a identità certa.
 
 **Esito:** la riconciliazione è solo diagnostica e non deve essere interpretata come abbinamento affidabile quando segnala ambiguità. La UI ordinaria non la espone. Il gate formazione resta aperto; nessuna modifica runtime o importazione è stata effettuata.
+
+## Audit supplementare — continuità economica, decorrenza contrattuale e storico modifiche
+
+Verifica statica di `ProfileService`, `ProfileRepository`, `BaseRepository`, `HistoryRepository`, `HistoryService`, UI storico e adapter legacy. Nessun dato personale o cedolino reale utilizzato.
+
+### Profilo economico e contrattuale Core
+
+- Il profilo Core conserva un solo oggetto corrente `params` (17 parametri economici) e un solo oggetto `profile` (CCNL, sezione, livello, ruolo, `effective_date`). `effective_date` è una stringa data validata, ma non è un registro di periodi di validità.
+- Gli aggiornamenti applicano una patch al valore corrente e incrementano la revisione del record. Non emerge un modello di versioni contrattuali con intervalli `validFrom/validTo`, né una risoluzione dei parametri applicabili a un mese storico.
+- Di conseguenza una variazione di paga base, livello, aliquota o indennità può sostituire il valore corrente senza che il Core possa ricostruire in modo autonomo quale insieme di parametri fosse applicabile a un periodo passato. La data di decorrenza singola non risolve cambi multipli, retroattività o periodi sovrapposti.
+- Il repository profilo non aggiunge una semantica payroll: non sono presenti in questo vertical slice un motore di calcolo Core o un legame versionato tra cedolino/mese e parametri usati.
+
+### Storico Core: audit delle operazioni, non storico dei valori
+
+- `BaseRepository` scrive nella stessa transazione IndexedDB l'operazione sul record e un evento in `history`; gli eventi riportano entità, ID, azione e revisioni precedente/nuova.
+- `HistoryRepository` rende gli eventi non modificabili/non cancellabili tramite i suoi metodi pubblici. Tuttavia il payload storico non conserva i valori precedenti e successivi del profilo o dei parametri economici.
+- `HistoryService` e la pagina storico mostrano descrizioni sanificate e revisioni, non un diff ripristinabile. La pagina carica al massimo 200 eventi recenti; il CSV esporta gli eventi ricevuti, non costituisce un archivio completo e autonomo delle versioni.
+- Quindi la cronologia Core dimostra che una modifica è stata registrata, ma non permette di ricostruire l'importo precedente, confrontare i parametri economici nel tempo o ripristinare il profilo a una revisione storica. L'immutabilità dei metodi repository non equivale da sola a garanzia antimanomissione o conservazione esterna.
+
+### Storico e dati economici legacy
+
+- Il legacy registra in `tg_change_history_v1` fino a 50 eventi, con `before` e `after` per modifiche parametri e turni. L'undo opera sull'ultima modifica registrata; la UI avverte che importazioni documenti e ripristini backup non vengono registrati.
+- L'inventario read-only riconosce e valida la struttura di questa chiave separata, ma il backup standard JSON/cifrato non la include. Non è quindi corretto assumere che il normale export trasporti la cronologia economica.
+- `tg_extra_v1.real` contiene valori mensili separati; `leavePayslip` è riconosciuto dall'adapter ma non è incluso nell'export standard. I valori mensili non sono automaticamente collegati a una versione dei parametri, a un documento sorgente o a un identificativo di cedolino.
+- La preview di riconciliazione confronta i campi di profilo/parametri tra snapshot e segnala conflitti, ma non definisce quale versione sia valida per ciascun mese né crea una sequenza contrattuale verificata. Un valore diverso tra due backup non basta a stabilire data, causa o correttezza della variazione.
+
+### Gate prima della fusione o di qualsiasi import economico
+
+1. Definire un modello versionato del profilo/parametri con decorrenza esplicita, chiusura del periodo precedente, gestione retroattività e divieto di intervalli ambigui.
+2. Associare ogni calcolo mensile/valore importato alla versione parametri effettivamente usata, alla fonte e alla data di acquisizione; distinguere stime, importi dichiarati e valori verificati.
+3. Progettare uno storico economico con diff minimali e sanificati, accesso per account, conservazione/retention e comportamento di export/restore espliciti. Non inserire dati di cedolino o dettagli retributivi negli eventi ordinari se non indispensabile.
+4. Ampliare il backup/migration inventory per includere e contare separatamente storico, valori mensili e snapshot cedolino; mostrare omissioni, record non riconciliati e intervalli mancanti prima di qualunque scrittura.
+5. Definire come trattare le importazioni OCR, gli aggiornamenti manuali e i restore: ogni mutazione deve essere tracciabile, non sovrascrivere in silenzio dati storici e consentire una verifica prima del commit.
+6. Preparare fixture sintetiche con variazioni di paga e livello a metà anno, decorrenze retroattive, mesi con cedolino ma senza profilo storico, parametri discordanti tra snapshot, storico troncato a 50 eventi, restore senza storico e aggiornamenti concorrenti.
+
+**Esito:** gate BLOCCATO. Il Core conserva il profilo corrente e una cronologia delle operazioni, ma non offre ancora la continuità storica necessaria per ricostruire parametri economici/contrattuali applicabili a ciascun periodo. Nessuna modifica runtime, migrazione o importazione è stata eseguita.
