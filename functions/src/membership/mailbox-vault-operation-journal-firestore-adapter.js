@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from "node:crypto";
 import { createMailboxVaultOperationJournal } from "./mailbox-vault-operation-journal.js";
 
 const ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
@@ -26,7 +27,7 @@ export function createMailboxVaultOperationJournalFirestoreAdapter({
     return "accounts/" + accountId;
   }
 
-  return createMailboxVaultOperationJournal({
+  const journal = createMailboxVaultOperationJournal({
     firestore,
     now,
     operationRefForOperation({accountId, operationId}) {
@@ -47,6 +48,78 @@ export function createMailboxVaultOperationJournalFirestoreAdapter({
       }
       return firestore.doc(accountPath(accountId) +
         "/mailboxVaultOperationReviews/" + ticketId);
+    }
+  });
+
+  function fingerprint(value) {
+    return createHash("sha256").update(value, "utf8").digest("hex");
+  }
+
+  return Object.freeze({
+    ...journal,
+    async getOrCreateForTokenVersion({accountId, connectionId, provider, secretRef, version}) {
+      const base = accountPath(accountId);
+      if (typeof connectionId !== "string" || !ID_RE.test(connectionId) ||
+          !["gmail_api", "microsoft_graph"].includes(provider) ||
+          typeof secretRef !== "string" || secretRef.length < 1 || secretRef.length > 512 ||
+          typeof version !== "string" || version.length < 1 || version.length > 128) {
+        const error = new Error("Mailbox token operation request identity is invalid.");
+        error.code = "invalid-argument"; throw error;
+      }
+      const tuple = [accountId, connectionId, provider, secretRef, version]
+        .map(value => value.length + ":" + value).join("|");
+      const requestKey = fingerprint("mailbox-token-operation-request:v1|" + tuple);
+      const requestRef = firestore.doc(base + "/mailboxVaultOperationRequests/" + requestKey);
+      const requestIdentity = {
+        accountId, connectionId, provider,
+        secretRefFingerprint: fingerprint(secretRef),
+        versionFingerprint: fingerprint(version), requestKey
+      };
+      let operationId;
+      const createdAt = now();
+      if (!Number.isSafeInteger(createdAt) || createdAt < 0) {
+        const error = new Error("Mailbox operation journal clock is invalid.");
+        error.code = "unavailable"; throw error;
+      }
+      await firestore.runTransaction(async transaction => {
+        const requestSnapshot = await transaction.get(requestRef);
+        if (requestSnapshot?.exists) {
+          const current = requestSnapshot.data?.() || {};
+          if (current.accountId !== accountId || current.connectionId !== connectionId ||
+              current.provider !== provider || current.secretRefFingerprint !== requestIdentity.secretRefFingerprint ||
+              current.versionFingerprint !== requestIdentity.versionFingerprint || current.requestKey !== requestKey ||
+              typeof current.operationId !== "string" || !OPERATION_ID_RE.test(current.operationId)) {
+            const error = new Error("Mailbox token operation request identity conflicts.");
+            error.code = "failed-precondition"; throw error;
+          }
+          operationId = current.operationId;
+          const operationRef = firestore.doc(base + "/mailboxVaultOperations/" + operationId);
+          const operationSnapshot = await transaction.get(operationRef);
+          const operation = operationSnapshot?.data?.() || {};
+          if (!operationSnapshot?.exists || operation.accountId !== accountId ||
+              operation.connectionId !== connectionId || operation.operationId !== operationId ||
+              operation.schemaVersion !== 1) {
+            const error = new Error("Mailbox token operation journal record is missing or malformed.");
+            error.code = "failed-precondition"; throw error;
+          }
+          return;
+        }
+        operationId = randomUUID().replace(/-/g, "");
+        const operationRef = firestore.doc(base + "/mailboxVaultOperations/" + operationId);
+        const operationSnapshot = await transaction.get(operationRef);
+        if (operationSnapshot?.exists) {
+          const error = new Error("Mailbox operation identity collision.");
+          error.code = "failed-precondition"; throw error;
+        }
+        transaction.create(operationRef, {
+          accountId, connectionId, operationId, schemaVersion: 1,
+          status: "started", createdAt
+        });
+        transaction.create(requestRef, {
+          ...requestIdentity, operationId, schemaVersion: 1, createdAt
+        });
+      });
+      return operationId;
     }
   });
 }
