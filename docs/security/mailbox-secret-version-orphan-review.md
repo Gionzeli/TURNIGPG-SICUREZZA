@@ -115,6 +115,47 @@ version is not referenced by the active pointer and that the connection is in
 a terminal state under a transactionally checked revocation/lease fence.
 Unknown version identity is not eligible for automated deletion.
 
+## Human-review workflow authorization contract
+
+The current canonical membership permission set has no mailbox-vault review
+permission, and no review callable is implemented. Do not infer review authority
+from a verified email, a client-supplied UID, a manager's site scope, or the
+ability to read an account. A future implementation must introduce an explicit
+server-owned permission for this action and grant it only to the intended
+account-level reviewer role after a separate policy review.
+
+The future callable boundary must:
+
+1. Verify the Firebase ID token with revocation checking and derive the reviewer
+   UID only from the verified token.
+2. Accept a strict allowlist of fields (account ID, ticket ID, action, and a
+   bounded resolution code); reject client-supplied reviewer identity, claim
+   owner, timestamps, status, operation ID, secret reference, and provider data.
+3. In the same Firestore transaction as each claim or resolution, re-read and
+   validate the canonical account and the reviewer's canonical membership,
+   including active status, effective dates, schema/version, account scope and
+   the explicit review permission. Firestore Admin SDK bypasses rules, so these
+   checks belong in trusted server code.
+4. Claim an open ticket with a cryptographically random one-time claim secret.
+   Persist only its SHA-256 fingerprint, reviewer UID, expiry, and monotonically
+   increasing claim generation. Return the raw claim secret only once. A
+   reclaim after expiry increments the generation; stale generations cannot
+   resolve the ticket.
+5. Resolve only when the caller presents the current claim secret and the
+   transaction verifies its fingerprint, reviewer UID, generation, and
+   unexpired lease. Use a fixed resolution-code allowlist; never accept free-form
+   notes or provider resource names.
+6. Create an immutable audit document in the same transaction as the state
+   change. Record verified reviewer UID, action, bounded reason code, ticket ID,
+   claim generation, and server timestamp. Never store tokens, raw claim
+   secrets, raw operation IDs, raw Secret Manager references, or exception text.
+7. Keep notification delivery separate from resolution. A delivered alert is
+   not a claim and must never transition a ticket to a resolved state.
+
+Until that permission model and transaction protocol are implemented and
+reviewed, tickets remain durable records only: no user or worker may claim,
+resolve, or delete an uncertain provider version.
+
 ## Required tests before implementation is considered complete
 
 1. Operation ID validation happens before any Secret Manager call.
