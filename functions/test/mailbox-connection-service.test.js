@@ -333,9 +333,12 @@ test("polling initialization failure triggers fail-closed connection cleanup", a
   });
   await assert.rejects(service.connect(base), /synthetic polling init failure/);
   assert.equal(calls.saved[0].connection.status, "active");
-  assert.equal(calls.saved.at(-1).connection.status, "revocation_pending");
+  assert.equal(calls.saved.at(-1).connection.status, "revoked");
+  assert.equal(calls.saved.at(-1).connection.credentialSecretRef, null);
   assert.equal(calls.disabled.length, 1);
   assert.equal(calls.revoked.length, 1);
+  assert.equal(calls.cleanupCompleted.length, 1);
+  assert.equal(calls.audits.at(-1).action, "mailbox_connection_revoked");
 });
 
 
