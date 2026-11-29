@@ -3,6 +3,18 @@ const ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 const REFRESH_SKEW_MS = 5 * 60 * 1000;
 const MAX_TOKEN_LIFETIME_MS = 31_536_000 * 1000;
 
+function operationIdFor({accountId, connectionId, provider, secretRef, version}) {
+  if (typeof version !== "string" || version.length < 1 || version.length > 128) {
+    const error = new Error("Mailbox credential version is unavailable.");
+    error.code = "unavailable";
+    throw error;
+  }
+  const tuple = [accountId, connectionId, provider, secretRef, version]
+    .map(value => value.length + ":" + value).join("|");
+  return createHash("sha256").update("mailbox-token-refresh-operation:v1|")
+    .update(tuple).digest("hex");
+}
+
 function readClock(now) {
   const value = now();
   if (!Number.isSafeInteger(value) || value < 0 ||
@@ -23,18 +35,17 @@ export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, 
   }
   const inFlight = new Map();
   return Object.freeze({
-    async ensureFresh({accountId,connectionId,provider,secretRef,clientId,clientSecret,tenant,operationId}) {
+    async ensureFresh({accountId,connectionId,provider,secretRef,clientId,clientSecret,tenant}) {
       if (typeof accountId !== "string" || !ID_RE.test(accountId) ||
           typeof connectionId !== "string" || !ID_RE.test(connectionId) ||
           typeof secretRef !== "string" || secretRef.length < 1 || secretRef.length > 512 ||
-          (operationId !== undefined && (typeof operationId !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(operationId))) ||
           !ALLOWED.has(provider)) {
         const error=new Error("Token lifecycle input is invalid."); error.code="invalid-argument"; throw error;
       }
       const lockKey=JSON.stringify([accountId,connectionId]);
       if(inFlight.has(lockKey)) {
         const pending=inFlight.get(lockKey);
-        if(pending.secretRef!==secretRef || pending.provider!==provider || pending.operationId!==operationId) {
+        if(pending.secretRef!==secretRef || pending.provider!==provider) {
           const error=new Error("Mailbox connection token scope is inconsistent."); error.code="failed-precondition"; throw error;
         }
         return pending.operation;
@@ -86,6 +97,7 @@ export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, 
           if (!Number.isSafeInteger(newExpiry)) {
             const error=new Error("Mailbox token expiry is invalid."); error.code="unavailable"; throw error;
           }
+          const operationId=operationIdFor({accountId,connectionId,provider,secretRef,version:stored.version});
           const nextSecret={
             accessToken:fresh.accessToken,
             refreshToken:fresh.refreshToken||stored.refreshToken,
@@ -109,7 +121,7 @@ export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, 
           }
         }
       })();
-      const pending={secretRef,provider,operationId,operation};
+      const pending={secretRef,provider,operation};
       inFlight.set(lockKey,pending);
       try { return await operation; }
       finally { if(inFlight.get(lockKey)===pending) inFlight.delete(lockKey); }
