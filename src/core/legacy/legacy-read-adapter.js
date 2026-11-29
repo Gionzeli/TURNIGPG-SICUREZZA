@@ -178,21 +178,29 @@ export function inspectLegacyExtras(rawJson) {
   const templates = [];
   const templatesQuarantined = [];
   if (Array.isArray(source.tpl)) {
-    source.tpl.slice(0, 12).forEach((item, index) => {
+    source.tpl.forEach((item, index) => {
+      if (index >= 12) {
+        templatesQuarantined.push({ index, reason: "Modello oltre il limite di 12: richiede revisione, non viene scartato." });
+        return;
+      }
       if (!isObject(item) || !SHIFT_TYPES.has(item.type)) {
         templatesQuarantined.push({ index, reason: "Modello turno non valido." });
         return;
       }
-      const time = value => validTime(value);
-      if (!time(item.st ?? "") || !time(item.en ?? "")) {
-        templatesQuarantined.push({ index, reason: "Orario modello non valido." });
+      if (!validTime(item.st ?? "") || !validTime(item.en ?? "") ||
+          typeof (item.post ?? "") !== "string" || (item.post ?? "").length > 80) {
+        templatesQuarantined.push({ index, reason: "Orario o sede modello non validi." });
+        return;
+      }
+      const flags = ["n", "sun", "p", "rs", "mv"];
+      if (flags.some(key => item[key] !== undefined && typeof item[key] !== "boolean")) {
+        templatesQuarantined.push({ index, reason: "Indicatori modello non booleani." });
         return;
       }
       templates.push({
-        type: item.type, post: String(item.post ?? "").slice(0, 80),
-        st: item.st ?? "", en: item.en ?? "",
-        n: Boolean(item.n), sun: Boolean(item.sun), p: Boolean(item.p),
-        rs: Boolean(item.rs), mv: Boolean(item.mv)
+        type: item.type, post: item.post ?? "", st: item.st ?? "", en: item.en ?? "",
+        n: item.n ?? false, sun: item.sun ?? false, p: item.p ?? false,
+        rs: item.rs ?? false, mv: item.mv ?? false
       });
     });
   } else if (source.tpl !== undefined) warnings.push("La sezione tpl non è un array.");
@@ -200,21 +208,40 @@ export function inspectLegacyExtras(rawJson) {
   const skills = [];
   const skillsQuarantined = [];
   if (Array.isArray(source.skills)) {
-    source.skills.slice(0, 200).forEach((item, index) => {
-      if (!isObject(item) || typeof item.title !== "string" || !item.title.trim()) {
-        skillsQuarantined.push({ index, reason: "Voce formazione senza titolo valido." });
+    source.skills.forEach((item, index) => {
+      const quarantine = reason => skillsQuarantined.push({ index, reason });
+      if (index >= 200) {
+        quarantine("Voce oltre il limite di 200: richiede revisione, non viene scartata.");
         return;
       }
-      const date = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : "";
+      if (!isObject(item) || typeof item.title !== "string" || !item.title.trim() || item.title.length > 100) {
+        quarantine("Voce formazione senza titolo valido o oltre 100 caratteri.");
+        return;
+      }
+      for (const [field, max] of [["type", 30], ["issuer", 100], ["notes", 500], ["added", 40], ["id", 60]]) {
+        if (item[field] !== undefined && (typeof item[field] !== "string" || item[field].length > max)) {
+          quarantine(`Campo ${field} non testuale o oltre ${max} caratteri.`);
+          return;
+        }
+      }
+      const validOptionalDate = value => value === undefined || value === null || value === "" || isRealDate(value);
+      if (!validOptionalDate(item.date) || !validOptionalDate(item.expiry)) {
+        quarantine("Data formazione o scadenza inesistente/non valida.");
+        return;
+      }
+      let hours = null;
+      if (item.hours != null) {
+        hours = finiteNonNegative(item.hours);
+        if (hours === null || hours > 10000) {
+          quarantine("Ore formazione non numeriche o fuori intervallo 0–10000.");
+          return;
+        }
+      }
       skills.push({
-        id: String(item.id ?? `legacy-skill-${index}`).slice(0, 60),
-        type: String(item.type ?? "Altro").slice(0, 30),
-        title: item.title.slice(0, 100),
-        issuer: String(item.issuer ?? "").slice(0, 100),
-        date: date(item.date), expiry: date(item.expiry),
-        hours: item.hours == null ? null : Math.max(0, Math.min(10000, Number(item.hours) || 0)),
-        notes: String(item.notes ?? "").slice(0, 500),
-        added: String(item.added ?? "")
+        id: item.id ?? `legacy-skill-${index}`, type: item.type ?? "Altro",
+        title: item.title, issuer: item.issuer ?? "",
+        date: item.date ?? "", expiry: item.expiry ?? "", hours,
+        notes: item.notes ?? "", added: item.added ?? ""
       });
     });
   } else if (source.skills !== undefined) warnings.push("La sezione skills non è un array.");
