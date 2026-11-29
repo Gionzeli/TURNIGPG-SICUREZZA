@@ -26,7 +26,9 @@ A trusted Firestore journal must create a cryptographically random operation
 ID and persist it atomically before the first OAuth refresh or Secret Manager
 write. A stable request key derived from the account, connection, provider,
 secret reference and currently persisted token version maps retries to that
-same random ID. The operation ID itself must not be derived from those fields.
+same random ID. The operation ID itself must not be derived from those fields. The Firestore
+adapter stores only SHA-256 fingerprints of the secret reference and version
+in the request mapping; it does not persist the raw secret reference.
 A successful pointer version change produces a new request key and operation.
 
 - Accept only a bounded opaque identifier (for example, 128-bit random bytes
