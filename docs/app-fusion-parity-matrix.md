@@ -326,3 +326,33 @@ L'ispezione statica di `src/core/legacy/legacy-read-adapter.js`, `src/ui/legacy-
 
 Questa è un'analisi statica del codice e dei test esistenti: non sono state modificate funzioni runtime, non è stato importato alcun dato e i nuovi casi non sono ancora implementati o eseguiti.
 
+## Audit mirato archivio: formazione duplicata e storico legacy
+
+Verifica statica di `inspectLegacyArchive` e `inspectLegacyReconciliation` (branch `codex/employee-shift-date-range-query`).
+
+### Formazione e competenze: due fonti distinte, nessuna riconciliazione incrociata
+
+- `inspectLegacyArchive` valida in modalità read-only la chiave separata `tg_training_local_v1`: titolo, limiti testuali, date reali, ore numeriche e campi ammessi; le voci oltre 200 o non valide vengono messe in quarantena con indice e motivo.
+- Il backup standard può contenere anche `extra.skills`, analizzato da `inspectLegacyExtras`. I due insiemi hanno nomi di campo e normalizzazioni differenti: per esempio la formazione separata usa `provider`, mentre l'extra usa `issuer`; inoltre la chiave separata assegna un ID tecnico derivato dall'indice e non conserva l'ID sorgente nella voce pronta.
+- `inspectLegacyReconciliation` confronta `extra.skills` tra snapshot che contengono la sezione `extra`, ma non riceve né incorpora il contenuto di `tg_training_local_v1`. Non rileva quindi duplicati o divergenze tra la formazione separata e le competenze incluse nel backup.
+- Non è corretto accorpare automaticamente i due insiemi: prima servono una mappatura semantica approvata dei campi, una regola per conservare gli ID originali/provenienza e criteri per distinguere duplicati esatti, rinnovi dello stesso attestato e corsi omonimi distinti.
+- Stato: entrambe le fonti restano separate e read-only. Nessun record viene scelto, sovrascritto o eliminato.
+
+### Storico: inventario strutturale, non verifica d'integrità
+
+- Per `tg_change_history_v1`, l'archivio verifica che il JSON sia un array, ne conta le voci e raccoglie i valori `kind` riconoscibili (stringhe fino a 40 caratteri).
+- Le voci-oggetto non vengono validate campo per campo: non sono verificati identificativi, timestamp, riferimenti al record, revisione, ordinamento, duplicati o coerenza con lo stato corrente.
+- Le voci non-oggetto generano un warning generico; non vengono esposte nel report. Un array composto da oggetti incompleti può comunque risultare `valid: true`.
+- Lo storico è separato dal backup standard e non è incluso nella riconciliazione tra snapshot. Non va interpretato come prova di audit immutabile o come registro completo delle modifiche.
+- Prima di qualsiasi migrazione occorre definire uno schema storico versionato, regole di validazione e conservazione della provenienza, controlli su duplicati/ordinamento/riferimenti e una politica esplicita per voci non valide. Eventuali collegamenti con i record correnti devono essere solo diagnostici finché non approvati.
+
+### Gate aggiuntivi prima della fusione/importazione
+
+1. Definire una funzione di riconciliazione cross-source per `extra.skills` e `tg_training_local_v1`, con firme canoniche versionate e confronto che non usi il solo titolo come prova di duplicato.
+2. Conservare per ogni voce fonte, chiave archivio, indice e ID originale quando presente; l'ID tecnico generato per la preview non deve sostituire la provenienza.
+3. Separare esiti `identical`, `possible-match`, `same-title-different-data` e `unmatched`; non fondere automaticamente attestati o rinnovi.
+4. Validare lo storico con schema e fixture sintetiche per voci valide, campi mancanti, timestamp/data non validi, duplicati, ordine incoerente e riferimenti orfani.
+5. Aggiornare preview e test per mostrare conteggi e motivi senza esporre note o payload sensibili; mantenere `writesPerformed: false` e import automatico disabilitato.
+
+Questa è un'analisi statica del codice esistente. Non sono state aggiunte funzioni runtime, non sono stati letti archivi personali e non sono stati eseguiti test in questa sessione.
+
