@@ -1145,3 +1145,38 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 - Conservare il fail-closed oltre il limite 200 e documentare monitoraggio/gestione; verificare che nessun writer non coordinato possa ignorare i lock.
 
 **Esito:** il percorso di approvazione ha una buona base transazionale e un test integrato concreto per due creazioni concorrenti sulla stessa data. La garanzia non copre ancora le sovrapposizioni parziali, tutti i conflitti tra operazioni e gli eventuali writer futuri. Non sono state eseguite suite o modifiche runtime; nessuna callable, autorizzazione, account o configurazione Firebase è stata attivata.
+
+
+### Audit supplementare — ciclo di vita organizzativo e revoche concorrenti (2026-11-29)
+
+**Perimetro:** `organization-callable-handlers.js`, `organization-mutation-service.js`, `organization-firestore-loaders.js`, `department-transfer-service.js`, `employee-placement-service.js`, `revocation-service.js` e test callable/Firestore Emulator. Revisione statica di codice e test esistenti; nessuna suite è stata eseguita.
+
+**Controlli presenti**
+
+- Le callable organizzative derivano `actorUid` da token verificato con controllo revoca, rifiutano campi identità forniti dal client e validano selettori, reason code e versione attesa.
+- Le mutazioni organizzative rileggono account e membership canonica effettiva nella transazione; ruoli, permessi e scope sono verificati server-side. Creazione, archiviazione e trasferimento aggiornano risorsa e audit nella stessa transazione.
+- Creazione reparto richiede sito attivo e manager nel relativo scope; trasferimento reparto richiede permesso e scope su entrambi i siti, versione attesa e siti attivi.
+- Archiviazione sito/reparto è bloccata quando esistono placement storici e controlla assegnazioni membership attive; l'archiviazione del sito richiede prima la gestione dei reparti attivi.
+- Il servizio di revoca membership rilegge account, attore, target e amministratori attivi nella transazione, valida le membership canoniche e impedisce di revocare l'ultimo admin account valido. Audit e revoca sono atomici.
+- I test Emulator coprono trasferimenti concorrenti dello stesso reparto, archiviazioni con dipendenze, revoche concorrenti degli ultimi due admin, approvazione contro revoca e altre transizioni di membership. Sono fixture sintetiche, non esecuzioni verificate in questa sessione.
+
+**Gap e rischi**
+
+1. **Validazione date non uniforme:** `employee-placement-service.js` accetta date ISO valide anche negli anni 0000–0099; `organization-mutation-service.js` usa una validazione analoga per lo storico placement durante l'archiviazione. Ciò contrasta con la regola di progetto di escludere quegli anni e può far trattare come valido uno storico fuori dominio. Va introdotto un limite inferiore esplicito e applicato in tutti i validator/mapper pertinenti, con test di confine.
+2. **Placement e membership non sono trasferiti insieme:** `transferEmployeePlacement` aggiorna lo storico Employee, ma non aggiorna membership manager/site. Il controllo turni richiede scope membership coerente con il placement storico alla data: dopo il trasferimento, l'accesso ai turni nuovi o storici può essere negato a seconda dello scope rimasto. Non ampliare scope automaticamente; serve un modello temporale/multi-scope approvato e una transazione coordinata.
+3. **Placement service non è esposto da callable:** `employee-placement-service.js` resta servizio interno con `authorizeActor` e `loadActiveOrg` iniettati. Il test Emulator usa stub per entrambi e non dimostra l'intero percorso Auth + callable + membership/org reali. Nessun endpoint di create/transfer Employee è esportato da `index.js`.
+4. **Archiviazione e trasferimento non equivalgono a disattivazione dipendente:** non esiste in questo perimetro un flusso unico che coordini stato Employee, membership, binding, accesso storico e conservazione. La revoca membership e quella del binding sono operazioni separate.
+5. **Limiti query e crescita:** lo storico placement è limitato a 501 documenti e fallisce chiuso oltre 500; alcune verifiche di archiviazione interrogano collection group o intere collezioni senza un limite applicativo esplicito. Serve una strategia di partizionamento/archiviazione e limiti transazionali misurati prima di grandi organizzazioni.
+6. **Revoca non è chiusura account:** `revokeMembership` marca la membership `revoked` e registra audit, ma non revoca token Auth, non elimina binding, Employee o dati, e non coordina altre membership dell'utente. Il backend deve continuare a rivalidare membership a ogni operazione protetta; il logout client da solo non è revoca.
+7. **Il servizio di revoca non è una callable esportata in `index.js`.** Il test Emulator di membership lo invoca direttamente. Non è quindi dimostrata l'esposizione operativa end-to-end del processo di revoca canonica.
+
+**Gate richiesti**
+
+- Uniformare il dominio date con limite minimo esplicito (escludere anni 0000–0099) e testare 0099/0100, date impossibili, estremi e intervalli semiaperti.
+- Definire il modello di scope dopo trasferimento Employee: storico autorizzativo temporale o multi-scope con finestre, revoche e DTO minimali; testare lettura dei turni prima/dopo trasferimento senza concedere accessi trasversali.
+- Prima di esporre placement o revoca, aggiungere callable che derivino identità da token revocation-checked e risolvano membership/org reali dentro la stessa transazione; test Auth + Functions + Firestore Emulator senza authorizer stub.
+- Definire un workflow approvato per cessazione/sospensione dipendente che coordini membership, binding, Employee, sessioni e conservazione; mantenere separati accesso corrente e accesso storico autorizzato.
+- Stabilire limiti query e strategia oltre 500 placement, misurare costi/dimensioni transazione e rendere esplicito il fail-closed senza fallback.
+- Aggiungere prove concorrenti archiviazione sito contro creazione reparto, archiviazione reparto contro nuovo placement, revoca membership contro ogni callable protetta e revoca binding contro trasferimento.
+
+**Esito:** le mutazioni di sito/reparto e le revoche membership hanno una base transazionale e controlli canonici significativi, con test concorrenti sintetici già presenti. Il ciclo non è completo: placement Employee e revoca non hanno callable pubbliche nel backend, trasferimento Employee non coordina gli scope membership, e la validazione date accetta anni fuori dominio. Nessun runtime o dato è stato modificato.
