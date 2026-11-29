@@ -130,3 +130,19 @@ Una ricognizione successiva ha rilevato che il repository contiene ora `employme
 **Gate di attivazione ancora aperti:** la presenza del percorso nel loader non prova che lo schema fisico specifico del profilo sia stato approvato; la decisione Firestore generale definisce il dominio Employee e alcuni percorsi, ma non approva esplicitamente la subcollection `employmentProfiles/current`. La provenienza/verifica dei cinque campi e la semantica temporale restano da definire; manca inoltre un campo nominativo/display label canonico. Non collegare questa callable al client, non aggiungere scritture, non attivare accesso a Firebase reale e non considerare il profilo pronto all'uso finché tali decisioni e i test di integrazione end-to-end non sono chiusi.
 
 Questa distinzione è intenzionale: **codice esistente ≠ schema approvato ≠ integrazione UI ≠ autorizzazione alla produzione**. Il test CI browser IndexedDB non esegue né certifica il backend Functions/Firestore Emulator.
+
+
+## 11. Verifica incrociata con la decisione Firestore (2026-11-29)
+
+La decisione `docs/dsm-employee-firestore-decision.md` approva Firestore come datastore Employee per prototipo isolato e definisce, tra gli altri, `accounts/{accountId}/employees/{employeeId}` come identità minima. La tabella dei percorsi fisici iniziali non elenca però `employees/{employeeId}/employmentProfiles/current`. La proposta `docs/dsm-employee-domain-schema-proposal.md` dichiara inoltre che la struttura fisica dei termini contrattuali non è definita in quella proposta. La decisione D-01 approva invece semanticamente la lettura self di CCNL, section, level, role ed effective date, ma rinvia il mapping semantico→campo fisico.
+
+**Conclusione:** le approvazioni esistenti non bastano a dimostrare che la subcollection `employmentProfiles/current` sia stata approvata come schema canonico. Il codice loader e i test Emulator la usano come fixture/prototipo; non costituiscono approvazione del percorso. Prima di collegare la callable occorre una decisione esplicita che chiarisca se questi campi appartengano a un documento `employmentProfiles`, a un dominio `employmentTerms` versionato o ad altra struttura approvata, con provenienza e validità temporale. Non modificare il loader per indovinare il percorso e non migrare dati.
+
+### Evidenze e separazione delle decisioni
+
+- Firestore datastore e gerarchia account/Employee: approvati per prototipo isolato.
+- D-01 allowlist semantica self: approvata.
+- Permission nel codice per member self-profile: presente.
+- Path specifico `employmentProfiles/current`: usato dal codice, ma non elencato nella decisione storage; approvazione non dimostrata.
+- Provenienza dei cinque campi, decorrenza/versionamento e display label: ancora da definire.
+- Integrazione UI, migrazione e produzione: non autorizzate.
