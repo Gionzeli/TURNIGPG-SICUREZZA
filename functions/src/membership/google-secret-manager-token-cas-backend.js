@@ -88,18 +88,19 @@ export function createGoogleSecretManagerTokenCasBackend({
       }
       const leaseRef=leaseResource(parts,leaseProof);
       let newVersion;
+      let createFailureReason="create_response_ambiguous";
       try {
         const [created]=await secretManager.addSecretVersion({
           parent:secretName,payload:{data:Buffer.from(JSON.stringify(payload),"utf8")}
         });
         const match=/\/versions\/([1-9][0-9]{0,19})$/.exec(created?.name||"");
         if(!match) {
-          await recordReview(parts,operationId,"created_version_unaddressable");
+          createFailureReason="created_version_unaddressable";
           throw new Error("invalid created version");
         }
         newVersion=match[1];
       } catch {
-        await recordReview(parts,operationId,"create_response_ambiguous");
+        await recordReview(parts,operationId,createFailureReason);
         throw new Error("secret version creation failed");
       }
       try {
