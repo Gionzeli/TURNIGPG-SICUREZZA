@@ -84,6 +84,20 @@ test("review fails closed when operation was not journaled or reason is not allo
   );
 });
 
+
+test("does not reopen or misreport a terminal review ticket on delayed retry", async () => {
+  const {journal, records} = fixture();
+  await journal.begin(identity);
+  const first = await journal.recordReview({...identity, reason: "pointer_commit_ambiguous"});
+  const reviewEntry = [...records.entries()].find(([key]) => key.startsWith("review/"));
+  records.set(reviewEntry[0], {...reviewEntry[1], status: "resolved"});
+  await assert.rejects(
+    () => journal.recordReview({...identity, reason: "pointer_commit_ambiguous"}),
+    {code: "failed-precondition"}
+  );
+  assert.equal(records.get(reviewEntry[0]).status, "resolved");
+});
+
 test("rejects malformed or missing operation identity before Firestore access", async () => {
   let transactions = 0;
   const journal = createMailboxVaultOperationJournal({
