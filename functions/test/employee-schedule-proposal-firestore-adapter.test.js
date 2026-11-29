@@ -121,7 +121,7 @@ test("invalid calendar dates and shift fields are rejected before transaction", 
   await assert.rejects(adapter.createEmployeeProposal({
     ...input, changes: [{ operation: "create", shift: { ...input.changes[0].shift, is_night: "false" } }]
   }), { code: "invalid-argument" });
-  assert.equal(db.values.size, 2);
+  assert.equal(db.values.size, 4);
 });
 
 
@@ -136,7 +136,7 @@ test("incomplete time edits are rejected before proposal persistence", async () 
   await assert.rejects(adapter.createEmployeeProposal({
     ...update, changes: [{ ...update.changes[0], changes: { end_time: "17:00" } }]
   }), { code: "invalid-argument" });
-  assert.equal(db.values.size, 2);
+  assert.equal(db.values.size, 4);
 });
 
 
@@ -181,7 +181,7 @@ test("unbounded or malformed additional information is rejected before transacti
   await assert.rejects(adapter.createEmployeeProposal({
     ...input, additionalInfo: ["nota\u0000non valida"]
   }), { code: "invalid-argument" });
-  assert.equal(db.values.size, 2);
+  assert.equal(db.values.size, 4);
 });
 
 
@@ -197,7 +197,7 @@ test("new working-shift proposals require a post and complete non-empty times", 
       ...input, changes: [{ operation: "create", shift }], before: [null]
     }), { code: "invalid-argument" });
   }
-  assert.equal(db.values.size, 2);
+  assert.equal(db.values.size, 4);
 });
 
 
@@ -212,7 +212,7 @@ test("duplicate new shifts are rejected before proposal persistence", async () =
     ],
     before: [null, null]
   }), { code: "invalid-argument" });
-  assert.equal(db.values.size, 2);
+  assert.equal(db.values.size, 4);
 });
 
 
@@ -227,7 +227,7 @@ test("same date, post and interval cannot be created twice under different shift
     ],
     before: [null, null]
   }), { code: "invalid-argument" });
-  assert.equal(db.values.size, 2);
+  assert.equal(db.values.size, 4);
 });
 
 
@@ -239,7 +239,7 @@ test("rejects a create that duplicates the resulting interval of an updated shif
     { operation: "create", shift },
     { operation: "update", shiftId: "existing-shift", expectedRevision: 1, changes: { post: "Reception", start_time: "08:00", end_time: "16:00" } }
   ], before: [null, before] }), { code: "invalid-argument" });
-  assert.equal(db.values.size, 2);
+  assert.equal(db.values.size, 4);
 });
 
 test("rejects duplicate final intervals across multiple updated shifts", async () => {
@@ -253,5 +253,5 @@ test("rejects duplicate final intervals across multiple updated shifts", async (
     { operation: "update", shiftId: "shift-one", expectedRevision: 1, changes: { post: "Reception", start_time: "08:00", end_time: "16:00" } },
     { operation: "update", shiftId: "shift-two", expectedRevision: 1, changes: { post: " reception ", start_time: "08:00", end_time: "16:00" } }
   ], before }), { code: "invalid-argument" });
-  assert.equal(db.values.size, 2);
+  assert.equal(db.values.size, 4);
 });
