@@ -120,9 +120,12 @@ Unknown version identity is not eligible for automated deletion.
 The current canonical membership permission set has no mailbox-vault review
 permission, and no review callable is implemented. Do not infer review authority
 from a verified email, a client-supplied UID, a manager's site scope, or the
-ability to read an account. A future implementation must introduce an explicit
-server-owned permission for this action and grant it only to the intended
-account-level reviewer role after a separate policy review.
+ability to read an account. The canonical membership policy now grants the explicit
+`dsm:review:mailbox-vault:account` permission only to active account-scoped
+admins. Managers and members do not receive it. This is a policy capability,
+not yet an implemented review endpoint: a future callable must still re-read
+the canonical account and membership transactionally and require this exact
+permission before every claim or resolution.
 
 The future callable boundary must:
 
