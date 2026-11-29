@@ -1250,3 +1250,38 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 - Non distribuire backend, attivare AI offline o cambiare Firebase finché non esistono environment/secret/IAM, test end-to-end, approvazione operativa e threat model di produzione.
 
 **Esito:** nei file esaminati non è stata identificata una service-account private key o una password server; la Firebase Web API key è configurazione pubblica client. Questo non equivale a una scansione completa del repository o della sua storia. Il Firebase legacy risulta attivato dal flag client, mentre il backend canonical è esplicitamente Emulator-only e l'AI locale è disabilitata. Nessun segreto, account, configurazione, Rules o runtime è stato modificato.
+
+
+### Audit supplementare — PWA, service worker, cache e aggiornamenti (2026-11-29)
+
+**Perimetro:** `sw.js`, `index.html` (registrazione SW, versione app e script entrypoint), `manifest.webmanifest`, `updates.json`, `local-ai-assets.json` e inventario `tests/browser`. Analisi statica sul branch; nessun browser/device reale avviato e nessun test eseguito.
+
+**Controlli presenti**
+
+- Il service worker usa cache versionate `turnigpg-tg-v*`; durante `install` precarica la lista `ASSETS`, valida gli asset AI rispetto a manifest, dimensione e SHA-256 e fallisce l'installazione se un pacchetto AI dichiarato enabled è incompleto o non coerente.
+- `activate` elimina le cache precedenti con lo stesso prefisso e chiama `clients.claim`; le navigazioni sono network-first con fallback alla cache e `index.html`; `updates.json` è network-first con fallback cache.
+- Le richieste ai percorsi `vendor/` e `models/` sono cache-only e restituiscono 503 se l'asset AI non è stato installato e verificato. Il manifest AI corrente è disabilitato e vuoto.
+- Il manifest PWA dichiara scope/start URL relativi, modalità standalone e icone multiple. La registrazione SW avviene solo su HTTP(S), al load, con catch silenzioso.
+- `index.html` mostra una notifica 'Nuova versione pronta: riapri l'app' quando il nuovo worker raggiunge `installed` mentre esiste già un controller.
+
+**Gap e rischi**
+
+1. **Attivazione immediata in contrasto con il messaggio UI:** `sw.js` chiama `skipWaiting()` durante `install` e `clients.claim()` in `activate`. Il nuovo worker può quindi prendere il controllo delle schede già aperte e cancellare le cache precedenti, mentre la UI dice all'utente di riaprire l'app. Non c'è un handler `controllerchange` che coordini un reload o una migrazione controllata. Una scheda con JavaScript vecchio può quindi continuare a girare sotto un worker nuovo e senza la vecchia cache: rischio di combinare versioni incompatibili.
+2. **Precache incompleto per gli entrypoint effettivi:** `ASSETS` include `index.html`, `local-reader.js` e la pagina migrazione, ma non include `firebase-ui-v3-13.js` che `index.html` carica come modulo, né `firebase-client.js` importato dal flusso Firebase, né tutti i moduli statici locali. La strategia generica li mette in cache solo quando una richiesta passa sotto il controllo del worker. La prima visita che installa il worker è normalmente non controllata; quindi il primo avvio offline successivo può non avere tutti i moduli necessari. L'installazione non verifica la completezza dell'application shell.
+3. **Cache-first senza validazione per gli asset applicativi generici:** per GET same-origin non navigazionali, il worker restituisce qualsiasi cache hit senza revalidazione o TTL; un file JS/CSS non presente in `ASSETS` può restare obsoleto finché non cambia la versione cache. La versione app (`APP_VER=2.4.03`), la cache (`3.191`) e il query parameter `sw.js?v=turnigpg-tg-v3.191` sono tre identificatori distinti, senza test o contratto automatico che ne imponga l'allineamento.
+4. **Istruzioni pubblicazione non garantiscono invalidazione cache:** la UI invita a caricare `index.html`, `sw.js` e `updates.json`; se cambia solo `index.html` o `updates.json` ma il contenuto/versione del worker resta invariato, il browser non crea una nuova cache versionata. I moduli serviti con cache-first possono quindi restare vecchi anche se la navigazione riceve l'HTML nuovo. Non è dimostrato un processo CI che aggiorni atomicamente versione app, cache name, URL worker e manifest asset.
+5. **Fallback `updates.json` può essere indefinitamente obsoleto:** offline restituisce l'ultima copia disponibile senza timestamp/limite di età o indicazione di staleness. La UI non distingue un changelog fresco da una copia vecchia.
+6. **Caching same-origin ampio:** il fetch handler salva in cache ogni risposta GET same-origin con `response.ok`, senza allowlist esplicita di asset pubblici né controllo di `Cache-Control`, `private`, `no-store` o `Vary`. Al momento molte operazioni Firebase usano SDK e richieste non-GET, ma una futura GET autenticata same-origin potrebbe essere conservata in cache condivisa. La policy dovrebbe essere deny-by-default per dati account/sessione e cacheare solo asset statici esplicitamente ammessi.
+7. **Errori registrazione/update nascosti:** `.catch(()=>{})` ignora errori di registrazione, installazione o aggiornamento; non c'è stato UI di worker failed/waiting/controlling né percorso di recupero per cache corrotta o storage quota esaurita. Non si può diagnosticare perché un utente rimane su una versione vecchia.
+8. **Nessuna suite PWA/service-worker individuata nell'inventario browser:** i test esistenti verificano confini offline AI e altri componenti, ma non install/update/skipWaiting/claim/cache cleanup, primo avvio offline, rollback, richieste GET private, quota storage o compatibilità tra versioni. Non è stata verificata la reale installabilità su iOS/Android/desktop.
+
+**Gate richiesti**
+
+- Scegliere una sola strategia update: worker in waiting con conferma esplicita e takeover controllato, oppure takeover immediato con `controllerchange` e reload sicuro. La UI deve descrivere il comportamento reale; non cancellare la cache vecchia prima che le schede siano migrate/ricaricate.
+- Definire application shell manifest esplicito con tutti gli entrypoint statici e dipendenze necessarie, oppure degradazione online esplicita; testare installazione pulita, prima visita, refresh e offline prima/dopo un secondo avvio.
+- Centralizzare la versione build e derivare da essa cache name, worker URL, asset manifest e versione visualizzata. Pubblicare asset immutabili/hashati o validare ETag/revisioni; rifiutare release con riferimenti non allineati.
+- Restringere caching a allowlist di asset statici same-origin; non cacheare richieste con Authorization/cookie/sessione o risposte private/no-store. Aggiungere test che dimostrino assenza di persistenza di dati personali in Cache Storage.
+- Esporre errori e stato SW in diagnostica minimizzata; gestire quota, installazione parziale, cache corruption, aggiornamento interrotto e rollback mantenendo la release precedente finché la nuova non è pronta.
+- Aggiungere test browser automatizzati con SW reale: primo install offline, update con tab aperta, compatibilità vecchio JS/nuovo worker, asset mancanti, cache invalidation, stale updates, no-store, GET autenticata sintetica e revoca account durante sessione. Testare separatamente i browser target.
+
+**Esito:** sono presenti una base PWA e controlli solidi per asset AI locali, ma il ciclo di aggiornamento non è coerente con il messaggio UI e non garantisce shell offline completa o invalidazione coordinata degli asset. La cache generica è troppo ampia per un'app che potrebbe evolvere verso dati autenticati. Non considero verificata la sicurezza degli aggiornamenti né la continuità offline. Nessun service worker, manifest, asset, cache remota o runtime è stato modificato.
