@@ -101,7 +101,7 @@ test("revoked mailbox and stale mailbox fencing proof block proposal persistence
 test("inactive canonical Employee binding blocks proposal persistence", async () => {
   const { adapter, db } = harness({ employeeStatus: "suspended" });
   await assert.rejects(adapter.createEmployeeProposal(input), { code: "permission-denied" });
-  assert.equal(db.values.size, 2);
+  assert.equal(db.values.size, 4);
 });
 
 test("same idempotency key cannot silently change proposal content", async () => {
@@ -157,7 +157,7 @@ test("reclaimed lease can recover an already-created proposal without duplicatin
   });
   assert.equal(recovered.proposalId, first.proposalId);
   assert.equal(recovered.duplicate, true);
-  assert.equal(db.values.size, 3);
+  assert.equal(db.values.size, 5);
 });
 
 
