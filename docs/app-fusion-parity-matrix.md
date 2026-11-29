@@ -8,19 +8,29 @@ Questa matrice è una prima ricognizione statica. “Core presente” significa 
 | Area | Runtime legacy | DSM Core / nuova struttura | Stato | Passo per la fusione |
 |---|---|---|---|
 | Avvio/PWA/offline | `index.html`, manifest, service worker | Non sostituito | Conservare avvio e offline; progettare nuova shell solo dopo inventario UI |
-| Turni/calendario | UI e logica nel runtime legacy | `ShiftRepository`, `ShiftService`, validazione e revisioni | Core dati parziale | Test di parità su tipi turno, ore, date, flag e viste; poi collegare una vista isolata |
+| Turni/calendario | UI e logica nel runtime legacy | `ShiftRepository`, `ShiftService`, `shift-page.js`; demo browser isolata con CRUD e teardown | Vertical slice locale verificata in demo; shell legacy non sostituita | Estendere test di parità su tipi/flag/calendario e definire il bridge di navigazione reversibile |
 | Profilo e parametri paga | UI/calcoli legacy | `ProfileRepository`, `ProfileService` e schema parametri | Core dati parziale | Verificare tutte le variabili e formule, confrontare calcoli con fixture sintetiche |
 | Assenze/ferie/permessi | Dati legacy e funzioni runtime | `AbsenceRepository`, `AbsenceService` | Core parziale | Mappare categorie, quote, maturazione e workflow; riconciliare prima di importare |
 | Storico | Runtime legacy | Repository/service e UI storico/CSV | Componenti presenti | Verificare parità, formato export, filtri e contenuto sensibile |
 | Impostazioni | Runtime legacy | `SettingsRepository` con limiti; nessun SettingsService allowlist/UI completa | Solo base dati | Definire allowlist e interfaccia; escludere segreti e dati personali non necessari |
 | Account e identità | Login e account Firebase legacy | Account context/guard/lifecycle, Firebase adapter, bridge canonico | Integrazione predisposta ma non attivata | Non abilitare auth; verificare flusso di sessione in emulatori prima della migrazione |
-| Collaboratori/inviti/ruoli | UI legacy e Firebase client | Membership service/UI inviti e policy backend | Backend e UI parziali, collegamento disattivato | Matrice ruolo-per-azione e test di autorizzazione; mantenere deny-by-default |
+| Collaboratori/inviti/ruoli | UI legacy e Firebase client | Membership service/UI inviti e policy backend; binding canonico UID↔Employee | Backend e UI inviti parziali; nessun roster manager autorizzato o collegamento attivo | Completare policy per ruolo/scope e UI solo dopo mapping e test; mantenere deny-by-default |
 | Backup/export/import | Export legacy e guide | Adapter di sola lettura, report e quarantine | Analisi, non import | Definire regole per duplicati, conflitti, fonte autorevole e checkpoint di rollback |
 | Formazione/qualifiche | Dati extra legacy | Riconoscimento legacy e quarantine; nessuna parità UI/core confermata | Migrazione non pronta | Inventario campi, validazione e test; mantenere record ambigui in quarantena |
 | OCR/documenti/AI locale | Script bootstrap e reader/AI locali; asset dichiarati incompleti | Non è stata individuata una sostituzione Core completa | Legacy/feature limitata | Inventario moduli, asset e stato reale; mantenere offline e senza servizi remoti |
 | Busta paga/cedolino | Calcoli e import legacy | Non individuato servizio Core equivalente completo | Legacy-only per ora | Isolare formule e parser, creare fixture e test di parità prima di portare UI |
 | Condivisione/QR/notifiche | Funzioni runtime legacy | Non è stata verificata parità Core | Da inventariare | Catalogare modalità e permessi; non trasferire credenziali o dati sensibili nei link |
 | Tema/accessibilità/UI mobile | UI legacy | Nessuna shell Core sostitutiva confermata | Legacy mantenuto | Portare design system e accessibilità dopo shell e navigazione |
+
+## Stato verificato — vertical slice e dominio Employee
+
+- **Turni Core:** `src/ui/shift-page.js` è montata nella demo browser isolata con `ShiftService`; il test sintetico crea un turno, ne verifica la comparsa e lo elimina. Il runner Playwright ora asserisce esplicitamente `data-shift-smoke-result="pass"`.
+- **CI browser:** commit `8e69c28bd3f4acbfa78a2be91c345af07fa55961` — workflow `indexeddb-browser-tests` concluso con successo il 2026-11-29. La verifica riguarda la suite browser/IndexedDB, non certifica l'intera applicazione.
+- **D-01 self employment profile:** sono presenti mapper DTO, loader Firestore server-side, callable handler e test Emulator sintetici. Il percorso non è da considerare pronto per utenti: il mapping documentato lascia ancora aperti schema fisico canonico, provenienza dei valori e display label; non va cablato al runtime né esportato in produzione finché tali gate non sono chiusi.
+- **D-03 roster manager:** la decisione approva in principio una proiezione minima, ma il documento di policy richiede ancora ruoli/scope eleggibili e mapping canonico dei campi. Nessun endpoint o UI roster deve essere attivato prima di questi requisiti.
+- **Payroll e assenze sanitarie:** restano separati e deny-by-default; nessun dato retributivo o sanitario va aggiunto alla vista Employee ordinaria.
+
+Questi punti distinguono componenti presenti, test sintetici e funzionalità effettivamente abilitate. Nessuna callable Employee viene collegata al client Firebase reale in questa fase.
 
 ## Verifiche statiche dei test esistenti
 
@@ -35,7 +45,7 @@ Nel file `tests/browser/database-core.test.js` sono presenti casi dedicati:
 - SVC-012–013 — validazione ore e campi sconosciuti.
 - HIST-000 — eventi profilo e turno registrati automaticamente.
 
-Sono **inventariati dal codice**, non eseguiti in questo aggiornamento. Il commit della matrice non ha workflow run associati al momento della verifica.
+Sono **inventariati dal codice**, non eseguiti in questo aggiornamento. Per l'esito CI della demo turni vedere la sezione “Stato verificato”; non estendere quell'esito ai test Emulator backend o all'intera matrice.
 
 ## Decisioni operative
 
