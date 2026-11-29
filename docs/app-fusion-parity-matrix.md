@@ -510,3 +510,31 @@ Nel branch candidato sono state ristrette le Firestore Rules per le richieste le
 - I test FR-12b e FR-25 sono stati invertiti in asserzioni negative (`assertFails`); FR-05 continua a verificare la creazione valida da utente verificato e FR-09 l'aggiornamento di un campo consentito.
 
 **Stato:** correzione sorgente e test presenti nel branch, ma non ancora verificati da esecuzione Emulator/CI sul commit corrente. Non considerare i gate chiusi fino a una run verde. La modifica riguarda esclusivamente il flusso legacy `accessRequests`; non attiva Firebase canonical auth e non modifica membership Employee.
+
+### Audit supplementare — flussi Firebase/legacy e regressione registrazione (2026-11-29)
+
+Verifica statica dei file `firebase-client.js`, `firebase-ui.js`, `firebase-config.js`, `firestore.rules`, `tests/firebase-emulator/rules.test.mjs` e del bootstrap presente in `index.html`.
+
+**Distinzione dei due percorsi collaboratori**
+
+- Il modulo Firebase (`firebase-ui.js` + `firebase-client.js`) usa `accessRequests/{uid}`, `members/{uid}` e `notifications/{uid}/items/{id}`. Questo è il percorso coperto dalle Firestore Rules e dai test FR-05/FR-12b/FR-25.
+- Il bootstrap legacy in `index.html`, quando è disponibile `window.claude`, usa invece `claude.use("db")` e la raccolta `requests/{uid}`. È un percorso distinto, non dimostrato come collegato al progetto Firestore configurato; non si deve affermare che le regole Firestore appena modificate lo proteggano.
+- La configurazione Firebase legacy ha `enabled: true`; questo non equivale all'attivazione del bootstrap Auth canonico del DSM Core, che resta un gate separato e disabilitato. Non confondere i due stati.
+
+**Regressione introdotta dalla nuova regola di verifica email**
+
+- `register()` in `firebase-client.js` crea l'account, invia l'email di verifica e tenta immediatamente di scrivere `accessRequests/{uid}`, prima che l'utente possa aprire il link di verifica.
+- La regola attuale richiede `request.auth.token.email_verified == true` anche per la creazione. Di conseguenza il primo invio della richiesta dentro `register()` viene negato; la funzione può interrompersi prima del logout e prima che la UI mostri il messaggio di registrazione completata.
+- Il percorso `submitAccessRequest()` dopo login verificato è compatibile con la regola, ma la sequenza di registrazione deve essere riallineata: creare l'account e inviare la verifica senza scrivere la richiesta; dopo verifica e login, mostrare/inviare esplicitamente la richiesta. Servono test d'integrazione Emulator per registrazione non verificata (nessuna richiesta scritta), login verificato e successiva creazione richiesta, oltre a verifica del messaggio/errore UI.
+- FR-12b da solo dimostra il diniego della scrittura non verificata; non dimostra che il flusso di registrazione completo resti funzionante. Il gate di compatibilità resta aperto.
+
+**Identità amministrativa**
+
+- `firestore.rules` determina l'amministratore confrontando direttamente `request.auth.token.email` con un indirizzo email letterale. Anche `firebase-config.js` e la UI Firebase contengono una configurazione amministrativa basata su email.
+- Questo non è un ruolo verificato server-side né una membership canonica. Non sostituire il valore con un UID/claim inventato e non ampliare i permessi: occorre prima definire e verificare una fonte autorevole di ruolo, poi testare le regole e i flussi amministrativi con fixture sintetiche.
+
+**Stato della verifica**
+
+- Audit statico; nessuna modifica runtime in questa sezione e nessun test Emulator eseguito in questa sessione.
+- Per il commit `90e03eb08eb599922de0c9f018d9091407dd632b` la ricerca delle run associate e dei commit status non ha restituito run/check. Questo non è un esito CI verde.
+- Azioni prima di riattivare o migrare l'accesso: riallineare la sequenza di registrazione con il requisito email verificata; aggiungere test Emulator d'integrazione del flusso; definire identità amministrativa autorevole; verificare separatamente il backend del percorso legacy `requests` senza presumere che sia Firestore.
