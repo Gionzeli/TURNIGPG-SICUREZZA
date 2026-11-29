@@ -31,8 +31,9 @@ export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, 
       !refreshService || typeof refreshService.refresh !== "function" ||
       !leaseService || typeof leaseService.acquire !== "function" ||
       typeof leaseService.renew !== "function" || typeof leaseService.release !== "function" ||
-      (operationJournal !== undefined && (!operationJournal || typeof operationJournal.begin !== "function" ||
-        typeof operationJournal.claimProviderRefresh !== "function" || typeof operationJournal.recordReview !== "function"))) {
+      (operationJournal !== undefined && (!operationJournal || typeof operationJournal.getOrCreateForTokenVersion !== "function" ||
+        typeof operationJournal.begin !== "function" || typeof operationJournal.claimProviderRefresh !== "function" ||
+        typeof operationJournal.recordReview !== "function"))) {
     throw new TypeError("Mailbox token lifecycle dependencies are required.");
   }
   const inFlight = new Map();
@@ -81,7 +82,9 @@ export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, 
           if(typeof stored.refreshToken!=="string" || stored.refreshToken.length<16) {
             const error=new Error("Mailbox requires reauthentication."); error.code="reauth-required"; throw error;
           }
-          const operationId=operationIdFor({accountId,connectionId,provider,secretRef,version:stored.version});
+          const operationId=operationJournal
+            ? await operationJournal.getOrCreateForTokenVersion({accountId,connectionId,provider,secretRef,version:stored.version})
+            : operationIdFor({accountId,connectionId,provider,secretRef,version:stored.version});
           if(operationJournal) {
             const identity={accountId,connectionId,operationId};
             await operationJournal.begin(identity);
