@@ -48,16 +48,19 @@ test('two independent coordinators serialize refresh and persist one rotated cre
     firestore: db,
     secretNameForRef: () => secretName,
     pointerRefForRef: () => pointerRef,
-    leaseRefForConnection: () => leaseRef
+    leaseRefForConnection: () => leaseRef,
+    connectionRefForConnection: () => db.doc('accounts/' + accountId + '/mailboxConnections/' + connectionId)
   });
   const vault = createMailboxTokenLifecycleVaultAdapter({ backend });
   const leaseServiceA = createMailboxTokenFirestoreLeaseService({
     firestore: db,
-    leaseRefForConnection: () => leaseRef
+    leaseRefForConnection: () => leaseRef,
+    connectionRefForConnection: () => db.doc('accounts/' + accountId + '/mailboxConnections/' + connectionId)
   });
   const leaseServiceB = createMailboxTokenFirestoreLeaseService({
     firestore: db,
-    leaseRefForConnection: () => leaseRef
+    leaseRefForConnection: () => leaseRef,
+    connectionRefForConnection: () => db.doc('accounts/' + accountId + '/mailboxConnections/' + connectionId)
   });
   const refreshService = {
     async refresh() {
@@ -167,12 +170,14 @@ test('revocation gate prevents an in-flight refresh from persisting rotated cred
     firestore: db,
     secretNameForRef: () => secretName,
     pointerRefForRef: () => pointerRef,
-    leaseRefForConnection: () => leaseRef
+    leaseRefForConnection: () => leaseRef,
+    connectionRefForConnection: () => db.doc('accounts/' + accountId + '/mailboxConnections/' + connectionId)
   });
   const vault = createMailboxTokenLifecycleVaultAdapter({ backend });
   const leaseService = createMailboxTokenFirestoreLeaseService({
     firestore: db,
-    leaseRefForConnection: () => leaseRef
+    leaseRefForConnection: () => leaseRef,
+    connectionRefForConnection: () => db.doc('accounts/' + accountId + '/mailboxConnections/' + connectionId)
   });
   const refreshService = {
     async refresh() {
