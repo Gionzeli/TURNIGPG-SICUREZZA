@@ -32,7 +32,10 @@ export function createMailboxTokenLifecycleVaultAdapter({ backend }) {
     },
     async storeSecret({ secretRef, secretMaterial, expectedVersion, leaseProof }) {
       if (typeof secretRef !== "string" || !REF_RE.test(secretRef) || !validVersion(expectedVersion) ||
-          !validMaterial(secretMaterial) || !leaseProof || typeof leaseProof !== "object" ||\n          typeof leaseProof.ownerId !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(leaseProof.ownerId) ||\n          !Number.isSafeInteger(leaseProof.fencingToken) || leaseProof.fencingToken < 1 ||\n          (secretMaterial.scopes !== undefined &&
+          !validMaterial(secretMaterial) || !leaseProof || typeof leaseProof !== "object" ||
+          typeof leaseProof.ownerId !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(leaseProof.ownerId) ||
+          !Number.isSafeInteger(leaseProof.fencingToken) || leaseProof.fencingToken < 1 ||
+          (secretMaterial.scopes !== undefined &&
           (!Array.isArray(secretMaterial.scopes) || secretMaterial.scopes.length > 20 ||
           !secretMaterial.scopes.every(s => typeof s === "string" && s.length <= 256)))) {
         throw new Error("Credential vault rejected the request.");
