@@ -84,5 +84,56 @@ export function runLegacyRestoreAdapterTests() {
     assert.equal(report.migrationReadiness.automaticImportAllowed, false);
   });
 
+
+  check("training reconciliation identifies exact copies across backup and separate archive", () => {
+    const skill = { title: "Primo soccorso", issuer: "Ente A", date: "2024-02-29", expiry: "2027-02-28", hours: 8 };
+    const make = () => JSON.stringify({
+      app: "Turni Gpg/sicurezza online", params: {}, profile: {}, shifts: [],
+      extra: { quota: {}, real: {}, tpl: [], skills: [skill] }
+    });
+    const report = inspectLegacyReconciliation(
+      [{ source: "backup-A", rawJson: make() }, { source: "backup-B", rawJson: make() }],
+      { tg_training_local_v1: JSON.stringify([{ ...skill, provider: "Ente A" }]) }
+    );
+    assert.equal(report.trainingReconciliation.identicalPairs, 1);
+    assert.equal(report.trainingReconciliation.sameTitleDifferentDataPairs, 0);
+    assert.equal(report.writesPerformed, false);
+    assert.equal(report.automaticMergePerformed, false);
+  });
+
+  check("training reconciliation flags same-title records with divergent metadata", () => {
+    const make = skill => JSON.stringify({
+      app: "Turni Gpg/sicurezza online", params: {}, profile: {}, shifts: [],
+      extra: { quota: {}, real: {}, tpl: [], skills: [skill] }
+    });
+    const report = inspectLegacyReconciliation([
+      { source: "backup-A", rawJson: make({ title: "Antincendio", issuer: "Ente A", hours: 4 }) },
+      { source: "backup-B", rawJson: make({ title: "Antincendio", issuer: "Ente B", hours: 6 }) }
+    ], { tg_training_local_v1: JSON.stringify([
+      { title: "Antincendio", provider: "Ente C", hours: 5 }
+    ]) });
+    assert.equal(report.trainingReconciliation.sameTitleDifferentDataPairs, 1);
+    assert.equal(report.trainingReconciliation.needsReview, true);
+    assert.equal(report.migrationReadiness.automaticImportAllowed, false);
+  });
+
+  check("training reconciliation reports absent or invalid archive as requiring review", () => {
+    const raw = JSON.stringify({
+      app: "Turni Gpg/sicurezza online", params: {}, profile: {}, shifts: [],
+      extra: { quota: {}, real: {}, tpl: [], skills: [] }
+    });
+    const absent = inspectLegacyReconciliation([
+      { source: "backup-A", rawJson: raw }, { source: "backup-B", rawJson: raw }
+    ], {});
+    assert.equal(absent.trainingReconciliation.archivePresent, false);
+    assert.equal(absent.trainingReconciliation.needsReview, true);
+    const invalid = inspectLegacyReconciliation([
+      { source: "backup-A", rawJson: raw }, { source: "backup-B", rawJson: raw }
+    ], { tg_training_local_v1: "not-json" });
+    assert.equal(invalid.trainingReconciliation.archivePresent, true);
+    assert.equal(invalid.trainingReconciliation.archiveValid, false);
+    assert.equal(invalid.trainingReconciliation.needsReview, true);
+  });
+
   return count;
 }
