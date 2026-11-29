@@ -456,3 +456,14 @@ Questa sezione riassume i prerequisiti di integrazione; non costituisce autorizz
 5. Presentare all'utente un piano di fusione e rollback con impatti, dati coinvolti e limiti; attendere approvazione esplicita prima di iniziare la fusione.
 
 **Decisione attuale:** proseguire solo con audit e preparazione isolata sul branch autorizzato. Non unire branch, non attivare Firebase canonico, non importare/ripristinare dati, non pubblicare e non modificare main.
+### Dettaglio del gate autorizzazioni e della prova CI
+
+- D-01 è un percorso ristretto di lettura del profilo lavorativo proprio, basato su binding UID↔Employee reciproco; non concede letture manageriali né payroll.
+- D-02 resta senza loader/DTO/callable: unità, periodi, provenienza e validità temporale dei valori economici non sono risolti. Payroll e trattenute restano deny-by-default.
+- D-03 non dispone di fonte canonica verificata per display identity, ruolo operativo o qualifiche; non esistono permission dedicata, roster callable o DTO manager. Accesso roster negato.
+- D-04 non implementa accesso delegato a turni/proposte di altri dipendenti. Le permission organizzative del manager non implicano accesso ai turni; le operazioni delegate restano negate.
+- La verifica delle autorizzazioni deve essere server-side e aggiornata al momento dell'operazione; ruoli, ID, scope o binding forniti dal client non sono prova di autorità.
+- Le evidenze CI storiche citate nel decision register appartengono ai rispettivi commit e non certificano il branch corrente. Lo stesso registro segnala una pipeline backend storicamente non verde (222 passati, 4 falliti nel lane mailbox congelato).
+- Per il commit corrente non è stata verificata una run CI verde. La presenza dei test nel repository non equivale alla loro esecuzione.
+
+Questi punti sono gate autonomi: la sola disponibilità della seconda applicazione non li risolve e non autorizza ad allargare le permission esistenti.
