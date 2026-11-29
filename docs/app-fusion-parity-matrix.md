@@ -275,6 +275,18 @@ Nessuna modifica a main, merge, deploy, pubblicazione, account reali, auth canon
 La collocazione `accounts/{accountId}/employees/{employeeId}/employmentProfiles/current` è approvata dalla decisione D-01 specifica del 2026-11-27 (`dsm-d01-employment-profile-self-read-implementation-2026-11-27.md`), che integra la decisione storage generale. La decisione autorizza il documento `current` con `schemaVersion`, `revision`, stato e i cinque campi D-01; non autorizza da sola la veridicità dei valori né uno storico dei termini. Restano da definire provenienza e verifica manuale, semantica/versionamento di `effectiveDate` e display label canonico. Nessun wiring UI, migrazione o uso in produzione finché i gate residui non sono chiusi.
 
 
+### Verifica copertura del backup standard — domini esclusi esplicitamente
+
+L'analisi di `inspectLegacyExport` conferma che un JSON formalmente valido non rappresenta tutti i dati locali:
+
+- Il payload standard include `params`, `profile`, `shifts` e le sezioni extra selezionate (`quota`, `real`, `tpl`, `skills`).
+- Lo snapshot `leavePayslip` non è incluso nel payload standard.
+- Lo storico `tg_change_history_v1` e la chiave separata `tg_training_local_v1` richiedono un inventario distinto.
+- Sezioni principali mancanti, sotto-sezioni extra mancanti e campi top-level sconosciuti sono esposti in un manifest di copertura.
+- La copertura complessiva è marcata incompleta quando esistono domini esclusi, anche se le sezioni presenti superano i controlli preliminari.
+
+La UI mostra le esclusioni e non dichiara completa l'anteprima standard. I test sintetici `LEGACY-014B` e Playwright verificano sezioni mancanti ed esclusioni note. Resta un processo read-only: non recupera, decifra, unisce o importa i domini separati.
+
 ### Audit tecnico dell'adapter di migrazione — limiti di validazione e rischio di perdita silenziosa
 
 L'ispezione statica di `src/core/legacy/legacy-read-adapter.js`, `src/ui/legacy-migration-page.js` e dei test browser rileva i seguenti punti:
