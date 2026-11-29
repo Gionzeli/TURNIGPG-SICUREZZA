@@ -1,6 +1,13 @@
 import { validateCanonicalMembership } from "./membership-policy.js";
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 const validId = value => typeof value === "string" && ID.test(value);
+function validAccount(snapshot, accountId) {
+  if (!snapshot.exists) return false;
+  const account = snapshot.data();
+  return account.accountId === accountId && snapshot.id === accountId &&
+    account.status === "active" && Number.isSafeInteger(account.schemaVersion) &&
+    account.schemaVersion >= 1 && Number.isSafeInteger(account.version) && account.version >= 1;
+}
 function fail(code, message) { const error = new Error(message); error.code = code; throw error; }
 function requireAdmin(membership, uid, accountId, identity, nowMs) {
   if (!Number.isSafeInteger(nowMs) || !identity || identity.uid !== uid || identity.emailVerified !== true || !Number.isSafeInteger(identity.authTime)) fail("permission-denied", "A verified recent TOTP admin identity is required.");
@@ -19,7 +26,7 @@ export async function revokeEmployeeBinding({ db, accountId, actorUid, actorIden
   return db.runTransaction(async tx => {
     const [accountSnap, actorSnap, employeeSnap, byEmployeeSnap, auditSnap] = await Promise.all([tx.get(accountRef), tx.get(actorRef), tx.get(employeeRef), tx.get(byEmployeeRef), tx.get(auditRef)]);
     const timestamp = now();
-    if (!accountSnap.exists || accountSnap.data().status !== "active") fail("failed-precondition", "Active account required.");
+    if (!validAccount(accountSnap, accountId)) fail("failed-precondition", "Active canonical account required.");
     requireAdmin(actorSnap.exists ? actorSnap.data() : null, actorUid, accountId, actorIdentity, timestamp);
     if (!employeeSnap.exists || !byEmployeeSnap.exists) fail("not-found", "Active Employee binding not found.");
     if (auditSnap.exists) fail("already-exists", "Audit event ID already used.");
