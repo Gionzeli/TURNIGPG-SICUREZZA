@@ -19,12 +19,19 @@ test("Firestore Emulator: Employee placement creation and transfer preserve half
   const common = { db, accountId, actorUid: "admin-1", actorIdentity: identity("admin-1"), employeeId, loadActiveOrg, authorizeActor, now: () => 1000 };
   try {
     await Promise.all([
-      account.set({ accountId, status: "active" }),
+      account.set({ accountId, status: "active", schemaVersion: 1, version: 1 }),
       employee.set({ accountId, employeeId, status: "active", revision: 1 }),
       control.set({ accountId, employeeId, bindingRevision: 1, placementRevision: 0 }),
       inverseBinding.set({ accountId, employeeId, uid: "admin-1", status: "active", revision: 1 }),
       forwardBinding.set({ accountId, employeeId, uid: "admin-1", status: "active", revision: 1 })
     ]);
+    await account.update({ version: 0 });
+    await assert.rejects(
+      createInitialEmployeePlacement({ ...common, placementId: "invalid-account", siteId: "site-1", departmentId: "dept-1", validFrom: "2025-12-01", eventId: "invalid-account" }),
+      error => error.code === "failed-precondition"
+    );
+    assert.equal((await placements.doc("invalid-account").get()).exists, false);
+    await account.update({ version: 1 });
     await createInitialEmployeePlacement({ ...common, placementId: "placement-1", siteId: "site-1", departmentId: "dept-1", validFrom: "2026-01-01", eventId: "create-1" });
     await transferEmployeePlacement({ ...common, placementId: "placement-2", siteId: "site-2", departmentId: "dept-2", validFrom: "2026-06-01", eventId: "transfer-1", now: () => 2000 });
     const [oldSnap, nextSnap, controlSnap, audit] = await Promise.all([
