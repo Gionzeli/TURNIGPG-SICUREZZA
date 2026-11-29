@@ -165,6 +165,14 @@ export function createMailboxConnectionService({
           try {
             const persisted = await loadConnection({ accountId, connectionId });
             cleanupAllowed = !persisted || persisted.status === "revocation_pending";
+            if (!cleanupAllowed) {
+              // An active, revoked, or otherwise unexpected persisted state is
+              // not permission to delete. Keep a durable ticket so the worker
+              // can reconcile only the explicit failed-setup case.
+              await deferSecretCleanup({
+                accountId, connectionId, secretRef, reason: "connection_setup_failed"
+              });
+            }
           } catch {
             await deferSecretCleanup({
               accountId, connectionId, secretRef, reason: "connection_setup_failed"
