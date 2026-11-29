@@ -30,10 +30,10 @@ function ticketIdFor({accountId, connectionId, operationId}) {
 /**
  * Durable operation journal for mailbox Secret Manager CAS.
  *
- * The caller must generate operationId with a cryptographically secure source
- * (for example node:crypto randomUUID) and persist/reuse it for retries.
- * This adapter deliberately does not mint IDs: a process restart must resume
- * the caller's original operation, not silently create a new logical one.
+ * This low-level journal accepts an operationId that has already been
+ * durably assigned. The account-scoped Firestore adapter provides
+ * getOrCreateForTokenVersion, which transactionally creates a cryptographically
+ * random ID and a stable request-key mapping before any provider side effect.
  */
 export function createMailboxVaultOperationJournal({
   firestore, operationRefForOperation, reviewRefForOperation, now = () => Date.now()
