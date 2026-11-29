@@ -10,7 +10,7 @@ function fakeDb(seed={}) {
     async runTransaction(fn){
       const pending=[];
       const tx={
-        async get(ref){ return {exists:store.has(ref.path),data:()=>store.get(ref.path)}; },
+        async get(ref){ return {id:ref.path.split("/").at(-1),exists:store.has(ref.path),data:()=>store.get(ref.path)}; },
         create(ref,data){ if(store.has(ref.path)) throw new Error("exists"); pending.push(["create",ref.path,data]); },
         set(ref,data){ pending.push(["set",ref.path,data]); },
         update(ref,data){ pending.push(["update",ref.path,data]); }
