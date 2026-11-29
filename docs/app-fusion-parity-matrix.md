@@ -2007,3 +2007,12 @@ Verifica statica di `employee-shift-callable-handlers.js`, `dsm-canonical-accoun
 Definire l'ordine stabile server-side (ad esempio `createdAt` decrescente con tie-breaker document ID), introdurre cursore e limite esplicito, integrare il caricamento progressivo nel client e testare dataset oltre 50 elementi con timestamp uguali, stati misti e confini pagina. Se il prodotto intende mostrare soltanto le proposte recenti, rendere esplicita la finestra temporale e offrire un accesso separato allo storico completo.
 
 **Esito:** l'elenco personale è autorizzato per Employee ma non garantisce completezza né ordinamento globale oltre 50 record. Lacuna funzionale P1; nessun runtime modificato; test non eseguiti in questa sessione.
+
+
+### Precisazione audit — rischio di occultamento delle proposte pendenti
+
+L'ispezione del client conferma che `loadOwnProposals` carica una sola pagina (attualmente l'unica risposta della callable), quindi non può recuperare record oltre il limite server. La UI presenta le proposte ricevute e offre Approva/Rifiuta soltanto quando `status === pending` e `canDecide === true`; non esiste un percorso alternativo per individuare una proposta pending esclusa dalla query limitata.
+
+La query server non ordina né filtra per stato prima del limite. Pertanto, oltre 50 proposte complessive, non è garantito che tutte le pending siano incluse: una proposta in attesa può restare non visibile e non decidibile dall'interfaccia, pur restando protetta lato server e persistita. La UI non separa inoltre le sezioni “in attesa” e “storico”: visualizza un elenco misto degli stati restituiti.
+
+**Priorità P1 confermata:** oltre a cursore e ordinamento stabile, valutare endpoint/pagine distinti per pending e storico, con pending prioritarie e test Emulator con più di 50 proposte miste. Non sono stati eseguiti test in questa sessione.
