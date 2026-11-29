@@ -547,3 +547,22 @@ Nel branch, `firebase-client.js` è stato aggiornato affinché `register(email, 
 La modifica elimina la scrittura che veniva negata dalla regola FR-12b durante la registrazione. Il nome inserito nel form di registrazione non viene conservato né trasferito automaticamente: l'utente lo inserisce nuovamente nel modulo richiesta dopo il login verificato. Non vengono memorizzati localmente dati aggiuntivi per colmare il passaggio.
 
 **Verifica ancora necessaria:** test d'integrazione con Firebase Auth + Firestore Emulator che copra account nuovo, email non verificata, invio verifica, logout, login dopo verifica e creazione richiesta; test UI per messaggi ed errori e verifica che nessun documento `accessRequests` venga creato prima della verifica. I test Rules FR-05/FR-12b coprono le regole isolate, non l'intera sequenza Auth/UI. Nessun test è stato eseguito in questa sessione.
+
+
+### Audit supplementare — attivazione effettiva del cloud Firebase legacy (2026-11-29)
+
+**Blocco P0/P1 rilevato nel wiring UI-client**
+
+- `firebase-ui.js` destruttura dal modulo client le funzioni `loadPrivateData` e `savePrivateData`, poi le invoca durante `prepare()` e nel listener `turni-data-save`.
+- Il modulo `firebase-client.js` attuale esporta `register`, `login`, `getAccess`, `submitAccessRequest`, notifiche e funzioni di approvazione/sospensione, ma non esporta `loadPrivateData` né `savePrivateData` (né esistono altre esportazioni con quei nomi nel modulo esaminato).
+- Di conseguenza, quando un membro approvato o l'amministratore raggiunge `prepare()`, la chiamata a `loadPrivateData(u.uid)` non è disponibile e il flusso di preparazione cloud fallisce. Il listener di salvataggio non può funzionare correttamente neppure dopo l'attivazione.
+- Le Firestore Rules negano esplicitamente tutte le operazioni su `privateData/{uid}`, anche per l'amministratore. Non è quindi corretto aggiungere semplicemente le due funzioni client: servono prima un modello dati e autorizzazioni sicure, ownership verificata, DTO/allowlist e test emulator; evitare di aprire la collection con regole permissive.
+- La configurazione Firebase legacy può risultare attiva, ma ciò non dimostra che sincronizzazione privata sia operativa. Separare il flag/configurazione dal funzionamento end-to-end.
+
+**Gate di verifica**
+
+1. Definire un percorso di sincronizzazione supportato e autorizzato (preferibilmente callable/backend con controllo server-side e DTO minimizzato), oppure dichiarare esplicitamente la funzione cloud non disponibile e mantenere il fallback locale.
+2. Aggiungere test che verifichino esportazioni/importazioni del modulo e il percorso UI di membro approvato, oltre a test emulator di isolamento tra UID, accesso non membro, account sospeso, payload non consentito e revoca.
+3. Verificare che nessun dato payroll, sanitario o altro dato escluso entri nel payload cloud.
+
+Audit statico dei file `firebase-client.js`, `firebase-ui.js`, `firestore.rules` e workflow `firebase-rules-emulator-tests.yml`; nessuna scrittura dati o test eseguito. Il workflow Rules Emulator si attiva su push con path pertinenti nei branch configurati, ma non è stata trovata una run sul commit corrente. Il flusso cloud Firebase legacy resta non idoneo all'attivazione/uso operativo finché il gate non è chiuso.
