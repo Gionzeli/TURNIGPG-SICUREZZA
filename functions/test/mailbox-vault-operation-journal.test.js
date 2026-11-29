@@ -46,7 +46,7 @@ function fixture() {
 const identity = {
   accountId: "account_1",
   connectionId: "connection_1",
-  operationId: "a1b2c3d4e5f6a7b8c9d0e1f2"
+  operationId: "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6"
 };
 
 test("begin durably creates an operation and retries resume the same identity", async () => {
@@ -63,6 +63,7 @@ test("begin durably creates an operation and retries resume the same identity", 
 test("review ticket is durable, scoped, and idempotent for the same operation", async () => {
   const {journal, records} = fixture();
   await journal.begin(identity);
+  await journal.claimProviderWrite(identity);
   const first = await journal.recordReview({...identity, reason: "pointer_commit_ambiguous"});
   const second = await journal.recordReview({...identity, reason: "pointer_commit_ambiguous"});
   assert.deepEqual(second, first);
@@ -94,6 +95,7 @@ test("review fails closed when operation was not journaled or reason is not allo
 test("does not reopen or misreport a terminal review ticket on delayed retry", async () => {
   const {journal, records} = fixture();
   await journal.begin(identity);
+  await journal.claimProviderWrite(identity);
   const first = await journal.recordReview({...identity, reason: "pointer_commit_ambiguous"});
   const reviewEntry = [...records.entries()].find(([key]) => key.startsWith("review/"));
   records.set(reviewEntry[0], {...reviewEntry[1], status: "resolved"});
@@ -118,6 +120,7 @@ test("rejects malformed or missing operation identity before Firestore access", 
 test("does not overwrite an existing ticket with a different reason", async () => {
   const {journal} = fixture();
   await journal.begin(identity);
+  await journal.claimProviderWrite(identity);
   await journal.recordReview({...identity, reason: "create_response_ambiguous"});
   await assert.rejects(
     () => journal.recordReview({...identity, reason: "pointer_commit_ambiguous"}),
@@ -129,6 +132,7 @@ test("does not overwrite an existing ticket with a different reason", async () =
 test("refuses to resume an operation after it has entered review_required", async () => {
   const {journal} = fixture();
   await journal.begin(identity);
+  await journal.claimProviderWrite(identity);
   await journal.recordReview({...identity, reason: "pointer_commit_ambiguous"});
   await assert.rejects(() => journal.begin(identity), {code: "failed-precondition"});
 });
