@@ -2,6 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createMailboxConnectionFirestoreAdapters } from "../src/membership/mailbox-connection-firestore-adapters.js";
 
+import { createHash } from "node:crypto";
+function createHashForTest(accountId, connectionId) {
+  return createHash("sha256").update([accountId, connectionId, "mailbox_connection_revoked"].join("\\0")).digest("hex");
+}
 function secretRef(accountId, connectionId, opaqueId = "syntheticopaqueid123") {
   return `mailbox/${accountId}/${connectionId}/${opaqueId}`;
 }
@@ -64,7 +68,15 @@ function fakeFirestore() {
           const value = docs.get(ref.path);
           return { exists: value !== undefined, data: () => value };
         },
-        set(ref, value) { docs.set(ref.path, structuredClone(value)); }
+        set(ref, value) { docs.set(ref.path, structuredClone(value)); },
+        create(ref, value) {
+          if (docs.has(ref.path)) {
+            const error = new Error("already exists");
+            error.code = "already-exists";
+            throw error;
+          }
+          docs.set(ref.path, structuredClone(value));
+        }
       });
     }
   };
@@ -120,6 +132,32 @@ test("malformed persisted connection metadata is an error, never indistinguishab
   await assert.rejects(adapters.loadConnection({
     accountId: active.accountId, connectionId: active.connectionId
   }), error => error.code === "failed-precondition");
+});
+
+test("failed setup finalization revokes metadata and writes an idempotent audit event", async () => {
+  const { db, docs } = fakeFirestore();
+  const adapters = createMailboxConnectionFirestoreAdapters(db);
+  const args = { accountId: active.accountId, connectionId: active.connectionId };
+  await adapters.saveConnection({ ...args, connection: active });
+  const pending = { ...active, status: "revocation_pending", updatedAt: active.updatedAt + 1 };
+  await adapters.saveConnection({ ...args, connection: pending });
+  const timestamp = pending.updatedAt + 5;
+  assert.deepEqual(await adapters.finalizeSetupFailure({
+    ...args, secretRef: active.credentialSecretRef, timestamp
+  }), {status: "revoked"});
+  const stored = docs.get("accounts/" + active.accountId + "/mailboxConnections/" + active.connectionId);
+  assert.equal(stored.status, "revoked");
+  assert.equal(stored.credentialSecretRef, null);
+  assert.equal(stored.revokedAt, timestamp);
+  const eventKey = createHashForTest(active.accountId, active.connectionId);
+  const audit = docs.get("accounts/" + active.accountId + "/mailboxConnectionAudit/" + eventKey);
+  assert.equal(audit.actorUid, active.createdByUid);
+  assert.equal(audit.action, "mailbox_connection_revoked");
+  assert.equal(audit.timestamp, timestamp);
+  assert.deepEqual(await adapters.finalizeSetupFailure({
+    ...args, secretRef: active.credentialSecretRef, timestamp: timestamp + 10
+  }), {status: "revoked"});
+  assert.equal(docs.get("accounts/" + active.accountId + "/mailboxConnectionAudit/" + eventKey).timestamp, timestamp);
 });
 
 test("revocation state is monotonic and clears the vault reference only after pending", async () => {
