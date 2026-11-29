@@ -60,7 +60,7 @@ export function createMailboxConnectionService({
     }
   }
 
-  async function cleanupSecret({ accountId, connectionId, secretRef, reason }) {
+  async function cleanupSecret({ accountId, connectionId, secretRef, reason, completeTicket = true }) {
     // Persist the retry ticket before attempting remote deletion. A failed
     // provider/vault call therefore remains discoverable after process exit.
     await recordSecretCleanup({
@@ -70,7 +70,7 @@ export function createMailboxConnectionService({
     // The worker independently verifies revocationPending before deletion.
     await disableRefreshAndConfirm({ accountId, connectionId });
     await revokeSecret({ secretRef, accountId, connectionId });
-    await completeSecretCleanup({ accountId, connectionId, timestamp: now() });
+    if (completeTicket) await completeSecretCleanup({ accountId, connectionId, timestamp: now() });
   }
 
   async function deferSecretCleanup({ accountId, connectionId, secretRef, reason }) {
@@ -155,15 +155,16 @@ export function createMailboxConnectionService({
         // an active connection. Cleanup is safe only after pending is durable,
         // or when no connection metadata was created at all.
         let cleanupAllowed = false;
+        let cleanupMetadataExists = true;
+        let cleanupConnection = { ...connection, status: "revocation_pending", updatedAt: now() };
         try {
-          await saveConnection({
-            accountId, connectionId,
-            connection: { ...connection, status: "revocation_pending", updatedAt: now() }
-          });
+          await saveConnection({ accountId, connectionId, connection: cleanupConnection });
           cleanupAllowed = true;
         } catch {
           try {
             const persisted = await loadConnection({ accountId, connectionId });
+            cleanupMetadataExists = !!persisted;
+            if (persisted) cleanupConnection = persisted;
             cleanupAllowed = !persisted || persisted.status === "revocation_pending";
             if (!cleanupAllowed) {
               // An active, revoked, or otherwise unexpected persisted state is
@@ -181,7 +182,27 @@ export function createMailboxConnectionService({
           }
         }
         if (cleanupAllowed) {
-          await cleanupSecret({ accountId, connectionId, secretRef, reason: "connection_setup_failed" });
+          // Keep the ticket pending until both secret deletion and metadata
+          // finalization are durable. A retry can safely repeat either step.
+          await cleanupSecret({
+            accountId, connectionId, secretRef,
+            reason: "connection_setup_failed", completeTicket: false
+          });
+          if (cleanupMetadataExists) {
+            const completedAt = now();
+            await writeAudit({
+              accountId, actorUid: principal.uid, action: "mailbox_connection_revoked",
+              connectionId, mode, provider, timestamp: completedAt
+            });
+            await saveConnection({
+              accountId, connectionId,
+              connection: {
+                ...cleanupConnection, status: "revoked", credentialSecretRef: null,
+                updatedAt: completedAt, revokedAt: completedAt
+              }
+            });
+          }
+          await completeSecretCleanup({ accountId, connectionId, timestamp: now() });
         }
         throw error;
       }
