@@ -19,9 +19,9 @@ function readBearerToken(request) {
   return match[1];
 }
 
-function readData(request) {
+function readData(request, allowed) {
   const data = request?.data;
-  if (!data || typeof data !== "object" || Array.isArray(data)) {
+  if (!data || typeof data !== "object" || Array.isArray(data) ||\n      Object.keys(data).some(key => !allowed.includes(key))) {
     const error = new Error("Callable data must be an object.");
     error.code = "invalid-argument";
     throw error;
@@ -58,7 +58,7 @@ export function createNominationHandlers({
 
   return Object.freeze({
     async create(request) {
-      const data = readData(request);
+      const data = readData(request, ["accountId", "nominationId", "targetUid", "role", "scopeType", "scopeIds"]);
       const identity = await trustedActor(request);
       return services.createAdminNomination({
         db, accountId: data.accountId, actorUid: identity.uid, actorIdentity: identity,
@@ -68,7 +68,7 @@ export function createNominationHandlers({
     },
 
     async approve(request) {
-      const data = readData(request);
+      const data = readData(request, ["accountId", "nominationId"]);
       const identity = await trustedActor(request);
       return services.approveAdminNomination({
         db, accountId: data.accountId, actorUid: identity.uid, actorIdentity: identity,
@@ -77,7 +77,7 @@ export function createNominationHandlers({
     },
 
     async cancel(request) {
-      const data = readData(request);
+      const data = readData(request, ["accountId", "nominationId", "eventId", "reason"]);
       const identity = await trustedActor(request);
       return services.cancelAdminNomination({
         db, accountId: data.accountId, actorUid: identity.uid, actorIdentity: identity,
