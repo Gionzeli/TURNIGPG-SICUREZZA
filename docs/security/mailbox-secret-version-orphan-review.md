@@ -2,9 +2,11 @@
 
 ## Status
 
-Design contract only. This document does not enable mailbox ingestion, wire the
-Secret Manager CAS backend into a production entrypoint, or authorize deletion
-of any Secret Manager version. Mailbox ingestion remains disabled/unwired.
+Implementation and review contract. The journal, Firestore request mapping,
+lifecycle-coordinator integration and CAS review recording are implemented on
+this feature branch. This does not enable mailbox ingestion, wire the Secret
+Manager CAS backend into a production entrypoint, or authorize deletion of any
+Secret Manager version. Production composition remains disabled/unwired.
 
 ## Why this is needed
 
