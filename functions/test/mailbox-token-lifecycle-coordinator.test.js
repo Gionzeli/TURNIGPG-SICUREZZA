@@ -11,6 +11,13 @@ function createMailboxTokenLifecycleCoordinator(options) {
  return createCoordinator({ leaseService: testLeaseService, ...options });
 }
 
+test('coordinator refuses construction without distributed lease service', () => {
+ assert.throws(() => createCoordinator({
+  vault: { loadSecret: async () => ({}), storeSecret: async () => {} },
+  refreshService: { refresh: async () => ({}) }
+ }), TypeError);
+});
+
 const expired = { accessToken: 'synthetic-old-access-token', refreshToken: 'synthetic-refresh-token', expiresAt: 0, version: 'v1', scopes: ['Mail.Read'] };
 
 test('returns current token when expiry is outside refresh skew', async () => {
