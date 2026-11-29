@@ -1792,3 +1792,26 @@ Verifica statica di `account-context.js`, `account-guard.js`, `database-schema.j
 5. Trattare il segnale cross-tab come invalidazione e coordinamento, non come controllo di autorizzazione; mantenere ogni verifica server-side per le operazioni remote.
 
 **Esito:** gate isolamento account P0 BLOCCATO finché la separazione tra sorgenti identità non è dimostrata dalle chiavi persistenti e dalle fixture di collisione. Nessuna modifica runtime o migrazione è stata eseguita.
+
+
+## Audit supplementare — invalidazione effettiva delle sessioni tra schede
+
+Verifica statica del wiring UI in `dsm-canonical-account-bootstrap.js`, `dsm-canonical-account-bridge.js`, factory `createDSMCoreSession` e implementazione `account-lifecycle-cross-tab.js`.
+
+### Riscontro
+
+- Il bridge cross-tab esiste e può invalidare il lifecycle quando riceve un messaggio da un'altra scheda.
+- La factory di sessione lo crea soltanto se riceve insieme `crossTabChannel` e `tabId`.
+- Il wiring UI effettivo invoca `createSession({ db, firebaseAuthAdapter })`: non passa né canale né identificativo scheda.
+- Di conseguenza il percorso UI canonico non istanzia `crossTabBridge`; il coordinamento cross-tab descritto dal modulo non è attivo in questo flusso.
+- La gestione Auth locale alla scheda e i generation guard delle query non sostituiscono l'invalidazione delle altre schede. Una scheda secondaria può mantenere un contesto UI/lifecycle attivo dopo cambio account o logout effettuato in un'altra scheda, fino al proprio evento Auth o a una successiva verifica.
+- Il messaggio BroadcastChannel resta comunque un segnale best-effort e non un'autorizzazione; la correzione deve mantenere i controlli server-side e non trattare il messaggio come prova di identità.
+
+### Gate P0
+
+1. Integrare esplicitamente il bridge cross-tab nel wiring reale, con lifecycle di apertura/chiusura del canale e ID scheda non riutilizzato impropriamente.
+2. Invalidare e pulire query, listener e sessione in ogni scheda al cambio identità, logout e cambio account; gestire anche messaggi persi, canale non disponibile e cleanup fallito.
+3. Prima di ogni operazione sensibile verificare comunque la sessione corrente e l'autorizzazione server-side; non fare affidamento esclusivo su BroadcastChannel.
+4. Aggiungere test multi-tab sintetici sul wiring effettivo, non soltanto unit test isolati del bridge: logout in A, cambio account in A, chiusura canale, messaggio duplicato/perduto, cleanup fallito e operazione in volo in B.
+
+**Esito:** gate lifecycle cross-tab P0 BLOCCATO: il modulo è presente ma non collegato al percorso UI canonico osservato. Nessuna modifica runtime o sessione reale è stata eseguita.
