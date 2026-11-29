@@ -119,15 +119,21 @@ test("Firestore Emulator: Employee provisioning requires two admins and atomical
     );
     assert.equal((await db.doc(`accounts/${accountId}/employees/employee-4`).get()).exists, false);
     await account.update({ schemaVersion: 1 });
+    await proposeEmployeeProvisioning({
+      db, accountId, actorUid: "admin-proposer",
+      actorIdentity: identity("admin-proposer", 9000),
+      proposalId: "proposal-5", targetUid: "member-target",
+      employeeId: "employee-5", verificationRef: "manual-check-005", now: () => 9000
+    });
     await assert.rejects(
-      proposeEmployeeProvisioning({
-        db, accountId, actorUid: "admin-proposer",
-        actorIdentity: identity("admin-proposer", 9000),
-        proposalId: "proposal-5", targetUid: "member-target",
-        employeeId: "employee-5", verificationRef: "manual-check-005", now: () => 9000
+      approveEmployeeProvisioning({
+        db, accountId, actorUid: "admin-approver",
+        actorIdentity: identity("admin-approver", 10000),
+        proposalId: "proposal-5", now: () => 10000
       }),
       error => error.code === "already-exists"
     );
+    assert.equal((await db.doc(`accounts/${accountId}/employees/employee-5`).get()).exists, false);
   } finally {
     const collections = [
       db.collection(`accounts/${accountId}/members`),
