@@ -9,8 +9,8 @@ test('loads version and atomically compare-and-swaps synthetic secret', async()=
  let record={payload:{...secret},version:'v1'}; const calls=[];
  const adapter=createMailboxTokenLifecycleVaultAdapter({backend:{
   readSecret:async({secretRef})=>{calls.push(['read',secretRef]);return record;},
-  replaceSecret:async({secretRef,payload,expectedVersion})=>{
-   calls.push(['replace',secretRef,expectedVersion]);
+  replaceSecret:async({secretRef,payload,expectedVersion,leaseProof})=>{
+   calls.push(['replace',secretRef,expectedVersion,leaseProof]);
    if(record.version!==expectedVersion){const e=new Error('conflict');e.code='conflict';throw e;}
    record={payload,version:'v2'}; return {version:'v2'};
   }
@@ -19,6 +19,7 @@ test('loads version and atomically compare-and-swaps synthetic secret', async()=
  const result=await adapter.storeSecret({secretRef:ref,secretMaterial:{...secret,accessToken:'synthetic-refreshed-access-token'},expectedVersion:'v1',leaseProof:{ownerId:'synthetic_owner_identifier',fencingToken:1}});
  assert.equal(result.version,'v2'); assert.equal(record.payload.accessToken,'synthetic-refreshed-access-token');
  assert.equal(calls[1][2],'v1');
+ assert.deepEqual(calls[1][3],{ownerId:'synthetic_owner_identifier',fencingToken:1});
 });
 
 test('rejects missing or malformed lease proof before backend persistence', async () => {
