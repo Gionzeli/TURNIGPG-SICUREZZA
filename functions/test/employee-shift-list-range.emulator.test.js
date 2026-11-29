@@ -187,7 +187,7 @@ test("Firestore Emulator: listOwn applies the requested date range before the 20
       attachmentSha256: "a".repeat(64), receivedAt: Date.UTC(2026, 5, 1),
       sender: "turni@azienda.example", status: "pending", createdAt: Date.UTC(2026, 5, 1),
       additionalInfo: ["Portare il badge", "Ingresso lato nord"],
-      changes: [{ operation: "create", shift: { date: "2026-06-25", type: "turno", post: "Reception", hours: 6 } }],
+      changes: [{ operation: "create", shift: { date: "2026-06-25", type: "turno", post: "Reception", start_time: "08:00", end_time: "14:00", hours: 6 } }],
       before: [null]
     });
     const emailProposalList = await handlers.listOwnProposals(proposalRequest({ accountId }));
