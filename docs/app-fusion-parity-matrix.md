@@ -1360,3 +1360,40 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 - Firmare o attestare manifest/artefatti AI rispetto a una fonte di fiducia separata dal deploy e verificare la firma prima dell'installazione, se il requisito include difesa da compromissione del repository/hosting.
 
 **Esito:** sono presenti buone basi CI (azioni fissate a SHA, permessi minimi, fixture emulator sintetiche, verificatore SHA-256 per AI asset), ma la catena npm non è bloccata da lockfile e la PWA si affida a moduli Firebase CDN e a una CSP permissiva. Un modulo AI non referenziato contiene ancora un percorso di download remoto che contraddice la promessa local-only. Non è stata effettuata scansione CVE o malware, né verificata l'intera storia Git. Nessuna dipendenza, workflow, CSP, CDN o runtime è stato modificato.
+
+
+### Audit supplementare — confine legacy/Core, composizione UI e migrazione effettiva (2026-11-29)
+
+**Perimetro:** `index.html`, `src/ui/legacy-migration-page.js`, `dsm-canonical-account-bootstrap.js`, `dsm-canonical-account-bridge.js`, `create-dsm-composition.js`, `shift-page.js`, `history-page.js`, `src/core/legacy/legacy-read-adapter.js` e `tests/browser/dsm-canonical-account-bridge.test.js`/composition demo. Analisi statica; nessuna importazione o scrittura dati è stata eseguita.
+
+**Percorsi effettivamente collegati**
+
+- `index.html` resta l'applicazione legacy attiva: gestisce turni, paghe, competenze, PIN, localStorage e accesso legacy. La tab DSM contiene `#dsm-migration-root` e carica `src/ui/legacy-migration-page.js`.
+- La pagina migrazione legge un file JSON selezionato, lo analizza in memoria tramite `inspectLegacyExport` e mostra copertura/quarantena. Il codice dichiara e implementa modalità read-only: non legge localStorage, non apre IndexedDB, non scrive Firestore e non importa automaticamente.
+- La pagina mostra il collegamento identità canonica e inviti solo se `window.TURNI_DSM_CANONICAL_AUTH_ENABLED === true`. Nel percorso predefinito il flag non è attivo: la UI spiega che Firebase canonical e inviti sono disattivati e non contatta il progetto remoto.
+- Se abilitato, `dsm-canonical-account-bootstrap.js` monta il bridge con Firebase Auth e callable canonical: elenco account, risoluzione autorizzazione, turni propri, proposte personali, profilo lavorativo e inviti/provisioning. Il bridge seleziona un account, attiva una sessione Core e visualizza dati server-side. Il commento e i messaggi UI dichiarano esplicitamente che non legge i documenti legacy `/members` e non importa o modifica i dati legacy.
+- `shift-page.js`, `history-page.js` e `create-dsm-composition.js` sono componenti Core indipendenti. La composition demo e i test browser li esercitano con account sintetici; non risultano montati dall'entrypoint legacy `index.html` come schermate operative di produzione.
+- I test `dsm-canonical-account-bridge` coprono selezione account, attivazione sessione, lettura turni, cambio account, teardown e assenza membership. Non dimostrano una migrazione legacy→Core, né un round-trip di scrittura condiviso.
+
+**Gap e rischi**
+
+1. **Nessun percorso di importazione operativo:** `inspectLegacyExport` produce preview e report; `automaticImportAllowed` resta false. Non esiste un comando PREPARE/COMMIT integrato nella UI né un adapter che scriva in Core dopo approvazione. La presenza di una preview 'importabile' non è autorizzazione a importare.
+2. **Doppia fonte di verità:** legacy continua a scrivere `tg_online_v1`, `tg_extra_v1`, `tg_change_history_v1` e `tg_training_local_v1` in localStorage. Core usa IndexedDB account-scoped. Nessun dual-write, outbox, CDC, sync o riconciliazione continua collega le due basi; le modifiche fatte in una non aggiornano l'altra.
+3. **Parità UI non raggiunta:** l'entrypoint attivo non monta `shift-page.js` o `history-page.js`; il bridge Firebase fornisce consultazione dei turni Employee canonici, non la sostituzione del calendario mensile, del calcolo economico, delle skill, dei backup/restore e degli strumenti legacy. Le pagine Core sono componenti e demo, non prova di sostituzione dell'app.
+4. **Identità e ownership non trasferite:** la migrazione read-only non dimostra che un backup appartenga all'UID Firebase o all'Employee selezionato. Nome, email, ruolo e ID nel file legacy non possono essere usati come prova di ownership o autorizzazione. Un'importazione futura deve legare ogni piano al principal verificato, all'account e al binding canonico attivo.
+5. **Schema e semantica divergenti:** identificativi, envelope, revisioni, ore turno, campi economici, assenze/saldi, skill, storico e placement hanno modelli differenti. Non esiste ancora un mapper versionato e approvato che dichiari per ogni campo unità, provenienza, intervallo di validità, trasformazione e trattamento dei valori mancanti.
+6. **Copertura backup insufficiente:** export standard legacy omette `leavePayslip`, `tg_change_history_v1` e archivio formazione separato. La preview segnala queste esclusioni, ma non esiste un bundle di migrazione completo e verificato. Il restore legacy runtime ha già un gate P0 separato e non deve essere riutilizzato per importare in Core.
+7. **Attivazione Firebase e migrazione sono gate distinti:** abilitare `TURNI_DSM_CANONICAL_AUTH_ENABLED` attiva il collegamento account/inviti, non importa dati né rende Core la fonte operativa. Non modificare il flag come scorciatoia per la fusione.
+8. **Nessun cutover o rollback:** non sono definiti freeze delle scritture legacy, snapshot consistente, delta finale, doppia lettura, riconciliazione post-import, periodo di coesistenza, rollback e criterio di dismissione del legacy. Un cutover prematuro può perdere modifiche successive allo snapshot o lasciare dati divergenti.
+
+**Gate richiesti per la vera integrazione**
+
+- Approvare una matrice campo-per-campo legacy→Core con schema/versione, semantica, provenance, ownership, valori mancanti, conflitti, unità e policy di esclusione; payroll resta deny-by-default e i dati sanitari restano esclusi.
+- Completare un archivio sorgente che includa esplicitamente snapshot, extra, skill/training, leavePayslip e storico, distinguendo dati assenti da dati nulli; acquisire hash e metadati senza esporre contenuti personali nei report.
+- Implementare un PREPARE read-only legato a UID/account/binding, revisione/hash del sorgente e fingerprint del piano; mostrare ogni record aggiunto, aggiornato, conflittuale o in quarantena. Richiedere approvazione esplicita e separare COMMIT.
+- Implementare import atomico/idempotente in IndexedDB/Core con staging, journal, rollback/recovery, revisione attesa e test fault-injection. Non riutilizzare il restore legacy attuale.
+- Definire una sola fonte di verità per ciascuna fase. Durante coesistenza, usare un protocollo esplicito di freeze o delta/outbox con idempotenza e riconciliazione; evitare dual-write non transazionale.
+- Montare le schermate Core nell'entrypoint reale e dimostrare parità di calendario, turni, storico, skills, pay (solo dopo approvazione schema), backup/export e flussi offline. Aggiungere test end-to-end con Auth/Functions/Firestore Emulator e browser IndexedDB, account multipli e revoca durante import.
+- Preparare piano cutover/rollback con backup cifrato completo verificato, finestra di sola lettura legacy, conteggi e hash pre/post, report differenze, prova restore e approvazione dell'utente prima di dismettere il legacy.
+
+**Esito:** oggi esistono due superfici distinte: l'app legacy operativa e un Core con servizi/UI/test parzialmente predisposti. Il collegamento canonico è opzionale e read-only rispetto ai dati legacy; la pagina di migrazione è soltanto una preview. Non esistono import, sincronizzazione, dual-write, cutover o parità UI dimostrati. La fusione funzionale e dei dati non è pronta e non deve iniziare. Nessun flag, account, archivio, dato o runtime è stato modificato.
