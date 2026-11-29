@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 const PROVIDERS = new Set(["imap", "gmail_api", "microsoft_graph", "custom_api"]);
@@ -132,12 +132,12 @@ export function createMailboxConnectionService({
         // the untrusted reference. Never place this value in an auto-cleanup
         // ticket or use it as a deletion target.
         const syntacticallyValid = typeof secretRef === "string" && secretRef.length <= 512 &&
-          /^mailbox\\/[A-Za-z0-9_-]{1,128}\\/[A-Za-z0-9_-]{1,128}\\/[A-Za-z0-9_-]{16,128}$/.test(secretRef);
+          /^mailbox\/[A-Za-z0-9_-]{1,128}\/[A-Za-z0-9_-]{1,128}\/[A-Za-z0-9_-]{16,128}$/.test(secretRef);
         await recordVaultManualReview({
           accountId, connectionId,
           classification: syntacticallyValid ? "cross_scope_reference" : "malformed_reference",
           referenceFingerprint: typeof secretRef === "string"
-            ? (await import("node:crypto")).createHash("sha256").update(secretRef).digest("hex")
+            ? createHash("sha256").update(secretRef).digest("hex")
             : null,
           referenceLength: typeof secretRef === "string" ? secretRef.length : null,
           timestamp: now()
