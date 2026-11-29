@@ -139,7 +139,7 @@ export function createMailboxConnectionService({
           referenceFingerprint: typeof secretRef === "string"
             ? createHash("sha256").update(secretRef).digest("hex")
             : null,
-          referenceLength: typeof secretRef === "string" ? secretRef.length : null,
+          referenceLength: typeof secretRef === "string" ? Math.min(secretRef.length, 1000000) : null,
           timestamp: now()
         });
         fail("failed-precondition", "Credential vault returned an invalid or mismatched secret reference; manual vault review is required.");
