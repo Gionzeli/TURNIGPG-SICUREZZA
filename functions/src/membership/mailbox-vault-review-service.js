@@ -123,8 +123,17 @@ export function createMailboxVaultReviewService({
           validateTicket(current, identity, snapshot);
           if (current.status === "claimed" &&
               (!Number.isSafeInteger(current.claimExpiresAt) || current.claimExpiresAt < 0 ||
-               !Number.isSafeInteger(current.claimGeneration) || current.claimGeneration < 1)) {
+               !Number.isSafeInteger(current.claimGeneration) || current.claimGeneration < 1 ||
+               !ID_RE.test(current.claimReviewerUid || "") ||
+               !/^[a-f0-9]{64}$/.test(current.claimTokenFingerprint || "") ||
+               !Number.isSafeInteger(current.claimedAt) || current.claimedAt < 0)) {
             throw fail("failed-precondition", "Existing mailbox review claim is malformed.");
+          }
+          if (current.status === "open" &&
+              ["claimReviewerUid", "claimTokenFingerprint", "claimGeneration",
+                "claimExpiresAt", "claimedAt"].some(key =>
+                current[key] !== undefined && current[key] !== null)) {
+            throw fail("failed-precondition", "Open mailbox review ticket contains unexpected claim state.");
           }
           if (current.status === "claimed" && current.claimExpiresAt > claimedAt) {
             throw fail("resource-exhausted", "Mailbox review ticket is already claimed.");
