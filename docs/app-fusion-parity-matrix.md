@@ -1448,3 +1448,30 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 5. Testare separatamente il requisito di backup/sincronizzazione: nessuna UI deve promettere cloud persistence finché non esiste un percorso server-side autenticato, cifrato, autorizzato e verificato con recupero e revoca.
 
 **Esito:** il rischio di archivio legacy condiviso è confermato dal flusso di bootstrap e dai writer; i test Core/Auth non coprono questo perimetro. È inoltre presente una dichiarazione privacy nel ramo Firebase che non corrisponde allo storage effettivo locale. Entrambi sono blocchi P0 per un uso multi-account e per la fusione; correggere prima la disclosure e poi progettare isolamento/backup, senza attivare sync o migrazione come workaround. Nessun runtime, dato, chiave o account è stato modificato.
+
+
+### Audit supplementare — accesso UI, esportazione e recupero locale (2026-11-29)
+
+**Perimetro:** index.html bootstrap e gate show, funzioni di export/import/print, save/xsave, PIN e recupero; analisi statica del codice. Nessun dato reale, account o file utente è stato aperto; nessun test eseguito.
+
+**Evidenze:**
+
+- Il gate okAccess() e show() nascondono le schermate turni/paga/skill/DSM quando la membership non è attiva o fuori periodo. I gestori export, stampa e ripristino sono però registrati globalmente e non ripetono un controllo di membership al momento dell'azione. Nel normale uso la schermata nascosta impedisce l'interazione ordinaria; il gate è UI, non un'autorizzazione server-side, e non protegge i dati già presenti nel browser o invocazioni del codice client.
+- Il CSV esporta soltanto il mese selezionato, ma include turni, postazioni, orari, ore e indicatori, oltre a ore totali, lordo stimato, trattenute stimate e netto stimato. È quindi un export di dati operativi e di stime economiche, non un semplice riepilogo neutro. È locale e non passa da una permission/export callable o da audit server-side.
+- Il JSON in chiaro include parametri, profilo, tutti i turni e extra.quota/real/tpl/skills. Non include leavePayslip, tg_change_history_v1 o l'archivio separato tg_training_local_v1. Il pulsante è esplicitamente denominato «Senza password»; il file contiene dati personali e lavorativi leggibili.
+- Il backup cifrato v3 usa AES-256-GCM e genera sia una password sia un codice di recupero; il codice viene mostrato dopo il download e dichiarato non più visibile. Anche il payload cifrato include parametri, profilo, turni, quota, valori reali, modelli e skills, ma omette leavePayslip, lo storico e l'archivio training separato. La verifica di decifratura prima del download dimostra la leggibilità del contenitore appena creato, non la completezza dei domini esportati né il recupero dei dati esclusi.
+- Il ripristino accetta JSON con array shifts, decritta il contenitore se cifrato, ricostruisce parametri/profilo/turni ed esegue deduplicazione. Se extra è presente, cleanX ricostruisce leavePayslip a null quando il campo manca. Lo snapshot di annullamento omette già skills e leavePayslip e il rollback non è atomico: resta il gate P0 restore già registrato sopra.
+- Il controllo «Ripristina accesso senza PIN» è nascosto nell'HTML. Il relativo handler, se invocato, mostra soltanto un messaggio che rimanda al backup cifrato. La funzione askAccountPassword() costruisce un prompt password, ma nel file esaminato è definita e non richiamata; non verifica credenziali e non rimuove il PIN. Non è quindi disponibile un recupero PIN tramite account.
+- save() segnala l'errore di quota localStorage, mentre xsave() intercetta e ignora silenziosamente l'errore. Aggiornamenti a skills, PIN, quote, modelli e valori mensili possono quindi non essere persistiti senza feedback all'utente.
+- Nel perimetro di index.html non è presente una funzione di cancellazione completa dei dati legacy: il solo localStorage.removeItem individuato riguarda la configurazione dell'URL PWA. Non risulta una cancellazione coordinata delle chiavi dati, dello stato in memoria o di IndexedDB Core. «Esci» chiude la vista/finestra e non equivale a logout, revoca o cancellazione.
+
+**Gate aggiuntivi:**
+
+1. Rendere esplicito, prima di ogni export, contenuto, periodo, campi economici inclusi, formato in chiaro/cifrato e domini esclusi; chiedere conferma per export in chiaro e mostrare un avviso sulla custodia del file.
+2. Definire un manifest di copertura versionato per ciascun backup e un report di ripristino che distingua campo assente, vuoto e non supportato; non azzerare dati locali per omissione. Non usare il restore attuale per migrazioni o dati da preservare.
+3. Separare le azioni locali da eventuali export protetti: per questi ultimi servono permission backend, scope, DTO allowlist, limiti, audit e consegna controllata. Non considerare il gate UI un confine di sicurezza.
+4. Implementare recupero PIN reale solo con una prova d'identità verificata e una procedura che non richieda né esponga la password; in alternativa rimuovere la promessa di recupero tramite account e documentare il limite del backup.
+5. Mostrare errori persistenti per tutte le scritture locali e aggiungere test sintetici di quota/storage failure, export per dominio, cifratura/decifratura, omissioni, restore e rollback.
+6. Definire una cancellazione locale verificabile, distinta dal logout, che copra localStorage, IndexedDB, memoria, cache e archivi separati, con anteprima, consenso e verifica post-operazione.
+
+**Esito:** gli export legacy sono locali e parziali; il CSV include anche stime economiche, il backup cifrato non rappresenta l'intero archivio e il recupero PIN tramite account non è implementato. La gestione silenziosa degli errori xsave e l'assenza di cancellazione completa verificabile impediscono di considerare conclusi i requisiti di continuità, recupero e privacy. Il gate resta bloccato; nessun runtime, dato, account o configurazione è stato modificato.
