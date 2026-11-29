@@ -190,3 +190,23 @@ All work is limited to synthetic fixtures and repository code. No provider
 credentials were added, no Firebase production wiring was enabled, and no
 worker or callable was exported from `functions/src/index.js`. Production
 activation requires a separate security review and explicit authorization.
+
+
+### Additional review reasons and durable request mapping
+
+The current allowlist also includes:
+- `refresh_response_ambiguous` for a lost or malformed OAuth refresh response;
+- `provider_refresh_claim_ambiguous` and
+  `provider_write_claim_ambiguous` for uncertain one-shot claim commits;
+- `operation_interrupted` when a retry finds a prior provider claim already
+  advanced and must not repeat the side effect.
+
+The Firestore adapter's stable request mapping is stored at
+`accounts/{accountId}/mailboxVaultOperationRequests/{requestKey}`, alongside
+the operation record at
+`accounts/{accountId}/mailboxVaultOperations/{operationId}`. The request
+mapping stores account/connection/provider scope, SHA-256 fingerprints of the
+secret reference and token version, and the randomly generated operation ID;
+it does not store the raw secret reference or token version. A synthetic
+response-loss test verifies that a retry recovers the same random ID after the
+initial transaction committed but its response was lost.
