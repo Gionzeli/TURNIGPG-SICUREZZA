@@ -52,7 +52,7 @@ test('reads Secret Manager version selected by Firestore pointer and advances po
   const next=await f.backend.replaceSecret({
     secretRef:ref,
     payload:{accessToken:'synthetic-access-token-0002',refreshToken:'synthetic-refresh-token-0002',expiresAt:990000},
-    expectedVersion:'1',leaseProof:{ownerId:lease.ownerId,fencingToken:lease.fencingToken}
+    expectedVersion:'1',leaseProof:{ownerId:f.lease.ownerId,fencingToken:f.lease.fencingToken}
   });
   assert.equal(next.version,'2');
   assert.equal(f.activeVersion,'2');
