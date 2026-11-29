@@ -392,3 +392,5 @@ Le differenze e le voci archivio in quarantena richiedono revisione. Il confront
 
 Aggiunto il test sintetico `LEGACY-031`: verifica una coppia identica, una con stesso titolo ma ore diverse, due record senza corrispondenza, privacy del report e assenza di scritture/merge. Il test è stato aggiunto ma non ancora eseguito.
 
+Anche i record senza corrispondenza richiedono revisione quando entrambe le fonti sono disponibili: non sono errori né duplicati, ma non possono essere ignorati nel piano di migrazione. Se la chiave archivio separata non è presente, il confronto viene segnalato come non disponibile e non genera falsi record mancanti. La presenza di una fonte assente non viene quindi confusa con una lista vuota verificata.
+
