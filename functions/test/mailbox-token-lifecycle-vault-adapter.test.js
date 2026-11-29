@@ -21,6 +21,15 @@ test('loads version and atomically compare-and-swaps synthetic secret', async()=
  assert.equal(calls[1][2],'v1');
 });
 
+test('rejects missing or malformed lease proof before backend persistence', async () => {
+ const calls=[];
+ const adapter=createMailboxTokenLifecycleVaultAdapter({backend:{readSecret:async()=>({payload:secret,version:'v1'}),replaceSecret:async()=>{calls.push(1);return {version:'v2'};}}});
+ await assert.rejects(()=>adapter.storeSecret({secretRef:ref,secretMaterial:secret,expectedVersion:'v1'}));
+ await assert.rejects(()=>adapter.storeSecret({secretRef:ref,secretMaterial:secret,expectedVersion:'v1',leaseProof:{ownerId:'bad',fencingToken:1}}));
+ await assert.rejects(()=>adapter.storeSecret({secretRef:ref,secretMaterial:secret,expectedVersion:'v1',leaseProof:{ownerId:'synthetic_owner_identifier',fencingToken:0}}));
+ assert.equal(calls.length,0);
+});
+
 test('rejects malformed refs, versions and token material',async()=>{
  const adapter=createMailboxTokenLifecycleVaultAdapter({backend:{readSecret:async()=>({payload:secret,version:'v1'}),replaceSecret:async()=>({version:'v2'})}});
  await assert.rejects(()=>adapter.loadSecret({secretRef:'../../invalid'}));
