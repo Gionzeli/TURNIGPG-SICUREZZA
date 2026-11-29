@@ -432,3 +432,27 @@ Verifica statica di `index.html`, `src/ui/legacy-migration-page.js` e `src/core/
 7. Collegare la riconciliazione formazione alla UI soltanto dopo aver definito il passaggio esplicito dell'archivio; mostrare conteggi e ambiguità senza esporre titoli, note o payload sensibili.
 
 **Stato:** ripristino legacy non atomico e non sicuro come base per una migrazione senza ulteriori correzioni. Importazione Core ancora non implementata e non autorizzata. Questa sezione documenta un audit statico; non modifica il comportamento runtime e non dichiara test eseguiti.
+## Gate complessivo pre-fusione — esito: BLOCCATO
+
+Questa sezione riassume i prerequisiti di integrazione; non costituisce autorizzazione al merge, al cutover o alla migrazione dati.
+
+| Gate | Evidenza attuale | Esito |
+|---|---|---|
+| Identificazione di entrambe le applicazioni | Nel repository è censita una sola PWA (index.html) e un Core modulare non sostitutivo. Manca il secondo repository/export autonomo. | **Bloccato** |
+| Parità funzionale | Restano gap su calendario completo, payroll, formazione, OCR/documenti, backup/ripristino, collaboratori e workflow assenze. | **Bloccato** |
+| Integrità backup/ripristino | Il restore legacy può azzerare leavePayslip, non ripristina integralmente skills nell'undo e non garantisce rollback atomico. | **Bloccato — P0** |
+| Copertura dati e provenienza | Backup standard esclude storico e archivio formazione separato; ID e storico legacy non sono prove di autenticità. | **Bloccato** |
+| Sicurezza identità e accessi | Auth canonica resta disattivata; policy e flussi manager/collaboratori non sono completi. | **Bloccato** |
+| Payroll e dati sensibili | Nessun motore payroll Core equivalente; policy deny-by-default e D-02 limitata non autorizzano il trasferimento di cedolini o trattenute. | **Bloccato** |
+| Test e CI | Sono presenti suite e harness sintetici, ma non è stata verificata una CI verde sul commit corrente né una prova end-to-end di migrazione. | **Non verificato** |
+| Piano reversibile e approvazione | Non esiste un cutover autorizzato; l'utente deve verificare il piano prima di qualsiasi fusione. | **In attesa** |
+
+### Condizioni minime per riaprire il gate
+
+1. Ricevere il secondo progetto (URL del repository o export completo) e ripetere l'inventario su entrambe le fonti.
+2. Aggiornare la matrice con mapping schermata-per-schermata e dato-per-dato, includendo i conflitti e le funzioni non equivalenti.
+3. Chiudere i gate P0 di backup, copertura, rollback, autorizzazione server-side e privacy; nessuna omissione o trasformazione silenziosa.
+4. Ottenere test automatici ripetibili e CI verde sul branch candidato, oltre a verifica manuale dei casi di parità con sole fixture sintetiche.
+5. Presentare all'utente un piano di fusione e rollback con impatti, dati coinvolti e limiti; attendere approvazione esplicita prima di iniziare la fusione.
+
+**Decisione attuale:** proseguire solo con audit e preparazione isolata sul branch autorizzato. Non unire branch, non attivare Firebase canonico, non importare/ripristinare dati, non pubblicare e non modificare main.
