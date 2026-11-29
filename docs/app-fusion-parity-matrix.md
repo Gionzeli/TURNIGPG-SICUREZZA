@@ -927,3 +927,40 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 - Non importare backup legacy nel DSM Core e non usare restore legacy per migrazioni finché i gate P0 non sono superati.
 
 **Esito:** la cifratura v3 ha primitive moderne e autenticazione GCM, ma il perimetro del backup è incompleto e il restore runtime non è atomico né annullabile integralmente. Un restore può perdere o sovrascrivere dati locali, inclusi campi esclusi dal backup. Il ripristino legacy resta BLOCCATO per dati reali e fusione. Nessun runtime, backup, dato, segreto o configurazione è stato modificato.
+
+
+### Audit supplementare — riconciliazione multi-sorgente e identità dei record (2026-11-29)
+
+**Perimetro:** `inspectLegacyReconciliation`, `inspectLegacyArchive`, adapter read-only, pagina DSM e `tools/legacy-report.js`. Analisi statica di codice e test esistenti; nessun export reale selezionato e nessuna importazione eseguita.
+
+**Controlli presenti**
+
+- La riconciliazione accetta da 2 a 100 snapshot e confronta turni, ID legacy, parametri/profilo e dati extra; non sceglie una fonte vincente e dichiara sempre `automaticImportAllowed: false`.
+- I turni sono confrontati con una firma composta da data, tipo, sede, orari, indicatori e ore. Gli ID sono confrontati separatamente: stesso ID e contenuto differente produce conflitto; record uguali con ID diversi o assenti possono essere segnalati come duplicati potenziali.
+- I confronti delle qualifiche usano testo normalizzato NFKC, maiuscole/minuscole e spazi, più ente, date, scadenza e ore. Corrispondenze e collisioni per titolo sono conteggiate; non viene eseguito merge automatico.
+- L'inventario archivio riconosce snapshot correnti/pre-backup, chiavi per-utente, storico, archivio formazione e backup cifrati; non espone i suffissi per-utente né decifra i backup.
+- Il report multi-file limita dimensione e numero file, legge i file nel browser, omette nomi originali e dettagli personali dal report scaricabile e non scrive su storage o servizi remoti.
+
+**Gap e rischi**
+
+1. **Nessuna prova di identità tra fonti.** Le etichette `Export 1...` sono assegnate dalla UI e non attestano account, dipendente o dispositivo. Il profilo confrontato non contiene una chiave Employee canonica; nome/ruolo legacy sono dati modificabili e non verificati. La somiglianza di nome, ruolo, turni o qualifiche non deve mai essere usata per associare un archivio a un account o a un Employee.
+2. **Provenienza e freschezza non sono dimostrate.** Gli export non hanno una firma server-side, un identificativo di dispositivo verificato, una revisione monotona o un timestamp attendibile comune. Un file valido può essere vecchio, duplicato, copiato o alterato prima dell'analisi. AES-GCM del backup cifrato autentica il contenuto rispetto alla chiave, ma non l'identità del proprietario né che sia la copia più recente.
+3. **La riconciliazione non costruisce un piano record-level di decisione.** Restituisce conteggi e stato sintetico; non definisce per ogni record quale fonte prevalga, chi approvi il conflitto, né un riferimento stabile e verificabile alla decisione. Non può essere trattata come specifica di import.
+4. **Il matching delle qualifiche non è un'identità univoca.** Coppie con firma identica ripetuta vengono abbinate per posizione nel gruppo; i casi sono marcati ambigui e richiedono review, ma le coppie conteggiate non dimostrano che si tratti dello stesso attestato. Stesso titolo con metadati differenti è solo candidato da verificare.
+5. **L'archivio formazione separato non è collegato dalla UI di riconciliazione corrente.** L'adapter accetta opzionalmente `archiveEntries` e sa confrontare `tg_training_local_v1` con le qualifiche negli export; `tools/legacy-report.js` invoca però `inspectLegacyReconciliation(candidates)` senza tale argomento. La pagina corrente quindi non esegue quel confronto e non prova la completezza della formazione storica.
+6. **Le chiavi per-utente sono solo conteggiate nell'inventario archivio.** I suffissi vengono intenzionalmente omessi e non esiste una procedura che dimostri a quale account appartengano, che accoppi snapshot online/extra o che individui la copia corrente.
+7. **Il report aggregato sacrifica la tracciabilità operativa.** Omette nomi file, ID e ragioni dettagliate; è una scelta privacy corretta, ma non fornisce da solo un registro di decisioni per una migrazione. Occorre un fascicolo di review separato, minimizzato e custodito.
+8. **La firma turno non è una prova di unicità.** Due turni legittimi possono avere gli stessi campi; un ID mancante o modificato rende più debole la correlazione. I gruppi duplicati sono candidati, non autorizzano cancellazione o deduplicazione.
+9. **La funzione confronta al massimo 100 fonti, mentre l'archivio separato e le chiavi per-utente richiedono un flusso distinto.** Nessun risultato attuale prova di aver inventariato tutte le copie conservate su tutti i dispositivi/account.
+
+**Gate richiesti**
+
+- Associare ogni fonte a un'identità canonica soltanto dopo autenticazione e verifica indipendente dell'ownership; usare un binding UID↔Employee server-side già approvato. Nome, email, ruolo, filename e label non sono chiavi di identità.
+- Registrare per ogni fonte hash del file, schema/versione, data di acquisizione, origine dichiarata, revisore e stato di attendibilità; distinguere metadati dichiarati da quelli verificati e non trattare timestamp client come prova.
+- Acquisire separatamente le chiavi per-utente e gli archivi `tg_change_history_v1`/`tg_training_local_v1` con inventario completo e pairing esplicito, senza esportare PIN/hash/salt; rendere la UI capace di passare l'archivio validato alla riconciliazione.
+- Produrre una matrice decisionale per record con source reference, hash/identificatore, esito (keep/duplicate/conflict/quarantine), motivazione e approvatore; nessuna decisione automatica su collisioni o dati personali.
+- Definire un criterio di precedenza verificabile per copie divergenti (non semplicemente il timestamp più recente) e richiedere revisione umana per ogni conflitto, record ambiguo e campo assente.
+- Collegare test sintetici a UI e adapter: fonti della stessa persona/due persone, identità non verificata, export alterato/vecchio, stesso ID con payload differente, turni uguali legittimi, qualifiche ripetute, archivi formazione assenti e pairing errato, limite fonti/file e report privacy.
+- Solo dopo la review, progettare un import PREPARE/COMMIT indipendente dal restore legacy, con mapping canonico, ownership server-side, idempotenza, transazione/rollback e log di decisione.
+
+**Esito:** il confronto read-only è utile per scoprire differenze e candidati duplicati, ma non stabilisce chi sia il proprietario delle fonti, quale copia sia autorevole o quali record debbano essere uniti. La UI attuale non collega l'archivio formazione separato al confronto multi-file. La riconciliazione è quindi diagnostica, non una base sufficiente per associare persone o importare dati. Nessun runtime, dato, credenziale, account o configurazione Firebase è stato modificato.
