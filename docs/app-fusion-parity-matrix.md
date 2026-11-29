@@ -2016,3 +2016,21 @@ L'ispezione del client conferma che `loadOwnProposals` carica una sola pagina (a
 La query server non ordina né filtra per stato prima del limite. Pertanto, oltre 50 proposte complessive, non è garantito che tutte le pending siano incluse: una proposta in attesa può restare non visibile e non decidibile dall'interfaccia, pur restando protetta lato server e persistita. La UI non separa inoltre le sezioni “in attesa” e “storico”: visualizza un elenco misto degli stati restituiti.
 
 **Priorità P1 confermata:** oltre a cursore e ordinamento stabile, valutare endpoint/pagine distinti per pending e storico, con pending prioritarie e test Emulator con più di 50 proposte miste. Non sono stati eseguiti test in questa sessione.
+
+
+## Audit supplementare — ciclo di vita dello stato superseded delle proposte
+
+Verifica statica estesa dei moduli callable turni, adapter Firestore delle proposte email, orchestrazione ingestion email e relativi test presenti nel branch.
+
+### Evidenze
+
+- Il flusso personale crea proposte in stato `pending`; le callable decisionali portano lo stato a `approved` oppure `rejected` dopo aver verificato che sia ancora `pending`.
+- L'adapter di ingestione email crea proposte in stato `pending` e, in caso di idempotenza, restituisce lo stato già persistito senza modificarlo.
+- Il valore `superseded` è ammesso nelle whitelist di lettura/validazione (lista proposte e risposta dell'adapter idempotente), ma nei moduli attivi esaminati non è stata individuata una transizione che lo assegni. Non sono emersi test che esercitino una transizione a tale stato.
+- Di conseguenza, non è dimostrato che una nuova email o una nuova proposta sostituisca/chiuda automaticamente una proposta precedente riferita allo stesso turno. Le proposte concorrenti restano soggette alla decisione e ai controlli di revisione al momento dell'approvazione; una proposta obsoleta può essere rifiutata in approvazione per conflitto, ma non risulta automaticamente marcata come `superseded`.
+
+### Gate P1 — semantica sostituzione
+
+Definire se `superseded` sia uno stato realmente previsto o soltanto compatibilità per dati preesistenti. Se previsto, implementare una transizione atomica e deterministica che colleghi proposta sostitutiva e sostituita, preservi decisione/audit e impedisca di chiudere una proposta già decisa; aggiungere test Emulator su email duplicate, nuove revisioni, proposte concorrenti e approvazione/rifiuto simultanei. Se non previsto, rimuovere o documentare le whitelist e chiarire in UI la gestione delle proposte obsolete che falliscono la revisione.
+
+**Esito:** il ciclo pending/approved/rejected è esplicito; la semantica operativa di `superseded` non è implementata/dimostrata nei moduli attivi esaminati. Rilievo P1 di coerenza funzionale; nessun runtime modificato; test non eseguiti in questa sessione.
