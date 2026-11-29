@@ -22,6 +22,8 @@ function fixture() {
   const pointerRef = {
     get: async () => ({exists:true,data:()=>({version:activeVersion})})
   };
+  const lease = {ownerId:'synthetic_owner_identifier',fencingToken:3,expiresAt:50000};
+  const leaseRef = {get:async()=>({exists:true,data:()=>lease})};
   const firestore = {
     runTransaction: async callback => {
       const pending=[];
@@ -37,7 +39,7 @@ function fixture() {
     secretManager, firestore,
     secretNameForRef: () => 'projects/test-project/secrets/mailbox-test',
     pointerRefForRef: () => pointerRef,
-    requireLeaseProof: false
+    leaseRefForConnection: () => leaseRef
   });
   return {backend,versions,get activeVersion(){return activeVersion;}};
 }
@@ -50,7 +52,7 @@ test('reads Secret Manager version selected by Firestore pointer and advances po
   const next=await f.backend.replaceSecret({
     secretRef:ref,
     payload:{accessToken:'synthetic-access-token-0002',refreshToken:'synthetic-refresh-token-0002',expiresAt:990000},
-    expectedVersion:'1'
+    expectedVersion:'1',leaseProof:{ownerId:lease.ownerId,fencingToken:lease.fencingToken}
   });
   assert.equal(next.version,'2');
   assert.equal(f.activeVersion,'2');
@@ -67,7 +69,7 @@ test('rejects stale pointer writers without moving the active pointer',async()=>
   await assert.rejects(()=>f.backend.replaceSecret({
     secretRef:ref,
     payload:{accessToken:'synthetic-access-token-0003',refreshToken:'synthetic-refresh-token-0003',expiresAt:999000},
-    expectedVersion:'1'
+    expectedVersion:'1',leaseProof:{ownerId:lease.ownerId,fencingToken:lease.fencingToken}
   }),{code:'conflict'});
   assert.equal(f.activeVersion,'2');
   // Secret Manager versions are immutable: the losing write may leave an orphan.
@@ -82,7 +84,7 @@ test('rejects malformed references and untrusted resource mappings',async()=>{
     firestore:{runTransaction:async()=>{}},
     secretNameForRef:()=> 'https://attacker.invalid/secret',
     pointerRefForRef:()=>({get:async()=>({})}),
-    requireLeaseProof:false
+    leaseRefForConnection:()=>({get:async()=>({exists:true,data:()=>({ownerId:'synthetic_owner_identifier',fencingToken:1,expiresAt:50000})})})
   });
   await assert.rejects(()=>bad.replaceSecret({secretRef:ref,payload:{},expectedVersion:'1'}),/invalid trusted resource mapping/);
 });
@@ -135,14 +137,14 @@ test('fences Secret Manager pointer update against the live Firestore lease in t
 });
 
 
-test('requires a lease proof by default',async()=>{
+test('requires a lease proof for every backend configuration',async()=>{
  const secretManager={accessSecretVersion:async()=>[],addSecretVersion:async()=>[{name:'projects/test-project/secrets/x/versions/2'}]};
  const pointerRef={get:async()=>({exists:true,data:()=>({version:'1'})})};
  const backend=createGoogleSecretManagerTokenCasBackend({
   secretManager,firestore:{runTransaction:async()=>{}},
   secretNameForRef:()=> 'projects/test-project/secrets/x',
   pointerRefForRef:()=>pointerRef,
-  leaseRefForConnection:()=>({get:async()=>({exists:true,data:()=>({})})})
+  leaseRefForConnection:()=>({get:async()=>({exists:true,data:()=>({ownerId:'synthetic_owner_identifier',fencingToken:1,expiresAt:50000})})})
  });
  await assert.rejects(()=>backend.replaceSecret({
   secretRef:ref,payload:{},expectedVersion:'1'
