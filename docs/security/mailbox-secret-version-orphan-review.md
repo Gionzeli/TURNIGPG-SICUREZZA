@@ -256,3 +256,22 @@ Important remaining limits:
 - Review ticket persistence is not yet connected to a notification or human
   resolution workflow. Automatic version deletion remains disabled except
   for the existing definitive pointer/lease conflict cleanup path.
+
+
+### Subsequent fail-closed refinements
+
+The coordinator now binds in-process refresh coalescing to the supplied
+operation ID. The CAS backend also quarantines an uncertain journal claim
+before any Secret Manager write. The journal accepts a
+`provider_write_claim_ambiguous` review reason even if the claim transaction
+did not visibly advance the operation state; this is deliberately conservative.
+
+A journal completion failure after the pointer transaction (or after successful
+cleanup of a definitive conflict) is now recorded as
+`journal_completion_failed`. It must not be misclassified as a provider or
+pointer failure, and it must not trigger speculative version deletion.
+
+These paths have focused tests added, but have not yet been executed by CI.
+The operation journal remains optional at backend construction and is not
+injected by a production composition. No claim is made that the refresh
+entrypoint has durable operation-ID creation/persistence.
