@@ -81,7 +81,7 @@ export function createMailboxVaultOperationJournal({
                 current.connectionId !== identity.connectionId ||
                 current.operationId !== identity.operationId ||
                 current.schemaVersion !== 1 ||
-                !["started", "review_required", "completed"].includes(current.status)) {
+                current.status !== "started") {
               throw failure("failed-precondition", "Mailbox vault operation identity conflicts with its journal.");
             }
             return;
