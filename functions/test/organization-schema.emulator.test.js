@@ -181,6 +181,16 @@ test("Firestore Emulator: organization create/archive generates IDs and enforces
       reasonCode: "site-close", now: () => 1600
     }), error => error.code === "failed-precondition");
     await members.doc("synthetic-manager").update({ status: "revoked" });
+    await employeePlacements.doc("placement-site-history").set({
+      accountId, employeeId: "employee-1", placementId: "placement-site-history",
+      siteId: createdSite.siteId, departmentId: createdDepartment.departmentId,
+      validFrom: "2025-01-01", validUntil: "2025-12-31", revision: 3
+    });
+    await assert.rejects(archiveSite({
+      db, accountId, actorUid: "synthetic-admin", siteId: createdSite.siteId,
+      reasonCode: "site-close", now: () => 1650
+    }), error => error.code === "failed-precondition");
+    await employeePlacements.doc("placement-site-history").delete();
     const archivedSite = await archiveSite({
       db, accountId, actorUid: "synthetic-admin", siteId: createdSite.siteId,
       reasonCode: "site-close", now: () => 1700
