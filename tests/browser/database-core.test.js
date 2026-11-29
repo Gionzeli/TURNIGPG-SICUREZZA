@@ -1333,6 +1333,31 @@ async function run() {
   });
 
 
+  await test("LEGACY-008A — date e ore formazione invalide in quarantena senza normalizzazione", async () => {
+    const preview = inspectLegacyExtras(JSON.stringify({
+      skills: [
+        { title: "Data impossibile", date: "2026-02-30", hours: 8 },
+        { title: "Ore negative", date: "2026-02-28", hours: -3 },
+        { title: "Ore testo", hours: "otto" },
+        { title: "Record valido", date: "2024-02-29", hours: 8 }
+      ]
+    }));
+    assert(preview.data.skills.length === 1, "Record non valido trasformato o mantenuto tra quelli pronti.");
+    assert(preview.skillsQuarantined.length === 3, "Date/ore non valide non tutte in quarantena.");
+    assert(preview.data.skills[0].date === "2024-02-29", "Data bisestile valida non preservata.");
+  });
+
+  await test("LEGACY-008B — limiti modelli e formazione conteggiati senza scarto silenzioso", async () => {
+    const preview = inspectLegacyExtras(JSON.stringify({
+      tpl: Array.from({ length: 14 }, () => ({ type: "turno", st: "08:00", en: "16:00" })),
+      skills: Array.from({ length: 202 }, (_, index) => ({ title: `Corso ${index}` }))
+    }));
+    assert(preview.data.templates.length === 12 && preview.templatesQuarantined.length === 2,
+      "Modelli oltre il limite non sono stati contabilizzati in quarantena.");
+    assert(preview.data.skills.length === 200 && preview.skillsQuarantined.length === 2,
+      "Voci formazione oltre il limite non sono state contabilizzate in quarantena.");
+  });
+
   await test("LEGACY-009 — inventario backup, storico, per-utente e formazione read-only", async () => {
     const archive = inspectLegacyArchive({
       tg_online_v1_pre_local_backup: JSON.stringify({ params: {}, profile: {}, shifts: [] }),
