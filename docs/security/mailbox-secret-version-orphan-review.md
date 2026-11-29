@@ -179,3 +179,27 @@ gap.
 
 A process-local lock, a timestamp, the expected pointer version, or the
 connection ID alone is not an acceptable substitute for the durable journal.
+
+
+## Journal primitive added (not yet wired to token rotation)
+
+A standalone Firestore journal primitive now exists at
+`functions/src/membership/mailbox-vault-operation-journal.js`, with focused
+unit coverage in `functions/test/mailbox-vault-operation-journal.test.js`.
+
+- `begin` requires a caller-supplied opaque operation ID and transactionally
+  creates or resumes the exact account/connection/operation tuple.
+- The adapter intentionally does not generate an ID. The caller must use a
+  cryptographically secure generator and persist/reuse the ID across retries.
+- `recordReview` requires an existing journal entry, accepts only the four
+  documented reason codes, and transactionally creates an idempotent
+  operation-scoped review ticket while moving the operation to
+  `review_required`.
+- The ticket key is a SHA-256 digest of a versioned, length-prefixed identity
+  tuple. Ticket contents contain only scope, opaque operation ID, reason,
+  schema version, status and timestamp.
+
+This is a persistence primitive only. The coordinator, vault adapter and
+Secret Manager CAS backend have not yet been changed to require or propagate
+the operation ID, and the backend does not yet invoke `recordReview` on
+ambiguous outcomes. No production composition or trigger is wired to it.
