@@ -77,3 +77,16 @@ La riconciliazione formazione normalizza Unicode, spazi ripetuti e maiuscole/min
 6. Solo dopo, review separata per eventuale restore UI.
 
 Nessun restore operativo, importazione o fusione è stato eseguito o autorizzato.
+## Verifica del collegamento al restore operativo — 2026-11-29
+
+È stata confrontata la simulazione HAR con il flusso effettivo in `index.html` (sezione import file, handler `file.onchange`, circa righe 592–599; `cleanX`, circa riga 830). La differenza è sostanziale:
+
+- Il restore reale costruisce lo snapshot undo con `params`, `profile`, `shifts` e solo `quota/real/tpl`; non include `skills` né `leavePayslip`.
+- Il restore assegna `X = { ...X, ...cleanX(o.extra) }` quando `extra` è presente. `cleanX` assegna `leavePayslip: null` se la proprietà non è presente nell'oggetto importato. Poiché l'export standard non include `leavePayslip`, un restore standard può azzerare il dato locale.
+- Il callback Annulla ripristina soltanto `quota/real/tpl` dalla snapshot parziale e quindi non ripristina `skills` né `leavePayslip`.
+- Il blocco `catch` mostra un messaggio di errore, ma nel flusso osservato non esegue un rollback esplicito dello stato già modificato se una fase successiva fallisce.
+- Il restore filtra turni privi di `date` o `type`, genera ID mancanti e chiama `dedupe(true)`: sono trasformazioni operative, non semplici controlli read-only.
+
+Queste osservazioni confermano i gate RST-002/003/007/009 del piano: non usare il ripristino legacy su dati da conservare e non considerare HAR-001..018 una prova di sicurezza del restore reale. Il modello simula un contratto diverso e più sicuro; non dimostra che il runtime lo rispetti.
+
+**Stato della verifica:** ispezione statica del sorgente GitHub; nessun restore eseguito, nessun dato locale letto e nessun test runtime dichiarato superato. Prima di correggere il flusso occorre estrarre una logica pura testabile, definire il manifest e implementare staging/rollback completo con fixture sintetiche.
