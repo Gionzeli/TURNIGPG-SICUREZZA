@@ -336,3 +336,24 @@ test("polling initialization failure triggers fail-closed connection cleanup", a
   assert.equal(calls.disabled.length, 1);
   assert.equal(calls.revoked.length, 1);
 });
+
+
+test("unreadable connection state defers cleanup without deleting a possibly active credential", async () => {
+  const original = new Error("synthetic audit outage");
+  const { service, calls } = harness({
+    saveConnection: async input => {
+      if (input.connection.status === "revocation_pending") {
+        throw new Error("synthetic metadata write outage");
+      }
+      calls.saved.push(input);
+    },
+    loadConnection: async () => { throw new Error("synthetic metadata read outage"); },
+    writeAudit: async () => { throw original; }
+  });
+  await assert.rejects(service.connect(base), error => error === original);
+  assert.equal(calls.cleanupRecorded.length, 1);
+  assert.equal(calls.cleanupRecorded[0].reason, "connection_setup_failed");
+  assert.equal(calls.disabled.length, 1);
+  assert.equal(calls.revoked.length, 0, "unknown metadata state must never trigger immediate deletion");
+  assert.equal(calls.cleanupCompleted.length, 0);
+});
