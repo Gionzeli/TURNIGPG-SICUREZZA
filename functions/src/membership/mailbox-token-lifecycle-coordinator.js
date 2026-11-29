@@ -16,7 +16,9 @@ function readClock(now) {
 
 export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, leaseService, now = () => Date.now() }) {
   if (!vault || typeof vault.loadSecret !== "function" || typeof vault.storeSecret !== "function" ||
-      !refreshService || typeof refreshService.refresh !== "function" ||\n      !leaseService || typeof leaseService.acquire !== "function" ||\n      typeof leaseService.renew !== "function" || typeof leaseService.release !== "function") {
+      !refreshService || typeof refreshService.refresh !== "function" ||
+      !leaseService || typeof leaseService.acquire !== "function" ||
+      typeof leaseService.renew !== "function" || typeof leaseService.release !== "function") {
     throw new TypeError("Mailbox token lifecycle dependencies are required.");
   }
   if (typeof leaseService.acquire !== "function" ||
