@@ -133,3 +133,49 @@ Firebase Emulator only. Do not add real provider credentials, enable mailbox
 ingestion, or wire the worker into `functions/src/index.js` as part of this
 change. Production activation requires a separate security review and explicit
 authorization.
+
+
+## Current implementation gap (verified during review)
+
+The current `google-secret-manager-token-cas-backend.js` accepts
+`secretRef`, payload, expected pointer version and lease proof, but has no
+`operationId` or durable-review callback. It preserves versions after an
+ambiguous create response, malformed create response, or ambiguous Firestore
+transaction, but those branches currently return generic errors without a
+durable per-operation record.
+
+The current `mailbox-token-lifecycle-coordinator.js` also has no persisted
+operation journal. Its `inFlight` map only coalesces concurrent calls within
+one process; it is not durable and cannot recover an operation identity after
+a process restart. Generating a fresh UUID on each invocation would therefore
+not meet the retry identity contract above.
+
+The vault adapter currently forwards the lease proof and CAS fields only. The
+mailbox ingestion composition is deliberately disabled by default and is not
+a suitable place to invent an operation identity. Do not wire Secret Manager
+CAS or mailbox ingestion into a production entrypoint to work around this
+gap.
+
+### Safe implementation sequence
+
+1. Add a Firestore-backed operation journal with a transactionally created
+   operation record before any provider write. The record owns a cryptographically
+   random operation ID and a state machine that allows retries to resume the
+   same logical operation.
+2. Make the journal's operation ID mandatory in the coordinator, vault adapter,
+   and CAS backend contracts. Missing IDs must fail before Secret Manager is
+   called. Do not silently mint a replacement ID inside the backend.
+3. Add a ticket writer that accepts only the journal identity and allowlisted
+   reason codes. Its deterministic ticket key must be scoped to the account
+   and connection and derived from the stable operation identity.
+4. On ambiguous provider creation, malformed provider response, ambiguous
+   pointer commit, or failed definitive-conflict cleanup, persist the ticket
+   before returning the generic failure to the caller.
+5. Add emulator integration tests for restart/retry recovery, duplicate
+   concurrent ticket writes, ticket persistence failure, and pointer/lease
+   race outcomes.
+6. Only after these tests pass, consider a separately reviewed notification
+   and human-resolution workflow. Keep automatic deletion disabled.
+
+A process-local lock, a timestamp, the expected pointer version, or the
+connection ID alone is not an acceptable substitute for the durable journal.
