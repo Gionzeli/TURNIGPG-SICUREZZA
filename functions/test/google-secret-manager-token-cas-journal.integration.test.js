@@ -9,6 +9,8 @@ function setup({create, transaction} = {}) {
   const calls = {provider:0, reviews:[], begins:[]};
   const journal = {
     begin: async value => { calls.begins.push(value); },
+    claimProviderWrite: async () => {},
+    complete: async () => {},
     recordReview: async value => { calls.reviews.push(value); }
   };
   const secretManager = {
@@ -99,7 +101,7 @@ test("fails closed when durable review persistence fails", async () => {
     secretNameForRef:()=>"projects/test-project/secrets/mailbox-test",
     pointerRefForRef:()=>({get:async()=>({exists:true,data:()=>({version:"1"})})}),
     leaseRefForConnection:()=>({get:async()=>({exists:true,data:()=>({exists:true})})}),
-    operationJournal:{begin:async()=>{},recordReview:async()=>{throw new Error("journal unavailable");}}
+    operationJournal:{begin:async()=>{},claimProviderWrite:async()=>{},complete:async()=>{},recordReview:async()=>{throw new Error("journal unavailable");}}
   });
   await assert.rejects(() => failing.replaceSecret({
     secretRef,payload,expectedVersion:"1",leaseProof,operationId:identity.operationId
