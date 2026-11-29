@@ -9,6 +9,8 @@ test("derives member permissions and ignores client-injected permissions", () =>
   assert.deepEqual(result.permissions, [
     "dsm:read:own-scope",
     "dsm:employee:shift:read:self",
+    "dsm:employee:shift:propose:self",
+    "dsm:employee:shift:decide:self",
     "dsm:employee:employment-profile:read:self"
   ]);
   assert.equal(Object.isFrozen(result), true);
@@ -80,6 +82,8 @@ test("manager and admin roles do not inherit employee self-shift permissions", (
   const admin = validateCanonicalMembership({ ...base, role: "admin", scopeType: "account", scopeIds: [] }, "userA", "acct1");
   for (const permission of [
     "dsm:employee:shift:read:self",
+    "dsm:employee:shift:propose:self",
+    "dsm:employee:shift:decide:self",
     "dsm:employee:employment-profile:read:self"
   ]) {
     assert.equal(manager.permissions.includes(permission), false);
