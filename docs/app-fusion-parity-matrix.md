@@ -778,3 +778,38 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 - Non attivare provider, parser, scheduler o trigger finché verifier, onboarding mittenti, secret vault, scanner, parser e test end-to-end non sono completi e approvati.
 
 **Esito:** il core di ingestione e la persistenza proposta hanno controlli di isolamento, idempotenza e fail-closed, ma la prova che un PDF provenga effettivamente dal datore di lavoro non è ancora implementata come catena verificata nel repository. La presenza di DMARC/DKIM/SPF come dipendenze e di un allowlist configurabile non basta a dichiarare attendibile il mittente. Nessun runtime, dato reale, credenziale o configurazione Firebase è stato modificato.
+
+
+### Audit supplementare — ciclo di vita credenziali mailbox, refresh e revoca (2026-11-29)
+
+**Perimetro:** vault astratto e adapter Google Secret Manager CAS, OAuth refresh/revocation, coordinator token lifecycle, lease Firestore, connection service, cleanup worker, journal/review e test. Analisi statica; nessun secret reale, provider OAuth o ambiente Firebase di produzione utilizzato.
+
+**Controlli positivi**
+
+- Il modulo `mailbox-credential-vault.js` non scrive token in Firestore: delega a un backend segreto e restituisce solo un riferimento opaco scoped ad account/connection. Il backend astratto richiede cifratura e access control, ma non li implementa da sé.
+- L'adapter Google Secret Manager valida il formato del riferimento e usa un puntatore Firestore a versione del secret. Il refresh usa compare-and-swap sulla versione e verifica nella stessa transazione il lease mailbox (owner, fencing token, scadenza e revocationPending).
+- Le operazioni di sostituzione/refresh sono legate a un journal durevole; il backend rifiuta l'assenza del journal salvo esplicita opzione di test. Le risposte ambigue e i completamenti non registrabili aprono una revisione manuale invece di ripetere ciecamente una scrittura provider.
+- Il coordinator rilegge il token dopo aver acquisito il lease, mantiene il refresh token precedente se il provider non ne restituisce uno nuovo, usa endpoint OAuth fissi e non segue redirect. I token non vengono restituiti al client dalle callable esaminate.
+- La revoca locale prima disabilita il refresh, registra un ticket durevole, elimina il secret e soltanto dopo completa audit e stato `revoked`. Il worker di cleanup verifica il gate `revocationPending`, applica retry/backoff limitati e porta i casi esauriti a ticket/alert per revisione.
+- La connessione personale richiede mailbox uguale all'email canonica del dipendente; la connessione condivisa richiede permesso esplicito. I metadati Firestore contengono il riferimento al secret, non il token.
+
+**Limiti e rischi residui**
+
+1. Il vault generico è un'interfaccia: `putSecret/deleteSecret` devono essere implementati da un backend sicuro. La sicurezza effettiva dipende dalla configurazione IAM, cifratura, audit, retention e accesso runtime al Secret Manager. La sola presenza del modulo non prova che il backend sia configurato o attivo.
+2. L'implementazione Google CAS usa Secret Manager e Firestore, ma il suo corretto comportamento operativo dipende dai mapper trusted, dal journal, dai lease e dalle policy IAM passate dal composition root. Non è esportata/attivata da `functions/src/index.js`; non c'è callable di connessione, refresh o revoca mailbox pubblicata nel punto d'ingresso.
+3. Per Microsoft Graph il servizio dichiara esplicitamente che la revoca remota generalizzata non è supportata dal percorso OAuth delegato implementato. La revoca locale e cancellazione del secret impediscono l'uso da questa app, ma non equivalgono a revoca garantita del grant presso Microsoft: serve procedura provider/utente e comunicazione chiara dello stato.
+4. Se la revoca remota Google fallisce, il servizio non deve dichiararla completata; la connessione locale resta comunque da disabilitare e ripulire. Va definito un flusso di riconciliazione che distingua revoca locale, cancellazione secret e revoca provider, senza un singolo stato ambiguo.
+5. Il refresh invia il client secret OAuth come parametro form-urlencoded. La protezione dipende dal secret manager/configurazione server-side e dai log/strumenti di tracing: occorre dimostrare che body, token, header e risposte provider non siano registrati. I test unitari non provano policy di logging o IAM.
+6. Il cleanup ha un numero massimo di tentativi; dopo l'esaurimento rimane una condizione di revisione/alert, non una prova di cancellazione. Non dichiarare eliminati i segreti quando il ticket è exhausted o la revisione manuale non è risolta.
+7. L'adapter di inizializzazione `storeSecret` e quello CAS di refresh sono contratti distinti. Va verificato che il backend concreto di prima scrittura usi lo stesso progetto/secret naming, IAM, versioning e policy di distruzione del backend CAS, senza finestre in cui un secret orfano o una versione precedente resti accessibile.
+8. Il codice non dimostra una policy completa di retention/distruzione delle versioni Secret Manager né un inventario automatico dei secret orfani fuori dai ticket. Occorrono riconciliazione periodica e prova di cancellazione/version destruction, mantenendo audit non sensibili.
+
+**Gate richiesti**
+
+- Collegare il vault a un progetto Secret Manager dedicato con IAM least-privilege, cifratura, audit log senza payload e policy versioni/retention/distruzione esplicite; verificare che nessun token o client secret compaia in log, errori, Firestore o DTO.
+- Dimostrare con test Emulator/integration e staging sintetico la sequenza completa: OAuth connect, primo secret write, refresh/rotazione refresh token, CAS concorrente, lease scaduto, revocationPending, revoke, cleanup retry, secret già assente, errore audit e ticket exhausted.
+- Separare e rendere osservabili gli stati `local_refresh_disabled`, `secret_deleted`, `provider_revocation_confirmed` e `manual_review_required`; per Microsoft documentare la procedura di revoca del grant e non presentare la cancellazione locale come revoca remota.
+- Aggiungere una riconciliazione periodica dei secret orfani e delle versioni non correnti, con approvazione e audit prima della distruzione; non cancellare automaticamente riferimenti ambigui o cross-scope.
+- Non attivare connessioni, refresh o cleanup schedulato: i moduli restano isolati e l'entrypoint non li esporta. Richiedere verifica CI sul commit d'attivazione e test provider sintetici prima di qualsiasi rollout.
+
+**Esito:** il progetto contiene un disegno robusto di vault, CAS, lease, journal e cleanup fail-closed; tuttavia è un insieme di moduli non pubblicati e dipende da configurazione Secret Manager/IAM e policy di retention non dimostrate. La revoca Microsoft è esplicitamente solo locale nel codice presente. Non considerare le credenziali mailbox pronte per uso operativo o fusione. Nessun runtime, configurazione, segreto o dato reale è stato modificato.
