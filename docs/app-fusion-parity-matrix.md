@@ -745,3 +745,36 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 - Mantenere separati i test del parser/adapter email dall'affermazione di disponibilità del worker; nessuna attivazione provider o trigger senza decisione esplicita.
 
 **Esito:** il flusso personale di proposta/decisione è implementato nelle callable con controlli transazionali, revisioni e serializzazione per data. Non è un workflow di approvazione manager; le proposte manuali non hanno scadenza esplicita e mancano test di regressione integrati per revoca/cambio scope intervenuti dopo la proposta. Nessun servizio email è stato attivato. Nessun runtime, dato reale o configurazione Firebase è stato modificato.
+
+
+### Audit supplementare — provenienza email aziendali e confine di fiducia PDF (2026-11-29)
+
+**Perimetro:** `employee-schedule-email-ingestion.js`, `employee-schedule-email-ingestion-firestore-persistence.js`, `employee-schedule-proposal-firestore-adapter.js`, `mailbox-connection-service.js`, `mailbox-owner-identity-verifier.js`, worker/composition/scheduler e test relativi. Analisi statica; nessun provider reale collegato e nessun test eseguito in questa sessione.
+
+**Controlli presenti**
+
+- L'ingestion core richiede mittente normalizzato presente in `connection.allowedSenders`, e pretende da `verifyMessage` `authenticated=true`, `senderAllowed=true`, DMARC pass e almeno uno tra DKIM/SPF pass.
+- Il collegamento mailbox richiede un actor canonico attivo; la modalità personale è riservata al membro Employee e l'indirizzo della casella deve corrispondere all'email canonica. La modalità shared richiede il permesso esplicito `manageSharedMailboxConnections`.
+- I connettori Gmail/Microsoft hanno un verifier identità con endpoint fissi, token server-side, redirect disabilitati e confronto email esatto; OAuth state è hashato, monouso e con scadenza di 10 minuti.
+- PDF limitato a 10 MiB, controllo magic header, scanner obbligatorio fail-closed, parser con confidenza minima 0,98, mapping Employee canonico, limiti su documenti/turni e blocco delle corrispondenze ambigue. L'assenza di una riga nel PDF non genera cancellazioni.
+- Hash SHA-256 allegato, idempotenza provider+connection+messageId+hash, lease/fencing e persistenza transazionale della proposta impediscono retry stale e scrittura diretta del calendario. La proposta contiene hash e metadati minimali, non i byte del PDF.
+- L'adapter Firestore ricontrolla job, lease mailbox, connessione attiva, account e binding UID↔Employee nella transazione di creazione proposta.
+
+**Gap di provenienza da chiudere prima di attivare**
+
+1. `verifyMessage` è una dipendenza iniettata nel core. Nei test esaminati viene sostituita da uno stub che restituisce sempre DMARC/DKIM/SPF pass; non è stata individuata un'implementazione provider-specific concreta nel composition root o un verifier end-to-end che estragga e verifichi gli header originali, l'allineamento DMARC e la catena di autenticazione. Quindi il controllo è un contratto richiesto al chiamante, non una garanzia già fornita dal repository.
+2. `connect()` normalizza e salva `allowedSenders` ricevuti dall'actor, ma non esegue una procedura indipendente di verifica che il mittente/dominio appartenga davvero al datore di lavoro. DMARC/DKIM/SPF dimostrano aspetti di autenticazione del dominio mittente, non che quel dominio sia il datore corretto. In modalità shared un indirizzo scelto dall'actor non diventa automaticamente una fonte aziendale autorevole.
+3. Il proposal adapter verifica `sourceVerified === true` come booleano e il formato del mittente, non una prova crittografica o un'attestazione firmata del verifier. Il confine è sicuro solo se l'adapter resta invocabile esclusivamente da codice server trusted e se il risultato del verifier concreto è vincolato a connessione, messageId, mittente, header e hash dell'allegato; questa catena non è dimostrata end-to-end dai test attuali.
+4. `mailbox-owner-identity-verifier.js` prova l'identità della casella Google/Microsoft, non l'identità del mittente del singolo messaggio né il rapporto contrattuale con l'azienda. Gli altri provider dipendono da adapter iniettati.
+5. Il worker, il composition root e lo scheduler sono moduli non pubblicati: scheduler default-off, nessun trigger Firebase esportato, provider connections e worker disabilitati, parser PDF di produzione non attivato. I test unitari/Emulator non equivalgono a ingestione operativa.
+6. Il core accetta `application/octet-stream` se i byte iniziano con `%PDF-`; è una tolleranza MIME, non una validazione completa del formato. Lo scanner e il parser reali devono essere selezionati, isolati, versionati e verificati su fixture avversarie prima dell'attivazione.
+
+**Gate richiesti**
+
+- Implementare verifier provider-specific che operi sugli header originali, con parsing rigoroso di Authentication-Results/Received e verifica di allineamento DMARC; rifiutare header non attendibili inseriti dal mittente e non accettare risultati booleani provenienti dal client.
+- Definire un onboarding verificabile dei mittenti aziendali: prova del dominio o conferma tramite canale indipendente e audit dell'approvatore. L'allowlist deve avere stato/provenienza/versione, non essere considerata verificata per il solo fatto di essere stata salvata.
+- Vincolare la prova di autenticazione al messaggio e allegato esatti, con record server-side non falsificabile e idempotenza che includa l'identità provider del messaggio; mantenere hash e retention del documento secondo policy esplicita.
+- Aggiungere test integrati con header sintetici validi, non allineati, spoofati e ambigui; allowlist non verificata; messaggio inoltrato; mailbox revocata durante il batch; allegato alterato e retry concorrenti.
+- Non attivare provider, parser, scheduler o trigger finché verifier, onboarding mittenti, secret vault, scanner, parser e test end-to-end non sono completi e approvati.
+
+**Esito:** il core di ingestione e la persistenza proposta hanno controlli di isolamento, idempotenza e fail-closed, ma la prova che un PDF provenga effettivamente dal datore di lavoro non è ancora implementata come catena verificata nel repository. La presenza di DMARC/DKIM/SPF come dipendenze e di un allowlist configurabile non basta a dichiarare attendibile il mittente. Nessun runtime, dato reale, credenziale o configurazione Firebase è stato modificato.
