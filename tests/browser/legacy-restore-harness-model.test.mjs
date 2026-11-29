@@ -26,10 +26,10 @@ function prepareRestore(raw, target) {
   const targetSnapshot = clone(target);
   const sections = ["params", "profile", "shifts", "extra"];
   const missing = sections.filter(key => !(key in plan));
-  return Object.freeze({ plan, missing, targetSnapshot, targetFingerprint: JSON.stringify(targetSnapshot) });
+  return Object.freeze({ plan, missing, targetSnapshot, targetFingerprint: fingerprint(targetSnapshot) });
 }
 function commitModel(target, prepared, { failAt = null } = {}) {
-  if (JSON.stringify(target) !== prepared.targetFingerprint) throw new Error("stale plan");
+  if (fingerprint(target) !== prepared.targetFingerprint) throw new Error("stale plan");
   const prior = clone(target);
   try {
     const domains = ["params", "profile", "shifts", "extra"];
@@ -38,7 +38,7 @@ function commitModel(target, prepared, { failAt = null } = {}) {
       if (domain in prepared.plan) target[domain] = clone(prepared.plan[domain]);
     }
     if (failAt === domains.length) throw new Error("verify injected");
-    return { success: true, receipt: prior };
+    return { success: true, receipt: deepFreeze({ snapshot: prior, fingerprint: fingerprint(prior) }) };
   } catch (error) {
     if (failAt === domains.length + 1) return { success: false, recoveryRequired: true };
     Object.keys(target).forEach(key => delete target[key]);
