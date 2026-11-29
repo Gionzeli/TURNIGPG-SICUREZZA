@@ -10,7 +10,7 @@ Questa matrice è una prima ricognizione statica. “Core presente” significa 
 | Avvio/PWA/offline | `index.html`, manifest, service worker | Non sostituito | Conservare avvio e offline; progettare nuova shell solo dopo inventario UI |
 | Turni/calendario | UI e logica nel runtime legacy | `ShiftRepository`, `ShiftService`, `shift-page.js`; demo browser isolata con CRUD e teardown | Vertical slice locale verificata in demo; shell legacy non sostituita | Estendere test di parità su tipi/flag/calendario e definire il bridge di navigazione reversibile |
 | Profilo e parametri paga | UI/calcoli legacy | `ProfileRepository`, `ProfileService` e schema parametri | Core dati parziale | Verificare tutte le variabili e formule, confrontare calcoli con fixture sintetiche |
-| Assenze/ferie/permessi | Dati legacy e funzioni runtime | `AbsenceRepository`, `AbsenceService` | Core parziale | Mappare categorie, quote, maturazione e workflow; riconciliare prima di importare |
+| Assenze/ferie/permessi | Ferie/permessi da turni annuali + quote manuali; snapshot ferie/permessi da cedolino; malattia e riposi compensativi come tipi turno | `AbsenceService` gestisce intervalli ferie/permesso/malattia e riepiloghi di giorni calendario; nessun saldo/maturazione | Modello dati Core parziale e semanticamente diverso; nessuna parità saldo | Definire unità e fonte autorevole, calendario lavorativo, quote e maturazione, conversione legacy, sovrapposizioni e workflow; testare senza sovrascrivere saldi |
 | Storico | Runtime legacy | Repository/service e UI storico/CSV | Componenti presenti | Verificare parità, formato export, filtri e contenuto sensibile |
 | Impostazioni | Runtime legacy | `SettingsRepository` con limiti; nessun SettingsService allowlist/UI completa | Solo base dati | Definire allowlist e interfaccia; escludere segreti e dati personali non necessari |
 | Account e identità | Login e account Firebase legacy | Account context/guard/lifecycle, Firebase adapter, bridge canonico | Integrazione predisposta ma non attivata | Non abilitare auth; verificare flusso di sessione in emulatori prima della migrazione |
@@ -59,6 +59,45 @@ File di riferimento: `index.html` (funzioni `mergeTurni`, `dailyOvertimeMap`, `c
 - dati incompleti o duplicati e valori decimali/arrotondamenti.
 
 Per ogni fixture salvare input, output atteso del legacy e confronto con il futuro motore Core. Non usare dati di cedolini reali in CI. Nessun calcolo payroll va esposto a utenti o sincronizzato finché mapping, D-02 e test dedicati non sono chiusi.
+
+## Audit tecnico ferie, permessi e assenze — confronto legacy/Core
+
+### Comportamento rilevato nel legacy (`index.html`)
+
+- Le categorie giornaliere comprendono `ferie`, `permesso`, `malattia`, `riposo` e `riposo_compensativo`; sono registrazioni sul calendario/turni, non un motore di workflow HR.
+- Il riepilogo annuale conta le registrazioni di tipo `ferie` come giorni utilizzati. Non calcola maturazione mensile, ratei, anzianità, part-time, festività o giorni lavorativi.
+- I permessi usati sono la somma di `hours` sui record `permesso`; i record senza ore vengono esclusi e segnalati.
+- Le quote annuali spettanti (`X.quota.ferie`, `X.quota.perm`) sono inserite manualmente e salvate nel profilo extra locale. Il residuo mostrato è quota manuale meno utilizzo registrato, limitato a zero nella barra grafica.
+- Il parser del cedolino può importare separatamente maturate/godute/residue ferie (giorni) e permessi (ore), conservandoli in `X.leavePayslip` con timestamp. Questi valori sono presentati come snapshot e non aggiornano quote, turni o calcoli dei residui.
+- Malattia e riposo compensativo sono categorie registrabili, ma il riepilogo ferie/permessi non attribuisce loro un saldo o una maturazione.
+
+### Comportamento rilevato nel Core
+
+- `AbsenceService` accetta solo `ferie`, `permesso`, `malattia` e solo i campi `kind`, `startDate`, `endDate`.
+- `summarizeRange` conta giorni di calendario inclusivi per categoria, limita i record all'intervallo richiesto e segnala le sovrapposizioni; non distingue giorni lavorativi, festività, part-time, ore di permesso o quote individuali.
+- I test browser `ABS-001/ABS-002` coprono CRUD, audit, persistenza, isolamento account, date bisestili, date con anno inferiore a 0100, intervalli invalidi, revisioni obsolete e riepilogo/sovrapposizioni. Non verificano maturazione o saldo contrattuale.
+- Non emerge nel servizio un modello per quote, ratei, snapshot da cedolino, riposi compensativi o stati richiesta (pending/approved/rejected).
+
+### Gap da non nascondere nella fusione
+
+1. **Unità diverse:** legacy usa giorni registrati per ferie e ore per permessi; Core restituisce giorni di calendario inclusivi per entrambe le categorie.
+2. **Maturazione assente:** nessuno dei due modelli osservati implementa un motore affidabile di maturazione contrattuale; la quota legacy è manuale e lo snapshot cedolino è una fonte distinta.
+3. **Doppio conteggio:** legacy conta record-giorno, non date uniche; duplicati possono gonfiare il consumo. Core calcola giorni unici per categoria ma segnala soltanto sovrapposizioni, non le impedisce.
+4. **Calendario:** il Core non esclude weekend/festività e non conosce il calendario lavorativo individuale. Non convertire automaticamente giorni di calendario in giorni ferie.
+5. **Permessi:** il Core non ha una quantità oraria; non è possibile mappare un permesso orario legacy in modo fedele usando soltanto un intervallo di date.
+6. **Categorie e stati:** il riposo compensativo non è una categoria AbsenceService; il servizio non modella richieste o approvazioni. Le assenze sanitarie e le relative motivazioni restano fuori da viste e DTO ordinari.
+7. **Fonti discordanti:** quota manuale, consumo ricostruito dal calendario e snapshot del cedolino devono rimanere tre fonti distinte con data/provenienza; nessuna deve sovrascrivere automaticamente le altre.
+
+### Gate prima di migrare o implementare
+
+- Definire per ciascun tipo unità (giorni lavorativi, giorni calendario, ore), calendario, arrotondamento e regola di consumo.
+- Definire fonte autorevole del saldo iniziale, data di efficacia, storicizzazione e gestione delle rettifiche.
+- Decidere maturazione per contratto/part-time/anzianità solo sulla base di regole verificate e versionate; niente formule universali.
+- Definire il trattamento di duplicati, sovrapposizioni, mezze giornate, permessi orari, festività e trasferimenti tra anni.
+- Progettare DTO e workflow con campi minimi, senza motivazioni sanitarie; autorizzazioni e approvazioni manageriali restano bloccate dai gate D-03/D-05.
+- Preparare fixture sintetiche con saldi iniziali separati, consumo per date/ore, duplicati, sovrapposizioni, anno bisestile, fine anno e rettifiche; confrontare output legacy e Core prima di qualsiasi import.
+
+Non è stata modificata logica runtime, non sono stati importati dati personali e non è stata eseguita una migrazione di saldi.
 
 ## Stato verificato — vertical slice e dominio Employee
 
