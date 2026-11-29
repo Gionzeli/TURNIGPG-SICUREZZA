@@ -2065,3 +2065,18 @@ Il test Emulator `employee-shift-list-range.emulator.test.js` copre una singola 
 Non è stato individuato un test Emulator che invii una proposta multi-operazione nella quale una singola operazione diventi non valida dopo la creazione della proposta (ad esempio revisione superata o shift eliminato), quindi verifichi esplicitamente che nessuna delle altre operazioni venga applicata e che non siano creati snapshot, audit o decisione. Aggiungere casi separati per conflitto su update/delete e collisione su create, controllando lo stato completo di tutti i documenti coinvolti.
 
 **Esito:** nessun difetto di atomicità dimostrato; struttura transazionale coerente. Resta un gap di test negativo P2. Nessun runtime modificato; test non eseguiti in questa sessione.
+
+
+## Audit supplementare — sovrapposizione temporale dei turni
+
+### Rilievo P1 da verificare con test Emulator
+
+Nel controllo server `assertNoActiveShiftCollisions`, l'identità usata per confrontare i turni è composta da data, postazione, ora di inizio e ora di fine. Il controllo rileva quindi duplicati con gli stessi valori, ma non calcola l'intersezione temporale tra intervalli distinti. Ad esempio, due turni dello stesso dipendente nella stessa data, 08:00–16:00 e 12:00–20:00, su postazioni diverse, producono identità differenti e non risultano in conflitto in questo controllo.
+
+La medesima verifica viene usata nell'approvazione delle proposte; il lock per data serializza le approvazioni concorrenti, ma non sostituisce un controllo di sovrapposizione degli intervalli. I test esaminati coprono duplicati esatti/concorrenza sulla stessa fascia, non il caso di intervalli parzialmente sovrapposti.
+
+**Impatto potenziale:** calendario con turni simultanei assegnati allo stesso dipendente. La gravità dipende dalla regola operativa: se non è ammesso lavorare su due turni contemporaneamente, è un difetto funzionale P1 da correggere lato server, non soltanto nell'interfaccia.
+
+**Verifica richiesta:** aggiungere test Emulator per intervalli parziali, contenimento, identici orari su postazioni diverse e turni notturni che attraversano la mezzanotte; controllare sia proposte singole sia proposte composte e approvazioni concorrenti. Definire esplicitamente se il confine adiacente (es. 08:00–12:00 e 12:00–16:00) è consentito. Il controllo dovrà considerare soltanto turni attivi finali, escludendo gli shift aggiornati/eliminati dalla loro vecchia posizione.
+
+**Esito:** lacuna nel controllo di intervallo osservata nel codice; test di conferma non eseguiti. Nessun runtime modificato in questo audit.
