@@ -14,6 +14,7 @@ export function createGoogleSecretManagerTokenCasBackend({
 }) {
   if(!secretManager || typeof secretManager.accessSecretVersion!=="function" ||
      typeof secretManager.addSecretVersion!=="function" ||
+     typeof secretManager.destroySecretVersion!=="function" ||
      !firestore || typeof firestore.runTransaction!=="function" ||
      typeof secretNameForRef!=="function" || typeof pointerRefForRef!=="function") {
     throw new TypeError("Google Secret Manager and Firestore CAS dependencies are required.");
@@ -96,7 +97,22 @@ export function createGoogleSecretManagerTokenCasBackend({
         });
         return {version:newVersion};
       } catch(error) {
-        if(error?.code==="conflict") throw error;
+        if(error?.code==="conflict") {
+          // A conflict is raised only by our pre-write pointer/lease checks,
+          // so this immutable version is definitely not the active pointer.
+          try {
+            await secretManager.destroySecretVersion({
+              name:secretName+"/versions/"+newVersion
+            });
+          } catch {
+            const cleanupError=new Error("orphaned secret version cleanup failed");
+            cleanupError.code="cleanup-failed";
+            throw cleanupError;
+          }
+          throw error;
+        }
+        // A non-conflict transaction error may have an ambiguous commit
+        // outcome. Keep the version rather than risk destroying an active one.
         throw new Error("secret pointer update failed");
       }
     }
