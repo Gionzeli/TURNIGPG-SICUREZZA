@@ -291,9 +291,10 @@ test("setup failure never deletes credentials while persisted metadata remains a
   });
   await assert.rejects(service.connect(base), /synthetic audit outage/);
   assert.equal(saves, 2);
-  assert.equal(calls.disabled.length, 0);
-  assert.equal(calls.revoked.length, 0);
-  assert.equal(calls.cleanupRecorded.length, 0);
+  assert.equal(calls.disabled.length, 1, "refresh is fenced even while metadata remains active");
+  assert.equal(calls.revoked.length, 0, "active metadata blocks immediate deletion");
+  assert.equal(calls.cleanupRecorded.length, 1, "the blocked cleanup intent remains durable");
+  assert.equal(calls.cleanupRecorded[0].reason, "connection_setup_failed");
 });
 
 
