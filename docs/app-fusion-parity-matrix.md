@@ -1215,3 +1215,38 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 - Non esporre `nomination-callable-handlers.js` finché scope referential integrity, riattivazione membership, rate/abuse controls e audit retention non sono definiti e verificati.
 
 **Esito:** inviti e provisioning hanno separazione proponente/approvatore, MFA recente, verifica identità e transazioni solide. La nomina admin è solo servizio/handler interno non esportato; inoltre la sua approvazione non verifica l'esistenza dello scope e può sovrascrivere una membership non attiva. Il modello privilegi non è pronto per attivazione o fusione. Nessun runtime, membership, account o segreto è stato modificato.
+
+
+### Audit supplementare — configurazioni Firebase, segreti e confini di distribuzione (2026-11-29)
+
+**Perimetro:** `firebase-config.js`, `firebase-config.example.js`, `firebase-client.js`, `firebase-ui-v3-13.js`, `firestore.rules`, `functions/src/index.js`, `functions/src/membership/canonical-membership-invite-service.js`, `functions/package.json`, workflow CI, `functions/firebase.json`, `local-ai-assets.json`, `local-ai-bootstrap.js`, `sw.js` e documento privacy. Analisi statica dei file raggiunti; nessuno scan automatico di segreti o cronologia Git è stato eseguito.
+
+**Configurazioni e protezioni osservate**
+
+- `firebase-config.js` contiene Firebase Web API key, projectId, authDomain, appId e bucket. Sono identificatori/configurazione client destinati a essere pubblici nella Web App Firebase, non una service-account key né una password server. Non vanno trattati come segreti; la sicurezza deve dipendere da Auth, Rules, App Check dove previsto e controlli server-side.
+- `firebase-config.js` dichiara `enabled: true`, nonostante il commento dica che l'integrazione è disattivata. `firebase-ui-v3-13.js` avvia il flusso quando il flag è true e importa Firebase SDK da `gstatic`; quindi l'integrazione legacy è attiva nel codice distribuito. Il gate DSM canonical Auth è distinto e resta disabilitato.
+- La stessa configurazione e `firestore.rules` contengono l'email amministrativa letterale. È una configurazione d'identità fragile e già documentata: non è un segreto, ma non costituisce un ruolo canonico o una prova indipendente di autorizzazione. Le Rules legacy consentono all'admin così identificato operazioni ampie su `members`, `accessRequests`, `notifications` e `updates`.
+- La chiave `DSM_INVITE_EMAIL_HMAC_KEY` è letta da environment e il servizio rifiuta chiavi sotto 32 caratteri. Il workflow backend usa un valore sintetico esplicito solo per CI Emulator. Nei file esaminati non è documentato il provisioning/rotazione della chiave in Secret Manager per un eventuale runtime reale; il backend è descritto come scaffold Emulator-only.
+- `functions/package.json` usa Firebase Admin SDK e Firebase Functions, ma il pacchetto è dichiarato privato e dedicato ai test Emulator. `functions/firebase.json` configura solo Auth, Functions e Firestore Emulator. Il workflow usa progetto `demo-*`, chiavi sintetiche e permessi GitHub `contents: read`; le action checkout/setup-node sono referenziate a SHA.
+- `local-ai-assets.json` è `enabled: false` con lista vuota; il bootstrap non abilita modelli remoti e il service worker rifiuta asset AI non installati/verificati. Non dichiarare OCR/Qwen offline pronto. Il codice client carica invece Firebase SDK da `gstatic`, per il flusso cloud legacy.
+
+**Gap e rischi**
+
+1. **Flag e commento contraddittori:** `enabled: true` attiva login/registrazione/richieste/approvazioni legacy, mentre commento e messaggio UI suggeriscono un'integrazione disattivata. Questa ambiguità può indurre a credere che dati e identità restino locali. Correggere documentazione/UI o configurazione solo dopo una decisione esplicita sul servizio legacy; non disabilitare unilateralmente il flusso.
+2. **Identità admin hardcoded:** l'email compare in config client e Firestore Rules. La modifica dell'indirizzo richiede più file e deploy Rules; non esiste nel percorso legacy un ruolo admin canonico con membership e audit. Non aggiungere indirizzi alternativi o segreti nel bundle.
+3. **Regole legacy larghe:** `isAdmin()` abilita create/update/delete di `members` senza schema rigoroso; il client esegue più scritture separate per approvazione/sospensione/notifica. Il sistema canonical a due admin è separato e non protegge automaticamente questo percorso legacy.
+4. **Gestione HMAC incompleta:** environment variable e fixture CI sono visibili, ma non è provata la gestione runtime: Secret Manager, IAM minimo, rotazione/versioning, recovery e migrazione digest. Non usare il valore sintetico CI in ambienti diversi dall'Emulator.
+5. **Assenza di prova di secret scanning:** la revisione dei file principali non dimostra che nessun token, chiave privata, credenziale OAuth o segreto sia presente in altri file, asset, commit storici, issue o log. Non è stato lanciato GitHub secret scanning né uno scanner locale; nessuna attestazione di repository pulito.
+6. **Dipendenze CDN:** il client legacy importa Firebase SDK da `https://www.gstatic.com/firebasejs/10.14.1/`. È un confine di rete esterno atteso per Firebase, non un asset AI offline. Non equivale a zero richieste esterne e va incluso nel threat model/CSP/SRI e nella documentazione privacy.
+7. **Ambiente backend non pronto per produzione:** description/package/config attestano scaffold Emulator-only; nessun deploy, IAM, secrets runtime, App Check, region, rate limiting, alerting o policy logging di produzione è dimostrato in questo audit. Non distribuire `functions` sulla base dei soli test Emulator.
+
+**Gate richiesti**
+
+- Decidere e rendere coerente lo stato del Firebase legacy (`enabled`, commenti, UI e documentazione), mantenendo separato il gate canonical DSM; validare con test browser la configurazione scelta.
+- Sostituire il privilegio admin basato su email con fonte canonica approvata, claim/membership server-side e audit; migrare Rules/UI in modo coordinato, senza lasciare un bypass legacy.
+- Prima di un runtime reale, provisionare HMAC e ogni segreto server in Secret Manager, IAM least privilege, versioning/rotazione/recovery, log senza payload sensibili e test di chiave assente/errata/ruotata. Mantenere fixture CI esclusivamente sintetiche.
+- Eseguire secret scanning sull'intera storia Git e sugli artefatti distribuiti; classificare ogni risultato, ruotare/revocare eventuali segreti reali esposti e documentare l'esito. Non assumere che la Web API key Firebase richieda rotazione come password; verificarne restrizioni e policy Firebase.
+- Definire CSP e policy dipendenze per CDN Firebase, monitorare richieste esterne e mantenere il requisito local-only separato dal percorso cloud.
+- Non distribuire backend, attivare AI offline o cambiare Firebase finché non esistono environment/secret/IAM, test end-to-end, approvazione operativa e threat model di produzione.
+
+**Esito:** nei file esaminati non è stata identificata una service-account private key o una password server; la Firebase Web API key è configurazione pubblica client. Questo non equivale a una scansione completa del repository o della sua storia. Il Firebase legacy risulta attivato dal flag client, mentre il backend canonical è esplicitamente Emulator-only e l'AI locale è disabilitata. Nessun segreto, account, configurazione, Rules o runtime è stato modificato.
