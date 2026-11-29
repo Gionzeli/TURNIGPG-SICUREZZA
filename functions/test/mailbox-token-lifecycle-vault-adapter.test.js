@@ -49,7 +49,7 @@ test('preserves compare-and-swap conflicts and masks backend failures',async()=>
   replaceSecret:async()=>{throw new Error('secret leak');}
  }});
  await assert.rejects(()=>broken.loadSecret({secretRef:ref}),/Mailbox credential unavailable/);
- await assert.rejects(()=>broken.storeSecret({secretRef:ref,secretMaterial:secret,expectedVersion:'v1'}),/Mailbox credential persistence failed/);
+ await assert.rejects(()=>broken.storeSecret({secretRef:ref,secretMaterial:secret,expectedVersion:'v1',leaseProof:{ownerId:'synthetic_owner_identifier',fencingToken:1}}),/Mailbox credential persistence failed/);
 });
 
 test('only one concurrent writer can replace the same secret version', async()=>{
