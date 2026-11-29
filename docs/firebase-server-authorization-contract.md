@@ -225,7 +225,7 @@ Regole normative:
 
 Rappresentazione dati raccomandata: distinguere esplicitamente il tipo di assegnazione, ad esempio `scopeType: "site"` e `scopeId: "<site-id>"`, anziché espandere permanentemente la sede in una lista statica di reparti. L'autorizzazione deve derivare dalla relazione corrente reparto→sede. Eventuali assegnazioni dirette a singoli reparti richiedono una policy separata e non sono implicate da questa decisione.
 
-Questa decisione definisce il comportamento richiesto, ma non approva ancora la gerarchia definitiva, il modello di membership, i ruoli complessivi o l'implementazione.
+La regola di ereditarietà manager→sede→reparti è approvata. La gerarchia canonica, il lifecycle, gli scope e la matrice organizzativa sono definiti da ORG-01–ORG-10 in `dsm-organizational-schema-decision.md`; l'approvazione vale per implementazione isolata ed Emulator, non per produzione. L'implementazione delle API dati resta subordinata a test end-to-end e autorizzazioni separate.
 
 ## 10. Policy di nomina e gestione degli amministratori
 
