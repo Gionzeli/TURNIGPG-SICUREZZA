@@ -9,8 +9,10 @@ function validMaterial(v) {
 function validVersion(v) { return typeof v === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(v); }
 /**
  * CAS adapter. readSecret returns {payload, version}; replaceSecret MUST perform
- * an atomic compare-and-swap against expectedVersion and return {version}.
- * A mismatch must reject with code=conflict. Never implement this as read-then-write.
+ * an atomic compare-and-swap against expectedVersion AND validate the current
+ * mailbox lease (ownerId/fencingToken, unexpired, not revocationPending) in the
+ * same backend transaction. A mismatch must reject with code=conflict. Never
+ * implement this as read-then-write.
  */
 export function createMailboxTokenLifecycleVaultAdapter({ backend }) {
   if (!backend || typeof backend.readSecret !== "function" || typeof backend.replaceSecret !== "function") {
