@@ -23,6 +23,8 @@ test("Firestore Emulator persists a fenced job and proposal only for the recipro
   const accountRef = db.doc(`accounts/${accountId}`);
   const refs = [
     accountRef,
+    db.doc(`accounts/${accountId}/mailboxConnections/${connectionId}`),
+    db.doc(`accounts/${accountId}/mailboxRefreshLeases/${connectionId}`),
     db.doc(`accounts/${accountId}/members/${uid}`),
     db.doc(`accounts/${accountId}/employeeBindingsByUid/${uid}`),
     db.doc(`accounts/${accountId}/employeeBindingsByEmployee/${employeeId}`),
@@ -33,6 +35,8 @@ test("Firestore Emulator persists a fenced job and proposal only for the recipro
   try {
     await Promise.all([
       refs[0].create({ accountId, status: "active", schemaVersion: 1, version: 1 }),
+      refs[7].create({ accountId, connectionId, provider: "gmail_api", status: "active" }),
+      refs[8].create({ ownerId: "synthetic_mailbox_owner", fencingToken: 1, expiresAt: Date.now() + 60_000 }),
       refs[1].create({
         uid, accountId, status: "active", role: "member", scopeType: "site",
         scopeIds: ["site-1"], validFrom: Timestamp.fromMillis(1), validUntil: null
@@ -54,7 +58,8 @@ test("Firestore Emulator persists a fenced job and proposal only for the recipro
     assert.equal(claim.duplicate, false);
 
     await assert.rejects(persistence.createEmployeeProposal({
-      accountId, employeeId: "it_other_employee_" + suffix,
+      accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_mailbox_owner", fencingToken: 1 },
+      employeeId: "it_other_employee_" + suffix,
       employeeUid: uid, proposerUid: uid,
       source: "employer_email", sourceVerified: true,
       ingestionJobId: claim.jobId, ingestionLeaseToken: claim.leaseToken,
@@ -72,7 +77,8 @@ test("Firestore Emulator persists a fenced job and proposal only for the recipro
     }), { code: "permission-denied" });
 
     const created = await persistence.createEmployeeProposal({
-      accountId, employeeId, employeeUid: uid, proposerUid: uid,
+      accountId, connectionId, mailboxLeaseProof: { ownerId: "synthetic_mailbox_owner", fencingToken: 1 },
+      employeeId, employeeUid: uid, proposerUid: uid,
       source: "employer_email", sourceVerified: true,
       ingestionJobId: claim.jobId, ingestionLeaseToken: claim.leaseToken,
       ingestionFencingToken: claim.fencingToken, attachmentSha256,
