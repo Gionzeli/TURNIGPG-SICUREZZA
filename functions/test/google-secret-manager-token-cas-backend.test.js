@@ -39,7 +39,8 @@ function fixture() {
     secretManager, firestore,
     secretNameForRef: () => 'projects/test-project/secrets/mailbox-test',
     pointerRefForRef: () => pointerRef,
-    leaseRefForConnection: () => leaseRef
+    leaseRefForConnection: () => leaseRef,
+    now: () => 10_000
   });
   return {backend,versions,lease,get activeVersion(){return activeVersion;}};
 }
