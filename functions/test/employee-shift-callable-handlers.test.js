@@ -37,7 +37,7 @@ test("employee callable cannot self-assert employer email provenance", async () 
     handlers.proposeOwn(request({ accountId: "account-1", changes, source: "employee_manual", sourceVerified: true })),
     error => error.code === "invalid-argument"
   );
-  assert.equal(transactionCalls, 0, "spoofed provenance must be rejected before Firestore writes");
+  assert.equal(transactionCalls, 0, "spoofed provenance must be rejected before opening a Firestore transaction");
 });
 
 test("Employee shift list rejects malformed or reversed date ranges", async () => {
