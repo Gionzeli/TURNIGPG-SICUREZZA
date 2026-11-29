@@ -164,7 +164,9 @@ Required safeguards:
 - Notifications, logs, audit and local caches must not disclose excluded details.
 - Unknown or unmapped fields remain denied.
 
-**Still required before implementation:** define eligible manager roles and site/department scope, map canonical absence dates and workflow status, and add negative tests proving category/reason/health fields cannot leak. No manager absence endpoint is authorized by this decision.
+**Verifica implementativa sul Core attuale:** `createManagerAbsenceAvailabilityService` è una base tecnica iniettata, non una callable end-to-end. Richiede un `authorizeManagerAvailability` esterno che dovrebbe verificare identità verificata, membership attiva/revocata, permesso dedicato e placement autorizzati per l'intero intervallo; il servizio controlla il perimetro restituito, filtra gli intervalli e registra un audit minimizzato. Il DTO restituito contiene soltanto intervalli `unavailable/startDate/endDate`, senza stato richiesta. La policy membership corrente non assegna ai manager un permesso Employee absence; il valore `absence:read:availability` è passato al callback iniettato e non costituisce da solo una concessione canonica. Il test con authorizer sintetico non dimostra l'integrazione con membership reale. Quindi la base non soddisfa ancora l'opzione B approvata, che richiede anche lo stato `pending/approved/rejected`.
+
+**Ancora richiesto prima dell'implementazione:** definire manager eleggibili e scope site/department; integrare un authorizer server-side con membership revocation-checked e placement per ogni data; mappare i campi canonici delle date e lo stato workflow; distinguere permessi read, manage, approve e export; implementare DTO allowlist con stato ma senza categoria/motivo/salute; aggiungere callable end-to-end e test Emulator positivi/negativi che dimostrino assenza di leakage. No manager absence endpoint è autorizzato da questa decisione finché tali gate non sono superati.
 
 ### D-06 — Audit access
 
