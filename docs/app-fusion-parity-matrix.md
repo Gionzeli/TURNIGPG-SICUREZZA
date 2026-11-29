@@ -401,3 +401,34 @@ Il confronto è ora uno-a-uno: ogni voce dell'archivio può essere abbinata al m
 Aggiunto `LEGACY-032` per fonte assente, duplicati ambigui e abbinamento uno-a-uno. Test aggiunto, non ancora eseguito.
 
 Il flag di revisione considera anche gli archivi presenti ma non validi (ad esempio JSON malformato o contenuto non-array), anche quando non è possibile estrarre singoli record da mettere in quarantena. In questo modo un errore di parsing non viene scambiato per una fonte vuota e senza differenze.
+
+### Audit ripristino legacy — perdita di campi e rollback incompleto
+
+Verifica statica di `index.html`, `src/ui/legacy-migration-page.js` e `src/core/legacy/legacy-read-adapter.js` (branch `codex/employee-shift-date-range-query`).
+
+**Comportamento effettivo del ripristino legacy:**
+
+- Il backup JSON standard esporta `params`, `profile`, `shifts` e `extra.quota/real/tpl/skills`; non include `extra.leavePayslip`, lo storico `tg_change_history_v1` né la chiave separata `tg_training_local_v1`.
+- Il ripristino richiede soltanto che `shifts` sia un array. Filtra le righe senza `date` o `type`, assegna ID mancanti, applica `dedupe(true)` e aggiorna lo stato in memoria: non presenta un esito individuale per ogni record scartato o trasformato.
+- Quando `extra` è presente, `cleanX` ricostruisce anche `leavePayslip`; se il backup standard non contiene quel campo, il valore diventa `null`. Quindi ripristinare un backup standard può azzerare lo snapshot ferie/permessi già presente sul dispositivo.
+- Il backup standard non contiene la formazione separata `tg_training_local_v1`; il ripristino non la riconcilia né la include nel ripristino.
+- Lo snapshot usato per l'annullamento conserva parametri, profilo, turni e solo `quota/real/tpl` di `X`: non conserva `skills` né `leavePayslip`. Se il ripristino riesce e l'utente annulla dall'avviso, questi due insiemi non vengono ripristinati allo stato precedente.
+- Se si verifica un errore dopo le prime mutazioni ma prima del completamento, il `catch` mostra un messaggio ma non esegue un rollback esplicito dello stato già modificato. La sequenza non è una transazione atomica multi-store.
+
+**Anteprima Core e collegamento UI:**
+
+- `mountLegacyMigrationPage` importa e usa `inspectLegacyExport`; non invoca `inspectLegacyArchive` né `inspectLegacyReconciliation`. La riconciliazione cross-source della formazione implementata nell'adapter non è quindi ancora esposta da questa pagina e non può essere considerata parte del flusso di revisione effettivamente disponibile all'utente.
+- L'adapter Core rimane read-only: non esegue il ripristino legacy e non dimostra che le operazioni sopra siano state rese sicure dal nuovo percorso.
+- Nessun ripristino o import è stato eseguito durante questa verifica.
+
+**Gate obbligatori prima di sostituire o integrare il ripristino:**
+
+1. Preparare e validare l'intero piano senza mutare stato, con conteggi e motivazione per ogni record pronto, trasformato, escluso o in quarantena.
+2. Distinguere esplicitamente campo assente, campo presente vuoto e campo escluso dal formato; non azzerare `leavePayslip` o altri dati locali per omissione non intenzionale.
+3. Definire un manifest versionato di copertura che includa anche storico e formazione separata, oppure dichiari chiaramente che restano fuori dal ripristino.
+4. Acquisire uno snapshot completo di tutti gli store e delle viste interessate, inclusi `skills` e `leavePayslip`, e garantire rollback anche per errori a ogni punto di scrittura.
+5. Applicare i cambiamenti con transazione o strategia commit/rollback verificabile; nessuna mutazione parziale deve sopravvivere a un errore.
+6. Aggiungere fixture sintetiche per backup con/senza `extra`, `leavePayslip` presente/assente, record turno invalidi, ID duplicati, errori in ciascun passaggio, annullamento dopo successo e verifica dello stato completo prima/dopo.
+7. Collegare la riconciliazione formazione alla UI soltanto dopo aver definito il passaggio esplicito dell'archivio; mostrare conteggi e ambiguità senza esporre titoli, note o payload sensibili.
+
+**Stato:** ripristino legacy non atomico e non sicuro come base per una migrazione senza ulteriori correzioni. Importazione Core ancora non implementata e non autorizzata. Questa sezione documenta un audit statico; non modifica il comportamento runtime e non dichiara test eseguiti.
