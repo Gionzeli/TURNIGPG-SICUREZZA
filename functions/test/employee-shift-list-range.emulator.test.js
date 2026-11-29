@@ -167,8 +167,11 @@ test("Firestore Emulator: listOwn applies the requested date range before the 20
     const unverifiedEmailProposalId = "synthetic-unverified-email";
     await db.doc(`accounts/${accountId}/employeeShiftProposals/${unverifiedEmailProposalId}`).set({
       proposalId: unverifiedEmailProposalId, accountId, employeeId, proposerUid: uid,
-      source: "employer_email", sourceVerified: false, status: "pending",
-      createdAt: Date.UTC(2026, 5, 1), changes: [{ operation: "create", shift: { date: "2026-06-25", type: "turno" } }]
+      source: "employer_email", sourceVerified: false, ingestionJobId: "synthetic-unverified-job",
+      attachmentSha256: "b".repeat(64), receivedAt: Date.UTC(2026, 5, 1), sender: "turni@azienda.example",
+      status: "pending", createdAt: Date.UTC(2026, 5, 1),
+      changes: [{ operation: "create", shift: { date: "2026-06-25", type: "turno", post: "Reception", start_time: "08:00", end_time: "14:00", hours: 6 } }],
+      before: [null]
     });
     await assert.rejects(
       handlers.approveOwnProposal(proposalRequest({ accountId, proposalId: unverifiedEmailProposalId })),
