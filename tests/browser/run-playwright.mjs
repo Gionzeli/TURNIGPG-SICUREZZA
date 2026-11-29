@@ -4,9 +4,9 @@ import { buildHistoryCsv } from "../../src/ui/history-csv-export.js";
 import { runFirebaseAuthAdapterTests } from "./firebase-auth-adapter.test.js";
 import { runFirebaseLifecycleTests } from "./firebase-lifecycle.test.js";
 import { runFirebaseAuthRenewalTests } from "./firebase-auth-renewal.test.js";
-import { runLocalAIEnabledIntegration } from "./local-ai-enabled-integration.mjs";
+import { runLocalAIEnabledIntegration } from "./local-ai-enabled-integration.mjs";\nimport { runLegacyRestoreHarnessTests } from "./legacy-restore-harness-model.test.mjs";
 
-const firebaseAdapterTestCount = await runFirebaseAuthAdapterTests();
+const restoreHarnessCount = await runLegacyRestoreHarnessTests();\nconsole.log(`PASS — ${restoreHarnessCount} test modello restore isolato (contract only)`);\n\nconst firebaseAdapterTestCount = await runFirebaseAuthAdapterTests();
 console.log(`PASS — ${firebaseAdapterTestCount} test adapter Firebase sintetici`);
 const firebaseLifecycleTestCount = await runFirebaseLifecycleTests();
 console.log(`PASS — ${firebaseLifecycleTestCount} test lifecycle Firebase sintetici`);
