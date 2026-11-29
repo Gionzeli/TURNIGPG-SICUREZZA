@@ -215,7 +215,7 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
       const changes = validateEmployeeShiftProposalChanges(data.changes);
       const proposalId = randomUUID().replace(/-/g, "");
       return db.runTransaction(async tx => {
-        const principal = await authorization.loadOwnPrincipal(tx, { accountId, actorUid: identity.uid, operation: "read" });
+        const principal = await authorization.loadOwnPrincipal(tx, { accountId, actorUid: identity.uid, operation: "propose" });
         const accountRef = db.doc(`accounts/${accountId}`);
         const accountSnap = await tx.get(accountRef);
         if (!accountSnap.exists || accountSnap.data().status !== "active") fail("failed-precondition", "Active account required.");
@@ -297,7 +297,7 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
         createdShiftIds.set(index, randomUUID().replace(/-/g, ""));
       }
       return db.runTransaction(async tx => {
-        const principal = await authorization.loadOwnPrincipal(tx, { accountId, actorUid: identity.uid, operation: "read" });
+        const principal = await authorization.loadOwnPrincipal(tx, { accountId, actorUid: identity.uid, operation: "decide" });
         const proposalRef = db.doc(`accounts/${accountId}/employeeShiftProposals/${proposalId}`);
         const decisionRef = db.doc(`accounts/${accountId}/employeeShiftProposalDecisions/${proposalId}`);
         const [proposalSnap, decisionSnap] = await Promise.all([tx.get(proposalRef), tx.get(decisionRef)]);
@@ -488,7 +488,7 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
       const data = dataObject(request, ["accountId", "proposalId"]);
       const identity = await actor(request), accountId = id(data.accountId), proposalId = id(data.proposalId);
       return db.runTransaction(async tx => {
-        const principal = await authorization.loadOwnPrincipal(tx, { accountId, actorUid: identity.uid, operation: "read" });
+        const principal = await authorization.loadOwnPrincipal(tx, { accountId, actorUid: identity.uid, operation: "decide" });
         const ref = db.doc(`accounts/${accountId}/employeeShiftProposals/${proposalId}`);
         const decisionRef = db.doc(`accounts/${accountId}/employeeShiftProposalDecisions/${proposalId}`);
         const [snapshot, decisionSnap] = await Promise.all([tx.get(ref), tx.get(decisionRef)]);
