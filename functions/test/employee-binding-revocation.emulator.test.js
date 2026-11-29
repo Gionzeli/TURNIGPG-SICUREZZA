@@ -19,7 +19,7 @@ test("Firestore Emulator: Employee binding revocation updates both mirrors, cont
   const control = db.doc("accounts/" + accountId + "/employeeControl/employee-1");
   try {
     await Promise.all([
-      account.set({ accountId, status: "active" }),
+      account.set({ accountId, status: "active", schemaVersion: 1, version: 1 }),
       db.doc("accounts/" + accountId + "/members/admin-a").set(admin("admin-a")),
       db.doc("accounts/" + accountId + "/members/admin-b").set(admin("admin-b")),
       db.doc("accounts/" + accountId + "/members/member-1").set({ uid: "member-1", accountId, status: "active", validFrom: new Date(0), validUntil: null, role: "member", scopeType: "department", scopeIds: ["dept-1"] })
@@ -36,6 +36,12 @@ test("Firestore Emulator: Employee binding revocation updates both mirrors, cont
     assert.equal(initial[0].data().revision, 1);
     assert.equal(initial[1].data().revision, 1);
     assert.equal(initial[2].data().bindingRevision, 1);
+    await account.update({ version: 0 });
+    await assert.rejects(revokeEmployeeBinding({
+      db, accountId, actorUid: "admin-a", actorIdentity: identity("admin-a", 2500),
+      employeeId: "employee-1", eventId: "revoke-invalid-account", now: () => 2500
+    }), error => error.code === "failed-precondition");
+    await account.update({ version: 1 });
     await revokeEmployeeBinding({ db, accountId, actorUid: "admin-a", actorIdentity: identity("admin-a", 3000), employeeId: "employee-1", eventId: "revoke-1", now: () => 3000 });
     const [uidAfter, employeeAfter, controlAfter, audit] = await Promise.all([
       byUid.get(), byEmployee.get(), control.get(),
