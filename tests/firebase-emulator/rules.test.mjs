@@ -74,9 +74,9 @@ test("FR-05 verified user can create a well-formed own access request", async ()
   ));
 });
 
-test("FR-12b documents current gap: unverified authenticated user can create request", async () => {
+test("FR-12b unverified authenticated user cannot create an access request", async () => {
   const db = unverifiedUser();
-  await assertSucceeds(setDoc(
+  await assertFails(setDoc(
     doc(db, "accessRequests/user-unverified"),
     requestData("user-unverified", "user-unverified@example.invalid")
   ));
@@ -439,14 +439,14 @@ test("FR-24b synthetic admin can enumerate the accessRequests collection", async
   assert.equal(snapshot.size, 2);
 });
 
-test("FR-25 documents that an owner can rewrite createdAt while status stays pending", async () => {
+test("FR-25 owner cannot rewrite createdAt while status stays pending", async () => {
   await env.withSecurityRulesDisabled(async context => {
     await setDoc(
       doc(context.firestore(), "accessRequests/user-a"),
       requestData("user-a", "user-a@example.invalid")
     );
   });
-  await assertSucceeds(updateDoc(doc(verifiedUser(), "accessRequests/user-a"), {
+  await assertFails(updateDoc(doc(verifiedUser(), "accessRequests/user-a"), {
     createdAt: "2035-12-31T23:59:59.000Z"
   }));
 });
