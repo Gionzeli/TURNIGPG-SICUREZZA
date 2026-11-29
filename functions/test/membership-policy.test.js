@@ -90,3 +90,16 @@ test("manager and admin roles do not inherit employee self-shift permissions", (
     assert.equal(admin.permissions.includes(permission), false);
   }
 });
+
+test("only account-scoped admins receive mailbox-vault review permission", () => {
+  const admin = validateCanonicalMembership({
+    ...base, role: "admin", scopeType: "account", scopeIds: []
+  }, "userA", "acct1");
+  const manager = validateCanonicalMembership({
+    ...base, role: "manager", scopeType: "site", scopeIds: ["site1"]
+  }, "userA", "acct1");
+  const member = validateCanonicalMembership(base, "userA", "acct1");
+  assert.ok(admin.permissions.includes("dsm:review:mailbox-vault:account"));
+  assert.equal(manager.permissions.includes("dsm:review:mailbox-vault:account"), false);
+  assert.equal(member.permissions.includes("dsm:review:mailbox-vault:account"), false);
+});
