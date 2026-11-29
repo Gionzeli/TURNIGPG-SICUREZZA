@@ -1468,6 +1468,26 @@ async function run() {
     assert(!Object.hasOwn(report, "params") && !Object.hasOwn(report, "profile"), "Report espone dati personali grezzi.");
   });
 
+  await test("LEGACY-014B — copertura export dichiara sezioni assenti e domini esclusi", async () => {
+    const report = inspectLegacyExport(JSON.stringify({
+      app: "Turni Gpg/sicurezza online", params: {}, profile: {}, shifts: [],
+      extra: { quota: {}, real: {}, tpl: [], skills: [] }
+    }));
+    assert(report.coverage.complete === false, "Export standard dichiarato completo nonostante domini esclusi.");
+    assert(report.coverage.missingSections.length === 0, "Sezioni principali presenti segnalate assenti.");
+    assert(report.coverage.excludedDomains.some(item => item.key === "leavePayslip"),
+      "Snapshot ferie/permessi escluso non dichiarato.");
+    assert(report.coverage.excludedDomains.some(item => item.key === "tg_change_history_v1"),
+      "Storico separato non dichiarato.");
+    const partial = inspectLegacyExport(JSON.stringify({
+      app: "Turni Gpg/sicurezza online", shifts: []
+    }));
+    assert(partial.coverage.missingSections.includes("params") &&
+      partial.coverage.missingSections.includes("profile") &&
+      partial.coverage.missingSections.includes("extra"),
+      "Sezioni principali assenti non rilevate.");
+  });
+
   await test("LEGACY-014A — anteprima export espone motivi quarantena senza dati grezzi", async () => {
     const report = inspectLegacyExport(JSON.stringify({
       app: "Turni Gpg/sicurezza online", params: {}, profile: {},
