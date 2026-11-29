@@ -2050,3 +2050,18 @@ Definire se `superseded` sia uno stato realmente previsto o soltanto compatibili
 Manca una riconciliazione atomica tra proposte pendenti per dipendente e intervallo/turno, indipendente dalla sorgente. Valutare una fingerprint canonica dei cambiamenti e una transazione che riutilizzi/colleghi una proposta equivalente oppure segnali il conflitto senza creare un'altra richiesta. La deduplicazione deve distinguere aggiornamenti realmente diversi e preservare provenienza, audit e decisioni già prese. Aggiungere test Emulator: stessa email con job distinto, email più inserimento manuale, due modifiche concorrenti sullo stesso shift e richieste parzialmente sovrapposte.
 
 **Esito:** l'idempotenza del singolo job è presente; la deduplicazione tra job e tra sorgenti non è dimostrata. Impatto principalmente di usabilità e carico decisionale; i controlli transazionali in approvazione restano la barriera contro l'applicazione incoerente. Nessun runtime modificato; test non eseguiti in questa sessione.
+
+
+## Audit supplementare — atomicità delle proposte multi-operazione
+
+### Esito implementativo
+
+La callable di approvazione prepara tutte le operazioni della proposta (create/update/delete), verifica revisioni, ownership, placement, collisioni, lock per data, snapshot e audit prima delle scritture. Le mutazioni turno, snapshot di revisione, eventi audit, aggiornamento della proposta e documento decisione vengono poi scritti nella stessa transazione Firestore. Un errore di validazione o conflitto interrompe la transazione; non è emerso un percorso di commit parziale nel codice esaminato.
+
+Il test Emulator `employee-shift-list-range.emulator.test.js` copre una singola proposta mista con create + update + delete approvata e verifica turni, revisione, snapshot, audit e decisione. L'integrazione Auth/Functions copre inoltre collisioni tra approvazioni concorrenti sulla stessa data.
+
+### Gap di copertura P2
+
+Non è stato individuato un test Emulator che invii una proposta multi-operazione nella quale una singola operazione diventi non valida dopo la creazione della proposta (ad esempio revisione superata o shift eliminato), quindi verifichi esplicitamente che nessuna delle altre operazioni venga applicata e che non siano creati snapshot, audit o decisione. Aggiungere casi separati per conflitto su update/delete e collisione su create, controllando lo stato completo di tutti i documenti coinvolti.
+
+**Esito:** nessun difetto di atomicità dimostrato; struttura transazionale coerente. Resta un gap di test negativo P2. Nessun runtime modificato; test non eseguiti in questa sessione.
