@@ -356,3 +356,15 @@ Verifica statica di `inspectLegacyArchive` e `inspectLegacyReconciliation` (bran
 
 Questa è un'analisi statica del codice esistente. Non sono state aggiunte funzioni runtime, non sono stati letti archivi personali e non sono stati eseguiti test in questa sessione.
 
+### Precisazione sulla struttura e sul rischio privacy dello storico
+
+L'ispezione del codice legacy `index.html` ha chiarito anche il contenuto effettivo delle voci:
+
+- `recordChange` salva `{id, at, kind, before, after, label}`; conserva al massimo le ultime 50 voci nella chiave LocalStorage `tg_change_history_v1`.
+- I tipi osservati comprendono modifiche ai parametri retributivi (`params`) e aggiunta/modifica/eliminazione di turni (`turn_add`, `turn_edit`, `turn_delete`). I campi `before` e `after` sono copie complete degli oggetti passati alla funzione: possono quindi contenere dettagli del turno o l'intero insieme dei parametri retributivi, non soltanto un delta minimale.
+- Le etichette sono testo libero costruito dal chiamante e possono contenere data, sede/postazione o descrizioni del parametro. Non vanno trattate come metadati sempre innocui.
+- L'interfaccia consente l'annullamento dell'ultima operazione supportata; questo meccanismo applicativo non rende lo storico immutabile, non dimostra l'identità di chi ha operato e non garantisce che ogni modifica sia registrata. Il codice dichiara esclusi importazioni di documenti e ripristini da backup.
+- Il limite di 50 voci è una finestra di cronologia locale, non una politica di conservazione/audit. L'errore di scrittura può lasciare la cronologia non aggiornata.
+
+Conseguenza: non trasferire automaticamente `before`, `after` o `label` in un audit server-side o in un report condiviso. Prima servono minimizzazione per tipo evento, allowlist dei campi, classificazione dei parametri economici, regole di accesso/retention e una distinzione esplicita tra cronologia locale reversibile e audit verificabile. Nessuna di queste proprietà è provata dall'attuale chiave LocalStorage.
+
