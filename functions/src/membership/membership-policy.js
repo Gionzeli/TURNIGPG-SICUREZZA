@@ -11,7 +11,7 @@ const PERMISSIONS = Object.freeze({
     "dsm:employee:employment-profile:read:self"
   ],
   manager: ["dsm:read:site", "dsm:manage:site", "dsm:manage:departments", "dsm:transfer:departments"],
-  admin: ["dsm:read:account", "dsm:manage:account", "dsm:manage:memberships", "dsm:manage:admin-nominations", "dsm:transfer:departments", "dsm:archive:site", "dsm:archive:department"]
+  admin: ["dsm:read:account", "dsm:manage:account", "dsm:manage:memberships", "dsm:manage:admin-nominations", "dsm:transfer:departments", "dsm:archive:site", "dsm:archive:department", "dsm:review:mailbox-vault:account"]
 });
 function validId(value) { return typeof value === "string" && ID_PATTERN.test(value); }
 function timestampMillis(value) {
