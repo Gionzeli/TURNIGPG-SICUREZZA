@@ -6,7 +6,7 @@ const accountId = "acct_1";
 const reviewerUid = "reviewer_1";
 const ticketId = "a".repeat(64);
 
-function fixture({role = "admin", now = 100_000, leaseMs = 60_000} = {}) {
+function fixture({role = "admin", now = 100_000, leaseMs = 60_000, auditCollision = false} = {}) {
   let clock = now;
   const records = new Map();
   const path = (kind, ...parts) => [kind, ...parts].join("/");
@@ -36,6 +36,8 @@ function fixture({role = "admin", now = 100_000, leaseMs = 60_000} = {}) {
     schemaVersion: 2, reason: "pointer_commit_ambiguous",
     status: "open", createdAt: 50_000
   });
+  const collisionKey = path("audit", accountId, ticketId, "fixed-audit-id");
+  if (auditCollision) records.set(collisionKey, {schemaVersion: 1, action: "preexisting"});
   const firestore = {
     async runTransaction(callback) {
       const writes = [];
@@ -62,7 +64,9 @@ function fixture({role = "admin", now = 100_000, leaseMs = 60_000} = {}) {
     accountRefFor: id => ref(path("account", id), id),
     membershipRefFor: (id, uid) => ref(path("member", id, uid), uid),
     ticketRefFor: (id, tid) => ref(path("ticket", id, tid), tid),
-    auditRefFor: (id, tid, eventId) => ref(path("audit", id, tid, eventId), eventId)
+    auditRefFor: (id, tid, eventId) => auditCollision
+      ? ref(path("audit", id, tid, "fixed-audit-id"), "fixed-audit-id")
+      : ref(path("audit", id, tid, eventId), eventId)
   });
   return {service, records, setNow: value => { clock = value; }};
 }
@@ -160,4 +164,43 @@ test("malformed persisted claim state fails closed without takeover", async () =
     code: "failed-precondition"
   });
   assert.equal(records.get(pathKey()).claimTokenFingerprint, "not-a-fingerprint");
+});
+
+
+test("inactive or malformed canonical account fails closed", async () => {
+  for (const patch of [
+    {status: "suspended"},
+    {accountId: "different_account"},
+    {schemaVersion: "1"},
+    {version: 0}
+  ]) {
+    const {service, records} = fixture();
+    const key = ["account", accountId].join("/");
+    records.set(key, {...records.get(key), ...patch});
+    await assert.rejects(() => service.claim({accountId, ticketId, reviewerUid}), {
+      code: "permission-denied"
+    });
+    assert.equal(records.get(pathKey()).status, "open");
+    assert.equal([...records.keys()].filter(k => k.startsWith("audit/")).length, 0);
+  }
+});
+
+test("revoked reviewer membership is rechecked at transaction boundary", async () => {
+  const {service, records} = fixture();
+  const key = ["member", accountId, reviewerUid].join("/");
+  records.set(key, {...records.get(key), status: "revoked"});
+  await assert.rejects(() => service.claim({accountId, ticketId, reviewerUid}), {
+    code: "permission-denied"
+  });
+  assert.equal(records.get(pathKey()).status, "open");
+});
+
+test("audit creation collision leaves ticket unchanged (transaction atomicity)", async () => {
+  const {service, records} = fixture({auditCollision: true});
+  await assert.rejects(() => service.claim({accountId, ticketId, reviewerUid}), {
+    code: "unavailable"
+  });
+  assert.equal(records.get(pathKey()).status, "open");
+  assert.equal(records.get(["audit", accountId, ticketId, "fixed-audit-id"].join("/")).action,
+    "preexisting");
 });
