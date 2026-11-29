@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMailboxTokenLifecycleCoordinator } from '../src/membership/mailbox-token-lifecycle-coordinator.js';
+import { createMailboxTokenLifecycleCoordinator as createCoordinator } from '../src/membership/mailbox-token-lifecycle-coordinator.js';
+
+const testLeaseService = {
+ acquire: async () => ({ ownerId: 'test_owner_identifier_123', fencingToken: 1, expiresAt: 200000 }),
+ renew: async ({ lease }) => ({ ...lease, expiresAt: 300000 }),
+ release: async () => true
+};
+function createMailboxTokenLifecycleCoordinator(options) {
+ return createCoordinator({ leaseService: testLeaseService, ...options });
+}
 
 const expired = { accessToken: 'synthetic-old-access-token', refreshToken: 'synthetic-refresh-token', expiresAt: 0, version: 'v1', scopes: ['Mail.Read'] };
 
