@@ -337,3 +337,18 @@ test('classifies a previously claimed refresh operation as interrupted on retry'
   }), {code:'review-required'});
   assert.equal(reviews[0].reason, 'operation_interrupted');
 });
+
+
+test('derives a valid fallback operation ID when the optional journal is absent', async () => {
+ let storedOperationId;
+ const coordinator=createMailboxTokenLifecycleCoordinator({
+  vault:{loadSecret:async()=>expired,storeSecret:async args=>{storedOperationId=args.operationId;}},
+  refreshService:{refresh:async()=>({accessToken:'synthetic-new-access-token',refreshToken:'synthetic-new-refresh-token',expiresInSeconds:3600})},
+  now:()=>1000
+ });
+ await coordinator.ensureFresh({
+  accountId:'acct',connectionId:'conn',provider:'gmail_api',secretRef:'opaque',
+  clientId:'client-id-12345',clientSecret:'secret'
+ });
+ assert.match(storedOperationId,/^[a-f0-9]{64}$/);
+});
