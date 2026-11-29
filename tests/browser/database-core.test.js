@@ -1384,7 +1384,7 @@ async function run() {
       { id: "skill-3", title: "Corso solo backup", issuer: "Ente C", date: "2023-02-01", expiry: "", hours: 2 }
     ];
     const archiveTraining = [
-      { id: "training-1", title: "Primo soccorso", provider: "Ente A", date: "2025-01-10", expiry: "2027-01-10", hours: 8 },
+      { id: "training-1", title: " PRIMO   soccorso ", provider: "Ente A", date: "2025-01-10", expiry: "2027-01-10", hours: 8 },
       { id: "training-2", title: "Antincendio", provider: "Ente B", date: "2024-05-01", expiry: "2026-05-01", hours: 6 },
       { id: "training-3", title: "Corso solo archivio", provider: "Ente D", date: "2022-03-01", expiry: "", hours: 3 }
     ];
@@ -1459,6 +1459,7 @@ async function run() {
     ];
     const archive = inspectLegacyArchive({ tg_training_local_v1: JSON.stringify(records) });
     assert(archive.training.ready.length === 197, "Numero voci formazione valide inatteso.");
+    assert(archive.training.valid === false, "Archivio con voci in quarantena marcato come valido.");
     assert(archive.training.quarantined.length === 5, "Date, ore, campi sconosciuti e overflow non sono tutti quarantinati.");
     assert(archive.training.quarantined.some(item => item.index === 1 && /Data formazione/.test(item.reason)),
       "Data impossibile non quarantinata.");
