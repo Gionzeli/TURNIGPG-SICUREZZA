@@ -77,7 +77,9 @@ Approved self-read scope, as a semantic allowlist pending canonical schema mappi
 
 This is a separate compensation DTO and permission from D-01 ordinary profile self-read. Access is limited to the authenticated employee's own canonical record, resolved only through the unique active backend-owned UID↔Employee binding. Explicitly excluded: deductions/withholdings, complete payslip, bank account/IBAN, payment instruments or destination details, other employees' compensation, exports, mutations, and offline/local cache. No general Firestore document passthrough.
 
-**Still required before implementation:** map every approved semantic item to canonical schema fields, define units/periods and whether overtime is represented as hours, amounts, or both, and verify that no field contains mixed or sensitive data. Unknown or unmapped fields remain denied. This approval does not authorize manager access, historical access after lifecycle/binding changes, payroll writes, exports, or production activation.
+**Stato implementativo verificato:** D-02 è approvata come policy di principio per self-read limitato, ma non risulta una permission payroll in `functions/src/membership/membership-policy.js` e non è attestata una callable/DTO payroll pronta. Nessun ruolo (member, manager o admin) riceve accesso payroll dal codice membership esaminato. Il dominio resta quindi deny-by-default e non esposto dal Core.
+
+**Gate prima dell'implementazione:** mappare ogni elemento semantico approvato ai campi canonici; definire unità, periodi e se gli straordinari sono rappresentati come ore, importi o entrambi; verificare che nessun campo contenga dati misti o sensibili; definire DTO e permission self dedicate; implementare loader/callable server-side legati al binding UID↔Employee; aggiungere test Emulator positivi e negativi per ownership, separazione dal profilo, esclusioni e campi sconosciuti. Campi non mappati restano negati. L'approvazione non autorizza accesso manageriale, storico dopo cambi lifecycle/binding, scritture payroll, export, cache offline o produzione.
 
 ### D-03 — Manager/team employee profile visibility
 
@@ -3183,7 +3185,7 @@ Record each decision explicitly, including approver, date, exact option and fiel
 | Decision | Status |
 |---|---|
 | D-01 Own ordinary profile | Approved — option B self-read; implementation gated on schema field mapping |
-| D-02 Own compensation | Approved — option B limited self-read; implementation gated on schema mapping |
+| D-02 Own compensation | Approved — option B limited self-read; no payroll permission/DTO/callable confirmed in current Core; implementation gated on schema mapping, units/periods, dedicated permission and Emulator tests |
 | D-03 Manager/team profile | Approved — option B minimal roster; implementation gated on role/scope and schema mapping |
 | D-04 Manager/team shifts | Approved — option B proposed changes with separate approval; implementation gated on roles/scope/workflow |
 | D-05 Manager absence visibility | Approved — option B minimal availability, dates and request status; implementation gated on roles/scope/schema |
