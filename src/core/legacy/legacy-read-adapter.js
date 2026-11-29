@@ -329,7 +329,7 @@ export function inspectLegacyArchive(entries) {
   const inventory = {
     mode: "read-only-inventory", recognizedKeys: [], snapshots: {},
     perUser: { online: 0, extras: 0, onlineValid: 0, extrasValid: 0 },
-    history: { present: false, valid: false, count: 0, kinds: [] },
+    history: { present: false, valid: false, count: 0, ready: 0, quarantined: [], kinds: [] },
     training: { present: false, valid: false, ready: [], quarantined: [] },
     encryptedBackups: [], unknownKeys: [], warnings: [], writesPerformed: false
   };
@@ -346,12 +346,47 @@ export function inspectLegacyArchive(entries) {
         const parsed = parseArchiveJson(raw, key);
         if (parsed.error) inventory.warnings.push(parsed.error);
         else if (Array.isArray(parsed.value)) {
-          inventory.history.valid = true;
           inventory.history.count = parsed.value.length;
+          const seenIds = new Set();
+          const allowedKinds = new Set(["params", "turn_add", "turn_edit", "turn_delete"]);
+          parsed.value.forEach((event, index) => {
+            const quarantine = reason => inventory.history.quarantined.push({ index, reason });
+            if (!isObject(event)) { quarantine("Evento storico non strutturato."); return; }
+            const expectedKeys = ["id", "at", "kind", "before", "after", "label"];
+            if (Object.keys(event).some(field => !expectedKeys.includes(field)) ||
+                expectedKeys.some(field => !Object.hasOwn(event, field))) {
+              quarantine("Campi evento mancanti o non mappati."); return;
+            }
+            if (typeof event.id !== "string" || !event.id.trim() || event.id.length > 80) {
+              quarantine("Identificativo evento non valido."); return;
+            }
+            if (seenIds.has(event.id)) { quarantine("Identificativo evento duplicato."); return; }
+            seenIds.add(event.id);
+            if (typeof event.at !== "string" || !Number.isFinite(Date.parse(event.at)) ||
+                new Date(event.at).toISOString() !== event.at) {
+              quarantine("Timestamp evento non valido o non canonico."); return;
+            }
+            if (!allowedKinds.has(event.kind)) { quarantine("Tipo evento non riconosciuto."); return; }
+            if (typeof event.label !== "string" || !event.label.trim() || event.label.length > 200) {
+              quarantine("Etichetta evento non valida."); return;
+            }
+            const beforeObject = isObject(event.before), afterObject = isObject(event.after);
+            const hasRecordId = value => isObject(value) && typeof value.id === "string" && value.id.length > 0;
+            const validPayload = event.kind === "params"
+              ? beforeObject && afterObject
+              : event.kind === "turn_add"
+                ? event.before === null && hasRecordId(event.after)
+                : event.kind === "turn_edit"
+                  ? hasRecordId(event.before) && hasRecordId(event.after) && event.before.id === event.after.id
+                  : hasRecordId(event.before) && event.after === null;
+            if (!validPayload) { quarantine("Contenuto prima/dopo incoerente con il tipo evento."); return; }
+            inventory.history.ready++;
+          });
           inventory.history.kinds = [...new Set(parsed.value
-            .filter(item => isObject(item) && typeof item.kind === "string" && item.kind.length <= 40)
+            .filter(item => isObject(item) && typeof item.kind === "string" && allowedKinds.has(item.kind))
             .map(item => item.kind))].sort();
-          if (parsed.value.some(item => !isObject(item))) inventory.warnings.push("Lo storico contiene voci non strutturate da verificare.");
+          inventory.history.valid = inventory.history.quarantined.length === 0;
+          if (!inventory.history.valid) inventory.warnings.push("Lo storico contiene eventi incompleti, duplicati o non validi: verificare gli indici in quarantena.");
         } else inventory.warnings.push("Lo storico legacy non è un array.");
       } else if (key === "tg_training_local_v1") {
         inventory.training.present = true;
