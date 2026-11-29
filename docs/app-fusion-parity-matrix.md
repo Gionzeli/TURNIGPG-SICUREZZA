@@ -1423,3 +1423,28 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 5. Aggiungere test browser con due UID approvati sullo stesso browser, account senza PIN, PIN impostato, logout/cambio account durante richieste e reload; verificare che account B non legga, esporti o modifichi record di A e viceversa. Includere localStorage legacy, IndexedDB Core e cache/service worker.
 
 **Esito:** l'autenticazione Firebase legacy non isola i dati locali per identità. Il modello attuale è un archivio condiviso per browser con gate di visibilità e PIN locale facoltativo. Prima di qualsiasi attivazione multi-account, importazione o fusione è necessario risolvere questo P0. Nessuna chiave, dato, regola, account o runtime è stato modificato; non sono stati eseguiti test in questa sessione.
+
+
+### Audit supplementare — coerenza informativa privacy e copertura test isolamento legacy (2026-11-29)
+
+**Perimetro:** `index.html` bootstrap e sezione `INFO`, funzioni `save`/`xsave`/`storeHistory`, caricamento `S`/`X`, `lock`, listener `turni-firebase-session`; `firebase-ui-v3-13.js`, `firebase-client.js`; test `firebase-auth-adapter`, `firebase-auth-renewal`, `dsm-canonical-account-bridge` e protocollo `dsm-employee-storage-test-protocol.md`. Analisi statica; nessun dato reale e nessun test eseguito.
+
+**Conferme aggiuntive:**
+
+- `S` viene inizializzato da `tg_online_v1` e caricato in memoria durante il bootstrap inline di `index.html`; `X` viene caricato da `tg_extra_v1` e lo storico da `tg_change_history_v1`. Ciò avviene prima che `firebase-ui-v3-13.js` completi il listener Auth e prima dell'evento `turni-firebase-session`.
+- `save`, `xsave` e `storeHistory` riscrivono rispettivamente le chiavi globali legacy; non consultano `ME`, UID Firebase, membership o account canonico. L'evento Auth aggiorna `ME`, `ADMIN`, `MEM`, `MYREQ` e la navigazione, ma non ricarica, partiziona o azzera `S`, `X` o `changeHistory`.
+- Il logout emette una sessione nulla e il gate nasconde le schermate protette, ma il percorso osservato non cancella le strutture in memoria né rimuove le chiavi locali. Un successivo account autorizzato sullo stesso browser riutilizza lo stesso stato globale.
+- La sezione `INFO` di `index.html`, nel ramo non-standalone, dichiara che turni e parametri sono salvati in un documento privato Firebase e accessibili solo all'account. Il codice effettivo osservato salva invece su `localStorage`; `firebase-ui-v3-13.js` usa Firestore per membership/richieste/notifiche e non effettua sync dei turni o dei parametri. Questa descrizione privacy è quindi incoerente con il comportamento runtime e può indurre l'utente a credere che i dati siano cloud-backed e isolati quando non lo sono.
+- La UI del PIN lo descrive correttamente come blocco dispositivo e non cifratura; `lock()` lo applica solo se `X.pin` esiste. Il PIN e il profilo locale stanno nella stessa chiave globale `tg_extra_v1`, non sono UID-bound.
+- I test `firebase-auth-adapter` e `firebase-auth-renewal` verificano correttamente cambio UID, risposte stale e pulizia del principal canonico. Il test `dsm-canonical-account-bridge` verifica cambio account e invalidazione della sessione Core IndexedDB. Non verifica però le chiavi legacy `localStorage`, gli oggetti `S`/`X` in memoria, il PIN, export CSV/JSON o il cambio account sulla pagina legacy.
+- Il protocollo `dsm-employee-storage-test-protocol.md` definisce test sintetici UID↔Employee e account boundary per il backend/storage Employee; non costituisce una prova di isolamento del legacy nel browser. Non è stato individuato nel perimetro test esaminato un test che usi due UID Firebase sul medesimo browser e dimostri l'isolamento delle chiavi legacy.
+
+**Rischio e gate aggiuntivi:**
+
+1. Correggere la dichiarazione privacy in base al comportamento reale prima di ogni rilascio/attivazione; dichiarare esplicitamente storage locale e assenza di sincronizzazione privata finché non esiste una sync verificata. Non descrivere il login Firebase come backup cloud o isolamento dati.
+2. Aggiungere una barriera runtime di sessione: al cambio UID/logout, invalidare viste e operazioni, azzerare lo stato legacy in memoria e non riaprire i dati fino a un mapping account↔archivio verificato. Il solo `show('gate')` non è sufficiente.
+3. Implementare partizionamento persistente e migrazione esplicita, senza copiare automaticamente le chiavi `*_user_*` globalmente. Se ownership non dimostrata, mantenere quarantena e richiedere decisione dell'utente.
+4. Test browser end-to-end con due UID approvati nello stesso profilo browser: dati preesistenti di A, login/logout, login B, reload, PIN assente/presente, esportazioni, cambio account durante operazioni, chiavi localStorage, IndexedDB e cache. Asserire che B non possa leggere o esportare i dati di A e viceversa.
+5. Testare separatamente il requisito di backup/sincronizzazione: nessuna UI deve promettere cloud persistence finché non esiste un percorso server-side autenticato, cifrato, autorizzato e verificato con recupero e revoca.
+
+**Esito:** il rischio di archivio legacy condiviso è confermato dal flusso di bootstrap e dai writer; i test Core/Auth non coprono questo perimetro. È inoltre presente una dichiarazione privacy nel ramo Firebase che non corrisponde allo storage effettivo locale. Entrambi sono blocchi P0 per un uso multi-account e per la fusione; correggere prima la disclosure e poi progettare isolamento/backup, senza attivare sync o migrazione come workaround. Nessun runtime, dato, chiave o account è stato modificato.
