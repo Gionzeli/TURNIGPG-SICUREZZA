@@ -1,80 +1,65 @@
 # Harness isolato per PREPARE/COMMIT del restore legacy
 
 Data: 2026-11-29
-Stato: design e fixture blueprint, non eseguibile/non implementato
+Stato: modello di test-only implementato; non è codice di restore operativo e non è ancora stato eseguito
 Branch autorizzato: codex/employee-shift-date-range-query
 
 ## Scopo
 
-Definire un test harness riproducibile per dimostrare integrità, rollback e assenza di scritture prima di implementare il restore. Tutti i test operano su state object sintetici e adapter in-memory; non importano index.html e non chiamano storage/browser reale.
+Definire e verificare progressivamente il contratto di integrità prima di implementare il restore. Il modulo `tests/browser/legacy-restore-harness-model.test.mjs` contiene un modello in-memory test-only; non importa `index.html`, non chiama storage/browser reale e non esercita il restore di produzione. Il runner Playwright lo importa, ma la presenza nel runner non equivale a test eseguito.
 
 ## Stato sintetico di prova (sentinel)
 
-Usare un deep-frozen fixture con sentinel univoci per ciascun dominio:
-- params: `param-sentinel-A`
-- profile: `profile-sentinel-B`
-- shifts: due record con ID sintetici `shift-sentinel-C/D`
+La baseline usa sentinel univoci per ciascun dominio:
+- params e profile: sentinel distinti
+- shifts: due record con ID sintetici
 - extra.quota, extra.real, extra.tpl, extra.skills: sentinel separati
-- leavePayslip: `leave-sentinel-E`
-- history: `history-sentinel-F`
-- training archive: `training-sentinel-G`
+- leavePayslip, history e training archive: sentinel distinti
 
-I sentinel sono valori di test non realistici, senza PII. La fixture di baseline viene deep-clonata e mai condivisa mutabilmente con il piano o lo stato target.
+I sentinel sono valori di test non realistici, senza PII. Baseline, piano e stato target sono clonati separatamente.
 
-## Componenti del harness (da implementare)
+## Contratto di conservazione modellato
 
-1. `makeSyntheticState(overrides)`: produce baseline e backup sintetici versionati.
-2. `InMemoryStoreAdapter`: implementa read/snapshot/apply/restore, registra l'ordine delle operazioni e non ha accesso a storage reale.
-3. `FaultInjector`: genera errore deterministico al passo N (prepare, validate, stage, apply domain, verify, rollback).
-4. `deepStateEqual`: confronto completo, incluse chiavi assenti/null/empty, array, nested fields e ordine dove semanticamente rilevante.
-5. `runRestoreScenario`: esegue PREPARE, verifica zero writes, poi COMMIT solo in test con approvazione simulata; raccoglie esito e stato.
-6. `sanitizeReport`: controlla che output non contenga payload, sentinel sensibili, note, PIN, hash, salt o raw object.
+- Se una sezione è assente dal backup, il valore target esistente è preservato.
+- Se `params`, `profile` o `extra` sono presenti come oggetti, il modello applica una fusione superficiale delle sole chiavi esplicitamente presenti; le chiavi omesse restano invariate.
+- Un oggetto vuoto non equivale a un campo assente: non cancella le chiavi già presenti.
+- `extra: null` e sezioni oggetto con tipo errato sono rifiutate in PREPARE.
+- `shifts` è una sezione array richiesta dal modello; un array vuoto è esplicito e sostituisce la lista target.
+- leavePayslip, history e training non sono sezioni importabili del modello corrente e restano preservati.
+- Questa è una policy del modello di test, non una decisione definitiva sulla semantica del prodotto né un'implementazione operativa.
 
-## Test harness P0
+## Casi presenti nel modello
 
-| ID | Iniezione | Assert principale |
-|---|---|---|
-| HAR-001 | PREPARE valido | piano deterministico; writes=0; stato invariato |
-| HAR-002 | JSON malformato | rifiuto; stato invariato; writes=0 |
-| HAR-003 | backup con sezioni mancanti | piano espone assenti vs preservate; nessun azzeramento implicito |
-| HAR-004 | backup con record invalido | quarantena motivata; niente scarti silenziosi |
-| HAR-005 | piano alterato dopo conferma | fingerprint mismatch, commit rifiutato |
-| HAR-006 | stato target cambiato tra prepare e commit | piano obsoleto rifiutato |
-| HAR-007 | errore durante stage | stato target invariato |
-| HAR-008 | errore dopo apply di ogni dominio | rollback completo, deepStateEqual baseline |
-| HAR-009 | errore nella verifica post-commit | rollback completo o stato recovery-required |
-| HAR-010 | errore durante rollback | recovery-required; non dichiarare success |
-| HAR-011 | commit ripetuto | idempotenza, nessun duplicato/cambio cumulativo |
-| HAR-012 | undo dopo commit | ripristino deep-equal baseline |
-| HAR-013 | undo con receipt alterato/obsoleto | rifiuto fail-closed |
-| HAR-014 | report/log | nessun sentinel/raw/sensitive value presente |
-| HAR-015 | manifest con esclusioni | il report indica ogni esclusione; complete=false |
+HAR-001..015 coprono PREPARE senza mutazioni, JSON malformato, sezioni mancanti, forma shifts errata, fingerprint obsoleto, isolamento snapshot, rollback dopo errori, fault post-apply, rollback fallito, piano ripetuto, undo, receipt alterato e report senza payload.
 
-## Strategia di injection
+HAR-016 verifica che le sezioni assenti preservino params/profile/extra e i domini esclusi (leavePayslip, history, training), mentre shifts esplicitamente vuoto sostituisce i turni.
 
-L'adapter in memoria deve enumerare le fasi di scrittura in modo deterministico. Per ogni fase i test iterano un indice fault (1..N), rilanciano da uno stato baseline indipendente, iniettano un errore e confrontano lo stato risultante con baseline. Evitare fault injection globale non deterministica.
+HAR-017 verifica che un extra parziale preservi le chiavi omesse, che skills esplicitamente vuoto sostituisca la lista e che extra null venga rifiutato.
 
-Il rollback è un risultato distinto dal commit: se il rollback non riesce, il test deve rilevare esplicitamente `recoveryRequired=true`, senza presentare l'operazione come annullata con successo.
+## Limiti del modello attuale
+
+- Il modello è una simulazione sintetica e non chiama adapter o codice di restore reali.
+- Non verifica la validazione record/quarantena, la semantica di tutti i campi, la persistenza multi-store o un rollback transazionale reale.
+- La fusione superficiale degli oggetti è deliberatamente minimale: non è ancora una strategia di merge versionata per ogni dominio.
+- La presenza del test nel runner non dimostra che sia stato eseguito; servono run CI reali.
+- Non è autorizzata alcuna importazione o fusione.
 
 ## Criteri di passaggio
 
-- Tutti i test HAR-001..015 verdi su CI almeno in due run indipendenti.
+- Tutti i casi HAR-001..017 verdi su CI almeno in due run indipendenti.
 - Zero accessi a LocalStorage, IndexedDB, Firebase, network o download.
 - PREPARE con zero mutazioni e report minimizzato.
 - Fault injection a ogni punto di applicazione e rollback verificato.
 - Undo e idempotenza dimostrati con deep equality completa.
-- Nessun test bypassa le funzioni del restore per simulare un successo fittizio.
+- Successiva integrazione con codice reale separata e reviewata; il modello da solo non basta.
 
 ## Sequenza
 
-1. Implementare harness in modulo test-only senza toccare codice operativo.
-2. Eseguire HAR-001..006 e correggere solo il test harness/prepare.
-3. Implementare commit isolato e aggiungere HAR-007..010.
-4. Implementare receipt/undo e aggiungere HAR-011..013.
-5. Controlli di privacy HAR-014 e coverage HAR-015.
-6. Integrare nel workflow browser CI; raccogliere due run verdi.
-7. Solo dopo, review separata per eventuale restore UI.
+1. Eseguire il modello test-only e correggere eventuali errori del modello.
+2. Estendere i casi per semantica per-dominio, coverage e conflitti.
+3. Progettare adapter di staging e commit transazionale reale senza attivarlo.
+4. Testare la logica reale con storage sintetico/emulato e fault injection.
+5. Ottenere due run CI verdi indipendenti.
+6. Solo dopo, review separata per eventuale restore UI.
 
-## Limiti
-
-Questo documento è un piano, non codice funzionante. Nessun harness, test HAR, PREPARE, COMMIT, rollback o undo è stato implementato o eseguito. Nessuna importazione o fusione è autorizzata.
+Nessun restore operativo, importazione o fusione è stato eseguito o autorizzato.
