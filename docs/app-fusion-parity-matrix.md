@@ -382,3 +382,13 @@ Aggiunto il caso sintetico `LEGACY-030` per timestamp impossibile, payload incoe
 
 **Limiti residui:** la validazione è strutturale, non certifica la veridicità dell'evento, l'identità dell'autore, la completezza della cronologia o l'immutabilità. Non verifica ancora ordinamento temporale e coerenza con lo stato corrente. La riconciliazione incrociata `extra.skills` ↔ `tg_training_local_v1` resta da progettare; nessun merge o import è stato implementato.
 
+### Riconciliazione formazione tra archivio separato e backup
+
+`inspectLegacyReconciliation(candidates, archiveEntries)` supporta ora, quando viene fornito l'archivio locale già esportato, un confronto read-only tra `tg_training_local_v1` e i record `extra.skills` dei backup candidati.
+
+Il confronto usa titolo normalizzato, ente/provider, data, scadenza e ore. Produce solo conteggi e riferimenti numerici limitati (numero fonte e indice), senza titoli, ID, note o etichette delle fonti. Distingue coppie identiche, stesso titolo con dati diversi e record senza corrispondenza. Non decide quale copia sia autorevole e non esegue deduplicazione.
+
+Le differenze e le voci archivio in quarantena richiedono revisione. Il confronto non certifica che due attestati con gli stessi campi siano lo stesso documento: rinnovi, omonimie e fonti incomplete restano casi da verificare. I riferimenti dettagliati sono limitati ai primi 20 per categoria, con indicatore di troncamento.
+
+Aggiunto il test sintetico `LEGACY-031`: verifica una coppia identica, una con stesso titolo ma ore diverse, due record senza corrispondenza, privacy del report e assenza di scritture/merge. Il test è stato aggiunto ma non ancora eseguito.
+
