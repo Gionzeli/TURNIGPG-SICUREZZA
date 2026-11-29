@@ -36,7 +36,7 @@ test('Firestore Emulator atomically fences stale mailbox lease owners at pointer
     },
     destroySecretVersion: async ({ name }) => { secretVersions.delete(name.split('/').at(-1)); }
   };
-  const backend = createGoogleSecretManagerTokenCasBackend({
+  const backend = createGoogleSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
     secretManager,
     firestore: db,
     secretNameForRef: () => secretName,
@@ -140,4 +140,19 @@ test('Firestore Emulator atomically fences stale mailbox lease owners at pointer
     await Promise.all([pointerRef.delete(), leaseRef.delete()]);
     await deleteApp(app);
   }
+});
+
+
+test("rejects unjournaled CAS construction unless explicitly opted into legacy mode", () => {
+ const dependencies = {
+  secretManager:{accessSecretVersion:async()=>[],addSecretVersion:async()=>[],destroySecretVersion:async()=>{}},
+  firestore:{runTransaction:async()=>{}},
+  secretNameForRef:()=>"projects/test-project/secrets/mailbox-test",
+  pointerRefForRef:()=>({get:async()=>({exists:true,data:()=>({version:"1"})})}),
+  leaseRefForConnection:()=>({get:async()=>({exists:true,data:()=>({exists:true,data:()=>({ownerId:"owner_identifier_123",fencingToken:1,expiresAt:50000})})})})
+ };
+ assert.throws(() => createGoogleSecretManagerTokenCasBackend(dependencies), /durable mailbox vault operation journal is required/);
+ assert.doesNotThrow(() => createGoogleSecretManagerTokenCasBackend({
+  ...dependencies, allowUnjournaledOperations:true
+ }));
 });
