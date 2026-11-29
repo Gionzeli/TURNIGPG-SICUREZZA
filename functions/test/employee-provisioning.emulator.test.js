@@ -108,7 +108,7 @@ test("Firestore Emulator: Employee provisioning requires two admins and atomical
       proposalId: "proposal-4", targetUid: "member-target-schema",
       employeeId: "employee-4", verificationRef: "manual-check-004", now: () => 7000
     });
-    await account.update({ schemaVersion: 1 });
+    await account.update({ schemaVersion: 0 });
     await assert.rejects(
       approveEmployeeProvisioning({
         db, accountId, actorUid: "admin-approver",
