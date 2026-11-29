@@ -692,7 +692,7 @@ try {
   await shiftParserPage.goto("http://127.0.0.1:8000/tests/browser/shift-parser-smoke.html", { waitUntil: "load" });
   await shiftParserPage.locator("#run").click();
   await shiftParserPage.waitForFunction(() => /^(PASS|FAIL)/.test(document.querySelector("#status")?.textContent || ""), null, { timeout: 10000 });
-  assert.match(await shiftParserPage.locator("#status").textContent(), /^PASS/);
+  assert.match(await shiftParserPage.locator("#status").textContent(), /^PASS/, await shiftParserPage.locator("#result").textContent());
   assert.equal(shiftParserErrors.length, 0, shiftParserErrors.join("; "));
   assert.ok(shiftParserRequests.every(url => url.startsWith("http://127.0.0.1:8000/")),
     "Il parser turni ha richiesto risorse esterne.");
