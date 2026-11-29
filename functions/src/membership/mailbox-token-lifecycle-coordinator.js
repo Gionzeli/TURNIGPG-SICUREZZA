@@ -89,8 +89,9 @@ export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, 
             const identity={accountId,connectionId,operationId};
             await operationJournal.begin(identity);
             try { await operationJournal.claimProviderRefresh(identity); }
-            catch {
-              try { await operationJournal.recordReview({...identity,reason:"provider_refresh_claim_ambiguous"}); }
+            catch (claimError) {
+              const reason=claimError?.code==="failed-precondition"?"operation_interrupted":"provider_refresh_claim_ambiguous";
+              try { await operationJournal.recordReview({...identity,reason}); }
               catch { const error=new Error("Mailbox refresh review could not be durably recorded."); error.code="review-record-failed"; throw error; }
               const error=new Error("Mailbox refresh requires manual review."); error.code="review-required"; throw error;
             }
