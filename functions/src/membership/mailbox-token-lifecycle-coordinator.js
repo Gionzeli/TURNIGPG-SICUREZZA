@@ -16,7 +16,7 @@ function readClock(now) {
 
 export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, leaseService, now = () => Date.now() }) {
   if (!vault || typeof vault.loadSecret !== "function" || typeof vault.storeSecret !== "function" ||
-      !refreshService || typeof refreshService.refresh !== "function") {
+      !refreshService || typeof refreshService.refresh !== "function" ||\n      !leaseService || typeof leaseService.acquire !== "function" ||\n      typeof leaseService.renew !== "function" || typeof leaseService.release !== "function") {
     throw new TypeError("Mailbox token lifecycle dependencies are required.");
   }
   if (leaseService && (typeof leaseService.acquire !== "function" ||
@@ -57,7 +57,7 @@ export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, 
           if(Number.isSafeInteger(stored.expiresAt) && stored.expiresAt>readClock(now)+REFRESH_SKEW_MS) {
             return Object.freeze({status:"active",accessToken:stored.accessToken,expiresAt:stored.expiresAt,refreshed:false});
           }
-          if(leaseService) {
+          {
             try { lease=await leaseService.acquire({accountId,connectionId,ttlMs:120_000}); }
             catch { const error=new Error("Mailbox refresh coordination is unavailable."); error.code="unavailable"; throw error; }
             // Re-read under the lease: a competing instance may have refreshed after our first read.
@@ -94,7 +94,7 @@ export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, 
             scopes:fresh.scope?fresh.scope.split(" ").filter(Boolean):stored.scopes
           };
           let leaseProof;
-          if(leaseService) {
+          {
             try {
               lease=await leaseService.renew({accountId,connectionId,lease,ttlMs:120_000});
               leaseProof=Object.freeze({ownerId:lease.ownerId,fencingToken:lease.fencingToken});
@@ -104,7 +104,7 @@ export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, 
           catch { const error=new Error("Mailbox credential persistence failed."); error.code="unavailable"; throw error; }
           return Object.freeze({status:"active",accessToken:fresh.accessToken,expiresAt:newExpiry,refreshed:true});
         } finally {
-          if(leaseService && lease) {
+          if(lease) {
             try { await leaseService.release({accountId,connectionId,lease}); }
             catch { /* Expiry permits recovery; do not mask the primary outcome. */ }
           }
