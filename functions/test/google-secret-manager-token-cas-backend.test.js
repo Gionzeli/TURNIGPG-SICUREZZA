@@ -165,6 +165,33 @@ test('requires a lease proof for every backend configuration',async()=>{
 });
 
 
+test('retains a new Secret Manager version after an ambiguous Firestore transaction failure',async()=>{
+ const versions=new Map();
+ let activeVersion='1';
+ const pointerRef={get:async()=>({exists:true,data:()=>({version:activeVersion})})};
+ const lease={ownerId:'owner_identifier_123',fencingToken:7,expiresAt:50000};
+ const leaseRef={get:async()=>({exists:true,data:()=>lease})};
+ const secretManager={
+  addSecretVersion:async({parent,payload})=>{
+   versions.set('2',JSON.parse(Buffer.from(payload.data).toString('utf8')));
+   return [{name:parent+'/versions/2'}];
+  },
+  accessSecretVersion:async()=>[],
+  destroySecretVersion:async({name})=>{versions.delete(name.split('/').at(-1));}
+ };
+ const backend=createGoogleSecretManagerTokenCasBackend({
+  secretManager,firestore:{runTransaction:async()=>{throw new Error('synthetic ambiguous firestore outage');}},
+  secretNameForRef:()=> 'projects/test-project/secrets/mailbox-test',
+  pointerRefForRef:()=>pointerRef,leaseRefForConnection:()=>leaseRef,now:()=>10000
+ });
+ await assert.rejects(()=>backend.replaceSecret({
+  secretRef:ref,payload:{accessToken:'synthetic-access-token-0002'},expectedVersion:'1',
+  leaseProof:{ownerId:lease.ownerId,fencingToken:lease.fencingToken}
+ }),/secret pointer update failed/);
+ assert.equal(activeVersion,'1');
+ assert.equal(versions.has('2'),true,'ambiguous transaction outcome must not destroy potentially active version');
+});
+
 test('CAS rejects malformed revocation marker and negative or unsafe lease expiry', async () => {
  for (const patch of [
   {revocationPending:'false'},
