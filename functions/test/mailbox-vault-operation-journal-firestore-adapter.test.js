@@ -130,3 +130,34 @@ test("recovers the same random operation ID when the initial transaction respons
   assert.match(recovered, /^[a-f0-9]{32}$/);
   assert.ok(records.has("accounts/acct_1/mailboxVaultOperations/" + recovered));
 });
+
+
+test("fails closed when a persisted request mapping has an unsupported schema version", async () => {
+  const {firestore, records} = fakeFirestore();
+  const journal = createMailboxVaultOperationJournalFirestoreAdapter({firestore, now: () => 400});
+  const request = {
+    accountId: "acct_1", connectionId: "conn_1", provider: "gmail_api",
+    secretRef: "synthetic-secret-reference", version: "version-10"
+  };
+  await journal.getOrCreateForTokenVersion(request);
+  const requestPath = [...records.keys()].find(path =>
+    path.startsWith("accounts/acct_1/mailboxVaultOperationRequests/"));
+  records.get(requestPath).schemaVersion = 2;
+  await assert.rejects(() => journal.getOrCreateForTokenVersion(request), {
+    code: "failed-precondition"
+  });
+});
+
+test("fails closed when a request mapping points to a malformed operation record", async () => {
+  const {firestore, records} = fakeFirestore();
+  const journal = createMailboxVaultOperationJournalFirestoreAdapter({firestore, now: () => 500});
+  const request = {
+    accountId: "acct_1", connectionId: "conn_1", provider: "gmail_api",
+    secretRef: "synthetic-secret-reference", version: "version-11"
+  };
+  const operationId = await journal.getOrCreateForTokenVersion(request);
+  records.get("accounts/acct_1/mailboxVaultOperations/" + operationId).status = "unknown";
+  await assert.rejects(() => journal.getOrCreateForTokenVersion(request), {
+    code: "failed-precondition"
+  });
+});
