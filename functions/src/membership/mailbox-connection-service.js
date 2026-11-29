@@ -42,14 +42,14 @@ function normalizeSenders(values) {
  */
 export function createMailboxConnectionService({
   authorizeActor, exchangeAuthorization, storeSecret, revokeSecret, disableRefresh,
-  recordSecretCleanup, completeSecretCleanup, saveConnection, loadConnection, writeAudit,
+  recordSecretCleanup, completeSecretCleanup, recordVaultManualReview, saveConnection, loadConnection, writeAudit,
   initializePollingState,
   now = () => Date.now(),
   createConnectionId = () => randomUUID().replaceAll("-", "")
 }) {
   for (const [name, fn] of Object.entries({
     authorizeActor, exchangeAuthorization, storeSecret, revokeSecret, disableRefresh,
-    recordSecretCleanup, completeSecretCleanup, saveConnection, loadConnection, writeAudit,
+    recordSecretCleanup, completeSecretCleanup, recordVaultManualReview, saveConnection, loadConnection, writeAudit,
     initializePollingState
   })) if (typeof fn !== "function") throw new TypeError(name + " dependency is required.");
 
@@ -128,9 +128,20 @@ export function createMailboxConnectionService({
         accountId, connectionId, provider, secretMaterial: grant.secretMaterial
       });
       if (!secretRefMatchesScope(secretRef, accountId, connectionId)) {
-        // Do not enqueue or delete a malformed or cross-scope reference: the
-        // vault mapping cannot prove that it belongs to this connection.
-        // Any orphaned credential requires trusted vault-side reconciliation.
+        // Persist a manual-review record using only a one-way fingerprint of
+        // the untrusted reference. Never place this value in an auto-cleanup
+        // ticket or use it as a deletion target.
+        const syntacticallyValid = typeof secretRef === "string" && secretRef.length <= 512 &&
+          /^mailbox\\/[A-Za-z0-9_-]{1,128}\\/[A-Za-z0-9_-]{1,128}\\/[A-Za-z0-9_-]{16,128}$/.test(secretRef);
+        await recordVaultManualReview({
+          accountId, connectionId,
+          classification: syntacticallyValid ? "cross_scope_reference" : "malformed_reference",
+          referenceFingerprint: typeof secretRef === "string"
+            ? (await import("node:crypto")).createHash("sha256").update(secretRef).digest("hex")
+            : null,
+          referenceLength: typeof secretRef === "string" ? secretRef.length : null,
+          timestamp: now()
+        });
         fail("failed-precondition", "Credential vault returned an invalid or mismatched secret reference; manual vault review is required.");
       }
       const timestamp = now();
