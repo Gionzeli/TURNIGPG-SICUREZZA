@@ -29,7 +29,7 @@ function ticketIdFor({accountId, connectionId, operationId}) {
 }
 
 /**
- * Durable operation journal for mailbox Secret Manager CAS.
+ * Durable operation journal for OAuth refresh and Secret Manager CAS.
  *
  * This low-level journal accepts an operationId that has already been
  * durably assigned. The account-scoped Firestore adapter provides
