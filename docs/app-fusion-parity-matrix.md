@@ -685,3 +685,32 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 - Aggiungere un test integrato callable + Auth Emulator + Firestore Emulator con identità sintetiche per proposta, approvazione da secondo admin, collisione, revoca e successivo diniego di lettura turni.
 
 **Esito:** il percorso canonico `employeeId` ha solide garanzie transazionali nel servizio e test Emulator mirati; l'identificazione umana del destinatario e la coesistenza di un modulo binding alternativo restano punti da chiudere prima di considerare il provisioning pienamente pronto per la fusione. Nessun dato reale, credenziale reale o servizio Firebase di produzione è stato usato o modificato.
+
+
+### Audit supplementare — storico assegnazioni, trasferimenti e turni storici (2026-11-29)
+
+**Perimetro:** `employee-placement-service.js`, `employee-shift-firestore-authorization.js`, `employee-shift-service.js`, `department-transfer-service.js`, `organization-mutation-service.js`, `index.js` e test di placement/turni/trasferimento. Analisi statica del branch; test non eseguiti in questa sessione.
+
+**Garanzie presenti nel codice**
+
+- Il servizio placement modella intervalli semiaperti `[validFrom, validUntil)`: un trasferimento chiude la collocazione precedente esattamente alla data di inizio della nuova, evitando sovrapposizione sul confine.
+- Prima del trasferimento ricontrolla account, Employee attivo, revisioni, entrambi i binding UID↔Employee e corrispondenza delle revisioni; richiede una sola collocazione valida alla data e rifiuta intervalli sovrapposti o storico malformato.
+- Aggiornamento della collocazione precedente, creazione della nuova, incremento di `placementRevision` e audit sono nella stessa transazione. Il test Emulator include un tentativo concorrente: una sola delle due operazioni sulla stessa data può riuscire.
+- L'autorizzazione turni ricostruisce lo storico e pretende che il numero di record coincida con `placementRevision`; richiede una sola collocazione alla data del turno e confronta i riferimenti memorizzati nel turno con la collocazione canonica.
+- Trasferimento di reparto e archiviazione di reparto/sede rifiutano risorse che hanno storico placement, per non spezzare i riferimenti storici. L'archiviazione controlla anche le membership ancora assegnate.
+
+**Gap funzionali e di integrazione**
+
+1. `employee-placement-service.js` è un servizio interno con dipendenze di autorizzazione e caricamento organizzativo iniettate. Non è importato né esposto da `functions/src/index.js`: non esiste nel punto d'ingresso esaminato una callable di creazione iniziale o trasferimento Employee. Il test Emulator invoca direttamente il servizio e inietta `authorizeActor` e `loadActiveOrg`; non prova un flusso di produzione completo né la risoluzione reale dei permessi e dell'organizzazione.
+2. Il trasferimento Employee cambia la collocazione storica, ma non aggiorna nella stessa transazione la membership del dipendente. L'autorizzazione turni richiede che gli scope della membership corrispondano alla sede/reparto della collocazione alla data. Se la membership resta limitata al vecchio reparto, l'accesso ai turni successivi al trasferimento può essere negato; se viene sostituita con il nuovo scope, l'accesso ai turni del vecchio reparto può essere negato. Serve una decisione esplicita su scope multipli e validità temporale, o un modello di autorizzazione storico coerente; non ampliare automaticamente gli scope.
+3. Il caricamento dello storico è limitato a 500 collocazioni per Employee (query a 501 per rilevare overflow). Oltre il limite, le operazioni protette falliscono chiuse. È un limite di sicurezza esplicito, ma manca una strategia documentata di archiviazione/partizionamento che preservi la verifica completa della revisione.
+4. La validazione data in `employee-placement-service.js` accetta date ISO a quattro cifre tramite `Date.parse` e round-trip, ma non impone un anno minimo applicativo. Anche gli anni 0000–0099 possono superare il controllo JavaScript: aggiungere un limite di dominio esplicito prima di usare queste date in dati reali.
+5. I controlli di autorizzazione turni richiedono che sede e reparto della collocazione siano ancora `active`. Le callable di archiviazione attuali impediscono di archiviare risorse con placement storico, riducendo il rischio di bloccare i turni passati; questa dipendenza deve restare coperta da test quando si introdurranno nuove modalità di dismissione o migrazione.
+
+**Gate richiesti**
+
+- Prima di dichiarare disponibile il trasferimento Employee, collegare il servizio a una callable autenticata e revocation-checked, con autorizzazione canonica non iniettata da UI/client, caricamento reale di sede/reparto nella transazione e test integrato Auth/Functions/Firestore Emulator.
+- Definire come membership e scope seguono i trasferimenti senza concedere accesso retroattivo o futuro non autorizzato; testare lettura dei turni prima e dopo la data di trasferimento e dopo una modifica scope.
+- Definire gestione dello storico oltre 500 record e introdurre un limite temporale applicativo per le date, con test sui confini.
+
+**Esito:** la logica interna di placement ha una struttura transazionale utile e test mirati, ma il trasferimento Employee non è attivato come callable e il rapporto tra storico placement e scope membership non è risolto. Non considerare trasferimenti tra reparti/sedi una funzione pronta per la fusione. Nessun runtime, dato reale o configurazione Firebase è stato modificato.
