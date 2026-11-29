@@ -30,7 +30,7 @@ export function createMailboxTokenLifecycleVaultAdapter({ backend }) {
         version: record.version
       });
     },
-    async storeSecret({ secretRef, secretMaterial, expectedVersion, leaseProof }) {
+    async storeSecret({ secretRef, secretMaterial, expectedVersion, leaseProof, operationId }) {
       if (typeof secretRef !== "string" || !REF_RE.test(secretRef) || !validVersion(expectedVersion) ||
           !validMaterial(secretMaterial) || !leaseProof || typeof leaseProof !== "object" ||
           typeof leaseProof.ownerId !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(leaseProof.ownerId) ||
@@ -46,7 +46,7 @@ export function createMailboxTokenLifecycleVaultAdapter({ backend }) {
         ...(secretMaterial.scopes ? { scopes: [...new Set(secretMaterial.scopes)] } : {})
       };
       try {
-        const result = await backend.replaceSecret({ secretRef, payload, expectedVersion, leaseProof });
+        const result = await backend.replaceSecret({ secretRef, payload, expectedVersion, leaseProof, operationId });
         if (!result || !validVersion(result.version) || result.version === expectedVersion) throw new Error("invalid version result");
         return Object.freeze({ version: result.version });
       } catch (error) {
