@@ -73,6 +73,24 @@ export function createMailboxConnectionService({
     await completeSecretCleanup({ accountId, connectionId, timestamp: now() });
   }
 
+  async function deferSecretCleanup({ accountId, connectionId, secretRef, reason }) {
+    // If connection metadata cannot be read, retain a durable intent when
+    // possible and fence refresh. Never delete here: the cleanup worker must
+    // first prove that persisted connection metadata is no longer active.
+    try {
+      await recordSecretCleanup({
+        accountId, connectionId, secretRef, reason, timestamp: now()
+      });
+    } catch {
+      // Preserve the original setup failure; the secret remains undeleted.
+    }
+    try {
+      await disableRefreshAndConfirm({ accountId, connectionId });
+    } catch {
+      // The durable ticket (if written) remains blocked by the worker gate.
+    }
+  }
+
   async function authorize({ accountId, actorUid, mode }) {
     const principal = await authorizeActor({ accountId, actorUid, mode });
     if (!principal || principal.accountId !== accountId || principal.uid !== actorUid ||
@@ -144,8 +162,15 @@ export function createMailboxConnectionService({
           });
           cleanupAllowed = true;
         } catch {
-          const persisted = await loadConnection({ accountId, connectionId });
-          cleanupAllowed = !persisted || persisted.status === "revocation_pending";
+          try {
+            const persisted = await loadConnection({ accountId, connectionId });
+            cleanupAllowed = !persisted || persisted.status === "revocation_pending";
+          } catch {
+            await deferSecretCleanup({
+              accountId, connectionId, secretRef, reason: "connection_setup_failed"
+            });
+            throw error;
+          }
         }
         if (cleanupAllowed) {
           await cleanupSecret({ accountId, connectionId, secretRef, reason: "connection_setup_failed" });
