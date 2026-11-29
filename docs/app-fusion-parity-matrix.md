@@ -368,3 +368,17 @@ L'ispezione del codice legacy `index.html` ha chiarito anche il contenuto effett
 
 Conseguenza: non trasferire automaticamente `before`, `after` o `label` in un audit server-side o in un report condiviso. Prima servono minimizzazione per tipo evento, allowlist dei campi, classificazione dei parametri economici, regole di accesso/retention e una distinzione esplicita tra cronologia locale reversibile e audit verificabile. Nessuna di queste proprietà è provata dall'attuale chiave LocalStorage.
 
+### Verifica implementata: validazione strutturale dello storico locale
+
+L'archivio read-only ora valida ogni voce di `tg_change_history_v1` rispetto alla struttura osservata nel runtime legacy (`id`, `at`, `kind`, `before`, `after`, `label`):
+
+- riconosce i soli tipi effettivamente osservati: `params`, `turn_add`, `turn_edit`, `turn_delete`;
+- richiede ID non vuoto e univoco, timestamp ISO canonico, etichetta testuale entro 200 caratteri e campi esatti;
+- verifica la coerenza minima di `before/after` con il tipo evento e l'identificativo del turno;
+- espone soltanto conteggi, tipi e indice/motivo degli eventi in quarantena; non restituisce ID, etichette, timestamp né payload `before/after`;
+- marca lo storico non valido se almeno una voce è in quarantena. Non modifica o ripara il contenuto originale.
+
+Aggiunto il caso sintetico `LEGACY-030` per timestamp impossibile, payload incoerente, campo non mappato, ID duplicato e assenza di esposizione dei dati. La fixture storica precedente è stata aggiornata con un evento strutturalmente valido.
+
+**Limiti residui:** la validazione è strutturale, non certifica la veridicità dell'evento, l'identità dell'autore, la completezza della cronologia o l'immutabilità. Non verifica ancora ordinamento temporale e coerenza con lo stato corrente. La riconciliazione incrociata `extra.skills` ↔ `tg_training_local_v1` resta da progettare; nessun merge o import è stato implementato.
+
