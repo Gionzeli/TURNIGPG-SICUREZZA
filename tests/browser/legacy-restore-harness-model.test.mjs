@@ -165,5 +165,11 @@ export async function runLegacyRestoreHarnessTests() {
     assert.deepEqual(state.extra, { quota: "quota-E", real: "real-F", tpl: "tpl-G", skills: [] });
     assert.throws(() => prepareRestore({ shifts: [], extra: null }, baseline()), /invalid section/);
   });
+  check("HAR-018 empty object preserves every existing extra key", () => {
+    const state = baseline(), before = clone(state.extra);
+    const plan = prepareRestore({ shifts: [], extra: {} }, state);
+    assert.equal(commitModel(state, plan).success, true);
+    assert.deepEqual(state.extra, before);
+  });
   return count;
 }
