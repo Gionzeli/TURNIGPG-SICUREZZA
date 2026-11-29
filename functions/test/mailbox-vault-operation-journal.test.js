@@ -134,3 +134,12 @@ test("review can be recorded only after a provider write claim", async () => {
   await journal.recordReview({...identity, reason: "create_response_ambiguous"});
   await assert.rejects(() => journal.begin(identity), {code: "failed-precondition"});
 });
+
+
+test("records an ambiguous provider-write claim while operation remains started", async () => {
+  const {journal} = fixture();
+  await journal.begin(identity);
+  const ticket = await journal.recordReview({...identity, reason: "provider_write_claim_ambiguous"});
+  assert.equal(ticket.status, "open");
+  await assert.rejects(() => journal.begin(identity), {code: "failed-precondition"});
+});
