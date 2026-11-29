@@ -168,8 +168,10 @@ The service accepts a reviewer UID only as a trusted server-internal argument;
 there is deliberately no callable or production composition that supplies it.
 Its Firestore reference factories must be account-scoped and server-owned.
 Synthetic unit tests cover role denial, claim secrecy, lease expiry/reclaim,
-stale generations, resolution, and malformed claim state. These tests have not
-yet been executed in CI.
+stale generations, resolution, malformed claim state, inactive/malformed
+canonical accounts, revoked reviewer membership, and audit-transaction failure.
+The backend unit/Firestore Emulator integration suite and IndexedDB browser suite
+passed on commit `a54982df3d681d29b22bddeade2317ad776f3f6c`.
 
 Until that permission model and transaction protocol are implemented and
 reviewed, tickets remain durable records only: no user or worker may claim,
