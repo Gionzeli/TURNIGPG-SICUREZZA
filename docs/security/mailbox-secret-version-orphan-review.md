@@ -155,6 +155,22 @@ The future callable boundary must:
 7. Keep notification delivery separate from resolution. A delivered alert is
    not a claim and must never transition a ticket to a resolved state.
 
+An isolated, non-callable service scaffold now implements the claim/resolve
+state machine in `functions/src/membership/mailbox-vault-review-service.js`.
+It re-reads the canonical account and membership in the same transaction as
+each state change, requires the explicit permission, returns a random claim
+secret once while persisting only its SHA-256 fingerprint, applies a bounded
+lease and monotonically increasing fencing generation, rejects stale/expired
+claims, and writes append-only audit events in the same transaction. Resolution
+codes are allowlisted and do not trigger provider-side deletion.
+
+The service accepts a reviewer UID only as a trusted server-internal argument;
+there is deliberately no callable or production composition that supplies it.
+Its Firestore reference factories must be account-scoped and server-owned.
+Synthetic unit tests cover role denial, claim secrecy, lease expiry/reclaim,
+stale generations, resolution, and malformed claim state. These tests have not
+yet been executed in CI.
+
 Until that permission model and transaction protocol are implemented and
 reviewed, tickets remain durable records only: no user or worker may claim,
 resolve, or delete an uncertain provider version.
