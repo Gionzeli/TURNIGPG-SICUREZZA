@@ -1920,3 +1920,19 @@ Verifica statica di `employee-shift-callable-handlers.js`, `employee-shift-servi
 5. Mantenere il controllo deny-by-default e non esporre operazioni dirette di scrittura turno per aggirare il workflow.
 
 **Esito:** le transazioni implementano controlli coerenti di stato, revisione, decisione e lock per data; nessun difetto di concorrenza è dimostrato dalla lettura statica. Gate P1 di verifica dinamica concorrenziale BLOCCATO finché i test Emulator end-to-end non coprono i casi sopra. Nessun test eseguito in questa sessione.
+
+
+### Rettifica copertura concorrenza — test di integrazione già presente
+
+Una verifica più ampia di `functions/test/employee-shift.auth-emulator.integration.test.js` mostra che la suite include già un test Auth + Functions + Firestore Emulator per due proposte distinte di creazione dello stesso intervallo sulla stessa data, approvate in parallelo. Le asserzioni richiedono esattamente un'approvazione riuscita, una risposta `FAILED_PRECONDITION`, un solo turno attivo e lock con revisione 1. Lo stesso test verifica che cancellazione e successiva ricreazione mantengano il lock e portino la revisione rispettivamente a 2 e 3.
+
+La suite `employee-shift-list-range.emulator.test.js` esercita inoltre una proposta composta con revisione obsoleta e controlla che la creazione inclusa nella stessa proposta non venga applicata parzialmente.
+
+Questa evidenza corregge il limite descritto sopra: **la concorrenza tra approvazioni di proposte distinte sulla stessa data è già coperta da un test di integrazione scritto**. Non ho eseguito il test in questa sessione e non ne dichiaro il superamento.
+
+Restano da aggiungere o confermare esplicitamente:
+- approvazione e rifiuto simultanei della stessa proposta;
+- due proposte concorrenti che aggiornano/eliminano lo stesso turno con la medesima revisione attesa;
+- verifica completa di decisione, snapshot storico e audit per ciascun esito concorrente, inclusi i casi di fallimento.
+
+**Esito aggiornato:** copertura testuale presente per la gara su stessa data e per il lock persistente; copertura non dimostrata per le gare decisionali e sullo stesso turno. Gate P1 ridotto a questi casi residui e all'esecuzione CI/Emulator verificabile.
