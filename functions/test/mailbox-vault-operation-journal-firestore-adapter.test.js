@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createMailboxVaultOperationJournalFirestoreAdapter } from "../src/membership/mailbox-vault-operation-journal-firestore-adapter.js";
+
+function fakeFirestore() {
+  const paths = [];
+  const records = new Map();
+  const firestore = {
+    doc(path) {
+      paths.push(path);
+      return {
+        path,
+        get: async () => ({exists: records.has(path), data: () => records.get(path)})
+      };
+    },
+    async runTransaction(callback) {
+      const writes = [];
+      const tx = {
+        get: ref => ref.get(),
+        create: (ref, value) => writes.push({kind: "create", ref, value}),
+        update: (ref, value) => writes.push({kind: "update", ref, value})
+      };
+      await callback(tx);
+      for (const write of writes) {
+        if (write.kind === "create" && records.has(write.ref.path)) {
+          const error = new Error("already exists"); error.code = 6; throw error;
+        }
+        records.set(write.ref.path, write.kind === "update"
+          ? {...records.get(write.ref.path), ...write.value}
+          : write.value);
+      }
+    }
+  };
+  return {firestore, paths, records};
+}
+
+const identity = {
+  accountId: "acct_1",
+  connectionId: "conn_1",
+  operationId: "0123456789abcdef01234567"
+};
+
+test("maps operations and reviews only into trusted account-scoped collections", async () => {
+  const {firestore, paths, records} = fakeFirestore();
+  const journal = createMailboxVaultOperationJournalFirestoreAdapter({
+    firestore, now: () => 100
+  });
+  await journal.begin(identity);
+  const ticket = await journal.recordReview({...identity, reason: "create_response_ambiguous"});
+  assert.ok(paths.includes("accounts/acct_1/mailboxVaultOperations/" + identity.operationId));
+  assert.ok(paths.includes("accounts/acct_1/mailboxVaultOperationReviews/" + ticket.ticketId));
+  assert.equal(records.size, 2);
+  assert.ok(paths.every(path => path.startsWith("accounts/acct_1/")));
+});
+
+test("rejects malformed scope before creating a Firestore document reference", async () => {
+  const {firestore, paths} = fakeFirestore();
+  const journal = createMailboxVaultOperationJournalFirestoreAdapter({firestore});
+  await assert.rejects(() => journal.begin({...identity, accountId: "../other"}), {
+    code: "invalid-argument"
+  });
+  assert.equal(paths.length, 0);
+});
+
+test("review ticket document IDs are opaque fixed-length digests", async () => {
+  const {firestore} = fakeFirestore();
+  const journal = createMailboxVaultOperationJournalFirestoreAdapter({firestore});
+  await journal.begin(identity);
+  const ticket = await journal.recordReview({...identity, reason: "pointer_commit_ambiguous"});
+  assert.match(ticket.ticketId, /^[a-f0-9]{64}$/);
+});
