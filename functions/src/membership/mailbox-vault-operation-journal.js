@@ -20,6 +20,11 @@ function failure(code, message) {
   return error;
 }
 
+function operationIdFingerprint(operationId) {
+  return createHash("sha256").update("mailbox-vault-operation-id:v1|")
+    .update(operationId).digest("hex");
+}
+
 function ticketIdFor({accountId, connectionId, operationId}) {
   // Length-prefix each component to avoid ambiguous tuple encodings.
   const tuple = [accountId, connectionId, operationId]
@@ -193,8 +198,8 @@ export function createMailboxVaultOperationJournal({
             const existing = reviewSnapshot.data?.() || {};
             if (existing.accountId !== identity.accountId ||
                 existing.connectionId !== identity.connectionId ||
-                existing.operationId !== identity.operationId ||
-                existing.reason !== reason || existing.schemaVersion !== 1 ||
+                existing.operationIdFingerprint !== operationIdFingerprint(identity.operationId) ||
+                existing.reason !== reason || existing.schemaVersion !== 2 ||
                 existing.status !== "open" ||
                 !Number.isSafeInteger(existing.createdAt) || existing.createdAt < 0) {
               // Idempotent retries may observe only the original open ticket.
@@ -204,7 +209,9 @@ export function createMailboxVaultOperationJournal({
             }
           } else {
             transaction.create(reviewRef, {
-              ...identity, schemaVersion: 1, reason, status: "open", createdAt: recordedAt
+              accountId: identity.accountId, connectionId: identity.connectionId,
+              operationIdFingerprint: operationIdFingerprint(identity.operationId),
+              schemaVersion: 2, reason, status: "open", createdAt: recordedAt
             });
           }
           if (operation.status !== "review_required") {
