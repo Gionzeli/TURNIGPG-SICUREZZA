@@ -1842,3 +1842,28 @@ Questo è un gap di architettura e parità funzionale, non la prova di perdita o
 4. Aggiungere test emulator sintetici per account su due dispositivi, offline/online, revoca membership e conflitti, verificando che nessun dato di un account sia riutilizzato da un altro.
 
 **Esito:** gate di sincronizzazione/parità cross-device P1 BLOCCATO finché non è definito e verificato il contratto di sincronizzazione. Nessuna modifica runtime o importazione è stata eseguita.
+
+
+## Audit supplementare — persistenza della vista dopo revoca membership e ripristino sessione
+
+Verifica statica di `dsm-canonical-account-bridge.js`, `create-dsm-session.js`, `account-lifecycle-coordinator.js`, `firebase-auth-adapter.js`, bootstrap canonico e `firebase-client.js`. Nessun account reale attivato e nessun dato personale consultato.
+
+### Riscontri
+
+- Al cambio dell'utente Firebase, il bridge incrementa la generazione delle query, azzera la selezione degli account e nasconde/azzera le viste di profilo, turni e proposte. Il lifecycle della sessione Core riceve inoltre gli eventi Auth osservati dall'adapter e avvia la transizione di invalidazione.
+- Al cambio della selezione account, la UI nasconde le viste e, se il contesto Firebase precedente è attivo e diverso, richiede il logout del lifecycle prima di consentire una nuova attivazione. Le risposte asincrone di profilo/turni/proposte sono protette da revisioni/generation e dal confronto con account attivo e selezionato.
+- Il ripristino di una transizione Firebase incompleta non si fida del principal memorizzato: richiama `getPrincipal()` e rivalida selezione e autorizzazione prima di riattivare il contesto.
+- L'adapter risolve l'autorizzazione server-side all'attivazione, forza il refresh dell'ID token e controlla la scadenza del principal. Il lifecycle nega l'uso del contesto Firebase scaduto.
+- **Limite di freschezza della UI:** la revoca membership lato server non è di per sé un evento Auth di Firebase. Se l'utente resta autenticato e non esegue altre richieste, non emerge un listener/polling dedicato che rilevi la revoca e svuoti immediatamente le viste già renderizzate. Le callable successive possono essere negate dal backend, ma i dati già presenti nel DOM restano visibili finché un evento Auth, un cambio selezione o un'altra azione UI non li rimuove.
+- Questo rilievo riguarda la permanenza temporanea di dati già mostrati nella sessione dell'utente; non dimostra accesso cross-account né aggiramento dell'autorizzazione server-side. Il bootstrap usa `onAuthStateChanged`; non emerge in questo flusso un meccanismo esplicito di rivalidazione periodica della membership.
+- L'archivio IndexedDB resta persistente dopo logout/dispose: la sessione chiude/invalida il contesto e le risorse registrate, mentre la chiusura del database non equivale a cancellazione. La retention locale va trattata separatamente dalla revoca dell'accesso cloud.
+
+### Gate P1
+
+1. Definire un limite massimo di freschezza per i dati cloud mostrati e una strategia di rivalidazione membership compatibile con il backend; non basarsi soltanto sugli eventi di autenticazione.
+2. Quando una callable segnala autorizzazione revocata/scaduta, invalidare la sessione UI e svuotare immediatamente profilo, turni, proposte e controlli che dipendono da quell'autorizzazione; evitare messaggi che lascino intendere che i dati siano ancora aggiornati.
+3. Proteggere anche le callback di approvazione/rifiuto/proposta con un controllo post-await della generazione e dell'account attivo, così una risposta tardiva non aggiorni la UI dopo cambio sessione.
+4. Definire separatamente la retention e la cancellazione esplicita dei dati IndexedDB locali; logout cloud, revoca membership e cancellazione locale sono operazioni diverse.
+5. Aggiungere test emulator sintetici per revoca mentre la pagina è inattiva, revoca durante query e mutazione, cambio account mentre una callable è in volo, ripristino dopo cleanup fallito, scadenza principal e riapertura browser con IndexedDB persistente.
+
+**Esito:** invalidazione su logout/cambio account e ripristino transizione sono presenti nel codice esaminato; resta aperto il gate di freschezza UI dopo revoca membership remota e la definizione esplicita della retention locale. Nessuna modifica runtime, sessione reale o test eseguito.
