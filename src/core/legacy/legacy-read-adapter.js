@@ -443,6 +443,8 @@ export function inspectLegacyExport(rawJson) {
   if (source.app !== "Turni Gpg/sicurezza online") invalid("Formato export non riconosciuto: verificare che provenga dal backup legacy senza password.");
   const allowed = new Set(["app", "params", "profile", "shifts", "extra"]);
   const unknown = Object.keys(source).filter(key => !allowed.has(key));
+  const requiredSections = ["params", "profile", "shifts", "extra"];
+  const missingSections = requiredSections.filter(key => !Object.hasOwn(source, key));
   const snapshot = inspectLegacySnapshot(JSON.stringify({
     params: source.params, profile: source.profile, shifts: source.shifts
   }));
@@ -451,9 +453,23 @@ export function inspectLegacyExport(rawJson) {
     if (!isObject(source.extra)) invalid("La sezione extra dell'export non è un oggetto.");
     extras = inspectLegacyExtras(JSON.stringify(source.extra));
   }
+  const extraKeys = extras ? Object.keys(source.extra) : [];
+  const expectedExtraKeys = ["quota", "real", "tpl", "skills"];
+  const missingExtraKeys = extras ? expectedExtraKeys.filter(key => !extraKeys.includes(key)) : expectedExtraKeys;
+  const excludedDomains = [
+    { key: "leavePayslip", reason: "Lo snapshot ferie/permessi non è incluso nel backup legacy standard." },
+    { key: "tg_change_history_v1", reason: "Lo storico è conservato in una chiave separata, non in questo export." },
+    { key: "tg_training_local_v1", reason: "La formazione separata può non essere inclusa in questo export." }
+  ];
+  const coverage = {
+    complete: missingSections.length === 0 && missingExtraKeys.length === 0 && unknown.length === 0,
+    missingSections, missingExtraKeys, unknownSections: unknown,
+    excludedDomains
+  };
   return Object.freeze({
     source: "legacy-unencrypted-export",
     mode: "read-only-preview",
+    coverage,
     snapshot: {
       profileValid: snapshot.profile.valid,
       shiftsTotal: snapshot.shifts.total,
