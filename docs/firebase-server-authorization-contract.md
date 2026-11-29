@@ -28,7 +28,7 @@ Il path è una proposta, non una route esistente. Ambiente, dominio, hosting, CO
 
 - Trasporto obbligatorio: HTTPS.
 - Header: `Authorization: Bearer <Firebase ID token>`.
-- Content-Type: `application/json`; body vuoto (nessun campo di autorizzazione inviato dal client).
+- Content-Type: `application/json`; body JSON minimo con `accountId` usato esclusivamente come selettore non autorevole dell'account da tentare, secondo ORG-03. Il backend deve verificare la membership canonica attiva per UID derivato dal token e account selezionato. Nessun ruolo, scope o permesso è accettato dal client.
 - Non usare cookie di sessione come alternativa implicita.
 - Non inviare UID, email, accountId, ruolo, permessi, flag admin, membership, scadenze o stato di approvazione come input autorevole.
 
@@ -106,7 +106,7 @@ Non distinguere pubblicamente dettagli che facilitino enumerazione di UID o memb
 - La ripresa di una transizione interrotta deve risolvere nuovamente l'autorizzazione con lo stato Auth corrente; mai riutilizzare il principal memorizzato nella transizione.
 - Scadenza della lease: impedire nuove operazioni client e richiedere nuova risoluzione. Lato server ogni endpoint protetto deve comunque ricontrollare il token e la membership corrente.
 - Revoca: la verifica token con controllo revoca e il lookup membership devono essere eseguiti sul backend. La sola scadenza della lease non rende immediata una revoca; definire un obiettivo massimo di propagazione.
-- Cambio account: il server determina accountId dalla membership; il browser non può sceglierlo aggiungendolo alla richiesta.
+- Cambio account: il browser può indicare `accountId` soltanto come selettore non autorevole; il backend verifica la membership canonica per la coppia UID/account selezionata. Non esiste selezione implicita e il client non può imporre ruolo, scope o permessi.
 - Logout: cancellare contesto, listener, operazioni e cache locali; non considerare BroadcastChannel prova di logout globale.
 - Indisponibilità del servizio: nessuna modalità permissiva/offline per dati o API protette.
 - Le API di scrittura devono applicare autorizzazione e ownership sul server al momento della scrittura, non fidarsi dei permessi presenti nel browser.
@@ -304,7 +304,7 @@ Questa policy non definisce ancora il modello canonico completo delle membership
 - Qual è lo schema canonico membership e chi può modificarlo?
 - L'autorità per ruolo/permessi è una custom claim, un documento server-managed o una combinazione?
 - Quali ruoli e permessi esistono realmente nel dominio DSM?
-- È consentito a un UID appartenere a più account? Come si seleziona l'account in modo verificabile?
+- La policy multi-account è definita da ORG-03: `accountId` è un selettore non autorevole e ogni selezione è verificata contro la membership canonica. Restano da verificare UX e gestione degli account multipli nel client, senza cambiare la regola server-side.
 - Quale policy di verifica email si applica ad account amministrativi e membri?
 - Quale TTL massimo e quale latenza massima di revoca sono accettabili?
 - Quali origini web sono ammesse e quale servizio ospiterà l'endpoint?
@@ -329,7 +329,7 @@ Questa policy non definisce ancora il modello canonico completo delle membership
 
 ## 13. Risoluzione canonica delle risorse account/sede/reparto
 
-**Stato:** contratto logico del resolver isolato; nessun adapter Firestore e nessun percorso documentale approvato.
+**Stato:** ORG-01–ORG-10 approvate il 2026-11-27 per implementazione isolata ed Emulator. I percorsi Firestore canonici sono quelli definiti in `dsm-organizational-schema-decision.md`; nessun accesso a Firebase operativo o migrazione è autorizzato.
 
 Il modulo `functions/src/membership/resource-resolver.js` risolve un selettore di risorsa esclusivamente attraverso loader server-side iniettati. Il contratto minimo dei record restituiti dai loader è:
 
@@ -351,16 +351,13 @@ I campi identificativi devono corrispondere esattamente ai selettori richiesti. 
 6. Dopo la risoluzione, `authorizeResource` applica ruolo, permesso e ambito del principal. L'assegnazione manageriale a una sede continua a comprendere i reparti la cui relazione canonica reparto→sede punta a quella sede, come stabilito nella sezione 9.
 7. I loader devono leggere una fonte autorevole lato server. Non possono derivare record da `request.data`, cache client, UI o documenti controllabili dal chiamante.
 
-### Decisioni ancora necessarie prima di un adapter Firestore
+### Vincoli di implementazione dopo l'approvazione ORG
 
-Questo contratto **non** sceglie collezioni, document path, nomi alternativi dei campi, indici, regole di scrittura o procedura di migrazione. In particolare non autorizza ad assumere percorsi come `accounts/{accountId}/sites/{siteId}` o `accounts/{accountId}/sites/{siteId}/departments/{departmentId}`: sono esempi plausibili, non decisioni approvate.
+I percorsi canonici approvati sono:
+- `accounts/{accountId}`
+- `accounts/{accountId}/sites/{siteId}`
+- `accounts/{accountId}/departments/{departmentId}`
+- `accounts/{accountId}/members/{uid}`
+- `accounts/{accountId}/organizationAudit/{eventId}`
 
-Prima di implementare loader Firestore occorre approvare esplicitamente:
-- percorso canonico e ownership dei documenti account, sede e reparto;
-- unicità e stabilità degli ID e gestione di rinomina, archiviazione e cancellazione;
-- autorità che crea/modifica i legami account→sede e sede→reparto;
-- semantica di trasferimento reparto tra sedi e consistenza atomica durante il trasferimento;
-- modello di lettura server-side e relative regole/permessi, senza cambiare le Firestore Rules operative in questo lavoro;
-- fixture sintetiche dedicate all'emulatore e test negativi cross-account/cross-parent.
-
-Fino a tale approvazione il resolver resta storage-agnostic e non viene collegato a callable, API dati, frontend o runtime operativo. Nessuna migrazione o lettura di dati reali è autorizzata.
+I reparti sono flat sotto account e mantengono `siteId` come relazione canonica corrente. Il trasferimento deve aggiornare tale relazione in transazione con versione e audit atomico, secondo `dsm-organizational-schema-decision.md`. L'implementazione resta limitata a backend isolato e Firestore Emulator; loader, API e test devono rispettare lifecycle, scope e fail-closed. Le regole Firestore operative, migrazioni, dati reali e deploy restano esclusi.
