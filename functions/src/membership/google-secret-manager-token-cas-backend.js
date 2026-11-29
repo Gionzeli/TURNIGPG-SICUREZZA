@@ -19,7 +19,7 @@ export function createGoogleSecretManagerTokenCasBackend({
     throw new TypeError("Google Secret Manager and Firestore CAS dependencies are required.");
   }
   if(typeof leaseRefForConnection!=="function") {
-    throw new TypeError("A trusted Firestore lease mapper is required when lease fencing is enabled.");
+    throw new TypeError("A trusted Firestore mailbox lease mapper is required.");
   }
   function resources(secretRef) {
     const parts=parseRef(secretRef);
@@ -31,7 +31,6 @@ export function createGoogleSecretManagerTokenCasBackend({
     return {parts,secretName,pointerRef};
   }
   function leaseResource(parts,proof) {
-    if(proof===undefined) return null;
     if(!proof || typeof proof.ownerId!=="string" ||
        !/^[A-Za-z0-9_-]{16,128}$/.test(proof.ownerId) ||
        !Number.isSafeInteger(proof.fencingToken) || proof.fencingToken<1 ||
@@ -81,20 +80,18 @@ export function createGoogleSecretManagerTokenCasBackend({
       try {
         await firestore.runTransaction(async transaction=>{
           const pointerSnapshot=await transaction.get(pointerRef);
-          const leaseSnapshot=leaseRef ? await transaction.get(leaseRef) : null;
+          const leaseSnapshot=await transaction.get(leaseRef);
           const currentVersion=pointerSnapshot?.data?.()?.version;
           if(!pointerSnapshot?.exists || currentVersion!==expectedVersion) throw conflict();
-          if(leaseRef) {
-            const current=leaseSnapshot?.data?.()||{};
-            const checkedAt=now();
-            if(!leaseSnapshot?.exists ||
-               (current.revocationPending !== undefined && typeof current.revocationPending !== "boolean") ||
-               current.revocationPending === true ||
-               current.ownerId!==leaseProof.ownerId ||
-               current.fencingToken!==leaseProof.fencingToken ||
-               !Number.isSafeInteger(current.expiresAt) || current.expiresAt < 0 ||
-               !Number.isSafeInteger(checkedAt) || checkedAt < 0 || current.expiresAt<=checkedAt) throw conflict();
-          }
+          const current=leaseSnapshot?.data?.()||{};
+          const checkedAt=now();
+          if(!leaseSnapshot?.exists ||
+             (current.revocationPending !== undefined && typeof current.revocationPending !== "boolean") ||
+             current.revocationPending === true ||
+             current.ownerId!==leaseProof.ownerId ||
+             current.fencingToken!==leaseProof.fencingToken ||
+             !Number.isSafeInteger(current.expiresAt) || current.expiresAt < 0 ||
+             !Number.isSafeInteger(checkedAt) || checkedAt < 0 || current.expiresAt<=checkedAt) throw conflict();
           transaction.update(pointerRef,{version:newVersion});
         });
         return {version:newVersion};
