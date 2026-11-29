@@ -22,7 +22,7 @@ export function createGoogleSecretManagerTokenCasBackend({
   if(typeof leaseRefForConnection!=="function") {
     throw new TypeError("A trusted Firestore mailbox lease mapper is required.");
   }
-  if(operationJournal !== undefined && (!operationJournal || typeof operationJournal.begin !== "function" || typeof operationJournal.recordReview !== "function")) {
+  if(operationJournal !== undefined && (!operationJournal || typeof operationJournal.begin !== "function" || typeof operationJournal.claimProviderWrite !== "function" || typeof operationJournal.complete !== "function" || typeof operationJournal.recordReview !== "function")) {
     throw new TypeError("A valid mailbox vault operation journal is required.");
   }
   async function recordReview(parts,operationId,reason) {
@@ -85,6 +85,7 @@ export function createGoogleSecretManagerTokenCasBackend({
           const error=new Error("A durable mailbox operation identity is required."); error.code="failed-precondition"; throw error;
         }
         await operationJournal.begin({accountId:parts.accountId,connectionId:parts.connectionId,operationId});
+        await operationJournal.claimProviderWrite({accountId:parts.accountId,connectionId:parts.connectionId,operationId});
       }
       const leaseRef=leaseResource(parts,leaseProof);
       let newVersion;
@@ -120,6 +121,7 @@ export function createGoogleSecretManagerTokenCasBackend({
              !Number.isSafeInteger(checkedAt) || checkedAt < 0 || current.expiresAt<=checkedAt) throw conflict();
           transaction.update(pointerRef,{version:newVersion});
         });
+        if(operationJournal) await operationJournal.complete({accountId:parts.accountId,connectionId:parts.connectionId,operationId});
         return {version:newVersion};
       } catch(error) {
         if(error?.code==="conflict") {
@@ -135,6 +137,7 @@ export function createGoogleSecretManagerTokenCasBackend({
             cleanupError.code="cleanup-failed";
             throw cleanupError;
           }
+          if(operationJournal) await operationJournal.complete({accountId:parts.accountId,connectionId:parts.connectionId,operationId});
           throw error;
         }
         // A non-conflict transaction error may have an ambiguous commit
