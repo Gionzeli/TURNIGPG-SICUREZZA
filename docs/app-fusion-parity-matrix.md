@@ -714,3 +714,34 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 - Definire gestione dello storico oltre 500 record e introdurre un limite temporale applicativo per le date, con test sui confini.
 
 **Esito:** la logica interna di placement ha una struttura transazionale utile e test mirati, ma il trasferimento Employee non è attivato come callable e il rapporto tra storico placement e scope membership non è risolto. Non considerare trasferimenti tra reparti/sedi una funzione pronta per la fusione. Nessun runtime, dato reale o configurazione Firebase è stato modificato.
+
+
+### Audit supplementare — proposte di modifica turno, approvazione personale e concorrenza (2026-11-29)
+
+**Perimetro:** `employee-shift-callable-handlers.js`, `employee-shift-service.js`, `employee-shift-firestore-authorization.js`, `employee-schedule-proposal-firestore-adapter.js`, `index.js` e test callable/Auth/Functions/Firestore Emulator. Analisi statica; test non eseguiti in questa sessione.
+
+**Controlli positivi verificati**
+
+- Le callable esportate sono `proposeOwnEmployeeShiftChanges`, `listOwnEmployeeShiftProposals`, `approveOwnEmployeeShiftProposal` e `rejectOwnEmployeeShiftProposal`. L'identità viene derivata da bearer token con `verifyIdentity`; il verifier configurato nell'entrypoint usa `verifyIdToken(token, checkRevoked)`.
+- L'utente può operare soltanto sul proprio Employee ricavato dal binding canonico. Proposta, lettura, approvazione e rifiuto ricaricano membership e binding nella transazione; l'approvazione ricontrolla stato pending, proprietario/proponente, permesso decide e scope.
+- L'approvazione ricontrolla revisioni attese dei turni, stato attivo, collocazione storica alla data del turno e scope. La data di un turno esistente è immutabile nella proposta update.
+- Creazione, aggiornamento o cancellazione del turno, snapshot della revisione precedente, audit, decisione e transizione della proposta sono applicati nella stessa transazione. La decisione duplicata è impedita dal documento decisione e dallo stato della proposta.
+- I lock per dipendente/data sono aggiornati atomicamente con le modifiche; la transazione verifica anche le collisioni con turni attivi non modificati. Il test Auth+Functions+Firestore Emulator include due approvazioni concorrenti sulla stessa data, cancellazione e ricreazione con incremento della revisione lock.
+- Le mutazioni dirette callable `createOwnEmployeeShift`, `updateOwnEmployeeShift`, `deleteOwnEmployeeShift` sono esplicitamente disabilitate; il flusso previsto è proposta e approvazione personale. Il payload non può auto-dichiarare la provenienza email del datore.
+
+**Limiti e condizioni da chiarire**
+
+1. La semantica attuale è auto-approvazione del dipendente: `proposerUid` deve coincidere con l'UID che decide e le callable sono denominate `approveOwn`/`rejectOwn`. Non esiste approvazione manager/delegata. Non descrivere questa funzionalità come approvazione da parte del responsabile.
+2. Le proposte manuali pending non hanno un campo di scadenza né un TTL applicativo visibile nel flusso esaminato. Le revisioni e lo scope vengono ricontrollati al momento dell'approvazione, quindi una modifica turno o una revoca/variazione di scope può far fallire la decisione; per proposte di sola creazione resta invece possibile approvare successivamente se account, membership, binding, placement e scope sono ancora validi. Va decisa una finestra di validità e una politica esplicita per proposte obsolete.
+3. Il modulo adapter per proposte da email del datore applica controlli su job, lease/fencing, hash allegato, idempotenza e provenienza dichiarata verificata. Tuttavia la health function dichiara provider connections e worker disabilitati; il codice adapter non equivale a ingestione email attiva. L'approvazione dipendente accetta la sorgente employer solo se i campi di provenienza verificata sono presenti, ma la catena end-to-end di acquisizione non è attivata nell'entrypoint.
+4. Il test Auth+Functions+Firestore Emulator attraversa le callable e verifica il caso concorrenziale e le mutation dirette disabilitate. I test di servizio coprono revisioni, collisioni, audit e validazioni. Nel test integrato esaminato non è stata trovata una sequenza esplicita che crei una proposta, revochi o modifichi membership/binding/placement prima dell'approvazione e verifichi il diniego; il controllo è presente nel codice, ma questa regressione merita un test dedicato.
+5. Il caricamento collisioni è limitato a 200 turni per le date coinvolte e rifiuta oltre il limite. È un comportamento fail-closed; la capacità e il messaggio operativo per casi densi vanno considerati nel dimensionamento.
+
+**Gate richiesti**
+
+- Documentare chiaramente che l'approvazione corrente è personale e non manageriale; mantenere ogni flusso manager/delegato negato finché non esistano autorizzazione e DTO specifici.
+- Definire scadenza e invalidazione delle proposte pending, inclusa la gestione delle proposte di sola creazione e dei cambi di collocazione.
+- Aggiungere test integrati che, dopo la proposta, sospendano membership, revochino binding, cambino scope o trasferiscano il placement, quindi verifichino il diniego e l'assenza di scritture parziali.
+- Mantenere separati i test del parser/adapter email dall'affermazione di disponibilità del worker; nessuna attivazione provider o trigger senza decisione esplicita.
+
+**Esito:** il flusso personale di proposta/decisione è implementato nelle callable con controlli transazionali, revisioni e serializzazione per data. Non è un workflow di approvazione manager; le proposte manuali non hanno scadenza esplicita e mancano test di regressione integrati per revoca/cambio scope intervenuti dopo la proposta. Nessun servizio email è stato attivato. Nessun runtime, dato reale o configurazione Firebase è stato modificato.
