@@ -15,6 +15,13 @@ function fail(code, message) {
 function validId(value) {
   return typeof value === "string" && ID_PATTERN.test(value);
 }
+function validAccount(snapshot, accountId) {
+  if (!snapshot.exists) return false;
+  const account = snapshot.data();
+  return account.accountId === accountId && snapshot.id === accountId &&
+    account.status === "active" && Number.isSafeInteger(account.schemaVersion) &&
+    account.schemaVersion >= 1 && Number.isSafeInteger(account.version) && account.version >= 1;
+}
 function validRequest({ targetUid, role, scopeType, scopeIds }) {
   if (!validId(targetUid) || !ROLES.has(role) || !SCOPE_TYPES.has(scopeType)) return false;
   if (!Array.isArray(scopeIds) || scopeIds.some(id => !validId(id)) || new Set(scopeIds).size !== scopeIds.length) return false;
@@ -46,11 +53,13 @@ function requireAdmin(membership, uid, accountId, identity, nowMs) {
  */
 export async function createAdminNomination({ db, accountId, actorUid, actorIdentity, nominationId, targetUid, role, scopeType, scopeIds, now = () => Date.now() }) {
   if (!validId(accountId) || !validId(actorUid) || !validId(nominationId) || !validRequest({ targetUid, role, scopeType, scopeIds })) fail("invalid-argument", "Invalid nomination fields.");
+  const accountRef = db.doc(`accounts/${accountId}`);
   const nominationRef = db.doc(`accounts/${accountId}/adminNominations/${nominationId}`);
   const actorRef = db.doc(`accounts/${accountId}/members/${actorUid}`);
   return db.runTransaction(async tx => {
-    const [actorSnap, nominationSnap] = await Promise.all([tx.get(actorRef), tx.get(nominationRef)]);
+    const [accountSnap, actorSnap, nominationSnap] = await Promise.all([tx.get(accountRef), tx.get(actorRef), tx.get(nominationRef)]);
     const createdAt = now();
+    if (!validAccount(accountSnap, accountId)) fail("failed-precondition", "Active canonical account required.");
     requireAdmin(actorSnap.exists ? actorSnap.data() : null, actorUid, accountId, actorIdentity, createdAt);
     if (nominationSnap.exists) fail("already-exists", "Nomination ID already used.");
     const expiresAt = createdAt + MAX_NOMINATION_LIFETIME_MS;
@@ -66,11 +75,13 @@ export async function createAdminNomination({ db, accountId, actorUid, actorIden
  */
 export async function approveAdminNomination({ db, accountId, actorUid, actorIdentity, nominationId, now = () => Date.now() }) {
   if (!validId(accountId) || !validId(actorUid) || !validId(nominationId)) fail("invalid-argument", "Invalid approval selector.");
+  const accountRef = db.doc(`accounts/${accountId}`);
   const nominationRef = db.doc(`accounts/${accountId}/adminNominations/${nominationId}`);
   const actorRef = db.doc(`accounts/${accountId}/members/${actorUid}`);
   return db.runTransaction(async tx => {
-    const [actorSnap, nominationSnap] = await Promise.all([tx.get(actorRef), tx.get(nominationRef)]);
+    const [accountSnap, actorSnap, nominationSnap] = await Promise.all([tx.get(accountRef), tx.get(actorRef), tx.get(nominationRef)]);
     const approvedAt = now();
+    if (!validAccount(accountSnap, accountId)) fail("failed-precondition", "Active canonical account required.");
     const actor = requireAdmin(actorSnap.exists ? actorSnap.data() : null, actorUid, accountId, actorIdentity, approvedAt);
     if (!nominationSnap.exists) fail("not-found", "Nomination not found.");
     const nomination = nominationSnap.data();
@@ -124,14 +135,16 @@ export async function cancelAdminNomination({ db, accountId, actorUid, actorIden
     fail("invalid-argument", "Cancellation reason must be 1–500 characters.");
   }
   const cleanReason = reason.trim();
+  const accountRef = db.doc(`accounts/${accountId}`);
   const nominationRef = db.doc(`accounts/${accountId}/adminNominations/${nominationId}`);
   const actorRef = db.doc(`accounts/${accountId}/members/${actorUid}`);
   const auditRef = db.doc(`accounts/${accountId}/membershipAudit/${eventId}`);
   return db.runTransaction(async tx => {
-    const [actorSnap, nominationSnap, auditSnap] = await Promise.all([
-      tx.get(actorRef), tx.get(nominationRef), tx.get(auditRef)
+    const [accountSnap, actorSnap, nominationSnap, auditSnap] = await Promise.all([
+      tx.get(accountRef), tx.get(actorRef), tx.get(nominationRef), tx.get(auditRef)
     ]);
     const timestamp = now();
+    if (!validAccount(accountSnap, accountId)) fail("failed-precondition", "Active canonical account required.");
     requireAdmin(actorSnap.exists ? actorSnap.data() : null, actorUid, accountId, actorIdentity, timestamp);
     if (!nominationSnap.exists) fail("not-found", "Nomination not found.");
     const nomination = nominationSnap.data();
