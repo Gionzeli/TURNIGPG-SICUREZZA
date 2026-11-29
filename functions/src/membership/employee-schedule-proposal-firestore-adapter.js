@@ -101,11 +101,12 @@ function validateChanges(changes, before) {
 }
 
 export function createEmployeeScheduleProposalFirestoreAdapter({
-  db, authorizeEmployee, now = () => Date.now(),
+  db, authorizeEmployee, connectionRefForConnection, leaseRefForConnection, now = () => Date.now(),
   jobRefForKey = ({ accountId, jobId }) => db.doc(`accounts/${accountId}/scheduleIngestionJobs/${jobId}`),
   proposalRefForKey = ({ accountId, proposalKey }) => db.doc(`accounts/${accountId}/employeeShiftProposals/${proposalKey}`)
 }) {
   if (!db || typeof db.runTransaction !== "function" || typeof authorizeEmployee !== "function" ||
+      typeof connectionRefForConnection !== "function" || typeof leaseRefForConnection !== "function" ||
       typeof now !== "function" || typeof jobRefForKey !== "function" || typeof proposalRefForKey !== "function") {
     throw new TypeError("Firestore, canonical employee authorization and reference factories are required.");
   }
@@ -116,6 +117,9 @@ export function createEmployeeScheduleProposalFirestoreAdapter({
           !ID.test(input?.employeeUid ?? "") || !ID.test(input?.ingestionJobId ?? "") ||
           !/^[a-f0-9]{32,128}$/.test(input?.ingestionLeaseToken ?? "") ||
           !Number.isSafeInteger(input?.ingestionFencingToken) || input.ingestionFencingToken < 1 ||
+          !input?.mailboxLeaseProof || typeof input.mailboxLeaseProof.ownerId !== "string" ||
+          !/^[A-Za-z0-9_-]{16,128}$/.test(input.mailboxLeaseProof.ownerId) ||
+          !Number.isSafeInteger(input.mailboxLeaseProof.fencingToken) || input.mailboxLeaseProof.fencingToken < 1 ||
           !HASH.test(input?.attachmentSha256 ?? "") ||
           input?.source !== "employer_email" || input?.sourceVerified !== true ||
           input?.proposerUid !== input.employeeUid ||
@@ -136,13 +140,18 @@ export function createEmployeeScheduleProposalFirestoreAdapter({
       }
       const proposalKey = createHash("sha256").update(input.idempotencyKey).digest("hex");
       const jobRef = jobRefForKey({ accountId: input.accountId, jobId: input.ingestionJobId });
+      const connectionRef = connectionRefForConnection({ accountId: input.accountId, connectionId: input.connectionId });
+      const mailboxLeaseRef = leaseRefForConnection({ accountId: input.accountId, connectionId: input.connectionId });
+      if (!connectionRef || typeof connectionRef.get !== "function" ||
+          !mailboxLeaseRef || typeof mailboxLeaseRef.get !== "function") fail("failed-precondition", "Mailbox fencing references are invalid.");
       const proposalRef = proposalRefForKey({ accountId: input.accountId, proposalKey });
       const timestamp = now();
       if (!Number.isSafeInteger(timestamp) || timestamp < 1) fail("unavailable", "Proposal adapter clock is invalid.");
 
       return db.runTransaction(async tx => {
-        const [jobSnap, proposalSnap, accountSnap] = await Promise.all([
-          tx.get(jobRef), tx.get(proposalRef), tx.get(db.doc(`accounts/${input.accountId}`))
+        const [jobSnap, proposalSnap, accountSnap, connectionSnap, mailboxLeaseSnap] = await Promise.all([
+          tx.get(jobRef), tx.get(proposalRef), tx.get(db.doc(`accounts/${input.accountId}`)),
+          tx.get(connectionRef), tx.get(mailboxLeaseRef)
         ]);
         if (!jobSnap?.exists) fail("failed-precondition", "Current ingestion job is unavailable.");
         const job = jobSnap.data();
@@ -152,6 +161,22 @@ export function createEmployeeScheduleProposalFirestoreAdapter({
             job.fencingToken !== input.ingestionFencingToken ||
             !Number.isSafeInteger(job.leaseExpiresAt) || job.leaseExpiresAt <= timestamp) {
           fail("failed-precondition", "Stale or expired ingestion worker cannot create proposals.");
+        }
+        if (!connectionSnap?.exists) fail("failed-precondition", "Active mailbox connection required.");
+        const connection = connectionSnap.data();
+        if (!connection || connection.accountId !== input.accountId || connection.connectionId !== input.connectionId ||
+            connection.status !== "active" || !["imap", "gmail_api", "microsoft_graph", "custom_api"].includes(connection.provider)) {
+          fail("failed-precondition", "Mailbox connection is inactive or malformed.");
+        }
+        const mailboxLease = mailboxLeaseSnap?.data?.() || {};
+        if (!mailboxLeaseSnap?.exists ||
+            (mailboxLease.revocationPending !== undefined && typeof mailboxLease.revocationPending !== "boolean") ||
+            mailboxLease.revocationPending === true ||
+            mailboxLease.ownerId !== input.mailboxLeaseProof.ownerId ||
+            mailboxLease.fencingToken !== input.mailboxLeaseProof.fencingToken ||
+            !Number.isSafeInteger(mailboxLease.fencingToken) || mailboxLease.fencingToken < 1 ||
+            !Number.isSafeInteger(mailboxLease.expiresAt) || mailboxLease.expiresAt <= timestamp) {
+          fail("failed-precondition", "A live, non-revoked mailbox lease is required.");
         }
         if (!accountSnap?.exists || accountSnap.data().status !== "active") {
           fail("failed-precondition", "Active account required.");
