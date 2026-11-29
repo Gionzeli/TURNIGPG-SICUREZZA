@@ -658,10 +658,26 @@ try {
     buffer: Buffer.from(JSON.stringify(syntheticLegacyExport))
   });
   await migrationPage.locator('form button[type="submit"]').click();
-  await migrationPage.getByText("Backup pronto per la revisione d'importazione").waitFor({ state: "visible" });
+  await migrationPage.getByText("Anteprima senza anomalie rilevate").waitFor({ state: "visible" });
+  assert.match(await migrationPage.locator("#dsm-migration-root").textContent(), /Non è un'autorizzazione all'importazione/i);
   assert.match(await migrationPage.locator("#dsm-migration-root").textContent(), /Turni validi/);
   assert.match(await migrationPage.locator("#dsm-migration-root").textContent(), /il file non viene caricato, salvato o importato/i);
   assert.equal(migrationErrors.length, 0, migrationErrors.join("; "));
+  const invalidLegacyExport = {
+    ...syntheticLegacyExport,
+    shifts: [{ id: "invalid-shift", date: "2026-02-30", type: "turno", post: "Sede sintetica", start_time: "08:00", end_time: "16:00", hours: 8 }],
+    extra: { skills: [{ title: "Ore errate", hours: -1 }], tpl: [] }
+  };
+  await migrationPage.locator('input[type="file"]').setInputFiles({
+    name: "backup-con-anomalie.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(invalidLegacyExport))
+  });
+  await migrationPage.locator('form button[type="submit"]').click();
+  await migrationPage.getByText("Anteprima incompleta o da verificare").waitFor({ state: "visible" });
+  assert.match(await migrationPage.locator("#dsm-migration-root").textContent(), /Turni in quarantena/);
+  assert.match(await migrationPage.locator("#dsm-migration-root").textContent(), /Altri elementi in quarantena/);
+  assert.doesNotMatch(await migrationPage.locator("#dsm-migration-root").textContent(), /Anteprima senza anomalie rilevate/);
   assert.ok(migrationRequests.every(url => url.startsWith("http://127.0.0.1:8000/")),
     "La pagina migrazione DSM ha effettuato richieste esterne.");
   await migrationPage.locator('form button[type="reset"]').click();
