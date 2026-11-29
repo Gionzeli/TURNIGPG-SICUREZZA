@@ -239,20 +239,31 @@ recorded using the allowlisted review reasons. If ticket persistence fails,
 the backend returns a generic durable-review failure and does not attempt
 speculative deletion.
 
-The lifecycle coordinator accepts and forwards the caller-supplied operation
-ID; the vault adapter forwards it to the CAS backend. Neither component
-generates a replacement ID. The caller must persist the ID before invoking
-the refresh flow and reuse it for retries. A claimed operation cannot be
-claimed again, including after a review ticket is written, preventing an
-ambiguous attempt from silently creating another provider version.
+The lifecycle coordinator derives a stable operation ID as a domain-separated
+SHA-256 digest of the account, connection, provider, secret reference, and
+persisted token version. The version is read from the durable vault pointer,
+so a process restart or retry against the same pointer derives the same ID;
+a successful pointer change naturally yields a different ID. The digest is
+not an authorization credential and contains no raw token material.
+
+When the same journal instance is injected into both coordinator and CAS
+backend, the journal state moves through a one-shot provider refresh claim
+before the OAuth provider is called, followed by a one-shot Secret Manager
+write claim. Ambiguous refresh responses and ambiguous claims become review
+tickets; retries cannot silently repeat a potentially rotating refresh-token
+request or create a second secret version. The vault adapter forwards the
+same derived ID to the CAS backend.
 
 Important remaining limits:
 - The journal integration is opt-in at CAS backend construction; a production
   composition must explicitly inject the Firestore journal adapter.
 - The mailbox lifecycle composition and worker remain disabled/unwired.
-- The current coordinator does not itself persist an operation ID. Callers
-  without a durable operation identity cannot use a CAS backend configured
-  with the journal.
+- The coordinator and CAS backend must receive the same Firestore-backed
+  journal instance in production. Injecting it only into the backend protects
+  the Secret Manager write but does not journal the earlier OAuth refresh call.
+- The operation ID is derived from the durable token version; this assumes
+  the vault adapter returns the exact version currently referenced by the
+  Firestore pointer and never synthesizes or normalizes it.
 - Review ticket persistence is not yet connected to a notification or human
   resolution workflow. Automatic version deletion remains disabled except
   for the existing definitive pointer/lease conflict cleanup path.
@@ -275,3 +286,20 @@ These paths have focused tests added, but have not yet been executed by CI.
 The operation journal remains optional at backend construction and is not
 injected by a production composition. No claim is made that the refresh
 entrypoint has durable operation-ID creation/persistence.
+
+
+### OAuth refresh request journaling
+
+The lifecycle coordinator can now accept the same operation journal as the
+CAS backend. Before calling the OAuth provider it begins the operation and
+atomically claims the one allowed refresh attempt. If the claim is uncertain,
+or the provider call returns an ambiguous failure or malformed token response,
+the operation is quarantined with an allowlisted review reason. The CAS backend
+then resumes that same operation from `provider_refresh_started` and claims
+the separate Secret Manager write.
+
+This closes the earlier gap where a provider could rotate a refresh token but
+the process could fail before persisting the returned token material. The
+protection is effective only when the production composition injects one
+shared Firestore journal into both components. The composition remains
+disabled/unwired, so this is not a production enablement claim.
