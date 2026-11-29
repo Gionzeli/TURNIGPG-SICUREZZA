@@ -159,11 +159,15 @@ export async function archiveSite({ db, accountId, actorUid, siteId, reasonCode,
   const siteRef = db.doc(`accounts/${accountId}/sites/${siteId}`);
   const auditRef = db.collection(`accounts/${accountId}/organizationAudit`).doc();
   const departmentsQuery = db.collection(`accounts/${accountId}/departments`).where("siteId", "==", siteId);
+  const placementsQuery = db.collectionGroup("placements")
+    .where("accountId", "==", accountId)
+    .where("siteId", "==", siteId)
+    .limit(1);
   const membersQuery = db.collection(`accounts/${accountId}/members`).where("scopeIds", "array-contains", siteId);
   return db.runTransaction(async tx => {
-    const [accountSnap, siteSnap, departmentSnap, memberSnap, auditSnap] = await Promise.all([
+    const [accountSnap, siteSnap, departmentSnap, placementSnap, memberSnap, auditSnap] = await Promise.all([
       tx.get(db.doc(`accounts/${accountId}`)), tx.get(siteRef), tx.get(departmentsQuery),
-      tx.get(membersQuery), tx.get(auditRef)
+      tx.get(placementsQuery), tx.get(membersQuery), tx.get(auditRef)
     ]);
     const timestamp = now();
     if (!Number.isSafeInteger(timestamp) || timestamp <= 0) fail("failed-precondition", "Trusted server clock unavailable.");
@@ -177,6 +181,9 @@ export async function archiveSite({ db, accountId, actorUid, siteId, reasonCode,
     }
     if (departmentSnap.docs.some(doc => doc.data().accountId === accountId && doc.data().status === "active")) {
       fail("failed-precondition", "Transfer or archive active departments before archiving the site.");
+    }
+    if (!placementSnap.empty) {
+      fail("failed-precondition", "A site with Employee placement history cannot be archived; preserve historical placement references.");
     }
     const hasActiveAssignment = memberSnap.docs.some(doc => {
       const m = validateCanonicalMembership(doc.data(), doc.id, accountId, timestamp);
