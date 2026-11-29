@@ -140,6 +140,7 @@ export function createGoogleSecretManagerTokenCasBackend({
         await completeOperation(parts,operationId);
         return {version:newVersion};
       } catch(error) {
+        if(error?.code==="review-record-failed") throw error;
         if(error?.code==="conflict") {
           // A conflict is raised only by our pre-write pointer/lease checks,
           // so this immutable version is definitely not the active pointer.
