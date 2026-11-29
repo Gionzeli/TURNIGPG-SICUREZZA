@@ -85,7 +85,8 @@ export function createMailboxScheduleIngestionWorker({
             activeLease = await renewLease({ accountId, connectionId, lease: activeLease, timestamp: messageRenewalTime });
             if (!activeLease || activeLease.ownerId !== lease.ownerId || activeLease.fencingToken !== lease.fencingToken || !Number.isSafeInteger(activeLease.expiresAt) || activeLease.expiresAt <= messageRenewalTime) fail("failed-precondition", "Mailbox lease renewal failed.");
             const outcomes = await ingestMessage({
-              accountId, connectionId, message: item.message, attachments: item.attachments
+              accountId, connectionId, message: item.message, attachments: item.attachments,
+              mailboxLeaseProof: Object.freeze({ ownerId: activeLease.ownerId, fencingToken: activeLease.fencingToken })
             });
             if (!Array.isArray(outcomes)) fail("failed-precondition", "Ingestion returned an invalid result.");
             const postMessageRenewalTime = now();
