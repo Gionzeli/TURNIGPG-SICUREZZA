@@ -1180,3 +1180,38 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 - Aggiungere prove concorrenti archiviazione sito contro creazione reparto, archiviazione reparto contro nuovo placement, revoca membership contro ogni callable protetta e revoca binding contro trasferimento.
 
 **Esito:** le mutazioni di sito/reparto e le revoche membership hanno una base transazionale e controlli canonici significativi, con test concorrenti sintetici già presenti. Il ciclo non è completo: placement Employee e revoca non hanno callable pubbliche nel backend, trasferimento Employee non coordina gli scope membership, e la validazione date accetta anni fuori dominio. Nessun runtime o dato è stato modificato.
+
+
+### Audit supplementare — inviti, nomine amministrative e ciclo di vita dei privilegi (2026-11-29)
+
+**Perimetro:** `canonical-membership-invite-service.js`, `canonical-membership-invite-callable-handlers.js`, `nomination-service.js`, `nomination-callable-handlers.js`, `employee-provisioning-service.js`, `membership-policy.js`, `functions/src/index.js` e test di servizio/callable. Analisi statica; nessuna suite eseguita.
+
+**Controlli presenti**
+
+- Gli inviti canonical richiedono admin account attivo, email verificata e TOTP recente; la proposta scade dopo 24 ore e richiede approvazione da un secondo admin ancora attivo.
+- L'email invitata non è memorizzata in chiaro: viene conservato un HMAC SHA-256 con chiave server `DSM_INVITE_EMAIL_HMAC_KEY`. La claim richiede token verificato con controllo revoca, email verificata corrispondente e sito ancora attivo.
+- L'invito crea membership solo al momento della claim dell'UID verificato; impedisce una seconda membership per lo stesso UID. Proposta, approvazione, claim e rispettivi audit sono transazionali.
+- Il provisioning Employee richiede due admin distinti, entrambi con TOTP recente e membership attiva. L'approvazione verifica il proposer ancora admin, il target ancora member e l'assenza di Employee/binding già riservati; Employee, binding reciproci, control, decisione e audit sono atomici.
+- Il servizio di nomina admin prevede proposta con scadenza 24 ore, approvazione da admin diverso, rivalidazione del proposer e cancellazione da parte del solo proposer con audit. I test unitari coprono MFA, scadenze, proposer revocato, approvazione distinta e cancellazione.
+- I callable handler per inviti e provisioning derivano UID/claims dal bearer token verificato con `checkRevoked=true` e rifiutano campi identità extra del client.
+
+**Gap e rischi**
+
+1. **Nomine amministrative non attive nel composition root:** `nomination-callable-handlers.js` dichiara deliberatamente che non è collegato a `onCall`; `functions/src/index.js` non esporta create/approve/cancel nomination. La permission `dsm:manage:admin-nominations` è quindi presente nel modello ma non corrisponde a un flusso operativo pubblicato. Non esporre senza gate e test Auth + Functions + Firestore Emulator.
+2. **Scope della nomina non verificato contro risorse canoniche:** `approveAdminNomination` valida forma/ruolo/scopeIds e la policy membership, ma non legge il sito/reparto indicato per verificare che esista, appartenga all'account e sia attivo. Un manager/member potrebbe essere creato con scope sintatticamente valido ma inesistente o archiviato. L'invito invece controlla il sito in proposta e di nuovo in claim: allineare la nomina a questo requisito.
+3. **Possibile sovrascrittura di membership revocata:** la nomina rifiuta solo un target già `active`; se esiste un documento membership `revoked`/`inactive`, `tx.set(targetRef, membership)` lo sostituisce e può cancellare lo stato e i metadati storici precedenti. Richiedere un workflow esplicito di riattivazione con revisione/nuovo evento o una nuova identità documentale, senza sovrascrivere la traccia di revoca.
+4. **Cancellazione nomina:** il servizio controlla admin e proposer, ma non valida esplicitamente `createdAt`/`expiresAt` durante cancel; una nomina scaduta può essere cancellata, che è sicuro per l'accesso ma va definito come transizione terminale e audit coerente.
+5. **Dipendenza operativa dalla chiave HMAC inviti:** la chiave è letta da environment e il flusso fallisce chiuso se assente/corta, ma non è dimostrato provisioning Secret Manager, rotazione, versione della chiave o migrazione digest durante rotazione. La perdita/rotazione non coordinata rende le invite già approvate non claimabili.
+6. **Inviti approvati pendenti:** la proposta e la claim hanno expiry, ma non è descritto un job di pulizia/chiusura né una vista operativa per scaduti e approvati non riscattati. Nessun job deve cancellare automaticamente l'audit o riutilizzare inviteId.
+7. **Prove di test non equivalenti a end-to-end:** i test invite/provisioning verificati sono harness in-memory o test callable con servizi stub; non dimostrano un flusso unico Auth Emulator + Functions callable + Firestore Emulator per invito, approvazione, claim, provisioning e revoca. I test nomination sono unitari/handler; nessun callable pubblico esiste.
+8. **Ruolo admin non ha percorso di assegnazione attivo:** la membership policy consente admin account-scoped, ma la nomina non è pubblicata. Non aggiungere admin direttamente via client, email hardcoded o modifica Firestore manuale come workaround.
+
+**Gate richiesti**
+
+- Prima di collegare le nomine: validare sito/reparto e account attivi nella stessa transazione dell'approvazione, compreso scope type e policy ruolo; testare risorsa inesistente, archiviata, cross-account e archiviazione concorrente.
+- Vietare `tx.set` su membership esistente revocata/inattiva; definire riattivazione esplicita, revisionata e auditata senza cancellare la storia, con test concorrenza claim/nomina/revoca.
+- Definire lifecycle invite: expiry, invalidazione per revoca proposer/approver o archiviazione scope, retry claim, cleanup e retention audit; mantenere HMAC key in Secret Manager con versione/rotazione e procedura di migrazione.
+- Aggiungere integrazione Auth + Functions + Firestore Emulator per invito→seconda approvazione→claim verificata, provisioning Employee→binding→revoca e nomina/cancellazione; testare token revocato, MFA scaduta, doppio submit e operazioni concorrenti.
+- Non esporre `nomination-callable-handlers.js` finché scope referential integrity, riattivazione membership, rate/abuse controls e audit retention non sono definiti e verificati.
+
+**Esito:** inviti e provisioning hanno separazione proponente/approvatore, MFA recente, verifica identità e transazioni solide. La nomina admin è solo servizio/handler interno non esportato; inoltre la sua approvazione non verifica l'esistenza dello scope e può sovrascrivere una membership non attiva. Il modello privilegi non è pronto per attivazione o fusione. Nessun runtime, membership, account o segreto è stato modificato.
