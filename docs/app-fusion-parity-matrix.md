@@ -1629,3 +1629,34 @@ La matrice di parità deve classificare ciascuna capacità in modo distinto: imp
 6. Test sintetici per JSON enormi, array enormi, proprietà sconosciute, tipi errati, date impossibili, turni parziali, ID duplicati, payload v2/v3 malformati e payload GCM valido ma schema non valido.
 
 **Esito:** il controllo d'ingresso del restore è troppo permissivo rispetto a un archivio che contiene dati personali e valori usati da calcoli/rendering. Il fatto che un backup v3 sia autenticato crittograficamente non sostituisce la validazione dello schema. Non usare il restore attuale per dati da preservare o migrazione. Nessun runtime o dato è stato modificato.
+
+
+### Audit supplementare — semantica dei turni tra Legacy, Core e backend (2026-11-29)
+
+**Perimetro:** `index.html` (`cleanShift`), `src/core/services/shift-service.js`, `functions/src/membership/employee-shift-service.js` e adapter legacy read-only. Ispezione statica; nessun turno personale consultato.
+
+**Incompatibilità dimostrata sulle ore:**
+
+- Legacy `cleanShift` conserva `hours` dopo conversione numerica e clamp 0–48. Non deriva automaticamente le ore dagli orari.
+- Core `ShiftService.normalizeShift` valida e conserva il valore `hours` fornito. Se gli orari sono presenti, non verifica che la durata coincida con quel valore.
+- Il backend DSM valida il campo `hours`, ma poi persiste `deriveEmployeeShiftServiceHours(start_time, end_time)`: con entrambi gli orari presenti il valore inviato viene sostituito dalla differenza oraria. Se gli orari mancano, la funzione restituisce zero.
+- Esempio riproducibile dal codice: turno 08:00–16:00 con `hours: 7.5`. Legacy e Core mantengono 7,5; il backend calcola 8. Il dato può quindi cambiare passando da archivio locale a Core e poi al backend, con conseguenze su riepiloghi e calcoli economici.
+- La derivazione backend non modella pause, intervalli retribuiti/non retribuiti, arrotondamenti o ore manuali validate. Non è possibile considerarla una regola economica canonica senza una decisione di dominio.
+
+**Altre differenze di validazione:**
+
+- Legacy `cleanShift` accetta separatamente un orario iniziale o finale se il formato è `HH:MM`; Core e backend richiedono entrambi gli orari oppure nessuno, e rifiutano anche orari uguali. Record legacy che prima venivano conservati possono quindi essere respinti nel percorso Core/backend.
+- Legacy normalizza gli orari con un controllo di formato a due cifre, mentre Core/backend applicano il controllo più stretto su ore 00–23 e minuti 00–59. Valori come `29:75` possono essere mantenuti dal normalizzatore legacy ma non superano i validator successivi.
+- L'adapter di anteprima separa `legacyId` dai campi normalizzati Core; il modello Core non accetta il campo legacy `id` nel payload del servizio. Un futuro mapper deve conservare il collegamento alla fonte in metadati di migrazione separati, non perdere l'ID né trattarlo come identità account/Employee.
+- I validator data in più livelli usano implementazioni diverse. L'adapter legacy verifica il calendario reale ma non impone da solo il limite minimo di anno richiesto dal progetto; le date 0000–0099 devono essere bloccate da un'unica policy condivisa prima del cutover.
+
+**Gate aggiuntivi:**
+
+1. Decidere una sola semantica ufficiale per ore: durata lorda, durata netta, pause, turni notturni oltre mezzanotte, ore manuali, arrotondamenti e turni senza orari.
+2. Rendere identici i risultati dei validator Legacy/Core/backend o dichiarare trasformazioni esplicite nel piano di migrazione; non correggere né ricalcolare senza anteprima.
+3. Definire il comportamento per orari parziali, uguali e fuori intervallo; quarantena dei record non conformi, senza cancellazione silenziosa.
+4. Separare ID legacy, ID Core e ID server con riferimenti di provenienza persistenti e collision-safe.
+5. Aggiungere fixture sintetiche golden che attraversino adapter → Core → callable/backend e confrontino ore, date, flag, ID e valori dopo ogni passaggio.
+6. Includere casi con pause, 08:00–16:00/7,5 ore, intervalli notturni, orari mancanti/parziali, 29:75, ID duplicati e date 0099/0100; testare la parità e le trasformazioni, non soltanto l'accettazione del singolo livello.
+
+**Esito:** oggi non esiste equivalenza semantica dimostrata tra i tre percorsi. La discrepanza sulle ore è concreta e può alterare dati usati nei riepiloghi; il mapping Legacy→Core→backend non deve essere attivato finché le regole non sono deliberate e verificate end-to-end. Nessun runtime o dato è stato modificato.
