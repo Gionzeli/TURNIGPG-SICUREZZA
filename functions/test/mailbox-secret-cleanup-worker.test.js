@@ -870,6 +870,10 @@ test("worker reconciles an active failed-setup connection before the cleanup gat
       calls.push({reconciled: input});
       return {status: "revocation_pending"};
     },
+    finalizeSetupFailure: async input => {
+      calls.push({finalized: input});
+      return {status: "revoked"};
+    },
     assertRevocationPending: async input => {
       calls.push({gate: input});
       return {status: "revocation_pending"};
@@ -890,7 +894,7 @@ test("worker reconciles an active failed-setup connection before the cleanup gat
     scanned: 1, completed: 1, deferred: 0, exhausted: 0
   });
   assert.deepEqual(calls.map(call => Object.keys(call)[0]), [
-    "reconciled", "gate", "revoked", "completed"
+    "reconciled", "gate", "revoked", "finalized", "completed"
   ]);
   assert.equal(calls[0].reconciled.secretRef, setupTicket.secretRef);
 });
@@ -901,6 +905,7 @@ test("worker never cleans a failed-setup secret when reconciliation is absent or
     const failures = [];
     const worker = createMailboxSecretCleanupWorker({
       reconcileSetupFailure: async () => result,
+      finalizeSetupFailure: async () => ({status: "revoked"}),
       assertRevocationPending: async () => { gateCalls++; return {status: "revocation_pending"}; },
       cleanupAdapters: {
         listPendingSecretCleanup: async () => [{...ticket, reason: "connection_setup_failed"}],
