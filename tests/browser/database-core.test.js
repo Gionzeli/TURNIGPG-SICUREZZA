@@ -1377,6 +1377,29 @@ async function run() {
     assert(archive.snapshots.tg_extra_v1_pre_local_backup.counts.skills === 0, "Extra backup precedente non analizzato.");
   });
 
+  await test("LEGACY-029 — formazione separata non normalizza date, ore o campi sconosciuti", async () => {
+    const records = [
+      { title: "Corso valido", provider: "Ente", date: "2024-02-29", hours: 8 },
+      { title: "Data impossibile", date: "2026-02-30", hours: 4 },
+      { title: "Ore testuali", hours: "8" },
+      { title: "Campo non mappato", provider: "Ente", privateNote: "dato non importabile" },
+      ...Array.from({ length: 198 }, (_, index) => ({ title: `Corso ${index}` }))
+    ];
+    const archive = inspectLegacyArchive({ tg_training_local_v1: JSON.stringify(records) });
+    assert(archive.training.ready.length === 199, "Numero voci formazione valide inatteso.");
+    assert(archive.training.quarantined.length === 202, "Date, ore, campi sconosciuti e overflow non sono tutti quarantinati.");
+    assert(archive.training.quarantined.some(item => item.index === 1 && /Data formazione/.test(item.reason)),
+      "Data impossibile non quarantinata.");
+    assert(archive.training.quarantined.some(item => item.index === 2 && /Ore formazione/.test(item.reason)),
+      "Ore testuali non quarantinate.");
+    assert(archive.training.quarantined.some(item => item.index === 3 && /non mappati/.test(item.reason)),
+      "Campo sconosciuto non quarantinato.");
+    assert(archive.training.quarantined.some(item => item.index === 200 && /limite/.test(item.reason)),
+      "Voce oltre il limite non contabilizzata.");
+    assert(!JSON.stringify(archive).includes("privateNote"), "Inventario espone il campo sorgente sconosciuto.");
+    assert(archive.writesPerformed === false, "Inventario ha eseguito scritture.");
+  });
+
   await test("LEGACY-010 — backup cifrati riconosciuti senza decifrazione", async () => {
     const archive = inspectLegacyArchive({
       "backup-cifrato": JSON.stringify({ app: "Turni Gpg/sicurezza online", v: 3, enc: { alg: "AES-256-GCM" }, data: "ciphertext" })
