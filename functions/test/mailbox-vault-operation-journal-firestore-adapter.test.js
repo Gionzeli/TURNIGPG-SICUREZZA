@@ -72,6 +72,7 @@ test("review ticket document IDs are opaque fixed-length digests", async () => {
   const {firestore} = fakeFirestore();
   const journal = createMailboxVaultOperationJournalFirestoreAdapter({firestore});
   await journal.begin(identity);
+  await journal.claimProviderWrite(identity);
   const ticket = await journal.recordReview({...identity, reason: "pointer_commit_ambiguous"});
   assert.match(ticket.ticketId, /^[a-f0-9]{64}$/);
 });
