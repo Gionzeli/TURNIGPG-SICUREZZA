@@ -113,11 +113,13 @@ export function createEmployeeScheduleProposalFirestoreAdapter({
 
   return Object.freeze({
     async createEmployeeProposal(input) {
-      if (!ID.test(input?.accountId ?? "") || !ID.test(input?.employeeId ?? "") ||
+      if (!ID.test(input?.accountId ?? "") || !ID.test(input?.connectionId ?? "") || !ID.test(input?.employeeId ?? "") ||
           !ID.test(input?.employeeUid ?? "") || !ID.test(input?.ingestionJobId ?? "") ||
           !/^[a-f0-9]{32,128}$/.test(input?.ingestionLeaseToken ?? "") ||
           !Number.isSafeInteger(input?.ingestionFencingToken) || input.ingestionFencingToken < 1 ||
-          !input?.mailboxLeaseProof || typeof input.mailboxLeaseProof.ownerId !== "string" ||
+          !input?.mailboxLeaseProof || typeof input.mailboxLeaseProof !== "object" || Array.isArray(input.mailboxLeaseProof) ||
+          Object.keys(input.mailboxLeaseProof).some(key => !["ownerId", "fencingToken"].includes(key)) ||
+          typeof input.mailboxLeaseProof.ownerId !== "string" ||
           !/^[A-Za-z0-9_-]{16,128}$/.test(input.mailboxLeaseProof.ownerId) ||
           !Number.isSafeInteger(input.mailboxLeaseProof.fencingToken) || input.mailboxLeaseProof.fencingToken < 1 ||
           !HASH.test(input?.attachmentSha256 ?? "") ||
