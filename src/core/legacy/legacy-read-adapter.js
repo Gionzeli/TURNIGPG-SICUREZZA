@@ -434,7 +434,7 @@ export function inspectLegacyArchive(entries) {
               return;
             }
             inventory.training.ready.push({
-              id: `legacy-training-${index}`, title: item.title,
+              id: `legacy-training-${index}`, sourceId: item.id ?? null, title: item.title,
               issuer: item.provider ?? "",
               date: item.date ?? "", expiry: item.expiry ?? "", hours,
               added: item.added ?? ""
