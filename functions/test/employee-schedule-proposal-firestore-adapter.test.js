@@ -108,7 +108,7 @@ test("same idempotency key cannot silently change proposal content", async () =>
   const { adapter } = harness();
   await adapter.createEmployeeProposal(input);
   await assert.rejects(adapter.createEmployeeProposal({
-    ...input, changes: [{ operation: "create", shift: { date: "2026-12-02", type: "turno" } }]
+    ...input, changes: [{ operation: "create", shift: { ...input.changes[0].shift, date: "2026-12-02" } }]
   }), { code: "failed-precondition" });
 });
 
@@ -237,7 +237,7 @@ test("rejects a create that duplicates the resulting interval of an updated shif
   const before = { date: shift.date, type: shift.type, post: "Old post", start_time: "07:00", end_time: "15:00", revision: 1 };
   await assert.rejects(adapter.createEmployeeProposal({ ...input, changes: [
     { operation: "create", shift },
-    { operation: "update", shiftId: "existing-shift", expectedRevision: 1, changes: { post: "Reception", start_time: "08:00", end_time: "16:00" } }
+    { operation: "update", shiftId: "existing-shift", expectedRevision: 1, changes: { post: shift.post, start_time: shift.start_time, end_time: shift.end_time } }
   ], before: [null, before] }), { code: "invalid-argument" });
   assert.equal(db.values.size, 4);
 });
