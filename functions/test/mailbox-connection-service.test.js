@@ -1,5 +1,5 @@
 import test from "node:test";
-import assert from "node:assert/strict";
+import assert from "node:assert/strict";\nimport { createHash } from "node:crypto";
 import { createMailboxConnectionService } from "../src/membership/mailbox-connection-service.js";
 
 const base = {
@@ -75,8 +75,8 @@ test("invalid vault references persist a fingerprinted manual review and never c
     assert.equal(ticket.accountId, base.accountId);
     assert.equal(ticket.connectionId, "synthetic-connection");
     assert.equal(typeof ticket.referenceFingerprint, typeof badRef === "string" ? "string" : "object");
-    if (typeof badRef === "string") assert.equal(ticket.referenceFingerprint.length, 64);
-    else assert.equal(ticket.referenceFingerprint, null);
+    if (typeof badRef === "string") {\n      assert.equal(ticket.referenceFingerprint.length, 64);\n      assert.equal(ticket.referenceFingerprint, createHash("sha256").update(badRef).digest("hex"));\n      assert.equal(ticket.referenceLength, Math.min(badRef.length, 1000000));\n    }
+    else assert.equal(ticket.referenceFingerprint, null);\n      assert.equal(ticket.referenceLength, null);
     assert.equal(calls.cleanupRecorded.length, 0);
     assert.equal(calls.revoked.length, 0);
     assert.equal(calls.saved.length, 0);
