@@ -34,7 +34,7 @@ export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, 
       const lockKey=JSON.stringify([accountId,connectionId]);
       if(inFlight.has(lockKey)) {
         const pending=inFlight.get(lockKey);
-        if(pending.secretRef!==secretRef || pending.provider!==provider) {
+        if(pending.secretRef!==secretRef || pending.provider!==provider || pending.operationId!==operationId) {
           const error=new Error("Mailbox connection token scope is inconsistent."); error.code="failed-precondition"; throw error;
         }
         return pending.operation;
@@ -109,7 +109,7 @@ export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, 
           }
         }
       })();
-      const pending={secretRef,provider,operation};
+      const pending={secretRef,provider,operationId,operation};
       inFlight.set(lockKey,pending);
       try { return await operation; }
       finally { if(inFlight.get(lockKey)===pending) inFlight.delete(lockKey); }
