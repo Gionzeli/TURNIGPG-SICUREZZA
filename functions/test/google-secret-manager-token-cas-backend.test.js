@@ -64,12 +64,12 @@ test('rejects stale pointer writers without moving the active pointer',async()=>
   await f.backend.replaceSecret({
     secretRef:ref,
     payload:{accessToken:'synthetic-access-token-0002',refreshToken:'synthetic-refresh-token-0002',expiresAt:990000},
-    expectedVersion:'1',leaseProof:{ownerId:lease.ownerId,fencingToken:lease.fencingToken}
+    expectedVersion:'1',leaseProof:{ownerId:f.lease.ownerId,fencingToken:f.lease.fencingToken}
   });
   await assert.rejects(()=>f.backend.replaceSecret({
     secretRef:ref,
     payload:{accessToken:'synthetic-access-token-0003',refreshToken:'synthetic-refresh-token-0003',expiresAt:999000},
-    expectedVersion:'1',leaseProof:{ownerId:lease.ownerId,fencingToken:lease.fencingToken}
+    expectedVersion:'1',leaseProof:{ownerId:f.lease.ownerId,fencingToken:f.lease.fencingToken}
   }),{code:'conflict'});
   assert.equal(f.activeVersion,'2');
   // Secret Manager versions are immutable: the losing write may leave an orphan.
@@ -136,6 +136,15 @@ test('fences Secret Manager pointer update against the live Firestore lease in t
  assert.equal(activeVersion,'2');
 });
 
+
+test('requires a trusted mailbox lease mapper at construction', () => {
+ assert.throws(() => createGoogleSecretManagerTokenCasBackend({
+  secretManager:{accessSecretVersion:async()=>[],addSecretVersion:async()=>[]},
+  firestore:{runTransaction:async()=>{}},
+  secretNameForRef:()=> 'projects/test-project/secrets/x',
+  pointerRefForRef:()=>({get:async()=>({})})
+ }), /mailbox lease mapper is required/);
+});
 
 test('requires a lease proof for every backend configuration',async()=>{
  const secretManager={accessSecretVersion:async()=>[],addSecretVersion:async()=>[{name:'projects/test-project/secrets/x/versions/2'}]};
