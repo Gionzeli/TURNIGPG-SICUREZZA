@@ -43,7 +43,7 @@ function canonicalFirestore() {
 
   const db = {
     values,
-    doc(path) { return { path, id: path.split("/").at(-1) }; },
+    doc(path) { return { path, id: path.split("/").at(-1), get: async () => ({ exists: values.has(path), data: () => values.get(path) }) }; },
     collection(path) {
       return { path, limit(count) { return { __query: true, path, count }; } };
     },
