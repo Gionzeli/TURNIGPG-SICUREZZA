@@ -1424,6 +1424,15 @@ async function run() {
       missing.trainingReconciliation.needsReview === true &&
       missing.migrationReadiness.reviewRequired === true,
       "Fonte formazione separata assente non richiede revisione.");
+    const malformed = inspectLegacyReconciliation([
+      { source: "backup-c", rawJson: JSON.stringify({ params: {}, profile: {}, shifts: [] }) },
+      { source: "backup-d", rawJson: JSON.stringify({ params: {}, profile: {}, shifts: [] }) }
+    ], { tg_training_local_v1: "{" });
+    assert(malformed.trainingReconciliation.archivePresent === true &&
+      malformed.trainingReconciliation.archiveValid === false &&
+      malformed.trainingReconciliation.needsReview === true &&
+      malformed.migrationReadiness.reviewRequired === true,
+      "Archivio formazione malformato senza record non richiede revisione.");
     const duplicated = inspectLegacyReconciliation(candidates, {
       tg_training_local_v1: JSON.stringify([
         { title: "Antincendio", provider: "Ente", date: "2025-01-01", expiry: "2027-01-01", hours: 8 },
