@@ -21,10 +21,6 @@ export function createMailboxTokenLifecycleCoordinator({ vault, refreshService, 
       typeof leaseService.renew !== "function" || typeof leaseService.release !== "function") {
     throw new TypeError("Mailbox token lifecycle dependencies are required.");
   }
-  if (typeof leaseService.acquire !== "function" ||
-      typeof leaseService.renew !== "function" || typeof leaseService.release !== "function") {
-    throw new TypeError("Mailbox refresh lease service is invalid.");
-  }
   const inFlight = new Map();
   return Object.freeze({
     async ensureFresh({accountId,connectionId,provider,secretRef,clientId,clientSecret,tenant}) {
