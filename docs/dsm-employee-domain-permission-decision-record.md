@@ -107,7 +107,9 @@ Approved manager/team roster projection, pending canonical schema mapping:
 
 This is a narrowly scoped team-roster projection, not general profile access. It excludes compensation and payroll, CCNL/contract level unless separately approved, bank/payment data, identity documents, contact details not operationally required, health/absence reasons, and other sensitive personal fields. No unrestricted Employee document passthrough.
 
-**Still required before implementation:** explicitly define eligible manager roles and whether authorization scope is site, department, or both; map each approved semantic field to canonical schema fields; validate that role/qualification fields do not contain free-text sensitive information. Current canonical placement and lifecycle must be checked server-side on every request. Until those details are approved and tested, no manager/team profile endpoint is authorized; unknown or unmapped fields remain denied. This decision does not authorize team shift management, absence visibility, compensation access, exports, or profile mutation.
+**Verifica implementativa sul Core attuale:** `membership-policy.js` modella `manager` esclusivamente con `scopeType: "site"` e almeno un site ID; non esiste un ruolo manager con scope department. Il manager riceve permessi organizzativi generali (`dsm:read:site`, `dsm:manage:site`, `dsm:manage:departments`, `dsm:transfer:departments`), ma nessuna permission dedicata alla lettura del roster Employee. `authorizeResource()` può verificare il contenimento nel site per un principal manager, ma questa verifica di scope non concede da sola accesso ai profili. L'admin è account-scoped, ma non riceve per questo accesso al roster.
+
+**Ancora richiesto prima dell'implementazione:** approvare esplicitamente quali ruoli manager sono eleggibili e se D-03 vale per site soltanto oppure anche per department; se si vuole il department-scope, definire il modello canonico di ruolo/scope e i relativi test prima di cambiare la policy membership. Mappare ogni campo approvato allo schema canonico e verificare che role/qualification non contengano testo libero sensibile. Placement e lifecycle correnti devono essere caricati e verificati server-side a ogni richiesta. Non risulta una callable/UI roster Employee né una permission dedicata nel Core esaminato: nessun endpoint manager/team è quindi autorizzato o pronto. Campi non mappati restano negati. D-03 non autorizza gestione turni, visibilità assenze, compensi, export o mutazioni profilo.
 
 ### D-04 — Manager shift visibility and management
 
@@ -3186,7 +3188,7 @@ Record each decision explicitly, including approver, date, exact option and fiel
 |---|---|
 | D-01 Own ordinary profile | Approved — option B self-read; implementation gated on schema field mapping |
 | D-02 Own compensation | Approved — option B limited self-read; no payroll permission/DTO/callable confirmed in current Core; implementation gated on schema mapping, units/periods, dedicated permission and Emulator tests |
-| D-03 Manager/team profile | Approved — option B minimal roster; implementation gated on role/scope and schema mapping |
+| D-03 Manager/team profile | Approved — option B minimal roster; current Core manager scope is site-only and lacks a roster permission/callable/UI; department eligibility, schema mapping and negative Emulator tests remain gates |
 | D-04 Manager/team shifts | Approved — option B proposed changes with separate approval; implementation gated on roles/scope/workflow |
 | D-05 Manager absence visibility | Approved — option B minimal availability, dates and request status; implementation gated on roles/scope/schema |
 | D-06 Audit read | Approved — option B scoped, minimized manager event visibility; implementation gated on roles/scope/event taxonomy/retention |
