@@ -478,3 +478,26 @@ L'ispezione del flusso `index.html` conferma che il restore operativo non implem
 - turni incompleti vengono filtrati, ID mancanti generati e deduplicazione eseguita nel flusso operativo.
 
 **Decisione:** ripristino legacy non idoneo a migrazione o uso su dati da preservare. HAR-001..018 è un modello test-only e non prova il comportamento del restore reale. Il gate resta P0 fino a estrazione di logica pura, manifest completo, staging, rollback verificato e test sintetici collegati al codice operativo.
+### Audit supplemento — test autorizzativi e confini Firebase (2026-11-29)
+
+**Firestore Rules legacy/access requests**
+
+- `tests/firebase-emulator/rules.test.mjs` include FR-12b, che documenta come comportamento attuale consentito la creazione di una richiesta da utente autenticato ma non verificato (`assertSucceeds`).
+- FR-25 documenta che il proprietario può riscrivere `createdAt` mantenendo `status: pending`.
+- Le stesse Rules negano lettura/scrittura diretta di Employee, employment profile, compensation, placement, binding e employeeShifts; FR-27 nega anche l'enumerazione della collezione turni.
+- Queste prove riguardano le Firestore Rules, non le callable Admin SDK: le autorizzazioni callable devono essere verificate nel backend.
+
+**Backend callable e integrazione**
+
+- `employee-shift-authorization.emulator.test.js` esercita il loader self-service con fixture Firestore Emulator e controlla binding reciproco, revisioni, placement, stato membership/Employee/site e revoca. Manager role viene negato.
+- `employee-shift-list-range.emulator.test.js` invoca `listOwn` con fixture sintetiche e controlla range, DTO allowlist, esclusione di payroll/salute/audit privato e blocco delle mutazioni dirette.
+- `employee-employment-profile.auth-emulator.integration.test.js` copre identità verificata, binding reciproco, DTO allowlist e revoca binding.
+- Il test `employee-absence-availability.emulator.test.js` verifica minimizzazione dei dati e rami di diniego, ma inietta `authorizeManagerAvailability` come stub: non prova la risoluzione reale di membership, assegnazione manager e scope. Non è quindi una prova end-to-end di autorizzazione manager.
+- Il workflow `functions-backend-tests.yml` esegue unit test e suite Auth/Functions/Firestore Emulator con identità e chiavi sintetiche; il workflow Rules esegue l'emulatore Firestore locale. La configurazione dei workflow non dimostra che siano partiti sul commit attuale.
+
+**Esito e azioni**
+
+- FR-12b e FR-25 sono gap di integrità delle richieste legacy/accesso da correggere o accettare formalmente prima di riattivare quel flusso; non ampliare l'accesso Employee per compensarli.
+- La vista manager delle assenze resta non attivabile finché un test Emulator end-to-end non usa il resolver canonico reale e prova membership, assegnazione manager, scope e revoca al momento della lettura.
+- D-03 roster e D-04 turni manageriali restano negati. Nessun payroll, motivo sanitario o nota privata deve entrare nel DTO manager.
+- Nessun test è stato eseguito in questa sessione; la verifica è statica sui sorgenti e sulle definizioni CI. Le suite emulator sono presenti ma non vanno descritte come superate sul commit corrente.
