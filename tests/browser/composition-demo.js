@@ -59,6 +59,38 @@ async function startDemo() {
     closeDatabase: async () => closeDSMDatabase()
   });
   await composition.start();
+
+  // Smoke test Playwright della UI turni: crea e rimuove un record solo sintetico.
+  const shiftForm = shiftRoot.querySelector("form");
+  const shiftDate = shiftForm?.querySelector('input[type="date"]');
+  const shiftType = shiftForm?.querySelector("select");
+  const shiftPost = shiftForm?.querySelector('input[type="text"]');
+  const shiftHours = shiftForm?.querySelector('input[type="number"]');
+  if (!shiftForm || !shiftDate || !shiftType || !shiftPost || !shiftHours) {
+    throw new Error("La vista turni non espone i controlli previsti.");
+  }
+  shiftDate.value = "2026-11-28";
+  shiftType.value = "turno";
+  shiftPost.value = "Sede sintetica test UI";
+  shiftHours.value = "8";
+  shiftForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  const waitForShiftState = async predicate => {
+    const deadline = Date.now() + 5000;
+    while (Date.now() < deadline) {
+      if (predicate()) return;
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    throw new Error("Timeout durante lo smoke test della vista turni.");
+  };
+  await waitForShiftState(() => shiftRoot.querySelector(".dsm-shift-item")?.textContent.includes("Sede sintetica test UI"));
+  const createdShift = shiftRoot.querySelector(".dsm-shift-item");
+  if (!createdShift || !createdShift.querySelector("button")) {
+    throw new Error("Il turno sintetico creato non espone il comando elimina.");
+  }
+  createdShift.querySelector("button").click();
+  await waitForShiftState(() => shiftRoot.querySelector(".dsm-shift-list")?.textContent.includes("Nessun turno registrato."));
+  document.documentElement.dataset.shiftSmokeResult = "pass";
+
   status.textContent = "Sessione locale attiva — turni e cronologia collegati a DSM Core; dati sintetici.";
   closeButton.disabled = false;
 }
