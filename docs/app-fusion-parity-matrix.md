@@ -394,3 +394,9 @@ Aggiunto il test sintetico `LEGACY-031`: verifica una coppia identica, una con s
 
 Anche i record senza corrispondenza richiedono revisione quando entrambe le fonti sono disponibili: non sono errori né duplicati, ma non possono essere ignorati nel piano di migrazione. Se la chiave archivio separata non è presente, il confronto viene segnalato come non disponibile e non genera falsi record mancanti. La presenza di una fonte assente non viene quindi confusa con una lista vuota verificata.
 
+#### Rafforzamento del confronto formazione
+
+Il confronto è ora uno-a-uno: ogni voce dell'archivio può essere abbinata al massimo a una voce di backup e viceversa. I gruppi con firme identiche o titoli ripetuti vengono segnalati come ambigui, invece di generare combinazioni molti-a-molti che gonfierebbero i conteggi. L'assenza della chiave `tg_training_local_v1` quando viene fornito un archivio non viene interpretata come archivio vuoto verificato: la riconciliazione risulta non disponibile e richiede revisione.
+
+Aggiunto `LEGACY-032` per fonte assente, duplicati ambigui e abbinamento uno-a-uno. Test aggiunto, non ancora eseguito.
+
