@@ -33,7 +33,8 @@ test('Firestore Emulator atomically fences stale mailbox lease owners at pointer
       const version = String(nextVersion++);
       secretVersions.set(version, JSON.parse(Buffer.from(payload.data).toString('utf8')));
       return [{ name: parent + '/versions/' + version }];
-    }
+    },
+    destroySecretVersion: async ({ name }) => { secretVersions.delete(name.split('/').at(-1)); }
   };
   const backend = createGoogleSecretManagerTokenCasBackend({
     secretManager,
