@@ -1890,3 +1890,33 @@ Verifica statica degli handler submit della proposta personale e delle callback 
 4. Aggiungere test sintetici con promise controllabili: approvazione/rifiuto/invio completati dopo cambio account, logout, revoca membership e destroy; verificare che nessuna callback tardiva tocchi la vista successiva e che una mutazione autorizzata già accettata abbia un esito tracciabile senza contaminare la UI.
 
 **Esito:** le query di lettura hanno guard di generazione/account, ma gli handler di mutazione della UI non applicano un controllo post-await equivalente. Gate P1 BLOCCATO fino a guard uniformi e test di concorrenza. Nessuna modifica runtime o test eseguito.
+
+
+## Audit supplementare — concorrenza approvazione/rifiuto proposte e revisioni turno
+
+Verifica statica di `employee-shift-callable-handlers.js`, `employee-shift-service.js`, adapter Firestore delle proposte e test presenti. Non sono state invocate callable né eseguite transazioni su un emulatore in questa sessione.
+
+### Garanzie osservate nel codice
+
+- L'approvazione e il rifiuto rileggono proposta e documento decisione nella stessa transazione Firestore. Entrambe richiedono stato `pending`, identità del dipendente/proponente coerente e assenza della decisione già registrata; la transazione crea un record decisione univoco e aggiorna lo stato della proposta.
+- L'approvazione controlla nuovamente per ogni turno target lo stato attivo, la proprietà, la revisione attesa e il placement storico canonico. Una revisione superata o un turno non più attivo interrompono l'intera transazione.
+- L'approvazione registra snapshot di revisione e audit nella stessa transazione delle modifiche; create/update/delete della proposta non vengono applicati come scritture separate.
+- Per le date interessate, l'approvazione legge e incrementa documenti lock per dipendente/data nella stessa transazione delle modifiche. Prima di scrivere confronta gli intervalli finali con i turni attivi non coinvolti, rifiutando collisioni e risultati duplicati.
+- Gli ID dei turni creati sono generati prima dell'esecuzione transazionale e restano stabili durante i retry interni di Firestore. La proposta è protetta da un documento decisione univoco; una seconda decisione non dovrebbe essere applicata dopo il commit della prima.
+- Il percorso callable diretto create/update/delete dei turni è esplicitamente disabilitato; il flusso previsto per il dipendente è proposta e approvazione.
+
+### Limite della prova disponibile
+
+- I test unitari presenti coprono validazione delle proposte, revisioni attese, duplicati e collisioni tramite helper isolati. Il test Emulator `employee-shift.emulator.test.js` copre create/update/delete del servizio e rifiuto di una revisione obsoleta, ma non esercita il flusso transazionale completo di approvazione/rifiuto delle proposte.
+- Non ho trovato nel sottoinsieme di test esaminato una prova concorrente che lanci approvazione contro approvazione, approvazione contro rifiuto, oppure due approvazioni distinte sullo stesso dipendente/data. La correttezza descritta sopra deriva quindi dall'ispezione del codice transazionale, non da una dimostrazione dinamica in questa sessione.
+- Non è emerso un bypass evidente della revisione o della decisione univoca nel percorso esaminato. L'assenza di un test concorrente non è prova di un bug runtime, ma lascia una lacuna di verifica su un'operazione che modifica il calendario.
+
+### Gate P1 — prova concorrente richiesta
+
+1. Aggiungere test con Firebase Emulator e richieste concorrenti reali al callable: approve/approve sulla stessa proposta, approve/reject sulla stessa proposta e due proposte diverse che toccano lo stesso turno.
+2. Aggiungere due approvazioni concorrenti per lo stesso dipendente/data: intervalli identici devono lasciare una sola modifica attiva; intervalli distinti devono essere serializzati senza perdere aggiornamenti o audit.
+3. Simulare una modifica/revoca del placement tra creazione e approvazione e una revisione del turno già incrementata: l'intera proposta deve fallire senza scritture parziali.
+4. Verificare dopo ogni gara lo stato della proposta, decisione univoca, revisioni turno, snapshot storico, lock e audit; ripetere i test per intercettare flakiness.
+5. Mantenere il controllo deny-by-default e non esporre operazioni dirette di scrittura turno per aggirare il workflow.
+
+**Esito:** le transazioni implementano controlli coerenti di stato, revisione, decisione e lock per data; nessun difetto di concorrenza è dimostrato dalla lettura statica. Gate P1 di verifica dinamica concorrenziale BLOCCATO finché i test Emulator end-to-end non coprono i casi sopra. Nessun test eseguito in questa sessione.
