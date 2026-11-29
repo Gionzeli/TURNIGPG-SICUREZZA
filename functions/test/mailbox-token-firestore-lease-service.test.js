@@ -13,11 +13,16 @@ function fixture() {
         get:async target=>target===connectionRef
           ? {exists:connectionRecord!==null,data:()=>connectionRecord||{}}
           : {exists:record!==null,data:()=>record||{}},
-        create:(_ref,value)=>pending.push(['create',value]),
-        update:(_ref,value)=>pending.push(['update',value])
+        create:(target,value)=>pending.push(['create',target,value]),
+        update:(target,value)=>pending.push(['update',target,value])
       };
       const result=await callback(tx);
-      for(const [kind,value] of pending) record=kind==='create'?{...value}:{...record,...value};
+      for(const [kind,target,value] of pending) {
+        const previous=target===connectionRef?connectionRecord:record;
+        const next=kind==='create'?{...value}:{...previous,...value};
+        if(target===connectionRef) connectionRecord=next;
+        else record=next;
+      }
       return result;
     });
     queue=run.catch(()=>{});
@@ -232,4 +237,51 @@ test('cleanup gate rejects unknown connection metadata states',async()=>{
  f.connection={status:'unexpected'};
  await f.service.disable(scope);
  await assert.rejects(()=>f.service.assertRevocationPending(scope),{code:'failed-precondition'});
+});
+
+
+test('failed setup reconciliation atomically marks active connection and refresh lease pending', async () => {
+ const f=fixture();
+ f.connection={
+  accountId:scope.accountId,connectionId:scope.connectionId,status:'active',
+  credentialSecretRef:'mailbox/account_1/connection_1/syntheticopaqueid123'
+ };
+ const lease=await f.service.acquire({...scope,ttlMs:5000});
+ const result=await f.service.reconcileSetupFailure({
+  ...scope,secretRef:f.connection.credentialSecretRef
+ });
+ assert.deepEqual(result,{status:'revocation_pending'});
+ assert.equal(f.connection.status,'revocation_pending');
+ assert.equal(f.record.revocationPending,true);
+ assert.equal(f.record.ownerId,lease.ownerId);
+ assert.equal(f.record.fencingToken,lease.fencingToken);
+ await assert.rejects(()=>f.service.renew({...scope,lease}),{code:'lease-lost'});
+ assert.deepEqual(await f.service.assertRevocationPending(scope),{status:'revocation_pending'});
+});
+
+test('failed setup reconciliation refuses mismatched credential reference without changing metadata or lease', async () => {
+ const f=fixture();
+ f.connection={
+  accountId:scope.accountId,connectionId:scope.connectionId,status:'active',
+  credentialSecretRef:'mailbox/account_1/connection_1/syntheticopaqueid123'
+ };
+ const lease=await f.service.acquire({...scope,ttlMs:5000});
+ const beforeConnection={...f.connection}, beforeLease={...f.record};
+ await assert.rejects(()=>f.service.reconcileSetupFailure({
+  ...scope,secretRef:'mailbox/account_1/connection_1/anotheropaqueid123'
+ }),{code:'failed-precondition'});
+ assert.deepEqual(f.connection,beforeConnection);
+ assert.deepEqual(f.record,beforeLease);
+ assert.equal(f.record.ownerId,lease.ownerId);
+});
+
+test('failed setup reconciliation creates a durable lease gate if connection metadata is absent', async () => {
+ const f=fixture();
+ const result=await f.service.reconcileSetupFailure({
+  ...scope,secretRef:'mailbox/account_1/connection_1/syntheticopaqueid123'
+ });
+ assert.deepEqual(result,{status:'revocation_pending'});
+ assert.equal(f.record.revocationPending,true);
+ assert.equal(f.record.fencingToken,0);
+ assert.deepEqual(await f.service.assertRevocationPending(scope),{status:'revocation_pending'});
 });
