@@ -571,7 +571,7 @@ function stableShiftValue(data) {
  * vincente e senza produrre un piano di scrittura/importazione.
  * candidates: [{ source: "etichetta", rawJson: "{...}" }]
  */
-export function inspectLegacyReconciliation(candidates) {
+export function inspectLegacyReconciliation(candidates, archiveEntries = null) {
   if (!Array.isArray(candidates) || candidates.length < 2 || candidates.length > 100) {
     invalid("La riconciliazione richiede da 2 a 100 snapshot.");
   }
@@ -610,6 +610,48 @@ export function inspectLegacyReconciliation(candidates) {
     if (extrasPreview?.warnings.length) warnings.push(...extrasPreview.warnings.map(message => `${label}: ${message}`));
     snapshots.push({ source: label, preview, extrasPreview });
   }
+
+  const archivePreview = archiveEntries === null ? null : inspectLegacyArchive(archiveEntries);
+  const backupSkills = snapshots.flatMap((snapshot, snapshotIndex) =>
+    (snapshot.extrasPreview?.data.skills ?? []).map((skill, index) => ({
+      sourceNumber: snapshotIndex + 1, index, skill
+    })));
+  const archiveTraining = archivePreview?.training.ready ?? [];
+  const normalizeSkillText = value => String(value ?? "").normalize("NFKC").trim().replace(/\\s+/g, " ").toLocaleLowerCase("it-IT");
+  const skillSignature = skill => JSON.stringify([
+    normalizeSkillText(skill.title), normalizeSkillText(skill.issuer),
+    skill.date ?? "", skill.expiry ?? "", skill.hours ?? null
+  ]);
+  const trainingMatches = [];
+  const sameTitleDifferentData = [];
+  const matchedTrainingIndexes = new Set();
+  const matchedSkillRefs = new Set();
+  if (archivePreview) {
+    archiveTraining.forEach((training, trainingIndex) => {
+      backupSkills.forEach(backup => {
+        if (normalizeSkillText(training.title) !== normalizeSkillText(backup.skill.title)) return;
+        const ref = { trainingIndex, sourceNumber: backup.sourceNumber, skillIndex: backup.index };
+        matchedTrainingIndexes.add(trainingIndex);
+        matchedSkillRefs.add(`${backup.sourceNumber}:${backup.index}`);
+        if (skillSignature(training) === skillSignature(backup.skill)) trainingMatches.push(ref);
+        else sameTitleDifferentData.push(ref);
+      });
+    });
+  }
+  const trainingReconciliation = archivePreview ? {
+    archivePresent: archivePreview.training.present,
+    archiveValid: archivePreview.training.valid,
+    archiveReady: archiveTraining.length,
+    archiveQuarantined: archivePreview.training.quarantined.length,
+    backupSkills: backupSkills.length,
+    identicalPairs: trainingMatches.length,
+    sameTitleDifferentDataPairs: sameTitleDifferentData.length,
+    unmatchedArchiveRecords: archiveTraining.length - matchedTrainingIndexes.size,
+    unmatchedBackupRecords: backupSkills.length - matchedSkillRefs.size,
+    identicalPairRefs: trainingMatches.slice(0, 20),
+    differingPairRefs: sameTitleDifferentData.slice(0, 20),
+    comparisonTruncated: trainingMatches.length + sameTitleDifferentData.length > 40
+  } : null;
 
   const profileConflicts = [];
   for (const section of ["params", "profile"]) {
@@ -735,7 +777,9 @@ export function inspectLegacyReconciliation(candidates) {
   const migrationReviewRequired = profileConflicts.length > 0 || extraConflicts.length > 0 ||
     idConflicts.length > 0 || possibleDuplicates.length > 0 || quarantinedShifts.length > 0 ||
     quarantinedTemplates.length > 0 || quarantinedSkills.length > 0 || warnings.length > 0 ||
-    sourceSummary.some(item => !item.profileValid);
+    sourceSummary.some(item => !item.profileValid) ||
+    Boolean(trainingReconciliation && (trainingReconciliation.archiveQuarantined > 0 ||
+      trainingReconciliation.sameTitleDifferentDataPairs > 0));
 
   return Object.freeze({
     mode: "read-only-reconciliation",
@@ -758,6 +802,7 @@ export function inspectLegacyReconciliation(candidates) {
       warningCount: item.warnings,
       importable: item.importable
     })),
+    trainingReconciliation,
     conflicts: {
       profileDifferences: profileConflicts.length,
       extraDifferences: extraConflicts.length,
