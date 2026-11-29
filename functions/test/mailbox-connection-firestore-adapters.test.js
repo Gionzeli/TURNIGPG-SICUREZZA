@@ -112,6 +112,16 @@ test("connection metadata is persisted only through the server adapter and can b
   }), active);
 });
 
+test("malformed persisted connection metadata is an error, never indistinguishable from a missing document", async () => {
+  const { db, docs } = fakeFirestore();
+  const adapters = createMailboxConnectionFirestoreAdapters(db);
+  const path = "accounts/" + active.accountId + "/mailboxConnections/" + active.connectionId;
+  docs.set(path, { ...active, status: "unexpected" });
+  await assert.rejects(adapters.loadConnection({
+    accountId: active.accountId, connectionId: active.connectionId
+  }), error => error.code === "failed-precondition");
+});
+
 test("revocation state is monotonic and clears the vault reference only after pending", async () => {
   const { db, docs } = fakeFirestore();
   const adapters = createMailboxConnectionFirestoreAdapters(db);
