@@ -23,7 +23,8 @@ test("Firestore Emulator composes mailbox polling, fenced lease and ingestion ch
   const leaseRef = db.doc(`accounts/${accountId}/mailboxRefreshLeases/${connectionId}`);
   const leaseService = createMailboxTokenFirestoreLeaseService({
     firestore: db,
-    leaseRefForConnection: () => leaseRef
+    leaseRefForConnection: () => leaseRef,
+    connectionRefForConnection: () => connectionRef
   });
   const adapters = createMailboxScheduleIngestionFirestoreAdapters({
     db, leaseService,
