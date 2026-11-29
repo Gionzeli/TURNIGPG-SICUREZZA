@@ -31,6 +31,11 @@ function deepFreeze(value) {
 function prepareRestore(raw, target) {
   const parsed = typeof raw === "string" ? JSON.parse(raw) : clone(raw);
   if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.shifts)) throw new Error("invalid backup");
+  for (const key of ["params", "profile", "extra"]) {
+    if (key in parsed && (!parsed[key] || typeof parsed[key] !== "object" || Array.isArray(parsed[key]))) {
+      throw new Error("invalid section: " + key);
+    }
+  }
   const plan = clone(parsed);
   const targetSnapshot = clone(target);
   const sections = ["params", "profile", "shifts", "extra"];
@@ -44,7 +49,9 @@ function commitModel(target, prepared, { failAt = null } = {}) {
     const domains = ["params", "profile", "shifts", "extra"];
     for (const [i, domain] of domains.entries()) {
       if (failAt === i || (failAt === 5 && i === 1)) throw new Error("injected");
-      if (domain in prepared.plan) target[domain] = clone(prepared.plan[domain]);
+      if (!(domain in prepared.plan)) continue;
+      if (domain === "shifts") target.shifts = clone(prepared.plan.shifts);
+      else target[domain] = { ...clone(target[domain] ?? {}), ...clone(prepared.plan[domain]) };
     }
     if (failAt === domains.length) throw new Error("verify injected");
     return { success: true, receipt: deepFreeze({ snapshot: prior, fingerprint: fingerprint(prior) }) };
@@ -139,6 +146,24 @@ export async function runLegacyRestoreHarnessTests() {
   check("HAR-015 missing sections appear in report", () => {
     const plan = prepareRestore({ shifts: [] }, baseline());
     assert.deepEqual(safeReport(plan).missing.slice().sort(), ["extra", "params", "profile"]);
+  });
+  check("HAR-016 absent sections preserve existing target data", () => {
+    const state = baseline(), before = clone(state), plan = prepareRestore({ shifts: [] }, state);
+    assert.equal(commitModel(state, plan).success, true);
+    assert.deepEqual(state.params, before.params);
+    assert.deepEqual(state.profile, before.profile);
+    assert.deepEqual(state.extra, before.extra);
+    assert.deepEqual(state.leavePayslip, before.leavePayslip);
+    assert.deepEqual(state.history, before.history);
+    assert.deepEqual(state.training, before.training);
+    assert.deepEqual(state.shifts, []);
+  });
+  check("HAR-017 partial and empty sections preserve omitted keys", () => {
+    const state = baseline();
+    const plan = prepareRestore({ shifts: [], extra: { skills: [] } }, state);
+    assert.equal(commitModel(state, plan).success, true);
+    assert.deepEqual(state.extra, { quota: "quota-E", real: "real-F", tpl: "tpl-G", skills: [] });
+    assert.throws(() => prepareRestore({ shifts: [], extra: null }, baseline()), /invalid section/);
   });
   return count;
 }
