@@ -44,6 +44,8 @@ HAR-018 verifica che un oggetto extra vuoto preservi tutte le chiavi extra esist
 
 Il caso aggiuntivo verifica inoltre che un archivio formazione valido ma vuoto (`[]`) sia distinto da un archivio assente: i corsi dei backup restano non abbinati e la revisione è obbligatoria.
 
+La riconciliazione formazione normalizza Unicode, spazi ripetuti e maiuscole/minuscole nei campi testuali prima di confrontare le firme. Un titolo uguale con scadenza diversa è classificato come corrispondenza da rivedere, non come duplicato certo: può rappresentare un rinnovo. I test coprono entrambe le condizioni. È stato corretto anche il pattern di normalizzazione degli spazi, che prima non collassava correttamente sequenze di whitespace.
+
 ## Limiti del modello attuale
 
 - Il modello è una simulazione sintetica e non chiama adapter o codice di restore reali.
