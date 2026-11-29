@@ -147,3 +147,17 @@ test("expired claim and unsupported resolution are rejected", async () => {
     claimGeneration: claim.claimGeneration, resolutionCode: "delete_secret_version"
   }), {code: "invalid-argument"});
 });
+
+test("malformed persisted claim state fails closed without takeover", async () => {
+  const {service, records} = fixture();
+  const ticket = records.get(pathKey());
+  records.set(pathKey(), {
+    ...ticket, status: "claimed", claimReviewerUid: reviewerUid,
+    claimTokenFingerprint: "not-a-fingerprint", claimGeneration: 1,
+    claimExpiresAt: 0, claimedAt: 10
+  });
+  await assert.rejects(() => service.claim({accountId, ticketId, reviewerUid}), {
+    code: "failed-precondition"
+  });
+  assert.equal(records.get(pathKey()).claimTokenFingerprint, "not-a-fingerprint");
+});
