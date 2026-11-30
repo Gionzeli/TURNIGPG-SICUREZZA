@@ -458,6 +458,7 @@ export function mountDSMCanonicalAccountBridge(container, {
       setStatus("Disconnessione dell'account DSM precedente…");
       try {
         await session.logout();
+        publishSession(null);
         setStatus("Account precedente disconnesso. Puoi verificare la nuova selezione.");
       } catch {
         setStatus("Cambio account non completato. Il nuovo account resta bloccato finché la sessione precedente non è stata chiusa.");
