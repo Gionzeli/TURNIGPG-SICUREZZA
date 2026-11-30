@@ -189,6 +189,21 @@ export function mountDSMCoreWorkspace(container) {
     try {
       const existing = await localSession.services.shifts.getAll();
       if (destroyed || localSession.lifecycle?.getStatus?.().state !== "active") return;
+      const matching = existing.filter(record => record.data.date === copy.date &&
+        record.data.type === copy.type && record.data.start_time === copy.start_time &&
+        record.data.end_time === copy.end_time);
+      if (matching.length > 1) {
+        status.textContent = "Aggiornamento non eseguito: più turni Core corrispondono a questo giorno e intervallo.";
+        return;
+      }
+      if (matching.length === 1) {
+        const current = matching[0];
+        if (!window.confirm("Esiste già un turno Core nello stesso giorno e intervallo. Vuoi aggiornare quel turno con i dati legacy? La sede/nota Core già presente resterà invariata.")) return;
+        await localSession.services.shifts.update(current.id, copy, { expectedRevision: current.revision });
+        await refreshCoreViews();
+        status.textContent = "Turno Core aggiornato su tua conferma. Il calendario legacy non è stato modificato.";
+        return;
+      }
       const duplicate = existing.some(record => record.data.date === copy.date &&
         record.data.type === copy.type && record.data.start_time === copy.start_time &&
         record.data.end_time === copy.end_time && record.data.hours === copy.hours);
@@ -200,7 +215,7 @@ export function mountDSMCoreWorkspace(container) {
         record.data.date === copy.date && record.data.start_time === copy.start_time &&
         record.data.end_time === copy.end_time);
       if (conflict) {
-        status.textContent = "Turno non copiato: nel Core esiste già un turno con lo stesso intervallo.";
+        status.textContent = "Turno non copiato: nel Core esiste già un turno con lo stesso intervallo ma tipo diverso.";
         return;
       }
       await localSession.services.shifts.create(copy);
