@@ -751,9 +751,16 @@ try {
   await coreShiftForm.locator('input[type="number"]').fill("8");
   await coreShiftForm.locator("button[type=submit]").click();
   await coreLocalPage.getByText(/Sede sintetica Core locale/).waitFor({ state: "visible", timeout: 5000 });
+  const coreLocalShift = coreLocalPage.locator(".dsm-shift-list li").filter({ hasText: "Sede sintetica Core locale" });
+  await coreLocalShift.getByRole("button", { name: "Modifica" }).click();
+  await coreShiftForm.locator('input[type="number"]').fill("9");
+  await coreShiftForm.locator("button[type=submit]").click();
+  await coreLocalPage.getByText(/Modifiche del turno salvate/).waitFor({ state: "visible", timeout: 5000 });
+  await coreLocalPage.locator(".dsm-shift-list").getByText(/9 ore/).waitFor({ state: "visible", timeout: 5000 });
   await coreLocalPage.reload({ waitUntil: "load" });
   await coreLocalPage.getByText(/Core locale attivo su questo browser/).waitFor({ state: "visible", timeout: 10000 });
   await coreLocalPage.getByText(/Sede sintetica Core locale/).waitFor({ state: "visible", timeout: 5000 });
+  await coreLocalPage.locator(".dsm-shift-list").getByText(/9 ore/).waitFor({ state: "visible", timeout: 5000 });
   await coreLocalPage.evaluate(() => {
     window.confirm = () => true;
     const shift = { legacy_source_id: "legacy-shift-fixture-001", date: "2026-11-28", type: "turno_riposo", start_time: "06:00", end_time: "14:00",
