@@ -777,6 +777,10 @@ try {
     "L'aggiornamento legacy deve modificare il record Core esistente senza crearne un duplicato.");
   assert.deepEqual(await coreLocalPage.evaluate(() => Array.from(window.DSM_CORE_LINKED_SHIFT_IDS || [])), ["legacy-shift-fixture-001"],
     "Il workspace deve pubblicare gli identificativi legacy effettivamente collegati.");
+  await coreLocalPage.locator(".dsm-shift-list li").filter({ hasText: "Turno di riposo" }).getByRole("button", { name: "Elimina" }).click();
+  await coreLocalPage.waitForFunction(() => window.DSM_CORE_LINKED_SHIFT_IDS instanceof Set && window.DSM_CORE_LINKED_SHIFT_IDS.size === 0, null, { timeout: 5000 });
+  assert.equal(await coreLocalPage.locator(".dsm-shift-list li").filter({ hasText: "Turno di riposo" }).count(), 0,
+    "L'eliminazione Core deve rimuovere il collegamento legacy pubblicato.");
   assert.equal(coreLocalErrors.length, 0, coreLocalErrors.join("; "));
   assert.ok(coreLocalRequests.every(url => url.startsWith("http://127.0.0.1:8000/")),
     "Il workspace Core locale ha effettuato richieste esterne.");
