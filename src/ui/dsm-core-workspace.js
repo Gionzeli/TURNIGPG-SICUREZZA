@@ -43,7 +43,10 @@ export function mountDSMCoreWorkspace(container) {
   const historyTab = element("button", "", "Cronologia");
   historyTab.type = "button";
   historyTab.setAttribute("aria-pressed", "false");
-  navigation.append(shiftsTab, historyTab);
+  const migrationTab = element("button", "", "Importa backup legacy");
+  migrationTab.type = "button";
+  migrationTab.setAttribute("aria-label", "Apri la procedura di migrazione del backup legacy");
+  navigation.append(shiftsTab, historyTab, migrationTab);
   const shifts = element("section", "card");
   const history = element("section", "card");
   history.hidden = true;
@@ -70,6 +73,11 @@ export function mountDSMCoreWorkspace(container) {
   }
   shiftsTab.addEventListener("click", () => selectSection("shifts"));
   historyTab.addEventListener("click", () => selectSection("history"));
+  migrationTab.addEventListener("click", () => {
+    const destination = document.querySelector('#nav button[data-p="dsm"]');
+    if (destination && !destination.hidden) destination.click();
+    else status.textContent = "Procedura di migrazione non disponibile per questa sessione.";
+  });
 
   async function publishLinkedShiftState(session, currentRecords = null) {
     if (!session || session.accountContext?.getActive?.()?.identitySource !== "local" ||
