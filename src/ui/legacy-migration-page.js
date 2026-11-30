@@ -1,4 +1,4 @@
-import { inspectLegacyExport } from "../core/legacy/legacy-read-adapter.js";
+import { inspectLegacyExport, prepareLegacyShiftImport } from "../core/legacy/legacy-read-adapter.js";
 
 function node(tag, className, text) {
   const item = document.createElement(tag);
@@ -81,7 +81,7 @@ export function mountLegacyMigrationPage(container) {
     results.replaceChildren();
   }
 
-  function render(preview) {
+  function render(preview, shiftPlan) {
     clearResults();
     const readiness = preview.coverage?.complete === true &&
       preview.snapshot.importable &&
@@ -109,6 +109,20 @@ export function mountLegacyMigrationPage(container) {
       metric("Profilo", preview.snapshot.profileValid ? "Valido" : "Da verificare")
     );
     results.append(state, stats);
+
+    const importPlanCard = node("div", "card");
+    importPlanCard.append(
+      node("h3", "", "Dati candidabili al trasferimento"),
+      node("p", "hint", "Preparazione locale e non distruttiva: vengono considerati soltanto i turni di lavoro mappati. Riposi, ferie, permessi e malattia restano esclusi; nessun record viene scritto nel Core."),
+    );
+    const importPlanStats = node("div", "kpis");
+    importPlanStats.append(
+      metric("Turni candidabili", shiftPlan.eligibleCount),
+      metric("Record da verificare", shiftPlan.quarantined.length),
+      metric("Tipi esclusi", shiftPlan.excluded.length)
+    );
+    importPlanCard.append(importPlanStats);
+    results.append(importPlanCard);
 
     if (preview.coverage) {
       const coverageCard = node("div", "card");
@@ -196,7 +210,9 @@ export function mountLegacyMigrationPage(container) {
       if (disposed || current !== generation) return;
       const preview = inspectLegacyExport(raw);
       if (disposed || current !== generation) return;
-      render(preview);
+      const shiftPlan = prepareLegacyShiftImport(raw);
+      if (disposed || current !== generation) return;
+      render(preview, shiftPlan);
       status.textContent = "Analisi completata. Il backup originale non è stato modificato.";
     } catch {
       if (!disposed && current === generation) {
