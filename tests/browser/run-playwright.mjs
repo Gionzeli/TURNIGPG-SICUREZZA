@@ -673,6 +673,8 @@ try {
   assert.match(await migrationPage.locator("#dsm-migration-root").textContent(), /tg_change_history_v1/);
   assert.match(await migrationPage.locator("#dsm-migration-root").textContent(), /Turni validi/);
   assert.equal(await migrationPage.getByRole("button", { name: "Importa nel Core locale" }).isDisabled(), true, "Importazione attiva senza sessione canonica.");
+  assert.match(await migrationPage.locator("#dsm-migration-root").textContent(), /trasferimento nel database Core locale richiede sessione verificata e consenso separato/i);
+  assert.doesNotMatch(await migrationPage.locator("#dsm-migration-root").textContent(), /nessun record viene scritto nel Core/i);
   assert.match(await migrationPage.locator("#dsm-migration-root").textContent(), /Turni candidabili[\s\S]*?1/);
   assert.match(await migrationPage.locator("#dsm-migration-root").textContent(), /il file non viene caricato né salvato/i);
   assert.equal(migrationErrors.length, 0, migrationErrors.join("; "));
