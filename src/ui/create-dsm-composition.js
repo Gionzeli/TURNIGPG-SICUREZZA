@@ -68,7 +68,7 @@ export function createDSMComposition({ db, accountId, mount, closeDatabase } = {
     } else if (status.state !== "cleared") {
       await session.logout();
     }
-    session.dispose();
+    await session.dispose();
     if (!closeComplete) {
       await closeDatabase(db);
       closeComplete = true;
