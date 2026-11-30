@@ -217,7 +217,23 @@
           "RIGA 2: @100:14/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Omicron | @800:Sede Pi"
         ].join("\n"));
         if(duplicatePostHeader.length!==0)throw new Error("Intestazione Postazione/Post duplicata accettata: "+JSON.stringify(duplicatePostHeader));
-        status.textContent="PASS — coordinate OCR: solo data, orari e Postazione; date unite, intestazioni ripetute/ambigue e colonne escluse verificate.";
+        const payslip=window.LocalDocAI?.parsePayslip;
+        if(typeof payslip!=="function")throw new Error("Parser cedolino non disponibile");
+        const payrollFields=[["altre_trattenute","Altre trattenute"],["sindacato","Trattenuta sindacale"],["cessione","Cessione del quinto"]];
+        const deductions=payslip([
+          "Totale trattenute 158,75",
+          "Trattenuta sindacale 8,75",
+          "Cessione del quinto 150,00",
+          "Altre trattenute 4,00"
+        ].join("\\n"),payrollFields,{});
+        if(deductions.altre_trattenute!==4||deductions.sindacato!==8.75||deductions.cessione!==150){
+          throw new Error("Il totale aggregato delle trattenute è stato sommato come altra trattenuta: "+JSON.stringify(deductions));
+        }
+        const customAggregate=payslip("Totale delle trattenute 158,75",payrollFields,{altre_trattenute:["Totale delle trattenute"]});
+        if(customAggregate.altre_trattenute!==undefined){
+          throw new Error("Un alias personalizzato aggregato ha valorizzato altre trattenute: "+JSON.stringify(customAggregate));
+        }
+        status.textContent="PASS — coordinate OCR: solo data, orari e Postazione; date unite, intestazioni ripetute/ambigue, colonne escluse e trattenute aggregate verificate.";
         result.textContent=JSON.stringify({withoutPostazione:a,withPostazione:labelled[0],geometryColumns:geometry[0],negativeCoordinates,splitTimeColumns:split[0],excludedColumns:excluded[0],multiwordHeader:multiword[0],splitStartEndLabels:splitLabels[0],mergedDateRows:mergedDate,repeatedHeader,changedGeometry,verticalLayoutFailClosed,ambiguousDateReset,ambiguousRangeReset,outOfRangeDateClearsPeriod,fullWeekdayInference,postNoteIsolation,weekdayMismatch,dayWithoutRangeReset,dayOutsidePeriod,ambiguousMonthInference,validPeriodInference,periodHeaderReset,invalidDateReset,ambiguousGeometryDateReset,missingHeaderFence,duplicatePostHeader},null,2);
       }catch(error){
         status.textContent="FAIL — controllo parser non superato.";
