@@ -386,6 +386,42 @@ details summary{padding:3px 0;font-weight:650}
     <div id="aikey" class="upc" style="margin-bottom:10px"><b>Lettura buste paga con PaddleOCR locale</b><span class="hint">Per i cedolini viene usato PaddleOCR PP-OCRv6 in italiano direttamente nel browser; se non è disponibile o non individua la Paga base, resta disponibile l’OCR Tesseract locale.</span><span class="hint"><b>Privacy:</b> PDF, foto e testo vengono elaborati sul dispositivo. Modalità offline rigorosa: PDF.js, PaddleOCR PP-OCRv6, Tesseract, runtime e modelli devono essere installati insieme all’app. Se manca un componente, la lettura si ferma senza scaricare nulla e senza inviare il documento in rete. I dati importati restano nel browser di questo dispositivo. La formazione viene conservata in un archivio locale separato.</span><span class="tg w" id="aistat">OCR locale non ancora preparato</span></div>
     <div class="upc" style="margin-bottom:10px"><b>Riconoscimento locale senza download AI aggiuntivi</b><span class="hint">Qwen è predisposto solo per runtime e modello installati localmente: non è consentito scaricare modelli o usare servizi AI remoti. Il runtime e il modello Qwen offline non sono ancora inclusi. Anche gli SDK e i modelli OCR devono essere inseriti nel pacchetto dell’app: in loro assenza il lettore si arresta in sicurezza, senza fallback online.</span></div><div class="row"><button id="aip">Leggi busta paga</button><button id="ait">Leggi turni</button></div><div id="trainingLocal" class="upc" style="margin-top:10px"><b>Formazione salvata su questo dispositivo</b><div id="trainingList" class="hint">Nessun attestato registrato.</div></div>
     <input type="file" id="aif" accept="image/*,application/pdf,.pdf,.csv,.tsv,.txt,.xlsx,.xls,.ods,.docx" hidden><p class="hint" id="aist"></p>
+    <section class="upc" id="provisionalImport" style="margin-top:12px">
+      <b>Modalità provvisoria · documenti e inserimento guidato</b>
+      <p class="hint">In attesa dei componenti PDF/OCR definitivi puoi aprire qui il documento sul dispositivo e trascrivere i dati nei moduli guidati. Il file non viene inviato né archiviato dall’app.</p>
+      <div><label for="provFile">Apri documento (PDF, foto, Excel, CSV, Word)</label><input id="provFile" type="file" accept="application/pdf,.pdf,image/*,.xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt,.docx"></div>
+      <div id="provPreview" class="hint" style="margin-top:8px">Nessun documento selezionato.</div>
+      <div class="row" style="margin-top:12px"><button type="button" id="provShowTurns" class="pri">Inserisci turni</button><button type="button" id="provShowPay">Registra busta paga</button></div>
+      <div id="provTurns" hidden style="margin-top:12px">
+        <b>Inserimento turni dal documento</b>
+        <p class="hint">Inserisci una giornata alla volta. Puoi aggiungerne quante ne servono; il controllo dei doppioni viene effettuato prima del salvataggio.</p>
+        <div class="g2">
+          <div><label for="provDate">Data</label><input id="provDate" type="date"></div>
+          <div><label for="provType">Tipo</label><select id="provType"><option value="turno">Turno</option><option value="turno_riposo">Riposo lavorato</option><option value="riposo">Riposo</option><option value="riposo_compensativo">Riposo compensativo</option><option value="ferie">Ferie</option><option value="permesso">Permesso</option><option value="malattia">Malattia</option></select></div>
+          <div><label for="provPost">Postazione</label><input id="provPost" maxlength="80" placeholder="Postazione"></div>
+          <div><label for="provStart">Inizio</label><input id="provStart" type="time"></div>
+          <div><label for="provEnd">Fine</label><input id="provEnd" type="time"></div>
+          <div><label for="provHours">Ore permesso (se applicabile)</label><input id="provHours" inputmode="decimal" placeholder="Es. 2,5"></div>
+        </div>
+        <div class="row" style="margin:8px 0;flex-wrap:wrap">
+          <label class="chk"><input type="checkbox" id="provPiant">Piantonato</label>
+          <label class="chk"><input type="checkbox" id="provRest">Riposo non goduto</label>
+          <label class="chk"><input type="checkbox" id="provMeal" checked>Buono pasto</label>
+        </div>
+        <div id="provQueue" class="hint">Nessuna giornata pronta.</div>
+        <div class="row"><button type="button" id="provAddShift">＋ Aggiungi giornata</button><button type="button" id="provSaveShifts" class="pri">Salva tutti i turni</button></div>
+        <p class="hint" id="provTurnStatus"></p>
+      </div>
+      <div id="provPay" hidden style="margin-top:12px">
+        <b>Registrazione provvisoria busta paga</b>
+        <p class="hint">Questi sono valori effettivi del singolo mese: non modificano i parametri contrattuali usati per le stime. Inserisci solo le voci presenti sul cedolino.</p>
+        <div><label for="provPayMonth">Mese del cedolino</label><input id="provPayMonth" type="month"></div>
+        <div class="g2" id="provPayFields" style="margin-top:8px"></div>
+        <div style="margin-top:8px"><label for="provNet">Netto in busta €</label><input id="provNet" inputmode="decimal" placeholder="Es. 1.450,00"></div>
+        <div class="row" style="margin-top:8px"><button type="button" id="provSavePay" class="pri">Salva busta paga del mese</button></div>
+        <p class="hint" id="provPayStatus"></p><div id="provPayHistory" class="hint"></div>
+      </div>
+    </section>
     </div>
   </details>
   <details class="card noprint fold">
@@ -892,6 +928,68 @@ function renderTrainingLocal(){const box=$("trainingList");if(!box)return;const 
  let skillEditId=null;function resetSkillForm(){skillEditId=null;$("skillForm").reset();$("skillFormTitle").textContent="Aggiungi una skill";$("skillSave").textContent="Salva skill";$("skillCancel").hidden=true;$("skillStatus").textContent=""}
  $("skillForm").onsubmit=e=>{e.preventDefault();const title=$("skillTitle").value.trim(),date=$("skillDate").value,expiry=$("skillExpiry").value,raw=$("skillHours").value.trim(),hrs=raw?Number(raw.replace(",",".")):null;if(!title)return $("skillStatus").textContent="Inserisci il titolo.";if(date&&expiry&&expiry<date)return $("skillStatus").textContent="La scadenza non può precedere il rilascio.";if(raw&&(!Number.isFinite(hrs)||hrs<0))return $("skillStatus").textContent="Durata non valida.";const rec={id:skillEditId||uid(),type:$("skillType").value,title,issuer:$("skillIssuer").value.trim(),date,expiry,hours:hrs,notes:$("skillNotes").value.trim(),added:new Date().toISOString()};const before=cloneData(X);if(skillEditId)X.skills=X.skills.map(x=>x.id===skillEditId?rec:x);else X.skills.push(rec);X.skills=X.skills.slice(-200);if(!xsave()){X=before;renderSkills();renderTrainingLocal();return}resetSkillForm();renderSkills();renderTrainingLocal();snack("Skill salvata su questo dispositivo")};
  $("skillCancel").onclick=resetSkillForm;$("skillList").onclick=e=>{const d=e.target.closest("[data-skill-del]"),b=e.target.closest("[data-skill-edit]");if(d){if(!confirm("Eliminare questa skill?"))return;const before=cloneData(X);X.skills=X.skills.filter(x=>x.id!==d.dataset.skillDel);if(!xsave()){X=before;renderSkills();renderTrainingLocal();return}renderSkills();renderTrainingLocal()}else if(b){const x=X.skills.find(z=>z.id===b.dataset.skillEdit);if(!x)return;skillEditId=x.id;$("skillType").value=x.type||"Altro";$("skillTitle").value=x.title||"";$("skillIssuer").value=x.issuer||"";$("skillDate").value=x.date||"";$("skillExpiry").value=x.expiry||"";$("skillHours").value=x.hours??"";$("skillNotes").value=x.notes||"";$("skillFormTitle").textContent="Modifica skill";$("skillSave").textContent="Salva modifiche";$("skillCancel").hidden=false;$("skillForm").scrollIntoView({behavior:"smooth",block:"start"})}};
+// Flusso provvisorio: anteprima locale del file + trascrizione guidata, senza invio in rete.
+let provObjectUrl="";
+const provQueue=[];
+const provNum=v=>{const n=parseFloat(String(v??"").replace(/\\./g,"").replace(",",".").trim());return Number.isFinite(n)?n:null};
+$("provFile").onchange=async e=>{
+ const f=e.target.files&&e.target.files[0],box=$("provPreview");if(!f)return;
+ if(provObjectUrl){URL.revokeObjectURL(provObjectUrl);provObjectUrl=""}
+ const ext=(f.name.split(".").pop()||"").toLowerCase(),size=(f.size/1024/1024).toFixed(2);
+ let html='<b>'+esc(f.name)+'</b> · '+size+' MB<br>';
+ if(f.type==="application/pdf"||ext==="pdf"){
+  provObjectUrl=URL.createObjectURL(f);html+='<p>PDF aperto in anteprima. Se il browser non lo mostra, usa il visualizzatore PDF del dispositivo.</p><iframe title="Anteprima PDF" src="'+provObjectUrl+'" style="width:100%;height:420px;border:1px solid var(--line);border-radius:8px"></iframe>';
+ }else if(f.type.startsWith("image/")){
+  provObjectUrl=URL.createObjectURL(f);html+='<img alt="Anteprima documento" src="'+provObjectUrl+'" style="display:block;max-width:100%;max-height:520px;object-fit:contain;margin-top:8px;border-radius:8px">';
+ }else if(["csv","tsv","txt"].includes(ext)){
+  try{const t=(await f.text()).slice(0,12000);html+='<p>Testo/CSV leggibile in anteprima (prime 12.000 battute):</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto">'+esc(t)+'</pre>'}catch(err){html+="Anteprima testuale non disponibile."}
+ }else if(["xlsx","xls","xlsm","ods"].includes(ext)){
+  html+='<p>File Excel selezionato. Il lettore Excel locale non è ancora installato in questa versione: apri il foglio sul dispositivo e trascrivi i dati nel modulo qui sotto. Nessun dato viene inventato o importato alla cieca.</p>';
+ }else if(ext==="docx"){
+  html+='<p>Documento Word selezionato. In questa modalità provvisoria aprilo sul dispositivo e trascrivi i dati nel modulo.</p>';
+ }else html+='<p>Formato selezionato; usa il programma del dispositivo per visualizzarlo e compila il modulo.</p>';
+ box.innerHTML=html;
+};
+$("provShowTurns").onclick=()=>{$("provTurns").hidden=false;$("provPay").hidden=true};
+$("provShowPay").onclick=()=>{$("provPay").hidden=false;$("provTurns").hidden=true};
+$("provAddShift").onclick=()=>{
+ const date=$("provDate").value,type=$("provType").value,post=$("provPost").value.trim(),st=$("provStart").value,en=$("provEnd").value,hoursIn=provNum($("provHours").value);
+ if(!date){$("provTurnStatus").textContent="Inserisci la data.";return}
+ const work=WORK.includes(type),timeOk=v=>!v||/^([01]\\d|2[0-3]):[0-5]\\d$/.test(v);
+ if(!timeOk(st)||!timeOk(en)||(work&&(!st||!en||st===en||!post))||((st&&!en)||(!st&&en))){$("provTurnStatus").textContent="Controlla orari e postazione: per un turno servono data, postazione, inizio e fine.";return}
+ if(type==="permesso"&&!st&&!en&&!(hoursIn>0)){$("provTurnStatus").textContent="Indica le ore di permesso oppure gli orari.";return}
+ const a=work&&st&&en?auto(date,st,en):auto(date);
+ const item={date,type,post:cleanPost(post),start_time:st,end_time:en,is_night:!!(work&&a.is_night),is_sunday:!!(work&&a.is_sunday),is_piantonato:!!(work&&$("provPiant").checked),is_rest_not_enjoyed:type==="turno_riposo"||!!$("provRest").checked,has_meal_voucher:!!(work&&$("provMeal").checked),hours:st&&en?hours(st,en):(type==="permesso"?Math.max(0,Math.min(24,hoursIn||0)):0)};
+ provQueue.push(item);$("provQueue").textContent=provQueue.map((x,i)=>(i+1)+") "+x.date+" · "+TYPES[x.type][0]+(x.start_time?" · "+x.start_time+"–"+x.end_time:"")+(x.post?" · "+x.post:"")).join("\n");
+ $("provTurnStatus").textContent=provQueue.length+" giornate pronte. Puoi continuare ad aggiungerne.";
+ $("provDate").value="";$("provPost").value="";$("provStart").value="";$("provEnd").value="";$("provHours").value="";$("provPiant").checked=false;$("provRest").checked=false;$("provMeal").checked=true;
+};
+$("provSaveShifts").onclick=()=>{
+ if(!provQueue.length){$("provTurnStatus").textContent="Aggiungi almeno una giornata.";return}
+ const existing=new Set(S.shifts.map(dkey)),seen=new Set(),dups=[];
+ provQueue.forEach(x=>{const k=dkey(x);if(existing.has(k)||seen.has(k))dups.push(x.date+" · "+TYPES[x.type][0]);seen.add(k)});
+ if(dups.length){$("provTurnStatus").textContent="Possibili doppioni: "+dups.join(", ")+". Rimuovi le righe duplicate prima di salvare.";return}
+ const before=cloneData(S.shifts),added=provQueue.map(x=>({...x,id:uid()}));
+ S.shifts.push(...added);
+ if(!save()){S.shifts=before;render();return}
+ S.month=added[0].date.slice(0,7);render();provQueue.length=0;$("provQueue").textContent="Nessuna giornata pronta.";$("provTurnStatus").textContent=added.length+" turni salvati sul dispositivo.";snack(added.length+" turni inseriti");
+};
+$("provPayFields").innerHTML=FIELDS.map(([k,label])=>'<div><label for="prov_'+k+'">'+esc(label)+'</label><input id="prov_'+k+'" inputmode="decimal" placeholder="Non indicato"></div>').join("");
+const renderProvPays=()=>{const a=Array.isArray(X.provisionalPayslips)?X.provisionalPayslips:[];$("provPayHistory").innerHTML=a.length?"<b>Storico cedolini provvisori</b>"+a.slice().sort((x,y)=>y.month.localeCompare(x.month)).map(x=>'<div class="line"><span>'+esc(x.month)+' · Netto '+(x.net!=null?eur(x.net):"non indicato")+'</span></div>').join(""):"Nessun cedolino provvisorio registrato."};
+$("provSavePay").onclick=()=>{
+ const month=$("provPayMonth").value;if(!/^\\d{4}-\\d{2}$/.test(month)){$("provPayStatus").textContent="Seleziona il mese del cedolino.";return}
+ const values={};FIELDS.forEach(([k])=>{const raw=$("prov_"+k).value.trim();if(raw!==""){const n=provNum(raw);if(n===null||n<0){values[k]="invalid"}else values[k]=n}});
+ if(Object.values(values).includes("invalid")){$("provPayStatus").textContent="Controlla gli importi: usa solo numeri positivi o zero.";return}
+ const netRaw=$("provNet").value.trim(),net=netRaw?provNum(netRaw):null;if(netRaw&&(net===null||net<0)){$("provPayStatus").textContent="Il netto non è valido.";return}
+ const before=cloneData(X);if(!Array.isArray(X.provisionalPayslips))X.provisionalPayslips=[];
+ const rec={month,values,net,updatedAt:new Date().toISOString(),sourceName:$("provFile").files[0]?.name||""};
+ const at=X.provisionalPayslips.findIndex(x=>x.month===month);if(at>=0)X.provisionalPayslips[at]=rec;else X.provisionalPayslips.push(rec);
+ if(net!==null)X.real[month]=net;
+ if(!xsave()){X=before;renderProvPays();return}
+ $("provPayStatus").textContent="Cedolino "+month+" salvato sul dispositivo. I parametri contrattuali non sono stati modificati.";
+ $("provPayFields").querySelectorAll("input").forEach(el=>el.value="");$("provNet").value="";renderProvPays();extra();snack("Cedolino registrato");
+};
+renderProvPays();
 $("aif").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)aiImport(aiKind,f,$("aist"))};
 {const before=cloneData(S.shifts);let ch=0;S.shifts.forEach(s=>{const n=cleanPost(s.post);if(n!==s.post){s.post=n;ch++}});if(ch&&!save()){S.shifts=before;render()}else if(ch){render();snack("Ripulite "+ch+" postazioni")}}
 
