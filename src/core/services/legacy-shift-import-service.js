@@ -2,7 +2,6 @@ import { DatabaseError, DB_ERROR_CODES, toDatabaseError } from "../database/data
 import { abortTransaction, transactionToPromise } from "../database/database-transactions.js";
 
 const ALLOWED_TYPES = new Set(["turno", "turno_riposo"]);
-const QUARANTINE_REASONS = new Set(["invalid-data", "duplicate", "conflict", "manual-review"]);
 
 function fail(message, code = DB_ERROR_CODES.VALIDATION_FAILED) {
   throw new DatabaseError(code, message);
@@ -15,20 +14,29 @@ function createId() {
 
 function validRecord(record) {
   if (!record || typeof record !== "object" || Array.isArray(record) ||
+      Object.keys(record).some(key => !["sourceIndex", "data"].includes(key)) ||
       !Number.isSafeInteger(record.sourceIndex) || record.sourceIndex < 0 ||
       !record.data || typeof record.data !== "object" || Array.isArray(record.data)) return false;
   const data = record.data;
   const keys = ["date", "type", "post", "start_time", "end_time", "is_night", "is_sunday",
     "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher", "hours"];
   if (Object.keys(data).some(key => !keys.includes(key)) ||
-      typeof data.date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(data.date) ||
-      !ALLOWED_TYPES.has(data.type) || typeof data.post !== "string" || data.post.length > 80 ||
-      typeof data.start_time !== "string" || typeof data.end_time !== "string" ||
+      typeof data.date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(data.date)) return false;
+  const [year, month, day] = data.date.split("-").map(Number);
+  const date = new Date(0);
+  date.setUTCHours(0, 0, 0, 0);
+  date.setUTCFullYear(year, month - 1, day);
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return false;
+  const timePattern = /^(?:[01]\\d|2[0-3]):[0-5]\\d$/;
+  if (!ALLOWED_TYPES.has(data.type) || typeof data.post !== "string" || data.post.length > 80 ||
+      (data.start_time !== "" && !timePattern.test(data.start_time)) ||
+      (data.end_time !== "" && !timePattern.test(data.end_time)) ||
+      ((data.start_time === "") !== (data.end_time === "")) ||
+      (data.start_time !== "" && data.start_time === data.end_time) ||
       !["is_night", "is_sunday", "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher"].every(key => typeof data[key] === "boolean") ||
       typeof data.hours !== "number" || !Number.isFinite(data.hours) || data.hours < 0 || data.hours > 48) return false;
   return true;
 }
-
 function signature(data) {
   return JSON.stringify([data.date, data.type, data.start_time, data.end_time, data.hours,
     data.is_night, data.is_sunday, data.is_piantonato, data.is_rest_not_enjoyed, data.has_meal_voucher,
