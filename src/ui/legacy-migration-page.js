@@ -76,6 +76,20 @@ export function mountLegacyMigrationPage(container) {
 
   let disposed = false;
   let generation = 0;
+  let activeCoreSession = null;
+
+  function onCoreSessionChange(event) {
+    const session = event?.detail?.session ?? null;
+    const active = session?.accountContext?.getActive?.() ?? null;
+    activeCoreSession = active?.identitySource === "firebase" &&
+      session?.lifecycle?.getStatus?.().state === "active" ? session : null;
+    if (activeCoreSession) {
+      status.textContent = "Sessione Core verificata e collegata. L’anteprima resta in sola lettura finché il trasferimento esplicito non sarà disponibile.";
+    } else if (!disposed) {
+      status.textContent = "Sessione Core non attiva. L’analisi del backup resta disponibile in sola lettura.";
+    }
+  }
+  document.addEventListener("dsm-core-session-change", onCoreSessionChange);
 
   function clearResults() {
     results.replaceChildren();
@@ -237,6 +251,8 @@ export function mountLegacyMigrationPage(container) {
       if (disposed) return;
       disposed = true;
       generation++;
+      activeCoreSession = null;
+      document.removeEventListener("dsm-core-session-change", onCoreSessionChange);
       form.removeEventListener("submit", onSubmit);
       form.removeEventListener("reset", onReset);
       container.replaceChildren();
