@@ -15,7 +15,7 @@ const firestoreEmulator = process.env.FIRESTORE_EMULATOR_HOST;
 const functionsEmulator = process.env.DSM_FUNCTIONS_EMULATOR_HOST;
 const enabled = Boolean(authEmulator && firestoreEmulator && functionsEmulator);
 
-test("Auth + Functions + Firestore Emulators: callable enforces identity, selector, membership and token revocation", {
+test("Auth + Functions + Firestore + IndexedDB: real SDK activates Core, imports locally, isolates accounts and invalidates on logout", {
   skip: !enabled,
   timeout: 30000
 }, async () => {
@@ -230,6 +230,15 @@ test("Auth + Functions + Firestore Emulators: callable enforces identity, select
       "Core session did not invalidate after Firebase Auth logout.");
     assert.equal(coreSession.accountContext.getActive(), null);
     assert.equal(await authAdapter.getPrincipal(), null);
+    let postLogoutImportDenied = false;
+    try {
+      await coreSession.services.legacyShiftImport.importPlan(legacyPlan, { confirmed: true });
+    } catch (error) {
+      postLogoutImportDenied = error?.code === "DSM_ACCOUNT_REQUIRED" ||
+        error?.code === "DSM_ACCESS_DENIED";
+    }
+    assert.equal(postLogoutImportDenied, true,
+      "A local legacy import remained possible after Firebase logout.");
 
     // Exercise selector and membership validation with a verified identity.
     const malformedSelector = await callAuthorization({ selector: "../other-account" });
