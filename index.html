@@ -931,7 +931,7 @@ function renderTrainingLocal(){const box=$("trainingList");if(!box)return;const 
 // Flusso provvisorio: anteprima locale del file + trascrizione guidata, senza invio in rete.
 let provObjectUrl="";
 const provQueue=[];
-const provNum=v=>{const n=parseFloat(String(v??"").replace(/\\./g,"").replace(",",".").trim());return Number.isFinite(n)?n:null};
+const provNum=v=>{const n=parseFloat(String(v??"").replace(/\./g,"").replace(",",".").trim());return Number.isFinite(n)?n:null};
 $("provFile").onchange=async e=>{
  const f=e.target.files&&e.target.files[0],box=$("provPreview");if(!f)return;
  if(provObjectUrl){URL.revokeObjectURL(provObjectUrl);provObjectUrl=""}
@@ -955,7 +955,7 @@ $("provShowPay").onclick=()=>{$("provPay").hidden=false;$("provTurns").hidden=tr
 $("provAddShift").onclick=()=>{
  const date=$("provDate").value,type=$("provType").value,post=$("provPost").value.trim(),st=$("provStart").value,en=$("provEnd").value,hoursIn=provNum($("provHours").value);
  if(!date){$("provTurnStatus").textContent="Inserisci la data.";return}
- const work=WORK.includes(type),timeOk=v=>!v||/^([01]\\d|2[0-3]):[0-5]\\d$/.test(v);
+ const work=WORK.includes(type),timeOk=v=>!v||/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
  if(!timeOk(st)||!timeOk(en)||(work&&(!st||!en||st===en||!post))||((st&&!en)||(!st&&en))){$("provTurnStatus").textContent="Controlla orari e postazione: per un turno servono data, postazione, inizio e fine.";return}
  if(type==="permesso"&&!st&&!en&&!(hoursIn>0)){$("provTurnStatus").textContent="Indica le ore di permesso oppure gli orari.";return}
  const a=work&&st&&en?auto(date,st,en):auto(date);
@@ -977,7 +977,7 @@ $("provSaveShifts").onclick=()=>{
 $("provPayFields").innerHTML=FIELDS.map(([k,label])=>'<div><label for="prov_'+k+'">'+esc(label)+'</label><input id="prov_'+k+'" inputmode="decimal" placeholder="Non indicato"></div>').join("");
 const renderProvPays=()=>{const a=Array.isArray(X.provisionalPayslips)?X.provisionalPayslips:[];$("provPayHistory").innerHTML=a.length?"<b>Storico cedolini provvisori</b>"+a.slice().sort((x,y)=>y.month.localeCompare(x.month)).map(x=>'<div class="line"><span>'+esc(x.month)+' · Netto '+(x.net!=null?eur(x.net):"non indicato")+'</span></div>').join(""):"Nessun cedolino provvisorio registrato."};
 $("provSavePay").onclick=()=>{
- const month=$("provPayMonth").value;if(!/^\\d{4}-\\d{2}$/.test(month)){$("provPayStatus").textContent="Seleziona il mese del cedolino.";return}
+ const month=$("provPayMonth").value;if(!/^\d{4}-\d{2}$/.test(month)){$("provPayStatus").textContent="Seleziona il mese del cedolino.";return}
  const values={};FIELDS.forEach(([k])=>{const raw=$("prov_"+k).value.trim();if(raw!==""){const n=provNum(raw);if(n===null||n<0){values[k]="invalid"}else values[k]=n}});
  if(Object.values(values).includes("invalid")){$("provPayStatus").textContent="Controlla gli importi: usa solo numeri positivi o zero.";return}
  const netRaw=$("provNet").value.trim(),net=netRaw?provNum(netRaw):null;if(netRaw&&(net===null||net<0)){$("provPayStatus").textContent="Il netto non è valido.";return}
@@ -988,9 +988,7 @@ $("provSavePay").onclick=()=>{
  if(!xsave()){X=before;renderProvPays();return}
  $("provPayStatus").textContent="Cedolino "+month+" salvato sul dispositivo. I parametri contrattuali non sono stati modificati.";
  $("provPayFields").querySelectorAll("input").forEach(el=>el.value="");$("provNet").value="";renderProvPays();extra();snack("Cedolino registrato");
-};
-renderProvPays();
-$("aif").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)aiImport(aiKind,f,$("aist"))};
+};$("aif").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)aiImport(aiKind,f,$("aist"))};
 {const before=cloneData(S.shifts);let ch=0;S.shifts.forEach(s=>{const n=cleanPost(s.post);if(n!==s.post){s.post=n;ch++}});if(ch&&!save()){S.shifts=before;render()}else if(ch){render();snack("Ripulite "+ch+" postazioni")}}
 
 let XK="tg_extra_v1",CI={turno:["🕘","#1A73E8"],turno_riposo:["⚡","#E8710A"],riposo:["🛌","#607D8B"],riposo_compensativo:["🔄","#1E8E3E"],ferie:["🏖️","#12B5CB"],permesso:["📝","#F9AB00"],malattia:["🤒","#D93025"]};
