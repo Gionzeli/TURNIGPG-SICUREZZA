@@ -49,6 +49,15 @@ export function mountDSMCoreWorkspace(container) {
   let ownsLocalDatabase = false;
   let startupTask = null;
 
+  async function publishLinkedShiftState(session) {
+    if (!session || session.accountContext?.getActive?.()?.identitySource !== "local" ||
+        session.lifecycle?.getStatus?.().state !== "active") return;
+    const records = await session.services.shifts.getAll();
+    if (destroyed || session !== localSession) return;
+    const ids = records.map(record => record.data.legacy_source_id).filter(id => typeof id === "string" && id.length > 0);
+    window.dispatchEvent(new CustomEvent("dsm-core-linked-legacy-shifts", { detail: { ids } }));
+  }
+
   function disposeViews() {
     for (const handle of viewHandles.splice(0)) {
       try { handle.destroy(); } catch {}
@@ -100,6 +109,10 @@ export function mountDSMCoreWorkspace(container) {
       status.textContent = identitySource === "local"
         ? "Core locale attivo su questo browser. I dati sono separati dal calendario legacy."
         : "Core collegato alla sessione DSM verificata.";
+      if (identitySource === "local") {
+        window.dispatchEvent(new CustomEvent("dsm-core-workspace-state", { detail: { active: true } }));
+        await publishLinkedShiftState(session);
+      }
     } catch {
       if (!destroyed && currentGeneration === generation) {
         disposeViews();
@@ -260,6 +273,7 @@ export function mountDSMCoreWorkspace(container) {
       document.removeEventListener("dsm-core-session-change", onSessionChange);
       document.removeEventListener("dsm-core-copy-legacy-shift", onLegacyShiftCopy);
       window.dispatchEvent(new CustomEvent("dsm-core-workspace-state", { detail: { active: false } }));
+      window.dispatchEvent(new CustomEvent("dsm-core-linked-legacy-shifts", { detail: { ids: [] } }));
       disposeViews();
       try {
         await startupTask;
