@@ -595,7 +595,7 @@ $("list").addEventListener("click", event => {
   const { date, type, start_time, end_time, is_night, is_sunday, is_piantonato,
     is_rest_not_enjoyed, has_meal_voucher, hours } = shift;
   document.dispatchEvent(new CustomEvent("dsm-core-copy-legacy-shift", {
-    detail: { shift: { date, type, start_time, end_time, is_night, is_sunday,
+    detail: { shift: { legacy_source_id: shift.id, date, type, start_time, end_time, is_night, is_sunday,
       is_piantonato, is_rest_not_enjoyed, has_meal_voucher, hours } }
   }));
 });
