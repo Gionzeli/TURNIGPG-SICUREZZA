@@ -1,5 +1,5 @@
-import { DatabaseError, DB_ERROR_CODES, toDatabaseError } from "./database/database-errors.js";
-import { abortTransaction, transactionToPromise } from "./database/database-transactions.js";
+import { DatabaseError, DB_ERROR_CODES, toDatabaseError } from "../database/database-errors.js";
+import { abortTransaction, transactionToPromise } from "../database/database-transactions.js";
 
 const ALLOWED_TYPES = new Set(["turno", "turno_riposo"]);
 const QUARANTINE_REASONS = new Set(["invalid-data", "duplicate", "conflict", "manual-review"]);
