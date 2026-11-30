@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Turni Gpg/sicurezza</title>
+<title>Turni GPG</title>
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-src https:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
-<meta name="theme-color" content="#0877D1" id="app-theme-color"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="apple-touch-icon" href="icon-180.png">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Turni GPG"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0B57D0" id="app-theme-color"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Turni GPG" id="app-short-title"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{--bg:#F3F5FC;--card:#FFFFFF;--tx:#1A1C20;--mu:#44474F;--bd:#C4C6D0;--pr:#0B57D0;--pr-tx:#FFFFFF;--soft:#D3E3FD;--soft-tx:#041E49;--ok:#C4EED0;--ok-tx:#052E12;--warn:#FFE6A8;--warn-tx:#3B2A00;--bad:#F9DEDC;--bad-tx:#410E0B;--sc:#E3E9F7;--sc-tx:#1C2A44;--sh:0 1px 3px rgba(26,28,32,.14),0 1px 2px rgba(26,28,32,.08);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111318;--card:#1C1F26;--tx:#E3E2E9;--mu:#C4C6D0;--bd:#44474F;--pr:#A8C7FA;--pr-tx:#062E6F;--soft:#0842A0;--soft-tx:#D3E3FD;--ok:#0F5223;--ok-tx:#C4EED0;--warn:#5A4300;--warn-tx:#FFE6A8;--bad:#8C1D18;--bad-tx:#F9DEDC;--sc:#2B303B;--sc-tx:#DCE2F4;--sh:none;color-scheme:dark}}
@@ -56,6 +56,7 @@ details summary{cursor:pointer;font-weight:500}
 #snack button{background:transparent;color:var(--pr-tx);border:0;font-weight:700;padding:0;height:auto;filter:none;box-shadow:none}
 .hint{font-size:12px;color:var(--mu)}
 @media print{header,.noprint,#snack{display:none!important}body{background:#fff;color:#000}.card,.kpi{box-shadow:none;border:1px solid #999;background:#fff!important;color:#000!important}.kpi.net{color:#000}}
+:root[data-role="gpg"]{--pr:#0B57D0;--pr-tx:#FFFFFF;--soft:#D3E3FD;--soft-tx:#041E49;--sc:#E3E9F7;--sc-tx:#1C2A44} :root[data-role="sicurezza"],:root[data-role="portierato"]{--pr:#167A43;--pr-tx:#FFFFFF;--soft:#DDF5E5;--soft-tx:#123D27;--sc:#E1F0E6;--sc-tx:#163D29}
 [hidden]{display:none!important}
 textarea{width:100%;min-height:90px;border-radius:12px;border:1px solid var(--bd);background:transparent;color:var(--tx);padding:10px 14px;font:inherit;margin:8px 0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
@@ -319,10 +320,10 @@ details summary{padding:3px 0;font-weight:650}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <symbol id="lgm" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0B57D0"/><circle cx="380" cy="132" r="80" fill="#1A73E8" opacity=".6"/><circle cx="132" cy="380" r="80" fill="#1A73E8" opacity=".43"/><path d="M256 68L376 112V214C376 286 326 334 256 362C186 334 136 286 136 214V112Z" fill="#fff"/><circle cx="256" cy="210" r="58" fill="#D3E3FD" stroke="#0B57D0" stroke-width="11"/><path d="M256 210V176M256 210L282 224" stroke="#0B57D0" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="256" cy="210" r="7" fill="#0B57D0"/></symbol>
-<symbol id="lg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0B57D0"/><circle cx="380" cy="132" r="80" fill="#1A73E8" opacity=".6"/><circle cx="132" cy="380" r="80" fill="#1A73E8" opacity=".43"/><path d="M256 46L376 90V192C376 264 326 312 256 340C186 312 136 264 136 192V90Z" fill="#fff"/><circle cx="256" cy="188" r="58" fill="#D3E3FD" stroke="#0B57D0" stroke-width="11"/><path d="M256 188V154M256 188L282 202" stroke="#0B57D0" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="256" cy="188" r="7" fill="#0B57D0"/><text x="256" y="414" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-size="56" font-weight="800" fill="#fff" letter-spacing="2">TURNI GPG</text><text x="256" y="464" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-size="36" font-weight="500" fill="#D3E3FD">/sicurezza</text></symbol></svg>
-<header><div class="brand"><svg class="lgm" role="img" aria-label="Logo Turni GPG/sicurezza"><use href="#lgm"/></svg><b>Turni GPG<span>/sicurezza</span></b></div><button id="exit" class="noprint">Esci</button></header>
+<symbol id="lg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0B57D0"/><circle cx="380" cy="132" r="80" fill="#1A73E8" opacity=".6"/><circle cx="132" cy="380" r="80" fill="#1A73E8" opacity=".43"/><path d="M256 46L376 90V192C376 264 326 312 256 340C186 312 136 264 136 192V90Z" fill="#fff"/><circle cx="256" cy="188" r="58" fill="#D3E3FD" stroke="#0B57D0" stroke-width="11"/><path d="M256 188V154M256 188L282 202" stroke="#0B57D0" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="256" cy="188" r="7" fill="#0B57D0"/><text x="256" y="414" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-size="56" font-weight="800" fill="#fff" letter-spacing="2">TURNI GPG</text><text x="256" y="464" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-size="36" font-weight="500" fill="#D3E3FD">/sicurezza</text><symbol id="lgm-security" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#167A43"/><circle cx="380" cy="132" r="80" fill="#2E9D5D" opacity=".6"/><circle cx="132" cy="380" r="80" fill="#2E9D5D" opacity=".43"/><path d="M256 68L376 112V214C376 286 326 334 256 362C186 334 136 286 136 214V112Z" fill="#fff"/><circle cx="256" cy="210" r="58" fill="#DDF5E5" stroke="#167A43" stroke-width="11"/><path d="M256 210V176M256 210L282 224" stroke="#167A43" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="256" cy="210" r="7" fill="#167A43"/></symbol></svg>
+<header><div class="brand"><svg class="lgm" role="img" aria-label="Logo Turni GPG"><use href="#lgm"/></svg><b id="brand-title">Turni GPG</b></div><button id="exit" class="noprint">Esci</button></header>
 <nav id="nav" class="row noprint wrap"><button data-p="turni">Turni</button><button data-p="paga">Busta paga</button><button data-p="skill">Skill</button><button data-p="dsm">DSM</button><button data-p="agg">Aggiornamenti</button><button data-p="adm" id="nav_adm" hidden>Collaboratori</button><button data-p="gate">Accesso</button></nav>
-<div id="insbar" class="card insbar noprint" hidden><svg class="lgm" role="img" aria-label="Logo"><use href="#lgm"/></svg><div class="m"><b>Installa Turni GPG/sicurezza</b><div class="hint" id="insmsg"></div></div><button class="pri" id="insgo" type="button">Installa</button><button class="ic" id="insno" type="button">Più tardi</button></div>
+<div id="insbar" class="card insbar noprint" hidden><svg class="lgm" role="img" aria-label="Logo"><use href="#lgm"/></svg><div class="m"><b id="install-brand-title">Installa Turni GPG</b><div class="hint" id="insmsg"></div></div><button class="pri" id="insgo" type="button">Installa</button><button class="ic" id="insno" type="button">Più tardi</button></div>
 <div id="mbar" class="row sp wrap" hidden><div><div class="hint">I tuoi turni</div><h1 id="mlabel"></h1></div><div class="row noprint"><button id="prev" aria-label="Mese precedente">‹</button><button id="next" aria-label="Mese successivo">›</button><button id="print">Stampa / PDF</button></div></div>
 <main id="pg_turni" hidden>
   <details class="fold" id="dsmCoreCompatibility">
@@ -1009,7 +1010,20 @@ function mergeUpdates(items){const all=[...STATIC_UPD,...(Array.isArray(items)?i
 async function loadUpd(){try{const r=await fetch("updates.json?rev=20261121-2396",{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);const a=await r.json();if(!Array.isArray(a))throw new Error("Elenco aggiornamenti non valido");STATIC_UPD=a.map((u,i)=>({id:"s"+i,...u}));mergeUpdates(UPD)}catch(e){console.warn("Aggiornamenti locali non caricati",e);mergeUpdates(UPD)}}
 const ROLES={gpg:"guardia particolare giurata (GPG)",sicurezza:"addetto alla sicurezza",portierato:"addetto al portierato"};
 const roleTxt=()=>ROLES[X.role]||"lavoratore a turni di vigilanza, sicurezza o portierato";
-function applyRole(){const pi=$("is_piantonato"),pe=pi&&pi.parentElement;if(pe)pe.style.display=X.role==="portierato"?"none":""}
+function applyRole(){
+ const role=["gpg","sicurezza","portierato"].includes(X.role)?X.role:"gpg";
+ const isGpg=role==="gpg",label=role==="gpg"?"Turni GPG":role==="sicurezza"?"Turni sicurezza":"Turni portierato";
+ document.documentElement.dataset.role=role;
+ const brand=$("brand-title"),install=$("install-brand-title");
+ if(brand)brand.textContent=label;
+ if(install)install.textContent="Installa "+label;
+ document.querySelectorAll("header .brand svg use, #insbar svg use").forEach(use=>use.setAttribute("href",isGpg?"#lgm":"#lgm-security"));
+ document.querySelectorAll("header .brand svg, #insbar svg").forEach(svg=>svg.setAttribute("aria-label","Logo "+label));
+ document.title=label;
+ const theme=$("app-theme-color");if(theme)theme.content=isGpg?"#0B57D0":"#167A43";
+ const apple=$("app-short-title");if(apple)apple.content=label;
+ const pi=$("is_piantonato"),pe=pi&&pi.parentElement;if(pe)pe.style.display=role==="portierato"?"none":"";
+}
 const LIBS={xlsx:["./vendor/xlsx/xlsx.full.min.js","XLSX"],mammoth:["./vendor/mammoth/mammoth.browser.min.js","mammoth"]};
 async function loadLib(k){const lib=LIBS[k];if(!lib)throw{code:"lib",detail:"componente locale sconosciuto"};if(!window[lib[1]])await loadJs(lib[0]);if(!window[lib[1]])throw{code:"lib",detail:"componente locale assente: "+k}}
 async function srcOf(f,mx,forceOCR=false,withGeometry=false){const n=(f.name||"").toLowerCase(),ty=f.type||"";
