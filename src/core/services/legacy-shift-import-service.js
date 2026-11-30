@@ -64,7 +64,7 @@ export class LegacyShiftImportService {
     if (confirmed !== true) fail("È necessario confermare esplicitamente l'importazione.", DB_ERROR_CODES.ACCESS_DENIED);
     if (!plan || plan.mode !== "explicit-import-plan" || plan.writesPerformed !== false ||
         !Array.isArray(plan.records) || !Array.isArray(plan.quarantined) ||
-        plan.records.length < 1 || plan.records.length > 5000 ||
+        plan.records.length < 1 || plan.records.length > 5000 || plan.quarantined.length > 5000 ||
         plan.eligibleCount !== plan.records.length || !plan.records.every(validRecord)) {
       fail("Piano di importazione non valido o non più supportato.");
     }
