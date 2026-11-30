@@ -19,9 +19,8 @@ function safeCursor(provider, cursor) {
   }
   let url;
   try { url = new URL(cursor); } catch { fail("Microsoft Graph cursor is invalid."); }
-  if (url.protocol !== "https:" || url.hostname !== "graph.microsoft.com" ||
-      url.username || url.password || url.hash ||
-      !(url.pathname === "/v1.0/me/messages" || url.pathname.startsWith("/v1.0/me/messages/"))) fail("Microsoft Graph cursor is outside the approved API.");
+  if (url.origin !== "https://graph.microsoft.com" || url.pathname !== "/v1.0/me/messages" ||
+      url.username || url.password || url.hash) fail("Microsoft Graph cursor is outside the approved API.");
   return url.href;
 }
 async function readJson(response) {
