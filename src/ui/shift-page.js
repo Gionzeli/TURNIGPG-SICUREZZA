@@ -99,6 +99,15 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
   const cancelEdit = node("button", "Annulla modifica");
   cancelEdit.type = "button";
   cancelEdit.hidden = true;
+  const monthNav = node("div");
+  monthNav.className = "dsm-shift-month-nav";
+  const previousMonth = node("button", "‹ Mese precedente");
+  previousMonth.type = "button";
+  const monthLabel = node("strong");
+  const nextMonth = node("button", "Mese successivo ›");
+  nextMonth.type = "button";
+  monthNav.append(previousMonth, monthLabel, nextMonth);
+  let currentMonth = localDateValue().slice(0, 7);
   const status = node("p", "Caricamento turni…");
   status.className = "dsm-shift-status";
   status.setAttribute("role", "status");
@@ -116,7 +125,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     submit,
     cancelEdit
   );
-  container.replaceChildren(heading, intro, form, status, list);
+  container.replaceChildren(heading, intro, monthNav, form, status, list);
 
   let destroyed = false;
   let busy = false;
@@ -129,6 +138,25 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
   };
   const isCurrent = () => !destroyed && (!lifecycleCoordinator || lifecycleCoordinator.isCurrent(capture));
 
+  function renderMonthLabel() {
+    const [year, month] = currentMonth.split("-").map(Number);
+    const date = new Date(0);
+    date.setHours(12, 0, 0, 0);
+    date.setFullYear(year, month - 1, 1);
+    monthLabel.textContent = new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric" }).format(date);
+  }
+
+  function moveMonth(delta) {
+    if (!isCurrent() || busy) return;
+    const [year, month] = currentMonth.split("-").map(Number);
+    const date = new Date(0);
+    date.setHours(12, 0, 0, 0);
+    date.setFullYear(year, month - 1 + delta, 1);
+    currentMonth = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    renderMonthLabel();
+    refresh();
+  }
+
   async function refresh() {
     if (!isCurrent()) return;
     const records = await shiftService.getAll();
@@ -136,13 +164,15 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     if (typeof onRecordsChange === "function") await onRecordsChange(records);
     if (!isCurrent()) return;
     records.sort((a, b) => b.data.date.localeCompare(a.data.date) || b.createdAt.localeCompare(a.createdAt));
+    const monthRecords = records.filter(record => record.data.date.startsWith(currentMonth));
     list.replaceChildren();
-    if (records.length === 0) {
-      list.append(node("li", "Nessun turno registrato."));
-      status.textContent = "Nessun turno presente.";
+    renderMonthLabel();
+    if (monthRecords.length === 0) {
+      list.append(node("li", "Nessun turno registrato in questo mese."));
+      status.textContent = `Nessun turno presente · ${records.length} in archivio.`;
       return;
     }
-    for (const record of records) {
+    for (const record of monthRecords) {
       const item = node("li");
       item.className = "dsm-shift-item";
       const title = node("strong", `${formatDate(record.data.date)} · ${shiftLabel(record.data.type)}`);
@@ -157,6 +187,8 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
       edit.addEventListener("click", () => {
         if (!isCurrent() || busy) return;
         editingRecord = record;
+        currentMonth = record.data.date.slice(0, 7);
+        renderMonthLabel();
         date.value = record.data.date;
         type.value = record.data.type;
         post.value = record.data.post;
@@ -191,8 +223,12 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
       item.append(title, details, edit, remove);
       list.append(item);
     }
-    status.textContent = `${records.length} turni registrati.`;
+    const monthHours = monthRecords.reduce((sum, record) => sum + record.data.hours, 0);
+    status.textContent = `${monthRecords.length} turni nel mese · ${monthHours.toLocaleString("it-IT", { maximumFractionDigits: 2 })} ore · ${records.length} nell'archivio.`;
   }
+
+  on(previousMonth, "click", () => moveMonth(-1));
+  on(nextMonth, "click", () => moveMonth(1));
 
   on(cancelEdit, "click", () => {
     if (!isCurrent() || busy) return;
@@ -227,6 +263,8 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         await shiftService.create(changes);
       }
       if (!isCurrent()) return;
+      currentMonth = date.value.slice(0, 7);
+      renderMonthLabel();
       const wasEditing = Boolean(editingRecord);
       editingRecord = null;
       form.reset();
