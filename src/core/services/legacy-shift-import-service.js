@@ -21,13 +21,13 @@ function validRecord(record) {
   const keys = ["date", "type", "post", "start_time", "end_time", "is_night", "is_sunday",
     "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher", "hours"];
   if (Object.keys(data).some(key => !keys.includes(key)) ||
-      typeof data.date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(data.date)) return false;
+      typeof data.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(data.date)) return false;
   const [year, month, day] = data.date.split("-").map(Number);
   const date = new Date(0);
   date.setUTCHours(0, 0, 0, 0);
   date.setUTCFullYear(year, month - 1, day);
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return false;
-  const timePattern = /^(?:[01]\\d|2[0-3]):[0-5]\\d$/;
+  const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
   if (!ALLOWED_TYPES.has(data.type) || typeof data.post !== "string" || data.post.length > 80 ||
       (data.start_time !== "" && !timePattern.test(data.start_time)) ||
       (data.end_time !== "" && !timePattern.test(data.end_time)) ||
