@@ -4,6 +4,9 @@ import { randomUUID } from "node:crypto";
 import { initializeApp, deleteApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
+import { initializeApp as initializeClientApp, deleteApp as deleteClientApp } from "firebase/app";
+import { connectAuthEmulator, getAuth as getClientAuth, signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { createFirebaseAuthAdapter } from "../../src/adapters/firebase/firebase-auth-adapter.js";
 
 const authEmulator = process.env.FIREBASE_AUTH_EMULATOR_HOST;
 const firestoreEmulator = process.env.FIRESTORE_EMULATOR_HOST;
@@ -27,6 +30,9 @@ test("Auth + Functions + Firestore Emulators: callable enforces identity, select
   const secondAccountRef = db.doc(`accounts/${secondAccountId}`);
   let uid;
   let idToken;
+  let clientApp;
+  let clientAuth;
+  let authAdapter;
   const email = `dsm-emulator-${uidSuffix}@example.invalid`;
   const password = `Synthetic-${randomUUID()}-9a!`;
 
@@ -113,6 +119,56 @@ test("Auth + Functions + Firestore Emulators: callable enforces identity, select
     idToken = signedIn.idToken;
     assert.equal(typeof idToken, "string");
 
+    // Exercise the real Firebase client Auth observer and the production adapter
+    // against the Auth + Functions + Firestore Emulators (synthetic account only).
+    clientApp = initializeClientApp({
+      apiKey: "fake-api-key",
+      authDomain: "demo-dsm-membership.firebaseapp.com",
+      projectId
+    }, `client-auth-${randomUUID()}`);
+    clientAuth = getClientAuth(clientApp);
+    connectAuthEmulator(clientAuth, `http://${authEmulator}`, { disableWarnings: true });
+    await signInWithEmailAndPassword(clientAuth, email, password);
+    let selectedAccountId = accountId;
+    let selectionRevision = 1;
+    authAdapter = createFirebaseAuthAdapter({
+      auth: clientAuth,
+      onAuthStateChanged: (instance, next, error) => {
+        const { onAuthStateChanged } = await import("firebase/auth");
+        return onAuthStateChanged(instance, next, error);
+      },
+      getAccountSelectionSnapshot: async () => ({
+        accountId: selectedAccountId,
+        revision: selectionRevision
+      }),
+      resolveAuthorization: async ({ accountId: selected, idToken: token }) => {
+        const response = await callAuthorization({ token, selector: selected });
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.error?.message || "Emulator authorization failed.");
+        return body.result;
+      }
+    });
+    const adapterEvents = [];
+    authAdapter.subscribe(event => adapterEvents.push(event));
+    const adapterPrincipal = await authAdapter.getPrincipal();
+    assert.equal(adapterPrincipal.uid, uid);
+    assert.equal(adapterPrincipal.accountId, accountId);
+    assert.equal(adapterPrincipal.authorizationSource, "server");
+    assert.equal(adapterPrincipal.identityProvider, "firebase");
+
+    // The adapter must re-resolve membership when the selected account changes.
+    selectedAccountId = secondAccountId;
+    selectionRevision += 1;
+    const secondAdapterPrincipal = await authAdapter.getPrincipal();
+    assert.equal(secondAdapterPrincipal.accountId, secondAccountId);
+
+    await signOut(clientAuth);
+    const anonymousPrincipal = await authAdapter.getPrincipal();
+    assert.equal(anonymousPrincipal, null);
+    assert.equal(adapterEvents.at(-1)?.authenticated, false);
+    authAdapter.dispose();
+    authAdapter = null;
+
     // Exercise selector and membership validation with a verified identity.
     const malformedSelector = await callAuthorization({ selector: "../other-account" });
     assert.equal((await errorStatus(malformedSelector)).status, "INVALID_ARGUMENT");
@@ -189,6 +245,8 @@ test("Auth + Functions + Firestore Emulators: callable enforces identity, select
       await secondAccountRef.delete().catch(() => {});
       await auth.deleteUser(uid).catch(() => {});
     }
+    authAdapter?.dispose();
+    if (clientApp) await deleteClientApp(clientApp);
     await deleteApp(app);
   }
 });
