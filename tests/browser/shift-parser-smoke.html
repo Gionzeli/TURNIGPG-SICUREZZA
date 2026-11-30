@@ -229,6 +229,21 @@
         if(deductions.altre_trattenute!==4||deductions.sindacato!==8.75||deductions.cessione!==150){
           throw new Error("Il totale aggregato delle trattenute è stato sommato come altra trattenuta: "+JSON.stringify(deductions));
         }
+        const rateFields=[["inps_rate","INPS %"],["irpef_rate","IRPEF %"]];
+        const deductionAmounts=payslip([
+          "Contributi IVS 135,00",
+          "Ritenuta IRPEF 245,00"
+        ].join("\\n"),rateFields,{});
+        if(deductionAmounts.inps_rate!==undefined||deductionAmounts.irpef_rate!==undefined){
+          throw new Error("Un importo di trattenuta è stato interpretato come aliquota percentuale: "+JSON.stringify(deductionAmounts));
+        }
+        const explicitRates=payslip([
+          "Aliquota INPS 9,19%",
+          "Aliquota IRPEF 23,00%"
+        ].join("\\n"),rateFields,{});
+        if(explicitRates.inps_rate!==9.19||explicitRates.irpef_rate!==23){
+          throw new Error("Le aliquote esplicitamente indicate non sono state riconosciute: "+JSON.stringify(explicitRates));
+        }
         const customAggregate=payslip("Totale delle trattenute 158,75",payrollFields,{altre_trattenute:["Totale delle trattenute"]});
         if(customAggregate.altre_trattenute!==undefined){
           throw new Error("Un alias personalizzato aggregato ha valorizzato altre trattenute: "+JSON.stringify(customAggregate));
