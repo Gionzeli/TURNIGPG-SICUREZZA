@@ -133,7 +133,10 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     option.value = value;
     typeFilter.append(option);
   }
-  monthNav.append(previousMonth, monthLabel, nextMonth, typeFilter);
+  const exportMonth = node("button", "Esporta mese CSV");
+  exportMonth.type = "button";
+  exportMonth.disabled = true;
+  monthNav.append(previousMonth, monthLabel, nextMonth, typeFilter, exportMonth);
   let currentMonth = localDateValue().slice(0, 7);
   const status = node("p", "Caricamento turni…");
   status.className = "dsm-shift-status";
@@ -197,6 +200,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     records.sort((a, b) => b.data.date.localeCompare(a.data.date) || b.createdAt.localeCompare(a.createdAt));
     const monthRecords = records.filter(record => record.data.date.startsWith(currentMonth));
     const visibleRecords = monthRecords.filter(record => !typeFilter.value || record.data.type === typeFilter.value);
+    exportMonth.disabled = visibleRecords.length === 0;
     list.replaceChildren();
     renderMonthLabel();
     if (visibleRecords.length === 0) {
@@ -270,6 +274,50 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
   on(previousMonth, "click", () => moveMonth(-1));
   on(nextMonth, "click", () => moveMonth(1));
   on(typeFilter, "change", () => refresh());
+  on(exportMonth, "click", async () => {
+    if (!isCurrent() || busy) return;
+    busy = true;
+    exportMonth.disabled = true;
+    try {
+      const records = await shiftService.getAll();
+      if (!isCurrent()) return;
+      const selected = records
+        .filter(record => record.data.date.startsWith(currentMonth) &&
+          (!typeFilter.value || record.data.type === typeFilter.value))
+        .sort((a, b) => a.data.date.localeCompare(b.data.date));
+      if (!selected.length) {
+        status.textContent = "Nessun turno da esportare per il filtro corrente.";
+        return;
+      }
+      const columns = ["Data", "Tipologia", "Sede o nota", "Inizio", "Fine", "Ore",
+        "Notturno", "Domenica/festivo", "Piantonato", "Riposo non goduto", "Buono pasto"];
+      const cell = value => {
+        let text = String(value ?? "");
+        if (/^[=+\-@\t\r\n]/.test(text)) text = "'" + text;
+        return '"' + text.replace(/"/g, '""') + '"';
+      };
+      const rows = selected.map(record => {
+        const data = record.data;
+        return [data.date, shiftLabel(data.type), data.post, data.start_time, data.end_time,
+          data.hours, data.is_night, data.is_sunday, data.is_piantonato,
+          data.is_rest_not_enjoyed, data.has_meal_voucher];
+      });
+      const csv = ["\\uFEFF" + [columns, ...rows].map(row => row.map(cell).join(",")).join("\\r\\n")].join("");
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const link = node("a");
+      link.href = url;
+      link.download = `turni-core-${currentMonth}.csv`;
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      status.textContent = `Esportati ${selected.length} turni Core del mese ${currentMonth}.`;
+    } catch (error) {
+      if (isCurrent()) status.textContent = error?.message || "Esportazione non riuscita.";
+    } finally {
+      busy = false;
+      if (isCurrent()) await refresh();
+    }
+  });
 
   on(cancelEdit, "click", () => {
     if (!isCurrent() || busy) return;
