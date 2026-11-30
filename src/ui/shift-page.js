@@ -309,7 +309,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
       link.download = `turni-core-${currentMonth}.csv`;
       link.click();
       link.remove();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 0);
       status.textContent = `Esportati ${selected.length} turni Core del mese ${currentMonth}.`;
     } catch (error) {
       if (isCurrent()) status.textContent = error?.message || "Esportazione non riuscita.";
