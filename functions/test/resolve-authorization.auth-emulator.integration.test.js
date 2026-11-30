@@ -167,9 +167,13 @@ test("Auth + Functions + Firestore Emulators: callable enforces identity, select
     assert.equal(secondAdapterPrincipal.accountId, secondAccountId);
 
     await signOut(clientAuth);
+    const signOutDeadline = Date.now() + 5000;
+    while (adapterEvents.at(-1)?.authenticated !== false && Date.now() < signOutDeadline) {
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    assert.equal(adapterEvents.at(-1)?.authenticated, false, "Firebase Auth observer did not publish logout.");
     const anonymousPrincipal = await authAdapter.getPrincipal();
     assert.equal(anonymousPrincipal, null);
-    assert.equal(adapterEvents.at(-1)?.authenticated, false);
     authAdapter.dispose();
     authAdapter = null;
 
