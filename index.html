@@ -773,7 +773,7 @@ for(let i=1;i<=count;i++){
  // Nei cedolini forceOCR=true: tutte le pagine passano da PaddleOCR per preservare le colonne.
  // Nei turni, se PDF.js ha già trovato una riga data + due orari, evita il secondo OCR;
  // se la tabella è spezzata o il testo non è leggibile, usa il fallback OCR locale.
- const needsOCR=withGeometry?!hasShiftRow:(forceOCR||readableChars<30);
+ const needsOCR=withGeometry?!hasShiftRow:(readableChars<30||(forceOCR&&!hasPayslipBaseValue));
  if(needsOCR){
   const vp=pg.getViewport({scale:3}),c=document.createElement("canvas"),ctx=c.getContext("2d");
   if(!ctx)throw{code:"pdf_canvas"};
