@@ -60,6 +60,13 @@ export function createFirebaseAuthAdapter({
 
   const listeners = new Set();
 
+  function notifyListeners(event) {
+    for (const listener of [...listeners]) {
+      try { listener(Object.freeze(event)); }
+      catch { /* Observer failures must not affect auth state. */ }
+    }
+  }
+
   function handleAuthState(user) {
     if (disposed) return;
     currentUser = user ?? null;
@@ -68,19 +75,25 @@ export function createFirebaseAuthAdapter({
       initialized = true;
       initialResolve();
     }
-    for (const listener of [...listeners]) {
-      try { listener(Object.freeze({ authenticated: Boolean(currentUser), generation })); }
-      catch { /* Observer failures must not affect auth state. */ }
+    notifyListeners({ authenticated: Boolean(currentUser), generation, error: false });
+  }
+
+  function handleAuthError() {
+    if (disposed) return;
+    currentUser = null;
+    generation += 1;
+    if (!initialized) {
+      initialized = true;
+      initialReject(deny("Impossibile inizializzare lo stato Firebase."));
+      return;
     }
+    // An observer failure after initialization is an unknown identity state:
+    // invalidate active sessions rather than leaving the last user trusted.
+    notifyListeners({ authenticated: false, generation, error: true });
   }
 
   try {
-    unsubscribeAuth = onAuthStateChanged(auth, handleAuthState, error => {
-      if (!initialized) {
-        initialized = true;
-        initialReject(error);
-      }
-    });
+    unsubscribeAuth = onAuthStateChanged(auth, handleAuthState, handleAuthError);
   } catch (error) {
     initialized = true;
     initialReject(error);
