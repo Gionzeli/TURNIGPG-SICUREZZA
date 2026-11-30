@@ -3,6 +3,7 @@ const GRAPH_API = "https://graph.microsoft.com/v1.0/me";
 const MAX_RESPONSE_CHARS = 16 * 1024 * 1024;
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 const ID = /^[A-Za-z0-9_-]{1,256}$/;
+const SCOPE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
 function fail(message) {
   const error = new Error(message);
@@ -40,7 +41,8 @@ function decodeBase64Url(value) {
       !/^[A-Za-z0-9+/_-]*={0,2}$/.test(value)) fail("PDF attachment encoding is invalid.");
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
   const bytes = Buffer.from(normalized, "base64");
-  if (bytes.length < 8 || bytes.length > MAX_ATTACHMENT_BYTES ||
+  const canonical = bytes.toString("base64").replace(/=+$/, "");
+  if (canonical !== normalized.replace(/=+$/, "") || bytes.length < 8 || bytes.length > MAX_ATTACHMENT_BYTES ||
       bytes.subarray(0, 5).toString("ascii") !== "%PDF-") fail("PDF attachment is invalid or oversized.");
   return bytes;
 }
@@ -104,7 +106,13 @@ export function createMailboxProviderAdapters({ getAccessToken, fetchImpl = fetc
     return readJson(response);
   }
 
+  function validateScope({ accountId, connectionId, limit }) {
+    if (!SCOPE_ID.test(accountId ?? "") || !SCOPE_ID.test(connectionId ?? "") ||
+        !Number.isSafeInteger(limit) || limit < 1 || limit > 50) fail("invalid-argument", "Mailbox provider scope or page limit is invalid.");
+  }
+
   async function gmail({ accountId, connectionId, connection, cursor, limit }) {
+    validateScope({ accountId, connectionId, limit });
     const token = await getAccessToken({ accountId, connectionId, provider: "gmail_api" });
     if (typeof token !== "string" || token.length < 16 || token.length > 16384) fail("Gmail access token is unavailable.");
     const pageToken = safeCursor("gmail_api", cursor);
@@ -147,6 +155,7 @@ export function createMailboxProviderAdapters({ getAccessToken, fetchImpl = fetc
   }
 
   async function graph({ accountId, connectionId, connection, cursor, limit }) {
+    validateScope({ accountId, connectionId, limit });
     const token = await getAccessToken({ accountId, connectionId, provider: "microsoft_graph" });
     if (typeof token !== "string" || token.length < 16 || token.length > 16384) fail("Microsoft access token is unavailable.");
     const next = safeCursor("microsoft_graph", cursor);
