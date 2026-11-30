@@ -5,7 +5,8 @@ import { createMailboxScheduleIngestionFirestoreAdapters } from "./mailbox-sched
 /**
  * Composition root for scheduled mailbox ingestion.
  * Intentionally not exported as a Firebase trigger. Enablement is explicit and
- * the caller must supply provider adapters and trusted ingestion dependencies.
+ * the caller must supply a server token resolver (or explicit provider adapters)
+ * and trusted ingestion dependencies. OAuth credentials remain outside this composition.
  */
 export function createMailboxScheduleIngestionComposition({
   enabled = false,
