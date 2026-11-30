@@ -14,9 +14,9 @@ function metric(label, value) {
 }
 
 /**
- * Read-only migration checkpoint embedded in the existing application.
- * The selected backup is inspected in memory only: no LocalStorage,
- * IndexedDB, Firestore, upload, or automatic import is performed.
+ * Migration checkpoint embedded in the existing application.
+ * The selected backup is inspected in memory only. Explicit import writes
+ * allowlisted shift data to account-scoped local IndexedDB in one transaction.
  */
 export function mountLegacyMigrationPage(container) {
   if (!container || typeof container.replaceChildren !== "function") {
