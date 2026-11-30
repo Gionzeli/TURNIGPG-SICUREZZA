@@ -20,7 +20,7 @@ function safeCursor(provider, cursor) {
   try { url = new URL(cursor); } catch { fail("Microsoft Graph cursor is invalid."); }
   if (url.protocol !== "https:" || url.hostname !== "graph.microsoft.com" ||
       url.username || url.password || url.hash ||
-      !url.pathname.startsWith("/v1.0/me/messages")) fail("Microsoft Graph cursor is outside the approved API.");
+      !(url.pathname === "/v1.0/me/messages" || url.pathname.startsWith("/v1.0/me/messages/"))) fail("Microsoft Graph cursor is outside the approved API.");
   return url.href;
 }
 async function readJson(response) {
@@ -124,8 +124,9 @@ export function createMailboxProviderAdapters({ getAccessToken, fetchImpl = fetc
       if (!from || !Number.isSafeInteger(timestamp) || timestamp < 1 ||
           typeof detail.id !== "string" || detail.id !== item.id) fail("Gmail message metadata is invalid.");
       const attachments = [];
-      for (const part of gmailParts(detail.payload)) {
-        if (attachments.length >= 10) break;
+      const pdfParts = gmailParts(detail.payload);
+      if (pdfParts.length > 10) fail("Gmail message contains too many PDF attachments.");
+      for (const part of pdfParts) {
         let encoded = part.body?.data;
         if (!encoded && typeof part.body?.attachmentId === "string") {
           const attachment = await request(
@@ -169,7 +170,7 @@ export function createMailboxProviderAdapters({ getAccessToken, fetchImpl = fetc
       const headers = graphHeaders(item.internetMessageHeaders);
       const attachmentUrl = `${GRAPH_API}/messages/${encodeURIComponent(item.id)}/attachments?$top=10&$select=id,name,contentType,contentBytes`;
       const attachmentData = await request(attachmentUrl, token);
-      if (!Array.isArray(attachmentData.value) || attachmentData.value.length > 10) fail("Microsoft attachment list is malformed.");
+      if (!Array.isArray(attachmentData.value) || attachmentData.value.length > 10 || attachmentData["@odata.nextLink"]) fail("Microsoft attachment list is malformed or incomplete.");
       const attachments = [];
       for (const attachment of attachmentData.value) {
         if (attachment?.["@odata.type"] !== "#microsoft.graph.fileAttachment" ||
