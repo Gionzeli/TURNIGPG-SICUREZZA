@@ -141,7 +141,7 @@ export function mountDSMCoreWorkspace(container) {
       }
       viewHandles.push(historyView);
       status.textContent = identitySource === "local"
-        ? "Archivio Core locale attivo e separato dal calendario principale: non duplicare qui i turni già registrati."
+        ? "Area unica Turni e cronologia attiva in modalità locale."
         : "Core collegato alla sessione DSM verificata.";
       if (identitySource === "local") {
         await publishLinkedShiftState(session);
