@@ -349,6 +349,45 @@ details summary{padding:3px 0;font-weight:650}
   #days .tiles .tile b{font-size:clamp(21px,6vw,24px)}
 }
 
+
+/* Opzioni turno: semplice checkbox quadrato seguito dalla descrizione */
+.wk{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:6px 14px;
+  align-items:center;
+}
+.wk .chk{
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:9px;
+  min-width:0;
+  min-height:36px;
+  padding:4px 2px;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  font-size:14px;
+  line-height:1.25;
+  overflow-wrap:anywhere;
+}
+.wk .chk:has(input:checked){
+  background:transparent;
+  color:var(--tx);
+  font-weight:600;
+}
+.wk .chk input{
+  appearance:auto;
+  width:17px;
+  height:17px;
+  margin:0;
+  flex:0 0 17px;
+}
+@media(max-width:360px){
+  .wk{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wk .chk{font-size:13px;gap:7px}
+}
+
 </style>
 </head>
 <body>
