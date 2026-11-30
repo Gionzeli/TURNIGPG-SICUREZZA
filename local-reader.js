@@ -329,7 +329,7 @@ function parsePayslip(text,fields,customAliases){
  const out={};
  out.details={};
  out.leave={ferie:{maturate:null,godute:null,residue:null},permessi:{maturate:null,godute:null,residue:null}};
- const leaveLabels={ferie:{maturate:['ferie maturate','maturazione ferie','maturato ferie'],godute:['ferie godute','godimento ferie','goduto ferie'],residue:['ferie residue','residuo ferie','saldo ferie']},permessi:{maturate:['permessi maturati','maturazione permessi','maturato permessi'],godute:['permessi goduti','godimento permessi','permessi usufruiti','permessi utilizzati'],residue:['permessi residui','residuo permessi','saldo permessi']}};
+ const leaveLabels={ferie:{maturate:['ferie maturate','ferie maturato','maturazione ferie','maturato ferie','maturazione'],godute:['ferie godute','ferie goduto','godimento ferie','goduto ferie'],residue:['ferie residue','ferie residuo','saldo ferie','residuo ferie','saldo']},permessi:{maturate:['permessi maturati','maturazione permessi','maturato permessi'],godute:['permessi goduti','godimento permessi','permessi usufruiti','permessi utilizzati'],residue:['permessi residui','residuo permessi','saldo permessi']}};
  for(const [group,items] of Object.entries(leaveLabels))for(const [kind,names] of Object.entries(items)){const detail={};const value=labeledValue(scanLines,names,false,detail,true);if(value!==null){out.leave[group][kind]=value;out.details['leave_'+group+'_'+kind]=detail}}
  parseLeaveTableColumns(text,out);
  const cellRows=String(text||"").split(/\r?\n/).map((line,index)=>({line:line.trim(),index,cells:String(line).replace(/^\s*RIGA\s*\d+\s*:\s*/i,"").split("|").map(x=>x.trim()).filter(Boolean)})).filter(x=>x.line);
