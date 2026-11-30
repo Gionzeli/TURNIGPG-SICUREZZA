@@ -595,7 +595,7 @@ $("file").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
 if(o&&o.enc){if(!$("bpw").value){snack("File cifrato: scrivi la password nel campo sopra");return}o=await decB(o,$("bpw").value)}
 if(!o||!Array.isArray(o.shifts))throw 0;
 const prev={p:cloneData(S.params),profile:cloneData(S.profile),s:cloneData(S.shifts),x:{quota:cloneData(X.quota),real:cloneData(X.real),tpl:cloneData(X.tpl),skills:cloneData(X.skills),leavePayslip:cloneData(X.leavePayslip)}};
-S.params={...DEF,...(o.params||{})};S.profile={...S.profile,...(o.profile||{})};S.shifts=o.shifts.filter(s=>s&&s.date&&s.type).map(s=>({hours:0,post:"",start_time:"",end_time:"",...s,id:s.id||uid()}));dedupe(true);
+S.params={...DEF,...(o.params||{})};S.profile={...S.profile,...(o.profile||{})};S.shifts=o.shifts.filter(s=>s&&s.date&&s.type).map(s=>({hours:0,post:"",start_time:"",end_time:"",...s,id:s.id||uid()}));
 if(o.extra&&typeof o.extra==="object"){X={...X,...cleanX(o.extra)};xsave();renderSkills();renderTrainingLocal()}
 save();fillParams();fillProfile();render();snack("Ripristino completato: "+S.shifts.length+" giornate",()=>{S.params=prev.p;S.profile=prev.profile;S.shifts=prev.s;X={...X,...prev.x};xsave();renderSkills();renderTrainingLocal();save();fillParams();render()})}catch(x){snack(x&&x.enc?"Password o codice di recupero errati, oppure file danneggiato":"File di backup non valido")}};r.readAsText(f)};
 fillParams();fillProfile();resetForm();render();
@@ -922,7 +922,6 @@ function reflag(){let n=0;S.shifts.forEach(s=>{if(!WORK.includes(s.type))return;
 $("reflag").onclick=()=>{const n=reflag();snack(n?n+" indicatori aggiunti":"Tutti gli indicatori sono già a posto")};
 $("post").addEventListener("input",()=>{if(PIANT.test($("post").value))$("is_piantonato").checked=true});
 if(!X.mig){reflag();X.mig=1;xsave()}
-dedupe();
 
 const B32="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",BAAD3="tg-backup-v3";
 const newRC=()=>{const b=crypto.getRandomValues(new Uint8Array(24));let c="";for(const x of b)c+=B32[x&31];return c.match(/.{4}/g).join("-")},normRC=t=>String(t).toUpperCase().replace(/[^A-Z2-9]/g,"");
