@@ -938,7 +938,7 @@ $("provFile").onchange=async e=>{
  const ext=(f.name.split(".").pop()||"").toLowerCase(),size=(f.size/1024/1024).toFixed(2);
  let html='<b>'+esc(f.name)+'</b> · '+size+' MB<br>';
  if(f.type==="application/pdf"||ext==="pdf"){
-  provObjectUrl=URL.createObjectURL(f);html+='<p>Per evitare il blocco dei PDF incorporati nel browser dell’app, apri il documento in una nuova scheda oppure salvalo sul dispositivo.</p><div class="row" style="flex-wrap:wrap;margin-top:8px"><a class="btn pri" href="'+provObjectUrl+'" target="_blank" rel="noopener">Apri PDF</a><a class="btn" href="'+provObjectUrl+'" download="'+esc(f.name).replace(/"/g,"&quot;")+'">Salva PDF</a></div>';
+  provObjectUrl=URL.createObjectURL(f);html+='<div style="position:sticky;top:0;z-index:2;background:var(--card);padding:7px 0;border-bottom:1px solid var(--line)"><div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn pri" href="'+provObjectUrl+'" target="_blank" rel="noopener">Apri PDF</a><a class="btn" href="'+provObjectUrl+'" download="'+esc(f.name).replace(/"/g,"&quot;")+'">Salva PDF</a><span class="hint">Documento originale · solo sul dispositivo</span></div></div><div style="height:min(48vh,440px);min-height:240px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:10px;margin-top:8px;background:#525252"><iframe title="Busta paga scorrevole" src="'+provObjectUrl+'#toolbar=0&navpanes=0&view=FitH" style="display:block;width:100%;height:100%;min-height:240px;border:0;background:#fff"></iframe></div><p class="hint">Puoi scorrere il cedolino in questa finestrella e compilare i campi subito sotto. Se il visualizzatore del telefono non supporta l’anteprima, usa “Apri PDF”.</p>';
  }else if(f.type.startsWith("image/")){
   provObjectUrl=URL.createObjectURL(f);html+='<img alt="Anteprima documento" src="'+provObjectUrl+'" style="display:block;max-width:100%;max-height:520px;object-fit:contain;margin-top:8px;border-radius:8px">';
  }else if(["csv","tsv","txt"].includes(ext)){
@@ -974,19 +974,20 @@ $("provSaveShifts").onclick=()=>{
  if(!save()){S.shifts=before;render();return}
  S.month=added[0].date.slice(0,7);render();provQueue.length=0;$("provQueue").textContent="Nessuna giornata pronta.";$("provTurnStatus").textContent=added.length+" turni salvati sul dispositivo.";snack(added.length+" turni inseriti");
 };
-$("provPayFields").innerHTML=FIELDS.map(([k,label])=>'<div><label for="prov_'+k+'">'+esc(label)+'</label><input id="prov_'+k+'" inputmode="decimal" placeholder="Non indicato"></div>').join("");
+$("provPayFields").innerHTML=FIELDS.map(([k,label])=>'<div><label for="prov_'+k+'">'+esc(label)+'</label><input id="prov_'+k+'" inputmode="decimal" placeholder="Non indicato"><label for="prov_alias_'+k+'" class="hint">Dicitura sul cedolino (facoltativa, per insegnare al lettore)</label><input id="prov_alias_'+k+'" maxlength="48" placeholder="Es. minimo tabellare"></div>').join("");
 const renderProvPays=()=>{const a=Array.isArray(X.provisionalPayslips)?X.provisionalPayslips:[];$("provPayHistory").innerHTML=a.length?"<b>Storico cedolini provvisori</b>"+a.slice().sort((x,y)=>y.month.localeCompare(x.month)).map(x=>'<div class="line"><span>'+esc(x.month)+' · Netto '+(x.net!=null?eur(x.net):"non indicato")+'</span></div>').join(""):"Nessun cedolino provvisorio registrato."};
 $("provSavePay").onclick=()=>{
  const month=$("provPayMonth").value;if(!/^\d{4}-\d{2}$/.test(month)){$("provPayStatus").textContent="Seleziona il mese del cedolino.";return}
  const values={};FIELDS.forEach(([k])=>{const raw=$("prov_"+k).value.trim();if(raw!==""){const n=provNum(raw);if(n===null||n<0){values[k]="invalid"}else values[k]=n}});
  if(Object.values(values).includes("invalid")){$("provPayStatus").textContent="Controlla gli importi: usa solo numeri positivi o zero.";return}
  const netRaw=$("provNet").value.trim(),net=netRaw?provNum(netRaw):null;if(netRaw&&(net===null||net<0)){$("provPayStatus").textContent="Il netto non è valido.";return}
- const before=cloneData(X);if(!Array.isArray(X.provisionalPayslips))X.provisionalPayslips=[];
+ const before=cloneData(X),profileBefore=cloneData(S.profile);if(!Array.isArray(X.provisionalPayslips))X.provisionalPayslips=[];
+ const learned={...(S.profile?.payroll_aliases||{})};let learnedCount=0;FIELDS.forEach(([k])=>{const alias=$("prov_alias_"+k)?.value.trim().replace(/\\s+/g," ");if(alias&&alias.length>=3&&!/[0-9@€]/.test(alias)){const list=Array.isArray(learned[k])?learned[k].slice():[];if(!list.some(v=>String(v).toLocaleLowerCase("it-IT")===alias.toLocaleLowerCase("it-IT"))){list.push(alias);learned[k]=list.slice(-40);learnedCount++}}});
  const rec={month,values,net,updatedAt:new Date().toISOString(),sourceName:$("provFile").files[0]?.name||""};
  const at=X.provisionalPayslips.findIndex(x=>x.month===month);if(at>=0)X.provisionalPayslips[at]=rec;else X.provisionalPayslips.push(rec);
  if(net!==null)X.real[month]=net;
- if(!xsave()){X=before;renderProvPays();return}
- $("provPayStatus").textContent="Cedolino "+month+" salvato sul dispositivo. I parametri contrattuali non sono stati modificati.";
+ S.profile={...S.profile,payroll_aliases:learned};if(!xsave()||(learnedCount>0&&!save())){X=before;S.profile=profileBefore;xsave();save();renderProvPays();return}
+ $("provPayStatus").textContent="Cedolino "+month+" salvato sul dispositivo. "+(learnedCount?learnedCount+" diciture aggiunte alla modalità Impara per migliorare i prossimi riconoscimenti. ":"")+"I parametri contrattuali non sono stati modificati.";FIELDS.forEach(([k])=>{const a=$("prov_alias_"+k);if(a)a.value=""});
  $("provPayFields").querySelectorAll("input").forEach(el=>el.value="");$("provNet").value="";renderProvPays();extra();snack("Cedolino registrato");
 };$("aif").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)aiImport(aiKind,f,$("aist"))};
 {const before=cloneData(S.shifts);let ch=0;S.shifts.forEach(s=>{const n=cleanPost(s.post);if(n!==s.post){s.post=n;ch++}});if(ch&&!save()){S.shifts=before;render()}else if(ch){render();snack("Ripulite "+ch+" postazioni")}}
