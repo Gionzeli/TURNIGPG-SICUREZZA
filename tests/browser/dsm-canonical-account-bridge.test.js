@@ -56,6 +56,7 @@ const dependencies = {
   createAuthAdapter: options => createFirebaseAuthAdapter(options),
   openDatabase: () => openDSMDatabase({ name: databaseName }),
   closeDatabase: () => closeDSMDatabase(),
+  onSessionChange: value => { window.__migrationSession = value; },
   createSession: async options => {
     session = await createDSMCoreSession(options);
     window.__bridgeSession = session;
@@ -82,6 +83,7 @@ if (session?.accountContext.getActive()?.identitySource !== "firebase" ||
     session.accountContext.getActive()?.accountId !== accounts[0].accountId) {
   throw new Error("Canonical Firebase principal was not activated.");
 }
+if (window.__migrationSession !== session) throw new Error("Verified Core session was not handed to migration integration.");
 if (!session.crossTabBridge || session.crossTabBridge.getStatus().disposed) {
   throw new Error("Canonical account session did not attach its cross-tab lifecycle bridge.");
 }
@@ -156,6 +158,7 @@ if ([...root.querySelectorAll("section.card")].some(panel => !panel.hidden) ||
     root.textContent.includes("Postazione sintetica") || root.textContent.includes("Ruolo sintetico")) {
   throw new Error("Own shift data remained visible after account switch.");
 }
+if (window.__migrationSession !== null) throw new Error("Migration integration retained a session after account invalidation.");
 if (session.accountContext.getActive() !== null) {
   throw new Error("Previous DSM account remained active after selection changed.");
 }
@@ -186,7 +189,7 @@ await new Promise((resolve, reject) => {
 if (window.__proposedShiftChanges.source !== "employee_manual") {
   throw new Error("Manual proposal provenance was not preserved.");
 }
-if (session.accountContext.getActive()?.accountId !== accounts[1].accountId) {
+if (session.accountContext.getActive()?.accountId !== accounts[1].accountId || window.__migrationSession !== session) {
   throw new Error("Second canonical account was not activated.");
 }
 
