@@ -745,7 +745,9 @@ if(!data||!data.byteLength)throw{code:"pdf_empty"};
 const task=pdfjsLib.getDocument({data,useWorkerFetch:false,isEvalSupported:false});
 const pdf=await task.promise,out=[],texts=[];const count=pdf.numPages;
 if(!count)throw{code:"pdf_empty"};
-for(let i=1;i<=count;i++){
+const pagesToRead=Math.min(count,Math.max(1,Number(max)||6));
+if(count>pagesToRead)texts.push("PDF: lette le prime "+pagesToRead+" pagine su "+count+". Carica le pagine restanti separatamente.");
+for(let i=1;i<=pagesToRead;i++){
  const pg=await pdf.getPage(i);
  let pageText="";
  try{
@@ -773,7 +775,11 @@ for(let i=1;i<=count;i++){
  // Nei cedolini forceOCR=true: tutte le pagine passano da PaddleOCR per preservare le colonne.
  // Nei turni, se PDF.js ha già trovato una riga data + due orari, evita il secondo OCR;
  // se la tabella è spezzata o il testo non è leggibile, usa il fallback OCR locale.
- const needsOCR=withGeometry?!hasShiftRow:(readableChars<30||(forceOCR&&!hasPayslipBaseValue));
+ // Il solo riconoscimento dell'etichetta non basta: il parser deve riuscire
+ // ad associare davvero un importo alla Paga base. Se non ci riesce, attiva OCR.
+ const parsedPayslipBase=forceOCR&&typeof window.LocalDocAI?.parsePayslip==="function"
+  ?Number(window.LocalDocAI.parsePayslip(pageText,FIELDS,S.profile?.payroll_aliases)?.paga_base)||0:0;
+ const needsOCR=withGeometry?!hasShiftRow:(readableChars<30||(forceOCR&&(!hasPayslipBaseValue||!parsedPayslipBase)));
  if(needsOCR){
   const vp=pg.getViewport({scale:3}),c=document.createElement("canvas"),ctx=c.getContext("2d");
   if(!ctx)throw{code:"pdf_canvas"};
