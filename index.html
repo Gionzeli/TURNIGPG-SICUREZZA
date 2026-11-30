@@ -833,7 +833,7 @@ return{imgs:out,text:forceOCR?"":texts.join("\n\n").slice(0,60000)};
 }
 const cleanPost=p=>String(p||"").replace(/\bVIGILANZA\s+FISSA\b/gi,"").replace(/A\.?O\.?U\.?C\.?\s*POLICLINICO(\s+DI)?\s+BARI/gi,"").replace(/P(?:iazza|\.?zza|\.)?\s*Giulio\s+Cesare,?\s*(?:n\.?\s*)?11(?:\s*[-–,]?\s*(?:70124\s*)?Bari)?/gi,"").replace(/\s*[-–]\s*[-–]\s*/g," - ").replace(/^[\s\-–,\/]+|[\s\-–,\/]+$/g,"").trim();
 let aiKind="";
-$("aip").onclick=()=>{aiKind="p";$("aif").click()};$("ait").onclick=()=>{aiKind="t";$("aif").click()};$("aifor").onclick=()=>{aiKind="f";$("aif").click()};
+$("aip").onclick=()=>{aiKind="p";$("aif").click()};$("ait").onclick=()=>{aiKind="t";$("aif").click()};
 async function readDocumentText(f,st,kind){
  // Un solo percorso locale per tutti i documenti: testo PDF prima, OCR condiviso se serve.
  const src=await srcOf(f,6,kind==="p",kind==="t");let documentText=String(src.text||"");
