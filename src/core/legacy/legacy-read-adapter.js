@@ -572,6 +572,48 @@ export function inspectLegacyExport(rawJson) {
   });
 }
 
+/**
+ * Produce una lista dati minimizzata per una futura importazione esplicita.
+ * Accetta solo turni di lavoro; ferie, permessi, malattia e riposi non vengono
+ * trasferiti da questo percorso. Non restituisce il JSON originale né parametri
+ * retributivi, profili, note libere o campi non mappati.
+ */
+export function prepareLegacyShiftImport(rawJson) {
+  if (typeof rawJson !== "string" || !rawJson.trim()) invalid("Export legacy vuoto o non testuale.");
+  let source;
+  try { source = JSON.parse(rawJson); }
+  catch { invalid("Export legacy non è JSON valido."); }
+  if (!isObject(source) || source.app !== "Turni Gpg/sicurezza online") {
+    invalid("Formato export legacy non riconosciuto.");
+  }
+  const allowedSections = new Set(["app", "params", "profile", "shifts", "extra"]);
+  if (Object.keys(source).some(key => !allowedSections.has(key))) {
+    invalid("L'export contiene sezioni non mappate: non può essere preparato per l'importazione.");
+  }
+  if (!Array.isArray(source.shifts)) invalid("La sezione shifts deve essere un array.");
+  const inspected = inspectLegacySnapshot(JSON.stringify({ shifts: source.shifts }));
+  const eligibleTypes = new Set(["turno", "turno_riposo"]);
+  const records = [];
+  const excluded = [];
+  for (const item of inspected.shifts.ready) {
+    if (!eligibleTypes.has(item.normalized.type)) {
+      excluded.push({ index: item.index, reason: "Tipo non incluso nell'importazione dei turni di lavoro." });
+      continue;
+    }
+    records.push(Object.freeze({ sourceIndex: item.index, data: Object.freeze({ ...item.normalized }) }));
+  }
+  return Object.freeze({
+    mode: "explicit-import-plan",
+    source: "legacy-unencrypted-export",
+    eligibleCount: records.length,
+    quarantined: Object.freeze(inspected.shifts.quarantined.map(item =>
+      Object.freeze({ index: item.index, reason: item.reason }))),
+    excluded: Object.freeze(excluded),
+    records: Object.freeze(records),
+    writesPerformed: false
+  });
+}
+
 function stableShiftValue(data) {
   return JSON.stringify([
     data.date, data.type, data.post, data.start_time, data.end_time,
