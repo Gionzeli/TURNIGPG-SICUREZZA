@@ -1,5 +1,11 @@
 [
   {
+    "v": "2.4.09",
+    "d": "2026-11-30",
+    "t": "Versione 2.4.09 – Fix notifiche Collaboratori",
+    "b": "Risolti gli ID duplicati nel pannello richieste: ora il pulsante Attiva notifiche e l’elenco richieste si riferiscono alla schermata Collaboratori visibile, non al vecchio pannello nascosto."
+  },
+  {
     "v": "2.4.07",
     "d": "2026-11-30",
     "t": "Versione 2.4.07 – Notifiche nuove richieste di attivazione",
