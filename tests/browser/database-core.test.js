@@ -2211,6 +2211,30 @@ async function run() {
     await session.dispose();
   });
 
+  await test("MIG-003 — importazione rifiutata dopo scadenza del principal Firebase", async () => {
+    const session = await createDSMCoreSession({ db });
+    const token = await session.lifecycle.beginTransition("initialize");
+    session.lifecycle.activateFirebase(token, Object.freeze({
+      uid: "synthetic-expiring-import-user",
+      accountId: "synthetic-expiring-import-account",
+      role: "member",
+      permissions: Object.freeze([]),
+      expiresAt: Date.now() + 15,
+      identityProvider: "firebase",
+      authorizationSource: "server"
+    }));
+    const plan = prepareLegacyShiftImport(JSON.stringify({
+      app: "Turni Gpg/sicurezza online", params: {}, profile: {},
+      shifts: [{ date: "2026-10-14", type: "turno", post: "", start_time: "08:00", end_time: "16:00", hours: 8 }]
+    }));
+    await new Promise(resolve => setTimeout(resolve, 25));
+    let rejected = false;
+    try { await session.services.legacyShiftImport.importPlan(plan, { confirmed: true }); }
+    catch (error) { rejected = error?.code === DB_ERROR_CODES.ACCESS_DENIED; }
+    assert(rejected, "Importazione consentita dopo la scadenza del principal Firebase.");
+    await session.dispose();
+  });
+
   try {
     await deleteTestDatabase();
     const item = document.createElement("li"); item.textContent = "DB-CLEANUP — database test eliminato — PASS"; item.className = "pass"; results.append(item);
