@@ -29,9 +29,9 @@ export function mountDSMCoreWorkspace(container) {
     throw new TypeError("Contenitore workspace Core non valido.");
   }
 
-  const heading = element("h2", "", "Area operativa DSM Core");
+  const heading = element("h2", "", "Archivio Core separato");
   const intro = element("p", "hint",
-    "Il Core è l'area operativa principale per i nuovi turni. Puoi consultare e modificare i dati Core qui; i turni legacy si trasferiscono solo su tua conferma. Gli archivi restano distinti e non è attiva alcuna sincronizzazione server.");
+    "Questo archivio Core è ancora separato dal calendario principale. Non inserire qui turni già presenti nel calendario principale: finché la migrazione completa non è disponibile, usa il calendario principale per evitare doppioni. I dati Core esistenti restano conservati.");
   const status = element("p", "hint", "Preparazione dell'area Core locale…");
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
@@ -141,10 +141,9 @@ export function mountDSMCoreWorkspace(container) {
       }
       viewHandles.push(historyView);
       status.textContent = identitySource === "local"
-        ? "Core locale attivo su questo browser. I dati sono separati dal calendario legacy."
+        ? "Archivio Core locale attivo e separato dal calendario principale: non duplicare qui i turni già registrati."
         : "Core collegato alla sessione DSM verificata.";
       if (identitySource === "local") {
-        window.dispatchEvent(new CustomEvent("dsm-core-workspace-state", { detail: { active: true } }));
         await publishLinkedShiftState(session);
       }
     } catch {
