@@ -73,8 +73,9 @@ export class LegacyShiftImportService {
         plan.writesPerformed !== false ||
         Object.keys(plan).some(key => !["mode", "source", "eligibleCount", "quarantined", "excluded", "records", "writesPerformed"].includes(key)) ||
         !Array.isArray(plan.records) || !Array.isArray(plan.quarantined) || !Array.isArray(plan.excluded) ||
-        plan.records.length < 1 || plan.records.length > 5000 || plan.quarantined.length > 5000 || plan.excluded.length > 5000 ||
-        plan.eligibleCount !== plan.records.length || !plan.records.every(validRecord) ||
+        plan.records.length > 5000 || plan.quarantined.length > 5000 || plan.excluded.length > 5000 ||
+        plan.eligibleCount !== plan.records.length ||
+        plan.records.length + plan.quarantined.length + plan.excluded.length < 1 || !plan.records.every(validRecord) ||
         !plan.quarantined.every(validIndexedEntry) || !plan.excluded.every(validIndexedEntry)) {
       fail("Piano di importazione non valido o non più supportato.");
     }
