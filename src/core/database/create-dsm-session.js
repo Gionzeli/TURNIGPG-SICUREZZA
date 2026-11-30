@@ -13,6 +13,7 @@ import { ProfileService } from "../services/profile-service.js";
 import { ShiftService } from "../services/shift-service.js";
 import { AbsenceService } from "../services/absence-service.js";
 import { HistoryService } from "../services/history-service.js";
+import { LegacyShiftImportService } from "../services/legacy-shift-import-service.js";
 
 export async function createDSMCoreSession({ db, accountId, crossTabChannel, tabId, firebaseAuthAdapter } = {}) {
   if ((crossTabChannel === undefined) !== (tabId === undefined)) {
@@ -43,7 +44,8 @@ export async function createDSMCoreSession({ db, accountId, crossTabChannel, tab
     profiles: new ProfileService({ repository: repositories.profiles }),
     shifts: new ShiftService({ repository: repositories.shifts }),
     absences: new AbsenceService({ repository: repositories.absences }),
-    history: new HistoryService({ repository: repositories.history })
+    history: new HistoryService({ repository: repositories.history }),
+    legacyShiftImport: new LegacyShiftImportService({ db, accountContext, lifecycleCoordinator: lifecycle })
   });
 
   let pendingTransition = null;
