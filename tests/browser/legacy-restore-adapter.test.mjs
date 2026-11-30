@@ -246,12 +246,20 @@ export function runLegacyRestoreAdapterTests() {
 
   check("same course title with a different expiry is review-only, not auto-deduplicated", () => {
     const report = inspectLegacyReconciliation(
-      [{ source: "backup-A", rawJson: JSON.stringify({
-        app: "Turni Gpg/sicurezza online", params: {}, profile: {}, shifts: [],
-        extra: { quota: {}, real: {}, tpl: [], skills: [
-          { title: "Antincendio", issuer: "Ente A", date: "2024-02-29", expiry: "2027-02-28", hours: 8 }
-        ] }
-      }) }],
+      [
+        { source: "backup-A", rawJson: JSON.stringify({
+          app: "Turni Gpg/sicurezza online", params: {}, profile: {}, shifts: [],
+          extra: { quota: {}, real: {}, tpl: [], skills: [
+            { title: "Antincendio", issuer: "Ente A", date: "2024-02-29", expiry: "2027-02-28", hours: 8 }
+          ] }
+        }) },
+        { source: "backup-B", rawJson: JSON.stringify({
+          app: "Turni Gpg/sicurezza online", params: {}, profile: {}, shifts: [],
+          extra: { quota: {}, real: {}, tpl: [], skills: [
+            { title: "Antincendio", issuer: "Ente A", date: "2024-02-29", expiry: "2027-02-28", hours: 8 }
+          ] }
+        }) }
+      ],
       { tg_training_local_v1: JSON.stringify([
         { title: "Antincendio", provider: "Ente A", date: "2024-02-29", expiry: "2028-02-29", hours: 8 }
       ]) }
