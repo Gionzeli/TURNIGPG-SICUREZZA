@@ -677,6 +677,31 @@ try {
   assert.doesNotMatch(await migrationPage.locator("#dsm-migration-root").textContent(), /nessun record viene scritto nel Core/i);
   assert.match(await migrationPage.locator("#dsm-migration-root").textContent(), /Turni candidabili[\s\S]*?1/);
   assert.match(await migrationPage.locator("#dsm-migration-root").textContent(), /il file non viene caricato né salvato/i);
+  await migrationPage.evaluate(() => {
+    const session = {
+      accountContext: { getActive: () => ({ identitySource: "firebase", accountId: "synthetic-ui-account" }) },
+      lifecycle: { getStatus: () => ({ state: "active" }) },
+      services: {
+        legacyShiftImport: {
+          importPlan: async (plan, options) => {
+            window.__syntheticMigrationCall = { eligibleCount: plan.eligibleCount, confirmed: options.confirmed };
+            return { importedCount: 1, quarantinedCount: 0, jobId: "synthetic-ui-job" };
+          }
+        }
+      }
+    };
+    document.dispatchEvent(new CustomEvent("dsm-core-session-change", { detail: { session } }));
+  });
+  const localImportButton = migrationPage.getByRole("button", { name: "Importa nel Core locale" });
+  assert.equal(await localImportButton.isDisabled(), true, "Il pulsante deve attendere il consenso esplicito.");
+  await migrationPage.locator("#dsm-legacy-import-consent").check();
+  assert.equal(await localImportButton.isDisabled(), false, "Consenso e sessione attiva non abilitano l'importazione.");
+  await localImportButton.click();
+  await migrationPage.getByText(/Importazione completata nel database locale: 1 turni inseriti/).waitFor({ state: "visible" });
+  const syntheticCall = await migrationPage.evaluate(() => window.__syntheticMigrationCall);
+  assert.deepEqual(syntheticCall, { eligibleCount: 1, confirmed: true }, "La UI non ha passato il piano e il consenso al servizio Core.");
+  await migrationPage.evaluate(() => document.dispatchEvent(new CustomEvent("dsm-core-session-change", { detail: { session: null } })));
+  assert.equal(await localImportButton.isDisabled(), true, "Il pulsante resta attivo dopo la revoca della sessione.");
   assert.equal(migrationErrors.length, 0, migrationErrors.join("; "));
   const invalidLegacyExport = {
     ...syntheticLegacyExport,
