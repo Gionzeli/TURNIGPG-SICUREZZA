@@ -28,7 +28,7 @@ export { ShiftService } from "../services/shift-service.js";
 export { AbsenceService } from "../services/absence-service.js";
 export { HistoryService } from "../services/history-service.js";
 
-export { inspectLegacySnapshot, inspectLegacyExtras, inspectLegacyArchive, inspectLegacyReconciliation, inspectLegacyExport, inspectLegacyShiftChronology } from "../legacy/legacy-read-adapter.js";
+export { inspectLegacySnapshot, inspectLegacyExtras, inspectLegacyArchive, inspectLegacyReconciliation, inspectLegacyExport, inspectLegacyShiftChronology, prepareLegacyShiftImport } from "../legacy/legacy-read-adapter.js";
 
 export { HistoryRepository } from "../repositories/history-repository.js";
 
