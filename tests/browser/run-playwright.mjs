@@ -737,6 +737,12 @@ try {
   assert.ok(coreLocalPolicy?.includes("default-src 'none'") && coreLocalPolicy.includes("connect-src 'none'"),
     "La fixture Core locale non applica la CSP restrittiva.");
   await coreLocalPage.getByText(/Core locale attivo su questo browser/).waitFor({ state: "visible", timeout: 10000 });
+  await coreLocalPage.evaluate(() => {
+    window.__linkedLegacyShiftIds = [];
+    window.addEventListener("dsm-core-linked-legacy-shifts", event => {
+      window.__linkedLegacyShiftIds = Array.isArray(event.detail?.ids) ? event.detail.ids : [];
+    });
+  });
   assert.match(await coreLocalPage.locator("#dsm-core-workspace-root").textContent(), /archivio locale separato/i);
   const coreShiftForm = coreLocalPage.locator(".dsm-shift-form");
   await coreShiftForm.locator('input[type="date"]').fill("2026-11-29");
@@ -756,6 +762,7 @@ try {
     document.dispatchEvent(new CustomEvent("dsm-core-copy-legacy-shift", { detail: { shift } }));
   });
   await coreLocalPage.getByText(/postazione\/nota esclusa/i).waitFor({ state: "visible", timeout: 5000 });
+  await coreLocalPage.waitForFunction(() => window.__linkedLegacyShiftIds?.includes("legacy-shift-fixture-001"), null, { timeout: 5000 });
   await coreLocalPage.locator(".dsm-shift-list").getByText(/Turno di riposo/).waitFor({ state: "visible", timeout: 5000 });
   await coreLocalPage.evaluate(() => {
     window.confirm = () => true;
@@ -768,6 +775,8 @@ try {
   await coreLocalPage.locator(".dsm-shift-list").getByText(/7 ore/).waitFor({ state: "visible", timeout: 5000 });
   assert.equal(await coreLocalPage.locator(".dsm-shift-list li").count(), 2,
     "L'aggiornamento legacy deve modificare il record Core esistente senza crearne un duplicato.");
+  assert.deepEqual(await coreLocalPage.evaluate(() => window.__linkedLegacyShiftIds), ["legacy-shift-fixture-001"],
+    "Il workspace deve pubblicare gli identificativi legacy effettivamente collegati.");
   assert.equal(coreLocalErrors.length, 0, coreLocalErrors.join("; "));
   assert.ok(coreLocalRequests.every(url => url.startsWith("http://127.0.0.1:8000/")),
     "Il workspace Core locale ha effettuato richieste esterne.");
