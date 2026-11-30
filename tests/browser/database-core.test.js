@@ -1462,7 +1462,7 @@ async function run() {
     ];
     const invalid = [
       { ...valid[0], id: "event-2", at: "2026-02-30T10:00:00.000Z" },
-      { ...valid[0], id: "event-3", kind: "turn_edit", after: { id: "different-shift" } },
+      { ...valid[0], id: "event-3", kind: "turn_edit", before: { id: "shift-1" }, after: { id: "different-shift" } },
       { ...valid[0], id: "event-4", unexpected: "private" },
       { ...valid[0], id: "event-1" }
     ];
