@@ -63,8 +63,8 @@ export class LegacyShiftImportService {
   async importPlan(plan, { confirmed = false } = {}) {
     if (confirmed !== true) fail("È necessario confermare esplicitamente l'importazione.", DB_ERROR_CODES.ACCESS_DENIED);
     if (!plan || plan.mode !== "explicit-import-plan" || plan.writesPerformed !== false ||
-        !Array.isArray(plan.records) || !Array.isArray(plan.quarantined) ||
-        plan.records.length < 1 || plan.records.length > 5000 || plan.quarantined.length > 5000 ||
+        !Array.isArray(plan.records) || !Array.isArray(plan.quarantined) || !Array.isArray(plan.excluded) ||
+        plan.records.length < 1 || plan.records.length > 5000 || plan.quarantined.length > 5000 || plan.excluded.length > 5000 ||
         plan.eligibleCount !== plan.records.length || !plan.records.every(validRecord)) {
       fail("Piano di importazione non valido o non più supportato.");
     }
@@ -158,7 +158,7 @@ export class LegacyShiftImportService {
           revision: 1, schemaVersion: 1,
           data: {
             status: "completed", mode: "explicit-import",
-            sourceCount: plan.records.length + plan.quarantined.length,
+            sourceCount: plan.records.length + plan.quarantined.length + plan.excluded.length,
             processedCount: importedCount, quarantinedCount, errorCode: ""
           }
         });
