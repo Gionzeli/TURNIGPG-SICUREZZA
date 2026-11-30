@@ -73,10 +73,16 @@ test("Graph pagination rejects non-provider URLs before network access", async (
     getAccessToken: async () => "synthetic_access_token_123456",
     fetchImpl: async () => { calls++; return response({ value: [] }); }
   });
-  await assert.rejects(adapters.microsoft_graph.fetchMessages({
-    accountId: "account-1", connectionId: "mailbox-1", connection: {},
-    cursor: "https://attacker.example/steal", limit: 50
-  }), { code: "unavailable" });
+  for (const cursor of [
+    "https://attacker.example/steal",
+    "https://graph.microsoft.com:444/v1.0/me/messages?$skiptoken=x",
+    "https://graph.microsoft.com/v1.0/me/users?$skiptoken=x",
+    "https://graph.microsoft.com/v1.0/me/messages/../users"
+  ]) {
+    await assert.rejects(adapters.microsoft_graph.fetchMessages({
+      accountId: "account-1", connectionId: "mailbox-1", connection: {}, cursor, limit: 50
+    }), { code: "unavailable" });
+  }
   assert.equal(calls, 0);
 });
 
