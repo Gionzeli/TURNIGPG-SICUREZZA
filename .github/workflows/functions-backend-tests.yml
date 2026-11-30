@@ -5,6 +5,7 @@ on:
     branches:
       - dsm-enterprise/core-v1
       - codex/employee-shift-date-range-query
+      - main
     paths:
       - "functions/**"
       - ".github/workflows/functions-backend-tests.yml"
