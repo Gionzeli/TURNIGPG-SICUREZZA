@@ -87,7 +87,7 @@ export function mountLegacyMigrationPage(container) {
       session?.lifecycle?.getStatus?.().state === "active" ? session : null;
     if (importButton) importButton.disabled = !activeCoreSession || !latestShiftPlan;
     if (activeCoreSession) {
-      status.textContent = "Sessione Core verificata e collegata. L’anteprima resta in sola lettura finché il trasferimento esplicito non sarà disponibile.";
+      status.textContent = "Sessione Core verificata e collegata. Puoi avviare il trasferimento locale dopo aver controllato l’anteprima e confermato il consenso.";
     } else if (!disposed) {
       status.textContent = "Sessione Core non attiva. L’analisi del backup resta disponibile in sola lettura.";
     }
