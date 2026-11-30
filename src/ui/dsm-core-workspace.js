@@ -55,6 +55,7 @@ export function mountDSMCoreWorkspace(container) {
     const records = await session.services.shifts.getAll();
     if (destroyed || session !== localSession) return;
     const ids = records.map(record => record.data.legacy_source_id).filter(id => typeof id === "string" && id.length > 0);
+    window.DSM_CORE_LINKED_SHIFT_IDS = new Set(ids);
     window.dispatchEvent(new CustomEvent("dsm-core-linked-legacy-shifts", { detail: { ids } }));
   }
 
@@ -273,6 +274,7 @@ export function mountDSMCoreWorkspace(container) {
       document.removeEventListener("dsm-core-session-change", onSessionChange);
       document.removeEventListener("dsm-core-copy-legacy-shift", onLegacyShiftCopy);
       window.dispatchEvent(new CustomEvent("dsm-core-workspace-state", { detail: { active: false } }));
+      window.DSM_CORE_LINKED_SHIFT_IDS = new Set();
       window.dispatchEvent(new CustomEvent("dsm-core-linked-legacy-shifts", { detail: { ids: [] } }));
       disposeViews();
       try {
