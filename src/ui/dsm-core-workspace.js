@@ -43,9 +43,9 @@ export function mountDSMCoreWorkspace(container) {
   const historyTab = element("button", "", "Cronologia");
   historyTab.type = "button";
   historyTab.setAttribute("aria-pressed", "false");
-  const migrationTab = element("button", "", "Importa backup legacy");
+  const migrationTab = element("button", "", "Backup legacy");
   migrationTab.type = "button";
-  migrationTab.setAttribute("aria-label", "Apri la procedura di migrazione del backup legacy");
+  migrationTab.setAttribute("aria-label", "Apri l’analisi e la procedura di migrazione del backup legacy");
   navigation.append(shiftsTab, historyTab, migrationTab);
   const shifts = element("section", "card");
   const history = element("section", "card");
