@@ -54,7 +54,10 @@ export function createMailboxOAuthAuthorizationUrlBuilder() {
       url.searchParams.set("state", state);
       url.searchParams.set("code_challenge", codeChallenge);
       url.searchParams.set("code_challenge_method", "S256");
-      if (provider === "gmail_api") url.searchParams.set("access_type", "offline");
+      if (provider === "gmail_api") {
+        url.searchParams.set("access_type", "offline");
+        url.searchParams.set("prompt", "consent");
+      }
       return url.href;
     }
   });
