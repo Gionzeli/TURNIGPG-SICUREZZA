@@ -1,4 +1,5 @@
 import { createMailboxProviderAdapters } from "./mailbox-provider-adapters.js";
+import { createMailboxProviderTokenResolver } from "./mailbox-provider-token-resolver.js";
 import { createMailboxScheduleIngestionWorker } from "./mailbox-schedule-ingestion-worker.js";
 import { createMailboxScheduleIngestionFirestoreAdapters } from "./mailbox-schedule-ingestion-firestore-adapters.js";
 
@@ -11,7 +12,7 @@ import { createMailboxScheduleIngestionFirestoreAdapters } from "./mailbox-sched
 export function createMailboxScheduleIngestionComposition({
   enabled = false,
   db, leaseService, connectionRefForConnection, leaseRefForConnection,
-  providerAdapters, getAccessToken, fetchImpl, ingestMessage, now = () => Date.now(), pollIntervalMs
+  providerAdapters, getAccessToken, tokenLifecycle, loadProviderOAuthConfig, fetchImpl, ingestMessage, now = () => Date.now(), pollIntervalMs
 }) {
   if (enabled !== true) {
     return Object.freeze({
@@ -20,14 +21,18 @@ export function createMailboxScheduleIngestionComposition({
       async initializePollingState() { const error = new Error("Mailbox scheduled ingestion is disabled."); error.code = "failed-precondition"; throw error; }
     });
   }
-  const providers = providerAdapters ?? (typeof getAccessToken === "function"
-    ? createMailboxProviderAdapters({ getAccessToken, fetchImpl }) : null);
-  if (!providers || typeof providers !== "object" || typeof ingestMessage !== "function") {
-    throw new TypeError("Enabled mailbox ingestion requires concrete provider adapters or a server token resolver, plus an ingestion handler.");
-  }
   const adapters = createMailboxScheduleIngestionFirestoreAdapters({
     db, leaseService, connectionRefForConnection, leaseRefForConnection, now, pollIntervalMs
   });
+  const tokenResolver = getAccessToken ?? (tokenLifecycle && typeof loadProviderOAuthConfig === "function"
+    ? createMailboxProviderTokenResolver({
+      loadConnection: adapters.loadConnection, tokenLifecycle, loadProviderOAuthConfig
+    }) : null);
+  const providers = providerAdapters ?? (tokenResolver
+    ? createMailboxProviderAdapters({ getAccessToken: tokenResolver, fetchImpl }) : null);
+  if (!providers || typeof providers !== "object" || typeof ingestMessage !== "function") {
+    throw new TypeError("Enabled mailbox ingestion requires concrete provider adapters or a server token lifecycle, plus an ingestion handler.");
+  }
   const worker = createMailboxScheduleIngestionWorker({
     ...adapters,
     providerAdapters: providers, ingestMessage, now
