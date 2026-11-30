@@ -6,7 +6,9 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { initializeApp as initializeClientApp, deleteApp as deleteClientApp } from "firebase/app";
 import { connectAuthEmulator, getAuth as getClientAuth, onAuthStateChanged as observeAuthState, signInWithEmailAndPassword, signOut } from "firebase/auth";
+import "fake-indexeddb/auto";
 import { createFirebaseAuthAdapter } from "../../src/adapters/firebase/firebase-auth-adapter.js";
+import { openDSMDatabase, closeDSMDatabase, createDSMCoreSession, prepareLegacyShiftImport } from "../../src/core/database/index.js";
 
 const authEmulator = process.env.FIREBASE_AUTH_EMULATOR_HOST;
 const firestoreEmulator = process.env.FIRESTORE_EMULATOR_HOST;
@@ -33,6 +35,8 @@ test("Auth + Functions + Firestore Emulators: callable enforces identity, select
   let clientApp;
   let clientAuth;
   let authAdapter;
+  let coreSession;
+  let coreDatabaseName;
   const email = `dsm-emulator-${uidSuffix}@example.invalid`;
   const password = `Synthetic-${randomUUID()}-9a!`;
 
@@ -160,11 +164,47 @@ test("Auth + Functions + Firestore Emulators: callable enforces identity, select
     assert.equal(adapterPrincipal.authorizationSource, "server");
     assert.equal(adapterPrincipal.identityProvider, "firebase");
 
-    // The adapter must re-resolve membership when the selected account changes.
+    // Complete path: real Auth SDK -> production adapter -> trusted callable ->
+    // canonical Core session -> explicit local IndexedDB migration.
+    coreDatabaseName = `dsm-auth-emulator-core-${uidSuffix}`;
+    const coreDatabase = await openDSMDatabase({ name: coreDatabaseName });
+    coreSession = await createDSMCoreSession({ db: coreDatabase, firebaseAuthAdapter: authAdapter });
+    await coreSession.activateFirebase();
+    assert.equal(coreSession.accountContext.getActive()?.accountId, accountId);
+    assert.equal(coreSession.accountContext.getActive()?.identitySource, "firebase");
+
+    const legacyPlan = prepareLegacyShiftImport(JSON.stringify({
+      app: "Turni Gpg/sicurezza online", params: { syntheticPayrollValue: 9999 }, profile: {},
+      shifts: [
+        { date: "2026-10-11", type: "turno", post: "", start_time: "08:00", end_time: "16:00", hours: 8 },
+        { date: "2026-10-12", type: "turno", post: "SYNTHETIC-PRIVATE-POST", start_time: "08:00", end_time: "16:00", hours: 8 },
+        { date: "2026-10-13", type: "ferie", post: "", hours: 0 }
+      ]
+    }));
+    const importResult = await coreSession.services.legacyShiftImport.importPlan(legacyPlan, { confirmed: true });
+    assert.equal(importResult.importedCount, 1);
+    assert.equal(importResult.quarantinedCount, 1);
+    assert.equal(importResult.storage, "local-indexeddb");
+    const accountOneShifts = await coreSession.repositories.shifts.getAll();
+    assert.equal(accountOneShifts.length, 1);
+    assert.equal(accountOneShifts[0].accountId, accountId);
+    assert.equal(accountOneShifts[0].data.post, "");
+    const accountOneHistory = await coreSession.repositories.history.getEventsForEntity("shift", accountOneShifts[0].id);
+    assert.equal(accountOneHistory.length, 1);
+    assert.equal(accountOneHistory[0].data.action, "create");
+    const migrationJobs = await coreSession.repositories.migrationJobs.getJobs();
+    assert.ok(migrationJobs.some(job => job.id === importResult.jobId && job.data.status === "completed"));
+    const quarantined = await coreSession.repositories.quarantine.getItems();
+    assert.ok(quarantined.some(item => item.data.noteCode === "free-text-not-imported"));
+    assert.doesNotMatch(JSON.stringify({ accountOneShifts, migrationJobs, quarantined }), /SYNTHETIC-PRIVATE-POST|9999/);
+
+    // Account selector changes must revalidate server membership and isolate local rows.
     selectedAccountId = secondAccountId;
     selectionRevision += 1;
-    const secondAdapterPrincipal = await authAdapter.getPrincipal();
-    assert.equal(secondAdapterPrincipal.accountId, secondAccountId);
+    await coreSession.activateFirebase();
+    assert.equal(coreSession.accountContext.getActive()?.accountId, secondAccountId);
+    assert.equal((await coreSession.repositories.shifts.getAll()).length, 0,
+      "The first account's local shifts leaked into the second account context.");
 
     await signOut(clientAuth);
     const signOutDeadline = Date.now() + 5000;
@@ -172,10 +212,14 @@ test("Auth + Functions + Firestore Emulators: callable enforces identity, select
       await new Promise(resolve => setTimeout(resolve, 10));
     }
     assert.equal(adapterEvents.at(-1)?.authenticated, false, "Firebase Auth observer did not publish logout.");
-    const anonymousPrincipal = await authAdapter.getPrincipal();
-    assert.equal(anonymousPrincipal, null);
-    authAdapter.dispose();
-    authAdapter = null;
+    const logoutDeadline = Date.now() + 5000;
+    while (coreSession.lifecycle.getStatus().state !== "cleared" && Date.now() < logoutDeadline) {
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    assert.equal(coreSession.lifecycle.getStatus().state, "cleared",
+      "Core session did not invalidate after Firebase Auth logout.");
+    assert.equal(coreSession.accountContext.getActive(), null);
+    assert.equal(await authAdapter.getPrincipal(), null);
 
     // Exercise selector and membership validation with a verified identity.
     const malformedSelector = await callAuthorization({ selector: "../other-account" });
@@ -248,7 +292,15 @@ test("Auth + Functions + Firestore Emulators: callable enforces identity, select
       await secondAccountRef.delete().catch(() => {});
       await auth.deleteUser(uid).catch(() => {});
     }
+    if (coreSession) await coreSession.dispose().catch(() => {});
     authAdapter?.dispose();
+    await closeDSMDatabase().catch(() => {});
+    if (coreDatabaseName && globalThis.indexedDB) {
+      await new Promise(resolve => {
+        const request = globalThis.indexedDB.deleteDatabase(coreDatabaseName);
+        request.onsuccess = request.onerror = request.onblocked = () => resolve();
+      });
+    }
     if (clientApp) await deleteClientApp(clientApp);
     await deleteApp(app);
   }
