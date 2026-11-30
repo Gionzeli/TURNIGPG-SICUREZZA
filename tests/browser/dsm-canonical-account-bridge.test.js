@@ -82,6 +82,9 @@ if (session?.accountContext.getActive()?.identitySource !== "firebase" ||
     session.accountContext.getActive()?.accountId !== accounts[0].accountId) {
   throw new Error("Canonical Firebase principal was not activated.");
 }
+if (!session.crossTabBridge || session.crossTabBridge.getStatus().disposed) {
+  throw new Error("Canonical account session did not attach its cross-tab lifecycle bridge.");
+}
 document.documentElement.dataset.bridgeResult = "active";
 const shiftPanel = [...root.querySelectorAll("section.card")].find(panel => panel.querySelector("h3")?.textContent === "I miei turni");
 if (!shiftPanel || shiftPanel.hidden) throw new Error("Own shifts view was not enabled after account activation.");
@@ -188,6 +191,9 @@ if (session.accountContext.getActive()?.accountId !== accounts[1].accountId) {
 }
 
 await controller.destroy();
+if (session.crossTabBridge?.getStatus().disposed !== true) {
+  throw new Error("Cross-tab lifecycle bridge was not disposed with the canonical account session.");
+}
 if (listeners.size !== 0) throw new Error("Auth listeners were not removed during teardown.");
 await new Promise((resolve, reject) => {
   const request = indexedDB.deleteDatabase(databaseName);
