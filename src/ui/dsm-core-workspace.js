@@ -181,7 +181,7 @@ export function mountDSMCoreWorkspace(container) {
       hours: Number(source.hours)
     };
     if (!Number.isFinite(copy.hours) || copy.hours < 0 || copy.hours > 48 ||
-        !/^\\d{4}-\\d{2}-\\d{2}$/.test(copy.date)) {
+        !/^\d{4}-\d{2}-\d{2}$/.test(copy.date)) {
       status.textContent = "Turno legacy non trasferibile: data o ore non valide.";
       return;
     }
