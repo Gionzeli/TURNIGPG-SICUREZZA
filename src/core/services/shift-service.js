@@ -1,7 +1,7 @@
 import { validationError, requirePlainObject, validateDate, validateExpectedRevision } from "./service-validation.js";
 
 const SHIFT_TYPES = new Set(["turno", "turno_riposo", "riposo", "riposo_compensativo", "ferie", "permesso", "malattia"]);
-const SHIFT_KEYS = ["date", "type", "post", "start_time", "end_time", "is_night", "is_sunday", "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher", "hours"];
+const SHIFT_KEYS = ["date", "type", "post", "legacy_source_id", "start_time", "end_time", "is_night", "is_sunday", "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher", "hours"];
 const FLAGS = ["is_night", "is_sunday", "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher"];
 
 function normalizeShift(input) {
@@ -9,6 +9,8 @@ function normalizeShift(input) {
   for (const key of Object.keys(source)) if (!SHIFT_KEYS.includes(key)) validationError(`Campo turno non riconosciuto: ${key}.`);
   if (!SHIFT_TYPES.has(source.type)) validationError("Tipo di turno non valido.");
   validateDate(source.date, "Data turno");
+  const legacySourceId = source.legacy_source_id ?? "";
+  if (typeof legacySourceId !== "string" || legacySourceId.length > 200) validationError("Riferimento turno legacy non valido.");
   const post = source.post ?? "";
   if (typeof post !== "string" || post.length > 80) validationError("La sede/nota del turno deve contenere al massimo 80 caratteri.");
   const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
@@ -30,7 +32,7 @@ function normalizeShift(input) {
     if (typeof value !== "boolean") validationError(`Il campo ${key} deve essere booleano.`);
     flags[key] = value;
   }
-  return { date: source.date, type: source.type, post, start_time: startTime, end_time: endTime, ...flags, hours };
+  return { date: source.date, type: source.type, post, legacy_source_id: legacySourceId, start_time: startTime, end_time: endTime, ...flags, hours };
 }
 
 export class ShiftService {
