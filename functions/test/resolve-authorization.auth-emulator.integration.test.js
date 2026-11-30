@@ -234,8 +234,8 @@ test("Auth + Functions + Firestore + IndexedDB: real SDK activates Core, imports
     try {
       await coreSession.services.legacyShiftImport.importPlan(legacyPlan, { confirmed: true });
     } catch (error) {
-      postLogoutImportDenied = error?.code === "DSM_ACCOUNT_REQUIRED" ||
-        error?.code === "DSM_ACCESS_DENIED";
+      postLogoutImportDenied = error?.code === "DB_ACCOUNT_REQUIRED" ||
+        error?.code === "DB_ACCESS_DENIED";
     }
     assert.equal(postLogoutImportDenied, true,
       "A local legacy import remained possible after Firebase logout.");
