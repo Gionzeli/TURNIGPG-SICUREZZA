@@ -37,6 +37,13 @@ function validRecord(record) {
       typeof data.hours !== "number" || !Number.isFinite(data.hours) || data.hours < 0 || data.hours > 48) return false;
   return true;
 }
+function validIndexedEntry(item) {
+  return !!item && typeof item === "object" && !Array.isArray(item) &&
+    Number.isSafeInteger(item.index) && item.index >= 0 &&
+    typeof item.reason === "string" && item.reason.length > 0 && item.reason.length <= 240 &&
+    Object.keys(item).every(key => key === "index" || key === "reason");
+}
+
 function signature(data) {
   return JSON.stringify([data.date, data.type, data.start_time, data.end_time, data.hours,
     data.is_night, data.is_sunday, data.is_piantonato, data.is_rest_not_enjoyed, data.has_meal_voucher,
@@ -62,10 +69,13 @@ export class LegacyShiftImportService {
 
   async importPlan(plan, { confirmed = false } = {}) {
     if (confirmed !== true) fail("È necessario confermare esplicitamente l'importazione.", DB_ERROR_CODES.ACCESS_DENIED);
-    if (!plan || plan.mode !== "explicit-import-plan" || plan.writesPerformed !== false ||
+    if (!plan || plan.mode !== "explicit-import-plan" || plan.source !== "legacy-unencrypted-export" ||
+        plan.writesPerformed !== false ||
+        Object.keys(plan).some(key => !["mode", "source", "eligibleCount", "quarantined", "excluded", "records", "writesPerformed"].includes(key)) ||
         !Array.isArray(plan.records) || !Array.isArray(plan.quarantined) || !Array.isArray(plan.excluded) ||
         plan.records.length < 1 || plan.records.length > 5000 || plan.quarantined.length > 5000 || plan.excluded.length > 5000 ||
-        plan.eligibleCount !== plan.records.length || !plan.records.every(validRecord)) {
+        plan.eligibleCount !== plan.records.length || !plan.records.every(validRecord) ||
+        !plan.quarantined.every(validIndexedEntry) || !plan.excluded.every(validIndexedEntry)) {
       fail("Piano di importazione non valido o non più supportato.");
     }
 
@@ -121,6 +131,9 @@ export class LegacyShiftImportService {
         }
 
         for (const record of plan.records) {
+          if (!this.lifecycle.isCurrent(capture)) {
+            throw new DatabaseError(DB_ERROR_CODES.ACCESS_DENIED, "Sessione scaduta o cambiata durante l'importazione.");
+          }
           const data = record.data;
           const sig = signature(data);
           const time = timeKey(data);
@@ -152,6 +165,9 @@ export class LegacyShiftImportService {
           importedCount += 1;
         }
 
+        if (!this.lifecycle.isCurrent(capture)) {
+          throw new DatabaseError(DB_ERROR_CODES.ACCESS_DENIED, "Sessione scaduta o cambiata prima della registrazione del job.");
+        }
         const jobId = createId();
         jobs.add({
           id: jobId, accountId: account.accountId, createdAt: now, updatedAt: now,
