@@ -2162,6 +2162,11 @@ async function run() {
     try { await session.services.legacyShiftImport.importPlan(forgedPlan, { confirmed: true }); }
     catch (error) { forgedRejected = error?.code === DB_ERROR_CODES.VALIDATION_FAILED; }
     assert(forgedRejected, "Piano alterato con data impossibile accettato al confine di scrittura.");
+    const overlappingPlan = { ...plan, excluded: plan.excluded.map(item => ({ ...item, index: 0 })) };
+    let overlappingRejected = false;
+    try { await session.services.legacyShiftImport.importPlan(overlappingPlan, { confirmed: true }); }
+    catch (error) { overlappingRejected = error?.code === DB_ERROR_CODES.VALIDATION_FAILED; }
+    assert(overlappingRejected, "Piano con indici sorgente sovrapposti accettato.");
     let consentRejected = false;
     try { await session.services.legacyShiftImport.importPlan(plan); }
     catch (error) { consentRejected = error?.code === DB_ERROR_CODES.ACCESS_DENIED; }
