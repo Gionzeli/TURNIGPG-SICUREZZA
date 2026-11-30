@@ -249,6 +249,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
       remove.type = "button";
       remove.addEventListener("click", async () => {
         if (!isCurrent() || busy) return;
+        if (!window.confirm("Vuoi eliminare questo turno? L’operazione non può essere annullata.")) return;
         busy = true;
         remove.disabled = true;
         try {
