@@ -17,7 +17,8 @@ export function mountDSMCanonicalAccountBridge(container, {
   createAuthAdapter,
   openDatabase,
   closeDatabase,
-  createSession
+  createSession,
+  onSessionChange
 } = {}) {
   const required = [auth, onAuthStateChanged, listCanonicalAccounts, resolveAuthorization,
     listOwnEmployeeShifts, createAuthAdapter, openDatabase, closeDatabase, createSession];
@@ -156,6 +157,7 @@ export function mountDSMCanonicalAccountBridge(container, {
   let activationPromise = null;
 
   const setStatus = message => { if (!disposed) status.textContent = message; };
+  const publishSession = value => { if (typeof onSessionChange === "function") onSessionChange(value); };
   const accountSelection = () => ({
     accountId: selectedAccountId,
     revision: selectionRevision
@@ -385,6 +387,7 @@ export function mountDSMCanonicalAccountBridge(container, {
   });
 
   function resetAccounts(message) {
+    publishSession(null);
     availableAccounts = [];
     selectedAccountId = null;
     selectionRevision += 1;
@@ -576,6 +579,7 @@ export function mountDSMCanonicalAccountBridge(container, {
           selectedAccountId !== selected.accountId) {
         throw new Error("Il contesto DSM non corrisponde all'account selezionato.");
       }
+      publishSession(session);
       setStatus(`Identità verificata e account DSM ${selected.accountId} collegato. Puoi consultare i tuoi dati personali autorizzati.`);
       showShiftView();
       loadEmploymentProfile(selected.accountId);
@@ -597,6 +601,7 @@ export function mountDSMCanonicalAccountBridge(container, {
     async destroy() {
       if (disposed) return;
       disposed = true;
+      publishSession(null);
       generation += 1;
       shiftQueryGeneration += 1;
       proposalQueryGeneration += 1;
