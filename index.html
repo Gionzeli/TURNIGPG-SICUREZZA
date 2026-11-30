@@ -204,6 +204,14 @@ main>*,.card>*,.row>*,.cols>*,.g2>*,.kpis>*,.tiles>*,#pop dl>*{min-width:0}
 }
 
 
+/* Modulo turno: data e ora inizio sempre affiancate anche su schermi stretti */
+#f .g2:has(#date){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#f .g2:has(#date)>div:nth-child(1){grid-column:1/3}
+#f .g2:has(#date)>div:nth-child(2){grid-column:1;grid-row:2}
+#f .g2:has(#date)>div:nth-child(4){grid-column:2;grid-row:2}
+#f .g2:has(#date)>div:nth-child(3){grid-column:1;grid-row:3}
+#f .g2:has(#date)>div:nth-child(5){grid-column:2;grid-row:3}
+
 /* Material 3 Expressive — restyling grafico, senza modificare dati o funzioni */
 :root{
  --bg:#F8F5FA;--card:#FFFBFE;--tx:#201A23;--mu:#625B66;--bd:#D8D1DC;
