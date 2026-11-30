@@ -29,9 +29,9 @@ export function mountDSMCoreWorkspace(container) {
     throw new TypeError("Contenitore workspace Core non valido.");
   }
 
-  const heading = element("h2", "", "Archivio Core separato");
+  const heading = element("h2", "", "Turni e cronologia");
   const intro = element("p", "hint",
-    "Questo archivio Core è ancora separato dal calendario principale. Non inserire qui turni già presenti nel calendario principale: finché la migrazione completa non è disponibile, usa il calendario principale per evitare doppioni. I dati Core esistenti restano conservati.");
+    "Un’unica area per consultare i turni e lo storico delle modifiche. Le due viste si aprono qui, senza creare caselle separate.");
   const status = element("p", "hint", "Preparazione dell'area Core locale…");
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
@@ -47,13 +47,13 @@ export function mountDSMCoreWorkspace(container) {
   migrationTab.type = "button";
   migrationTab.setAttribute("aria-label", "Apri l’analisi e la procedura di migrazione del backup legacy");
   navigation.append(shiftsTab, historyTab, migrationTab);
-  const shifts = element("section", "card");
-  const history = element("section", "card");
+  const shifts = element("section", "");
+  const history = element("section", "");
   history.hidden = true;
-  const workspace = element("div", "");
+  const workspace = element("section", "card dsm-workspace");
   workspace.hidden = true;
-  workspace.append(navigation, shifts, history);
-  container.replaceChildren(heading, intro, status, workspace);
+  workspace.append(heading, intro, status, navigation, shifts, history);
+  container.replaceChildren(workspace);
 
   let generation = 0;
   let destroyed = false;
