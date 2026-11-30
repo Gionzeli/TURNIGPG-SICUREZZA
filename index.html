@@ -337,16 +337,16 @@ details summary{padding:3px 0;font-weight:650}
         <div id="qk" class="row" style="margin-bottom:10px"></div>
         <div class="g2">
           <div style="grid-column:1/3"><label for="type">Tipo</label><select id="type"></select></div>
-          <div><label for="date">Data</label><input type="date" id="date" required></div>
+          <div><label for="date">Data del turno</label><input type="date" id="date" required></div>
           <div><label for="post" id="postl">Postazione</label><input id="post" placeholder="Es. Ospedale"></div>
-          <div class="tm"><label for="st">Ora inizio</label><input type="time" id="st"></div>
+          <div class="tm"><label for="st">Ora inizio turno</label><input type="time" id="st"></div>
           <div class="tm"><label for="en">Ora fine</label><input type="time" id="en"></div>
         </div>
         <div class="tm" id="phw" style="margin-top:8px"><label for="phrs">Ore di permesso (se non indichi gli orari)</label><input id="phrs" inputmode="decimal" placeholder="es. 2 oppure 7,5"></div>
         <div class="g2 wk" style="margin-top:8px">
           <label class="chk"><input type="checkbox" id="is_night">Notturno</label>
           <label class="chk"><input type="checkbox" id="is_sunday">Domenica/festivo</label>
-          <label class="chk"><input type="checkbox" id="is_piantonato">Piantonato</label>
+          <label class="chk"><input type="checkbox" id="is_piantonato"><span id="piantonatoLabel">Piantonamento diurno</span></label>
           <label class="chk"><input type="checkbox" id="is_rest_not_enjoyed">Riposo lavorato (non goduto)</label>
           <label class="chk" style="grid-column:1/3"><input type="checkbox" id="has_meal_voucher" checked>Buono pasto</label>
         </div>
@@ -630,7 +630,7 @@ function typeUI(){const t=$("type").value,w=WORK.includes(t),tm=w||t==="permesso
 document.querySelectorAll(".tm").forEach(e=>e.style.display=tm?"":"none");document.querySelector(".wk").style.display=w?"":"none";$("phw").style.display=t==="permesso"?"":"none";
 $("postl").textContent=w?"Postazione":"Nota (facoltativa)";$("st").required=$("en").required=$("post").required=w;if(!editId)$("save").textContent="Registra "+TYPES[t][0].toLowerCase()}
 function applyAuto(k){const t=$("type").value;if(!WORK.includes(t))return;const a=auto($("date").value,$("st").value,$("en").value);
-if(k!=="date"&&"is_night"in a)$("is_night").checked=a.is_night;if(k==="date"&&"is_sunday"in a)$("is_sunday").checked=a.is_sunday}
+if(k!=="date"&&"is_night"in a)$("is_night").checked=a.is_night;if(k==="date"&&"is_sunday"in a)$("is_sunday").checked=a.is_sunday;const pl=$("piantonatoLabel");if(pl)pl.textContent=$("is_night").checked?"Piantonamento notturno":"Piantonamento diurno"}
 function resetForm(keepDate){const d=keepDate?$("date").value:today();$("f").reset();$("date").value=d;$("has_meal_voucher").checked=true;editId=null;$("ftitle").textContent="Aggiungi giornata";$("cancel").style.display="none";typeUI();applyAuto("date")}
 function snack(msg,fn){$("smsg").textContent=msg;undoItem=fn;$("sundo").style.display=fn?"":"none";$("snack").style.display="flex";clearTimeout(snackT);snackT=setTimeout(()=>{$("snack").style.display="none";undoItem=null},8000)}
 $("type").innerHTML=Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("");
@@ -646,7 +646,7 @@ const note=$("profile_minimum_note");if(note){const level=String(p.level||"").to
 $("clear_profile_date").onclick=()=>{const el=$("profile_date");if(el){const before=cloneData(S.profile);S.profile={...S.profile,effective_date:""};if(!save()){S.profile=before;fillProfile();return}fillProfile();snack("Decorrenza lasciata vuota")}};
 $("params").addEventListener("change",e=>{const k=e.target.dataset.k;if(!k)return;const before=cloneData(S.params);let v=parseFloat(String(e.target.value).replace(/\./g,"").replace(",","."));S.params[k]=Number.isFinite(v)?v:0;if(!save()){S.params=before;fillParams();render();return}e.target.value=String(S.params[k]).replace(".",",");recordChange("params",before,cloneData(S.params),"Parametro modificato · "+(FIELDS.find(x=>x[0]===k)?.[1]||k));render()});
 $("resetp").onclick=()=>{const before=cloneData(S.params);S.params={...DEF};if(!save()){S.params=before;fillParams();render();return}fillParams();recordChange("params",before,cloneData(S.params),"Ripristino parametri predefiniti");render()};
-$("type").onchange=()=>{typeUI();applyAuto("date");applyAuto("st")};
+const updatePiantonatoLabel=()=>{const el=$("piantonatoLabel");if(el)el.textContent=$("is_night").checked?"Piantonamento notturno":"Piantonamento diurno"}; $("is_night").addEventListener("change",updatePiantonatoLabel); $("type").onchange=()=>{typeUI();applyAuto("date");applyAuto("st");updatePiantonatoLabel()};
 $("date").onchange=()=>applyAuto("date");$("st").onchange=$("en").onchange=()=>applyAuto("st");
 $("f").onsubmit=e=>{e.preventDefault();const t=$("type").value,w=WORK.includes(t),tm=w||t==="permesso";let st=tm?$("st").value:"",en=tm?$("en").value:"";
 if(tm&&!!st!==!!en){st=en=""}
