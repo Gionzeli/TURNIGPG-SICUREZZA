@@ -2178,6 +2178,9 @@ async function run() {
     const imported = await session.services.shifts.getAll();
     assert(imported.length === 1 && imported[0].accountId === active.accountId, "Turno non isolato nell'account attivo.");
     assert(imported[0].data.post === "", "Testo libero è stato importato.");
+    const shiftHistory = await session.repositories.history.getEventsForEntity("shift", imported[0].id);
+    assert(shiftHistory.length === 1 && shiftHistory[0].data.action === "create" &&
+      shiftHistory[0].data.newRevision === 1, "Evento storico del turno importato mancante o non coerente.");
     const jobs = await session.repositories.migrationJobs.getJobs();
     assert(jobs.some(job => job.id === result.jobId && job.data.mode === "explicit-import" &&
       job.data.status === "completed" && job.data.processedCount === 1 && job.data.sourceCount === 3), "Job audit mancante o incompleto o conteggio sorgente errato.");
