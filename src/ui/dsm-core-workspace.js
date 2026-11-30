@@ -205,7 +205,11 @@ export function mountDSMCoreWorkspace(container) {
       }
       if (matching.length === 1) {
         const current = matching[0];
-        if (!window.confirm("Esiste già un turno Core nello stesso giorno e intervallo. Vuoi aggiornare quel turno con i dati legacy? La sede/nota Core già presente resterà invariata.")) return;
+        const linkedById = current.data.legacy_source_id === copy.legacy_source_id;
+        const prompt = linkedById
+          ? "Questo turno legacy è già collegato a un turno Core. Vuoi applicare le modifiche? La sede/nota Core già presente resterà invariata."
+          : "Esiste già un turno Core nello stesso giorno e intervallo. Vuoi collegarlo e aggiornarlo con i dati legacy? La sede/nota Core già presente resterà invariata.";
+        if (!window.confirm(prompt)) return;
         await localSession.services.shifts.update(current.id, copy, { expectedRevision: current.revision });
         await refreshCoreViews();
         status.textContent = "Turno Core aggiornato su tua conferma. Il calendario legacy non è stato modificato.";
