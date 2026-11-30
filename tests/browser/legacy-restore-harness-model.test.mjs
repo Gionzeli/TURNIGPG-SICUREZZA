@@ -45,8 +45,8 @@ function prepareRestore(raw, target) {
 function commitModel(target, prepared, { failAt = null } = {}) {
   if (fingerprint(target) !== prepared.targetFingerprint) throw new Error("stale plan");
   const prior = clone(target);
+  const domains = ["params", "profile", "shifts", "extra"];
   try {
-    const domains = ["params", "profile", "shifts", "extra"];
     for (const [i, domain] of domains.entries()) {
       if (failAt === i || (failAt === 5 && i === 1)) throw new Error("injected");
       if (!(domain in prepared.plan)) continue;
