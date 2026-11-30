@@ -2219,7 +2219,7 @@ async function run() {
       accountId: "synthetic-expiring-import-account",
       role: "member",
       permissions: Object.freeze([]),
-      expiresAt: Date.now() + 15,
+      expiresAt: Date.now() + 300,
       identityProvider: "firebase",
       authorizationSource: "server"
     }));
@@ -2227,7 +2227,7 @@ async function run() {
       app: "Turni Gpg/sicurezza online", params: {}, profile: {},
       shifts: [{ date: "2026-10-14", type: "turno", post: "", start_time: "08:00", end_time: "16:00", hours: 8 }]
     }));
-    await new Promise(resolve => setTimeout(resolve, 25));
+    await new Promise(resolve => setTimeout(resolve, 350));
     let rejected = false;
     try { await session.services.legacyShiftImport.importPlan(plan, { confirmed: true }); }
     catch (error) { rejected = error?.code === DB_ERROR_CODES.ACCESS_DENIED; }
