@@ -300,8 +300,10 @@ details summary{padding:3px 0;font-weight:650}
 <div id="mbar" class="row sp wrap" hidden><div><div class="hint">I tuoi turni</div><h1 id="mlabel"></h1></div><div class="row noprint"><button id="prev" aria-label="Mese precedente">‹</button><button id="next" aria-label="Mese successivo">›</button><button id="print">Stampa / PDF</button></div></div>
 <main id="pg_turni" hidden>
   <section id="dsm-core-workspace-root" class="card" aria-label="Area operativa DSM Core"></section>
-  <h2 class="hint" style="margin:18px 0 8px">Calendario legacy e funzioni di compatibilità</h2>
-  <p class="hint" style="margin:0 0 12px">Il calendario storico resta disponibile. Il trasferimento dei singoli turni nel Core è esplicito: gli originali non vengono modificati.</p>
+  <details class="card fold" id="legacyCompatibility">
+    <summary><span class="ft">Calendario legacy e funzioni di compatibilità</span><span class="fs">Apri solo se ti serve il flusso storico</span></summary>
+    <div class="foldbody">
+      <p class="hint">Il calendario storico resta disponibile come archivio e percorso di compatibilità. I nuovi turni si gestiscono nel Core; il trasferimento legacy resta esplicito e non modifica gli originali.</p>
   <div class="cols">
     <div style="display:grid;gap:14px">
       <form class="card noprint" id="f">
@@ -332,7 +334,8 @@ details summary{padding:3px 0;font-weight:650}
       <details class="card fold" id="monthTurnsFold"><summary><span class="ft">Turni del mese</span><span class="fs">Espandi / Comprimi</span></summary><div class="foldbody"><div class="row sp"><span class="row"><button class="ic noprint" id="reflag" type="button">Aggiorna indicatori</button><span class="tg" id="cnt"></span></span></div><div id="list"></div></div></details>
     </div>
   </div>
-  <section id="dsm-core-workspace-root" class="card" aria-label="Area operativa DSM Core"></section>
+    </div>
+  </details>
 </main>
 <main id="pg_paga" hidden>
   <div class="kpis" id="kpis"></div>
