@@ -80,6 +80,15 @@ export class LegacyShiftImportService {
       fail("Piano di importazione non valido o non più supportato.");
     }
 
+    const sourceIndexes = [
+      ...plan.records.map(record => record.sourceIndex),
+      ...plan.quarantined.map(item => item.index),
+      ...plan.excluded.map(item => item.index)
+    ];
+    if (new Set(sourceIndexes).size !== sourceIndexes.length) {
+      fail("Il piano contiene indici sorgente duplicati.");
+    }
+
     const capture = this.lifecycle.capture();
     const account = this.accountContext.requireActive();
     if (account.identitySource !== "firebase" || account.accountId !== capture.accountId ||
