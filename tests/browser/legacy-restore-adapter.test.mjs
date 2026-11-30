@@ -235,7 +235,7 @@ export function runLegacyRestoreAdapterTests() {
       ] }
     });
     const report = inspectLegacyReconciliation(
-      [{ source: "backup-A", rawJson: make("Primo   soccorso") }],
+      [{ source: "backup-A", rawJson: make("Primo   soccorso") }, { source: "backup-B", rawJson: make("Primo   soccorso") }],
       { tg_training_local_v1: JSON.stringify([
         { title: " Primo soccorso ", provider: "Ente A", date: "2024-02-29", expiry: "2027-02-28", hours: 8 }
       ]) }
