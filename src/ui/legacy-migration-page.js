@@ -87,7 +87,7 @@ export function mountLegacyMigrationPage(container) {
     activeCoreSession = active?.identitySource === "firebase" &&
       session?.lifecycle?.getStatus?.().state === "active" ? session : null;
     if (importConsent) importConsent.checked = false;
-    if (importButton) importButton.disabled = !activeCoreSession || !latestShiftPlan;
+    if (importButton) importButton.disabled = !activeCoreSession || !latestShiftPlan || !importConsent?.checked;
     if (activeCoreSession) {
       status.textContent = "Sessione Core verificata e collegata. Puoi avviare il trasferimento locale dopo aver controllato l’anteprima e confermato il consenso.";
     } else if (!disposed) {
