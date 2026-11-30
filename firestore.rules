@@ -9,7 +9,7 @@ service cloud.firestore {
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
 
     match /accessRequests/{uid} {
-      allow create: if request.auth != null && request.auth.uid == uid
+      allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.uid == uid
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.status == "pending"
@@ -20,7 +20,7 @@ service cloud.firestore {
           && request.resource.data.uid == uid
           && request.resource.data.email == request.auth.token.email
           && request.resource.data.status == "pending"
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name","role","note","status","createdAt"]));
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["name","role","note"]));
       allow delete: if isAdmin() || isOwner(uid);
     }
 

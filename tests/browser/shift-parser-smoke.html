@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parser turni — test sintetico colonne consentite</title>
+  <style>
+    body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem}
+    pre{white-space:pre-wrap;background:#8881;padding:1rem;border-radius:8px}
+    #status{font-weight:700}
+  </style>
+</head>
+<body>
+  <h1>Test sintetico parser turni</h1>
+  <p>Usa soltanto righe inventate. Verifica che il parser non deduca postazione, piantonamento o notturno da testo residuo.</p>
+  <button id="run" type="button">Esegui controlli</button>
+  <p id="status" role="status">In attesa</p>
+  <pre id="result">Nessun test eseguito.</pre>
+  <script type="module">
+    import "../../local-reader.js";
+    const status=document.querySelector("#status");
+    const result=document.querySelector("#result");
+    document.querySelector("#run").addEventListener("click",()=>{
+      try{
+        const parser=window.LocalDocAI?.parseTurns;
+        if(typeof parser!=="function")throw new Error("Parser turni non disponibile");
+        const inferred=parser("01/12/2026 06:00 14:00 Cliente Alfa PIANTONAMENTO NOTTURNO");
+        if(inferred.length!==1)throw new Error("Atteso un solo turno sintetico");
+        const a=inferred[0];
+        if(a.date!=="2026-12-01"||a.start_time!=="06:00"||a.end_time!=="14:00"||a.post!==""||a.piantonamento!==false||a.notturno!==false||a.type!=="turno"){
+          throw new Error("Il parser ha inferito campi non consentiti: "+JSON.stringify(a));
+        }
+        const labelled=parser("02/12/2026 POSTAZIONE: Sede Alfa 14:00 22:00");
+        if(labelled.length!==1||labelled[0].post!=="Sede Alfa")throw new Error("Etichetta esplicita POSTAZIONE non riconosciuta");
+        const geometry=parser(["RIGA 1: @100:Data | @300:Orario | @600:Postazione","RIGA 2: @100:03/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Beta"].join("\n"));
+        if(geometry.length!==1||geometry[0].date!=="2026-12-03"||geometry[0].start_time!=="06:00"||geometry[0].end_time!=="14:00"||geometry[0].post!=="Sede Beta")throw new Error("Mappatura geometrica delle colonne non riuscita: "+JSON.stringify(geometry));
+        const negativeCoordinates=parser([
+          "RIGA 1: @-200:Data | @-50:Orario | @120:Postazione",
+          "RIGA 2: @-200:13/12/2026 | @-50:06:00 | @-10:14:00 | @120:Sede Omicron"
+        ].join("\n"));
+        if(negativeCoordinates.length!==1||negativeCoordinates[0].date!=="2026-12-13"||negativeCoordinates[0].start_time!=="06:00"||negativeCoordinates[0].end_time!=="14:00"||negativeCoordinates[0].post!=="Sede Omicron"){
+          throw new Error("Coordinate PDF negative non gestite: "+JSON.stringify(negativeCoordinates));
+        }
+        const split=parser(["RIGA 1: @100:Data | @250:Inizio | @400:Fine | @650:Postazione","RIGA 2: @100:04/12/2026 | @250:06:00 | @400:14:00 | @650:Sede Gamma"].join("\n"));
+        if(split.length!==1||split[0].date!=="2026-12-04"||split[0].start_time!=="06:00"||split[0].end_time!=="14:00"||split[0].post!=="Sede Gamma")throw new Error("Mappatura colonne Inizio/Fine non riuscita: "+JSON.stringify(split));
+        const excluded=parser([
+          "RIGA 1: @100:Data | @300:Orario | @600:Postazione | @780:Totale | @930:Note | @1120:Notturno",
+          "RIGA 2: @100:05/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Delta | @780:8,00 | @930:Cliente Zeta PIANTONAMENTO | @1120:SI"
+        ].join("\n"));
+        if(excluded.length!==1||excluded[0].date!=="2026-12-05"||excluded[0].start_time!=="06:00"||excluded[0].end_time!=="14:00"||excluded[0].post!=="Sede Delta"||excluded[0].piantonamento!==false||excluded[0].notturno!==false){
+          throw new Error("Le colonne escluse sono confluite nei dati turno: "+JSON.stringify(excluded));
+        }
+        const multiword=parser([
+          "RIGA 1: @100:Data | @300:Fascia | @345:oraria | @650:Postazione | @820:Totale ore",
+          "RIGA 2: @100:06/12/2026 | @300:06:00 | @360:14:00 | @650:Sede Epsilon | @820:8,00"
+        ].join("\n"));
+        if(multiword.length!==1||multiword[0].date!=="2026-12-06"||multiword[0].start_time!=="06:00"||multiword[0].end_time!=="14:00"||multiword[0].post!=="Sede Epsilon"){
+          throw new Error("Intestazione OCR multi-parola non riconosciuta: "+JSON.stringify(multiword));
+        }
+        const splitLabels=parser([
+          "RIGA 1: @100:Data | @250:Ora | @290:inizio | @420:Ora | @460:fine | @680:Postazione",
+          "RIGA 2: @100:07/12/2026 | @250:06:00 | @420:14:00 | @680:Sede Zeta"
+        ].join("\n"));
+        if(splitLabels.length!==1||splitLabels[0].date!=="2026-12-07"||splitLabels[0].start_time!=="06:00"||splitLabels[0].end_time!=="14:00"||splitLabels[0].post!=="Sede Zeta"){
+          throw new Error("Intestazioni Ora inizio/Ora fine non riconosciute: "+JSON.stringify(splitLabels));
+        }
+        const mergedDate=parser([
+          "RIGA 1: @100:Data | @300:Orario | @600:Postazione",
+          "RIGA 2: @100:08/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Eta",
+          "RIGA 3: @100: | @300:14:00 | @360:22:00 | @600:Sede Theta"
+        ].join("\n"));
+        if(mergedDate.length!==2||mergedDate[0].date!=="2026-12-08"||mergedDate[1].date!=="2026-12-08"||mergedDate[1].start_time!=="14:00"||mergedDate[1].end_time!=="22:00"){
+          throw new Error("Contesto data delle celle unite non mantenuto: "+JSON.stringify(mergedDate));
+        }
+        const repeatedHeader=parser([
+          "RIGA 1: @100:Data | @300:Orario | @600:Postazione",
+          "RIGA 2: @100:09/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Iota",
+          "RIGA 3: @100:Data | @300:Orario | @600:Postazione",
+          "RIGA 4: @100: | @300:14:00 | @360:22:00 | @600:Sede Kappa"
+        ].join("\n"));
+        if(repeatedHeader.length!==1||repeatedHeader[0].date!=="2026-12-09"||repeatedHeader[0].post!=="Sede Iota"){
+          throw new Error("La data della pagina precedente è stata ereditata oltre una nuova intestazione: "+JSON.stringify(repeatedHeader));
+        }
+        const changedGeometry=parser([
+          "RIGA 1: @100:Data | @300:Orario | @600:Postazione",
+          "RIGA 2: @100:10/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Lambda",
+          "RIGA 3: @100:Data | @300:Postazione | @650:Orario",
+          "RIGA 4: @100:11/12/2026 | @300:Sede Mu | @650:14:00 | @710:22:00"
+        ].join("\n"));
+        if(changedGeometry.length!==2||
+          changedGeometry[0].date!=="2026-12-10"||changedGeometry[0].post!=="Sede Lambda"||
+          changedGeometry[1].date!=="2026-12-11"||changedGeometry[1].start_time!=="14:00"||
+          changedGeometry[1].end_time!=="22:00"||changedGeometry[1].post!=="Sede Mu"){
+          throw new Error("La nuova tabella non ha aggiornato la geometria delle colonne: "+JSON.stringify(changedGeometry));
+        }
+        const ambiguousHeader=parser([
+          "RIGA 1: @100:Data | @300:Orario | @600:Postazione",
+          "RIGA 2: @100:12/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Nu",
+          "RIGA 3: @100:Data | @300:Orario | @450:Orario | @600:Postazione",
+          "RIGA 4: @100: | @300:14:00 | @450:22:00 | @600:Sede Xi"
+        ].join("\n"));
+        if(ambiguousHeader.length!==1||ambiguousHeader[0].date!=="2026-12-12"||ambiguousHeader[0].post!=="Sede Nu"){
+          throw new Error("Un'intestazione ambigua ha riutilizzato la data o la geometria precedente: "+JSON.stringify(ambiguousHeader));
+        }
+        const verticalLayoutFailClosed=parser([
+          "15/12/2026 | 16/12/2026",
+          "06:00 | 14:00",
+          "14:00 | 22:00",
+          "Sede Pi | Sede Ro"
+        ].join("\n"));
+        if(verticalLayoutFailClosed.length!==0){
+          throw new Error("Una tabella verticale priva di geometria è stata interpretata come turni certi: "+JSON.stringify(verticalLayoutFailClosed));
+        }
+        const ambiguousDateReset=parser([
+          "14/12/2026 06:00 14:00 POSTAZIONE: Sede Alfa",
+          "15/12/2026 | 16/12/2026",
+          "06:00 14:00 POSTAZIONE: Sede Beta"
+        ].join("\n"));
+        if(ambiguousDateReset.length!==1||ambiguousDateReset[0].date!=="2026-12-14"||ambiguousDateReset[0].post!=="Sede Alfa"){
+          throw new Error("Una data precedente è stata ereditata dopo una riga con date ambigue: "+JSON.stringify(ambiguousDateReset));
+        }
+        const ambiguousRangeReset=parser(["DAL 01/12/2026 AL 31/12/2026","15/12/2026 | 16/12/2026","17 gio 06:00 14:00 POSTAZIONE: Sede Gamma"].join("\n"));
+        if(ambiguousRangeReset.length!==0){throw new Error("Intervallo precedente riutilizzato dopo date ambigue: "+JSON.stringify(ambiguousRangeReset));}
+        const outOfRangeDateClearsPeriod=parser([
+          "DAL 01/12/2026 AL 31/12/2026",
+          "05/01/2027 06:00 14:00 POSTAZIONE: Sede Gamma",
+          "15 mer 06:00 14:00 POSTAZIONE: Sede Beta",
+          "06:00 14:00 POSTAZIONE: Sede Delta"
+        ].join("\n"));
+        if(outOfRangeDateClearsPeriod.length!==1||outOfRangeDateClearsPeriod[0].date!=="2027-01-05"||outOfRangeDateClearsPeriod[0].post!=="Sede Gamma"){
+          throw new Error("Intervallo precedente riutilizzato dopo una data esplicita esterna: "+JSON.stringify(outOfRangeDateClearsPeriod));
+        }
+        const fullWeekdayInference=parser([
+          "DAL 01/12/2026 AL 31/12/2026",
+          "15 martedì 06:00 14:00 POSTAZIONE: Sede Beta"
+        ].join("\n"));
+        if(fullWeekdayInference.length!==1||fullWeekdayInference[0].date!=="2026-12-15"||fullWeekdayInference[0].post!=="Sede Beta"){
+          throw new Error("Il nome esteso del giorno della settimana non è stato riconosciuto: "+JSON.stringify(fullWeekdayInference));
+        }
+        const postNoteIsolation=parser([
+          "02/12/2026 06:00 14:00 POSTAZIONE: Sede Alfa NOTA: cambio turno",
+          "03/12/2026 06:00 14:00 POSTAZIONE: Sede Beta MESSAGGIO: presentarsi in anticipo"
+        ].join("\n"));
+        if(postNoteIsolation.length!==2||postNoteIsolation[0].post!=="Sede Alfa"||postNoteIsolation[1].post!=="Sede Beta"){
+          throw new Error("Una nota successiva alla Postazione è confluita nel campo sede: "+JSON.stringify(postNoteIsolation));
+        }
+        const weekdayMismatch=parser([
+          "DAL 01/12/2026 AL 31/12/2026",
+          "15 mer 06:00 14:00 POSTAZIONE: Sede Beta"
+        ].join("\n"));
+        if(weekdayMismatch.length!==0){
+          throw new Error("Il giorno della settimana non corrisponde alla data inferita: "+JSON.stringify(weekdayMismatch));
+        }
+        const dayWithoutRangeReset=parser([
+          "14/12/2026 06:00 14:00 POSTAZIONE: Sede Alfa",
+          "15 mer 06:00 14:00 POSTAZIONE: Sede Beta",
+          "06:00 14:00 POSTAZIONE: Sede Gamma"
+        ].join("\n"));
+        if(dayWithoutRangeReset.length!==1||dayWithoutRangeReset[0].date!=="2026-12-14"||dayWithoutRangeReset[0].post!=="Sede Alfa"){
+          throw new Error("Una riga giorno senza intervallo ha ereditato o propagato una data: "+JSON.stringify(dayWithoutRangeReset));
+        }
+        const dayOutsidePeriod=parser([
+          "DAL 01/12/2026 AL 15/12/2026",
+          "20 dom 06:00 14:00 POSTAZIONE: Sede Beta"
+        ].join("\n"));
+        if(dayOutsidePeriod.length!==0){
+          throw new Error("Un giorno fuori dall'intervallo dichiarato è stato accettato: "+JSON.stringify(dayOutsidePeriod));
+        }
+        const ambiguousMonthInference=parser([
+          "DAL 01/12/2026 AL 31/01/2027",
+          "15 mar 06:00 14:00 POSTAZIONE: Sede Beta"
+        ].join("\n"));
+        if(ambiguousMonthInference.length!==0){
+          throw new Error("Un giorno senza mese è stato attribuito a un mese ambiguo: "+JSON.stringify(ambiguousMonthInference));
+        }
+        const validPeriodInference=parser([
+          "DAL 01/12/2026 AL 31/12/2026",
+          "15 mar 06:00 14:00 POSTAZIONE: Sede Beta"
+        ].join("\n"));
+        if(validPeriodInference.length!==1||validPeriodInference[0].date!=="2026-12-15"||validPeriodInference[0].post!=="Sede Beta"){
+          throw new Error("Inferenza del giorno dentro un intervallo valido non riuscita: "+JSON.stringify(validPeriodInference));
+        }
+        const periodHeaderReset=parser([
+          "14/12/2026 06:00 14:00 POSTAZIONE: Sede Alfa",
+          "DAL 15/12/2026 AL 31/12/2026",
+          "06:00 14:00 POSTAZIONE: Sede Beta"
+        ].join("\n"));
+        if(periodHeaderReset.length!==1||periodHeaderReset[0].date!=="2026-12-14"||periodHeaderReset[0].post!=="Sede Alfa"){
+          throw new Error("Un'intestazione di intervallo ha mantenuto la data del turno precedente: "+JSON.stringify(periodHeaderReset));
+        }
+        const invalidDateReset=parser([
+          "14/12/2026 06:00 14:00 POSTAZIONE: Sede Alfa",
+          "31/02/2026",
+          "06:00 14:00 POSTAZIONE: Sede Beta"
+        ].join("\n"));
+        if(invalidDateReset.length!==1||invalidDateReset[0].date!=="2026-12-14"||invalidDateReset[0].post!=="Sede Alfa"){
+          throw new Error("Una data esplicita non valida ha lasciato attivo il contesto precedente: "+JSON.stringify(invalidDateReset));
+        }
+        const ambiguousGeometryDateReset=parser([
+          "RIGA 1: @100:Data | @300:Orario | @600:Postazione",
+          "RIGA 2: @100:14/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Alfa",
+          "RIGA 3: @100:15/12/2026 16/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Beta",
+          "RIGA 4: @100: | @300:06:00 | @360:14:00 | @600:Sede Gamma"
+        ].join("\n"));
+        if(ambiguousGeometryDateReset.length!==1||ambiguousGeometryDateReset[0].date!=="2026-12-14"||ambiguousGeometryDateReset[0].post!=="Sede Alfa"){
+          throw new Error("La data unita della tabella è sopravvissuta a una cella Data ambigua: "+JSON.stringify(ambiguousGeometryDateReset));
+        }
+        const missingHeaderFence=parser([
+          "RIGA 1: @100:Data | @300:Orario | @600:Postazione",
+          "RIGA 2: @100:15/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Pi | @900:Nota cliente senza intestazione"
+        ].join("\n"));
+        if(missingHeaderFence.length!==1||missingHeaderFence[0].date!=="2026-12-15"||missingHeaderFence[0].post!=="Sede Pi"){
+          throw new Error("Un token distante da una colonna senza intestazione è confluito nella Postazione: "+JSON.stringify(missingHeaderFence));
+        }
+        const duplicatePostHeader=parser([
+          "RIGA 1: @100:Data | @300:Orario | @600:Postazione | @800:Post",
+          "RIGA 2: @100:14/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Omicron | @800:Sede Pi"
+        ].join("\n"));
+        if(duplicatePostHeader.length!==0)throw new Error("Intestazione Postazione/Post duplicata accettata: "+JSON.stringify(duplicatePostHeader));
+        const payslip=window.LocalDocAI?.parsePayslip;
+        if(typeof payslip!=="function")throw new Error("Parser cedolino non disponibile");
+        const payrollFields=[["altre_trattenute","Altre trattenute"],["sindacato","Trattenuta sindacale"],["cessione","Cessione del quinto"]];
+        const deductions=payslip([
+          "Totale trattenute 158,75",
+          "Trattenuta sindacale 8,75",
+          "Cessione del quinto 150,00",
+          "Altre trattenute 4,00"
+        ].join("\n"),payrollFields,{});
+        if(deductions.altre_trattenute!==4||deductions.sindacato!==8.75||deductions.cessione!==150){
+          throw new Error("Il totale aggregato delle trattenute è stato sommato come altra trattenuta: "+JSON.stringify(deductions));
+        }
+        const rateFields=[["inps_rate","INPS %"],["irpef_rate","IRPEF %"]];
+        const deductionAmounts=payslip([
+          "Contributi IVS 135,00",
+          "Ritenuta IRPEF 245,00"
+        ].join("\n"),rateFields,{});
+        if(deductionAmounts.inps_rate!==undefined||deductionAmounts.irpef_rate!==undefined){
+          throw new Error("Un importo di trattenuta è stato interpretato come aliquota percentuale: "+JSON.stringify(deductionAmounts));
+        }
+        const explicitRates=payslip([
+          "Aliquota INPS 9,19%",
+          "Aliquota IRPEF 23,00%"
+        ].join("\n"),rateFields,{});
+        if(explicitRates.inps_rate!==9.19||explicitRates.irpef_rate!==23){
+          throw new Error("Le aliquote esplicitamente indicate non sono state riconosciute: "+JSON.stringify(explicitRates));
+        }
+        const zeroLeave=payslip([
+          "Ferie residue 0,00",
+          "Permessi goduti 0,00",
+          "Ferie maturate 12,50"
+        ].join("\n"),[],{});
+        if(zeroLeave.leave.ferie.residue!==0||zeroLeave.leave.permessi.godute!==0||zeroLeave.leave.ferie.maturate!==12.5){
+          throw new Error("I saldi ferie/permessi pari a zero non sono stati conservati: "+JSON.stringify(zeroLeave.leave));
+        }
+        const zeroBase=payslip("Paga base 0,00",[["paga_base","Paga base"]],{});
+        if(zeroBase.paga_base!==undefined){
+          throw new Error("Uno zero non valido è stato accettato come paga base: "+JSON.stringify(zeroBase));
+        }
+        const customAggregate=payslip("Totale delle trattenute 158,75",payrollFields,{altre_trattenute:["Totale delle trattenute"]});
+        if(customAggregate.altre_trattenute!==undefined){
+          throw new Error("Un alias personalizzato aggregato ha valorizzato altre trattenute: "+JSON.stringify(customAggregate));
+        }
+        status.textContent="PASS — coordinate OCR: solo data, orari e Postazione; date unite, intestazioni ripetute/ambigue, colonne escluse e trattenute aggregate verificate.";
+        result.textContent=JSON.stringify({withoutPostazione:a,withPostazione:labelled[0],geometryColumns:geometry[0],negativeCoordinates,splitTimeColumns:split[0],excludedColumns:excluded[0],multiwordHeader:multiword[0],splitStartEndLabels:splitLabels[0],mergedDateRows:mergedDate,repeatedHeader,changedGeometry,verticalLayoutFailClosed,ambiguousDateReset,ambiguousRangeReset,outOfRangeDateClearsPeriod,fullWeekdayInference,postNoteIsolation,weekdayMismatch,dayWithoutRangeReset,dayOutsidePeriod,ambiguousMonthInference,validPeriodInference,periodHeaderReset,invalidDateReset,ambiguousGeometryDateReset,missingHeaderFence,duplicatePostHeader},null,2);
+      }catch(error){
+        status.textContent="FAIL — controllo parser non superato.";
+        result.textContent=String(error?.stack||error?.message||error);
+      }
+    });
+  </script>
+</body>
+</html>

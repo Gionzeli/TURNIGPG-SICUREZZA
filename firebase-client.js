@@ -21,15 +21,9 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const adminEmail = String(ADMIN_EMAIL || "").toLowerCase();
 
-export async function register(email, password, name, role = "") {
+export async function register(email, password) {
   const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
   await sendEmailVerification(credential.user);
-  await setDoc(doc(db, "accessRequests", credential.user.uid), {
-    uid: credential.user.uid, email: credential.user.email,
-    name: String(name || "").trim().slice(0, 60),
-    role: String(role || "").trim().slice(0, 60),
-    status: "pending", createdAt: serverTimestamp()
-  });
   await signOut(auth);
   return credential.user;
 }
@@ -51,7 +45,7 @@ export async function verifyPinResetPassword(password) {
 }
 export const logout = () => signOut(auth);
 export const resetPassword = email => sendPasswordResetEmail(auth, email.trim());
-export const watchAuth = callback => onAuthStateChanged(auth, callback);
+export const watchAuth = (callback, onError) => onAuthStateChanged(auth, callback, onError);
 
 export async function getAccess(uid) {
   const snap = await getDoc(doc(db, "members", uid));

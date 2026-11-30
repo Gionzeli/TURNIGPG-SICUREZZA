@@ -1,0 +1,396 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createGoogleSecretManagerTokenCasBackend } from '../src/membership/google-secret-manager-token-cas-backend.js';
+
+function fixture() {
+  const versions = new Map([['1', { accessToken:'synthetic-access-token-0001', refreshToken:'synthetic-refresh-token-0001', expiresAt:900000 }]]);
+  let activeVersion = '1';
+  let nextVersion = 2;
+  const secretManager = {
+    accessSecretVersion: async ({name}) => {
+      const version = name.split('/').at(-1);
+      const payload = versions.get(version);
+      if (!payload) throw new Error('not found');
+      return [{payload:{data:Buffer.from(JSON.stringify(payload))}}];
+    },
+    addSecretVersion: async ({parent,payload}) => {
+      const version = String(nextVersion++);
+      versions.set(version, JSON.parse(Buffer.from(payload.data).toString('utf8')));
+      return [{name: parent + '/versions/' + version}];
+    },
+    destroySecretVersion: async ({name}) => { versions.delete(name.split('/').at(-1)); }
+  };
+  const pointerRef = {
+    get: async () => ({exists:true,data:()=>({version:activeVersion})})
+  };
+  const lease = {ownerId:'synthetic_owner_identifier',fencingToken:3,expiresAt:50000};
+  const leaseRef = {get:async()=>({exists:true,data:()=>lease})};
+  const firestore = {
+    runTransaction: async callback => {
+      const pending=[];
+      const transaction = {
+        get: async ref => ref.get(),
+        update: (ref, value) => pending.push(value)
+      };
+      await callback(transaction);
+      if (pending.length) activeVersion = pending[0].version;
+    }
+  };
+  const backend = createGoogleSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
+    secretManager, firestore,
+    secretNameForRef: () => 'projects/test-project/secrets/mailbox-test',
+    pointerRefForRef: () => pointerRef,
+    leaseRefForConnection: () => leaseRef,
+    now: () => 10_000
+  });
+  return {backend,versions,lease,get activeVersion(){return activeVersion;}};
+}
+
+const ref='mailbox/account_1/conn_1/abcdefghijklmnop';
+test('reads Secret Manager version selected by Firestore pointer and advances pointer with CAS',async()=>{
+  const f=fixture();
+  const first=await f.backend.readSecret({secretRef:ref});
+  assert.equal(first.version,'1');
+  const next=await f.backend.replaceSecret({
+    secretRef:ref,
+    payload:{accessToken:'synthetic-access-token-0002',refreshToken:'synthetic-refresh-token-0002',expiresAt:990000},
+    expectedVersion:'1',leaseProof:{ownerId:f.lease.ownerId,fencingToken:f.lease.fencingToken}
+  });
+  assert.equal(next.version,'2');
+  assert.equal(f.activeVersion,'2');
+  assert.equal((await f.backend.readSecret({secretRef:ref})).payload.accessToken,'synthetic-access-token-0002');
+});
+
+test('rejects stale pointer writers without moving the active pointer',async()=>{
+  const f=fixture();
+  await f.backend.replaceSecret({
+    secretRef:ref,
+    payload:{accessToken:'synthetic-access-token-0002',refreshToken:'synthetic-refresh-token-0002',expiresAt:990000},
+    expectedVersion:'1',leaseProof:{ownerId:f.lease.ownerId,fencingToken:f.lease.fencingToken}
+  });
+  await assert.rejects(()=>f.backend.replaceSecret({
+    secretRef:ref,
+    payload:{accessToken:'synthetic-access-token-0003',refreshToken:'synthetic-refresh-token-0003',expiresAt:999000},
+    expectedVersion:'1',leaseProof:{ownerId:f.lease.ownerId,fencingToken:f.lease.fencingToken}
+  }),{code:'conflict'});
+  assert.equal(f.activeVersion,'2');
+  // A definitive CAS conflict destroys the unreferenced immutable version.
+  assert.equal(f.versions.size,2);
+  assert.equal(f.activeVersion,'2');
+});
+
+test('rejects malformed references and untrusted resource mappings',async()=>{
+  const f=fixture();
+  await assert.rejects(()=>f.backend.readSecret({secretRef:'../../secret'}),/secret backend read failed/);
+  const bad=createGoogleSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
+    secretManager:{accessSecretVersion:async()=>[],addSecretVersion:async()=>[],destroySecretVersion:async()=>{}},
+    firestore:{runTransaction:async()=>{}},
+    secretNameForRef:()=> 'https://attacker.invalid/secret',
+    pointerRefForRef:()=>({get:async()=>({})}),
+    leaseRefForConnection:()=>({get:async()=>({exists:true,data:()=>({ownerId:'synthetic_owner_identifier',fencingToken:1,expiresAt:50000})})})
+  });
+  await assert.rejects(()=>bad.replaceSecret({secretRef:ref,payload:{},expectedVersion:'1',leaseProof:{ownerId:'synthetic_owner_identifier',fencingToken:1}}),/invalid trusted resource mapping/);
+});
+
+test('fences Secret Manager pointer update against the live Firestore lease in the same transaction',async()=>{
+ const versions=new Map([['1',{accessToken:'synthetic-access-token-0001',refreshToken:'synthetic-refresh-token-0001',expiresAt:900000}]]);
+ let activeVersion='1';
+ let lease={ownerId:'owner_identifier_123',fencingToken:7,expiresAt:50000};
+ let clock=10000;
+ const pointerRef={get:async()=>({exists:true,data:()=>({version:activeVersion})})};
+ const leaseRef={get:async()=>({exists:true,data:()=>lease})};
+ const firestore={runTransaction:async callback=>{
+  const writes=[];
+  const tx={get:async ref=>ref.get(),update:(ref,value)=>writes.push([ref,value])};
+  await callback(tx);
+  for(const [ref,value] of writes) {
+   if(ref===pointerRef) activeVersion=value.version;
+   if(ref===leaseRef) lease={...lease,...value};
+  }
+ }};
+ let next=2;
+ const secretManager={
+  addSecretVersion:async({parent,payload})=>{
+   const version=String(next++);
+   versions.set(version,JSON.parse(Buffer.from(payload.data).toString('utf8')));
+   return [{name:parent+'/versions/'+version}];
+  },
+  accessSecretVersion:async({name})=>[{payload:{data:Buffer.from(JSON.stringify(versions.get(name.split('/').at(-1))))}}],
+  destroySecretVersion:async({name})=>{versions.delete(name.split('/').at(-1));}
+ };
+ const backend=createGoogleSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
+  secretManager,firestore,now:()=>clock,
+  secretNameForRef:()=> 'projects/test-project/secrets/mailbox-test',
+  pointerRefForRef:()=>pointerRef,
+  leaseRefForConnection:()=>leaseRef
+ });
+ const proof={ownerId:lease.ownerId,fencingToken:lease.fencingToken};
+ const result=await backend.replaceSecret({
+  secretRef:ref,payload:{accessToken:'synthetic-access-token-0002',refreshToken:'synthetic-refresh-token-0002',expiresAt:990000},
+  expectedVersion:'1',leaseProof:proof
+ });
+ assert.equal(result.version,'2');
+ assert.equal(activeVersion,'2');
+ // A successor takes over the lease; the stale owner's otherwise-current CAS must fail.
+ lease={ownerId:'successor_owner_identifier',fencingToken:8,expiresAt:60000};
+ await assert.rejects(()=>backend.replaceSecret({
+  secretRef:ref,payload:{accessToken:'synthetic-access-token-0003',refreshToken:'synthetic-refresh-token-0003',expiresAt:999000},
+  expectedVersion:'2',leaseProof:proof
+ }),{code:'conflict'});
+ assert.equal(activeVersion,'2');
+});
+
+
+test('requires a trusted mailbox lease mapper at construction', () => {
+ assert.throws(() => createGoogleSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
+  secretManager:{accessSecretVersion:async()=>[],addSecretVersion:async()=>[],destroySecretVersion:async()=>{}},
+  firestore:{runTransaction:async()=>{}},
+  secretNameForRef:()=> 'projects/test-project/secrets/x',
+  pointerRefForRef:()=>({get:async()=>({})})
+ }), /mailbox lease mapper is required/);
+});
+
+test('requires a lease proof for every backend configuration',async()=>{
+ const secretManager={accessSecretVersion:async()=>[],addSecretVersion:async()=>[{name:'projects/test-project/secrets/x/versions/2'}],destroySecretVersion:async()=>{}};
+ const pointerRef={get:async()=>({exists:true,data:()=>({version:'1'})})};
+ const backend=createGoogleSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
+  secretManager,firestore:{runTransaction:async()=>{}},
+  secretNameForRef:()=> 'projects/test-project/secrets/x',
+  pointerRefForRef:()=>pointerRef,
+  leaseRefForConnection:()=>({get:async()=>({exists:true,data:()=>({ownerId:'synthetic_owner_identifier',fencingToken:1,expiresAt:50000})})})
+ });
+ await assert.rejects(()=>backend.replaceSecret({
+  secretRef:ref,payload:{},expectedVersion:'1'
+ }),{code:'failed-precondition'});
+});
+
+
+test('retains a new Secret Manager version after an ambiguous Firestore transaction failure',async()=>{
+ const versions=new Map();
+ let activeVersion='1';
+ const pointerRef={get:async()=>({exists:true,data:()=>({version:activeVersion})})};
+ const lease={ownerId:'owner_identifier_123',fencingToken:7,expiresAt:50000};
+ const leaseRef={get:async()=>({exists:true,data:()=>lease})};
+ const secretManager={
+  addSecretVersion:async({parent,payload})=>{
+   versions.set('2',JSON.parse(Buffer.from(payload.data).toString('utf8')));
+   return [{name:parent+'/versions/2'}];
+  },
+  accessSecretVersion:async()=>[],
+  destroySecretVersion:async({name})=>{versions.delete(name.split('/').at(-1));}
+ };
+ const backend=createGoogleSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
+  secretManager,firestore:{runTransaction:async()=>{throw new Error('synthetic ambiguous firestore outage');}},
+  secretNameForRef:()=> 'projects/test-project/secrets/mailbox-test',
+  pointerRefForRef:()=>pointerRef,leaseRefForConnection:()=>leaseRef,now:()=>10000
+ });
+ await assert.rejects(()=>backend.replaceSecret({
+  secretRef:ref,payload:{accessToken:'synthetic-access-token-0002'},expectedVersion:'1',
+  leaseProof:{ownerId:lease.ownerId,fencingToken:lease.fencingToken}
+ }),/secret pointer update failed/);
+ assert.equal(activeVersion,'1');
+ assert.equal(versions.has('2'),true,'ambiguous transaction outcome must not destroy potentially active version');
+});
+
+test('CAS rejects malformed revocation marker and negative or unsafe lease expiry', async () => {
+ for (const patch of [
+  {revocationPending:'false'},
+  {expiresAt:-1},
+  {expiresAt:Number.MAX_SAFE_INTEGER+1}
+ ]) {
+  let activeVersion='1';
+  let lease={ownerId:'owner_identifier_123',fencingToken:7,expiresAt:50000};
+  const pointerRef={get:async()=>({exists:true,data:()=>({version:activeVersion})})};
+  const leaseRef={get:async()=>({exists:true,data:()=>lease})};
+  const firestore={runTransaction:async callback=>{
+   const writes=[];
+   const tx={get:async ref=>ref.get(),update:(ref,value)=>writes.push([ref,value])};
+   await callback(tx);
+   for(const [ref,value] of writes) if(ref===pointerRef) activeVersion=value.version;
+  }};
+  let next=2;
+  const secretManager={
+   addSecretVersion:async({parent})=>[{name:parent+'/versions/'+(next++)}],
+   accessSecretVersion:async()=>[],
+   destroySecretVersion:async()=>{}
+  };
+  const backend=createGoogleSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
+   secretManager,firestore,now:()=>10000,
+   secretNameForRef:()=> 'projects/test-project/secrets/mailbox-test',
+   pointerRefForRef:()=>pointerRef,leaseRefForConnection:()=>leaseRef
+  });
+  lease={...lease,...patch};
+  await assert.rejects(()=>backend.replaceSecret({
+   secretRef:ref,payload:{accessToken:'synthetic-access-token-0002'},expectedVersion:'1',
+   leaseProof:{ownerId:'owner_identifier_123',fencingToken:7}
+  }),{code:'conflict'});
+  assert.equal(activeVersion,'1');
+ }
+});
+
+
+test('retains a Secret Manager version when the create response is malformed', async () => {
+ const versions=new Map();
+ let destroyed=0;
+ const secretManager={
+  addSecretVersion:async({payload})=>{
+   versions.set('unreported-version',JSON.parse(Buffer.from(payload.data).toString('utf8')));
+   // The provider may have created the immutable version even though its
+   // response cannot be trusted to identify it for safe cleanup.
+   return [{name:'malformed-resource-name'}];
+  },
+  accessSecretVersion:async()=>[],
+  destroySecretVersion:async()=>{destroyed++;}
+ };
+ const backend=createGoogleSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
+  secretManager,
+  firestore:{runTransaction:async()=>{throw new Error('must not reach pointer transaction');}},
+  secretNameForRef:()=> 'projects/test-project/secrets/mailbox-test',
+  pointerRefForRef:()=>({get:async()=>({exists:true,data:()=>({version:'1'})})}),
+  leaseRefForConnection:()=>({get:async()=>({exists:true,data:()=>({exists:true,ownerId:'owner_identifier_123',fencingToken:7,expiresAt:50000})})}),
+  now:()=>10000
+ });
+ await assert.rejects(()=>backend.replaceSecret({
+  secretRef:ref,payload:{accessToken:'synthetic-access-token-0002'},expectedVersion:'1',
+  leaseProof:{ownerId:'owner_identifier_123',fencingToken:7}
+ }),/secret version creation failed/);
+ assert.equal(versions.has('unreported-version'),true);
+ assert.equal(destroyed,0,'never destroy a version whose exact provider resource name is unknown');
+});
+
+
+test('preserves a possibly-created version when Secret Manager creation rejects ambiguously', async () => {
+ const versions=new Map();
+ let destroyed=0;
+ let pointerTransactions=0;
+ const secretManager={
+  addSecretVersion:async({payload})=>{
+   versions.set('provider-committed-version',JSON.parse(Buffer.from(payload.data).toString('utf8')));
+   // Simulate provider commit followed by a lost response.
+   throw new Error('synthetic response lost after provider commit');
+  },
+  accessSecretVersion:async()=>[],
+  destroySecretVersion:async()=>{destroyed++;}
+ };
+ const backend=createGoogleSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
+  secretManager,
+  firestore:{runTransaction:async()=>{pointerTransactions++;}},
+  secretNameForRef:()=> 'projects/test-project/secrets/mailbox-test',
+  pointerRefForRef:()=>({get:async()=>({exists:true,data:()=>({version:'1'})})}),
+  leaseRefForConnection:()=>({get:async()=>({exists:true,data:()=>({ownerId:'owner_identifier_123',fencingToken:7,expiresAt:50000})})}),
+  now:()=>10000
+ });
+ await assert.rejects(()=>backend.replaceSecret({
+  secretRef:ref,payload:{accessToken:'synthetic-access-token-0002'},expectedVersion:'1',
+  leaseProof:{ownerId:'owner_identifier_123',fencingToken:7}
+ }),/secret version creation failed/);
+ assert.equal(versions.has('provider-committed-version'),true);
+ assert.equal(destroyed,0,'a provider timeout must never trigger speculative version deletion');
+ assert.equal(pointerTransactions,0,'pointer CAS must not run without a verified version resource name');
+});
+
+
+test('rejects malformed or incomplete lease proofs before creating a provider version', async () => {
+ for (const leaseProof of [
+  {ownerId:'short',fencingToken:1},
+  {ownerId:'owner_identifier_123',fencingToken:0},
+  {ownerId:'owner_identifier_123',fencingToken:Number.MAX_SAFE_INTEGER+1},
+  {ownerId:'owner_identifier_123',fencingToken:1.5},
+  null
+ ]) {
+  let createCalls=0;
+  const secretManager={
+   addSecretVersion:async()=>{createCalls++;return [{name:'projects/test-project/secrets/x/versions/2'}];},
+   accessSecretVersion:async()=>[],
+   destroySecretVersion:async()=>{}
+  };
+  const backend=createGoogleSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
+   secretManager,firestore:{runTransaction:async()=>{}},
+   secretNameForRef:()=> 'projects/test-project/secrets/x',
+   pointerRefForRef:()=>({get:async()=>({exists:true,data:()=>({version:'1'})})}),
+   leaseRefForConnection:()=>({get:async()=>({exists:true,data:()=>({ownerId:'owner_identifier_123',fencingToken:1,expiresAt:50000})})}),
+   now:()=>10000
+  });
+  await assert.rejects(()=>backend.replaceSecret({
+   secretRef:ref,payload:{accessToken:'synthetic-access-token-0002'},expectedVersion:'1',leaseProof
+  }),/invalid lease proof/);
+  assert.equal(createCalls,0,'invalid proof must be rejected before creating a Secret Manager version');
+ }
+});
+
+test('reports cleanup failure when a definitive CAS conflict cannot destroy its unreferenced version', async () => {
+ let activeVersion='1';
+ const pointerRef={get:async()=>({exists:true,data:()=>({version:activeVersion})})};
+ const lease={ownerId:'owner_identifier_123',fencingToken:7,expiresAt:50000};
+ const leaseRef={get:async()=>({exists:true,data:()=>lease})};
+ let destroyed=0;
+ const secretManager={
+  addSecretVersion:async({parent})=>[{name:parent+'/versions/2'}],
+  accessSecretVersion:async()=>[],
+  destroySecretVersion:async()=>{destroyed++;throw new Error('synthetic provider cleanup outage');}
+ };
+ const backend=createGoogleSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
+  secretManager,
+  firestore:{runTransaction:async callback=>{
+   const tx={get:async()=>({exists:true,data:()=>({version:'stale'})}),update:()=>{}};
+   await callback(tx);
+  }},
+  secretNameForRef:()=> 'projects/test-project/secrets/mailbox-test',
+  pointerRefForRef:()=>pointerRef,leaseRefForConnection:()=>leaseRef,now:()=>10000
+ });
+ await assert.rejects(()=>backend.replaceSecret({
+  secretRef:ref,payload:{accessToken:'synthetic-access-token-0002'},expectedVersion:'1',
+  leaseProof:{ownerId:lease.ownerId,fencingToken:lease.fencingToken}
+ }),{code:'cleanup-failed'});
+ assert.equal(destroyed,1);
+ assert.equal(activeVersion,'1');
+});
+
+
+test('records journal completion failure after successful cleanup of a definitive conflict', async () => {
+ const events=[];
+ const operationJournal={
+  begin:async()=>{},
+  claimProviderWrite:async()=>{},
+  complete:async()=>{throw new Error('synthetic completion transaction uncertainty');},
+  recordReview:async value=>{events.push(value.reason);}
+ };
+ let destroyed=0;
+ const secretManager={
+  addSecretVersion:async({parent})=>[{name:parent+'/versions/2'}],
+  accessSecretVersion:async()=>[],
+  destroySecretVersion:async()=>{destroyed++;}
+ };
+ const pointerRef={get:async()=>({exists:true,data:()=>({version:'9'})})};
+ const leaseRef={get:async()=>({exists:true,data:()=>({ownerId:'synthetic_owner_identifier',fencingToken:3,expiresAt:50000})})};
+ const backend=createGoogleSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
+  secretManager,operationJournal,
+  firestore:{runTransaction:async callback=>callback({get:async ref=>ref.get(),update:()=>{}})},
+  secretNameForRef:()=> 'projects/test-project/secrets/mailbox-test',
+  pointerRefForRef:()=>pointerRef,
+  leaseRefForConnection:()=>leaseRef,
+  now:()=>10000
+ });
+ await assert.rejects(()=>backend.replaceSecret({
+  secretRef:ref,payload:{accessToken:'synthetic-access-token-0002'},
+  expectedVersion:'1',leaseProof:{ownerId:'synthetic_owner_identifier',fencingToken:3},
+  operationId:'0123456789abcdef01234567'
+ }),{code:'review-record-failed'});
+ assert.equal(destroyed,1);
+ assert.deepEqual(events,['journal_completion_failed']);
+});
+
+
+test("rejects unjournaled CAS construction unless explicitly opted into legacy mode", () => {
+ const dependencies = {
+  secretManager:{accessSecretVersion:async()=>[],addSecretVersion:async()=>[],destroySecretVersion:async()=>{}},
+  firestore:{runTransaction:async()=>{}},
+  secretNameForRef:()=>"projects/test-project/secrets/mailbox-test",
+  pointerRefForRef:()=>({get:async()=>({exists:true,data:()=>({version:"1"})})}),
+  leaseRefForConnection:()=>({get:async()=>({exists:true,data:()=>({exists:true,data:()=>({ownerId:"owner_identifier_123",fencingToken:1,expiresAt:50000})})})})
+ };
+ assert.throws(() => createGoogleSecretManagerTokenCasBackend(dependencies), /durable mailbox vault operation journal is required/);
+ assert.doesNotThrow(() => createGoogleSecretManagerTokenCasBackend({
+  ...dependencies, allowUnjournaledOperations:true
+ }));
+});

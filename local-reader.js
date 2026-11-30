@@ -1,37 +1,63 @@
-// Lettore documenti locale: estrazione PDF e OCR Tesseract. Nessun modello generativo e nessun upload dei documenti.
+import { createLocalLearning } from "./local-learning.js";
+import { createLocalQwen } from "./local-qwen.js";
+
+const ocrLearning = createLocalLearning();
+let ocrLearningAvailable = true;
+try { await ocrLearning.ready; } catch { ocrLearningAvailable = false; }
+await import("./local-ai-bootstrap.js");
+const localQwen = createLocalQwen({
+  pipelineLoader: async () => {
+    if (typeof window.LocalAIAssets?.loadQwenRuntime !== "function") {
+      throw new Error("Runtime Qwen offline non installato o pacchetto AI locale non pronto.");
+    }
+    return window.LocalAIAssets.loadQwenRuntime();
+  }
+});
+
+// Lettore locale: OCR PaddleOCR/Tesseract, parser deterministici e suggerimenti Qwen facoltativi. Nessun upload dei documenti.
 let _ocrModule=null;
 async function loadOCR(onProgress){
+ // Strict offline mode: SDK, worker, WASM core and language data must be
+ // packaged with the application. Never inject scripts or fetch OCR assets.
  if(!window.Tesseract||typeof window.Tesseract.createWorker!=="function"){
-  if(!_ocrModule){_ocrModule=new Promise((resolve,reject)=>{const s=document.createElement("script");let done=false;const timer=setTimeout(()=>{if(done)return;done=true;s.remove();reject(new Error("Tempo scaduto nel download del componente OCR"))},20000);s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";s.async=true;s.onload=()=>{if(done)return;done=true;clearTimeout(timer);window.Tesseract&&typeof window.Tesseract.createWorker==="function"?resolve(window.Tesseract):reject(new Error("OCR non disponibile"))};s.onerror=()=>{if(done)return;done=true;clearTimeout(timer);reject(new Error("Download componente OCR non riuscito"))};document.head.appendChild(s)}).catch(e=>{_ocrModule=null;throw e})}
-  await _ocrModule;
+  throw new Error("Tesseract offline non installato: SDK locale assente.");
  }
- return window.Tesseract.createWorker(["ita","eng"],1,{workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1",langPath:"https://tessdata.projectnaptha.com/4.0.0",logger:m=>onProgress?.({phase:"ocr",progress:Number.isFinite(m?.progress)?Math.round(m.progress*100):null,status:m?.status||"",detail:m?.status?("OCR: "+m.status):"Preparazione OCR…" })});
+ onProgress?.({phase:"ocr",detail:"Avvio Tesseract con componenti locali…"});
+ return window.Tesseract.createWorker(["ita","eng"],1,{
+  workerPath:"./vendor/tesseract/worker.min.js",
+  corePath:"./vendor/tesseract/",
+  langPath:"./vendor/tesseract/lang/",
+  logger:m=>onProgress?.({phase:"ocr",progress:Number.isFinite(m?.progress)?Math.round(m.progress*100):null,status:m?.status||"",detail:m?.status?("OCR: "+m.status):"Preparazione OCR…"})
+ });
 }
-function rowsFromWords(words){
+function rowsFromWords(words,withGeometry=false){
  const clean=(words||[]).filter(w=>String(w.text||"").trim()&&w.bbox),hs=clean.map(w=>Math.max(1,w.bbox.y1-w.bbox.y0)).sort((a,b)=>a-b),tol=Math.max(2.5,(hs[Math.floor(hs.length/2)]||14)*.34),rows=[];
  clean.sort((a,b)=>((a.bbox.y0+a.bbox.y1)/2)-((b.bbox.y0+b.bbox.y1)/2)||a.bbox.x0-b.bbox.x0);
  // Raggruppa rispetto alla coordinata della prima parola, non alla media:
  // la media mobile poteva trascinare parole di righe vicine nello stesso turno.
  for(const w of clean){const y=(w.bbox.y0+w.bbox.y1)/2;let r=rows.find(x=>Math.abs(x.anchor-y)<=tol);if(!r){r={anchor:y,y,words:[]};rows.push(r)}r.words.push(w)}
- return rows.sort((a,b)=>a.y-b.y).map((r,i)=>"RIGA "+(i+1)+": "+r.words.sort((a,b)=>a.bbox.x0-b.bbox.x0).map(w=>String(w.text).trim()).join(" | ")).join("\n");
+ return rows.sort((a,b)=>a.y-b.y).map((r,i)=>"RIGA "+(i+1)+": "+r.words.sort((a,b)=>a.bbox.x0-b.bbox.x0).map(w=>(withGeometry?"@"+Math.round(w.bbox.x0)+":":"")+String(w.text).trim()).join(" | ")).join("\n");
 }
-async function ocrImages(images,onProgress){
+async function ocrImages(images,onProgress,options={}){
  if(!images?.length)return "";const w=await loadOCR(onProgress),pages=[];
- try{for(let i=0;i<images.length;i++){onProgress?.({phase:"ocr-page",page:i+1,total:images.length});const r=await w.recognize(images[i]),structured=rowsFromWords(r?.data?.words),plain=String(r?.data?.text||"").trim(),t=[structured,plain?"TESTO OCR COMPLETO:\n"+plain:""].filter(Boolean).join("\n");if(t)pages.push("PAGINA "+(i+1)+":\n"+t)}}finally{try{await w.terminate()}catch(e){}}
+ try{for(let i=0;i<images.length;i++){onProgress?.({phase:"ocr-page",page:i+1,total:images.length});const r=await w.recognize(images[i]),structured=rowsFromWords(r?.data?.words,options?.withGeometry===true),plain=String(r?.data?.text||"").trim(),t=[structured,plain?"TESTO OCR COMPLETO:\n"+plain:""].filter(Boolean).join("\n");if(t)pages.push("PAGINA "+(i+1)+":\n"+t)}}finally{try{await w.terminate()}catch(e){}}
  return pages.join("\n\n").slice(0,60000);
 }
 
 let _paddleCtor=null,_paddleInstance=null;
 async function loadPaddleOCR(onProgress){
+ // PaddleOCR is accepted only from a locally bundled module exposed by the app.
+ // No dynamic CDN import, remote model resolution or network fallback is allowed.
  if(!_paddleCtor){
-  _paddleCtor=import("https://cdn.jsdelivr.net/npm/@paddleocr/paddleocr-js@0.4.2/+esm")
-   .then(m=>{if(!m.PaddleOCR)throw new Error("SDK PaddleOCR non disponibile");return m.PaddleOCR})
-   .catch(e=>{_paddleCtor=null;throw e});
+  _paddleCtor=Promise.resolve(window.LocalPaddleOCR||null).then(m=>{
+   if(!m||typeof m.createOffline!=="function")throw new Error("Wrapper PaddleOCR offline non installato.");
+   return m;
+  }).catch(e=>{_paddleCtor=null;throw e});
  }
  const PaddleOCR=await _paddleCtor;
  if(!_paddleInstance){
   onProgress?.({phase:"paddle",detail:"Caricamento modello PaddleOCR italiano sul dispositivo…"});
-  _paddleInstance=PaddleOCR.create({lang:"it",ocrVersion:"PP-OCRv6",ortOptions:{backend:"wasm"}})
+  _paddleInstance=PaddleOCR.createOffline({lang:"it",ocrVersion:"PP-OCRv6",modelPath:"./models/paddleocr/pp-ocrv6/",ortWasmPath:"./vendor/onnxruntime/",backend:"wasm"})
    .catch(e=>{_paddleInstance=null;throw e});
  }
  return await _paddleInstance;
@@ -103,7 +129,7 @@ function rowsFromPaddle(items){
    const nextLabel=it.slice(labelEnd+1).find(x=>otherLabelRe.test(x.text));
    const boundary=nextLabel?nextLabel.x0:Infinity;
    const sameRow=it.slice(labelEnd+1).filter(x=>x.x0>=labelX1-2&&x.x0<boundary&&amountRe.test(x.text));
-   if(sameRow.length===1){hints.push(rule.name+": "+sameRow[0].text.trim().replace(/€|\\s/g,""));continue;}
+   if(sameRow.length===1){hints.push(rule.name+": "+sameRow[0].text.trim().replace(/€|\s/g,""));continue;}
    if(sameRow.length>1)continue;
    // Importo nella riga sottostante della stessa tabella: ricerca limitata
    // alla stessa fascia orizzontale e alle righe immediatamente vicine.
@@ -116,7 +142,7 @@ function rowsFromPaddle(items){
     // nella colonna destra: non limitare l'associazione alla larghezza della label.
     // Accetta la riga successiva solo se contiene un unico importo e nessun'altra voce.
     const nums=cells.filter(x=>amountRe.test(x.text));
-    if(nums.length===1){hints.push(rule.name+": "+nums[0].text.trim().replace(/€|\\s/g,""));break;}
+    if(nums.length===1){hints.push(rule.name+": "+nums[0].text.trim().replace(/€|\s/g,""));break;}
     if(nums.length>1)break;
    }
   }
@@ -141,7 +167,7 @@ function rowsFromPaddle(items){
    const amounts=nextCells.filter(x=>amountRe.test(x.text));
    if(!amounts.length)continue;
    if(amounts.length!==2||nextCells.some(x=>!amountRe.test(x.text)))break;
-   labels.forEach((label,index)=>hints.push(label.name+": "+amounts[index].text.trim().replace(/€|\\s/g,"")));
+   labels.forEach((label,index)=>hints.push(label.name+": "+amounts[index].text.trim().replace(/€|\s/g,"")));
    break;
   }
  }
@@ -165,7 +191,7 @@ async function ocrPayslipImages(images,onProgress){
 
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
 function italianNumber(s){let t=String(s||"").replace(/[Oo]/g,"0").replace(/[Il]/g,"1").replace(/\s+/g,"").replace(/[^0-9,.-]/g,"");if(t.includes(","))t=t.replace(/\./g,"").replace(",",".");else if((t.match(/\./g)||[]).length>1)t=t.replace(/\./g,"");const n=Number(t);return Number.isFinite(n)?n:null}
-function labeledValue(lines,aliases,requireCents=false,detail=null){
+function labeledValue(lines,aliases,requireCents=false,detail=null,allowZero=false){
  const keys=aliases.map(norm).sort((a,b)=>b.length-a.length);
  // Paga base e Scatti devono avere i centesimi: non accettare cifre isolate o "1,2".
  const number=requireCents
@@ -173,7 +199,7 @@ function labeledValue(lines,aliases,requireCents=false,detail=null){
   : /[-+]?(?:[0-9OIl]{1,3}(?:(?:\s*\.\s*|\s+)[0-9OIl]{3})+|[0-9OIl]+)(?:\s*,\s*[0-9OIl]{2,5}|\s*\.\s*[0-9OIl]{2})?/;
  const stop=/\b(?:data assunzione|assunzione|matricola|codice fiscale|periodo paga|paga base|minimo tabellare|minimo contrattuale|retribuzione base|retribuzione tabellare|stipendio base|minimo ccnl|scatti|superminimo|elemento distinto|indennita fissa|ore mensili|orario mensile|ore contrattuali|ore turno|durata turno|maggiorazione straordinario|straordinario|indennita notturna|piantonamento|maggiorazione domenicale|riposo non goduto|buono pasto|aliquota inps|aliquota irpef|sindacato|cessione del quinto|altre trattenute|ferie maturate|ferie godute|ferie residue|residuo ferie|permessi maturati|permessi goduti|permessi usufruiti|permessi utilizzati|permessi residui|residuo permessi)\b/i;
  const rows=lines.map(x=>norm(String(x||"").replace(/^\s*(?:PAGINA|PAG\.)\s*\d+\s*:?\s*/i,"").replace(/^\s*RIGA\s*\d+\s*:?\s*/i,"").replace(/\u00a0/g," ").replace(/\s*\|\s*/g," ")));
- const valueOf=s=>{const m=String(s||"").match(number);if(!m)return null;const n=italianNumber(m[0]);return n!==null&&n>0?n:null};
+ const valueOf=s=>{const m=String(s||"").match(number);if(!m)return null;const n=italianNumber(m[0]);return n!==null&&(allowZero?n>=0:n>0)?n:null};
  for(const alias of keys){
   const safeAlias=alias.replace(/[.*+?^${}()|[\]]/g,"\\$&").replace(/\\/g,"\\\\");const label=new RegExp("(^|[^a-z])"+safeAlias.split(/\s+/).join("\\s+")+"(?=$|[^a-z])","i");
   for(let i=0;i<rows.length;i++){
@@ -232,8 +258,14 @@ function findPayrollLabelCandidates(text,customAliases){
  return out.slice(0,12);
 }
 function parsePayslip(text,fields,customAliases){
+ if(ocrLearningAvailable&&ocrLearning.applyEnabled){
+  text=ocrLearning.applyAliases(text,"payroll");
+  const merged={...(customAliases||{})};
+  for(const rule of ocrLearning.list("payroll"))(merged[rule.field]||(merged[rule.field]=[])).push(rule.alias);
+  customAliases=merged;
+ }
  const lines=String(text||"").split(/\r?\n/).map(x=>x.replace(/^RIGA \d+:\s*/i,"").replace(/^Riga \d+:\s*/i,"").replace(/\s*\|\s*/g," ").trim()).filter(Boolean),aliases={
- paga_base:["paga base","minimo tabellare","minimo contrattuale","retribuzione base","retribuzione tabellare","stipendio base","minimo ccnl","minimo contrattuale mensile"],scatti:["scatti","scatti anzianita","scatti di anzianita"],altre_fisse:["superminimo","elemento distinto","indennita fissa","altre voci fisse"],ore_mensili:["ore mensili","orario mensile","ore contrattuali"],ore_turno:["ore turno","durata turno","ore giornaliere"],straordinario_perc:["maggiorazione straordinario","straordinario %","maggiorazione straord"],straordinario_ora:["straordinario euro ora","straordinario orario","compenso straordinario"],notturno_turno:["indennita notturna","maggiorazione notturno","notturno turno"],piantonato_turno:["piantonamento","indennita piantonamento"],domenica_ora:["maggiorazione domenicale","lavoro domenicale","domenica ora"],riposo_non_goduto:["riposo non goduto","riposo lavorato","festivita non goduta"],buono_pasto:["buono pasto","ticket restaurant","ticket"],inps_rate:["aliquota inps","inps %","contributi ivs"],irpef_rate:["aliquota irpef","irpef %","ritenuta irpef"],sindacato:["trattenuta sindacale","sindacato"],cessione:["cessione quinto","cessione del quinto"],altre_trattenute:["altre trattenute","totale trattenute"]};
+ paga_base:["paga base","minimo tabellare","minimo contrattuale","retribuzione base","retribuzione tabellare","stipendio base","minimo ccnl","minimo contrattuale mensile"],scatti:["scatti","scatti anzianita","scatti di anzianita"],altre_fisse:["superminimo","elemento distinto","indennita fissa","altre voci fisse"],ore_mensili:["ore mensili","orario mensile","ore contrattuali"],ore_turno:["ore turno","durata turno","ore giornaliere"],straordinario_perc:["maggiorazione straordinario","straordinario %","maggiorazione straord"],straordinario_ora:["straordinario euro ora","straordinario orario","compenso straordinario"],notturno_turno:["indennita notturna","maggiorazione notturno","notturno turno"],piantonato_turno:["piantonamento","indennita piantonamento"],domenica_ora:["maggiorazione domenicale","lavoro domenicale","domenica ora"],riposo_non_goduto:["riposo non goduto","riposo lavorato","festivita non goduta"],buono_pasto:["buono pasto","ticket restaurant","ticket"],inps_rate:["aliquota inps","inps %"],irpef_rate:["aliquota irpef","irpef %"],sindacato:["trattenuta sindacale","sindacato"],cessione:["cessione quinto","cessione del quinto"],altre_trattenute:["altre trattenute"]};
  // Alcuni PDF/OCR spezzano anche le etichette su righe consecutive
  // (ad esempio "Paga" / "base" / "1.468,88000"). Aggiunge finestre
  // di righe adiacenti senza cambiare l'ordine del testo originale.
@@ -243,7 +275,7 @@ function parsePayslip(text,fields,customAliases){
  out.details={};
  out.leave={ferie:{maturate:null,godute:null,residue:null},permessi:{maturate:null,godute:null,residue:null}};
  const leaveLabels={ferie:{maturate:['ferie maturate','maturazione ferie','maturato ferie'],godute:['ferie godute','godimento ferie','goduto ferie'],residue:['ferie residue','residuo ferie','saldo ferie']},permessi:{maturate:['permessi maturati','maturazione permessi','maturato permessi'],godute:['permessi goduti','godimento permessi','permessi usufruiti','permessi utilizzati'],residue:['permessi residui','residuo permessi','saldo permessi']}};
- for(const [group,items] of Object.entries(leaveLabels))for(const [kind,names] of Object.entries(items)){const detail={};const value=labeledValue(scanLines,names,false,detail);if(value!==null){out.leave[group][kind]=value;out.details['leave_'+group+'_'+kind]=detail}}
+ for(const [group,items] of Object.entries(leaveLabels))for(const [kind,names] of Object.entries(items)){const detail={};const value=labeledValue(scanLines,names,false,detail,true);if(value!==null){out.leave[group][kind]=value;out.details['leave_'+group+'_'+kind]=detail}}
  const cellRows=String(text||"").split(/\r?\n/).map((line,index)=>({line:line.trim(),index,cells:String(line).replace(/^\s*RIGA\s*\d+\s*:\s*/i,"").split("|").map(x=>x.trim()).filter(Boolean)})).filter(x=>x.line);
  const amountCell=s=>/^\s*[€]?\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\s][0-9OIl]{3})+|[0-9OIl]+)[,.][0-9OIl]{2,5}\s*[€]?\s*$/.test(String(s||""));
  const headerPositions=row=>{const found={},cells=row.cells;for(let i=0;i<cells.length;i++){const one=norm(cells[i]),two=norm(cells[i]+" "+(cells[i+1]||""));if(found.paga_base===undefined&&(/\bpaga\s+base\b/.test(one)||/\bpaga\s+base\b/.test(two)))found.paga_base=i;if(found.scatti===undefined&&/\bscatti(?:\s+(?:di\s+)?anzianita)?\b/.test(one))found.scatti=i}return found};
@@ -272,7 +304,7 @@ function parsePayslip(text,fields,customAliases){
   }
  }
  for(let i=0;i<cellRows.length;i++){const row=cellRows[i],heads=headerPositions(row);if(heads.paga_base===undefined||heads.scatti===undefined||heads.paga_base===heads.scatti)continue;for(let j=i+1;j<Math.min(cellRows.length,i+5);j++){const candidate=cellRows[j],cells=candidate.cells;if(cells.some(c=>/\b(?:data\s+assunzione|assunzione|matricola|codice\s+fiscale|periodo\s+paga)\b/i.test(norm(c))))break;if(cells.some(c=>/\b(?:superminimo|indennita|straordinario|notturno|piantonamento|domenicale|buono\s+pasto|trattenute|retribuzione|ferie|permessi|totale)\b/i.test(norm(c))))break;const amounts=cells.filter(amountCell);if(amounts.length!==2)continue;const values=amounts.map(italianNumber);if(values.some(v=>v===null||v<=0))continue;const pairs=heads.paga_base<heads.scatti?{paga_base:values[0],scatti:values[1]}:{paga_base:values[1],scatti:values[0]};Object.entries(pairs).forEach(([key,value])=>{if(out[key]===undefined){out[key]=value;out.details[key]={matchedAlias:key==="paga_base"?"Paga base":"Scatti",source:row.line+" / "+candidate.line,value,method:"associazione per colonne"}}});break}}
- for(const [key] of fields){if(out[key]!==undefined)continue;const custom=Array.isArray(customAliases?.[key])?customAliases[key].filter(x=>typeof x==="string"&&x.trim()).slice(0,40):[],detail={};const v=labeledValue(scanLines,[...(aliases[key]||[key.replace(/_/g," ")]),...custom],key==="paga_base"||key==="scatti",detail);if(v!==null){out[key]=v;out.details[key]=detail}}
+ for(const [key] of fields){if(out[key]!==undefined)continue;const custom=Array.isArray(customAliases?.[key])?customAliases[key].filter(x=>typeof x==="string"&&x.trim()).filter(x=>!(key==="altre_trattenute"&&/^totale(?:\s+delle)?\s+trattenute$/.test(norm(x).replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()))).slice(0,40):[],detail={};const v=labeledValue(scanLines,[...(aliases[key]||[key.replace(/_/g," ")]),...custom],key==="paga_base"||key==="scatti",detail);if(v!==null){out[key]=v;out.details[key]=detail}}
  // La paga base si legge solo da un'etichetta contrattuale esplicita.
  // Non usare il totale di LAVORO ORDINARIO: può riferirsi a pochi giorni e non alla base mensile.
  out.profile=parseContractProfile(text);
@@ -286,35 +318,155 @@ function fullDate(line){
  m=s.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);if(m){const d=+m[3],mo=+m[2],y=+m[1],dt=new Date(y,mo-1,d);if(dt.getFullYear()===y&&dt.getMonth()===mo-1&&dt.getDate()===d)return m[0]}return "";
 }
 function parseTurns(text){
+ // Turni: nessuna etichetta appresa può trasformare note/flag in campi calendario.
  const out=[],seen=new Set(),dateRe=/\b(?:\d{1,2}[/. -]\d{1,2}[/. -](?:\d{2}|\d{4})|\d{4}-\d{2}-\d{2})\b/g;
  const timeRe=/\b([01]?\d|2[0-3])\s*[:,.]\s*([0-5]\d)\b/g;
- const lines=String(text||"").replace(/\r/g,"\n").split("\n");let currentDate="",periodStart="";
- const addRest=(date,type,raw)=>{const x={date,type,post:"",start_time:"",end_time:"",piantonamento:false,notturno:false,ore:0};const key=[date,type,norm(raw)].join("|");if(!seen.has(key)){seen.add(key);out.push(x)}};
+ const lines=String(text||"").replace(/\r/g,"\n").split("\n");let currentDate="",periodStart="",periodEnd="";
+ // Map only explicitly labelled PDF table columns when OCR word coordinates exist.
+ // Text outside the date, time and workstation columns is never used as a shift field.
+ let geoHeader=null,geoTable=false,geoCurrentDate="";
+ const buildGeoHeader=(tokens,joined)=>{
+  const classifyHeader=label=>{
+   const value=norm(label);
+   if(/^(?:data|giorno|date)$/.test(value))return "date";
+   if(/^(?:inizio|dalle|ora inizio)$/.test(value))return "start";
+   if(/^(?:fine|alle|ora fine)$/.test(value))return "end";
+   if(/^(?:orario|ora|fascia|orario turno|fascia oraria)$/.test(value))return "time";
+   if(/^(?:postazione|post|sede)$/.test(value))return "post";
+   return null;
+  };
+  const columns=[],consumed=new Set();
+  for(let i=0;i<tokens.length;i++){
+   if(consumed.has(i))continue;
+   let match=null;
+   for(let width=Math.min(3,tokens.length-i);width>=2;width--){
+    const group=tokens.slice(i,i+width);
+    if(group.some((_,offset)=>consumed.has(i+offset)))continue;
+    const key=classifyHeader(group.map(x=>x.text).join(" "));
+    if(key){match={width,key,x:group.reduce((sum,x)=>sum+x.x,0)/group.length};break}
+   }
+   if(match){
+    columns.push({x:match.x,key:match.key});
+    for(let j=0;j<match.width;j++)consumed.add(i+j);
+   }else{
+    columns.push({x:tokens[i].x,key:classifyHeader(tokens[i].text)});
+    consumed.add(i);
+   }
+  }
+  columns.sort((a,b)=>a.x-b.x);
+  const known=columns.filter(c=>c.key);
+  const counts=known.reduce((acc,c)=>(acc[c.key]=(acc[c.key]||0)+1,acc),{});
+  const date=known.find(c=>c.key==="date"),start=known.find(c=>c.key==="start"),end=known.find(c=>c.key==="end"),time=known.find(c=>c.key==="time"),post=known.find(c=>c.key==="post");
+  const duplicate=Object.values(counts).some(count=>count>1);
+  const hasDate=known.some(c=>c.key==="date"),hasTime=known.some(c=>["time","start","end"].includes(c.key)),hasPost=known.some(c=>c.key==="post");
+  const headerLike=hasDate&&hasTime&&(hasPost||known.length>=3);
+  if(duplicate||!(time||(start&&end))||!post||!(date||/\bdata\b|\bgiorno\b/.test(joined)))return headerLike?{invalid:true}:null;
+  return {columns,dateX:date?.x??null,timeX:time?.x??null,startX:start?.x??null,endX:end?.x??null,postX:post.x};
+ };
+ for(const raw of lines){
+  const line=raw.replace(/^\s*(?:RIGA|Riga)\s+\d+\s*:\s*/i,"").trim();
+  if(!line)continue;
+  const tokens=line.split("|").map(cell=>{const m=cell.trim().match(/^@(-?\d+):\s*(.*)$/);return m?{x:Number(m[1]),text:m[2].trim()}:null}).filter(Boolean);
+  if(!tokens.length)continue;
+  const joined=norm(tokens.map(t=>t.text).join(" "));
+  if(!geoHeader){
+   const candidate=buildGeoHeader(tokens,joined);
+   if(candidate?.invalid){geoCurrentDate="";geoTable=true;continue}
+   if(candidate){geoHeader=candidate;geoTable=true}
+   continue;
+  }
+  // I PDF multipagina ripetono spesso l'intestazione a ogni pagina.
+  // Non lasciare che una data unita della pagina precedente attraversi
+  // una nuova intestazione: il nuovo blocco deve fornire una data propria.
+  const repeatedHeader=norm(tokens.map(t=>t.text).join(" "));
+  // Una nuova intestazione esplicita sostituisce sempre la geometria precedente:
+  // tabelle successive possono cambiare ordine o larghezza delle colonne.
+  const nextGeoHeader=buildGeoHeader(tokens,repeatedHeader);
+  if(nextGeoHeader?.invalid){
+   // Un'intestazione riconoscibile ma ambigua interrompe il blocco: non
+   // riutilizzare geometria o data della tabella precedente.
+   geoHeader=null;
+   geoCurrentDate="";
+   continue;
+  }
+  if(nextGeoHeader){
+   geoHeader=nextGeoHeader;
+   geoCurrentDate="";
+   continue;
+  }
+  // Associa ogni parola alla colonna fisica più vicina, incluse le colonne
+  // non consentite. Le colonne sconosciute vengono scartate, mai riversate
+  // nella colonna consentita più vicina (es. Note/Totale -> Postazione).
+  const headers=geoHeader.columns;
+  const cells={date:[],time:[],start:[],end:[],post:[]};
+  for(const token of tokens){
+   let best=null,distance=Infinity,ambiguous=false;
+   for(const header of headers){
+    const d=Math.abs(token.x-header.x);
+    if(d<distance){best=header;distance=d;ambiguous=false}
+    else if(d===distance&&best&&header.key!==best.key){ambiguous=true}
+   }
+   // A nearest-header match alone is insufficient: if an OCR column heading
+   // was missed, distant notes can otherwise spill into the final Post column.
+   // Bound each token to half the gap to its nearest neighboring header, with
+   // a small allowance for OCR word-box offsets. Unknown headers remain fences.
+   const neighborGaps=headers.filter(header=>header!==best).map(header=>Math.abs(header.x-best?.x)).filter(gap=>gap>0);
+   const maxDistance=neighborGaps.length?Math.min(...neighborGaps)/2+24:0;
+   if(best&&!ambiguous&&distance<=maxDistance&&best.key&&Object.prototype.hasOwnProperty.call(cells,best.key))cells[best.key].push(token.text);
+  }
+  const dateCell=cells.date.join(" "),timeCell=cells.time.join(" "),startCell=cells.start.join(" "),endCell=cells.end.join(" "),postCell=cells.post.join(" ").trim();
+  dateRe.lastIndex=0;
+  const rawDatesInCell=[...dateCell.matchAll(dateRe)];
+  const datesInCell=rawDatesInCell.filter(match=>fullDate(match[0]));
+  if(rawDatesInCell.length!==datesInCell.length||datesInCell.length>1){
+   // Una data esplicita non valida o multipla interrompe anche la data unita.
+   geoCurrentDate="";
+   continue;
+  }
+  const parsedDate=fullDate(dateCell)||(!geoHeader.dateX?fullDate(line):"");
+  // Nei PDF le date sono spesso celle unite: la data vale anche per le righe
+  // successive finché una nuova data esplicita non la sostituisce.
+  if(parsedDate)geoCurrentDate=parsedDate;
+  const date=parsedDate||geoCurrentDate;
+  const times=[...timeCell.matchAll(timeRe)],starts=[...startCell.matchAll(timeRe)],ends=[...endCell.matchAll(timeRe)];
+  const pair=times.length>=2?[times[0],times[1]]:starts.length>=1&&ends.length>=1?[starts[0],ends[0]]:[];
+  if(date&&pair.length===2&&postCell){
+   const start=String(pair[0][1]).padStart(2,"0")+":"+pair[0][2],end=String(pair[1][1]).padStart(2,"0")+":"+pair[1][2];
+   const item={date,type:"turno",post:postCell.slice(0,120),start_time:start,end_time:end,piantonamento:false,notturno:false,ore:0};
+   const key=[date,"turno",start,end,norm(postCell)].join("|");if(!seen.has(key)){seen.add(key);out.push(item)}
+  }
+ }
+ if(geoTable)return out;
  const addShift=(date,segment,start,end,postRaw)=>{
-  let post=String(postRaw||"").replace(/\s*\|\s*/g," ").replace(/\bVIGILANZA\s+FISSA\b/ig," ").replace(/\bAOUC\s+POLICLINICO\s+BARI\b/ig," ").replace(/\b(?:lun|mar|mer|gio|ven|sab|dom)(?:ed[iì])?\.?\b/ig," ").replace(/\s+/g," ").replace(/^[\s|,:;.-]+|[\s|,:;.-]+$/g,"").trim();
-  const n=norm(segment),x={date,type:"turno",post:post.slice(0,120),start_time:start,end_time:end,piantonamento:/piant/i.test(n+" "+norm(post)),notturno:false,ore:0};x.notturno=+end.slice(0,2)<+start.slice(0,2);
+  // Residual row text is not proof of a Postazione column: accept only an explicit label.
+  const labelled=String(postRaw||"").match(/POSTAZIONE\s*:\s*([^|;]*?)(?=\b(?:NOTA|NOTE|MESSAGGIO|INFO|TOTALE|ATTIVITA|ATTIVITÀ|MANSIONE)\s*:|[|;]|$)/i);
+  const post=labelled?labelled[1].replace(/\s+/g," ").trim().slice(0,120):"";
+  const x={date,type:"turno",post,start_time:start,end_time:end,piantonamento:false,notturno:false,ore:0};
   const key=[date,"turno",start,end,norm(post)].join("|");if(!seen.has(key)){seen.add(key);out.push(x)}
  };
  for(const raw of lines){
   const line=raw.replace(/^\s*(?:RIGA|Riga)\s+\d+\s*:\s*/i,"").trim();if(!line)continue;
-  const period=line.match(/\bDAL\s+(\d{1,2}[/. -]\d{1,2}[/. -]\d{2,4})\s+AL\b/i);if(period){periodStart=fullDate(period[1]);continue}
-  dateRe.lastIndex=0;const found=[];let dm;while((dm=dateRe.exec(line))!==null){const d=fullDate(dm[0]);if(d)found.push({date:d,end:dm.index+dm[0].length})}
+  const period=line.match(/\bDAL\s+(\d{1,2}[/. -]\d{1,2}[/. -]\d{2,4})\s+AL\s+(\d{1,2}[/. -]\d{1,2}[/. -]\d{2,4})\b/i);if(period){periodStart=fullDate(period[1]);periodEnd=fullDate(period[2]);if(!periodStart||!periodEnd||periodEnd<periodStart){periodStart="";periodEnd=""}currentDate="";continue}
+  dateRe.lastIndex=0;const found=[],rawDates=[];let dm;while((dm=dateRe.exec(line))!==null){rawDates.push(dm[0]);const d=fullDate(dm[0]);if(d)found.push({date:d,end:dm.index+dm[0].length})}
   let segment=line;
-  if(found.length){currentDate=found[0].date;segment=line.slice(found[0].end);if(found.length>1)continue}
-  else{const day=line.match(/^\s*(\d{1,2})\s+(?:lun|mar|mer|gio|ven|sab|dom)\b/i);if(day&&periodStart){const d=+day[1],p=periodStart.split("-").map(Number);let y=p[0],mo=p[1];if(d<p[2]){mo++;if(mo>12){mo=1;y++}}const dt=new Date(y,mo-1,d);if(dt.getFullYear()===y&&dt.getMonth()===mo-1&&dt.getDate()===d){currentDate=y+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0");segment=line.replace(day[0],"")}}}
+  if(rawDates.length!==found.length||found.length>1){
+   // Una data esplicita non valida o multipla rende ambigua la riga.
+   // Non ereditare il contesto precedente nelle righe orarie successive.
+   currentDate="";
+   periodStart="";
+   periodEnd="";
+   continue;
+  }
+  if(found.length===1){currentDate=found[0].date;if(periodStart&&periodEnd&&(currentDate<periodStart||currentDate>periodEnd)){periodStart="";periodEnd=""}segment=line.slice(found[0].end)}
+  else{const day=line.match(/^\s*(\d{1,2})\s+(domenica|dom|luned[iì]|lun|marted[iì]|mar|mercoled[iì]|mer|gioved[iì]|gio|venerd[iì]|ven|sabato|sab)(?=\s|$)/iu);if(day){if(!periodStart||!periodEnd){currentDate="";continue}const d=+day[1],weekday=({dom:0,domenica:0,lun:1,lunedi:1,"lunedì":1,mar:2,martedi:2,"martedì":2,mer:3,mercoledi:3,"mercoledì":3,gio:4,giovedi:4,"giovedì":4,ven:5,venerdi:5,"venerdì":5,sab:6,sabato:6})[day[2].toLowerCase()],start=new Date(periodStart+"T00:00:00Z"),end=new Date(periodEnd+"T00:00:00Z"),candidates=[];for(let y=start.getUTCFullYear(),m=start.getUTCMonth();y<end.getUTCFullYear()||(y===end.getUTCFullYear()&&m<=end.getUTCMonth());){const dt=new Date(Date.UTC(y,m,d));if(dt.getUTCDate()===d&&dt>=start&&dt<=end&&dt.getUTCDay()===weekday)candidates.push(dt);m++;if(m>11){m=0;y++}}if(candidates.length===1&&start.getUTCFullYear()===end.getUTCFullYear()&&start.getUTCMonth()===end.getUTCMonth()){const dt=candidates[0];currentDate=dt.toISOString().slice(0,10);segment=line.replace(day[0],"")}else{currentDate="";continue}}}
   if(!currentDate||!segment.trim())continue;
   const matches=[...segment.matchAll(timeRe)];
   if(matches.length>=2){const sharedPost=segment.replace(timeRe," ").replace(/\s+/g," ").trim();for(let i=0;i+1<matches.length;i+=2){const a=matches[i],b=matches[i+1],next=matches[i+2],start=String(a[1]).padStart(2,"0")+":"+a[2],end=String(b[1]).padStart(2,"0")+":"+b[2],localPost=segment.slice(b.index+b[0].length,next?next.index:segment.length);addShift(currentDate,segment,start,end,localPost.trim()?localPost:sharedPost)}continue}
-  const n=norm(segment.replace(/\s*\|\s*/g," "));
-  if(/\briposo\s+compensativo\b/.test(n)){addRest(currentDate,"riposo_compensativo",segment);continue}
-  if(/\bferie\b/.test(n)){addRest(currentDate,"ferie",segment);continue}
-  if(/\b(?:turno\s+di\s+riposo|riposo\s+semplice|\briposo\b)/.test(n)){addRest(currentDate,"riposo",segment);continue}
-  if(/\bpermesso\b/.test(n)){addRest(currentDate,"permesso",segment);continue}
-  if(/\bmalattia\b/.test(n)){addRest(currentDate,"malattia",segment);continue}
  }
  return out;
 }
 function parseTraining(text){
+ if(ocrLearningAvailable&&ocrLearning.applyEnabled)text=ocrLearning.applyAliases(text,"training");
  const lines=String(text||"").split(/\r?\n/).map(x=>x.replace(/^RIGA \d+:\s*/i,"").replace(/^Riga \d+:\s*/i,"").trim()).filter(Boolean);
  const dateLines=lines.map(x=>({line:x,date:fullDate(x)})).filter(x=>x.date);
  const expiryLine=lines.find(x=>/scadenz|valido fino|da rinnovare|validita fino/i.test(norm(x)))||"";
@@ -326,6 +478,129 @@ function parseTraining(text){
  const providerLine=lines.find(x=>/ente|organizzat|azienda|formatore|istituto/i.test(norm(x)))||"";
  const provider=providerLine.replace(/^.*?(ente|organizzatore|azienda|formatore|istituto)\s*[:\-]?/i,"").slice(0,100);
  const all=lines.join(" "),hm=all.match(/(\d+(?:[,.]\d+)?)\s*(?:ore|h\b)/i);
- return{title:title||(/formazione/.test(norm(all))?"Formazione":""),provider,date,expiry,hours:hm?italianNumber(hm[1]):null};
+ const normalizedTitle=ocrLearning.normalizeWrittenValue("text",title||(/formazione/.test(norm(all))?"Formazione":""));
+ const normalizedProvider=ocrLearning.normalizeWrittenValue("text",provider);
+ return{title:normalizedTitle,provider:normalizedProvider,date:ocrLearning.normalizeWrittenValue("date",date),expiry:ocrLearning.normalizeWrittenValue("date",expiry),hours:hm?italianNumber(hm[1]):null};
 }
-window.LocalDocAI={ocrImages,ocrPayslipImages,parsePayslip,findPayrollLabelCandidates,parseTurns,parseTraining};
+window.LocalDocAI={
+ ocrImages,ocrPayslipImages,parsePayslip,findPayrollLabelCandidates,parseTurns,parseTraining,
+ learning:{
+  available:()=>ocrLearningAvailable,
+  list:kind=>ocrLearningAvailable?ocrLearning.list(kind):[],
+  addAlias:input=>ocrLearningAvailable?ocrLearning.addAlias(input):Promise.reject(new Error("Archivio apprendimento non disponibile")),
+  removeAlias:id=>ocrLearningAvailable?ocrLearning.removeAlias(id):Promise.reject(new Error("Archivio apprendimento non disponibile")),
+  clear:()=>ocrLearningAvailable?ocrLearning.clear():Promise.reject(new Error("Archivio apprendimento non disponibile")),
+  setApplyEnabled:value=>ocrLearningAvailable&&ocrLearning.setApplyEnabled(value),
+  normalizeWrittenValue:(type,value)=>ocrLearning.normalizeWrittenValue(type,value)
+ }
+};
+
+function mountLocalLearningUI(){
+ const anchor=document.getElementById("aistat");
+ if(!anchor||document.getElementById("ocrLearningPanel"))return;
+ const kinds={
+  payroll:{label:"Busta paga",fields:[["paga_base","Paga base"],["scatti","Scatti"],["altre_fisse","Altre voci fisse"],["ore_mensili","Ore mensili"],["ore_turno","Ore turno"],["straordinario_perc","Maggiorazione straordinario"],["straordinario_ora","Compenso straordinario"],["notturno_turno","Indennità notturna"],["piantonato_turno","Piantonamento"],["domenica_ora","Maggiorazione domenicale"],["riposo_non_goduto","Riposo non goduto"],["buono_pasto","Buono pasto"],["inps_rate","Aliquota INPS"],["irpef_rate","Aliquota IRPEF"],["sindacato","Trattenuta sindacale"],["cessione","Cessione del quinto"],["altre_trattenute","Altre trattenute"]]},
+  turns:{label:"Turni",fields:[["turno","Turno"],["riposo","Riposo"],["riposo_compensativo","Riposo compensativo"],["ferie","Ferie"],["permesso","Permesso"],["malattia","Malattia"]]},
+  training:{label:"Formazione",fields:[["title","Titolo corso"],["issuer","Ente"],["date","Data"],["expiry","Scadenza"],["hours","Durata"]]}
+ };
+ const panel=document.createElement("details");
+ panel.id="ocrLearningPanel";
+ panel.className="upc";
+ panel.style.marginTop="10px";
+ const summary=document.createElement("summary");
+ summary.textContent="Modalità apprendimento locale";
+ panel.append(summary);
+ const intro=document.createElement("p");
+ intro.className="hint";
+ intro.textContent="Impara solo etichette generiche e formati. Non salva PDF, foto, testo OCR, importi o dati personali. Le correzioni vengono applicate ai documenti successivi solo tramite i parser e le anteprime già esistenti.";
+ panel.append(intro);
+ const applyLabel=document.createElement("label");
+ const apply=document.createElement("input");apply.type="checkbox";apply.checked=true;apply.disabled=!ocrLearningAvailable;
+ apply.addEventListener("change",()=>ocrLearning.setApplyEnabled(apply.checked));
+ applyLabel.append(apply,document.createTextNode(" Usa le regole locali approvate"));
+ panel.append(applyLabel);
+ const kind=document.createElement("select");
+ Object.entries(kinds).forEach(([value,item])=>{const option=document.createElement("option");option.value=value;option.textContent=item.label;kind.append(option)});
+ const field=document.createElement("select");
+ const updateFields=()=>{field.replaceChildren();for(const [value,label] of kinds[kind.value].fields){const option=document.createElement("option");option.value=value;option.textContent=label;field.append(option)}};
+ kind.addEventListener("change",updateFields);updateFields();
+ const alias=document.createElement("input");alias.type="text";alias.maxLength=48;alias.autocomplete="off";alias.placeholder="Etichetta generica letta dal documento";
+ const save=document.createElement("button");save.type="button";save.textContent="Salva regola";
+ const form=document.createElement("div");form.className="row";form.style.marginTop="8px";
+ form.append(kind,field,alias,save);panel.append(form);
+ const note=document.createElement("p");note.className="hint";note.textContent="Esempio: associa “retribuzione contrattuale” a “Paga base”. Non inserire nomi, codici, date o importi.";
+ panel.append(note);
+ const qwenRow=document.createElement("div");qwenRow.className="row";qwenRow.style.marginTop="8px";
+ const qwenInit=document.createElement("button");qwenInit.type="button";qwenInit.textContent="Prepara Qwen locale";
+ const qwenAutoLabel=document.createElement("label");const qwenAuto=document.createElement("input");qwenAuto.type="checkbox";qwenAuto.disabled=true;
+ qwenAutoLabel.append(qwenAuto,document.createTextNode(" Suggerisci etichette durante la lettura"));
+ qwenRow.append(qwenInit,qwenAutoLabel);panel.append(qwenRow);
+ const qwenStatus=document.createElement("p");qwenStatus.className="hint";qwenStatus.textContent="Qwen è facoltativo e funziona soltanto con runtime e modello locali. Riceve esclusivamente etichette generiche filtrate, mai righe complete o valori del documento. Nessun download o servizio remoto.";
+ panel.append(qwenStatus);
+ const suggestions=document.createElement("div");suggestions.className="hint";panel.append(suggestions);
+ const status=document.createElement("p");status.className="hint";status.setAttribute("role","status");panel.append(status);
+ const rules=document.createElement("div");panel.append(rules);
+ const clear=document.createElement("button");clear.type="button";clear.textContent="Cancella tutte le regole apprese";clear.className="ic";panel.append(clear);
+ anchor.parentElement?.after(panel);
+ let lastKind="payroll";
+ const fieldLabel=(k,f)=>kinds[k]?.fields.find(x=>x[0]===f)?.[1]||f;
+ const renderRules=()=>{
+  rules.replaceChildren();
+  if(!ocrLearningAvailable){status.textContent="Archivio locale non disponibile: la modalità apprendimento è disattivata.";return}
+  const all=ocrLearning.list();
+  if(!all.length){const empty=document.createElement("p");empty.className="hint";empty.textContent="Nessuna regola appresa. Puoi aggiungere un'etichetta corretta o approvare un suggerimento Qwen.";rules.append(empty);return}
+  for(const rule of all){
+   const row=document.createElement("div");row.className="row";row.style.justifyContent="space-between";
+   const text=document.createElement("span");text.textContent=rule.alias+" → "+fieldLabel(rule.kind,rule.field);
+   const remove=document.createElement("button");remove.type="button";remove.className="ic";remove.textContent="Rimuovi";
+   remove.addEventListener("click",async()=>{try{await ocrLearning.removeAlias(rule.id);renderRules();status.textContent="Regola rimossa."}catch{status.textContent="Non sono riuscito a rimuovere la regola."}});
+   row.append(text,remove);rules.append(row);
+  }
+ };
+ save.addEventListener("click",async()=>{
+  try{await ocrLearning.addAlias({kind:kind.value,field:field.value,alias:alias.value});alias.value="";status.textContent="Regola salvata solo in IndexedDB su questo dispositivo.";renderRules()}
+  catch(error){status.textContent=error?.message||"Etichetta non valida."}
+ });
+ clear.addEventListener("click",async()=>{
+  if(!confirm("Cancellare tutte le regole generiche apprese su questo dispositivo?"))return;
+  try{await ocrLearning.clear();suggestions.replaceChildren();status.textContent="Regole locali cancellate.";renderRules()}
+  catch{status.textContent="Non sono riuscito a cancellare l'archivio locale."}
+ });
+ qwenInit.addEventListener("click",async()=>{
+  qwenInit.disabled=true;qwenStatus.textContent="Avvio Qwen locale…";
+  try{const result=await localQwen.init(message=>{qwenStatus.textContent=message});qwenStatus.textContent="Qwen pronto su "+result.backend+". Riceverà soltanto frammenti di etichette generiche filtrate sul dispositivo.";qwenAuto.disabled=false;qwenInit.textContent="Qwen locale pronto"}
+  catch(error){qwenStatus.textContent="Qwen non disponibile: "+String(error?.message||error).slice(0,160);qwenInit.disabled=false}
+ });
+ const originalRead=window.readDocumentText;
+ if(typeof originalRead==="function"&&!originalRead.__ocrLearningWrapped){
+  const wrappedRead=async function(file,readerStatus,documentKind){
+   const text=await originalRead.apply(this,arguments);
+   lastKind=documentKind==="p"?"payroll":documentKind==="t"?"turns":"training";
+   suggestions.replaceChildren();
+   if(qwenAuto.checked&&localQwen.ready&&lastKind==="turns"){
+    qwenStatus.textContent="Per i turni Qwen non interpreta il documento: vengono mantenuti soltanto data, orari e postazione esplicita, senza inferenze sulle altre colonne.";
+   }else if(qwenAuto.checked&&localQwen.ready){
+    try{
+     const proposed=await localQwen.suggestAliases(text,lastKind,message=>{qwenStatus.textContent=message});
+     if(proposed.length){
+      const heading=document.createElement("p");heading.textContent="Etichette candidate da verificare (nessuna viene salvata automaticamente):";suggestions.append(heading);
+      for(const item of proposed){
+       const row=document.createElement("div");row.className="row";row.style.justifyContent="space-between";
+       const label=document.createElement("span");label.textContent=item.alias+" → "+fieldLabel(item.kind,item.field);
+       const accept=document.createElement("button");accept.type="button";accept.textContent="Approva";
+       accept.addEventListener("click",async()=>{try{await ocrLearning.addAlias(item);accept.disabled=true;accept.textContent="Salvata";renderRules()}catch(error){status.textContent=error?.message||"Suggerimento non salvato"}});
+       row.append(label,accept);suggestions.append(row);
+      }
+     }else{suggestions.textContent="Qwen non ha trovato etichette generiche nuove e verificabili."}
+    }catch(error){qwenStatus.textContent="Suggerimenti non disponibili: "+String(error?.message||error).slice(0,140)}
+   }
+   return text;
+  };
+  wrappedRead.__ocrLearningWrapped=true;
+  window.readDocumentText=wrappedRead;
+ }
+ renderRules();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountLocalLearningUI,{once:true});
+else mountLocalLearningUI();
+
