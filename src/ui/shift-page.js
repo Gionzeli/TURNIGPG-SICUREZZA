@@ -123,7 +123,17 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
   const monthLabel = node("strong");
   const nextMonth = node("button", "Mese successivo ›");
   nextMonth.type = "button";
-  monthNav.append(previousMonth, monthLabel, nextMonth);
+  const typeFilter = node("select");
+  typeFilter.setAttribute("aria-label", "Filtra turni per tipologia");
+  const allTypes = node("option", "Tutte le tipologie");
+  allTypes.value = "";
+  typeFilter.append(allTypes);
+  for (const [value, label] of TYPES) {
+    const option = node("option", label);
+    option.value = value;
+    typeFilter.append(option);
+  }
+  monthNav.append(previousMonth, monthLabel, nextMonth, typeFilter);
   let currentMonth = localDateValue().slice(0, 7);
   const status = node("p", "Caricamento turni…");
   status.className = "dsm-shift-status";
@@ -186,14 +196,15 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     if (!isCurrent()) return;
     records.sort((a, b) => b.data.date.localeCompare(a.data.date) || b.createdAt.localeCompare(a.createdAt));
     const monthRecords = records.filter(record => record.data.date.startsWith(currentMonth));
+    const visibleRecords = monthRecords.filter(record => !typeFilter.value || record.data.type === typeFilter.value);
     list.replaceChildren();
     renderMonthLabel();
-    if (monthRecords.length === 0) {
-      list.append(node("li", "Nessun turno registrato in questo mese."));
+    if (visibleRecords.length === 0) {
+      list.append(node("li", monthRecords.length ? "Nessun turno corrisponde al filtro selezionato." : "Nessun turno registrato in questo mese."));
       status.textContent = `Nessun turno presente · ${records.length} in archivio.`;
       return;
     }
-    for (const record of monthRecords) {
+    for (const record of visibleRecords) {
       const item = node("li");
       item.className = "dsm-shift-item";
       const title = node("strong", `${formatDate(record.data.date)} · ${shiftLabel(record.data.type)}`);
@@ -253,11 +264,12 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
       list.append(item);
     }
     const monthHours = monthRecords.reduce((sum, record) => sum + record.data.hours, 0);
-    status.textContent = `${monthRecords.length} turni nel mese · ${monthHours.toLocaleString("it-IT", { maximumFractionDigits: 2 })} ore · ${records.length} nell'archivio.`;
+    status.textContent = `${visibleRecords.length} visualizzati · ${monthRecords.length} turni nel mese · ${monthHours.toLocaleString("it-IT", { maximumFractionDigits: 2 })} ore complessive · ${records.length} nell'archivio.`;
   }
 
   on(previousMonth, "click", () => moveMonth(-1));
   on(nextMonth, "click", () => moveMonth(1));
+  on(typeFilter, "change", () => refresh());
 
   on(cancelEdit, "click", () => {
     if (!isCurrent() || busy) return;
