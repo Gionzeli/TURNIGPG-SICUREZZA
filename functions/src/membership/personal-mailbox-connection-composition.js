@@ -25,9 +25,11 @@ export function createPersonalMailboxConnectionComposition({
       typeof connectionPersistence?.writeAudit !== "function" ||
       typeof credentialVault?.storeSecret !== "function" ||
       typeof credentialVault?.revokeSecret !== "function" ||
-      typeof cleanupPersistence?.recordSecretCleanup !== "function" ||
-      typeof cleanupPersistence?.completeSecretCleanup !== "function" ||
-      typeof cleanupPersistence?.disableRefresh !== "function" ||
+      typeof connectionPersistence?.recordSecretCleanup !== "function" ||
+      typeof connectionPersistence?.completeSecretCleanup !== "function" ||
+      typeof connectionPersistence?.recordVaultManualReview !== "function" ||
+      typeof refreshGate?.disableRefresh !== "function" ||
+      typeof pollingPersistence?.initializePollingState !== "function" ||
       typeof tokenExchange?.exchange !== "function" ||
       typeof loadProviderOAuthConfig !== "function" ||
       typeof loadVerifiedMemberEmail !== "function" || typeof fetchImpl !== "function") {
