@@ -204,8 +204,8 @@ export function mountDSMCoreWorkspace(container) {
         return;
       }
       await localSession.services.shifts.create(copy);
-      status.textContent = "Turno copiato nel Core locale. L'originale legacy è rimasto invariato; postazione/nota esclusa.";
       await refreshCoreViews();
+      status.textContent = "Turno copiato nel Core locale. L'originale legacy è rimasto invariato; postazione/nota esclusa.";
     } catch (error) {
       status.textContent = error?.message || "Copia del turno non riuscita.";
     }
