@@ -8,6 +8,7 @@ const closeButton = document.querySelector("#demo-close");
 const historyRoot = document.querySelector("#demo-history");
 const shiftRoot = document.querySelector("#demo-shifts");
 let composition;
+let mountedSession;
 let databaseName;
 let terminating = false;
 
@@ -29,6 +30,7 @@ async function startDemo() {
     db,
     accountId: "demo-account-synthetic-only",
     mount: async ({ session }) => {
+      mountedSession = session;
       const examples = [
         { entityType: "shift", entityId: "demo-shift-001", action: "create", newRevision: 1 },
         { entityType: "profile", entityId: "demo-profile-001", action: "update", previousRevision: 1, newRevision: 2 },
@@ -56,7 +58,12 @@ async function startDemo() {
         historyView.destroy();
       };
     },
-    closeDatabase: async () => closeDSMDatabase()
+    closeDatabase: async () => {
+      if (mountedSession?.lifecycle.getStatus().disposed !== true) {
+        throw new Error("La sessione Core deve essere dismessa prima della chiusura IndexedDB.");
+      }
+      await closeDSMDatabase();
+    }
   });
   await composition.start();
 
