@@ -61,6 +61,7 @@ export function mountLegacyMigrationPage(container) {
   reset.type = "reset";
   actions.append(analyze, reset);
   const status = node("p", "hint", "Seleziona il backup esportato per iniziare.");
+  status.id = "dsm-migration-status";
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
   const results = node("section", "");
