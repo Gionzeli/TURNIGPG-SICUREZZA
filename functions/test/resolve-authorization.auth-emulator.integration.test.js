@@ -142,6 +142,7 @@ test("Auth + Functions + Firestore Emulators: callable enforces identity, select
     await signInWithEmailAndPassword(clientAuth, email, password);
     let selectedAccountId = accountId;
     let selectionRevision = 1;
+    let resolverFailure = null;
     authAdapter = createFirebaseAuthAdapter({
       auth: clientAuth,
       onAuthStateChanged: observeAuthState,
@@ -152,13 +153,22 @@ test("Auth + Functions + Firestore Emulators: callable enforces identity, select
       resolveAuthorization: async ({ accountId: selected, idToken: token }) => {
         const response = await callAuthorization({ token, selector: selected });
         const body = await response.json();
-        if (!response.ok) throw new Error(body.error?.message || "Emulator authorization failed.");
+        if (!response.ok) {
+          resolverFailure = { status: response.status, error: body.error };
+          throw new Error(body.error?.message || "Emulator authorization failed.");
+        }
+        if (!body.result) resolverFailure = { status: response.status, body };
         return body.result;
       }
     });
     const adapterEvents = [];
     authAdapter.subscribe(event => adapterEvents.push(event));
-    const adapterPrincipal = await authAdapter.getPrincipal();
+    let adapterPrincipal;
+    try {
+      adapterPrincipal = await authAdapter.getPrincipal();
+    } catch (error) {
+      throw new Error(`Firebase adapter emulator resolver diagnostic: ${JSON.stringify(resolverFailure)}; ${error.message}`);
+    }
     assert.equal(adapterPrincipal.uid, uid);
     assert.equal(adapterPrincipal.accountId, accountId);
     assert.equal(adapterPrincipal.authorizationSource, "server");
