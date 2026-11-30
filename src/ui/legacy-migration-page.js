@@ -27,7 +27,7 @@ export function mountLegacyMigrationPage(container) {
   const intro = node("p", "hint",
     "Analizza un backup esportato dall'app esistente e individua i dati pronti, le anomalie e gli elementi da verificare prima del passaggio al nuovo core.");
   const privacy = node("p", "hint",
-    "Analisi locale e di sola lettura: il file non viene caricato, salvato o importato. Nessun dato viene modificato.");
+    "Analisi locale: il file non viene caricato né salvato. Nessun dato viene trasferito finché non confermi esplicitamente l’importazione nel Core locale.");
   const bridge = node("section", "card");
   bridge.id = "dsm-canonical-account-root";
   if (window.TURNI_DSM_CANONICAL_AUTH_ENABLED === true) {
