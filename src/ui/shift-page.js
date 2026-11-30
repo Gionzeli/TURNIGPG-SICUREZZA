@@ -94,6 +94,23 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
   night.type = "checkbox";
   const nightLabel = field("Turno notturno", night);
   nightLabel.classList.add("dsm-shift-checkbox");
+  const sunday = node("input");
+  sunday.type = "checkbox";
+  const sundayLabel = field("Domenica / festivo", sunday);
+  sundayLabel.classList.add("dsm-shift-checkbox");
+  const piantonato = node("input");
+  piantonato.type = "checkbox";
+  const piantonatoLabel = field("Servizio piantonato", piantonato);
+  piantonatoLabel.classList.add("dsm-shift-checkbox");
+  const restNotEnjoyed = node("input");
+  restNotEnjoyed.type = "checkbox";
+  const restLabel = field("Riposo non goduto", restNotEnjoyed);
+  restLabel.classList.add("dsm-shift-checkbox");
+  const mealVoucher = node("input");
+  mealVoucher.type = "checkbox";
+  mealVoucher.checked = true;
+  const mealLabel = field("Buono pasto", mealVoucher);
+  mealLabel.classList.add("dsm-shift-checkbox");
   const submit = node("button", "Aggiungi turno");
   submit.type = "submit";
   const cancelEdit = node("button", "Annulla modifica");
@@ -122,6 +139,10 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     field("Fine", end),
     field("Ore", hours),
     nightLabel,
+    sundayLabel,
+    piantonatoLabel,
+    restLabel,
+    mealLabel,
     submit,
     cancelEdit
   );
@@ -180,7 +201,11 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         record.data.post,
         record.data.start_time && record.data.end_time ? `${record.data.start_time}–${record.data.end_time}` : "",
         `${record.data.hours} ore`,
-        record.data.is_night ? "Notturno" : ""
+        record.data.is_night ? "Notturno" : "",
+        record.data.is_sunday ? "Domenica/festivo" : "",
+        record.data.is_piantonato ? "Piantonato" : "",
+        record.data.is_rest_not_enjoyed ? "Riposo non goduto" : "",
+        record.data.has_meal_voucher ? "Buono pasto" : ""
       ].filter(Boolean).join(" · "));
       const edit = node("button", "Modifica");
       edit.type = "button";
@@ -196,6 +221,10 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         end.value = record.data.end_time;
         hours.value = String(record.data.hours);
         night.checked = record.data.is_night;
+        sunday.checked = record.data.is_sunday;
+        piantonato.checked = record.data.is_piantonato;
+        restNotEnjoyed.checked = record.data.is_rest_not_enjoyed;
+        mealVoucher.checked = record.data.has_meal_voucher;
         submit.textContent = "Salva modifiche";
         cancelEdit.hidden = false;
         status.textContent = "Modifica del turno selezionato.";
@@ -236,6 +265,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     form.reset();
     date.value = localDateValue();
     hours.value = "0";
+    mealVoucher.checked = true;
     submit.textContent = "Aggiungi turno";
     cancelEdit.hidden = true;
     status.textContent = "Modifica annullata.";
@@ -255,7 +285,11 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         start_time: start.value,
         end_time: end.value,
         hours: Number(hours.value),
-        is_night: night.checked
+        is_night: night.checked,
+        is_sunday: sunday.checked,
+        is_piantonato: piantonato.checked,
+        is_rest_not_enjoyed: restNotEnjoyed.checked,
+        has_meal_voucher: mealVoucher.checked
       };
       if (editingRecord) {
         await shiftService.update(editingRecord.id, changes, { expectedRevision: editingRecord.revision });
@@ -270,6 +304,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
       form.reset();
       date.value = localDateValue();
       hours.value = "0";
+      mealVoucher.checked = true;
       submit.textContent = "Aggiungi turno";
       cancelEdit.hidden = true;
       status.textContent = wasEditing ? "Modifiche del turno salvate." : "Turno salvato.";
