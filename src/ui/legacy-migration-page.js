@@ -1,4 +1,5 @@
 import { inspectLegacyExport, prepareLegacyShiftImport } from "../core/legacy/legacy-read-adapter.js";
+import { mountDSMCoreWorkspace } from "./dsm-core-workspace.js";
 
 function node(tag, className, text) {
   const item = document.createElement(tag);
@@ -65,7 +66,10 @@ export function mountLegacyMigrationPage(container) {
   const results = node("section", "");
   results.setAttribute("aria-live", "polite");
   form.append(label, actions);
-  container.replaceChildren(heading, intro, privacy, bridge, inviteRoot, form, status, results);
+  const coreWorkspaceRoot = node("section", "card");
+  coreWorkspaceRoot.id = "dsm-core-workspace-root";
+  const coreWorkspace = mountDSMCoreWorkspace(coreWorkspaceRoot);
+  container.replaceChildren(heading, intro, privacy, bridge, inviteRoot, coreWorkspaceRoot, form, status, results);
 
   if (window.TURNI_DSM_CANONICAL_AUTH_ENABLED === true) {
     import("./dsm-canonical-account-bootstrap.js").catch(() => {
@@ -296,6 +300,7 @@ export function mountLegacyMigrationPage(container) {
       importButton = null;
       importConsent = null;
       document.removeEventListener("dsm-core-session-change", onCoreSessionChange);
+      coreWorkspace.destroy();
       form.removeEventListener("submit", onSubmit);
       form.removeEventListener("reset", onReset);
       container.replaceChildren();
