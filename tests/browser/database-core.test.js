@@ -2146,7 +2146,8 @@ async function run() {
       app: "Turni Gpg/sicurezza online", params: { paga_base: 9999 }, profile: {},
       shifts: [
         { date: "2026-10-11", type: "turno", post: "", start_time: "08:00", end_time: "16:00", hours: 8 },
-        { date: "2026-10-12", type: "turno", post: "NOTE-PRIVATE-DO-NOT-STORE", start_time: "08:00", end_time: "16:00", hours: 8 }
+        { date: "2026-10-12", type: "turno", post: "NOTE-PRIVATE-DO-NOT-STORE", start_time: "08:00", end_time: "16:00", hours: 8 },
+        { date: "2026-10-13", type: "ferie", post: "", hours: 0 }
       ]
     });
     const plan = prepareLegacyShiftImport(raw);
@@ -2174,7 +2175,7 @@ async function run() {
     assert(imported[0].data.post === "", "Testo libero è stato importato.");
     const jobs = await session.repositories.migrationJobs.getJobs();
     assert(jobs.some(job => job.id === result.jobId && job.data.mode === "explicit-import" &&
-      job.data.status === "completed" && job.data.processedCount === 1), "Job audit mancante o incompleto.");
+      job.data.status === "completed" && job.data.processedCount === 1 && job.data.sourceCount === 3), "Job audit mancante o incompleto o conteggio sorgente errato.");
     const quarantineItems = await session.repositories.quarantine.getItems();
     const manual = quarantineItems.find(item => item.data.noteCode === "free-text-not-imported");
     assert(manual?.data.reason === "manual-review" && manual.data.resolutionStatus === "pending",
