@@ -7,11 +7,14 @@ import { runFirebaseAuthRenewalTests } from "./firebase-auth-renewal.test.js";
 import { runLocalAIEnabledIntegration } from "./local-ai-enabled-integration.mjs";
 import { runLegacyRestoreHarnessTests } from "./legacy-restore-harness-model.test.mjs";
 import { runLegacyRestoreAdapterTests } from "./legacy-restore-adapter.test.mjs";
+import { runLegacyShiftImportPlanTests } from "./legacy-shift-import-plan.test.mjs";
 
 const restoreHarnessCount = await runLegacyRestoreHarnessTests();
 console.log(`PASS — ${restoreHarnessCount} test modello restore isolato (contract only)`);
 const restoreAdapterCount = runLegacyRestoreAdapterTests();
 console.log(`PASS — ${restoreAdapterCount} test adapter restore reale (read-only)`);
+const legacyShiftImportPlanCount = runLegacyShiftImportPlanTests();
+console.log(`PASS — ${legacyShiftImportPlanCount} test piano import turni legacy minimizzato (no writes)`);
 
 const firebaseAdapterTestCount = await runFirebaseAuthAdapterTests();
 console.log(`PASS — ${firebaseAdapterTestCount} test adapter Firebase sintetici`);
