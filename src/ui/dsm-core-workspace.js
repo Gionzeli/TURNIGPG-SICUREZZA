@@ -49,10 +49,10 @@ export function mountDSMCoreWorkspace(container) {
   let ownsLocalDatabase = false;
   let startupTask = null;
 
-  async function publishLinkedShiftState(session) {
+  async function publishLinkedShiftState(session, currentRecords = null) {
     if (!session || session.accountContext?.getActive?.()?.identitySource !== "local" ||
         session.lifecycle?.getStatus?.().state !== "active") return;
-    const records = await session.services.shifts.getAll();
+    const records = currentRecords ?? await session.services.shifts.getAll();
     if (destroyed || session !== localSession) return;
     const ids = records.map(record => record.data.legacy_source_id).filter(id => typeof id === "string" && id.length > 0);
     window.DSM_CORE_LINKED_SHIFT_IDS = new Set(ids);
@@ -91,7 +91,10 @@ export function mountDSMCoreWorkspace(container) {
     try {
       const shiftView = await mountShiftPage(shifts, {
         shiftService: session.services.shifts,
-        lifecycleCoordinator: session.lifecycle
+        lifecycleCoordinator: session.lifecycle,
+        onRecordsChange: identitySource === "local"
+          ? records => publishLinkedShiftState(session, records)
+          : null
       });
       if (destroyed || currentGeneration !== generation) {
         shiftView.destroy();
