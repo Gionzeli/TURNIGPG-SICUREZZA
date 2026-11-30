@@ -105,7 +105,7 @@ export function runLegacyRestoreAdapterTests() {
     });
     const report = inspectLegacyReconciliation(
       [{ source: "backup-A", rawJson: make() }, { source: "backup-B", rawJson: make() }],
-      { tg_training_local_v1: JSON.stringify([{ ...skill, provider: "Ente A" }]) }
+      { tg_training_local_v1: JSON.stringify([{ title: skill.title, provider: skill.issuer, date: skill.date, expiry: skill.expiry, hours: skill.hours }]) }
     );
     assert.equal(report.trainingReconciliation.identicalPairs, 1);
     assert.equal(report.trainingReconciliation.sameTitleDifferentDataPairs, 0);
