@@ -758,16 +758,20 @@ try {
   await coreLocalPage.getByText(/postazione\/nota esclusa/i).waitFor({ state: "visible", timeout: 5000 });
   await coreLocalPage.locator(".dsm-shift-list").getByText(/Turno di riposo/).waitFor({ state: "visible", timeout: 5000 });
   await coreLocalPage.evaluate(() => {
+    window.confirm = () => true;
     const shift = { date: "2026-11-28", type: "turno_riposo", start_time: "06:00", end_time: "14:00",
       is_night: false, is_sunday: false, is_piantonato: false, is_rest_not_enjoyed: true,
-      has_meal_voucher: false, hours: 8 };
+      has_meal_voucher: false, hours: 7 };
     document.dispatchEvent(new CustomEvent("dsm-core-copy-legacy-shift", { detail: { shift } }));
   });
-  await coreLocalPage.getByText(/turno equivalente/i).waitFor({ state: "visible", timeout: 5000 });
+  await coreLocalPage.getByText(/Turno Core aggiornato su tua conferma/).waitFor({ state: "visible", timeout: 5000 });
+  await coreLocalPage.locator(".dsm-shift-list").getByText(/7 ore/).waitFor({ state: "visible", timeout: 5000 });
+  assert.equal(await coreLocalPage.locator(".dsm-shift-list li").count(), 2,
+    "L'aggiornamento legacy deve modificare il record Core esistente senza crearne un duplicato.");
   assert.equal(coreLocalErrors.length, 0, coreLocalErrors.join("; "));
   assert.ok(coreLocalRequests.every(url => url.startsWith("http://127.0.0.1:8000/")),
     "Il workspace Core locale ha effettuato richieste esterne.");
-  console.log("PASS — app-integrated Core workspace: local CRUD, explicit legacy handoff, duplicate guard, persistence, no external requests");
+  console.log("PASS — app-integrated Core workspace: local CRUD, explicit legacy handoff and confirmed update, persistence, no external requests");
   await coreLocalContext.close();
 
   const invitePage = await browser.newPage();
