@@ -1,4 +1,4 @@
-const EXPECTED_SW_VERSION = "turnigpg-tg-v3.194";
+const EXPECTED_SW_VERSION = "turnigpg-tg-v3.195";
 const REQUIRED_ROLES = [
   "pdfjs-browser","pdfjs-worker",
   "tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng",
