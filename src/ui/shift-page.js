@@ -45,7 +45,7 @@ function shiftLabel(type) {
  * Prima vista turni DSM. Opera esclusivamente tramite ShiftService dell'account
  * locale già attivato dal composition root; non accede direttamente al DB.
  */
-export async function mountShiftPage(container, { shiftService, lifecycleCoordinator = null } = {}) {
+export async function mountShiftPage(container, { shiftService, lifecycleCoordinator = null, onRecordsChange = null } = {}) {
   if (!container || typeof container.replaceChildren !== "function") {
     throw new TypeError("Contenitore turni non valido.");
   }
@@ -127,6 +127,8 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
   async function refresh() {
     if (!isCurrent()) return;
     const records = await shiftService.getAll();
+    if (!isCurrent()) return;
+    if (typeof onRecordsChange === "function") await onRecordsChange(records);
     if (!isCurrent()) return;
     records.sort((a, b) => b.data.date.localeCompare(a.data.date) || b.createdAt.localeCompare(a.createdAt));
     list.replaceChildren();
