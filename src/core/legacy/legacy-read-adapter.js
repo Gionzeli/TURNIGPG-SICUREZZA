@@ -425,7 +425,7 @@ export function inspectLegacyArchive(entries) {
             const unknownFields = Object.keys(item).filter(field =>
               !["id", "title", "provider", "date", "expiry", "hours", "added"].includes(field));
             if (unknownFields.length) {
-              quarantine(`Campi formazione non mappati: ${unknownFields.join(", ")}.`);
+              quarantine("Campi formazione non mappati: voce da verificare.");
               return;
             }
             const validOptionalDate = value => value === undefined || value === null || value === "" || isRealDate(value);
@@ -876,6 +876,7 @@ export function inspectLegacyReconciliation(candidates, archiveEntries = null) {
       templates: quarantinedTemplates.length,
       skills: quarantinedSkills.length
     },
+    quarantinedShifts,
     migrationReadiness: {
       status: migrationReviewRequired ? "review-required" : "no-conflicts-detected",
       reviewRequired: migrationReviewRequired,
