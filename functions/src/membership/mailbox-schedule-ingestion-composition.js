@@ -21,6 +21,11 @@ export function createMailboxScheduleIngestionComposition({
       async initializePollingState() { const error = new Error("Mailbox scheduled ingestion is disabled."); error.code = "failed-precondition"; throw error; }
     });
   }
+  if ((!providerAdapters && typeof getAccessToken !== "function" &&
+       !(tokenLifecycle && typeof loadProviderOAuthConfig === "function")) ||
+      typeof ingestMessage !== "function") {
+    throw new TypeError("Enabled mailbox ingestion requires provider adapters or a server token lifecycle, plus an ingestion handler.");
+  }
   const adapters = createMailboxScheduleIngestionFirestoreAdapters({
     db, leaseService, connectionRefForConnection, leaseRefForConnection, now, pollIntervalMs
   });
