@@ -2150,6 +2150,17 @@ async function run() {
       ]
     });
     const plan = prepareLegacyShiftImport(raw);
+    const forgedPlan = {
+      ...plan,
+      records: plan.records.map(record => ({
+        sourceIndex: record.sourceIndex,
+        data: { ...record.data, date: "2026-02-30" }
+      }))
+    };
+    let forgedRejected = false;
+    try { await session.services.legacyShiftImport.importPlan(forgedPlan, { confirmed: true }); }
+    catch (error) { forgedRejected = error?.code === DB_ERROR_CODES.VALIDATION_FAILED; }
+    assert(forgedRejected, "Piano alterato con data impossibile accettato al confine di scrittura.");
     let consentRejected = false;
     try { await session.services.legacyShiftImport.importPlan(plan); }
     catch (error) { consentRejected = error?.code === DB_ERROR_CODES.ACCESS_DENIED; }
