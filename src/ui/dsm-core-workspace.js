@@ -165,14 +165,16 @@ export function mountDSMCoreWorkspace(container) {
       status.textContent = "Copia non disponibile: il Core locale non è attivo.";
       return;
     }
-    const allowed = ["date", "type", "start_time", "end_time", "is_night", "is_sunday",
+    const allowed = ["legacy_source_id", "date", "type", "start_time", "end_time", "is_night", "is_sunday",
       "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher", "hours"];
     if (!source || Object.keys(source).some(key => !allowed.includes(key)) ||
+        typeof source.legacy_source_id !== "string" || !source.legacy_source_id.trim() || source.legacy_source_id.length > 200 ||
         typeof source.date !== "string" || typeof source.type !== "string") {
       status.textContent = "Turno legacy non trasferibile: struttura non riconosciuta.";
       return;
     }
     const copy = {
+      legacy_source_id: source.legacy_source_id,
       date: source.date, type: source.type, start_time: source.start_time || "",
       end_time: source.end_time || "", is_night: source.is_night === true,
       is_sunday: source.is_sunday === true, is_piantonato: source.is_piantonato === true,
@@ -189,7 +191,12 @@ export function mountDSMCoreWorkspace(container) {
     try {
       const existing = await localSession.services.shifts.getAll();
       if (destroyed || localSession.lifecycle?.getStatus?.().state !== "active") return;
-      const matching = existing.filter(record => record.data.date === copy.date &&
+      const linked = existing.filter(record => record.data.legacy_source_id === copy.legacy_source_id);
+      if (linked.length > 1) {
+        status.textContent = "Aggiornamento bloccato: il riferimento legacy è associato a più turni Core.";
+        return;
+      }
+      const matching = linked.length === 1 ? linked : existing.filter(record => record.data.date === copy.date &&
         record.data.type === copy.type && record.data.start_time === copy.start_time &&
         record.data.end_time === copy.end_time);
       if (matching.length > 1) {
