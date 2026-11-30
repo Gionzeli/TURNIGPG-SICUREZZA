@@ -225,7 +225,7 @@
           "Trattenuta sindacale 8,75",
           "Cessione del quinto 150,00",
           "Altre trattenute 4,00"
-        ].join("\\n"),payrollFields,{});
+        ].join("\n"),payrollFields,{});
         if(deductions.altre_trattenute!==4||deductions.sindacato!==8.75||deductions.cessione!==150){
           throw new Error("Il totale aggregato delle trattenute è stato sommato come altra trattenuta: "+JSON.stringify(deductions));
         }
