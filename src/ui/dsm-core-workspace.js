@@ -31,15 +31,25 @@ export function mountDSMCoreWorkspace(container) {
 
   const heading = element("h2", "", "Area operativa DSM Core");
   const intro = element("p", "hint",
-    "Turni e cronologia Core sono conservati in un archivio locale separato. I dati del calendario legacy non vengono letti, copiati o modificati; nessuna sincronizzazione server è attiva.");
+    "Il Core è l'area operativa principale per i nuovi turni. Puoi consultare e modificare i dati Core qui; i turni legacy si trasferiscono solo su tua conferma. Gli archivi restano distinti e non è attiva alcuna sincronizzazione server.");
   const status = element("p", "hint", "Preparazione dell'area Core locale…");
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
+  const navigation = element("nav", "row");
+  navigation.setAttribute("aria-label", "Sezioni Core");
+  const shiftsTab = element("button", "pri", "Turni");
+  shiftsTab.type = "button";
+  shiftsTab.setAttribute("aria-pressed", "true");
+  const historyTab = element("button", "", "Cronologia");
+  historyTab.type = "button";
+  historyTab.setAttribute("aria-pressed", "false");
+  navigation.append(shiftsTab, historyTab);
   const shifts = element("section", "card");
   const history = element("section", "card");
+  history.hidden = true;
   const workspace = element("div", "");
   workspace.hidden = true;
-  workspace.append(shifts, history);
+  workspace.append(navigation, shifts, history);
   container.replaceChildren(heading, intro, status, workspace);
 
   let generation = 0;
@@ -48,6 +58,18 @@ export function mountDSMCoreWorkspace(container) {
   let localSession = null;
   let ownsLocalDatabase = false;
   let startupTask = null;
+
+  function selectSection(section) {
+    const showHistory = section === "history";
+    shifts.hidden = showHistory;
+    history.hidden = !showHistory;
+    shiftsTab.classList.toggle("pri", !showHistory);
+    historyTab.classList.toggle("pri", showHistory);
+    shiftsTab.setAttribute("aria-pressed", String(!showHistory));
+    historyTab.setAttribute("aria-pressed", String(showHistory));
+  }
+  shiftsTab.addEventListener("click", () => selectSection("shifts"));
+  historyTab.addEventListener("click", () => selectSection("history"));
 
   async function publishLinkedShiftState(session, currentRecords = null) {
     if (!session || session.accountContext?.getActive?.()?.identitySource !== "local" ||
