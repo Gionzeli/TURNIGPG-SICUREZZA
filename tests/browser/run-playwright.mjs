@@ -748,10 +748,26 @@ try {
   await coreLocalPage.reload({ waitUntil: "load" });
   await coreLocalPage.getByText(/Core locale attivo su questo browser/).waitFor({ state: "visible", timeout: 10000 });
   await coreLocalPage.getByText(/Sede sintetica Core locale/).waitFor({ state: "visible", timeout: 5000 });
+  await coreLocalPage.evaluate(() => {
+    window.confirm = () => true;
+    const shift = { date: "2026-11-28", type: "turno_riposo", start_time: "06:00", end_time: "14:00",
+      is_night: false, is_sunday: false, is_piantonato: false, is_rest_not_enjoyed: true,
+      has_meal_voucher: false, hours: 8 };
+    document.dispatchEvent(new CustomEvent("dsm-core-copy-legacy-shift", { detail: { shift } }));
+  });
+  await coreLocalPage.getByText(/postazione\/nota esclusa/i).waitFor({ state: "visible", timeout: 5000 });
+  await coreLocalPage.getByText(/Turno di riposo/).waitFor({ state: "visible", timeout: 5000 });
+  await coreLocalPage.evaluate(() => {
+    const shift = { date: "2026-11-28", type: "turno_riposo", start_time: "06:00", end_time: "14:00",
+      is_night: false, is_sunday: false, is_piantonato: false, is_rest_not_enjoyed: true,
+      has_meal_voucher: false, hours: 8 };
+    document.dispatchEvent(new CustomEvent("dsm-core-copy-legacy-shift", { detail: { shift } }));
+  });
+  await coreLocalPage.getByText(/turno equivalente/i).waitFor({ state: "visible", timeout: 5000 });
   assert.equal(coreLocalErrors.length, 0, coreLocalErrors.join("; "));
   assert.ok(coreLocalRequests.every(url => url.startsWith("http://127.0.0.1:8000/")),
     "Il workspace Core locale ha effettuato richieste esterne.");
-  console.log("PASS — app-integrated Core local workspace: synthetic shift CRUD, persistence across reload, no external requests");
+  console.log("PASS — app-integrated Core workspace: local CRUD, explicit legacy handoff, duplicate guard, persistence, no external requests");
   await coreLocalContext.close();
 
   const invitePage = await browser.newPage();
