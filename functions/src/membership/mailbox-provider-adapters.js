@@ -167,7 +167,7 @@ export function createMailboxProviderAdapters({ getAccessToken, fetchImpl = fetc
       if (!from) continue;
       const timestamp = receivedAt(item.receivedDateTime);
       const headers = graphHeaders(item.internetMessageHeaders);
-      const attachmentUrl = `${GRAPH_API}/messages/${encodeURIComponent(item.id)}/attachments?$top=10&$select=id,name,contentType,contentBytes,@odata.type`;
+      const attachmentUrl = `${GRAPH_API}/messages/${encodeURIComponent(item.id)}/attachments?$top=10&$select=id,name,contentType,contentBytes`;
       const attachmentData = await request(attachmentUrl, token);
       if (!Array.isArray(attachmentData.value) || attachmentData.value.length > 10) fail("Microsoft attachment list is malformed.");
       const attachments = [];
