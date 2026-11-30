@@ -17,6 +17,8 @@ test("Google URL uses fixed authorization endpoint, readonly scope, redirect and
   assert.equal(url.searchParams.get("code_challenge_method"), "S256");
   assert.equal(url.searchParams.get("code_challenge"), common.codeChallenge);
   assert.equal(url.searchParams.get("redirect_uri"), common.redirectUri);
+  assert.equal(url.searchParams.get("access_type"), "offline");
+  assert.equal(url.searchParams.get("prompt"), "consent");
   assert.match(url.searchParams.get("scope"), /gmail\.readonly/);
   assert.doesNotMatch(url.searchParams.get("scope"), /gmail\.modify|gmail\.send/);
 });
