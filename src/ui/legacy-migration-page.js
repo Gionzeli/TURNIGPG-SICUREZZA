@@ -77,12 +77,15 @@ export function mountLegacyMigrationPage(container) {
   let disposed = false;
   let generation = 0;
   let activeCoreSession = null;
+  let latestShiftPlan = null;
+  let importButton = null;
 
   function onCoreSessionChange(event) {
     const session = event?.detail?.session ?? null;
     const active = session?.accountContext?.getActive?.() ?? null;
     activeCoreSession = active?.identitySource === "firebase" &&
       session?.lifecycle?.getStatus?.().state === "active" ? session : null;
+    if (importButton) importButton.disabled = !activeCoreSession || !latestShiftPlan;
     if (activeCoreSession) {
       status.textContent = "Sessione Core verificata e collegata. L’anteprima resta in sola lettura finché il trasferimento esplicito non sarà disponibile.";
     } else if (!disposed) {
@@ -97,6 +100,8 @@ export function mountLegacyMigrationPage(container) {
 
   function render(preview, shiftPlan) {
     clearResults();
+    latestShiftPlan = shiftPlan;
+    importButton = null;
     const readiness = preview.coverage?.complete === true &&
       preview.snapshot.importable &&
       (preview.quarantinedShifts?.length ?? 0) === 0 &&
@@ -136,6 +141,32 @@ export function mountLegacyMigrationPage(container) {
       metric("Tipi esclusi", shiftPlan.excluded.length)
     );
     importPlanCard.append(importPlanStats);
+    const consentLabel = node("label", "hint");
+    const consent = node("input");
+    consent.type = "checkbox";
+    consent.id = "dsm-legacy-import-consent";
+    consentLabel.append(consent, document.createTextNode(" Confermo di voler copiare nel database locale Core soltanto i turni candidabili. I dati legacy originali resteranno intatti."));
+    const importHint = node("p", "hint", "I record con testo libero nella sede, duplicati o conflitti vengono messi in quarantena. Nessuna sincronizzazione server è prevista.");
+    importButton = node("button", "pri", "Importa nel Core locale");
+    importButton.type = "button";
+    importButton.disabled = !activeCoreSession;
+    importButton.addEventListener("click", async () => {
+      if (!consent.checked || !activeCoreSession || !latestShiftPlan || importButton.disabled) {
+        status.textContent = "Per procedere serve una sessione Core verificata e il consenso esplicito.";
+        return;
+      }
+      importButton.disabled = true;
+      status.textContent = "Importazione atomica nel database locale in corso…";
+      try {
+        const result = await activeCoreSession.services.legacyShiftImport.importPlan(latestShiftPlan, { confirmed: true });
+        status.textContent = "Importazione completata nel database locale: " + result.importedCount +
+          " turni inseriti, " + result.quarantinedCount + " elementi in quarantena. Job " + result.jobId + ".";
+      } catch (error) {
+        status.textContent = error?.message || "Importazione non completata: nessun dato è stato confermato.";
+        importButton.disabled = !activeCoreSession;
+      }
+    });
+    importPlanCard.append(consentLabel, importHint, importButton);
     results.append(importPlanCard);
 
     if (preview.coverage) {
@@ -240,6 +271,8 @@ export function mountLegacyMigrationPage(container) {
   function onReset() {
     generation++;
     clearResults();
+    latestShiftPlan = null;
+    importButton = null;
     status.textContent = "Analisi azzerata. Seleziona un backup per iniziare.";
   }
 
@@ -252,6 +285,8 @@ export function mountLegacyMigrationPage(container) {
       disposed = true;
       generation++;
       activeCoreSession = null;
+      latestShiftPlan = null;
+      importButton = null;
       document.removeEventListener("dsm-core-session-change", onCoreSessionChange);
       form.removeEventListener("submit", onSubmit);
       form.removeEventListener("reset", onReset);
