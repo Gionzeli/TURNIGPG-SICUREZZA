@@ -225,6 +225,7 @@ export function mountDSMCoreWorkspace(container) {
           : "Esiste già un turno Core nello stesso giorno e intervallo. Vuoi collegarlo e aggiornarlo con i dati legacy? La sede/nota Core già presente resterà invariata.";
         if (!window.confirm(prompt)) return;
         await localSession.services.shifts.update(current.id, copy, { expectedRevision: current.revision });
+        await publishLinkedShiftState(localSession);
         await refreshCoreViews();
         status.textContent = "Turno Core aggiornato su tua conferma. Il calendario legacy non è stato modificato.";
         return;
@@ -244,6 +245,7 @@ export function mountDSMCoreWorkspace(container) {
         return;
       }
       await localSession.services.shifts.create(copy);
+      await publishLinkedShiftState(localSession);
       await refreshCoreViews();
       status.textContent = "Turno copiato nel Core locale. L'originale legacy è rimasto invariato; postazione/nota esclusa.";
     } catch (error) {
