@@ -1,5 +1,11 @@
 [
   {
+    "v": "2.4.11",
+    "d": "2026-11-30",
+    "t": "Versione 2.4.11 – Indicatore di scorrimento fisso sotto la navigazione",
+    "b": "La scritta → scorri ora è una riga separata sotto i pulsanti, allineata a destra e indipendente dallo scorrimento orizzontale: non si sposta insieme ad Aggiornamenti."
+  },
+  {
     "v": "2.4.10",
     "d": "2026-11-30",
     "t": "Versione 2.4.10 – Indicatore di scorrimento sotto la navigazione",
