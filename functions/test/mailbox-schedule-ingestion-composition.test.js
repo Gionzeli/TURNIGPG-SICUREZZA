@@ -10,7 +10,7 @@ test("composition is disabled by default and rejects execution fail-closed", asy
 });
 
 test("enabled composition requires explicit provider and ingest dependencies", () => {
-  assert.throws(() => createMailboxScheduleIngestionComposition({ enabled: true }), /explicit providers/);
+  assert.throws(() => createMailboxScheduleIngestionComposition({ enabled: true }), /concrete provider adapters/);
 });
 
 test("disabled composition does not touch Firestore or provider dependencies", async () => {
