@@ -119,6 +119,13 @@ test("Auth + Functions + Firestore Emulators: callable enforces identity, select
     idToken = signedIn.idToken;
     assert.equal(typeof idToken, "string");
 
+    // The second account is also seeded before the adapter resolves the selection.
+    await secondMembers.doc(uid).set({
+      uid, accountId: secondAccountId, status: "active",
+      validFrom: new Date(0), validUntil: null,
+      role: "member", scopeType: "department", scopeIds: ["synthetic-department-second"]
+    });
+
     // Exercise the real Firebase client Auth observer and the production adapter
     // against the Auth + Functions + Firestore Emulators (synthetic account only).
     clientApp = initializeClientApp({
@@ -176,11 +183,6 @@ test("Auth + Functions + Firestore Emulators: callable enforces identity, select
     const missingMembership = await callAuthorization({ selector: `${accountId}-missing` });
     assert.equal((await errorStatus(missingMembership)).status, "PERMISSION_DENIED");
 
-    await secondMembers.doc(uid).set({
-      uid, accountId: secondAccountId, status: "active",
-      validFrom: new Date(0), validUntil: null,
-      role: "member", scopeType: "department", scopeIds: ["synthetic-department-second"]
-    });
     await secondAccountRef.update({ status: "archived" });
     const archivedAccount = await callAuthorization({ selector: secondAccountId });
     assert.equal((await errorStatus(archivedAccount)).status, "PERMISSION_DENIED");
