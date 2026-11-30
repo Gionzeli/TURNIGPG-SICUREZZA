@@ -871,12 +871,12 @@ foldOf("chart","Netto dell’anno","Netto "+mn+": "+eur(c.net)+(rv!=null?" · re
 $("qk").innerHTML=qkHTML();$("secu").innerHTML=secuHTML()}
 const _render=render;render=function(){_render();extra()};
 $("cal").onclick=e=>{const b=e.target.closest("[data-cd]");if(!b)return;show("turni");$("date").value=b.dataset.cd;applyAuto("date");$("f").scrollIntoView({behavior:"smooth",block:"start"})};
-$("resid").onchange=e=>{const k=e.target.dataset.q;if(!k)return;const n=num(e.target.value);X.quota[k]=n!==null&&n>=0?n:0;xsave();extra()};
-$("chart").onchange=e=>{if(e.target.dataset.real===undefined)return;const v=String(e.target.value).trim();if(v==="")delete X.real[S.month];else{const n=num(v);if(n!==null&&n>=0)X.real[S.month]=n}xsave();extra()};
+$("resid").onchange=e=>{const k=e.target.dataset.q;if(!k)return;const before=cloneData(X);const n=num(e.target.value);X.quota[k]=n!==null&&n>=0?n:0;if(!xsave()){X=before;extra();return}extra()};
+$("chart").onchange=e=>{if(e.target.dataset.real===undefined)return;const before=cloneData(X);const v=String(e.target.value).trim();if(v==="")delete X.real[S.month];else{const n=num(v);if(n!==null&&n>=0)X.real[S.month]=n}if(!xsave()){X=before;extra();return}extra()};
 const tplH=e=>{const t=e.target,d=t.dataset;
 if(d.tp!==undefined){const x=X.tpl[+d.tp];if(!x)return;$("type").value=x.type;typeUI();$("post").value=x.post;$("st").value=x.st;$("en").value=x.en;$("is_night").checked=x.n;$("is_sunday").checked=x.sun;$("is_piantonato").checked=x.p;$("is_rest_not_enjoyed").checked=x.rs;$("has_meal_voucher").checked=x.mv;applyAuto("date");$("f").scrollIntoView({behavior:"smooth",block:"start"});snack("Modulo compilato: scegli la data e registra")}
-else if(d.td!==undefined){X.tpl.splice(+d.td,1);xsave();extra()}
-else if(t.id==="tsave"){if(X.tpl.length>=12){snack("Massimo 12 turni rapidi");return}X.tpl.push({type:$("type").value,post:$("post").value.trim().slice(0,80),st:$("st").value,en:$("en").value,n:$("is_night").checked,sun:$("is_sunday").checked,p:$("is_piantonato").checked,rs:$("is_rest_not_enjoyed").checked,mv:$("has_meal_voucher").checked});xsave();extra();snack("Turno rapido salvato")}};
+else if(d.td!==undefined){const before=cloneData(X);X.tpl.splice(+d.td,1);if(!xsave()){X=before;extra();return}extra()}
+else if(t.id==="tsave"){if(X.tpl.length>=12){snack("Massimo 12 turni rapidi");return}const before=cloneData(X);X.tpl.push({type:$("type").value,post:$("post").value.trim().slice(0,80),st:$("st").value,en:$("en").value,n:$("is_night").checked,sun:$("is_sunday").checked,p:$("is_piantonato").checked,rs:$("is_rest_not_enjoyed").checked,mv:$("has_meal_voucher").checked});if(!xsave()){X=before;extra();return}extra();snack("Turno rapido salvato")}};
 $("qk").onclick=tplH;
 $("secu").onclick=async e=>{const id=e.target.id;
 if(id==="pinset"){pinEdit=true;extra()}else if(id==="pincancel"){pinEdit=false;extra()}
@@ -921,7 +921,7 @@ if(!rm.size)return 0;const prev=S.shifts;S.shifts=S.shifts.filter(s=>!rm.has(s.i
 function reflag(){let n=0;S.shifts.forEach(s=>{if(!WORK.includes(s.type))return;const a=(s.start_time&&s.end_time)?auto(s.date,s.start_time,s.end_time):auto(s.date);if(a.is_night&&!s.is_night){s.is_night=true;n++}if(a.is_sunday&&!s.is_sunday){s.is_sunday=true;n++}if(PIANT.test(s.post||"")&&!s.is_piantonato){s.is_piantonato=true;n++}});if(n){save();render()}return n}
 $("reflag").onclick=()=>{const n=reflag();snack(n?n+" indicatori aggiunti":"Tutti gli indicatori sono già a posto")};
 $("post").addEventListener("input",()=>{if(PIANT.test($("post").value))$("is_piantonato").checked=true});
-if(!X.mig){reflag();X.mig=1;xsave()}
+if(!X.mig){reflag();const before=cloneData(X);X.mig=1;if(!xsave()){X=before;console.warn("Migrazione flag locale non salvata; sarà ritentata al prossimo avvio")}}
 
 const B32="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",BAAD3="tg-backup-v3";
 const newRC=()=>{const b=crypto.getRandomValues(new Uint8Array(24));let c="";for(const x of b)c+=B32[x&31];return c.match(/.{4}/g).join("-")},normRC=t=>String(t).toUpperCase().replace(/[^A-Z2-9]/g,"");
