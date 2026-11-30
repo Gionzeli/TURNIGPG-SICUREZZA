@@ -938,7 +938,7 @@ $("provFile").onchange=async e=>{
  const ext=(f.name.split(".").pop()||"").toLowerCase(),size=(f.size/1024/1024).toFixed(2);
  let html='<b>'+esc(f.name)+'</b> · '+size+' MB<br>';
  if(f.type==="application/pdf"||ext==="pdf"){
-  provObjectUrl=URL.createObjectURL(f);html+='<p>PDF aperto in anteprima. Se il browser non lo mostra, usa il visualizzatore PDF del dispositivo.</p><iframe title="Anteprima PDF" src="'+provObjectUrl+'" style="width:100%;height:420px;border:1px solid var(--line);border-radius:8px"></iframe>';
+  provObjectUrl=URL.createObjectURL(f);html+='<p>Per evitare il blocco dei PDF incorporati nel browser dell’app, apri il documento in una nuova scheda oppure salvalo sul dispositivo.</p><div class="row" style="flex-wrap:wrap;margin-top:8px"><a class="btn pri" href="'+provObjectUrl+'" target="_blank" rel="noopener">Apri PDF</a><a class="btn" href="'+provObjectUrl+'" download="'+esc(f.name).replace(/"/g,"&quot;")+'">Salva PDF</a></div>';
  }else if(f.type.startsWith("image/")){
   provObjectUrl=URL.createObjectURL(f);html+='<img alt="Anteprima documento" src="'+provObjectUrl+'" style="display:block;max-width:100%;max-height:520px;object-fit:contain;margin-top:8px;border-radius:8px">';
  }else if(["csv","tsv","txt"].includes(ext)){
