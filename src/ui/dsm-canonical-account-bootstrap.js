@@ -52,7 +52,10 @@ const controller = mountDSMCanonicalAccountBridge(root, {
   createAuthAdapter: options => createFirebaseAuthAdapter(options),
   openDatabase: () => openDSMDatabase(),
   closeDatabase: () => closeDSMDatabase(),
-  createSession: options => createDSMCoreSession(options)
+  createSession: options => createDSMCoreSession(options),
+  onSessionChange: session => document.dispatchEvent(new CustomEvent("dsm-core-session-change", {
+    detail: Object.freeze({ session })
+  }))
 });
 
 const inviteRoot = document.getElementById("dsm-membership-invite-root");
