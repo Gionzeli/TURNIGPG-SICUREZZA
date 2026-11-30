@@ -165,6 +165,25 @@ export async function runFirebaseAuthAdapterTests() {
     adapter.dispose();
   });
 
+  await test("late auth observer errors clear the principal and notify session listeners", async () => {
+    const user = syntheticUser("synthetic-late-auth-error");
+    const fake = fakeAuth(user);
+    const adapter = createFirebaseAuthAdapter({
+      auth: fake.auth,
+      onAuthStateChanged: fake.onAuthStateChanged,
+      getAccountSelectionSnapshot: async () => ({ accountId: "synthetic-account-1", revision: 1 }),
+      resolveAuthorization: async ({ uid }) => activeAuthorization(uid)
+    });
+    const events = [];
+    adapter.subscribe(event => events.push(event));
+    assert.equal((await adapter.getPrincipal()).uid, user.uid);
+    fake.fail(new Error("synthetic observer failure"));
+    assert.equal(await adapter.getPrincipal(), null);
+    assert.equal(events.at(-1)?.authenticated, false);
+    assert.equal(events.at(-1)?.error, true);
+    adapter.dispose();
+  });
+
   await test("fresh token is used after an auth/session change", async () => {
     const firstUser = syntheticUser("synthetic-session-user", {
       tokens: ["synthetic-token-old", "synthetic-token-new"]
