@@ -302,7 +302,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
           data.hours, data.is_night, data.is_sunday, data.is_piantonato,
           data.is_rest_not_enjoyed, data.has_meal_voucher];
       });
-      const csv = ["\\uFEFF" + [columns, ...rows].map(row => row.map(cell).join(",")).join("\\r\\n")].join("");
+      const csv = ["\uFEFF" + [columns, ...rows].map(row => row.map(cell).join(",")).join("\r\n")].join("");
       const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
       const link = node("a");
       link.href = url;
