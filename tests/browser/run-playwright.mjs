@@ -721,7 +721,7 @@ try {
   assert.ok(migrationRequests.every(url => url.startsWith("http://127.0.0.1:8000/")),
     "La pagina migrazione DSM ha effettuato richieste esterne.");
   await migrationPage.locator('form button[type="reset"]').click();
-  assert.match(await migrationPage.locator('[role="status"]').textContent(), /Analisi azzerata/);
+  assert.match(await migrationPage.locator("#dsm-migration-status").textContent(), /Analisi azzerata/);
   assert.equal(migrationErrors.length, 0, migrationErrors.join("; "));
   console.log("PASS — embedded DSM migration preview: local-only analysis, synthetic export, reset, strict CSP, no external requests");
   await migrationPage.close();
