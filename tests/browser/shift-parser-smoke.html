@@ -233,14 +233,14 @@
         const deductionAmounts=payslip([
           "Contributi IVS 135,00",
           "Ritenuta IRPEF 245,00"
-        ].join("\\n"),rateFields,{});
+        ].join("\n"),rateFields,{});
         if(deductionAmounts.inps_rate!==undefined||deductionAmounts.irpef_rate!==undefined){
           throw new Error("Un importo di trattenuta è stato interpretato come aliquota percentuale: "+JSON.stringify(deductionAmounts));
         }
         const explicitRates=payslip([
           "Aliquota INPS 9,19%",
           "Aliquota IRPEF 23,00%"
-        ].join("\\n"),rateFields,{});
+        ].join("\n"),rateFields,{});
         if(explicitRates.inps_rate!==9.19||explicitRates.irpef_rate!==23){
           throw new Error("Le aliquote esplicitamente indicate non sono state riconosciute: "+JSON.stringify(explicitRates));
         }
