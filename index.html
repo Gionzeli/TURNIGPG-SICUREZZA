@@ -982,7 +982,7 @@ $("provSavePay").onclick=()=>{
  if(Object.values(values).includes("invalid")){$("provPayStatus").textContent="Controlla gli importi: usa solo numeri positivi o zero.";return}
  const netRaw=$("provNet").value.trim(),net=netRaw?provNum(netRaw):null;if(netRaw&&(net===null||net<0)){$("provPayStatus").textContent="Il netto non è valido.";return}
  const before=cloneData(X),profileBefore=cloneData(S.profile);if(!Array.isArray(X.provisionalPayslips))X.provisionalPayslips=[];
- const learned={...(S.profile?.payroll_aliases||{})};let learnedCount=0;FIELDS.forEach(([k])=>{const alias=$("prov_alias_"+k)?.value.trim().replace(/\\s+/g," ");if(alias&&alias.length>=3&&!/[0-9@€]/.test(alias)){const list=Array.isArray(learned[k])?learned[k].slice():[];if(!list.some(v=>String(v).toLocaleLowerCase("it-IT")===alias.toLocaleLowerCase("it-IT"))){list.push(alias);learned[k]=list.slice(-40);learnedCount++}}});
+ const learned={...(S.profile?.payroll_aliases||{})};let learnedCount=0;FIELDS.forEach(([k])=>{const alias=$("prov_alias_"+k)?.value.trim().replace(/\\s+/g," ");if(alias&&alias.length>=3&&alias.length<=48&&/^[\p{L}][\p{L}\s.'’-]*[\p{L}]$/u.test(alias)){const list=Array.isArray(learned[k])?learned[k].slice():[];if(!list.some(v=>String(v).toLocaleLowerCase("it-IT")===alias.toLocaleLowerCase("it-IT"))){list.push(alias);learned[k]=list.slice(-40);learnedCount++}}});
  const rec={month,values,net,updatedAt:new Date().toISOString(),sourceName:$("provFile").files[0]?.name||""};
  const at=X.provisionalPayslips.findIndex(x=>x.month===month);if(at>=0)X.provisionalPayslips[at]=rec;else X.provisionalPayslips.push(rec);
  if(net!==null)X.real[month]=net;
