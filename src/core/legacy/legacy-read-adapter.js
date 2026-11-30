@@ -218,6 +218,12 @@ export function inspectLegacyExtras(rawJson) {
         quarantine("Voce formazione senza titolo valido o oltre 100 caratteri.");
         return;
       }
+      const allowedSkillFields = new Set(["id", "type", "title", "issuer", "date", "expiry", "hours", "notes", "added"]);
+      const unknownSkillFields = Object.keys(item).filter(field => !allowedSkillFields.has(field));
+      if (unknownSkillFields.length) {
+        quarantine("Campi formazione non riconosciuti: " + unknownSkillFields.join(", ") + ".");
+        return;
+      }
       for (const [field, max] of [["type", 30], ["issuer", 100], ["notes", 500], ["added", 40], ["id", 60]]) {
         if (item[field] !== undefined && (typeof item[field] !== "string" || item[field].length > max)) {
           quarantine(`Campo ${field} non testuale o oltre ${max} caratteri.`);
