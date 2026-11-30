@@ -1,7 +1,7 @@
 import { renderHistoryEvents } from "../../src/ui/history-viewer.js";
 import {
   openDSMDatabase, closeDSMDatabase, getDSMDatabaseStatus, createDSMCoreSession,
-  createAccountContext, createAccountLifecycleCoordinator, createAccountLifecycleCrossTabBridge, ProfileRepository, ShiftRepository, AbsenceRepository, SettingsRepository, MigrationJobRepository, QuarantineRepository, HistoryRepository, ProfileService, ShiftService, AbsenceService, HistoryService, inspectLegacySnapshot, inspectLegacyExtras, inspectLegacyArchive, inspectLegacyReconciliation, inspectLegacyExport, inspectLegacyShiftChronology, DB_ERROR_CODES
+  createAccountContext, createAccountLifecycleCoordinator, createAccountLifecycleCrossTabBridge, ProfileRepository, ShiftRepository, AbsenceRepository, SettingsRepository, MigrationJobRepository, QuarantineRepository, HistoryRepository, ProfileService, ShiftService, AbsenceService, HistoryService, inspectLegacySnapshot, inspectLegacyExtras, inspectLegacyArchive, inspectLegacyReconciliation, inspectLegacyExport, inspectLegacyShiftChronology, prepareLegacyShiftImport, DB_ERROR_CODES
 } from "../../src/core/database/index.js";
 
 const TEST_DB_NAME = "DSM_ENTERPRISE_TEST_DB";
@@ -2128,6 +2128,67 @@ async function run() {
     const persisted = await historyAfter.getById(event.id);
     assert(persisted?.data.action === "update", "Evento non persistito.");
     assert(persisted?.data.newRevision === 2, "Revisione evento persistita errata.");
+  });
+
+  await test("MIG-001 — import esplicito atomico, account-scoped e con quarantena minimizzata", async () => {
+    const session = await createDSMCoreSession({ db });
+    const token = await session.lifecycle.beginTransition("initialize");
+    session.lifecycle.activateFirebase(token, Object.freeze({
+      uid: "synthetic-legacy-import-user",
+      accountId: "synthetic-legacy-import-account",
+      role: "member",
+      permissions: Object.freeze([]),
+      expiresAt: Date.now() + 60000,
+      identityProvider: "firebase",
+      authorizationSource: "server"
+    }));
+    const raw = JSON.stringify({
+      app: "Turni Gpg/sicurezza online", params: { paga_base: 9999 }, profile: {},
+      shifts: [
+        { date: "2026-10-11", type: "turno", post: "", start_time: "08:00", end_time: "16:00", hours: 8 },
+        { date: "2026-10-12", type: "turno", post: "NOTE-PRIVATE-DO-NOT-STORE", start_time: "08:00", end_time: "16:00", hours: 8 }
+      ]
+    });
+    const plan = prepareLegacyShiftImport(raw);
+    let consentRejected = false;
+    try { await session.services.legacyShiftImport.importPlan(plan); }
+    catch (error) { consentRejected = error?.code === DB_ERROR_CODES.ACCESS_DENIED; }
+    assert(consentRejected, "Importazione avviata senza consenso esplicito.");
+    const result = await session.services.legacyShiftImport.importPlan(plan, { confirmed: true });
+    assert(result.writesPerformed && result.storage === "local-indexeddb", "Esito non dichiarato come locale.");
+    assert(result.importedCount === 1 && result.quarantinedCount === 1, "Conteggi import/quarantena errati.");
+    const active = session.accountContext.getActive();
+    const imported = await session.services.shifts.getAll();
+    assert(imported.length === 1 && imported[0].accountId === active.accountId, "Turno non isolato nell'account attivo.");
+    assert(imported[0].data.post === "", "Testo libero è stato importato.");
+    const jobs = await session.repositories.migrationJobs.getJobs();
+    assert(jobs.some(job => job.id === result.jobId && job.data.mode === "explicit-import" &&
+      job.data.status === "completed" && job.data.processedCount === 1), "Job audit mancante o incompleto.");
+    const quarantineItems = await session.repositories.quarantine.getItems();
+    const manual = quarantineItems.find(item => item.data.noteCode === "free-text-not-imported");
+    assert(manual?.data.reason === "manual-review" && manual.data.resolutionStatus === "pending",
+      "Record con testo libero non messo in quarantena.");
+    assert(!JSON.stringify({ imported, jobs, quarantineItems }).includes("NOTE-PRIVATE-DO-NOT-STORE"),
+      "Il testo libero è finito nel database Core.");
+    assert(!JSON.stringify({ imported, jobs, quarantineItems }).includes("9999"),
+      "I parametri payroll sono finiti nel database Core.");
+    const repeated = await session.services.legacyShiftImport.importPlan(plan, { confirmed: true });
+    assert(repeated.importedCount === 0 && repeated.quarantinedCount === 2,
+      "La seconda esecuzione non ha isolato duplicati e testo libero.");
+    await session.dispose();
+  });
+
+  await test("MIG-002 — importazione rifiutata senza sessione Firebase attiva", async () => {
+    const session = await createDSMCoreSession({ db });
+    const plan = prepareLegacyShiftImport(JSON.stringify({
+      app: "Turni Gpg/sicurezza online", params: {}, profile: {},
+      shifts: [{ date: "2026-10-13", type: "turno", post: "", start_time: "08:00", end_time: "16:00", hours: 8 }]
+    }));
+    let rejected = false;
+    try { await session.services.legacyShiftImport.importPlan(plan, { confirmed: true }); }
+    catch (error) { rejected = error?.code === DB_ERROR_CODES.ACCOUNT_REQUIRED; }
+    assert(rejected, "Importazione consentita senza account verificato.");
+    await session.dispose();
   });
 
   try {
