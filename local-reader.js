@@ -257,6 +257,61 @@ function findPayrollLabelCandidates(text,customAliases){
  for(let i=0;i<raw.length;i++){const line=raw[i],letters=(line.match(/[a-zà-ÿ]/gi)||[]).length;if(letters<3||letters>55)continue;if(isAmount(line)){if(i>0)add(raw[i-1]);continue}if(/\d/.test(line)){const stripped=line.replace(/[-+]?(?:\d{1,3}(?:[. ]\d{3})+|\d+)(?:[,.]\d+)?/g," ");if(stripped!==line)add(stripped);continue}if(i+1<raw.length&&isAmount(raw[i+1]))add(line)}
  return out.slice(0,12);
 }
+function parseLeaveTableColumns(text,out){
+ const rows=String(text||"").split(/\r?\n/).map((line,index)=>({
+  index,
+  cells:String(line).replace(/^\s*(?:PAGINA|PAG\.)\s*\d+\s*:?\s*/i,"").replace(/^\s*RIGA\s*\d+\s*:?\s*/i,"").split("|").map(cell=>cell.replace(/^\s*@-?\d+\s*:\s*/,"").trim()).filter(Boolean)
+ })).filter(row=>row.cells.length);
+ const amountCell=/^\s*[€]?\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\s][0-9OIl]{3})+|[0-9OIl]+)(?:[,.][0-9OIl]{1,5})?\s*[€]?\s*$/;
+ const kindOf=value=>{
+  const v=norm(value);
+  if(/\b(?:maturat[oaie]?|maturazione|accrual)\b/.test(v))return "maturate";
+  if(/\b(?:godut[oaie]?|utilizzat[oaie]?|usufruit[oaie]?)\b/.test(v))return "godute";
+  if(/\b(?:residu[oaie]?|saldo|rimanenz[ae]?)\b/.test(v))return "residue";
+  return null;
+ };
+ for(let i=0;i<rows.length;i++){
+  const headerRows=rows.slice(Math.max(0,i-2),i+1);
+  const header=rows[i],labels=header.cells.map((cell,col)=>{
+   const combined=headerRows.map(row=>row.cells[col]||"").join(" ");
+   return {col,kind:kindOf(combined),text:norm(combined)};
+  });
+  let useful=labels.filter(x=>x.kind);
+  if(!useful.length)continue;
+  const headerText=headerRows.flatMap(row=>row.cells).map(norm).join(" ");
+  const hasFerie=/\bferie\b/.test(headerText),hasPermessi=/\b(?:permessi|permesso|rol|ex festivita)\b/.test(headerText);
+  if(!hasFerie&&!hasPermessi)continue;
+  let groupByCol={};
+  if(hasFerie&&hasPermessi){
+   const sectionCells=headerRows.flatMap(row=>row.cells).map(norm);
+   const ferieAt=sectionCells.findIndex(x=>/\bferie\b/.test(x));
+   const permAt=sectionCells.findIndex(x=>/\b(?:permessi|permesso|rol|ex festivita)\b/.test(x));
+   const split=useful.length>=6?3:Math.ceil(useful.length/2);
+   useful.forEach((x,index)=>groupByCol[x.col]=index<split?"ferie":"permessi");
+   if(ferieAt>=0&&permAt>=0&&ferieAt>permAt)useful.forEach((x,index)=>groupByCol[x.col]=index<split?"permessi":"ferie");
+  }else useful.forEach(x=>groupByCol[x.col]=hasFerie?"ferie":"permessi");
+  for(let j=i+1;j<Math.min(rows.length,i+4);j++){
+   const data=rows[j].cells;
+   if(data.length<header.cells.length)continue;
+   let mapped=0;
+   for(const item of useful){
+    const raw=data[item.col];
+    if(!amountCell.test(raw||""))continue;
+    const value=italianNumber(raw);
+    if(value===null||value<0)continue;
+    const group=groupByCol[item.col],kind=item.kind;
+    if(!group||!kind)continue;
+    const current=out.leave[group][kind];
+    if(current===null||current===undefined){
+     out.leave[group][kind]=value;
+     out.details["leave_"+group+"_"+kind]={matchedAlias:"tabella "+group+" "+kind,source:rows[j].cells.join(" | "),value,method:"associazione per intestazioni di colonna"};
+     mapped++;
+    }
+   }
+   if(mapped)break;
+  }
+ }
+}
 function parsePayslip(text,fields,customAliases){
  if(ocrLearningAvailable&&ocrLearning.applyEnabled){
   text=ocrLearning.applyAliases(text,"payroll");
@@ -276,6 +331,7 @@ function parsePayslip(text,fields,customAliases){
  out.leave={ferie:{maturate:null,godute:null,residue:null},permessi:{maturate:null,godute:null,residue:null}};
  const leaveLabels={ferie:{maturate:['ferie maturate','maturazione ferie','maturato ferie'],godute:['ferie godute','godimento ferie','goduto ferie'],residue:['ferie residue','residuo ferie','saldo ferie']},permessi:{maturate:['permessi maturati','maturazione permessi','maturato permessi'],godute:['permessi goduti','godimento permessi','permessi usufruiti','permessi utilizzati'],residue:['permessi residui','residuo permessi','saldo permessi']}};
  for(const [group,items] of Object.entries(leaveLabels))for(const [kind,names] of Object.entries(items)){const detail={};const value=labeledValue(scanLines,names,false,detail,true);if(value!==null){out.leave[group][kind]=value;out.details['leave_'+group+'_'+kind]=detail}}
+ parseLeaveTableColumns(text,out);
  const cellRows=String(text||"").split(/\r?\n/).map((line,index)=>({line:line.trim(),index,cells:String(line).replace(/^\s*RIGA\s*\d+\s*:\s*/i,"").split("|").map(x=>x.trim()).filter(Boolean)})).filter(x=>x.line);
  const amountCell=s=>/^\s*[€]?\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\s][0-9OIl]{3})+|[0-9OIl]+)[,.][0-9OIl]{2,5}\s*[€]?\s*$/.test(String(s||""));
  const headerPositions=row=>{const found={},cells=row.cells;for(let i=0;i<cells.length;i++){const one=norm(cells[i]),two=norm(cells[i]+" "+(cells[i+1]||""));if(found.paga_base===undefined&&(/\bpaga\s+base\b/.test(one)||/\bpaga\s+base\b/.test(two)))found.paga_base=i;if(found.scatti===undefined&&/\bscatti(?:\s+(?:di\s+)?anzianita)?\b/.test(one))found.scatti=i}return found};
