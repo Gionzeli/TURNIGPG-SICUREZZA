@@ -14,7 +14,7 @@ function fail(code, message) { const error = new Error(message); error.code = co
  */
 export function createPersonalMailboxConnectionComposition({
   authorizeActor, transactionStore, connectionPersistence, credentialVault,
-  cleanupPersistence, tokenExchange, loadProviderOAuthConfig,
+  refreshGate, pollingPersistence, tokenExchange, loadProviderOAuthConfig,
   loadVerifiedMemberEmail, fetchImpl, now = () => Date.now()
 }) {
   if (typeof authorizeActor !== "function" ||
@@ -46,14 +46,14 @@ export function createPersonalMailboxConnectionComposition({
     authorizeActor, exchangeAuthorization: grants.exchangeAuthorization,
     storeSecret: credentialVault.storeSecret,
     revokeSecret: credentialVault.revokeSecret,
-    disableRefresh: cleanupPersistence.disableRefresh,
-    recordSecretCleanup: cleanupPersistence.recordSecretCleanup,
-    completeSecretCleanup: cleanupPersistence.completeSecretCleanup,
-    recordVaultManualReview: cleanupPersistence.recordVaultManualReview,
+    disableRefresh: refreshGate.disableRefresh,
+    recordSecretCleanup: connectionPersistence.recordSecretCleanup,
+    completeSecretCleanup: connectionPersistence.completeSecretCleanup,
+    recordVaultManualReview: connectionPersistence.recordVaultManualReview,
     saveConnection: connectionPersistence.saveConnection,
     loadConnection: connectionPersistence.loadConnection,
     writeAudit: connectionPersistence.writeAudit,
-    initializePollingState: cleanupPersistence.initializePollingState,
+    initializePollingState: pollingPersistence.initializePollingState,
     now
   });
 
