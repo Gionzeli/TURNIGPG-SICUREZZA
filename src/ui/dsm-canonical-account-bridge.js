@@ -149,6 +149,8 @@ export function mountDSMCanonicalAccountBridge(container, {
   let db = null;
   let session = null;
   let sessionPromise = null;
+  let crossTabChannel = null;
+  let crossTabTabId = null;
   let authAdapter = null;
   let authUnsubscribe = null;
   let activationPromise = null;
@@ -544,8 +546,26 @@ export function mountDSMCanonicalAccountBridge(container, {
     const task = (async () => {
       if (!sessionPromise) {
         sessionPromise = (async () => {
-          db = await openDatabase();
-          return createSession({ db, firebaseAuthAdapter: authAdapter });
+          if (typeof BroadcastChannel !== "function" ||
+              typeof crypto?.randomUUID !== "function") {
+            throw new Error("Coordinamento account tra schede non disponibile.");
+          }
+          crossTabChannel = new BroadcastChannel("turnigpg-dsm-account-lifecycle-v1");
+          crossTabTabId = crypto.randomUUID();
+          try {
+            db = await openDatabase();
+            return await createSession({
+              db,
+              firebaseAuthAdapter: authAdapter,
+              crossTabChannel,
+              tabId: crossTabTabId
+            });
+          } catch (error) {
+            crossTabChannel.close();
+            crossTabChannel = null;
+            crossTabTabId = null;
+            throw error;
+          }
         })();
       }
       session = await sessionPromise;
@@ -589,7 +609,13 @@ export function mountDSMCanonicalAccountBridge(container, {
       try {
         if (session) await session.dispose();
       } finally {
-        if (db) await closeDatabase();
+        try {
+          crossTabChannel?.close();
+        } finally {
+          crossTabChannel = null;
+          crossTabTabId = null;
+          if (db) await closeDatabase();
+        }
       }
       container.replaceChildren();
     }
