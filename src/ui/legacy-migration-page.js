@@ -28,7 +28,13 @@ export function mountLegacyMigrationPage(container) {
   const intro = node("p", "hint",
     "Analizza un backup esportato dall'app esistente e individua i dati pronti, le anomalie e gli elementi da verificare prima del passaggio al nuovo core.");
   const privacy = node("p", "hint",
-    "Analisi locale: il file non viene caricato né salvato. Nessun dato viene trasferito finché non confermi esplicitamente l’importazione nel Core locale.");
+    "Analisi locale: il file non viene caricato né salvato. Il trasferimento richiede una sessione Firebase canonica verificata, attualmente disattivata in questa build; senza di essa la procedura resta in sola lettura.");
+  const returnToCore = node("button", "", "Torna ai turni Core");
+  returnToCore.type = "button";
+  returnToCore.addEventListener("click", () => {
+    const destination = document.querySelector('#nav button[data-p="turni"]');
+    if (destination && !destination.hidden) destination.click();
+  });
   const bridge = node("section", "card");
   bridge.id = "dsm-canonical-account-root";
   if (window.TURNI_DSM_CANONICAL_AUTH_ENABLED === true) {
@@ -67,7 +73,7 @@ export function mountLegacyMigrationPage(container) {
   const results = node("section", "");
   results.setAttribute("aria-live", "polite");
   form.append(label, actions);
-  container.replaceChildren(heading, intro, privacy, bridge, inviteRoot, form, status, results);
+  container.replaceChildren(heading, intro, privacy, returnToCore, bridge, inviteRoot, form, status, results);
 
   if (window.TURNI_DSM_CANONICAL_AUTH_ENABLED === true) {
     import("./dsm-canonical-account-bootstrap.js").catch(() => {
