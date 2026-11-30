@@ -79,12 +79,14 @@ export function mountLegacyMigrationPage(container) {
   let activeCoreSession = null;
   let latestShiftPlan = null;
   let importButton = null;
+  let importConsent = null;
 
   function onCoreSessionChange(event) {
     const session = event?.detail?.session ?? null;
     const active = session?.accountContext?.getActive?.() ?? null;
     activeCoreSession = active?.identitySource === "firebase" &&
       session?.lifecycle?.getStatus?.().state === "active" ? session : null;
+    if (importConsent) importConsent.checked = false;
     if (importButton) importButton.disabled = !activeCoreSession || !latestShiftPlan;
     if (activeCoreSession) {
       status.textContent = "Sessione Core verificata e collegata. Puoi avviare il trasferimento locale dopo aver controllato l’anteprima e confermato il consenso.";
@@ -118,7 +120,7 @@ export function mountLegacyMigrationPage(container) {
       node("p", "hint", readiness
         ? "I controlli preliminari non hanno rilevato anomalie nelle sezioni analizzate. Non è un'autorizzazione all'importazione."
         : "Sono presenti anomalie, dati in quarantena o sezioni da verificare. Non è possibile considerare completa questa anteprima."),
-      node("p", "hint", "Modalità esclusivamente di lettura: nessuna scrittura o importazione nel database DSM.")
+      node("p", "hint", "L’analisi del file è in sola lettura. Un eventuale trasferimento nel database Core locale richiede sessione verificata e consenso separato.")
     );
     const stats = node("div", "kpis");
     stats.append(
@@ -132,7 +134,7 @@ export function mountLegacyMigrationPage(container) {
     const importPlanCard = node("div", "card");
     importPlanCard.append(
       node("h3", "", "Dati candidabili al trasferimento"),
-      node("p", "hint", "Preparazione locale e non distruttiva: vengono considerati soltanto i turni di lavoro mappati. Riposi, ferie, permessi e malattia restano esclusi; nessun record viene scritto nel Core."),
+      node("p", "hint", "Preparazione locale e non distruttiva: vengono considerati soltanto i turni di lavoro mappati. Riposi, ferie, permessi e malattia restano esclusi. Il trasferimento avviene solo dopo consenso esplicito."),
     );
     const importPlanStats = node("div", "kpis");
     importPlanStats.append(
@@ -145,11 +147,15 @@ export function mountLegacyMigrationPage(container) {
     const consent = node("input");
     consent.type = "checkbox";
     consent.id = "dsm-legacy-import-consent";
+    importConsent = consent;
     consentLabel.append(consent, document.createTextNode(" Confermo di voler copiare nel database locale Core soltanto i turni candidabili. I dati legacy originali resteranno intatti."));
     const importHint = node("p", "hint", "I record con testo libero nella sede, duplicati o conflitti vengono messi in quarantena. Nessuna sincronizzazione server è prevista.");
     importButton = node("button", "pri", "Importa nel Core locale");
     importButton.type = "button";
-    importButton.disabled = !activeCoreSession;
+    importButton.disabled = !activeCoreSession || !consent.checked;
+    consent.addEventListener("change", () => {
+      importButton.disabled = !activeCoreSession || !latestShiftPlan || !consent.checked;
+    });
     importButton.addEventListener("click", async () => {
       if (!consent.checked || !activeCoreSession || !latestShiftPlan || importButton.disabled) {
         status.textContent = "Per procedere serve una sessione Core verificata e il consenso esplicito.";
@@ -163,7 +169,7 @@ export function mountLegacyMigrationPage(container) {
           " turni inseriti, " + result.quarantinedCount + " elementi in quarantena. Job " + result.jobId + ".";
       } catch (error) {
         status.textContent = error?.message || "Importazione non completata: nessun dato è stato confermato.";
-        importButton.disabled = !activeCoreSession;
+        importButton.disabled = !activeCoreSession || !consent.checked;
       }
     });
     importPlanCard.append(consentLabel, importHint, importButton);
@@ -273,6 +279,7 @@ export function mountLegacyMigrationPage(container) {
     clearResults();
     latestShiftPlan = null;
     importButton = null;
+    importConsent = null;
     status.textContent = "Analisi azzerata. Seleziona un backup per iniziare.";
   }
 
@@ -287,6 +294,7 @@ export function mountLegacyMigrationPage(container) {
       activeCoreSession = null;
       latestShiftPlan = null;
       importButton = null;
+      importConsent = null;
       document.removeEventListener("dsm-core-session-change", onCoreSessionChange);
       form.removeEventListener("submit", onSubmit);
       form.removeEventListener("reset", onReset);
