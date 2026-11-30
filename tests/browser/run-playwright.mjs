@@ -756,7 +756,7 @@ try {
     document.dispatchEvent(new CustomEvent("dsm-core-copy-legacy-shift", { detail: { shift } }));
   });
   await coreLocalPage.getByText(/postazione\/nota esclusa/i).waitFor({ state: "visible", timeout: 5000 });
-  await coreLocalPage.getByText(/Turno di riposo/).waitFor({ state: "visible", timeout: 5000 });
+  await coreLocalPage.locator(".dsm-shift-list").getByText(/Turno di riposo/).waitFor({ state: "visible", timeout: 5000 });
   await coreLocalPage.evaluate(() => {
     const shift = { date: "2026-11-28", type: "turno_riposo", start_time: "06:00", end_time: "14:00",
       is_night: false, is_sunday: false, is_piantonato: false, is_rest_not_enjoyed: true,
