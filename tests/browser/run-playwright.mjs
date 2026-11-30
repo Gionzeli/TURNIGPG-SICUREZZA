@@ -726,6 +726,34 @@ try {
   console.log("PASS — embedded DSM migration preview: local-only analysis, synthetic export, reset, strict CSP, no external requests");
   await migrationPage.close();
 
+  const coreLocalContext = await browser.newContext();
+  const coreLocalPage = await coreLocalContext.newPage();
+  const coreLocalErrors = [];
+  const coreLocalRequests = [];
+  coreLocalPage.on("pageerror", error => coreLocalErrors.push(error.message));
+  coreLocalPage.on("request", request => coreLocalRequests.push(request.url()));
+  await coreLocalPage.goto("http://127.0.0.1:8000/tests/browser/dsm-core-workspace-local.html", { waitUntil: "load" });
+  const coreLocalPolicy = await coreLocalPage.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
+  assert.ok(coreLocalPolicy?.includes("default-src 'none'") && coreLocalPolicy.includes("connect-src 'none'"),
+    "La fixture Core locale non applica la CSP restrittiva.");
+  await coreLocalPage.getByText(/Core locale attivo su questo browser/).waitFor({ state: "visible", timeout: 10000 });
+  assert.match(await coreLocalPage.locator("#dsm-core-workspace-root").textContent(), /archivio locale separato/i);
+  const coreShiftForm = coreLocalPage.locator(".dsm-shift-form");
+  await coreShiftForm.locator('input[type="date"]').fill("2026-11-29");
+  await coreShiftForm.locator("select").selectOption("turno");
+  await coreShiftForm.locator('input[type="text"]').fill("Sede sintetica Core locale");
+  await coreShiftForm.locator('input[type="number"]').fill("8");
+  await coreShiftForm.locator("button[type=submit]").click();
+  await coreLocalPage.getByText(/Sede sintetica Core locale/).waitFor({ state: "visible", timeout: 5000 });
+  await coreLocalPage.reload({ waitUntil: "load" });
+  await coreLocalPage.getByText(/Core locale attivo su questo browser/).waitFor({ state: "visible", timeout: 10000 });
+  await coreLocalPage.getByText(/Sede sintetica Core locale/).waitFor({ state: "visible", timeout: 5000 });
+  assert.equal(coreLocalErrors.length, 0, coreLocalErrors.join("; "));
+  assert.ok(coreLocalRequests.every(url => url.startsWith("http://127.0.0.1:8000/")),
+    "Il workspace Core locale ha effettuato richieste esterne.");
+  console.log("PASS — app-integrated Core local workspace: synthetic shift CRUD, persistence across reload, no external requests");
+  await coreLocalContext.close();
+
   const invitePage = await browser.newPage();
   const inviteErrors = [];
   const inviteRequests = [];
