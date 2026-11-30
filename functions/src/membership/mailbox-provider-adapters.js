@@ -37,7 +37,7 @@ async function readJson(response) {
 }
 function decodeBase64Url(value) {
   if (typeof value !== "string" || value.length > Math.ceil(MAX_ATTACHMENT_BYTES * 4 / 3) + 8 ||
-      !/^[A-Za-z0-9_-]*={0,2}$/.test(value)) fail("PDF attachment encoding is invalid.");
+      !/^[A-Za-z0-9+/_-]*={0,2}$/.test(value)) fail("PDF attachment encoding is invalid.");
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
   const bytes = Buffer.from(normalized, "base64");
   if (bytes.length < 8 || bytes.length > MAX_ATTACHMENT_BYTES ||
