@@ -5,7 +5,7 @@ import { initializeApp, deleteApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { initializeApp as initializeClientApp, deleteApp as deleteClientApp } from "firebase/app";
-import { connectAuthEmulator, getAuth as getClientAuth, signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { connectAuthEmulator, getAuth as getClientAuth, onAuthStateChanged as observeAuthState, signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { createFirebaseAuthAdapter } from "../../src/adapters/firebase/firebase-auth-adapter.js";
 
 const authEmulator = process.env.FIREBASE_AUTH_EMULATOR_HOST;
@@ -133,10 +133,7 @@ test("Auth + Functions + Firestore Emulators: callable enforces identity, select
     let selectionRevision = 1;
     authAdapter = createFirebaseAuthAdapter({
       auth: clientAuth,
-      onAuthStateChanged: (instance, next, error) => {
-        const { onAuthStateChanged } = await import("firebase/auth");
-        return onAuthStateChanged(instance, next, error);
-      },
+      onAuthStateChanged: observeAuthState,
       getAccountSelectionSnapshot: async () => ({
         accountId: selectedAccountId,
         revision: selectionRevision
