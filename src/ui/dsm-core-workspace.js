@@ -157,7 +157,69 @@ export function mountDSMCoreWorkspace(container) {
     }
   }
 
+  async function onLegacyShiftCopy(event) {
+    const source = event?.detail?.shift;
+    if (!localSession || destroyed || window.TURNI_DSM_CANONICAL_AUTH_ENABLED === true ||
+        localSession.lifecycle?.getStatus?.().state !== "active" ||
+        localSession.accountContext?.getActive?.()?.identitySource !== "local") {
+      status.textContent = "Copia non disponibile: il Core locale non è attivo.";
+      return;
+    }
+    const allowed = ["date", "type", "start_time", "end_time", "is_night", "is_sunday",
+      "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher", "hours"];
+    if (!source || Object.keys(source).some(key => !allowed.includes(key)) ||
+        typeof source.date !== "string" || typeof source.type !== "string") {
+      status.textContent = "Turno legacy non trasferibile: struttura non riconosciuta.";
+      return;
+    }
+    const copy = {
+      date: source.date, type: source.type, start_time: source.start_time || "",
+      end_time: source.end_time || "", is_night: source.is_night === true,
+      is_sunday: source.is_sunday === true, is_piantonato: source.is_piantonato === true,
+      is_rest_not_enjoyed: source.is_rest_not_enjoyed === true,
+      has_meal_voucher: source.has_meal_voucher === true,
+      hours: Number(source.hours)
+    };
+    if (!Number.isFinite(copy.hours) || copy.hours < 0 || copy.hours > 48 ||
+        !/^\\d{4}-\\d{2}-\\d{2}$/.test(copy.date)) {
+      status.textContent = "Turno legacy non trasferibile: data o ore non valide.";
+      return;
+    }
+    if (!window.confirm("Copia questo turno nel database locale Core? Il turno originale resterà nel calendario legacy. La postazione/nota testuale non verrà copiata.")) return;
+    try {
+      const existing = await localSession.services.shifts.getAll();
+      if (destroyed || localSession.lifecycle?.getStatus?.().state !== "active") return;
+      const duplicate = existing.some(record => record.data.date === copy.date &&
+        record.data.type === copy.type && record.data.start_time === copy.start_time &&
+        record.data.end_time === copy.end_time && record.data.hours === copy.hours);
+      if (duplicate) {
+        status.textContent = "Turno non copiato: nel Core esiste già un turno equivalente.";
+        return;
+      }
+      const conflict = copy.start_time && copy.end_time && existing.some(record =>
+        record.data.date === copy.date && record.data.start_time === copy.start_time &&
+        record.data.end_time === copy.end_time);
+      if (conflict) {
+        status.textContent = "Turno non copiato: nel Core esiste già un turno con lo stesso intervallo.";
+        return;
+      }
+      await localSession.services.shifts.create(copy);
+      status.textContent = "Turno copiato nel Core locale. L'originale legacy è rimasto invariato; postazione/nota esclusa.";
+      await refreshCoreViews();
+    } catch (error) {
+      status.textContent = error?.message || "Copia del turno non riuscita.";
+    }
+  }
+
+  async function refreshCoreViews() {
+    disposeViews();
+    const current = generation;
+    if (localSession) await mountSession(localSession, "local", current);
+  }
+
   document.addEventListener("dsm-core-session-change", onSessionChange);
+  document.addEventListener("dsm-core-copy-legacy-shift", onLegacyShiftCopy);
+  window.dispatchEvent(new CustomEvent("dsm-core-workspace-state", { detail: { active: false } }));
   if (window.TURNI_DSM_CANONICAL_AUTH_ENABLED === true) {
     status.textContent = "In attesa della sessione DSM canonica verificata.";
   } else {
@@ -170,6 +232,8 @@ export function mountDSMCoreWorkspace(container) {
       destroyed = true;
       generation++;
       document.removeEventListener("dsm-core-session-change", onSessionChange);
+      document.removeEventListener("dsm-core-copy-legacy-shift", onLegacyShiftCopy);
+      window.dispatchEvent(new CustomEvent("dsm-core-workspace-state", { detail: { active: false } }));
       disposeViews();
       try {
         await startupTask;
