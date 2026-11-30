@@ -244,6 +244,18 @@
         if(explicitRates.inps_rate!==9.19||explicitRates.irpef_rate!==23){
           throw new Error("Le aliquote esplicitamente indicate non sono state riconosciute: "+JSON.stringify(explicitRates));
         }
+        const zeroLeave=payslip([
+          "Ferie residue 0,00",
+          "Permessi goduti 0,00",
+          "Ferie maturate 12,50"
+        ].join("\n"),[],{});
+        if(zeroLeave.leave.ferie.residue!==0||zeroLeave.leave.permessi.godute!==0||zeroLeave.leave.ferie.maturate!==12.5){
+          throw new Error("I saldi ferie/permessi pari a zero non sono stati conservati: "+JSON.stringify(zeroLeave.leave));
+        }
+        const zeroBase=payslip("Paga base 0,00",[["paga_base","Paga base"]],{});
+        if(zeroBase.paga_base!==undefined){
+          throw new Error("Uno zero non valido è stato accettato come paga base: "+JSON.stringify(zeroBase));
+        }
         const customAggregate=payslip("Totale delle trattenute 158,75",payrollFields,{altre_trattenute:["Totale delle trattenute"]});
         if(customAggregate.altre_trattenute!==undefined){
           throw new Error("Un alias personalizzato aggregato ha valorizzato altre trattenute: "+JSON.stringify(customAggregate));
