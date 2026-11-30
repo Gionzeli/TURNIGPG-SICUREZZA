@@ -96,6 +96,9 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
   nightLabel.classList.add("dsm-shift-checkbox");
   const submit = node("button", "Aggiungi turno");
   submit.type = "submit";
+  const cancelEdit = node("button", "Annulla modifica");
+  cancelEdit.type = "button";
+  cancelEdit.hidden = true;
   const status = node("p", "Caricamento turni…");
   status.className = "dsm-shift-status";
   status.setAttribute("role", "status");
@@ -110,12 +113,14 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     field("Fine", end),
     field("Ore", hours),
     nightLabel,
-    submit
+    submit,
+    cancelEdit
   );
   container.replaceChildren(heading, intro, form, status, list);
 
   let destroyed = false;
   let busy = false;
+  let editingRecord = null;
   const listeners = [];
   let unsubscribeLifecycle = null;
   const on = (target, eventName, handler) => {
@@ -147,6 +152,23 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         `${record.data.hours} ore`,
         record.data.is_night ? "Notturno" : ""
       ].filter(Boolean).join(" · "));
+      const edit = node("button", "Modifica");
+      edit.type = "button";
+      edit.addEventListener("click", () => {
+        if (!isCurrent() || busy) return;
+        editingRecord = record;
+        date.value = record.data.date;
+        type.value = record.data.type;
+        post.value = record.data.post;
+        start.value = record.data.start_time;
+        end.value = record.data.end_time;
+        hours.value = String(record.data.hours);
+        night.checked = record.data.is_night;
+        submit.textContent = "Salva modifiche";
+        cancelEdit.hidden = false;
+        status.textContent = "Modifica del turno selezionato.";
+        form.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+      });
       const remove = node("button", "Elimina");
       remove.type = "button";
       remove.addEventListener("click", async () => {
@@ -166,11 +188,22 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
           if (isCurrent()) remove.disabled = false;
         }
       });
-      item.append(title, details, remove);
+      item.append(title, details, edit, remove);
       list.append(item);
     }
     status.textContent = `${records.length} turni registrati.`;
   }
+
+  on(cancelEdit, "click", () => {
+    if (!isCurrent() || busy) return;
+    editingRecord = null;
+    form.reset();
+    date.value = localDateValue();
+    hours.value = "0";
+    submit.textContent = "Aggiungi turno";
+    cancelEdit.hidden = true;
+    status.textContent = "Modifica annullata.";
+  });
 
   on(form, "submit", async event => {
     event.preventDefault();
@@ -179,7 +212,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     submit.disabled = true;
     status.textContent = "Salvataggio turno…";
     try {
-      await shiftService.create({
+      const changes = {
         date: date.value,
         type: type.value,
         post: post.value,
@@ -187,12 +220,21 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         end_time: end.value,
         hours: Number(hours.value),
         is_night: night.checked
-      });
+      };
+      if (editingRecord) {
+        await shiftService.update(editingRecord.id, changes, { expectedRevision: editingRecord.revision });
+      } else {
+        await shiftService.create(changes);
+      }
       if (!isCurrent()) return;
+      const wasEditing = Boolean(editingRecord);
+      editingRecord = null;
       form.reset();
       date.value = localDateValue();
       hours.value = "0";
-      status.textContent = "Turno salvato.";
+      submit.textContent = "Aggiungi turno";
+      cancelEdit.hidden = true;
+      status.textContent = wasEditing ? "Modifiche del turno salvate." : "Turno salvato.";
       await refresh();
     } catch (error) {
       if (isCurrent()) status.textContent = error?.message || "Impossibile salvare il turno.";
