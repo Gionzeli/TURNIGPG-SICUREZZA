@@ -2131,9 +2131,7 @@ async function run() {
   });
 
   await test("MIG-001 — import esplicito atomico, account-scoped e con quarantena minimizzata", async () => {
-    const session = await createDSMCoreSession({ db });
-    const token = await session.lifecycle.beginTransition("initialize");
-    session.lifecycle.activateFirebase(token, Object.freeze({
+    const principal = Object.freeze({
       uid: "synthetic-legacy-import-user",
       accountId: "synthetic-legacy-import-account",
       role: "member",
@@ -2141,7 +2139,13 @@ async function run() {
       expiresAt: Date.now() + 60000,
       identityProvider: "firebase",
       authorizationSource: "server"
-    }));
+    });
+    const firebaseAuthAdapter = {
+      getPrincipal: async () => principal,
+      subscribe: () => () => {}
+    };
+    const session = await createDSMCoreSession({ db, firebaseAuthAdapter });
+    await session.activateFirebase();
     const raw = JSON.stringify({
       app: "Turni Gpg/sicurezza online", params: { paga_base: 9999 }, profile: {},
       shifts: [
@@ -2212,9 +2216,7 @@ async function run() {
   });
 
   await test("MIG-003 — importazione rifiutata dopo scadenza del principal Firebase", async () => {
-    const session = await createDSMCoreSession({ db });
-    const token = await session.lifecycle.beginTransition("initialize");
-    session.lifecycle.activateFirebase(token, Object.freeze({
+    const principal = Object.freeze({
       uid: "synthetic-expiring-import-user",
       accountId: "synthetic-expiring-import-account",
       role: "member",
@@ -2222,7 +2224,13 @@ async function run() {
       expiresAt: Date.now() + 300,
       identityProvider: "firebase",
       authorizationSource: "server"
-    }));
+    });
+    const firebaseAuthAdapter = {
+      getPrincipal: async () => principal,
+      subscribe: () => () => {}
+    };
+    const session = await createDSMCoreSession({ db, firebaseAuthAdapter });
+    await session.activateFirebase();
     const plan = prepareLegacyShiftImport(JSON.stringify({
       app: "Turni Gpg/sicurezza online", params: {}, profile: {},
       shifts: [{ date: "2026-10-14", type: "turno", post: "", start_time: "08:00", end_time: "16:00", hours: 8 }]
