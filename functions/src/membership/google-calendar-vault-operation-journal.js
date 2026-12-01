@@ -7,6 +7,7 @@ const REASONS = new Set([
   "created_version_unaddressable",
   "pointer_commit_ambiguous",
   "conflict_cleanup_failed",
+  "revocation_destroy_failed",
   "journal_completion_failed",
   "provider_write_claim_ambiguous",
   "provider_refresh_claim_ambiguous",
