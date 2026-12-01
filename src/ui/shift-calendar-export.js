@@ -45,7 +45,6 @@ export function buildShiftCalendarEvent(shift, { now = new Date(), uid = globalT
   const post = typeof shift.post === "string" ? shift.post.trim() : "";
   const address = typeof shift.address === "string" ? shift.address.trim() : "";
   if (!post) throw new TypeError("Inserisci la postazione del servizio prima di creare l’evento.");
-  if (!address) throw new TypeError("Inserisci l’indirizzo del servizio prima di creare l’evento.");
   const [startHour, startMinute] = shift.start_time.split(":").map(Number);
   const [endHour, endMinute] = shift.end_time.split(":").map(Number);
   const startTotal = startHour * 60 + startMinute;
@@ -54,9 +53,9 @@ export function buildShiftCalendarEvent(shift, { now = new Date(), uid = globalT
   const shiftUid = typeof shift.id === "string" ? shift.id.replace(/[^A-Za-z0-9_-]/g, "") : "";
   const safeUid = typeof uid === "string" && uid ? uid : (shiftUid ? "turnigpg-" + shiftUid : "turnigpg-" + now.getTime() + "-" + Math.random().toString(36).slice(2));
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-  const location = escapeICalendar(post + ", " + address);
+  const location = escapeICalendar(address ? post + ", " + address : post);
   const description = escapeICalendar(
-    "Servizio: " + post + "\\nIndirizzo: " + address +
+    "Servizio: " + post + (address ? "\\nIndirizzo: " + address : "") +
     "\\nData: " + shift.date + "\\nOrario: " + shift.start_time + "–" + shift.end_time
   );
   const summary = escapeICalendar("Turno - " + post);
