@@ -187,3 +187,9 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - Updated the focused Actions path filters so changes to this service and its tests are included in the Calendar suite.
 - A first CI run confirmed the new grant tests pass, but exposed a defect in the outbox test's Firestore query mock: it incorrectly shared mutable filters between two immutable Firestore queries. The test fixture was corrected to create independent query chains. Verification is pending on the latest branch commit.
 - This remains a tested-in-progress backend component, not a live OAuth connection: HTTPS endpoints, Calendar connection metadata persistence, production secret resource mapping and worker scheduling are still not wired.
+
+
+### Verification follow-up
+- The corrected Calendar OAuth/API/outbox suite passed: run 46692479173 on code commit `0e67299fb98f50d4f8b6dee837783ee64572ad55`.
+- The earlier failure was isolated to the test fake sharing mutable query filters; the revised fake now models Firestore's immutable query builders. The production outbox query implementation was not changed for this test fix.
+- PR head later advanced to `2cde9ac9b7d591c1734dbb7fd74697c51a05a31e` with documentation-only changes; tested application code remains the same as the passing commit above.
