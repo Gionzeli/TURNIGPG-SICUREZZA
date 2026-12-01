@@ -293,11 +293,11 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     try {
       const records = await shiftService.getAll();
       if (!isCurrent()) return;
-      const monthRecords = records.filter(record =>
+      const filteredMonthRecords = records.filter(record =>
         record.data.date.startsWith(currentMonth) &&
         (!typeFilter.value || record.data.type === typeFilter.value)
       );
-      const selected = monthRecords
+      const selected = filteredMonthRecords
         .filter(record => record.data.type === "turno" &&
           record.data.start_time && record.data.end_time && record.data.post?.trim())
         .sort((a, b) => a.data.date.localeCompare(b.data.date) ||
@@ -311,7 +311,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         sequence: Number.isInteger(record.revision) ? record.revision : 0
       }));
       downloadShiftCalendarBatch(entries);
-      const skipped = monthRecords.length - selected.length;
+      const skipped = filteredMonthRecords.length - selected.length;
       status.textContent = `Esportati ${selected.length} turni in formato .ics per ${currentMonth}.` +
         (skipped ? ` Esclusi ${skipped} record senza orari/sede o non classificati come turno.` : "");
     } catch (error) {
