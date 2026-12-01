@@ -13,7 +13,9 @@ function normalizeShift(input) {
   if (typeof legacySourceId !== "string" || legacySourceId.length > 200) validationError("Riferimento turno legacy non valido.");
   const post = source.post ?? "";
   if (typeof post !== "string" || post.length > 80) validationError("La sede/nota del turno deve contenere al massimo 80 caratteri.");
-  const address = source.address ?? "";\n  if (typeof address !== "string" || address.length > 200) validationError("Indirizzo servizio non valido (massimo 200 caratteri).");\n  const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+  const address = source.address ?? "";
+  if (typeof address !== "string" || address.length > 200) validationError("Indirizzo servizio non valido (massimo 200 caratteri).");
+  const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
   const startTime = source.start_time ?? "";
   const endTime = source.end_time ?? "";
   if ((startTime !== "" && (typeof startTime !== "string" || !timePattern.test(startTime))) ||
