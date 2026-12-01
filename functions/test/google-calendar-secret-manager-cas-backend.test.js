@@ -514,3 +514,30 @@ test("ambiguous revocation transaction never destroys a possibly referenced vers
  await assert.rejects(()=>backend.revokeSecret({secretRef:ref}),/outcome is uncertain/);
  assert.equal(destroyed,0);
 });
+
+
+test("retries destruction from the durable tombstone after a provider cleanup outage", async()=>{
+ let pointer={version:"8",provider:"google_calendar_api"};
+ const pointerRef={get:async()=>({exists:true,data:()=>pointer})};
+ const leaseRef={get:async()=>({exists:true,data:()=>({ownerId:null,fencingToken:5,expiresAt:0,revocationPending:true})})};
+ let attempts=0;
+ const secretManager={
+  accessSecretVersion:async()=>[],addSecretVersion:async()=>[],
+  destroySecretVersion:async({name})=>{attempts++;if(attempts===1)throw new Error("temporary provider outage");}
+ };
+ const firestore={runTransaction:async callback=>{
+  const writes=[];const tx={get:async ref=>ref===pointerRef?pointerRef.get():leaseRef.get(),
+   update:(ref,value)=>writes.push([ref,value])};
+  await callback(tx);for(const [ref,value] of writes)if(ref===pointerRef)pointer={...pointer,...value};
+ }};
+ const backend=createGoogleCalendarSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
+  secretManager,firestore,secretNameForRef:()=>"projects/test-project/secrets/calendar",
+  pointerRefForRef:()=>pointerRef,leaseRefForConnection:()=>leaseRef,now:()=>10000});
+ await assert.rejects(()=>backend.revokeSecret({secretRef:ref}),{code:"cleanup-failed"});
+ assert.equal(pointer.version,null);
+ assert.equal(pointer.revokedVersion,"8");
+ const result=await backend.revokeSecret({secretRef:ref});
+ assert.equal(result.status,"revoked");
+ assert.equal(result.destroyedVersion,"8");
+ assert.equal(attempts,2);
+});
