@@ -19,7 +19,7 @@ function addOneDay(dateValue) {
 }
 
 function isValidCalendarDate(value) {
-  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(value + "T00:00:00Z");
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
@@ -43,7 +43,7 @@ function foldLine(line) {
 
 export function buildShiftCalendarEvent(shift, { now = new Date(), uid = globalThis.crypto?.randomUUID?.(), sequence = 0 } = {}) {
   if (!shift || typeof shift !== "object") throw new TypeError("Turno non valido.");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(shift.date ?? "")) throw new TypeError("Data del turno non valida.");
+  if (!isValidCalendarDate(shift.date)) throw new TypeError("Data del turno non valida.");
   const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
   if (!timePattern.test(shift.start_time ?? "") || !timePattern.test(shift.end_time ?? "")) {
     throw new TypeError("Per creare l’evento servono ora di inizio e fine.");
@@ -138,8 +138,7 @@ export function selectActiveShiftsForCalendarExport(shifts, { today = new Intl.D
   if (!Array.isArray(shifts)) return [];
   return shifts.filter(shift =>
     shift &&
-    typeof shift.date === "string" &&
-    /^\d{4}-\d{2}-\d{2}$/.test(shift.date) &&
+    isValidCalendarDate(shift.date) &&
     shift.date >= today
   );
 }
