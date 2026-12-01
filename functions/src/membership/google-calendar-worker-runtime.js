@@ -5,6 +5,8 @@ import {createGoogleCalendarOutboxDispatcher} from "./google-calendar-outbox-dis
 import {createGoogleCalendarTokenLifecycleCoordinator} from "./google-calendar-token-lifecycle-coordinator.js";
 import {createMailboxOAuthRefreshService} from "./mailbox-oauth-refresh-service.js";
 import {createGoogleCalendarApiClient} from "./google-calendar-api-client.js";
+import {createGoogleCalendarConnectionFirestoreStore} from "./google-calendar-connection-firestore-store.js";
+import {createGoogleCalendarRevocationReconciler,createGoogleCalendarRevocationDispatcher} from "./google-calendar-revocation-reconciler.js";
 
 /**
  * Server-only Calendar background-worker composition. Reuses the exact same
@@ -18,7 +20,7 @@ import {createGoogleCalendarApiClient} from "./google-calendar-api-client.js";
  */
 export function createGoogleCalendarWorkerRuntime({
  firestore,credentialInfrastructure,loadOAuthClientSecret,fetchImpl,
- now=()=>Date.now(),maxBatchSize=25
+ now=()=>Date.now(),maxBatchSize=25,maxRevocationBatchSize=25
 }){
  if(!firestore||typeof firestore.doc!=="function"||
   !credentialInfrastructure?.tokenLifecycleVault||
@@ -28,6 +30,7 @@ export function createGoogleCalendarWorkerRuntime({
   throw new TypeError("Google Calendar worker runtime dependencies are incomplete.");
 
  const outbox=createGoogleCalendarShiftOutboxFirestoreAdapter({firestore,now});
+ const connectionStore=createGoogleCalendarConnectionFirestoreStore({firestore,now});
  const adapters=createGoogleCalendarShiftWorkerFirestoreAdapters({firestore});
  const refreshService=createMailboxOAuthRefreshService({fetchImpl});
  const tokenLifecycle=createGoogleCalendarTokenLifecycleCoordinator({
@@ -42,5 +45,12 @@ export function createGoogleCalendarWorkerRuntime({
   loadOAuthClientSecret,tokenLifecycle,calendarApi
  });
  const dispatcher=createGoogleCalendarOutboxDispatcher({outbox,worker,maxBatchSize});
- return Object.freeze({outbox,adapters,refreshService,tokenLifecycle,calendarApi,worker,dispatcher});
+ const revocationReconciler=createGoogleCalendarRevocationReconciler({
+  connectionStore,leaseService:credentialInfrastructure.leaseService,backend:credentialInfrastructure.backend
+ });
+ const revocationDispatcher=createGoogleCalendarRevocationDispatcher({
+  connectionStore,reconciler:revocationReconciler,maxBatchSize:maxRevocationBatchSize
+ });
+ return Object.freeze({outbox,adapters,refreshService,tokenLifecycle,calendarApi,worker,dispatcher,
+  connectionStore,revocationReconciler,revocationDispatcher});
 }
