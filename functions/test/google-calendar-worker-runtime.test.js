@@ -9,6 +9,7 @@ function fixture(){
   runTransaction:async()=>{throw Error("transaction should not run during worker composition");}
  };
  const credentialInfrastructure={
+  backend:{revokeSecret:async()=>{throw Error("unused");}},
   tokenLifecycleVault:{
    loadSecret:async()=>{throw Error("unused");},
    storeSecret:async()=>{throw Error("unused");}
