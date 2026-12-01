@@ -75,7 +75,74 @@ export function createGoogleCalendarSecretManagerTokenCasBackend({
     if(bytes.length>32768) throw new Error("secret payload too large");
     return JSON.parse(bytes.toString("utf8"));
   }
+  async function createSecret({secretRef,payload,leaseProof,operationId}) {
+    const {parts,secretName,pointerRef}=resources(secretRef);
+    if(!leaseProof || typeof leaseProof.ownerId!=="string" ||
+       !/^[A-Za-z0-9_-]{16,128}$/.test(leaseProof.ownerId) ||
+       !Number.isSafeInteger(leaseProof.fencingToken) || leaseProof.fencingToken<1) {
+      const error=new Error("A live google-calendar lease proof is required."); error.code="failed-precondition"; throw error;
+    }
+    const leaseRef=leaseResource(parts,leaseProof);
+    if(operationJournal) {
+      if(typeof operationId!=="string" || !/^[A-Za-z0-9_-]{16,128}$/.test(operationId)) {
+        const error=new Error("A durable google-calendar operation identity is required."); error.code="failed-precondition"; throw error;
+      }
+      await operationJournal.begin({accountId:parts.accountId,connectionId:parts.connectionId,operationId});
+      try { await operationJournal.claimProviderWrite({accountId:parts.accountId,connectionId:parts.connectionId,operationId}); }
+      catch(claimError) {
+        const reason=claimError?.code==="failed-precondition"?"operation_interrupted":"provider_write_claim_ambiguous";
+        await recordReview(parts,operationId,reason);
+        const error=new Error("Google Calendar bootstrap write claim is uncertain."); error.code="review-record-failed"; throw error;
+      }
+    }
+    let version;
+    try {
+      const [created]=await secretManager.addSecretVersion({
+        parent:secretName,payload:{data:Buffer.from(JSON.stringify(payload),"utf8")}
+      });
+      const match=/\\/versions\\/([1-9][0-9]{0,19})$/.exec(created?.name||"");
+      if(!match) { await recordReview(parts,operationId,"created_version_unaddressable"); throw new Error("invalid created version"); }
+      version=match[1];
+    } catch(error) {
+      if(error?.code==="review-record-failed") throw error;
+      await recordReview(parts,operationId,"create_response_ambiguous");
+      throw new Error("Google Calendar initial secret version creation failed.");
+    }
+    try {
+      await firestore.runTransaction(async transaction=>{
+        const pointerSnapshot=await transaction.get(pointerRef);
+        const leaseSnapshot=await transaction.get(leaseRef);
+        const current=leaseSnapshot?.data?.()||{};
+        const checkedAt=now();
+        if(pointerSnapshot?.exists ||
+           !leaseSnapshot?.exists ||
+           current.revocationPending===true ||
+           (current.revocationPending!==undefined && typeof current.revocationPending!=="boolean") ||
+           current.ownerId!==leaseProof.ownerId || current.fencingToken!==leaseProof.fencingToken ||
+           !Number.isSafeInteger(current.expiresAt) || current.expiresAt<=checkedAt ||
+           !Number.isSafeInteger(checkedAt) || checkedAt<0) throw conflict();
+        transaction.create(pointerRef,{version,createdAt:checkedAt,provider:"google_calendar_api"});
+      });
+      await completeOperation(parts,operationId);
+      return {version};
+    } catch(error) {
+      if(error?.code==="review-record-failed") throw error;
+      if(error?.code==="conflict") {
+        try { await secretManager.destroySecretVersion({name:secretName+"/versions/"+version}); }
+        catch {
+          await recordReview(parts,operationId,"conflict_cleanup_failed");
+          const cleanupError=new Error("Google Calendar bootstrap orphan cleanup failed."); cleanupError.code="cleanup-failed"; throw cleanupError;
+        }
+        await completeOperation(parts,operationId);
+        throw error;
+      }
+      await recordReview(parts,operationId,"pointer_commit_ambiguous");
+      throw new Error("Google Calendar initial credential pointer creation failed.");
+    }
+  }
+
   return Object.freeze({
+    createSecret,
     async readSecret({secretRef}) {
       try {
         const {secretName,pointerRef}=resources(secretRef);
