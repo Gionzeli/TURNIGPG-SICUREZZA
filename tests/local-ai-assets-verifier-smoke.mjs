@@ -202,7 +202,8 @@ const versionFiles = [
   "sw.js",
   "local-ai-bootstrap.js",
   "index.html",
-  "tests/browser/local-ai-enabled-integration.mjs"
+  "tests/browser/local-ai-enabled-integration.mjs",
+  "tests/browser/run-playwright.mjs"
 ];
 const versionTexts = await Promise.all(versionFiles.map(file => readFile(path.join(repoRoot, file), "utf8")));
 const swVersionMatch = versionTexts[0].match(/const VERSION=CACHE_PREFIX\+"([^"]+)"/);
