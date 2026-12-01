@@ -134,7 +134,8 @@ export function buildShiftCalendarBatch(entries, { now = new Date() } = {}) {
   const calendars = entries.map(entry => {
     const shift = entry?.shift || entry;
     const sequence = entry?.shift ? entry.sequence : 0;
-    return buildShiftCalendarEvent(shift, { now, sequence });
+    const stableUid = typeof shift.id === "string" ? "turnigpg-" + shift.id.replace(/[^A-Za-z0-9_-]/g, "") : undefined;
+    return buildShiftCalendarEvent(shift, { now, sequence, uid: stableUid });
   });
   const timezone = extractCalendarComponent(calendars[0], "VTIMEZONE");
   const events = calendars.map(calendar => extractCalendarComponent(calendar, "VEVENT"));
