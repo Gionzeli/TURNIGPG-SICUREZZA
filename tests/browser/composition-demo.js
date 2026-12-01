@@ -100,7 +100,7 @@ async function startDemo() {
   // This isolated synthetic fixture explicitly confirms its own delete action.
   window.confirm = () => true;
   deleteShiftButton.click();
-  await waitForShiftState(() => shiftRoot.querySelector(".dsm-shift-list")?.textContent.includes("Nessun turno registrato."));
+  await waitForShiftState(() => shiftRoot.querySelector(".dsm-shift-list")?.textContent.includes("Nessun turno registrato in questo mese."));
   document.documentElement.dataset.shiftSmokeResult = "pass";
 
   status.textContent = "3 eventi sintetici caricati — Sessione locale attiva; turni e cronologia collegati a DSM Core.";
