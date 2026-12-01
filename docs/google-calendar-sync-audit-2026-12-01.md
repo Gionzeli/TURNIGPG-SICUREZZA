@@ -93,3 +93,13 @@ Still not implemented or wired:
 - Production Firebase deployment configuration, secret provisioning, Google Cloud consent/client verification and end-to-end live OAuth test.
 
 No application code was deployed. No Google Cloud settings, OAuth credentials, production Firebase resources, existing user data, main branch or live PWA were changed.
+
+
+## Progress update — Calendar vault boundary
+
+- Added `google-calendar-credential-vault.js`, a Calendar-only adapter boundary with the separate `google-calendar/{accountId}/{connectionId}/{opaqueId}` reference namespace.
+- The adapter accepts only `google_calendar_api`, validates account/connection scope, stores access/refresh tokens only through an injected secure backend, and confines revocation to the matching Calendar reference. Repeated deletion of an already absent secret is tolerated.
+- Added synthetic tests for namespace isolation, provider/input rejection, account/connection-bound revocation and idempotent absence handling.
+- Corrected the focused workflow path filters and test command so OAuth, API client, shift mapper and Calendar vault tests all run.
+- GitHub Actions run 46685834276 passed on branch head `6f505dc05ecc7061f619d98e3d64677455b82e8b`: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46685834276
+- Important boundary: this is not yet a production Secret Manager implementation. The existing Secret Manager CAS backend and mailbox vault remain mailbox-only. Calendar still needs its own Secret Manager/CAS pointer, lease and operation journal, and a tested lifecycle composition before any real tokens can be stored.
