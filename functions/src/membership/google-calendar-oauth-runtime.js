@@ -5,6 +5,7 @@ import {createGoogleCalendarConnectionFirestoreStore} from "./google-calendar-co
 import {createGoogleCalendarOAuthConnectionComposition} from "./google-calendar-oauth-connection-composition.js";
 import {createMailboxOAuthTokenExchange} from "./mailbox-oauth-token-exchange.js";
 import {createGoogleCalendarOAuthConfigLoader} from "./google-calendar-oauth-config-loader.js";
+import {createGoogleCalendarSecretManagerClient} from "./google-calendar-secret-manager-client.js";
 
 /**
  * Server-only production composition root for Google Calendar OAuth.
@@ -16,7 +17,7 @@ import {createGoogleCalendarOAuthConfigLoader} from "./google-calendar-oauth-con
  * configuration, IAM, emulator and security checks have passed.
  */
 export function createGoogleCalendarOAuthRuntime({
- firestore,secretManager,projectId,verifyToken,
+ firestore,secretManager: suppliedSecretManager,projectId,verifyToken,
  oauthClientId,oauthRedirectUri,oauthClientSecretVersionName,
  loadVerifiedMemberEmail,fetchImpl,
  now=()=>Date.now(),createLeaseOwnerId,createCredentialId,
@@ -28,6 +29,7 @@ export function createGoogleCalendarOAuthRuntime({
   typeof loadVerifiedMemberEmail!=="function"||typeof fetchImpl!=="function")
   throw new TypeError("Google Calendar OAuth runtime identity and configuration dependencies are required.");
 
+ const secretManager=suppliedSecretManager ?? createGoogleCalendarSecretManagerClient();
  const actorAuthorizer=createGoogleCalendarCanonicalActorAuthorizer({firestore,now});
  const oauthConfigLoader=createGoogleCalendarOAuthConfigLoader({
   secretManager,clientId:oauthClientId,redirectUri:oauthRedirectUri,
