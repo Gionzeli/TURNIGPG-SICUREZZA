@@ -33,7 +33,7 @@ function fixture({failAttach=false,failRevoke=false,failActivateAfterCommit=fals
   disable:async value=>{calls.push(["disable",value]);},
   assertRevocationPending:async value=>{calls.push(["gate",value]);return {leaseActive:false};}
  };
- const backend={revokeSecret:async value=>{calls.push(["revoke",value]);if(failRevoke)throw Error("cleanup failure");}};
+ const backend={revokeSecret:async value=>{calls.push(["revoke",value]);if(failRevoke)throw Error("cleanup failure");return {status:"revoked"};}};
  const composition=createGoogleCalendarOAuthConnectionComposition({
   verifyToken:async()=>({uid:"member_1",email_verified:true}),
   authorizeActor:async()=>principal,
