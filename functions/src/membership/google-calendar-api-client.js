@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 
 const API_ROOT = "https://www.googleapis.com/calendar/v3";
-const DATE_TIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})?$/;
+const MAX_RESPONSE_CHARS = 64 * 1024;
 const EVENT_ID_RE = /^[a-v0-9]{5,1024}$/;
-const DATE_TIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+const DATE_TIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})?$/;
 
 function fail(code, message) { const error = new Error(message); error.code = code; throw error; }
 
