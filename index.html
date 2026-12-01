@@ -740,24 +740,24 @@ const CALENDAR_EXPORT_STATE_KEY="tg_calendar_export_state_v1";
 function calendarShiftFingerprint(s){return JSON.stringify({date:s.date,type:s.type,post:s.post,address:s.address,start_time:s.start_time,end_time:s.end_time});}
 function calendarExportToday(){const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Rome",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const values=Object.fromEntries(parts.map(part=>[part.type,part.value]));return values.year+"-"+values.month+"-"+values.day;}
 $("calendarBatch").onclick=async()=>{
-  const today=calendarExportToday();
-  const eligible=S.shifts.filter(s=>WORK.includes(s.type)&&/^\d{4}-\d{2}-\d{2}$/.test(s.date||"")&&s.date>=today&&s.start_time&&s.end_time&&s.post);
-  if(!eligible.length){snack("Nessun turno completo con data di oggi o futura da trasferire: servono data, orari di inizio e fine e postazione. L’indirizzo è facoltativo.");return}
-  let state={confirmed:{},pending:{}};
-  try{const saved=JSON.parse(localStorage.getItem(CALENDAR_EXPORT_STATE_KEY)||"{}");if(saved&&typeof saved==="object"){state.confirmed=saved.confirmed||{};state.pending=saved.pending||{}}}catch(e){}
-  if(Object.keys(state.pending).length){
-    if(window.confirm("Hai già importato in Samsung Calendar il file .ics scaricato l'ultima volta? Premi OK se lo hai importato; Annulla se devi ancora farlo.")){
-      state.confirmed={...state.confirmed,...state.pending};state.pending={};
-    }
-  }
-  const changed=eligible.filter(s=>{
-    const ref=state.pending[s.id]||state.confirmed[s.id];
-    return !ref||ref.fingerprint!==calendarShiftFingerprint(s)||!!state.pending[s.id];
-  });
-  if(!changed.length){snack("Tutti i turni con data di oggi o futura sono già stati trasferiti e confermati. I turni con data passata sono esclusi.");return}
-  if(!window.confirm("Preparo "+changed.length+" turno/i con data di oggi o futura, compresi quelli inseriti nei giorni scorsi e mai trasferiti. I turni già importati e confermati senza modifiche non vengono duplicati. Continuare?"))return;
   try{
-    const {downloadShiftCalendarBatch}=await import("./src/ui/shift-calendar-export.js");
+    const {downloadShiftCalendarBatch,selectActiveShiftsForCalendarExport}=await import("./src/ui/shift-calendar-export.js");
+    const activeShifts=selectActiveShiftsForCalendarExport(S.shifts);
+    const eligible=activeShifts.filter(s=>WORK.includes(s.type)&&s.start_time&&s.end_time&&s.post);
+    if(!eligible.length){snack("Nessun turno completo da trasferire con data di oggi o futura: servono orari di inizio e fine e postazione. I turni con data passata sono esclusi; l’indirizzo è facoltativo.");return}
+    let state={confirmed:{},pending:{}};
+    try{const saved=JSON.parse(localStorage.getItem(CALENDAR_EXPORT_STATE_KEY)||"{}");if(saved&&typeof saved==="object"){state.confirmed=saved.confirmed||{};state.pending=saved.pending||{}}}catch(e){}
+    if(Object.keys(state.pending).length){
+      if(window.confirm("Hai già importato in Samsung Calendar il file .ics scaricato l'ultima volta? Premi OK se lo hai importato; Annulla se devi ancora farlo.")){
+        state.confirmed={...state.confirmed,...state.pending};state.pending={};
+      }
+    }
+    const changed=eligible.filter(s=>{
+      const ref=state.pending[s.id]||state.confirmed[s.id];
+      return !ref||ref.fingerprint!==calendarShiftFingerprint(s)||!!state.pending[s.id];
+    });
+    if(!changed.length){snack("Calendario già aggiornato: nessun turno nuovo o modificato da trasferire.");return}
+    if(!window.confirm("Preparo "+changed.length+" turno/i con data di oggi o futura, nuovi, modificati o ancora da importare. I turni invariati già confermati vengono esclusi per evitare duplicati. Continuare?"))return;
     const entries=changed.map(shift=>{
       const ref=state.pending[shift.id]||state.confirmed[shift.id];
       const fingerprint=calendarShiftFingerprint(shift);
@@ -769,7 +769,7 @@ $("calendarBatch").onclick=async()=>{
     for(const entry of entries)pending[entry.shift.id]={fingerprint:entry.fingerprint,sequence:entry.sequence,exportedAt:new Date().toISOString()};
     try{localStorage.setItem(CALENDAR_EXPORT_STATE_KEY,JSON.stringify({confirmed:state.confirmed,pending}))}
     catch(e){snack("File creato, ma non ho potuto memorizzare lo stato anti-duplicati. Non ripetere l'esportazione finché non hai verificato il calendario.");return}
-    snack(changed.length+" turno/i preparati in un solo file .ics. Importalo in Samsung Calendar; al prossimo trasferimento ti chiederò conferma.");
+    snack(changed.length+" turno/i attivi preparati in un solo file .ics. Importalo in Samsung Calendar; al prossimo trasferimento ti chiederò conferma.");
   }catch(error){snack(error?.message||"Esportazione calendario non riuscita");}
 };
 $("cancel").onclick=()=>resetForm(true);
