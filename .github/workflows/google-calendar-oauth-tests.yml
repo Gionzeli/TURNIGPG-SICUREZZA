@@ -27,7 +27,7 @@ on:
       - "functions/test/google-calendar-secret-manager-cas-backend.test.js"
       - "functions/test/google-calendar-token-firestore-lease-service.test.js"
       - "functions/test/google-calendar-token-lifecycle-vault-adapter.test.js"
-      - "functions/test/google-calendar-token-lifecycle-coordinator.test.js"
+      - "functions/test/google-calendar-token-lifecycle-coordinator.test.js test/google-calendar-initial-credential-vault.test.js"
       - "functions/test/google-calendar-initial-credential-vault.test.js"
       - ".github/workflows/google-calendar-oauth-tests.yml"
   pull_request:
