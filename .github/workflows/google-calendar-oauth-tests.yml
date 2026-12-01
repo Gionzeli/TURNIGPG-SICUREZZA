@@ -1,0 +1,43 @@
+name: Google Calendar OAuth profile tests
+
+on:
+  push:
+    branches:
+      - feature/google-calendar-sync-v2
+    paths:
+      - "functions/src/membership/mailbox-oauth-authorization-url-builder.js"
+      - "functions/src/membership/mailbox-oauth-transaction-service.js"
+      - "functions/src/membership/mailbox-oauth-token-exchange.js"
+      - "functions/src/membership/mailbox-oauth-refresh-service.js"
+      - "functions/src/membership/mailbox-owner-identity-verifier.js"
+      - "functions/test/google-calendar-oauth-profile.test.js"
+      - ".github/workflows/google-calendar-oauth-tests.yml"
+  pull_request:
+    paths:
+      - "functions/src/membership/mailbox-oauth-authorization-url-builder.js"
+      - "functions/src/membership/mailbox-oauth-transaction-service.js"
+      - "functions/src/membership/mailbox-oauth-token-exchange.js"
+      - "functions/src/membership/mailbox-oauth-refresh-service.js"
+      - "functions/src/membership/mailbox-owner-identity-verifier.js"
+      - "functions/test/google-calendar-oauth-profile.test.js"
+      - ".github/workflows/google-calendar-oauth-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  calendar-oauth-unit-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: functions
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 20
+      - name: Run isolated Google Calendar OAuth tests
+        run: node --test test/google-calendar-oauth-profile.test.js
