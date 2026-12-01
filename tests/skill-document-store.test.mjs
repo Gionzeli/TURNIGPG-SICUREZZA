@@ -30,7 +30,7 @@ import { Script } from "node:vm";
 
 test("gli script inline dell'app restano sintatticamente validi", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  const blocks = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map(match => match[1]).filter(source => source.trim());
+  const blocks = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(match => match[1]).filter(source => source.trim());
   assert.ok(blocks.length > 0, "nessuno script inline trovato");
   for (const [index, source] of blocks.entries()) {
     assert.doesNotThrow(() => new Script(source, { filename: "index.html:inline-" + index }), "script inline " + index);
