@@ -68,9 +68,16 @@ test("runtime authorizes Calendar OAuth only through canonical Firestore members
 
 
 test("runtime rejects an unpinned or non-HTTPS deployment OAuth configuration",()=>{
- const {runtime}=fixture();
- assert.ok(runtime);
- const {firestore,secretManager}=fixture().runtime.infrastructure?{firestore:null,secretManager:null}:{};
- assert.equal(firestore,null);
- assert.equal(secretManager,null);
+ const base={
+  firestore:{doc(){},runTransaction(){}},
+  secretManager:{getSecret(){},createSecret(){},accessSecretVersion(){},addSecretVersion(){},destroySecretVersion(){}},
+  projectId:"demo-google-calendar",
+  verifyToken:async()=>({uid:"member_1",email_verified:true}),
+  oauthClientId:"synthetic-client-id.apps.googleusercontent.com",
+  oauthRedirectUri:"http://example.test/oauth/google/callback",
+  oauthClientSecretVersionName:"projects/demo-google-calendar/secrets/calendar-oauth-client/versions/3",
+  loadVerifiedMemberEmail:async()=>"member@example.test",
+  fetchImpl:async()=>{}
+ };
+ assert.throws(()=>createGoogleCalendarOAuthRuntime(base),/Pinned Google Calendar OAuth configuration dependencies/);
 });
