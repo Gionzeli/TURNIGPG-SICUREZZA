@@ -31,7 +31,7 @@ const MULTI_FILES = {
 };
 async function readServiceWorkerCacheAssets() {
   const source = await readFile(path.join(ROOT, "sw.js"), "utf8");
-  const match = source.match(/const ASSETS=(\\[[\\s\\S]*?\\]);/);
+  const match = source.match(/const ASSETS=(\[[\s\S]*?\]);/);
   if (!match) throw new Error("Impossibile leggere l'elenco asset del Service Worker per la fixture browser.");
   return JSON.parse(match[1]);
 }
