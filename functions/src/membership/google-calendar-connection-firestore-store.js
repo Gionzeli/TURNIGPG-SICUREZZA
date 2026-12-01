@@ -123,6 +123,52 @@ export function createGoogleCalendarConnectionFirestoreStore({firestore,now=()=>
       });
       return true;
     },
+    async listRevocationCandidates({accountId,limit=25}){
+      if(!ID.test(accountId??"")||!Number.isSafeInteger(limit)||limit<1||limit>100)
+        fail("invalid-argument","Google Calendar revocation scan bounds are invalid.");
+      const snapshot=await firestore.collection("accounts/"+accountId+"/googleCalendarConnections")
+        .where("status","in",["cleanup_required","revoking"]).limit(limit).get();
+      return Object.freeze((snapshot.docs||[]).flatMap(doc=>{
+        const value=doc.data?.()||{};
+        const parts=secretParts(value.secretRef);
+        if(!parts||parts.accountId!==accountId||parts.connectionId!==doc.id||
+          value.accountId!==accountId||value.connectionId!==doc.id||
+          value.provider!==PROVIDER||!ID.test(value.ownerUid??"")||
+          !["cleanup_required","revoking"].includes(value.status)||
+          (value.status==="cleanup_required"&&value.cleanupRequired!==true))return [];
+        return [Object.freeze({accountId,connectionId:doc.id,ownerUid:value.ownerUid,
+          provider:PROVIDER,status:value.status,secretRef:value.secretRef})];
+      }));
+    },
+    async loadRevocationCandidate({accountId,connectionId}){
+      const snapshot=await refFor(accountId,connectionId).get();
+      if(!snapshot?.exists)return null;
+      const value=snapshot.data(),parts=secretParts(value.secretRef);
+      if(!parts||parts.accountId!==accountId||parts.connectionId!==connectionId||
+        value.accountId!==accountId||value.connectionId!==connectionId||
+        value.provider!==PROVIDER||!ID.test(value.ownerUid??"")||
+        !["cleanup_required","revoking"].includes(value.status)||
+        (value.status==="cleanup_required"&&value.cleanupRequired!==true))return null;
+      return Object.freeze({accountId,connectionId,ownerUid:value.ownerUid,
+        provider:PROVIDER,status:value.status,secretRef:value.secretRef});
+    },
+    async markRevoked({accountId,connectionId,ownerUid,expectedSecretRef}){
+      const parts=secretParts(expectedSecretRef);
+      if(!parts||parts.accountId!==accountId||parts.connectionId!==connectionId||!ID.test(ownerUid??""))
+        fail("invalid-argument","Google Calendar revocation completion identity is invalid.");
+      const ref=refFor(accountId,connectionId);
+      await firestore.runTransaction(async tx=>{
+        const snapshot=await tx.get(ref),current=snapshot?.data?.()||{};
+        if(!snapshot?.exists||current.accountId!==accountId||current.connectionId!==connectionId||
+          current.ownerUid!==ownerUid||current.provider!==PROVIDER||
+          current.secretRef!==expectedSecretRef||
+          !["cleanup_required","revoking"].includes(current.status)||
+          (current.status==="cleanup_required"&&current.cleanupRequired!==true))
+          fail("failed-precondition","Google Calendar revocation completion compare-and-set failed.");
+        tx.update(ref,{status:"revoked",cleanupRequired:false,revokedAt:clock()});
+      });
+      return Object.freeze({status:"revoked"});
+    },
     async loadActive({accountId,connectionId}){
       const snapshot=await refFor(accountId,connectionId).get();
       if(!snapshot?.exists)return null;
