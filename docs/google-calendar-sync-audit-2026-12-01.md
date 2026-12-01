@@ -166,3 +166,14 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - Added synthetic tests for idempotent enqueue, completed-job replay, fenced claims, retry/dead-letter behavior, overnight event mapping, deterministic deletion, provider failures and inactive connections.
 - GitHub Actions passed on the latest branch head 861bf1e312ce0baf2a300099e4906ae0706c131b: run 46689936356 (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46689936356).
 - This is still a backend core, not yet connected to shift mutation callables or a scheduled/triggered Cloud Function. The trusted connection resolver, worker trigger/scheduler, durable mapping metadata, user-facing connection UI, OAuth endpoints and production resources remain to be integrated and emulator-tested.
+
+
+## Progress update — atomic enqueue from approved shift changes
+
+- Connected the Google Calendar outbox enqueue to the existing employee shift proposal approval transaction. Approved working shifts create idempotent Calendar upsert jobs; approved deletes and transitions to non-working shift types create delete jobs.
+- Queue entries are committed atomically with the approved shift mutation, so a successful approval cannot be persisted without its corresponding Calendar work item when a Calendar connection is active. If the account has no active Calendar connection, approval proceeds normally and no outbox job is created.
+- Added a bounded server-side resolver for active connection metadata and authoritative current shift revision/status. The worker now suppresses superseded jobs before calling Google Calendar, preventing an old queued revision from restoring an obsolete event after a newer edit/deletion.
+- Removed OAuth client secret from connection metadata expectations: the worker now requires an injected server-side OAuth client-secret resolver. Firestore connection reads explicitly return only client ID, calendar ID and the Calendar-only credential reference.
+- Added tests for atomic enqueue behavior, working-shift upsert vs leave/delete cleanup, connection validation and caps, worker secret separation, current-revision suppression, and trusted Firestore resolvers.
+- GitHub Actions passed on the latest branch head 4963ddfa02ecc183b4c352362ac2551d17337167: run 46691077877 (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46691077877).
+- Still not active end-to-end: no production Google Calendar connection documents are created yet because OAuth start/callback and grant composition remain unwired; no scheduled/triggered Cloud Function invokes the worker; the worker's token lifecycle/API/secret resolvers still need production composition and Secret Manager configuration. Existing direct shift mutations remain disabled and the active personal approval flow is the path now wired.
