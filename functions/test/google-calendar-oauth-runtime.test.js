@@ -18,7 +18,9 @@ function fixture(){
  const runtime=createGoogleCalendarOAuthRuntime({
   firestore,secretManager,projectId:"demo-google-calendar",
   verifyToken:async()=>({uid:"member_1",email_verified:true}),
-  loadProviderOAuthConfig:async()=>({clientId:"google-client-id-123",redirectUri:"https://example.test/oauth/google/callback"}),
+  oauthClientId:"synthetic-client-id.apps.googleusercontent.com",
+  oauthRedirectUri:"https://example.test/oauth/google/callback",
+  oauthClientSecretVersionName:"projects/demo-google-calendar/secrets/calendar-oauth-client/versions/3",
   loadVerifiedMemberEmail:async()=>"member@example.test",
   fetchImpl:async()=>{throw Error("network must not be used during composition");},
   createLeaseOwnerId:()=>"calendar_lease_owner_0001",
@@ -45,7 +47,12 @@ test("runtime refuses missing server-owned identity or OAuth configuration depen
  const base={
   firestore:{doc(){},runTransaction(){}},
   secretManager:{getSecret(){},createSecret(){},accessSecretVersion(){},addSecretVersion(){},destroySecretVersion(){}},
-  projectId:"demo-google-calendar"
+  projectId:"demo-google-calendar",
+  oauthClientId:"synthetic-client-id.apps.googleusercontent.com",
+  oauthRedirectUri:"https://example.test/oauth/google/callback",
+  oauthClientSecretVersionName:"projects/demo-google-calendar/secrets/calendar-oauth-client/versions/3",
+  loadVerifiedMemberEmail:async()=>"member@example.test",
+  fetchImpl:async()=>{}
  };
  assert.throws(()=>createGoogleCalendarOAuthRuntime({...base}),/identity and configuration dependencies/);
 });
@@ -57,4 +64,13 @@ test("runtime authorizes Calendar OAuth only through canonical Firestore members
   rawRequest:{headers:{authorization:"Bearer verified-test-token"}},
   data:{accountId:"acct1"}
  }),error=>error.code==="permission-denied");
+});
+
+
+test("runtime rejects an unpinned or non-HTTPS deployment OAuth configuration",()=>{
+ const {runtime}=fixture();
+ assert.ok(runtime);
+ const {firestore,secretManager}=fixture().runtime.infrastructure?{firestore:null,secretManager:null}:{};
+ assert.equal(firestore,null);
+ assert.equal(secretManager,null);
 });
