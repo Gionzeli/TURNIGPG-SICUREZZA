@@ -37,7 +37,7 @@ async function withStore(mode, action) {
       const store = tx.objectStore(STORE_NAME);
       let result;
       try { result = action(store); } catch (error) { reject(error); return; }
-      tx.oncomplete = () => resolve(result && result.result !== undefined ? result.result : result);
+      tx.oncomplete = () => resolve(result && typeof result === "object" && "result" in result ? result.result : result);
       tx.onerror = () => reject(tx.error || new Error("Operazione archivio documenti non riuscita."));
       tx.onabort = () => reject(tx.error || new Error("Operazione archivio documenti annullata."));
     });
