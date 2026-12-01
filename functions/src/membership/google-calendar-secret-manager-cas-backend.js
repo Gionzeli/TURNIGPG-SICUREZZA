@@ -143,6 +143,67 @@ export function createGoogleCalendarSecretManagerTokenCasBackend({
 
   return Object.freeze({
     createSecret,
+
+    async revokeSecret({secretRef, operationId}) {
+      const {parts, secretName, pointerRef} = resources(secretRef);
+      const leaseRef = leaseRefForConnection({accountId:parts.accountId, connectionId:parts.connectionId});
+      if (!leaseRef || typeof leaseRef.get !== "function") throw new Error("invalid trusted lease mapping");
+      if (operationJournal) {
+        if (typeof operationId !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(operationId)) {
+          const error = new Error("A durable google-calendar operation identity is required.");
+          error.code = "failed-precondition"; throw error;
+        }
+        await operationJournal.begin({accountId:parts.accountId, connectionId:parts.connectionId, operationId});
+        try {
+          await operationJournal.claimProviderWrite({accountId:parts.accountId, connectionId:parts.connectionId, operationId});
+        } catch (claimError) {
+          const reason = claimError?.code === "failed-precondition" ? "operation_interrupted" : "provider_write_claim_ambiguous";
+          await recordReview(parts, operationId, reason);
+          const error = new Error("Google Calendar revocation claim is uncertain.");
+          error.code = "review-record-failed"; throw error;
+        }
+      }
+      let version = null;
+      const revokedAt = now();
+      if (!Number.isSafeInteger(revokedAt) || revokedAt < 0) throw new Error("invalid revocation clock");
+      try {
+        await firestore.runTransaction(async transaction => {
+          const [pointerSnapshot, leaseSnapshot] = await Promise.all([
+            transaction.get(pointerRef), transaction.get(leaseRef)
+          ]);
+          const pointer = pointerSnapshot?.data?.() || {};
+          const lease = leaseSnapshot?.data?.() || {};
+          if (pointerSnapshot?.exists && pointer.provider !== "google_calendar_api") throw conflict();
+          if (!leaseSnapshot?.exists || lease.revocationPending !== true) {
+            const error = new Error("Google Calendar revocation gate is not active.");
+            error.code = "failed-precondition"; throw error;
+          }
+          if (typeof lease.ownerId === "string" && lease.expiresAt > revokedAt) {
+            const error = new Error("Google Calendar token lease is still active.");
+            error.code = "lease-held"; throw error;
+          }
+          if (!pointerSnapshot?.exists || pointer.revokedAt != null || pointer.version == null) return;
+          if (typeof pointer.version !== "string" || !VERSION_RE.test(pointer.version)) throw conflict();
+          version = pointer.version;
+          transaction.update(pointerRef, {version:null, revokedAt, provider:"google_calendar_api"});
+        });
+      } catch (error) {
+        if (["failed-precondition", "lease-held", "conflict"].includes(error?.code)) throw error;
+        await recordReview(parts, operationId, "pointer_commit_ambiguous");
+        throw new Error("Google Calendar credential tombstone outcome is uncertain.");
+      }
+      if (version) {
+        try {
+          await secretManager.destroySecretVersion({name:secretName+"/versions/"+version});
+        } catch {
+          await recordReview(parts, operationId, "revocation_destroy_failed");
+          const error = new Error("Google Calendar credential version destruction needs reconciliation.");
+          error.code = "cleanup-failed"; throw error;
+        }
+      }
+      await completeOperation(parts, operationId);
+      return Object.freeze({status:"revoked", destroyedVersion:version});
+    },
     async readSecret({secretRef}) {
       try {
         const {secretName,pointerRef}=resources(secretRef);
