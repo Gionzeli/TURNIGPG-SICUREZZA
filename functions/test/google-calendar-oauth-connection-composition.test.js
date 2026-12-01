@@ -41,7 +41,8 @@ function fixture({failAttach=false,failRevoke=false,pendingRevoke=false,failActi
   connectionStore,leaseService,initialCredentialVault:{create:async value=>{
    calls.push(["vault",value]);return {secretRef,version:"1"};
   }},
-  backend,tokenExchange:{exchange:async()=>({})},
+  backend,ensureSecretForConnection:async value=>{calls.push(["ensure-secret",value]);return {created:true};},
+  tokenExchange:{exchange:async()=>({})},
   loadProviderOAuthConfig:async()=>({clientId:"google-client-id-123",clientSecret:"not-used-here",redirectUri:"https://example.test/oauth/callback"}),
   loadVerifiedMemberEmail:async()=>"guard@example.test",fetchImpl:async()=>({}),
   createConnectionId:()=>"connection_identifier_1",
@@ -55,7 +56,7 @@ test("verified grant is persisted in order and only opaque metadata is returned"
  const {composition,calls}=fixture();
  const result=await composition.persistVerifiedGrant({accountId:"account_1",actorUid:"member_1",principal,grant});
  assert.deepEqual(result,{connectionId:"connection_identifier_1",status:"active"});
- assert.deepEqual(calls.map(x=>x[0]),["provision","acquire","vault","attach","activate","release"]);
+ assert.deepEqual(calls.map(x=>x[0]),["provision","ensure-secret","acquire","vault","attach","activate","release"]);
  const metadata=JSON.stringify(calls.find(x=>x[0]==="provision")[1]);
  assert.equal(metadata.includes("synthetic-calendar-access-token"),false);
  assert.equal(metadata.includes("synthetic-calendar-refresh-token"),false);
@@ -65,7 +66,7 @@ test("verified grant is persisted in order and only opaque metadata is returned"
 test("partial attachment failure closes lease gate and revokes the exact vault reference",async()=>{
  const {composition,calls}=fixture({failAttach:true});
  await assert.rejects(()=>composition.persistVerifiedGrant({accountId:"account_1",actorUid:"member_1",principal,grant}),/attach failure/);
- assert.deepEqual(calls.map(x=>x[0]),["provision","acquire","vault","attach","disable","release","failed","gate","revoke","revoked"]);
+ assert.deepEqual(calls.map(x=>x[0]),["provision","ensure-secret","acquire","vault","attach","disable","release","failed","gate","revoke","revoked"]);
  assert.equal(calls.find(x=>x[0]==="revoke")[1].secretRef,secretRef);
  assert.equal(calls.some(x=>x[0]==="activate"),false);
 });
