@@ -13,7 +13,7 @@ const grant={
  }
 };
 const principal={accountId:"account_1",uid:"member_1",status:"active"};
-const secretRef="google-calendar/account_1/connection_1/abcdefghijklmnop";
+const secretRef="google-calendar/account_1/connection_identifier_1/abcdefghijklmnop";
 
 function fixture({failAttach=false,failRevoke=false}={}){
  const calls=[];
@@ -42,7 +42,7 @@ function fixture({failAttach=false,failRevoke=false}={}){
   backend,tokenExchange:{exchange:async()=>({})},
   loadProviderOAuthConfig:async()=>({clientId:"google-client-id-123",clientSecret:"not-used-here",redirectUri:"https://example.test/oauth/callback"}),
   loadVerifiedMemberEmail:async()=>"guard@example.test",fetchImpl:async()=>({}),
-  createConnectionId:()=>"connection_1",
+  createConnectionId:()=>"connection_identifier_1",
   createOperationId:(()=>{let n=0;return()=>++n===1?"a".repeat(32):"b".repeat(32);})(),
   now:()=>1000
  });
@@ -52,7 +52,7 @@ function fixture({failAttach=false,failRevoke=false}={}){
 test("verified grant is persisted in order and only opaque metadata is returned",async()=>{
  const {composition,calls}=fixture();
  const result=await composition.persistVerifiedGrant({accountId:"account_1",actorUid:"member_1",principal,grant});
- assert.deepEqual(result,{connectionId:"connection_1",status:"active"});
+ assert.deepEqual(result,{connectionId:"connection_identifier_1",status:"active"});
  assert.deepEqual(calls.map(x=>x[0]),["provision","acquire","vault","attach","activate","release"]);
  const metadata=JSON.stringify(calls.find(x=>x[0]==="provision")[1]);
  assert.equal(metadata.includes("synthetic-calendar-access-token"),false);
