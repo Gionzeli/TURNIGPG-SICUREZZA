@@ -113,3 +113,5 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - Added a Calendar token lifecycle vault adapter that validates the provider and routes refresh writes through version CAS with the live Calendar lease proof.
 - Added synthetic unit tests for CAS behavior, lease fencing and lifecycle adapter boundaries. The focused workflow now includes these tests.
 - Important: this is backend code and dependency-injected adapters, not production wiring. The Secret Manager resources, trusted Firestore pointer/resource mappers, initial credential bootstrap, revoke/destroy lifecycle, OAuth grant composition and production endpoint wiring still need implementation and integration testing. No real tokens or cloud resources have been used.
+
+- GitHub Actions focused suite passed on commit `31c9fda033bec2dd53d715fdd46a9eaf2b025ea8`: run 46686921295 (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46686921295). The test step completed successfully, including Calendar CAS, lease and lifecycle adapter tests.
