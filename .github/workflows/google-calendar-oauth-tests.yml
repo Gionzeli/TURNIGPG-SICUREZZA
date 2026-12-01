@@ -13,10 +13,14 @@ on:
       - "functions/src/membership/google-calendar-api-client.js"
       - "functions/src/membership/google-calendar-shift-event-mapper.js"
       - "functions/src/membership/google-calendar-credential-vault.js"
+      - "functions/src/membership/google-calendar-secret-manager-cas-backend.js"
+      - "functions/src/membership/google-calendar-vault-operation-journal.js"
+      - "functions/src/membership/google-calendar-vault-operation-journal-firestore-adapter.js"
       - "functions/test/google-calendar-oauth-profile.test.js"
       - "functions/test/google-calendar-api-client.test.js"
       - "functions/test/google-calendar-shift-event-mapper.test.js"
-      - "functions/test/google-calendar-credential-vault.test.js"
+      - "functions/test/google-calendar-credential-vault.test.js test/google-calendar-secret-manager-cas-backend.test.js"
+      - "functions/test/google-calendar-secret-manager-cas-backend.test.js"
       - ".github/workflows/google-calendar-oauth-tests.yml"
   pull_request:
     paths:
