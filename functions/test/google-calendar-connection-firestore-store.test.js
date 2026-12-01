@@ -61,3 +61,23 @@ test("revocation is owner- and secret-reference-bound and removes active visibil
  await f.store.markRevoking({accountId:base.accountId,connectionId:base.connectionId,ownerUid:base.ownerUid,expectedSecretRef:secretRef});
  assert.equal(await f.store.loadActive({accountId:base.accountId,connectionId:base.connectionId}),null);
 });
+
+test("failed provisioning is never active and cleanup can be marked revoked",async()=>{
+ const f=fixture();
+ await f.store.createProvisioning(base);
+ await f.store.markProvisioningFailed({...base,secretRef,cleanupRequired:true});
+ const path="accounts/account_1/googleCalendarConnections/connection_1";
+ assert.equal(f.docs.get(path).status,"cleanup_required");
+ assert.equal(await f.store.loadActive({accountId:base.accountId,connectionId:base.connectionId}),null);
+ await f.store.markProvisioningRevoked({...base,secretRef});
+ assert.equal(f.docs.get(path).status,"revoked");
+ assert.equal(f.docs.get(path).cleanupRequired,false);
+});
+test("failed provisioning without a vault reference is terminal and rejects malformed references",async()=>{
+ const f=fixture();
+ await f.store.createProvisioning(base);
+ await assert.rejects(()=>f.store.markProvisioningFailed({...base,secretRef:"not-a-vault-ref",cleanupRequired:false}),{code:"invalid-argument"});
+ await f.store.markProvisioningFailed({...base,secretRef:null,cleanupRequired:false});
+ const path="accounts/account_1/googleCalendarConnections/connection_1";
+ assert.equal(f.docs.get(path).status,"failed");
+});
