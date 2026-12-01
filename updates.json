@@ -1,5 +1,11 @@
 [
   {
+    "v": "2.4.15",
+    "d": "2026-12-01",
+    "t": "Versione 2.4.15 – Trasferimento turni al calendario",
+    "b": "Aggiunto il trasferimento in un unico file dei turni salvati con data odierna o futura, anche se inseriti in precedenza. I turni passati vengono esclusi; l’indirizzo del servizio è facoltativo. Il sistema evita di riproporre i turni invariati già confermati come importati e include promemoria 60 e 15 minuti prima. Dopo aver generato il file .ics è necessario importarlo nel calendario del telefono: la sincronizzazione automatica con Google Calendar non è ancora attiva."
+  },
+  {
     "v": "2.4.14",
     "d": "2026-12-01",
     "t": "Versione 2.4.14 – Ripristino Busta paga",
