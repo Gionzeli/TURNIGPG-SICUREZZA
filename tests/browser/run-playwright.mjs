@@ -744,7 +744,7 @@ try {
       window.__linkedLegacyShiftIds = Array.isArray(event.detail?.ids) ? event.detail.ids : [];
     });
   });
-  assert.match(await coreLocalPage.locator("#dsm-core-workspace-root").textContent(), /archivio locale separato/i);
+  assert.match(await coreLocalPage.locator("#dsm-core-workspace-root").textContent(), /database locale di questa sessione/i);
   const coreShiftForm = coreLocalPage.locator(".dsm-shift-form");
   await coreShiftForm.locator('input[type="date"]').fill("2026-11-29");
   await coreShiftForm.locator("select").selectOption("turno");
