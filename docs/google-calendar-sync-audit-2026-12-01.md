@@ -177,3 +177,13 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - Added tests for atomic enqueue behavior, working-shift upsert vs leave/delete cleanup, connection validation and caps, worker secret separation, current-revision suppression, and trusted Firestore resolvers.
 - GitHub Actions passed on the latest branch head 4963ddfa02ecc183b4c352362ac2551d17337167: run 46691077877 (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46691077877).
 - Still not active end-to-end: no production Google Calendar connection documents are created yet because OAuth start/callback and grant composition remain unwired; no scheduled/triggered Cloud Function invokes the worker; the worker's token lifecycle/API/secret resolvers still need production composition and Secret Manager configuration. Existing direct shift mutations remain disabled and the active personal approval flow is the path now wired.
+
+
+## Progress update — Calendar OAuth grant isolation
+
+- Added `google-calendar-oauth-grant-service.js`, a Calendar-only authorization-code grant flow. It consumes the account/actor/provider-bound PKCE transaction, loads the canonical member email server-side, exchanges the code only against the fixed Google token endpoint, verifies the Google userinfo identity, and requires the explicit `calendar.events`, `openid` and `email` scopes.
+- Background synchronization is refused unless Google returns a refresh token; the service returns only a verified Calendar grant and token material for immediate server-side vaulting. It does not write mailbox records or return credentials to a client.
+- Added synthetic tests for valid grants, provider/payload isolation, identity mismatch, missing Calendar scope and missing refresh token.
+- Updated the focused Actions path filters so changes to this service and its tests are included in the Calendar suite.
+- A first CI run confirmed the new grant tests pass, but exposed a defect in the outbox test's Firestore query mock: it incorrectly shared mutable filters between two immutable Firestore queries. The test fixture was corrected to create independent query chains. Verification is pending on the latest branch commit.
+- This remains a tested-in-progress backend component, not a live OAuth connection: HTTPS endpoints, Calendar connection metadata persistence, production secret resource mapping and worker scheduling are still not wired.
