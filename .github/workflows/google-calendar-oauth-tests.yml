@@ -10,6 +10,8 @@ on:
       - "functions/src/membership/mailbox-oauth-token-exchange.js"
       - "functions/src/membership/mailbox-oauth-refresh-service.js"
       - "functions/src/membership/mailbox-owner-identity-verifier.js"
+      - "functions/src/membership/google-calendar-api-client.js"
+      - "functions/test/google-calendar-api-client.test.js"
       - "functions/test/google-calendar-oauth-profile.test.js"
       - ".github/workflows/google-calendar-oauth-tests.yml"
   pull_request:
@@ -40,4 +42,4 @@ jobs:
         with:
           node-version: 20
       - name: Run isolated Google Calendar OAuth tests
-        run: node --test test/google-calendar-oauth-profile.test.js
+        run: node --test test/google-calendar-oauth-profile.test.js test/google-calendar-api-client.test.js
