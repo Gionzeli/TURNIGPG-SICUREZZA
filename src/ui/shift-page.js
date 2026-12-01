@@ -145,7 +145,6 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
   monthNav.append(previousMonth, monthLabel, nextMonth, typeFilter, exportMonth, exportCalendarMonth);
   const calendarHelp = node("p", "Calendario: esportazione manuale. Scarica il file .ics e importalo in Google Calendar o Samsung Calendar; non è una sincronizzazione automatica.");
   calendarHelp.className = "dsm-shift-intro";
-  monthNav.append(previousMonth, monthLabel, nextMonth, typeFilter, exportMonth, exportCalendarMonth);
   let currentMonth = localDateValue().slice(0, 7);
   const status = node("p", "Caricamento turni…");
   status.className = "dsm-shift-status";
