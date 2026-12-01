@@ -1,0 +1,58 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildShiftCalendarBatch,
+  buildShiftCalendarEvent
+} from "../src/ui/shift-calendar-export.js";
+
+const shift = (id, overrides = {}) => ({
+  id,
+  date: "2026-12-03",
+  type: "turno",
+  post: "Postazione di prova",
+  address: "Via Roma 10, Bari",
+  start_time: "10:00",
+  end_time: "18:00",
+  ...overrides
+});
+
+test("batch contains one calendar and all selected shifts with stable UIDs", () => {
+  const ics = buildShiftCalendarBatch([
+    { shift: shift("shift-A"), sequence: 0 },
+    { shift: shift("shift-B", { date: "2026-12-04" }), sequence: 2 }
+  ], { now: new Date("2026-12-01T10:00:00Z") });
+
+  assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 2);
+  assert.equal((ics.match(/END:VEVENT/g) || []).length, 2);
+  assert.match(ics, /UID:turnigpg-shift-A@turnigpg/);
+  assert.match(ics, /UID:turnigpg-shift-B@turnigpg/);
+  assert.match(ics, /SEQUENCE:0/);
+  assert.match(ics, /SEQUENCE:2/);
+  assert.equal((ics.match(/TRIGGER:-PT60M/g) || []).length, 2);
+  assert.equal((ics.match(/TRIGGER:-PT15M/g) || []).length, 2);
+});
+
+test("edited shift can carry a higher sequence while keeping the same UID", () => {
+  const ics = buildShiftCalendarBatch([
+    { shift: shift("same-shift", { post: "Postazione aggiornata" }), sequence: 3 }
+  ]);
+  assert.match(ics, /UID:turnigpg-same-shift@turnigpg/);
+  assert.match(ics, /SEQUENCE:3/);
+  assert.match(ics, /SUMMARY:Turno - Postazione aggiornata/);
+});
+
+test("night shift ends on the following local date", () => {
+  const ics = buildShiftCalendarEvent(shift("night-shift", {
+    date: "2026-12-03",
+    start_time: "22:00",
+    end_time: "06:00"
+  }), { uid: "turnigpg-night-shift", now: new Date("2026-12-01T10:00:00Z") });
+  assert.match(ics, /DTEND;TZID=Europe\/Rome:20261204T060000/);
+});
+
+test("calendar event rejects missing service address", () => {
+  assert.throws(
+    () => buildShiftCalendarEvent(shift("missing-address", { address: "" })),
+    /indirizzo del servizio/i
+  );
+});
