@@ -26,13 +26,13 @@ export function createGoogleCalendarRevocationReconciler({
    }
    const candidate=await connectionStore.loadRevocationCandidate({accountId,connectionId});
    if(!candidate)return Object.freeze({status:"not_pending"});
-   const secretMatch=typeof candidate.secretRef==="string"?
-    /^google-calendar\\/([A-Za-z0-9_-]{1,128})\\/([A-Za-z0-9_-]{1,128})\\/([A-Za-z0-9_-]{16,128})$/.exec(candidate.secretRef):null;
+   const secretParts=typeof candidate.secretRef==="string"?candidate.secretRef.split("/"):[];
+
    if(candidate.accountId!==accountId||candidate.connectionId!==connectionId||
     candidate.provider!=="google_calendar_api"||
     !["cleanup_required","revoking"].includes(candidate.status)||
     typeof candidate.ownerUid!=="string"||!ID.test(candidate.ownerUid)||
-    !secretMatch||secretMatch[1]!==accountId||secretMatch[2]!==connectionId)
+    secretParts.length!==4||secretParts[0]!=="google-calendar"||secretParts[1]!==accountId||secretParts[2]!==connectionId||!OPAQUE.test(secretParts[3]))
     return Object.freeze({status:"invalid_candidate"});
 
    try{
