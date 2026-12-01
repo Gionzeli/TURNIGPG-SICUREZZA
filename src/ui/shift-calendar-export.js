@@ -51,7 +51,8 @@ export function buildShiftCalendarEvent(shift, { now = new Date(), uid = globalT
   const startTotal = startHour * 60 + startMinute;
   const endTotal = endHour * 60 + endMinute;
   const endDate = endTotal <= startTotal ? addOneDay(shift.date) : shift.date;
-  const safeUid = typeof uid === "string" && uid ? uid : "turnigpg-" + now.getTime() + "-" + Math.random().toString(36).slice(2);
+  const shiftUid = typeof shift.id === "string" ? shift.id.replace(/[^A-Za-z0-9_-]/g, "") : "";
+  const safeUid = typeof uid === "string" && uid ? uid : (shiftUid ? "turnigpg-" + shiftUid : "turnigpg-" + now.getTime() + "-" + Math.random().toString(36).slice(2));
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
   const location = escapeICalendar(post + ", " + address);
   const description = escapeICalendar(
