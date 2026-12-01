@@ -125,5 +125,48 @@ export function createGoogleCalendarTokenFirestoreLeaseService({
     });
   }
 
-  return Object.freeze({acquire, renew, release, leaseRefForConnection:refForConnection});
+
+  async function disable({accountId, connectionId}) {
+    const ref = refForConnection({accountId, connectionId});
+    const disabledAt = clock();
+    await firestore.runTransaction(async transaction => {
+      const snapshot = await transaction.get(ref);
+      const current = snapshot?.data?.() || {};
+      if (snapshot?.exists && (!Number.isSafeInteger(current.fencingToken) ||
+          current.fencingToken < 0 || !Number.isSafeInteger(current.expiresAt) ||
+          current.expiresAt < 0 ||
+          (current.revocationPending !== undefined && typeof current.revocationPending !== "boolean"))) {
+        throw failure("unavailable", "Google Calendar lease record is malformed.");
+      }
+      if (snapshot?.exists && current.revocationPending === true) return;
+      const next = {
+        ownerId: current.ownerId ?? null,
+        fencingToken: snapshot?.exists ? current.fencingToken : 0,
+        acquiredAt: current.acquiredAt ?? disabledAt,
+        expiresAt: current.expiresAt ?? 0,
+        revocationPending: true,
+        revocationRequestedAt: disabledAt
+      };
+      if (snapshot?.exists) transaction.update(ref, next);
+      else transaction.create(ref, next);
+    });
+    return Object.freeze({status:"revocation_pending"});
+  }
+
+  async function assertRevocationPending({accountId, connectionId}) {
+    const ref = refForConnection({accountId, connectionId});
+    return firestore.runTransaction(async transaction => {
+      const snapshot = await transaction.get(ref);
+      const current = snapshot?.data?.() || {};
+      if (!snapshot?.exists || current.revocationPending !== true ||
+          !Number.isSafeInteger(current.fencingToken) || current.fencingToken < 0 ||
+          !Number.isSafeInteger(current.expiresAt) || current.expiresAt < 0) {
+        throw failure("failed-precondition", "Google Calendar cleanup requires a durable revocation gate.");
+      }
+      return Object.freeze({status:"revocation_pending", leaseActive:
+        typeof current.ownerId === "string" && current.expiresAt > clock()});
+    });
+  }
+
+  return Object.freeze({acquire, renew, release, disable, assertRevocationPending, leaseRefForConnection:refForConnection});
 }
