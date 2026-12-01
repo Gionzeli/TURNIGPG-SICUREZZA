@@ -350,3 +350,16 @@ A second source-level inspection refines the integration gate above:
 - The canonical account bootstrap documentation explicitly forbids real-project bootstrap/migration without separate authorization. The emulator fixture uses a synthetic owner only. Do not create a real account/member or enable the feature flag as a shortcut.
 
 **Updated shortest path:** first verify the existing canonical bridge's required DOM roots, auth initialization, session handoff and deployed callable compatibility; then prepare a reviewed production Functions/Firebase deployment configuration (without deploying); then wire Calendar OAuth UI into the already-existing canonical session. The remaining production OAuth/Secret Manager and scheduled-worker gates listed above still apply. This correction avoids duplicating the canonical identity bridge or rebuilding functionality that is already present.
+
+
+## Follow-up verification — canonical bridge is not mounted in the live page (2026-12-01)
+
+A further check of the actual production entry HTML found a more concrete blocker than previously recorded:
+
+- `src/ui/dsm-canonical-account-bootstrap.js` exists and correctly wires the bridge to Firebase callable functions, but `index.html` on `main` does not load this module.
+- The live `index.html` contains neither `#dsm-canonical-account-root` nor the expected canonical invite root. The bootstrap module would currently throw because its required root is absent.
+- The live page loads `firebase-ui-v3-13.js` and `src/ui/legacy-migration-page.js`, but neither imports the canonical account bootstrap. The legacy Firebase UI authenticates against root-level `members/{uid}` and `accessRequests/{uid}`; this is not canonical membership authorization.
+- The Core workspace's `TURNI_DSM_CANONICAL_AUTH_ENABLED` switch only suppresses its local session and displays a waiting message. Since the canonical bootstrap is not mounted, setting this flag by itself would strand the Core workspace without a session.
+- Existing root `firestore.rules` are legacy rules, not a reviewed production ruleset for the canonical account schema. The Functions package description and Firebase config remain explicitly emulator-scaffold-only.
+
+**Required PWA integration work before any flag change:** add and test the canonical account DOM roots, load the bootstrap module in the correct lifecycle, implement an explicit safe handoff from authenticated Firebase identity to canonical session, and preserve the existing legacy/local experience until the canonical flow has passed end-to-end tests. Do not flip the flag alone. No production files or live settings were changed by this inspection.
