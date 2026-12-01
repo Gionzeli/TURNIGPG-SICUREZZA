@@ -1,4 +1,4 @@
-import { buildShiftCalendarBatch, downloadShiftCalendarBatch } from "./shift-calendar-export.js";
+import { downloadShiftCalendarBatch } from "./shift-calendar-export.js";
 
 const TYPES = Object.freeze([
   ["turno", "Turno"],
@@ -308,7 +308,6 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         shift: { ...record.data, id: record.id },
         sequence: Number.isInteger(record.revision) ? record.revision : 0
       }));
-      const calendar = buildShiftCalendarBatch(entries);
       downloadShiftCalendarBatch(entries);
       const skipped = monthRecords.length - selected.length;
       status.textContent = `Esportati ${selected.length} turni in formato .ics per ${currentMonth}.` +
