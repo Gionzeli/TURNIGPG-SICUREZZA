@@ -746,7 +746,7 @@ try {
   });
   assert.match(await coreLocalPage.locator("#dsm-core-workspace-root").textContent(), /database locale di questa sessione/i);
   const coreShiftForm = coreLocalPage.locator(".dsm-shift-form");
-  await coreShiftForm.locator('input[type="date"]').fill("2026-11-29");
+  await coreShiftForm.locator('input[type="date"]').fill(new Date().toISOString().slice(0, 10));
   await coreShiftForm.locator("select").selectOption("turno");
   await coreShiftForm.locator('input[type="text"]').fill("Sede sintetica Core locale");
   await coreShiftForm.locator('input[type="number"]').fill("8");
