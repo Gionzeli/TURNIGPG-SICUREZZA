@@ -1,8 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
-import {initializeApp,deleteApp} from "firebase-admin/app";
-import {getFirestore} from "firebase-admin/firestore";
 import {createGoogleCalendarCredentialInfrastructure} from "../src/membership/google-calendar-credential-infrastructure.js";
 
 const emulatorAvailable=typeof process.env.FIRESTORE_EMULATOR_HOST==="string"&&
@@ -36,6 +34,8 @@ function fakeSecretManager(){
 test("Firestore Emulator verifies Calendar lease fencing, journaled credential pointer and secret isolation",{
  skip:!emulatorAvailable
 },async()=>{
+ const {initializeApp,deleteApp}=await import("firebase-admin/app");
+ const {getFirestore}=await import("firebase-admin/firestore");
  const projectId=process.env.GCLOUD_PROJECT||"demo-google-calendar";
  const app=initializeApp({projectId},"google-calendar-infra-emulator-"+process.pid);
  const db=getFirestore(app);
