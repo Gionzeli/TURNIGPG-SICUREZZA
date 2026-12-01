@@ -65,7 +65,7 @@ test("verified grant is persisted in order and only opaque metadata is returned"
 test("partial attachment failure closes lease gate and revokes the exact vault reference",async()=>{
  const {composition,calls}=fixture({failAttach:true});
  await assert.rejects(()=>composition.persistVerifiedGrant({accountId:"account_1",actorUid:"member_1",principal,grant}),/attach failure/);
- assert.deepEqual(calls.map(x=>x[0]),["provision","acquire","vault","attach","disable","release","failed","gate","revoke"]);
+ assert.deepEqual(calls.map(x=>x[0]),["provision","acquire","vault","attach","disable","release","failed","gate","revoke","revoked"]);
  assert.equal(calls.find(x=>x[0]==="revoke")[1].secretRef,secretRef);
  assert.equal(calls.some(x=>x[0]==="activate"),false);
 });
