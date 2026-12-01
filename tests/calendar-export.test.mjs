@@ -123,7 +123,7 @@ test("folded calendar lines never exceed the RFC 5545 75-octet limit", () => {
     uid: "turnigpg-long-unicode",
     now: new Date("2026-12-01T10:00:00Z")
   });
-  const physicalLines = ics.split("\\r\\n").filter(Boolean);
+  const physicalLines = ics.split("\r\n").filter(Boolean);
   assert.ok(physicalLines.every(line => new TextEncoder().encode(line).length <= 75));
-  assert.ok(ics.replace(/\\r\\n[ \\t]/g, "").includes("SUMMARY:Turno - " + longPost));
+  assert.ok(ics.replace(/\r\n[ \t]/g, "").includes("SUMMARY:Turno - " + longPost));
 });
