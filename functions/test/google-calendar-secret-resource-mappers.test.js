@@ -8,7 +8,7 @@ function fixture({exists=false,createError=null}={}){
  const firestore={doc:path=>({path})};
  const secretManager={
   getSecret:async({name})=>{calls.push(["get",name]);if(!stored){const error=Error("missing");error.code=5;throw error;}return [{name}];},
-  createSecret:async value=>{calls.push(["create",value]);if(createError)throw createError;stored=true;return [{name:value.parent+"/secrets/"+value.secretId}];}
+  createSecret:async value=>{calls.push(["create",value]);if(createError){if(createError.code===6)stored=true;throw createError;}stored=true;return [{name:value.parent+"/secrets/"+value.secretId}];}
  };
  return {mappers:createGoogleCalendarSecretResourceMappers({projectId:"turnigpg-prod1",firestore,secretManager}),calls};
 }
@@ -45,7 +45,6 @@ test("handles a concurrent create race by confirming the existing resource",asyn
  const error=Error("already exists");error.code=6;
  const {mappers,calls}=fixture({createError:error});
  // Simulate the concurrent creator making the resource visible before our retry read.
- const original=calls;
  const result=await mappers.ensureSecretForConnection({accountId:"account_1",connectionId:"connection_identifier_1"});
  assert.equal(result.created,false);
  assert.equal(calls.filter(x=>x[0]==="get").length,2);
