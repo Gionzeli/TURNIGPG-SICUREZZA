@@ -17,7 +17,9 @@ function fixture(){
   leaseService:{
    acquire:async()=>{throw Error("unused");},
    renew:async()=>{throw Error("unused");},
-   release:async()=>{throw Error("unused");}
+   release:async()=>{throw Error("unused");},
+   disable:async()=>{throw Error("unused");},
+   assertRevocationPending:async()=>{throw Error("unused");}
   },
   operationJournal:{
    getOrCreateForTokenVersion:async()=>{throw Error("unused");},
