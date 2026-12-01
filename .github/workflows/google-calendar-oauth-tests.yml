@@ -22,6 +22,8 @@ on:
       - "functions/src/membership/google-calendar-shift-outbox-firestore-adapter.js"
       - "functions/src/membership/google-calendar-shift-outbox-worker.js"
       - "functions/src/membership/google-calendar-shift-change-enqueuer.js"
+      - "functions/src/membership/employee-shift-callable-handlers.js"
+      - "functions/src/index.js"
       - "functions/src/membership/google-calendar-vault-operation-journal.js"
       - "functions/src/membership/google-calendar-vault-operation-journal-firestore-adapter.js"
       - "functions/test/google-calendar-oauth-profile.test.js"
