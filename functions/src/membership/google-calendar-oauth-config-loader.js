@@ -1,5 +1,5 @@
-const SECRET_VERSION = /^projects\\/[A-Za-z0-9.-]+\\/secrets\\/[A-Za-z0-9_-]+\\/versions\\/[1-9][0-9]{0,19}$/;
-const CLIENT_ID = /^[^\\s]{8,256}$/;
+const SECRET_VERSION = /^projects\/[A-Za-z0-9.-]+\/secrets\/[A-Za-z0-9_-]+\/versions\/[1-9][0-9]{0,19}$/;
+const CLIENT_ID = /^[^\s]{8,256}$/;
 
 function fail(code,message){const error=new Error(message);error.code=code;throw error;}
 
@@ -32,7 +32,7 @@ export function createGoogleCalendarOAuthConfigLoader({secretManager,clientId,re
     const bytes=Buffer.isBuffer(encoded)?encoded:Buffer.from(encoded??"");
     if(bytes.length<16||bytes.length>16384)throw new Error("invalid secret length");
     clientSecret=bytes.toString("utf8");
-    if(!clientSecret.trim()||clientSecret.includes("\\u0000"))throw new Error("invalid secret value");
+    if(!clientSecret.trim()||clientSecret.includes("\u0000"))throw new Error("invalid secret value");
    }catch{fail("failed-precondition","Google Calendar OAuth client secret is malformed.");}
    return Object.freeze({clientId,clientSecret,redirectUri:parsed.href});
   }
