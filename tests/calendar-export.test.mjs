@@ -115,3 +115,15 @@ test("description uses RFC 5545 escaped newline separators", () => {
   assert.ok(unfolded.includes(String.raw`DESCRIPTION:Servizio: Postazione di prova\nIndirizzo: Via Roma 10\, Bari\nData: 2026-12-03\nOrario: 10:00–18:00`));
   assert.ok(!unfolded.includes(String.raw`\\n`));
 });
+
+
+test("folded calendar lines never exceed the RFC 5545 75-octet limit", () => {
+  const longPost = "Postazione di sicurezza àèìòù – controllo accessi ".repeat(3);
+  const ics = buildShiftCalendarEvent(shift("long-unicode", { post: longPost }), {
+    uid: "turnigpg-long-unicode",
+    now: new Date("2026-12-01T10:00:00Z")
+  });
+  const physicalLines = ics.split("\\r\\n").filter(Boolean);
+  assert.ok(physicalLines.every(line => new TextEncoder().encode(line).length <= 75));
+  assert.ok(ics.replace(/\\r\\n[ \\t]/g, "").includes("SUMMARY:Turno - " + longPost));
+});
