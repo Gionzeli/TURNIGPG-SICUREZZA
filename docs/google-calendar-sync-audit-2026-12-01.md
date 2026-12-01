@@ -136,3 +136,14 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - The focused workflow test command and push/PR path filters now include the bootstrap vault tests.
 - CI for the latest branch head has not yet been observed; these tests are added but are not claimed as passing until GitHub Actions reports success.
 - Still outstanding: trusted production Secret Manager resource provisioning/mappers, durable connection record and OAuth grant composition, revocation gate + pointer tombstone + safe version destruction/reconciliation, HTTPS endpoints, UI, production configuration and live OAuth integration/security review. No production cloud resources, credentials, main branch or deployed PWA were changed.
+
+
+## Progress update — Calendar revocation and cleanup foundations
+
+- Extended the Calendar-only Firestore lease service with a durable revocation gate. disable sets revocationPending transactionally; new acquisitions and renewals are rejected after the gate is set. assertRevocationPending reports whether an existing lease is still live.
+- Added revokeSecret to the Calendar CAS backend. It requires the durable Calendar revocation gate and refuses to tombstone while a lease owner is still live. The Firestore pointer is tombstoned before the exact referenced Secret Manager version is destroyed; mailbox namespaces and secret resources are not touched.
+- The tombstone retains the exact revokedVersion so a later retry can resume cleanup after a Secret Manager outage. Ambiguous Firestore transaction outcomes never trigger speculative version destruction. A failed provider destroy creates a journal review ticket.
+- Added synthetic tests for lease disable/renew rejection, tombstone-before-destroy, active-lease refusal, ambiguous transaction retention and retry after provider cleanup failure.
+- Corrected the focused workflow so both push and pull-request path filters are populated and its test command runs the Google Calendar test files. The latest Actions run has not been returned/verified; no test pass is claimed for the latest branch head.
+- Remaining before this can be considered a complete revocation lifecycle: connection metadata transition/authorization orchestration, production Secret Manager resource provisioning and trusted mappers, operation-request ID assignment for revocation, a reconciliation worker for open review tickets and partially completed cleanup, and integration tests against Firestore/Secret Manager emulators. OAuth endpoints, durable shift outbox/worker, UI, production configuration and live OAuth round-trip also remain outstanding.
+- This remains a draft branch only. No main, live PWA, existing .ics export, production Firebase/Google Cloud resource, real credential or user data was changed.
