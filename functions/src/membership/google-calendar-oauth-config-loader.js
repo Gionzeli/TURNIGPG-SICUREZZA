@@ -26,6 +26,7 @@ export function createGoogleCalendarOAuthConfigLoader({secretManager,clientId,re
    let response;
    try{[response]=await secretManager.accessSecretVersion({name:clientSecretVersionName});}
    catch{fail("unavailable","Google Calendar OAuth client secret is unavailable.");}
+   if(response?.name!==clientSecretVersionName)fail("failed-precondition","Google Calendar OAuth client secret version identity mismatch.");
    const encoded=response?.payload?.data;
    let clientSecret;
    try{
