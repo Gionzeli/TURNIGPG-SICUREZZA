@@ -312,3 +312,14 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - DSM Core / IndexedDB browser regression passed — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46716159707.
 - GPG Document Vault tests passed — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46716148950.
 - Production gates remain: secret-backed OAuth client configuration and Secret Manager IAM/API verification; actual Google consent/callback round-trip; account enumeration and scheduled worker trigger; reconciliation of revocation/review tickets; UI; full production security review. No production resource, endpoint, scheduler or OAuth credential has been created/deployed.
+
+
+## Progress update — revocation reconciliation
+
+- Added bounded Firestore queries for Calendar connection records in `cleanup_required` and `revoking` states. Candidate reads validate account, connection, provider, owner and exact opaque Secret Manager reference; completion uses an owner/reference-bound transaction.
+- Added an idempotent revocation reconciler. It re-closes the Calendar token-lease gate, waits if a lease remains active, asks the CAS vault backend to tombstone and destroy only the referenced credential version, and marks metadata revoked only after the backend confirms. Errors/pending cleanup remain retryable and never report success prematurely.
+- Added an account-scoped bounded dispatcher core. It does not enumerate accounts, schedule itself or expose an endpoint; production must supply a separately reviewed trusted account enumerator and scheduled trigger.
+- Wired the reconciler and dispatcher into the injected Calendar worker runtime, without exporting or deploying a trigger.
+- Tests: latest focused Calendar workflow **128/128 passed**, 0 failed (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46717869288); Firestore Emulator **1/1 passed** (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46717869413); DSM Core / IndexedDB browser regression passed (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46717869333); GPG Document Vault tests passed (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46717853027).
+- Earlier intermediate CI failures were traced to test fixture syntax and a missing fake lease dependency; corrected on the branch. The final focused run above is green.
+- Still not production-ready: the reconciliation dispatcher has no scheduled trigger or trusted account enumeration; real Secret Manager IAM/API and destroy semantics are not tested (emulator still uses a fake Secret Manager); no live Google OAuth consent round-trip; no production OAuth secret resolver, UI, endpoint exports, deploy or full security review. No production resources or credentials have been created.
