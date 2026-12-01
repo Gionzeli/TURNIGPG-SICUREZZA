@@ -149,7 +149,7 @@ export function buildShiftCalendarBatch(entries, { now = new Date() } = {}) {
     ...events,
     "END:VCALENDAR",
     ""
-  ].join("\\r\\n");
+  ].join("\r\n");
 }
 
 export function downloadShiftCalendarBatch(entries) {
