@@ -6,6 +6,14 @@ function fixture(){
  const docs=new Map();
  const firestore={
   doc:path=>({path,get:async()=>({exists:docs.has(path),data:()=>docs.get(path)})}),
+  collection:path=>({
+   where(field,op,values){return {limit(limit){return {get:async()=>{
+    const prefix=path+"/";
+    const docsResult=[...docs.entries()].filter(([key,value])=>key.startsWith(prefix)&&values.includes(value[field]))
+      .slice(0,limit).map(([key,value])=>({id:key.slice(prefix.length),data:()=>value}));
+    return {docs:docsResult};
+   }};}}
+  }),
   runTransaction:async callback=>{
    const writes=[];
    const tx={
@@ -80,4 +88,29 @@ test("failed provisioning without a vault reference is terminal and rejects malf
  await f.store.markProvisioningFailed({...base,secretRef:null,cleanupRequired:false});
  const path="accounts/account_1/googleCalendarConnections/connection_1";
  assert.equal(f.docs.get(path).status,"failed");
+});
+
+
+test("bounded reconciliation lists only trusted cleanup_required and revoking connection metadata",async()=>{
+ const f=fixture();
+ await f.store.createProvisioning(base);
+ await f.store.markProvisioningFailed({...base,secretRef,cleanupRequired:true});
+ const candidates=await f.store.listRevocationCandidates({accountId:base.accountId,limit:10});
+ assert.equal(candidates.length,1);
+ assert.deepEqual(candidates[0],{accountId:base.accountId,connectionId:base.connectionId,
+  ownerUid:base.ownerUid,provider:"google_calendar_api",status:"cleanup_required",secretRef});
+ const loaded=await f.store.loadRevocationCandidate({accountId:base.accountId,connectionId:base.connectionId});
+ assert.equal(loaded.secretRef,secretRef);
+ await f.store.markRevoked({accountId:base.accountId,connectionId:base.connectionId,
+  ownerUid:base.ownerUid,expectedSecretRef:secretRef});
+ assert.equal(f.docs.get("accounts/account_1/googleCalendarConnections/connection_1").status,"revoked");
+ assert.deepEqual(await f.store.listRevocationCandidates({accountId:base.accountId,limit:10}),[]);
+});
+
+test("reconciliation completion is bound to the exact owner and secret reference",async()=>{
+ const f=fixture();
+ await f.store.createProvisioning(base);
+ await f.store.markProvisioningFailed({...base,secretRef,cleanupRequired:true});
+ await assert.rejects(()=>f.store.markRevoked({...base,ownerUid:"other_member",expectedSecretRef:secretRef}),{code:"failed-precondition"});
+ await assert.rejects(()=>f.store.markRevoked({...base,expectedSecretRef:"google-calendar/account_1/connection_1/otheropaqueid123"}),{code:"failed-precondition"});
 });
