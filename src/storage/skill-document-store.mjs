@@ -1,0 +1,142 @@
+const DB_NAME = "turnigpg-private-documents-v1";
+const STORE_NAME = "documents";
+const MAX_FILE_BYTES = 8 * 1024 * 1024;
+const MAX_BACKUP_BYTES = 12 * 1024 * 1024;
+const ALLOWED_TYPES = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
+
+export function validateSkillDocument(file) {
+  if (!file || typeof file !== "object") return { ok: false, reason: "missing" };
+  const type = String(file.type || "").toLowerCase();
+  const size = Number(file.size);
+  const name = String(file.name || "");
+  if (!ALLOWED_TYPES.has(type)) return { ok: false, reason: "type" };
+  if (!Number.isFinite(size) || size <= 0 || size > MAX_FILE_BYTES) return { ok: false, reason: "size" };
+  if (!name || name.length > 180) return { ok: false, reason: "name" };
+  return { ok: true, type, size, name };
+}
+
+function openDatabase() {
+  if (!globalThis.indexedDB) return Promise.reject(new Error("Archivio documenti non disponibile in questo browser."));
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "id" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Apertura archivio documenti non riuscita."));
+    request.onblocked = () => reject(new Error("Archivio documenti occupato da un'altra scheda."));
+  });
+}
+
+async function withStore(mode, action) {
+  const db = await openDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, mode);
+      const store = tx.objectStore(STORE_NAME);
+      let result;
+      try { result = action(store); } catch (error) { reject(error); return; }
+      tx.oncomplete = () => resolve(result && typeof result === "object" && "result" in result ? result.result : result);
+      tx.onerror = () => reject(tx.error || new Error("Operazione archivio documenti non riuscita."));
+      tx.onabort = () => reject(tx.error || new Error("Operazione archivio documenti annullata."));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function saveSkillDocument(id, file) {
+  const check = validateSkillDocument(file);
+  if (!check.ok) throw new Error(check.reason === "type" ? "Formato non supportato: usa PDF, JPG, PNG o WebP." : check.reason === "size" ? "Il documento deve pesare al massimo 8 MB." : "Documento non valido.");
+  if (!id || String(id).length > 80) throw new Error("Identificativo documento non valido.");
+  const record = { id: String(id), name: check.name, type: check.type, size: check.size, blob: file, updatedAt: new Date().toISOString() };
+  await withStore("readwrite", store => store.put(record));
+  return { id: record.id, name: record.name, type: record.type, size: record.size };
+}
+
+export async function getSkillDocument(id) {
+  if (!id) return null;
+  return withStore("readonly", store => store.get(String(id)));
+}
+
+export async function deleteSkillDocument(id) {
+  if (!id) return;
+  await withStore("readwrite", store => store.delete(String(id)));
+}
+
+function toBase64(bytes) {
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 8192) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 8192));
+  }
+  return btoa(binary);
+}
+
+function fromBase64(value) {
+  const binary = atob(String(value || ""));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+export async function exportSkillDocuments(ids) {
+  const unique = [...new Set((Array.isArray(ids) ? ids : []).filter(Boolean).map(String))];
+  const output = [];
+  let total = 0;
+  for (const id of unique) {
+    const record = await getSkillDocument(id);
+    if (!record || !(record.blob instanceof Blob)) throw new Error("Una scansione associata a una skill non è presente nell’archivio locale: non posso creare un backup incompleto.");
+    const bytes = new Uint8Array(await record.blob.arrayBuffer());
+    total += bytes.byteLength;
+    if (total > MAX_BACKUP_BYTES) throw new Error("I documenti superano 12 MB complessivi: riduci o comprimi le scansioni prima del backup.");
+    output.push({ id: record.id, name: record.name, type: record.type, size: bytes.byteLength, data: toBase64(bytes) });
+  }
+  return output;
+}
+
+export async function restoreSkillDocuments(items) {
+  if (!Array.isArray(items)) return [];
+  if (items.length > 200) throw new Error("Il backup contiene troppi documenti allegati.");
+  const prepared = [];
+  let total = 0;
+  for (const item of items) {
+    if (!item || typeof item !== "object" || !item.id) throw new Error("Allegato nel backup non valido.");
+    const bytes = fromBase64(item.data);
+    const file = { name: String(item.name || "documento"), type: String(item.type || "").toLowerCase(), size: bytes.byteLength };
+    const check = validateSkillDocument(file);
+    if (!check.ok || Number(item.size) !== bytes.byteLength) throw new Error("Un allegato del backup non supera i controlli di formato o dimensione.");
+    total += bytes.byteLength;
+    if (total > MAX_BACKUP_BYTES) throw new Error("Gli allegati del backup superano 12 MB complessivi.");
+    prepared.push({ id: String(item.id).slice(0, 80), name: check.name, type: check.type, size: bytes.byteLength, blob: new Blob([bytes], { type: check.type }), updatedAt: new Date().toISOString() });
+  }
+  if (prepared.length) {
+    await withStore("readwrite", store => prepared.forEach(record => store.put(record)));
+  }
+  return prepared.map(({ id, name, type, size }) => ({ id, name, type, size }));
+}
+
+export async function removeOrphanedSkillDocuments(keepIds) {
+  const keep = new Set((Array.isArray(keepIds) ? keepIds : []).filter(Boolean).map(String));
+  const db = await openDatabase();
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      const store = tx.objectStore(STORE_NAME);
+      const request = store.openCursor();
+      request.onsuccess = () => {
+        const cursor = request.result;
+        if (!cursor) return;
+        if (!keep.has(String(cursor.value.id))) cursor.delete();
+        cursor.continue();
+      };
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error || new Error("Pulizia allegati non riuscita."));
+      tx.onabort = () => reject(tx.error || new Error("Pulizia allegati annullata."));
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export const SKILL_DOCUMENT_LIMITS = Object.freeze({ maxFileBytes: MAX_FILE_BYTES, maxBackupBytes: MAX_BACKUP_BYTES });

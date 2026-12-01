@@ -1,0 +1,42 @@
+name: GPG document vault tests
+
+on:
+  push:
+    branches:
+      - "feature/**"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "src/storage/skill-document-store.mjs"
+      - "tests/skill-document-store.test.mjs"
+      - "tests/skill-document-store.browser.test.mjs"
+      - ".github/workflows/skill-document-store-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  document-vault-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install chromium
+      - name: Run document vault and application syntax tests
+        run: node --test tests/skill-document-store.test.mjs
+      - name: Run real IndexedDB browser test
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > /tmp/skill-doc-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          node --test tests/skill-document-store.browser.test.mjs
