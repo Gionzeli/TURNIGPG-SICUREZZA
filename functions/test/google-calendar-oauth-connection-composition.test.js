@@ -15,7 +15,7 @@ const grant={
 const principal={accountId:"account_1",uid:"member_1",status:"active"};
 const secretRef="google-calendar/account_1/connection_identifier_1/abcdefghijklmnop";
 
-function fixture({failAttach=false,failRevoke=false,failActivateAfterCommit=false}={}){
+function fixture({failAttach=false,failRevoke=false,pendingRevoke=false,failActivateAfterCommit=false}={}){
  const calls=[];
  let activeRecord=null;
  const lease={ownerId:"calendar_lease_owner",fencingToken:3,expiresAt:60000};
@@ -33,7 +33,7 @@ function fixture({failAttach=false,failRevoke=false,failActivateAfterCommit=fals
   disable:async value=>{calls.push(["disable",value]);},
   assertRevocationPending:async value=>{calls.push(["gate",value]);return {leaseActive:false};}
  };
- const backend={revokeSecret:async value=>{calls.push(["revoke",value]);if(failRevoke)throw Error("cleanup failure");return {status:"revoked"};}};
+ const backend={revokeSecret:async value=>{calls.push(["revoke",value]);if(failRevoke)throw Error("cleanup failure");return {status:pendingRevoke?"revocation_pending":"revoked"};}};
  const composition=createGoogleCalendarOAuthConnectionComposition({
   verifyToken:async()=>({uid:"member_1",email_verified:true}),
   authorizeActor:async()=>principal,
@@ -96,4 +96,11 @@ test("ambiguous activation response is reconciled from the exact active owner an
  assert.equal(calls.some(x=>x[0]==="disable"),false);
  assert.equal(calls.some(x=>x[0]==="revoke"),false);
  assert.equal(calls.at(-1)[0],"release");
+});
+
+test("does not mark metadata revoked when vault cleanup is still pending",async()=>{
+ const {composition,calls}=fixture({failAttach:true,pendingRevoke:true});
+ await assert.rejects(()=>composition.persistVerifiedGrant({accountId:"account_1",actorUid:"member_1",principal,grant}),/attach failure/);
+ assert.equal(calls.some(x=>x[0]==="revoked"),false);
+ assert.equal(calls.find(x=>x[0]==="failed")[1].cleanupRequired,true);
 });
