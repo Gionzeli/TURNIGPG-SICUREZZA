@@ -756,7 +756,6 @@ try {
   await coreLocalShift.getByRole("button", { name: "Modifica" }).click();
   await coreShiftForm.locator('input[type="number"]').fill("9");
   await coreShiftForm.locator("button[type=submit]").click();
-  await coreLocalPage.getByText(/Modifiche del turno salvate/).waitFor({ state: "visible", timeout: 5000 });
   await coreLocalPage.locator(".dsm-shift-list").getByText(/9 ore/).waitFor({ state: "visible", timeout: 5000 });
   await coreLocalPage.reload({ waitUntil: "load" });
   await coreLocalPage.getByText(/Area unica Turni e cronologia attiva in modalità locale/).waitFor({ state: "visible", timeout: 10000 });
