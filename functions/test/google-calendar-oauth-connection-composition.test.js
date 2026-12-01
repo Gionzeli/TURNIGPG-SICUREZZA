@@ -15,13 +15,15 @@ const grant={
 const principal={accountId:"account_1",uid:"member_1",status:"active"};
 const secretRef="google-calendar/account_1/connection_identifier_1/abcdefghijklmnop";
 
-function fixture({failAttach=false,failRevoke=false}={}){
+function fixture({failAttach=false,failRevoke=false,failActivateAfterCommit=false}={}){
  const calls=[];
+ let activeRecord=null;
  const lease={ownerId:"calendar_lease_owner",fencingToken:3,expiresAt:60000};
  const connectionStore={
   createProvisioning:async value=>{calls.push(["provision",value]);return {status:"provisioning"};},
   attachCredentials:async value=>{calls.push(["attach",value]);if(failAttach)throw Error("attach failure");},
-  activate:async value=>{calls.push(["activate",value]);return {status:"active",connectionId:value.connectionId};},
+  activate:async value=>{calls.push(["activate",value]);activeRecord={status:"active",ownerUid:value.ownerUid,secretRef};if(failActivateAfterCommit)throw Error("activation response lost");return {status:"active",connectionId:value.connectionId};},
+  loadActive:async()=>activeRecord,
   markProvisioningFailed:async value=>{calls.push(["failed",value]);},
   markProvisioningRevoked:async value=>{calls.push(["revoked",value]);}
  };
@@ -85,4 +87,13 @@ test("rejects unverified or incomplete scopes before creating connection metadat
   grant:{...grant,calendarVerified:false}
  }),{code:"permission-denied"});
  assert.equal(calls.length,0);
+});
+
+test("ambiguous activation response is reconciled from the exact active owner and vault reference",async()=>{
+ const {composition,calls}=fixture({failActivateAfterCommit:true});
+ const result=await composition.persistVerifiedGrant({accountId:"account_1",actorUid:"member_1",principal,grant});
+ assert.deepEqual(result,{connectionId:"connection_identifier_1",status:"active"});
+ assert.equal(calls.some(x=>x[0]==="disable"),false);
+ assert.equal(calls.some(x=>x[0]==="revoke"),false);
+ assert.equal(calls.at(-1)[0],"release");
 });
