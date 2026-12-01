@@ -58,3 +58,39 @@ test("active worker lease prevents a concurrent claim",async()=>{
  await f.service.claim({accountId:input.accountId,jobId});
  await assert.rejects(()=>f.service.claim({accountId:input.accountId,jobId}),{code:"lease-held"});
 });
+
+
+test("due scan includes ready jobs and expired processing leases with a hard limit",async()=>{
+ const docs=new Map([
+  ["accounts/account_1/googleCalendarSyncOutbox/"+ "a".repeat(64),{status:"pending",nextAttemptAt:900}],
+  ["accounts/account_1/googleCalendarSyncOutbox/"+ "b".repeat(64),{status:"retry",nextAttemptAt:1000}],
+  ["accounts/account_1/googleCalendarSyncOutbox/"+ "c".repeat(64),{status:"processing",leaseExpiresAt:999}],
+  ["accounts/account_1/googleCalendarSyncOutbox/"+ "d".repeat(64),{status:"processing",leaseExpiresAt:1001}],
+  ["accounts/account_1/googleCalendarSyncOutbox/"+ "e".repeat(64),{status:"done",nextAttemptAt:1}]
+ ]);
+ const firestore={
+  doc:path=>({path}),runTransaction:async()=>{},
+  collection:path=>{
+   const filters=[];let max=100;
+   const query={
+    where(field,op,value){filters.push([field,op,value]);return query;},
+    orderBy(){return query;},limit(n){max=n;return query;},
+    async get(){
+     const rows=[...docs.entries()].filter(([path])=>path.startsWith(pathPrefix(path,path)));
+     const filtered=[...docs.entries()].filter(([docPath,data])=>docPath.startsWith(path+"/")&&filters.every(([field,op,value])=>{
+      if(op==="in")return value.includes(data[field]);
+      if(op==="<=")return data[field]<=value;
+      if(op==="==")return data[field]===value;
+      return false;
+     })).slice(0,max);
+     return {docs:filtered.map(([docPath])=>({id:docPath.split("/").at(-1)}))};
+    }
+   };return query;
+  }
+ };
+ function pathPrefix(docPath,collectionPath){return collectionPath;}
+ const service=createGoogleCalendarShiftOutboxFirestoreAdapter({firestore,now:()=>1000});
+ const ids=await service.listDueJobs({accountId:"account_1",limit:3});
+ assert.deepEqual(new Set(ids),new Set(["a".repeat(64),"b".repeat(64),"c".repeat(64)]));
+ assert.equal(ids.length,3);
+});
