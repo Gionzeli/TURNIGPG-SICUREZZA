@@ -158,7 +158,8 @@ export function createGoogleCalendarOAuthConnectionComposition({
           if (!gate.leaseActive) {
             const cleanupOperationId = createOperationId();
             if (OPAQUE.test(cleanupOperationId ?? "")) {
-              await backend.revokeSecret({secretRef: credential.secretRef, operationId: cleanupOperationId});
+              const revoked = await backend.revokeSecret({secretRef: credential.secretRef, operationId: cleanupOperationId});
+              if (revoked?.status !== "revoked") return Object.freeze({connectionId, status: "cleanup_required"});
               await connectionStore.markProvisioningRevoked({
                 accountId, connectionId, ownerUid: actorUid, secretRef: credential.secretRef
               });
