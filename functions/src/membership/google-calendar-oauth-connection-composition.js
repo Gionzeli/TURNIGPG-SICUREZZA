@@ -31,7 +31,7 @@ export function createGoogleCalendarOAuthConnectionComposition({
   verifyToken, authorizeActor, transactionStore, connectionStore, leaseService,
   initialCredentialVault, backend, tokenExchange, loadProviderOAuthConfig,
   loadVerifiedMemberEmail, fetchImpl, createConnectionId = () => randomUUID().replace(/-/g, ""),
-  createOperationId = () => crypto.randomUUID().replace(/-/g, ""),
+  createOperationId = () => randomUUID().replace(/-/g, ""),
   now = () => Date.now()
 }) {
   if (typeof verifyToken !== "function" || typeof authorizeActor !== "function" ||
