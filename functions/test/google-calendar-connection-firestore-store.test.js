@@ -7,12 +7,16 @@ function fixture(){
  const firestore={
   doc:path=>({path,get:async()=>({exists:docs.has(path),data:()=>docs.get(path)})}),
   collection:path=>({
-   where(field,op,values){return {limit(limit){return {get:async()=>{
-    const prefix=path+"/";
-    const docsResult=[...docs.entries()].filter(([key,value])=>key.startsWith(prefix)&&values.includes(value[field]))
-      .slice(0,limit).map(([key,value])=>({id:key.slice(prefix.length),data:()=>value}));
-    return {docs:docsResult};
-   }};}}
+   where:(field,op,values)=>({
+    limit:limit=>({
+     get:async()=>{
+      const prefix=path+"/";
+      const docsResult=[...docs.entries()].filter(([key,value])=>key.startsWith(prefix)&&values.includes(value[field]))
+       .slice(0,limit).map(([key,value])=>({id:key.slice(prefix.length),data:()=>value}));
+      return {docs:docsResult};
+     }
+    })
+   })
   }),
   runTransaction:async callback=>{
    const writes=[];
