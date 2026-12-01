@@ -1,7 +1,7 @@
 import { randomBytes, createHash } from "node:crypto";
 
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
-const PROVIDERS = new Set(["gmail_api", "microsoft_graph"]);
+const PROVIDERS = new Set(["gmail_api", "google_calendar_api", "microsoft_graph"]);
 const TTL_MS = 10 * 60 * 1000;
 
 function fail(code, message) {
