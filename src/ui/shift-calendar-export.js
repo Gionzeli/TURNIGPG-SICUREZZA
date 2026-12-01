@@ -31,11 +31,18 @@ function localDateTime(dateValue, timeValue) {
 function foldLine(line) {
   const parts = [];
   let current = "";
+  let byteLength = 0;
+  const encoder = new TextEncoder();
   for (const character of line) {
-    if (current.length >= 70) {
+    const characterBytes = encoder.encode(character).length;
+    if (byteLength + characterBytes > 75) {
       parts.push(current);
       current = " " + character;
-    } else current += character;
+      byteLength = 1 + characterBytes;
+    } else {
+      current += character;
+      byteLength += characterBytes;
+    }
   }
   parts.push(current);
   return parts.join("\r\n");
