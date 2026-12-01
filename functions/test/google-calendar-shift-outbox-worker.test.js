@@ -14,7 +14,8 @@ function fixture({action="upsert",connectionStatus="active",apiError=null}={}){
  const worker=createGoogleCalendarShiftOutboxWorker({
   outbox,
   loadActiveConnection:async()=>({status:connectionStatus,provider:"google_calendar_api",secretRef:"google-calendar/account_1/connection_1/abcdefghijklmnop",
-   clientId:"google-client-id-123",clientSecret:"server-side-secret-value",calendarId:"primary"}),
+   clientId:"google-client-id-123",calendarId:"primary"}),
+  loadOAuthClientSecret:async()=>"server-side-secret-value",
   tokenLifecycle:{ensureFresh:async args=>{calls.push(["token",args]);return {status:"active",accessToken:"access-token-1234567890"};}},
   calendarApi:{
    upsertEvent:async args=>{calls.push(["upsert",args]);if(apiError)throw apiError;},
