@@ -244,3 +244,14 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - The focused workflow path filters now include the composition source/tests and the expanded connection-store tests. CI for the latest branch commit is pending; no passing result is claimed until GitHub Actions completes.
 - Important deployment boundary: the composition is not imported/exported by `functions/src/index.js`, and no callable endpoint or worker trigger is enabled. Trusted Secret Manager resource provisioning/mappers, emulator-backed Firestore/Secret Manager integration tests, reconciliation worker, server secret configuration, UI, Cloud Console verification and a live OAuth round-trip remain outstanding.
 - No production credentials, cloud resources, main branch, live PWA, existing .ics export or user data were changed.
+
+
+### Verification follow-up — OAuth connection composition
+
+- Corrected the composition test's expected event sequence after the first run exposed only an assertion mismatch (the implementation correctly reached the terminal `revoked` state).
+- Tightened compensation so metadata is marked `revoked` only when the vault backend explicitly confirms `status: "revoked"`; a pending/failed cleanup remains `cleanup_required`.
+- Hardened ambiguous activation handling: after an activation attempt, the composition checks the exact active owner and secret reference. If that read fails, it does not disable the lease or revoke credentials speculatively; an unexpected active record is never revoked.
+- Added tests for confirmed vs pending cleanup and unreadable activation outcomes.
+- Latest focused Calendar workflow passed on commit `c46512271364204fd586d5d662b431e4dcf106e1`: **109 tests, 109 passed, 0 failed**. Run: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46712965690.
+- Document vault / IndexedDB browser regression workflow also passed: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46712965152.
+- These results validate synthetic/unit behavior only. The composition remains isolated and is not exported from `functions/src/index.js`; no production endpoint, Secret Manager resource, scheduler, OAuth client secret, or real Google OAuth round-trip is configured.
