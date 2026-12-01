@@ -147,7 +147,7 @@ test('requires a trusted Google Calendar lease mapper at construction', () => {
   firestore:{runTransaction:async()=>{}},
   secretNameForRef:()=> 'projects/test-project/secrets/x',
   pointerRefForRef:()=>({get:async()=>({})})
- }), /Google Calendar lease mapper is required/);
+ }), /google-calendar lease mapper is required/);
 });
 
 test('requires a lease proof for every backend configuration',async()=>{
@@ -389,7 +389,7 @@ test("rejects unjournaled CAS construction unless explicitly opted into legacy m
   pointerRefForRef:()=>({get:async()=>({exists:true,data:()=>({version:"1"})})}),
   leaseRefForConnection:()=>({get:async()=>({exists:true,data:()=>({exists:true,data:()=>({ownerId:"owner_identifier_123",fencingToken:1,expiresAt:50000})})})})
  };
- assert.throws(() => createGoogleCalendarSecretManagerTokenCasBackend(dependencies), /durable Google Calendar vault operation journal is required/);
+ assert.throws(() => createGoogleCalendarSecretManagerTokenCasBackend(dependencies), /durable google-calendar vault operation journal is required/);
  assert.doesNotThrow(() => createGoogleCalendarSecretManagerTokenCasBackend({
   ...dependencies, allowUnjournaledOperations:true
  }));
