@@ -111,6 +111,6 @@ test("description uses RFC 5545 escaped newline separators", () => {
     uid: "turnigpg-description-lines",
     now: new Date("2026-12-01T10:00:00Z")
   });
-  assert.ok(ics.includes(String.raw`DESCRIPTION:Servizio: Postazione di prova\nIndirizzo: Via Roma 10\, Bari\nData: 2026-12-03\nOrario: 10:00–18:00`));
+  const unfolded = ics.replace(/\\r\\n[ \\t]/g, "");\n  assert.ok(unfolded.includes(String.raw`DESCRIPTION:Servizio: Postazione di prova\nIndirizzo: Via Roma 10\, Bari\nData: 2026-12-03\nOrario: 10:00–18:00`));
   assert.ok(!ics.includes(String.raw`\\n`));
 });
