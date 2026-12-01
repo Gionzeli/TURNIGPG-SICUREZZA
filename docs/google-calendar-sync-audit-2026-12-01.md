@@ -1,0 +1,81 @@
+# Google Calendar sync — repository audit and implementation plan
+
+Date: 2026-12-01
+Base: main at d537b31f185d359a5b1cc33351248b2db8a9e454
+Branch: feature/google-calendar-sync-v2
+
+## Executive result
+
+The repository already contains a substantial, tested server-side OAuth foundation for Google Gmail and Microsoft Graph mailbox connections. It is not correct to say that OAuth was never implemented.
+
+The existing OAuth foundation is not yet a Google Calendar integration:
+- Google consent is currently requested for Gmail read-only access, not Calendar events.
+- The current mailbox OAuth composition is personal-mailbox-specific.
+- Mailbox OAuth callable endpoints are explicitly disabled and are not exported from functions/src/index.js.
+- The Functions package and README describe an isolated Firebase Emulator scaffold. They explicitly prohibit connecting it to a real Firebase project or deploying it.
+- No production Calendar callback, Calendar event API adapter, shift-to-event mapping, sync queue, or Calendar sync UI is wired.
+- Repository inspection cannot establish whether the Google Cloud OAuth consent screen/client configuration was separately completed in the Cloud Console. No credentials or secrets are present in the repository, as expected.
+
+## Existing work to preserve and reuse
+
+### OAuth protocol and security primitives
+
+- mailbox-oauth-authorization-url-builder.js: fixed Google authorization endpoint, HTTPS redirect validation, state, PKCE S256, offline access and consent prompt. Current Google scope is Gmail read-only.
+- mailbox-oauth-transaction-service.js: one-time, actor/account/provider-bound OAuth state and PKCE verifier transaction.
+- mailbox-oauth-token-exchange.js: server-side authorization-code exchange against fixed provider endpoints.
+- mailbox-oauth-grant-service.js: consumes transaction, loads canonical verified member email, exchanges code, verifies provider identity, returns token material.
+- mailbox-oauth-refresh-service.js: server-side refresh-token exchange and rotation handling.
+- mailbox-owner-identity-verifier.js: verifies Google/Microsoft mailbox identity against canonical member email.
+- mailbox-credential-vault.js: vault adapter boundary; it is currently mailbox-namespaced and only accepts Gmail/Microsoft mailbox providers.
+- google-secret-manager-token-cas-backend.js: Google Secret Manager version storage with Firestore compare-and-swap pointer and operation-journal protections.
+- Mailbox connection lifecycle, lease, refresh, revocation and cleanup services, plus extensive synthetic/unit/emulator tests.
+
+These modules are reusable design and security foundations, but must not be blindly wired into Calendar: provider scopes, connection ownership, token namespace, revocation lifecycle and API operations need explicit Calendar-specific boundaries.
+
+### Existing turn/calendar export
+
+The working local .ics export remains untouched:
+- stable event UID and sequence handling;
+- Europe/Rome timezone;
+- 60/15-minute alarms;
+- batch export of active/future shifts;
+- local anti-duplicate state;
+- manual import to Samsung/Google Calendar.
+
+This remains the fallback until automatic sync is deployed and verified.
+
+## Missing Calendar-specific pieces
+
+1. A distinct Google Calendar OAuth authorization profile using the minimum required Calendar scope (prefer https://www.googleapis.com/auth/calendar.events), without silently broadening Gmail permissions.
+2. Calendar connection records and secure token storage/retrieval/revocation. Reuse Secret Manager/CAS primitives only through a Calendar-specific namespace and authorization boundary.
+3. Production-eligible HTTPS OAuth start and callback endpoints with Firebase ID-token verification, canonical actor authorization, one-time state/PKCE, CSRF protections, and strict redirect allow-list.
+4. Calendar identity verification and account ownership binding.
+5. Google Calendar API adapter for create/update/delete/get, pagination where needed, bounded retries, rate-limit handling and token refresh.
+6. Stable local shift ID to Google event ID mapping, idempotent upsert, event fingerprint/revision handling and safe deletion semantics.
+7. Durable sync queue/outbox with retry, lease/fencing, offline recovery and observable terminal errors.
+8. User-facing connect/disconnect/status controls and explicit consent/reconnect/error states. Do not expose a connect button before the backend is actually ready.
+9. Production Firebase deployment configuration, secret provisioning, security review, privacy/retention policy and a non-production end-to-end OAuth test.
+10. Integration tests proving repeated sync does not create duplicates, edits update the same event, deletion follows an explicit policy, expired/revoked tokens fail safely, and existing .ics export is unchanged.
+
+## Deployment and configuration finding
+
+The current functions/README.md, functions/package.json and functions/firebase.json describe an emulator-only backend scaffold. functions/src/index.js exports existing membership/authorization callables, but reports mailboxCallableEndpointsEnabled: false; it does not export mailbox OAuth or Calendar endpoints. The repository has no production deploy workflow/configuration for this backend.
+
+Therefore:
+- do not deploy the current Functions scaffold;
+- do not add OAuth client secrets to GitHub or browser code;
+- do not change Firestore rules to expose private data;
+- do not change the existing shift storage or calendar export behavior;
+- do not claim that OAuth consent is active in Google Cloud until it is verified in the owner's Cloud Console.
+
+## Implementation sequence
+
+A. Extract/reuse only the audited OAuth primitives behind a Calendar-specific provider policy and vault namespace; add unit tests.
+B. Implement Calendar connection persistence and authenticated HTTPS start/callback endpoints, with emulator tests.
+C. Implement the Calendar API adapter, idempotent event mapping and durable sync worker/outbox; add tests for create/update/delete/retry/token rotation.
+D. Add UI only after backend and OAuth callback are configured and tested.
+E. Perform owner-assisted Google Cloud configuration verification and a non-production OAuth round trip. Then deploy only after explicit approval and successful CI/security checks.
+
+## Current status
+
+Audit and branch creation only. No application code, Google Cloud settings, OAuth credentials, production Firebase resources, existing user data, main branch or deployed PWA were changed.
