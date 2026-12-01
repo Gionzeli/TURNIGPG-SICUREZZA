@@ -35,7 +35,7 @@ function foldLine(line) {
   return parts.join("\r\n");
 }
 
-export function buildShiftCalendarEvent(shift, { now = new Date(), uid = globalThis.crypto?.randomUUID?.() } = {}) {
+export function buildShiftCalendarEvent(shift, { now = new Date(), uid = globalThis.crypto?.randomUUID?.(), sequence = 0 } = {}) {
   if (!shift || typeof shift !== "object") throw new TypeError("Turno non valido.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(shift.date ?? "")) throw new TypeError("Data del turno non valida.");
   const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
@@ -87,6 +87,7 @@ export function buildShiftCalendarEvent(shift, { now = new Date(), uid = globalT
     "BEGIN:VEVENT",
     "UID:" + safeUid + "@turnigpg",
     "DTSTAMP:" + stamp,
+    "SEQUENCE:" + Math.max(0, Number(sequence) || 0),
     "DTSTART;TZID=" + TIME_ZONE + ":" + localDateTime(shift.date, shift.start_time),
     "DTEND;TZID=" + TIME_ZONE + ":" + localDateTime(endDate, shift.end_time),
     "SUMMARY:" + summary,
@@ -115,6 +116,49 @@ export function downloadShiftCalendarEvent(shift) {
   const link = document.createElement("a");
   link.href = url;
   link.download = "turno-" + shift.date + "-" + (shift.start_time || "").replace(":", "") + ".ics";
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+
+function extractCalendarComponent(calendar, component) {
+  const match = calendar.match(new RegExp("BEGIN:" + component + "\\r?\\n[\\s\\S]*?END:" + component));
+  return match ? match[0] : "";
+}
+
+export function buildShiftCalendarBatch(entries, { now = new Date() } = {}) {
+  if (!Array.isArray(entries) || !entries.length) throw new TypeError("Non ci sono turni da trasferire.");
+  const calendars = entries.map(entry => {
+    const shift = entry?.shift || entry;
+    const sequence = entry?.shift ? entry.sequence : 0;
+    return buildShiftCalendarEvent(shift, { now, sequence });
+  });
+  const timezone = extractCalendarComponent(calendars[0], "VTIMEZONE");
+  const events = calendars.map(calendar => extractCalendarComponent(calendar, "VEVENT"));
+  if (!timezone || events.some(event => !event)) throw new Error("Non è stato possibile preparare tutti gli eventi.");
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Turni GPG//Promemoria turni//IT",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    timezone,
+    ...events,
+    "END:VCALENDAR",
+    ""
+  ].join("\\r\\n");
+}
+
+export function downloadShiftCalendarBatch(entries) {
+  const calendar = buildShiftCalendarBatch(entries);
+  const blob = new Blob([calendar], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "turni-gpg-" + new Date().toISOString().slice(0, 10) + ".ics";
   link.hidden = true;
   document.body.append(link);
   link.click();
