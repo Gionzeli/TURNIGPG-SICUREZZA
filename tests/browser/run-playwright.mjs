@@ -737,7 +737,7 @@ try {
   const coreLocalPolicy = await coreLocalPage.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
   assert.ok(coreLocalPolicy?.includes("default-src 'none'") && coreLocalPolicy.includes("connect-src 'none'"),
     "La fixture Core locale non applica la CSP restrittiva.");
-  await coreLocalPage.getByText(/Core locale attivo su questo browser/).waitFor({ state: "visible", timeout: 10000 });
+  await coreLocalPage.getByText(/Area unica Turni e cronologia attiva in modalità locale/).waitFor({ state: "visible", timeout: 10000 });
   await coreLocalPage.evaluate(() => {
     window.__linkedLegacyShiftIds = [];
     window.addEventListener("dsm-core-linked-legacy-shifts", event => {
@@ -759,7 +759,7 @@ try {
   await coreLocalPage.getByText(/Modifiche del turno salvate/).waitFor({ state: "visible", timeout: 5000 });
   await coreLocalPage.locator(".dsm-shift-list").getByText(/9 ore/).waitFor({ state: "visible", timeout: 5000 });
   await coreLocalPage.reload({ waitUntil: "load" });
-  await coreLocalPage.getByText(/Core locale attivo su questo browser/).waitFor({ state: "visible", timeout: 10000 });
+  await coreLocalPage.getByText(/Area unica Turni e cronologia attiva in modalità locale/).waitFor({ state: "visible", timeout: 10000 });
   await coreLocalPage.getByText(/Sede sintetica Core locale/).waitFor({ state: "visible", timeout: 5000 });
   await coreLocalPage.locator(".dsm-shift-list").getByText(/9 ore/).waitFor({ state: "visible", timeout: 5000 });
   await coreLocalPage.evaluate(() => {
