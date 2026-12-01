@@ -123,7 +123,9 @@ closeButton.addEventListener("click", async () => {
 try {
   await startDemo();
   document.documentElement.dataset.demoResult = "ready";
-} catch {
+} catch (error) {
+  console.error("DSM composition demo startup failed:", error?.stack || error);
+  document.documentElement.dataset.demoError = String(error?.message || error || "errore non specificato");
   try {
     if (composition && composition.status !== "closed") await composition.teardown();
     await removeDemoDatabase();
