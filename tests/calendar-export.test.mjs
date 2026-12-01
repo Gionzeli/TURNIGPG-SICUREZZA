@@ -50,9 +50,13 @@ test("night shift ends on the following local date", () => {
   assert.match(ics, /DTEND;TZID=Europe\/Rome:20261204T060000/);
 });
 
-test("calendar event rejects missing service address", () => {
-  assert.throws(
-    () => buildShiftCalendarEvent(shift("missing-address", { address: "" })),
-    /indirizzo del servizio/i
-  );
+test("calendar event exports when optional service address is missing", () => {
+  const ics = buildShiftCalendarEvent(shift("missing-address", { address: "" }), {
+    uid: "turnigpg-missing-address",
+    now: new Date("2026-12-01T10:00:00Z")
+  });
+  assert.match(ics, /LOCATION:Postazione di prova/);
+  assert.doesNotMatch(ics, /Indirizzo:/);
+  assert.match(ics, /TRIGGER:-PT60M/);
+  assert.match(ics, /TRIGGER:-PT15M/);
 });
