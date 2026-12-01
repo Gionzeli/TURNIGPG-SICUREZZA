@@ -100,7 +100,7 @@ export function createGoogleCalendarSecretManagerTokenCasBackend({
       const [created]=await secretManager.addSecretVersion({
         parent:secretName,payload:{data:Buffer.from(JSON.stringify(payload),"utf8")}
       });
-      const match=/\\/versions\\/([1-9][0-9]{0,19})$/.exec(created?.name||"");
+      const match=/\/versions\/([1-9][0-9]{0,19})$/.exec(created?.name||"");
       if(!match) { await recordReview(parts,operationId,"created_version_unaddressable"); throw new Error("invalid created version"); }
       version=match[1];
     } catch(error) {
