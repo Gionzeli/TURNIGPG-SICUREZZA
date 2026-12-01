@@ -1233,7 +1233,7 @@ throw{code:"fmt"}}
 function infoHTML(s){const[y,m,d]=s.date.split("-").map(Number),dt=new Date(y,m-1,d),sd=dt.getDay()===0,t=TYPES[s.type]||TYPES.turno,wk=WORK.includes(s.type),p=S.params,c=calc(S.shifts.filter(x=>x.date===s.date)),
 first=S.shifts.filter(x=>x.date===s.date&&WORK.includes(x.type)&&x.has_meal_voucher).sort((a,b)=>(a.start_time||"").localeCompare(b.start_time||""))[0],
 R=[["Data",dt.toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",year:"numeric"})],["Tipo",(TCI[s.type]||[""])[0]+" "+t[0]]];
-if(wk||s.post)R.push(["Postazione",s.post?esc(s.post):"⚠️ non indicata"]);
+if(wk||s.post)R.push(["Postazione",s.post?esc(s.post):"⚠️ non indicata"]);if(s.address)R.push(["Indirizzo servizio",esc(s.address)]);
 if(s.start_time)R.push(["Orario",s.start_time+" – "+s.end_time+" ("+s.hours.toFixed(2)+" ore)"]);
 if(wk){if(s.type==="permesso_lavorato")R.push(["Giornata","📝 Permesso lavorato"]);R.push(["Fascia",s.is_night?"🌙 Notturno":"🕘 Diurno"]);R.push(["Giorno",s.is_sunday?(sd?"☀️ Domenica":"🎉 Festivo"):"📅 Feriale"]);if(s.is_piantonato)R.push(["Piantonamento","📍 Sì, "+(s.is_night?"notturno":"diurno")+(s.is_sunday?(sd?", di domenica":", festivo"):"")]);if(s.is_rest_not_enjoyed)R.push(["Riposo","⏳ Lavorato (non goduto)"]);
 R.push(["Buono pasto",s.has_meal_voucher?(first&&first.id===s.id?"🍽️ Sì: "+eur(p.buono_pasto)+" (uno al giorno)":"Già conteggiato nell’altro turno dello stesso giorno"):"No"])}
