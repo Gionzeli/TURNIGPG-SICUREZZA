@@ -565,7 +565,8 @@ try {
     document.documentElement.dataset.demoResult === "error", null, { timeout: 15000 });
   assert.equal(await demoPage.locator("body .demo-banner").count(), 1);
   assert.match(await demoPage.locator(".demo-banner").textContent(), /account locale non autenticato/i);
-  assert.match(await demoPage.locator("#demo-status").textContent(), /3 eventi sintetici caricati/);
+  assert.match(await demoPage.locator("#demo-status").textContent(), /3 eventi sintetici caricati/,
+    await demoPage.evaluate(() => "Avvio demo fallito: " + (document.documentElement.dataset.demoError || "causa non registrata")));
   assert.equal(await demoPage.locator("#demo-history .dsm-history-item").count(), 3);
   assert.equal(await demoPage.locator("html").getAttribute("data-shift-smoke-result"), "pass",
     "La demo deve completare creazione, visualizzazione ed eliminazione di un turno sintetico.");
