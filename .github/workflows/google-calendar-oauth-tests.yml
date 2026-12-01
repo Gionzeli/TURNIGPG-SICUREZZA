@@ -44,6 +44,10 @@ on:
       - ".github/workflows/google-calendar-oauth-tests.yml"
   pull_request:
     paths:
+      - "functions/src/index.js"
+      - "functions/src/membership/employee-shift-callable-handlers.js"
+      - "functions/src/membership/google-calendar-shift-change-enqueuer.js"
+      - "functions/test/google-calendar-shift-change-enqueuer.test.js"
       - "functions/src/membership/mailbox-oauth-authorization-url-builder.js"
       - "functions/src/membership/mailbox-oauth-transaction-service.js"
       - "functions/src/membership/mailbox-oauth-token-exchange.js"
