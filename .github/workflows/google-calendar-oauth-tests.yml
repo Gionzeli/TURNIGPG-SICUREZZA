@@ -19,7 +19,7 @@ on:
       - "functions/test/google-calendar-oauth-profile.test.js"
       - "functions/test/google-calendar-api-client.test.js"
       - "functions/test/google-calendar-shift-event-mapper.test.js"
-      - "functions/test/google-calendar-credential-vault.test.js test/google-calendar-secret-manager-cas-backend.test.js"
+      - "functions/test/google-calendar-credential-vault.test.js"
       - "functions/test/google-calendar-secret-manager-cas-backend.test.js"
       - ".github/workflows/google-calendar-oauth-tests.yml"
   pull_request:
@@ -32,10 +32,14 @@ on:
       - "functions/src/membership/google-calendar-api-client.js"
       - "functions/src/membership/google-calendar-shift-event-mapper.js"
       - "functions/src/membership/google-calendar-credential-vault.js"
+      - "functions/src/membership/google-calendar-secret-manager-cas-backend.js"
+      - "functions/src/membership/google-calendar-vault-operation-journal.js"
+      - "functions/src/membership/google-calendar-vault-operation-journal-firestore-adapter.js"
       - "functions/test/google-calendar-oauth-profile.test.js"
       - "functions/test/google-calendar-api-client.test.js"
       - "functions/test/google-calendar-shift-event-mapper.test.js"
       - "functions/test/google-calendar-credential-vault.test.js"
+      - "functions/test/google-calendar-secret-manager-cas-backend.test.js"
       - ".github/workflows/google-calendar-oauth-tests.yml"
 
 permissions:
@@ -55,5 +59,5 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 20
-      - name: Run isolated Google Calendar OAuth tests
-        run: node --test test/google-calendar-oauth-profile.test.js test/google-calendar-api-client.test.js test/google-calendar-shift-event-mapper.test.js test/google-calendar-credential-vault.test.js
+      - name: Run isolated Google Calendar OAuth and vault tests
+        run: node --test test/google-calendar-oauth-profile.test.js test/google-calendar-api-client.test.js test/google-calendar-shift-event-mapper.test.js test/google-calendar-credential-vault.test.js test/google-calendar-secret-manager-cas-backend.test.js
