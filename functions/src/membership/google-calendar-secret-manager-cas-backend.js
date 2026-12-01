@@ -182,10 +182,18 @@ export function createGoogleCalendarSecretManagerTokenCasBackend({
             const error = new Error("Google Calendar token lease is still active.");
             error.code = "lease-held"; throw error;
           }
-          if (!pointerSnapshot?.exists || pointer.revokedAt != null || pointer.version == null) return;
+          if (!pointerSnapshot?.exists) return;
+          if (pointer.revokedAt != null || pointer.version == null) {
+            if (typeof pointer.revokedVersion === "string" && VERSION_RE.test(pointer.revokedVersion)) {
+              version = pointer.revokedVersion;
+            }
+            return;
+          }
           if (typeof pointer.version !== "string" || !VERSION_RE.test(pointer.version)) throw conflict();
           version = pointer.version;
-          transaction.update(pointerRef, {version:null, revokedAt, provider:"google_calendar_api"});
+          transaction.update(pointerRef, {
+            version:null, revokedVersion:version, revokedAt, provider:"google_calendar_api"
+          });
         });
       } catch (error) {
         if (["failed-precondition", "lease-held", "conflict"].includes(error?.code)) throw error;
