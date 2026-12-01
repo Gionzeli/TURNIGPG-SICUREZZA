@@ -104,3 +104,13 @@ test("active calendar selection excludes impossible dates", async () => {
     ["valid"]
   );
 });
+
+
+test("description uses RFC 5545 escaped newline separators", () => {
+  const ics = buildShiftCalendarEvent(shift("description-lines"), {
+    uid: "turnigpg-description-lines",
+    now: new Date("2026-12-01T10:00:00Z")
+  });
+  assert.match(ics, /DESCRIPTION:Servizio: Postazione di prova\\nIndirizzo: Via Roma 10\\, Bari\\nData: 2026-12-03\\nOrario: 10:00–18:00/);
+  assert.doesNotMatch(ics, /DESCRIPTION:.*\\\\n/);
+});
