@@ -83,7 +83,7 @@ Implemented in this draft branch:
 - Calendar provider support in the existing fixed-endpoint OAuth authorization builder, one-time PKCE transaction coordinator, Google authorization-code exchange, token refresh, and Google identity verification.
 - Server-only Google Calendar API client with fixed API origin, bounded response parsing, validated Europe/Rome event intervals, stable SHA-256-derived event IDs, idempotent upsert (GET then insert/patch, with concurrent-insert conflict recovery), and idempotent delete.
 - Focused synthetic unit tests for scope isolation, PKCE replay prevention, token exchange/refresh, identity verification, event ID stability, upsert, deletion, and error mapping.
-- Focused GitHub Actions workflow for the Calendar OAuth/API unit tests. The Calendar OAuth test step has passed on commit 684b82e31bafb06a01f4bfc47466df22119d0bd7; the run for the newest branch head is still being checked.
+- Focused GitHub Actions workflow for the Calendar OAuth/API unit tests. The focused Calendar OAuth/API unit workflow passed on branch head b5e54368f87025fee808817476729fd8aa3ae036 (run 46684404598).
 
 Still not implemented or wired:
 - Calendar-specific credential vault namespace and Secret Manager lifecycle; the existing mailbox vault deliberately remains Gmail/Microsoft-only.
