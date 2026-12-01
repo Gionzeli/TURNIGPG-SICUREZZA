@@ -394,3 +394,65 @@ test("rejects unjournaled CAS construction unless explicitly opted into legacy m
   ...dependencies, allowUnjournaledOperations:true
  }));
 });
+
+
+test("bootstraps the first immutable version and creates the pointer only under a live Calendar lease",async()=>{
+ const versions=new Map(); let pointer=null; let destroyed=0;
+ const pointerRef={get:async()=>({exists:pointer!==null,data:()=>pointer||{}})};
+ const lease={ownerId:"calendar_owner_identifier",fencingToken:9,expiresAt:50000,revocationPending:false};
+ const leaseRef={get:async()=>({exists:true,data:()=>lease})};
+ const firestore={runTransaction:async callback=>{
+  const writes=[];
+  const tx={get:async ref=>ref===pointerRef?pointerRef.get():leaseRef.get(),
+   create:(ref,value)=>writes.push([ref,value]),update:()=>{}};
+  await callback(tx);
+  for(const [ref,value] of writes) if(ref===pointerRef) pointer=value;
+ }};
+ const secretManager={
+  addSecretVersion:async({parent,payload})=>{const version="1";versions.set(version,JSON.parse(Buffer.from(payload.data).toString("utf8")));return [{name:parent+"/versions/"+version}];},
+  accessSecretVersion:async({name})=>[{payload:{data:Buffer.from(JSON.stringify(versions.get(name.split("/").at(-1))))}}],
+  destroySecretVersion:async({name})=>{destroyed++;versions.delete(name.split("/").at(-1));}
+ };
+ const backend=createGoogleCalendarSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
+  secretManager,firestore,secretNameForRef:()=>"projects/test-project/secrets/calendar-bootstrap",
+  pointerRefForRef:()=>pointerRef,leaseRefForConnection:()=>leaseRef,now:()=>10000});
+ const result=await backend.createSecret({secretRef:ref,payload:{provider:"google_calendar_api",accessToken:"synthetic-calendar-access-token"},
+  leaseProof:{ownerId:lease.ownerId,fencingToken:lease.fencingToken}});
+ assert.deepEqual(result,{version:"1"});
+ assert.deepEqual(pointer,{version:"1",createdAt:10000,provider:"google_calendar_api"});
+ assert.equal((await backend.readSecret({secretRef:ref})).payload.accessToken,"synthetic-calendar-access-token");
+ assert.equal(destroyed,0);
+});
+
+test("bootstrap never replaces an existing pointer and cleans only its definitely orphaned version",async()=>{
+ let pointer={version:"4"}; let destroyed=[];
+ const pointerRef={get:async()=>({exists:true,data:()=>pointer})};
+ const leaseRef={get:async()=>({exists:true,data:()=>({ownerId:"calendar_owner_identifier",fencingToken:2,expiresAt:50000})})};
+ const secretManager={
+  addSecretVersion:async({parent})=>[{name:parent+"/versions/5"}],
+  destroySecretVersion:async({name})=>destroyed.push(name),
+  accessSecretVersion:async()=>[]
+ };
+ const firestore={runTransaction:async callback=>callback({get:async ref=>ref===pointerRef?pointerRef.get():leaseRef.get(),create:()=>{throw new Error("must not create");}})};
+ const backend=createGoogleCalendarSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
+  secretManager,firestore,secretNameForRef:()=>"projects/test-project/secrets/calendar-bootstrap",
+  pointerRefForRef:()=>pointerRef,leaseRefForConnection:()=>leaseRef,now:()=>10000});
+ await assert.rejects(()=>backend.createSecret({secretRef:ref,payload:{provider:"google_calendar_api",accessToken:"synthetic-calendar-access-token"},
+  leaseProof:{ownerId:"calendar_owner_identifier",fencingToken:2}}),{code:"conflict"});
+ assert.deepEqual(pointer,{version:"4"});
+ assert.deepEqual(destroyed,["projects/test-project/secrets/calendar-bootstrap/versions/5"]);
+});
+
+test("bootstrap retains an ambiguously committed version instead of speculative deletion",async()=>{
+ let destroyed=0;
+ const pointerRef={get:async()=>({exists:false,data:()=>null})};
+ const leaseRef={get:async()=>({exists:true,data:()=>({ownerId:"calendar_owner_identifier",fencingToken:2,expiresAt:50000})})};
+ const secretManager={addSecretVersion:async({parent})=>[{name:parent+"/versions/1"}],destroySecretVersion:async()=>{destroyed++;},accessSecretVersion:async()=>[]};
+ const backend=createGoogleCalendarSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
+  secretManager,firestore:{runTransaction:async()=>{throw new Error("ambiguous commit");}},
+  secretNameForRef:()=> "projects/test-project/secrets/calendar-bootstrap",
+  pointerRefForRef:()=>pointerRef,leaseRefForConnection:()=>leaseRef,now:()=>10000});
+ await assert.rejects(()=>backend.createSecret({secretRef:ref,payload:{provider:"google_calendar_api",accessToken:"synthetic-calendar-access-token"},
+  leaseProof:{ownerId:"calendar_owner_identifier",fencingToken:2}}),/pointer creation failed/);
+ assert.equal(destroyed,0);
+});
