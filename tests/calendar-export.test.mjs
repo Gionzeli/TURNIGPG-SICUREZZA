@@ -83,3 +83,24 @@ test("active calendar export accepts shifts saved on earlier days when their ser
     [oldEntry]
   );
 });
+
+
+test("calendar event rejects impossible dates instead of normalizing them", () => {
+  assert.throws(
+    () => buildShiftCalendarEvent(shift("invalid-date", { date: "2026-02-30" })),
+    /Data del turno non valida/
+  );
+});
+
+test("active calendar selection excludes impossible dates", async () => {
+  const { selectActiveShiftsForCalendarExport } = await import("../src/ui/shift-calendar-export.js");
+  const shifts = [
+    shift("valid", { date: "2026-12-08" }),
+    shift("invalid-month", { date: "2026-13-08" }),
+    shift("invalid-day", { date: "2026-04-31" })
+  ];
+  assert.deepEqual(
+    selectActiveShiftsForCalendarExport(shifts, { today: "2026-12-01" }).map(item => item.id),
+    ["valid"]
+  );
+});
