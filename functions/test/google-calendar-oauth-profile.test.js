@@ -117,3 +117,12 @@ test("Calendar identity is verified against Google's fixed OpenID userinfo endpo
   assert.equal(requested.url, "https://openidconnect.googleapis.com/v1/userinfo");
   assert.equal(identity.verifiedEmail, "guard@example.com");
 });
+
+test("Calendar authorization rejects untrusted provider and redirect inputs", () => {
+  assert.throws(() => builder.build({ ...common, provider: "arbitrary_google_api" }),
+    error => error.code === "invalid-argument");
+  assert.throws(() => builder.build({ ...common, provider: "google_calendar_api", redirectUri: "http://localhost/callback" }),
+    error => error.code === "invalid-argument");
+  assert.throws(() => builder.build({ ...common, provider: "google_calendar_api", state: "short" }),
+    error => error.code === "invalid-argument");
+});
