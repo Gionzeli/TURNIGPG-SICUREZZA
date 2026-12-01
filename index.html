@@ -739,8 +739,8 @@ const previous=editId?cloneData(S.shifts.find(x=>x.id===editId)):null;if(editId)
 const CALENDAR_EXPORT_STATE_KEY="tg_calendar_export_state_v1";
 function calendarShiftFingerprint(s){return JSON.stringify({date:s.date,type:s.type,post:s.post,address:s.address,start_time:s.start_time,end_time:s.end_time});}
 $("calendarBatch").onclick=async()=>{
-  const eligible=S.shifts.filter(s=>WORK.includes(s.type)&&s.date&&s.start_time&&s.end_time&&s.post&&s.address);
-  if(!eligible.length){snack("Nessun turno completo da trasferire: servono data, orari, postazione e indirizzo.");return}
+  const eligible=S.shifts.filter(s=>WORK.includes(s.type)&&s.date&&s.start_time&&s.end_time&&s.post);
+  if(!eligible.length){snack("Nessun turno completo da trasferire: servono data, orari di inizio e fine e postazione. L’indirizzo è facoltativo.");return}
   let state={confirmed:{},pending:{}};
   try{const saved=JSON.parse(localStorage.getItem(CALENDAR_EXPORT_STATE_KEY)||"{}");if(saved&&typeof saved==="object"){state.confirmed=saved.confirmed||{};state.pending=saved.pending||{}}}catch(e){}
   if(Object.keys(state.pending).length){
