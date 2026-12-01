@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { createMailboxOAuthAuthorizationUrlBuilder } from "./mailbox-oauth-authorization-url-builder.js";
 import { createMailboxOAuthTransactionService } from "./mailbox-oauth-transaction-service.js";
 import { createGoogleCalendarOAuthGrantService } from "./google-calendar-oauth-grant-service.js";
@@ -29,7 +30,7 @@ function fail(code, message) {
 export function createGoogleCalendarOAuthConnectionComposition({
   verifyToken, authorizeActor, transactionStore, connectionStore, leaseService,
   initialCredentialVault, backend, tokenExchange, loadProviderOAuthConfig,
-  loadVerifiedMemberEmail, fetchImpl, createConnectionId = () => crypto.randomUUID().replace(/-/g, ""),
+  loadVerifiedMemberEmail, fetchImpl, createConnectionId = () => randomUUID().replace(/-/g, ""),
   createOperationId = () => crypto.randomUUID().replace(/-/g, ""),
   now = () => Date.now()
 }) {
