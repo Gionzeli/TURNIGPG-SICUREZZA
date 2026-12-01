@@ -143,6 +143,8 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
   exportCalendarMonth.disabled = true;
   exportCalendarMonth.title = "Scarica i turni con orari come file .ics, importabile in Google Calendar o Samsung Calendar.";
   monthNav.append(previousMonth, monthLabel, nextMonth, typeFilter, exportMonth, exportCalendarMonth);
+  const calendarHelp = node("p", "Calendario: esportazione manuale. Scarica il file .ics e importalo in Google Calendar o Samsung Calendar; non è una sincronizzazione automatica.");
+  calendarHelp.className = "dsm-shift-intro";
   let currentMonth = localDateValue().slice(0, 7);
   const status = node("p", "Caricamento turni…");
   status.className = "dsm-shift-status";
@@ -165,7 +167,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     submit,
     cancelEdit
   );
-  container.replaceChildren(heading, intro, monthNav, form, status, list);
+  container.replaceChildren(heading, intro, monthNav, calendarHelp, form, status, list);
 
   let destroyed = false;
   let busy = false;
