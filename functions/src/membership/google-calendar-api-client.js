@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 const API_ROOT = "https://www.googleapis.com/calendar/v3";
-const MAX_RESPONSE_CHARS = 64 * 1024;
+const DATE_TIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})?$/;
 const EVENT_ID_RE = /^[a-v0-9]{5,1024}$/;
 const DATE_TIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
 
@@ -16,7 +16,10 @@ function validateEvent(event) {
       !event.start || !event.end ||
       typeof event.start.dateTime !== "string" || !DATE_TIME_RE.test(event.start.dateTime) ||
       typeof event.end.dateTime !== "string" || !DATE_TIME_RE.test(event.end.dateTime) ||
-      event.start.timeZone !== "Europe/Rome" || event.end.timeZone !== "Europe/Rome" ||\n      (event.reminders !== undefined && (!event.reminders || event.reminders.useDefault !== false ||\n        !Array.isArray(event.reminders.overrides) || event.reminders.overrides.length > 5 ||\n        event.reminders.overrides.some(item => !item || item.method !== "popup" || !Number.isInteger(item.minutes) || item.minutes < 0 || item.minutes > 40320)))) {
+      event.start.timeZone !== "Europe/Rome" || event.end.timeZone !== "Europe/Rome" ||
+      (event.reminders !== undefined && (!event.reminders || event.reminders.useDefault !== false ||
+        !Array.isArray(event.reminders.overrides) || event.reminders.overrides.length > 5 ||
+        event.reminders.overrides.some(item => !item || item.method !== "popup" || !Number.isInteger(item.minutes) || item.minutes < 0 || item.minutes > 40320)))) {
     fail("invalid-argument", "Google Calendar event payload is invalid.");
   }
   const start = Date.parse(event.start.dateTime);
