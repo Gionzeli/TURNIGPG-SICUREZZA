@@ -3,6 +3,10 @@ const PROVIDER_CONFIG = Object.freeze({
     endpoint: "https://accounts.google.com/o/oauth2/v2/auth",
     scopes: ["https://www.googleapis.com/auth/gmail.readonly", "openid", "email"]
   },
+  google_calendar_api: {
+    endpoint: "https://accounts.google.com/o/oauth2/v2/auth",
+    scopes: ["https://www.googleapis.com/auth/calendar.events", "openid", "email"]
+  },
   microsoft_graph: {
     scopes: ["https://graph.microsoft.com/Mail.Read", "openid", "email", "profile", "offline_access"]
   }
@@ -54,7 +58,7 @@ export function createMailboxOAuthAuthorizationUrlBuilder() {
       url.searchParams.set("state", state);
       url.searchParams.set("code_challenge", codeChallenge);
       url.searchParams.set("code_challenge_method", "S256");
-      if (provider === "gmail_api") {
+      if (provider === "gmail_api" || provider === "google_calendar_api") {
         url.searchParams.set("access_type", "offline");
         url.searchParams.set("prompt", "consent");
       }
