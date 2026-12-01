@@ -79,5 +79,5 @@ test("runtime rejects an unpinned or non-HTTPS deployment OAuth configuration",(
   loadVerifiedMemberEmail:async()=>"member@example.test",
   fetchImpl:async()=>{}
  };
- assert.throws(()=>createGoogleCalendarOAuthRuntime(base),/Pinned Google Calendar OAuth configuration dependencies/);
+ assert.throws(()=>createGoogleCalendarOAuthRuntime(base),/fixed HTTPS URL/);
 });
