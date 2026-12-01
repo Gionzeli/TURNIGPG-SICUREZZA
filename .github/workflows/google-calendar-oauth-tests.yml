@@ -85,6 +85,7 @@ on:
       - "functions/src/membership/google-calendar-credential-vault.js"
       - "functions/src/membership/google-calendar-secret-manager-cas-backend.js"
       - "functions/src/membership/google-calendar-secret-resource-mappers.js"
+      - "functions/src/membership/google-calendar-oauth-runtime.js"
       - "functions/src/membership/google-calendar-credential-infrastructure.js"
       - "functions/src/membership/google-calendar-token-firestore-lease-service.js"
       - "functions/src/membership/google-calendar-token-lifecycle-vault-adapter.js"
