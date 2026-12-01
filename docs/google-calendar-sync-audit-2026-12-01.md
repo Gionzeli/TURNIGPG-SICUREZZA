@@ -103,3 +103,13 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - Corrected the focused workflow path filters and test command so OAuth, API client, shift mapper and Calendar vault tests all run.
 - GitHub Actions run 46685834276 passed on branch head `6f505dc05ecc7061f619d98e3d64677455b82e8b`: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46685834276
 - Important boundary: this is not yet a production Secret Manager implementation. The existing Secret Manager CAS backend and mailbox vault remain mailbox-only. Calendar still needs its own Secret Manager/CAS pointer, lease and operation journal, and a tested lifecycle composition before any real tokens can be stored.
+
+
+## Progress update — Calendar-only CAS storage and leases
+
+- Added `google-calendar-secret-manager-cas-backend.js`, a Calendar-only variant of the existing Secret Manager immutable-version + Firestore pointer CAS backend. It accepts only `google-calendar/{accountId}/{connectionId}/{opaqueId}` references; mailbox references are rejected.
+- Added a dedicated Firestore operation journal and adapter. Operations, request-key records and review tickets use separate `googleCalendarVaultOperations`, `googleCalendarVaultOperationRequests` and `googleCalendarVaultOperationReviews` subcollections, and the journal accepts only `google_calendar_api`.
+- Added a Calendar-specific Firestore fencing lease service using `accounts/{accountId}/googleCalendarTokenLeases/{connectionId}`; it does not read or write mailbox lease documents.
+- Added a Calendar token lifecycle vault adapter that validates the provider and routes refresh writes through version CAS with the live Calendar lease proof.
+- Added synthetic unit tests for CAS behavior, lease fencing and lifecycle adapter boundaries. The focused workflow now includes these tests.
+- Important: this is backend code and dependency-injected adapters, not production wiring. The Secret Manager resources, trusted Firestore pointer/resource mappers, initial credential bootstrap, revoke/destroy lifecycle, OAuth grant composition and production endpoint wiring still need implementation and integration testing. No real tokens or cloud resources have been used.
