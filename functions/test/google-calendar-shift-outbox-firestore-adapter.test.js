@@ -35,6 +35,7 @@ test("claim fences workers and completion is durable",async()=>{
  const lease=await f.service.claim({accountId:input.accountId,jobId});
  assert.equal(lease.status,"pending");assert.equal(lease.fencingToken,1);
  assert.equal(await f.service.complete({accountId:input.accountId,jobId,lease}),true);
+ assert.equal((await f.service.enqueue(input)).status,"done");
  assert.equal(await f.service.claim({accountId:input.accountId,jobId}),null);
 });
 
