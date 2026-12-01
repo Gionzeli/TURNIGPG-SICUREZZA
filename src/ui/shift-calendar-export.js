@@ -37,8 +37,8 @@ function foldLine(line) {
 
 export function buildShiftCalendarEvent(shift, { now = new Date(), uid = globalThis.crypto?.randomUUID?.() } = {}) {
   if (!shift || typeof shift !== "object") throw new TypeError("Turno non valido.");
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(shift.date ?? "")) throw new TypeError("Data del turno non valida.");
-  const timePattern = /^(?:[01]\\d|2[0-3]):[0-5]\\d$/;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(shift.date ?? "")) throw new TypeError("Data del turno non valida.");
+  const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
   if (!timePattern.test(shift.start_time ?? "") || !timePattern.test(shift.end_time ?? "")) {
     throw new TypeError("Per creare l’evento servono ora di inizio e fine.");
   }
@@ -52,7 +52,7 @@ export function buildShiftCalendarEvent(shift, { now = new Date(), uid = globalT
   const endTotal = endHour * 60 + endMinute;
   const endDate = endTotal <= startTotal ? addOneDay(shift.date) : shift.date;
   const safeUid = typeof uid === "string" && uid ? uid : "turnigpg-" + now.getTime() + "-" + Math.random().toString(36).slice(2);
-  const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\\.\\d{3}Z$/, "Z");
+  const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
   const location = escapeICalendar(post + ", " + address);
   const description = escapeICalendar(
     "Servizio: " + post + "\\nIndirizzo: " + address +
