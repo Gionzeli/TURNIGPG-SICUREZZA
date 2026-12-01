@@ -29,7 +29,7 @@ function fail(code, message) {
  */
 export function createGoogleCalendarOAuthConnectionComposition({
   verifyToken, authorizeActor, transactionStore, connectionStore, leaseService,
-  initialCredentialVault, backend, tokenExchange, loadProviderOAuthConfig,
+  initialCredentialVault, backend, ensureSecretForConnection, tokenExchange, loadProviderOAuthConfig,
   loadVerifiedMemberEmail, fetchImpl, createConnectionId = () => randomUUID().replace(/-/g, ""),
   createOperationId = () => randomUUID().replace(/-/g, ""),
   now = () => Date.now()
@@ -49,6 +49,7 @@ export function createGoogleCalendarOAuthConnectionComposition({
       typeof leaseService?.assertRevocationPending !== "function" ||
       typeof initialCredentialVault?.create !== "function" ||
       typeof backend?.revokeSecret !== "function" ||
+      typeof ensureSecretForConnection !== "function" ||
       typeof tokenExchange?.exchange !== "function" ||
       typeof loadProviderOAuthConfig !== "function" ||
       typeof loadVerifiedMemberEmail !== "function" || typeof fetchImpl !== "function") {
@@ -100,6 +101,7 @@ export function createGoogleCalendarOAuthConnectionComposition({
         calendarId: grant.calendarId, clientId: config.clientId,
         scopes: grant.secretMaterial.scopes
       });
+      await ensureSecretForConnection({accountId, connectionId});
       lease = await leaseService.acquire({accountId, connectionId});
       if (!lease || !OPAQUE.test(lease.ownerId ?? "") ||
           !Number.isSafeInteger(lease.fencingToken) || lease.fencingToken < 1) {
