@@ -300,3 +300,15 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
   - Document vault and real IndexedDB browser tests: success — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46715061488
   - DSM/IndexedDB browser regression: success — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46715075895
 - This is not a full Secret Manager Emulator or live Secret Manager integration test. Production IAM, Secret Manager API behavior, OAuth client secret configuration, endpoint composition/export, worker scheduling and live Google OAuth consent/round-trip are still not enabled or verified.
+
+
+## Progress update — OAuth and worker runtime composition
+
+- Added `google-calendar-oauth-runtime.js`: composes Calendar-specific one-time Firestore OAuth transactions, connection metadata state machine, authenticated callable handlers, fixed Google token exchange, and the Calendar-only Secret Manager credential infrastructure. The factory has no cloud/network side effects at construction and is not exported from the Functions entry point.
+- Added `google-calendar-worker-runtime.js`: composes the durable outbox, trusted connection/current-shift Firestore adapters, token refresh coordinator, Calendar API client and bounded dispatcher. It reuses the same credential infrastructure as OAuth and requires an injected server-managed OAuth client-secret resolver. No scheduler/account enumerator is created or exported.
+- Added runtime tests verifying both graphs are assembled without invoking Firestore transactions, Secret Manager, secret resolution or network calls.
+- Latest focused Calendar workflow on code commit `3b1eee0165fe590b51d8071911f5f36fa98d711b`: **120/120 unit tests passed**, 0 failed — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46716159828.
+- Firestore Emulator integration passed **1/1**, 0 failed — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46716159952.
+- DSM Core / IndexedDB browser regression passed — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46716159707.
+- GPG Document Vault tests passed — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46716148950.
+- Production gates remain: secret-backed OAuth client configuration and Secret Manager IAM/API verification; actual Google consent/callback round-trip; account enumeration and scheduled worker trigger; reconciliation of revocation/review tickets; UI; full production security review. No production resource, endpoint, scheduler or OAuth credential has been created/deployed.
