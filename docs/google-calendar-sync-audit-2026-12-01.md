@@ -287,3 +287,16 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - Calendar unit suite passed: **116 passed, 0 failed, 1 skipped** (the emulator-only test is skipped outside the emulator workflow). Run: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46714739187.
 - Document vault / IndexedDB browser regression passed: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46714739201.
 - Still outstanding: a real Google Cloud Secret Manager IAM/resource check, end-to-end live OAuth, production endpoint/worker wiring, review-ticket reconciliation, user-facing UI and security review. No production cloud resources or credentials were used.
+
+
+## Emulator verification and CI isolation follow-up
+
+- Added a Firestore Emulator integration test for the assembled Calendar credential infrastructure. It exercises a real Firestore Emulator transaction path for the Calendar fencing lease, operation journal, immutable-version pointer metadata and pointer isolation; Secret Manager remains a deterministic fake because no cloud project credentials/resources are configured in CI.
+- Added a dedicated `google-calendar-firestore-emulator.yml` workflow. It installs the backend dependencies and runs only the Firestore integration test under `firebase emulators:exec --only firestore`.
+- The first CI attempt exposed a test-discovery issue: the unit workflow glob also selected the emulator test, but its minimal runner did not install `firebase-admin`. The test itself passed in the dedicated emulator workflow. Corrected unit discovery to explicitly exclude the emulator integration file.
+- Latest commit `d6fcb7eb2c11b901950ca88b5fb21355ca837b80` checks all passed:
+  - Calendar OAuth unit suite: **116/116 passed**, 0 failed — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46715076265
+  - Firestore Emulator integration: **1/1 passed**, 0 failed — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46715075794
+  - Document vault and real IndexedDB browser tests: success — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46715061488
+  - DSM/IndexedDB browser regression: success — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46715075895
+- This is not a full Secret Manager Emulator or live Secret Manager integration test. Production IAM, Secret Manager API behavior, OAuth client secret configuration, endpoint composition/export, worker scheduling and live Google OAuth consent/round-trip are still not enabled or verified.
