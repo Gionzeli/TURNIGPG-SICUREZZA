@@ -125,3 +125,14 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - Added synthetic tests for the no-refresh path, successful refresh and CAS write proof, provider isolation and ambiguous refresh handling.
 - The focused workflow includes the new coordinator test in its test command and push/PR path filters.
 - This remains an injected lifecycle component: initial OAuth credential bootstrap, durable connection metadata, disable/revoke/destroy lifecycle and production HTTPS endpoints are not yet wired. No production credentials or cloud resources were used.
+
+
+## Progress update — initial Calendar credential bootstrap
+
+- Added `createSecret` to the Calendar-only Secret Manager CAS backend. It creates an immutable Secret Manager version, then creates the Firestore version pointer only if absent and only while the matching Calendar lease proof is live, unexpired and not revocation-pending.
+- The initial pointer write is journaled with the same durable operation journal. A definitive existing-pointer/lease conflict triggers cleanup of the newly created version; ambiguous Firestore outcomes retain the version and create a review record rather than risk deleting a possibly referenced credential.
+- Added `google-calendar-initial-credential-vault.js` as a narrow OAuth bootstrap boundary. It validates the provider, token material, scopes, account/connection IDs and lease proof, generates an opaque Calendar-only reference, and delegates to the journaled backend. Token material is never written to Firestore.
+- Added synthetic tests for successful first-pointer creation, existing-pointer conflict cleanup, ambiguous Firestore outcome retention and the bootstrap vault validation boundary.
+- The focused workflow test command and push/PR path filters now include the bootstrap vault tests.
+- CI for the latest branch head has not yet been observed; these tests are added but are not claimed as passing until GitHub Actions reports success.
+- Still outstanding: trusted production Secret Manager resource provisioning/mappers, durable connection record and OAuth grant composition, revocation gate + pointer tombstone + safe version destruction/reconciliation, HTTPS endpoints, UI, production configuration and live OAuth integration/security review. No production cloud resources, credentials, main branch or deployed PWA were changed.
