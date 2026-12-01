@@ -1,7 +1,7 @@
 import { validationError, requirePlainObject, validateDate, validateExpectedRevision } from "./service-validation.js";
 
 const SHIFT_TYPES = new Set(["turno", "turno_riposo", "riposo", "riposo_compensativo", "ferie", "permesso", "malattia"]);
-const SHIFT_KEYS = ["date", "type", "post", "legacy_source_id", "start_time", "end_time", "is_night", "is_sunday", "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher", "hours"];
+const SHIFT_KEYS = ["date", "type", "post", "address", "legacy_source_id", "start_time", "end_time", "is_night", "is_sunday", "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher", "hours"];
 const FLAGS = ["is_night", "is_sunday", "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher"];
 
 function normalizeShift(input) {
@@ -13,7 +13,7 @@ function normalizeShift(input) {
   if (typeof legacySourceId !== "string" || legacySourceId.length > 200) validationError("Riferimento turno legacy non valido.");
   const post = source.post ?? "";
   if (typeof post !== "string" || post.length > 80) validationError("La sede/nota del turno deve contenere al massimo 80 caratteri.");
-  const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+  const address = source.address ?? "";\n  if (typeof address !== "string" || address.length > 200) validationError("Indirizzo servizio non valido (massimo 200 caratteri).");\n  const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
   const startTime = source.start_time ?? "";
   const endTime = source.end_time ?? "";
   if ((startTime !== "" && (typeof startTime !== "string" || !timePattern.test(startTime))) ||
@@ -32,7 +32,7 @@ function normalizeShift(input) {
     if (typeof value !== "boolean") validationError(`Il campo ${key} deve essere booleano.`);
     flags[key] = value;
   }
-  return { date: source.date, type: source.type, post, legacy_source_id: legacySourceId, start_time: startTime, end_time: endTime, ...flags, hours };
+  return { date: source.date, type: source.type, post, address, legacy_source_id: legacySourceId, start_time: startTime, end_time: endTime, ...flags, hours };
 }
 
 export class ShiftService {
