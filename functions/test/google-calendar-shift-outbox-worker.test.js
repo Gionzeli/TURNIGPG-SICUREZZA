@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createGoogleCalendarShiftOutboxWorker } from "../src/membership/google-calendar-shift-outbox-worker.js";
 
-const job={connectionId:"connection_1",shiftId:"shift_1",action:"upsert",
+const job={connectionId:"connection_1",shiftId:"shift_1",revision:2,action:"upsert",
  shift:{id:"shift_1",date:"2026-12-10",start_time:"22:00",end_time:"06:00",post:"Servizio",address:"Via Roma"}};
 function fixture({action="upsert",connectionStatus="active",apiError=null}={}){
  const calls=[];const lease={...job,action,status:"processing",ownerId:"owner_identifier_123",fencingToken:1};
@@ -13,6 +13,7 @@ function fixture({action="upsert",connectionStatus="active",apiError=null}={}){
  };
  const worker=createGoogleCalendarShiftOutboxWorker({
   outbox,
+  loadCurrentShiftState:async()=>({status:action==="delete"?"deleted":"active",revision:2}),
   loadActiveConnection:async()=>({status:connectionStatus,provider:"google_calendar_api",secretRef:"google-calendar/account_1/connection_1/abcdefghijklmnop",
    clientId:"google-client-id-123",calendarId:"primary"}),
   loadOAuthClientSecret:async()=>"server-side-secret-value",
@@ -61,8 +62,25 @@ test("missing server OAuth client secret never reaches token or Calendar API",as
  assert.throws(()=>createGoogleCalendarShiftOutboxWorker({
   outbox:{claim:async()=>null,complete:async()=>{},retry:async()=>{}},
   loadActiveConnection:async()=>({status:"active",provider:"google_calendar_api"}),
+  loadCurrentShiftState:async()=>({status:"active",revision:1}),
   tokenLifecycle:{ensureFresh:async()=>({status:"active",accessToken:"access-token-1234567890"})},
   calendarApi:{upsertEvent:async()=>{},deleteEvent:async()=>{}}
  }),/dependencies are required/);
  assert.equal(f.calls.some(x=>Array.isArray(x)&&x[0]==="upsert"),false);
+});
+
+
+test("superseded shift revisions are completed without contacting Google",async()=>{
+ const calls=[];const lease={...job,revision:1};
+ const worker=createGoogleCalendarShiftOutboxWorker({
+  outbox:{claim:async()=>lease,complete:async()=>calls.push("complete"),retry:async()=>{throw new Error("unexpected retry");}},
+  loadCurrentShiftState:async()=>({status:"active",revision:2}),
+  loadActiveConnection:async()=>{calls.push("connection");return null;},
+  loadOAuthClientSecret:async()=>{calls.push("secret");return "secret-abcdefghijklmnop";},
+  tokenLifecycle:{ensureFresh:async()=>{calls.push("token");}},
+  calendarApi:{upsertEvent:async()=>calls.push("upsert"),deleteEvent:async()=>calls.push("delete")}
+ });
+ const result=await worker.process({accountId:"account_1",jobId:"e".repeat(64)});
+ assert.equal(result.status,"superseded");
+ assert.deepEqual(calls,["complete"]);
 });
