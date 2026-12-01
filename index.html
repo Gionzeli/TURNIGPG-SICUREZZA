@@ -405,7 +405,7 @@ details summary{padding:3px 0;font-weight:650}
 <header><div class="brand"><svg class="lgm" role="img" aria-label="Logo Turni GPG"><use href="#lgm"/></svg><b id="brand-title">Turni GPG</b></div><button id="exit" class="noprint">Esci</button></header>
 <nav id="nav" class="row noprint wrap"><button data-p="turni">Turni</button><button data-p="paga">Busta paga</button><button data-p="skill">Skill</button><button data-p="agg">Aggiornamenti</button><button data-p="support">Condividi e supporto</button><button data-p="adm" id="nav_adm" hidden>Collaboratori</button><button data-p="gate">Accesso</button></nav><div id="nav-scroll-hint" class="noprint">→ scorri</div>
 <div id="insbar" class="card insbar noprint" hidden><svg class="lgm" role="img" aria-label="Logo"><use href="#lgm"/></svg><div class="m"><b id="install-brand-title">Installa Turni GPG</b><div class="hint" id="insmsg"></div></div><button class="pri" id="insgo" type="button">Installa</button><button class="ic" id="insno" type="button">Più tardi</button></div>
-<div id="mbar" class="row sp wrap" hidden><div><div class="hint">I tuoi turni</div><h1 id="mlabel"></h1></div><div class="row noprint"><button id="prev" aria-label="Mese precedente">‹</button><button id="next" aria-label="Mese successivo">›</button><button id="print">Stampa / PDF</button></div></div>
+<div id="mbar" class="row sp wrap" hidden><div><div class="hint">I tuoi turni</div><h1 id="mlabel"></h1></div><div class="row noprint"><button id="calendarBatch" type="button" class="pri">Trasferisci i turni al calendario</button><button id="prev" aria-label="Mese precedente">‹</button><button id="next" aria-label="Mese successivo">›</button><button id="print">Stampa / PDF</button></div></div>
 <main id="pg_turni" hidden>
   <details class="card fold" id="legacyCompatibility" open>
     <summary><span class="ft">Calendario legacy e funzioni di compatibilità</span><span class="fs">Apri solo se ti serve il flusso storico</span></summary>
@@ -735,7 +735,27 @@ if(tm&&!!st!==!!en){st=en=""}
 if(st&&st===en){snack("Ora di inizio e fine non possono coincidere");return}
 const s={id:editId||uid(),date:$("date").value,type:t,post:$("post").value.trim(),address:$("address").value.trim(),start_time:st,end_time:en,is_night:w&&$("is_night").checked,is_sunday:w&&$("is_sunday").checked,is_piantonato:w&&$("is_piantonato").checked,is_rest_not_enjoyed:t==="turno_riposo"||(w&&$("is_rest_not_enjoyed").checked),has_meal_voucher:w&&$("has_meal_voucher").checked,hours:st&&en?hours(st,en):(t==="permesso"?phr():0)};
 // Consenti più registrazioni nella stessa giornata, anche con tipo e orari coincidenti: ogni turno mantiene il proprio ID.
-const previous=editId?cloneData(S.shifts.find(x=>x.id===editId)):null;if(editId)S.shifts=S.shifts.map(x=>x.id===editId?s:x);else S.shifts.push(s);if(!save()){if(editId)S.shifts=S.shifts.map(x=>x.id===editId?previous:x);else S.shifts=S.shifts.filter(x=>x.id!==s.id);render();return}const wasEdit=!!editId;recordChange(wasEdit?"turn_edit":"turn_add",previous,s,wasEdit?"Modifica turno · "+s.date:"Aggiunta turno · "+s.date);if(!s.date.startsWith(S.month))S.month=s.date.slice(0,7);snack(wasEdit?"Modifiche salvate":TYPES[t][0]+" registrato");resetForm(true);render();if(!wasEdit&&w&&s.start_time&&s.end_time&&s.post&&s.address&&window.confirm("Vuoi aggiungere questo turno al calendario? Verrà creato un file da aprire con Samsung Calendar o un’altra app calendario.")){import("./src/ui/shift-calendar-export.js").then(({downloadShiftCalendarEvent})=>{downloadShiftCalendarEvent(s);snack("File calendario pronto: aprilo e conferma l’aggiunta in Samsung Calendar.")}).catch(error=>snack(error?.message||"Creazione file calendario non riuscita"))}};
+const previous=editId?cloneData(S.shifts.find(x=>x.id===editId)):null;if(editId)S.shifts=S.shifts.map(x=>x.id===editId?s:x);else S.shifts.push(s);if(!save()){if(editId)S.shifts=S.shifts.map(x=>x.id===editId?previous:x);else S.shifts=S.shifts.filter(x=>x.id!==s.id);render();return}const wasEdit=!!editId;recordChange(wasEdit?"turn_edit":"turn_add",previous,s,wasEdit?"Modifica turno · "+s.date:"Aggiunta turno · "+s.date);if(!s.date.startsWith(S.month))S.month=s.date.slice(0,7);snack(wasEdit?"Modifiche salvate":TYPES[t][0]+" registrato");resetForm(true);render();};
+const CALENDAR_EXPORT_STATE_KEY="tg_calendar_export_state_v1";
+function calendarShiftFingerprint(s){return JSON.stringify({date:s.date,type:s.type,post:s.post,address:s.address,start_time:s.start_time,end_time:s.end_time});}
+$("calendarBatch").onclick=async()=>{
+  const eligible=S.shifts.filter(s=>WORK.includes(s.type)&&s.date&&s.start_time&&s.end_time&&s.post&&s.address);
+  if(!eligible.length){snack("Nessun turno completo da trasferire: servono data, orari, postazione e indirizzo.");return}
+  let previous={};try{previous=JSON.parse(localStorage.getItem(CALENDAR_EXPORT_STATE_KEY)||"{}");if(!previous||typeof previous!=="object"||Array.isArray(previous))previous={}}catch(e){previous={}}
+  const changed=eligible.filter(s=>previous[s.id]?.fingerprint!==calendarShiftFingerprint(s));
+  if(!changed.length){snack("Calendario già aggiornato: nessun turno nuovo o modificato da trasferire.");return}
+  if(!window.confirm("Preparo "+changed.length+" turno/i nuovo/i o modificato/i in un unico file. I turni invariati non vengono reinseriti. Dopo il download apri il file e importalo in Samsung Calendar. Continuare?"))return;
+  try{
+    const {downloadShiftCalendarBatch}=await import("./src/ui/shift-calendar-export.js");
+    const entries=changed.map(shift=>({shift,sequence:previous[shift.id]?.fingerprint?((Number(previous[shift.id].sequence)||0)+1):0}));
+    downloadShiftCalendarBatch(entries);
+    const next={...previous};
+    for(const entry of entries)next[entry.shift.id]={fingerprint:calendarShiftFingerprint(entry.shift),sequence:entry.sequence,exportedAt:new Date().toISOString()};
+    try{localStorage.setItem(CALENDAR_EXPORT_STATE_KEY,JSON.stringify(next))}
+    catch(e){snack("File creato, ma non ho potuto memorizzare lo stato anti-duplicati. Non ripetere l'esportazione finché non hai verificato il calendario.");return}
+    snack(changed.length+" turno/i preparati in un solo file .ics. Aprilo e importalo in Samsung Calendar.");
+  }catch(error){snack(error?.message||"Esportazione calendario non riuscita");}
+};
 $("cancel").onclick=()=>resetForm(true);
 window.addEventListener("dsm-core-workspace-state", event => {
   const active = event.detail?.active === true;
