@@ -374,3 +374,12 @@ The preceding note overstated the missing-mount blocker. Re-reading the complete
 - When `window.TURNI_DSM_CANONICAL_AUTH_ENABLED === true`, the migration page dynamically imports `dsm-canonical-account-bootstrap.js`; otherwise it deliberately renders an explanatory disabled state and makes no Firebase canonical bridge calls.
 
 Therefore the bridge is already mounted by the existing DSM migration-page lifecycle; no new DOM root or index script insertion is required. The actual blocker remains deliberate feature-flag activation plus production Firebase callable/rules/deployment readiness and a tested account/session handoff. Do not flip the flag alone. This correction supersedes the prior statement that the DOM root/bootstrap loader is absent. No live behavior or production settings changed.
+
+
+## Owner Console review — Firestore rules discrepancy (2026-12-01)
+
+The project owner inspected the Firestore Console Rules tab and shared a screenshot. The visible published rules are version 2 and include a final deny-all catch-all. The screenshot's `/privateData/{uid}` match grants owner read/create/update/delete access. The checked-in `firestore.rules` on `main` and this feature branch instead explicitly denies all operations on `/privateData/{uid}`. The two rulesets therefore differ in effective permissions and should not be treated as synchronized.
+
+Calendar OAuth and sync persistence are intended to be server-only and use trusted Firebase Admin SDK adapters; no broad client access to canonical `accounts/{accountId}/members/{uid}`, Calendar token pointers, outbox, lease or journal paths is needed for this feature. The catch-all deny is retained as a boundary. This review does not recommend publishing new rules or changing `privateData` permissions.
+
+Next safe resolution: compare the full Console rules text against the repository file (not only the screenshot), decide whether the `privateData` permission is an intentional legacy exception, then test the exact candidate rules in the Firestore Emulator and obtain explicit owner approval before any Console publication. Billing remains Spark; no production deployment or Calendar OAuth activation is authorized by this review.
