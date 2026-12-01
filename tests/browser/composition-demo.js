@@ -87,7 +87,7 @@ async function startDemo() {
       if (predicate()) return;
       await new Promise(resolve => setTimeout(resolve, 20));
     }
-    throw new Error("Timeout durante lo smoke test della vista turni.");
+    throw new Error("Timeout durante lo smoke test della vista turni. Stato: " + status.textContent + " · Vista: " + shiftRoot.textContent);
   };
   await waitForShiftState(() => shiftRoot.querySelector(".dsm-shift-item")?.textContent.includes("Sede sintetica test UI"));
   const createdShift = shiftRoot.querySelector(".dsm-shift-item");
@@ -125,7 +125,7 @@ try {
   document.documentElement.dataset.demoResult = "ready";
 } catch (error) {
   console.error("DSM composition demo startup failed:", error?.stack || error);
-  document.documentElement.dataset.demoError = String(error?.message || error || "errore non specificato");
+  document.documentElement.dataset.demoError = String(error?.message || error || "errore non specificato") + " · stato=" + status.textContent + " · vista=" + shiftRoot.textContent;
   try {
     if (composition && composition.status !== "closed") await composition.teardown();
     await removeDemoDatabase();
