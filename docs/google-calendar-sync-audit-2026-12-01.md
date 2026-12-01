@@ -276,3 +276,14 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - Focused Calendar Actions passed on code commit `721cb028a62ad650384acfd807893bc843a16050`: **116 tests, 116 passed, 0 failed**. Run: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46713929616.
 - Document vault / IndexedDB browser regression passed on the same commit: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46713929880.
 - This test uses injected in-memory Firestore and Secret Manager contract fakes, not live cloud services or official production emulators. Firestore Emulator verification, Secret Manager IAM checks, production OAuth config, endpoint export, scheduled worker, reconciliation and live OAuth round-trip remain outstanding.
+
+
+## Progress update — Firestore Emulator integration
+
+- Added a Firestore Emulator integration test for the assembled Calendar credential infrastructure. It exercises real Firestore transactions for the Calendar fencing lease, operation journal, initial credential pointer and subsequent lease acquisition/fencing.
+- The test uses an in-memory Secret Manager client contract fake; no real Secret Manager service or credentials are used. It verifies the pointer document contains only provider/version metadata and reads the synthetic access/refresh tokens back through the vault adapter.
+- Added a dedicated GitHub Actions workflow that starts only the Firestore Emulator and runs this integration test. The OAuth unit suite now skips the emulator-only test when no emulator host is configured; its Firebase Admin imports are deferred so the ordinary unit runner does not require installed Firebase packages.
+- Firestore Emulator integration passed: **1 test, 1 passed, 0 failed, 0 skipped**. Run: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46714676159.
+- Calendar unit suite passed: **116 passed, 0 failed, 1 skipped** (the emulator-only test is skipped outside the emulator workflow). Run: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46714739187.
+- Document vault / IndexedDB browser regression passed: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46714739201.
+- Still outstanding: a real Google Cloud Secret Manager IAM/resource check, end-to-end live OAuth, production endpoint/worker wiring, review-ticket reconciliation, user-facing UI and security review. No production cloud resources or credentials were used.
