@@ -18,7 +18,6 @@ function fixture(){
  const runtime=createGoogleCalendarOAuthRuntime({
   firestore,secretManager,projectId:"demo-google-calendar",
   verifyToken:async()=>({uid:"member_1",email_verified:true}),
-  authorizeActor:async({accountId,actorUid})=>({accountId,uid:actorUid,status:"active"}),
   loadProviderOAuthConfig:async()=>({clientId:"google-client-id-123",redirectUri:"https://example.test/oauth/google/callback"}),
   loadVerifiedMemberEmail:async()=>"member@example.test",
   fetchImpl:async()=>{throw Error("network must not be used during composition");},
@@ -49,4 +48,13 @@ test("runtime refuses missing server-owned identity or OAuth configuration depen
   projectId:"demo-google-calendar"
  };
  assert.throws(()=>createGoogleCalendarOAuthRuntime({...base}),/identity and configuration dependencies/);
+});
+
+
+test("runtime authorizes Calendar OAuth only through canonical Firestore membership",async()=>{
+ const {runtime}=fixture();
+ await assert.rejects(()=>runtime.handlers.start({
+  rawRequest:{headers:{authorization:"Bearer verified-test-token"}},
+  data:{accountId:"acct1"}
+ }),error=>error.code==="permission-denied");
 });
