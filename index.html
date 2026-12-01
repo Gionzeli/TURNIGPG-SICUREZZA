@@ -741,19 +741,33 @@ function calendarShiftFingerprint(s){return JSON.stringify({date:s.date,type:s.t
 $("calendarBatch").onclick=async()=>{
   const eligible=S.shifts.filter(s=>WORK.includes(s.type)&&s.date&&s.start_time&&s.end_time&&s.post&&s.address);
   if(!eligible.length){snack("Nessun turno completo da trasferire: servono data, orari, postazione e indirizzo.");return}
-  let previous={};try{previous=JSON.parse(localStorage.getItem(CALENDAR_EXPORT_STATE_KEY)||"{}");if(!previous||typeof previous!=="object"||Array.isArray(previous))previous={}}catch(e){previous={}}
-  const changed=eligible.filter(s=>previous[s.id]?.fingerprint!==calendarShiftFingerprint(s));
+  let state={confirmed:{},pending:{}};
+  try{const saved=JSON.parse(localStorage.getItem(CALENDAR_EXPORT_STATE_KEY)||"{}");if(saved&&typeof saved==="object"){state.confirmed=saved.confirmed||{};state.pending=saved.pending||{}}}catch(e){}
+  if(Object.keys(state.pending).length){
+    if(window.confirm("Hai già importato in Samsung Calendar il file .ics scaricato l'ultima volta? Premi OK se lo hai importato; Annulla se devi ancora farlo.")){
+      state.confirmed={...state.confirmed,...state.pending};state.pending={};
+    }
+  }
+  const changed=eligible.filter(s=>{
+    const ref=state.pending[s.id]||state.confirmed[s.id];
+    return !ref||ref.fingerprint!==calendarShiftFingerprint(s)||!!state.pending[s.id];
+  });
   if(!changed.length){snack("Calendario già aggiornato: nessun turno nuovo o modificato da trasferire.");return}
-  if(!window.confirm("Preparo "+changed.length+" turno/i nuovo/i o modificato/i in un unico file. I turni invariati non vengono reinseriti. Dopo il download apri il file e importalo in Samsung Calendar. Continuare?"))return;
+  if(!window.confirm("Preparo "+changed.length+" turno/i nuovo/i, modificato/i o ancora da importare in un unico file. I turni invariati già confermati vengono esclusi. Continuare?"))return;
   try{
     const {downloadShiftCalendarBatch}=await import("./src/ui/shift-calendar-export.js");
-    const entries=changed.map(shift=>({shift,sequence:previous[shift.id]?.fingerprint?((Number(previous[shift.id].sequence)||0)+1):0}));
+    const entries=changed.map(shift=>{
+      const ref=state.pending[shift.id]||state.confirmed[shift.id];
+      const fingerprint=calendarShiftFingerprint(shift);
+      const sequence=ref?(Number(ref.sequence)||0)+(ref.fingerprint===fingerprint?0:1):0;
+      return {shift,sequence,fingerprint};
+    });
     downloadShiftCalendarBatch(entries);
-    const next={...previous};
-    for(const entry of entries)next[entry.shift.id]={fingerprint:calendarShiftFingerprint(entry.shift),sequence:entry.sequence,exportedAt:new Date().toISOString()};
-    try{localStorage.setItem(CALENDAR_EXPORT_STATE_KEY,JSON.stringify(next))}
+    const pending={...state.pending};
+    for(const entry of entries)pending[entry.shift.id]={fingerprint:entry.fingerprint,sequence:entry.sequence,exportedAt:new Date().toISOString()};
+    try{localStorage.setItem(CALENDAR_EXPORT_STATE_KEY,JSON.stringify({confirmed:state.confirmed,pending}))}
     catch(e){snack("File creato, ma non ho potuto memorizzare lo stato anti-duplicati. Non ripetere l'esportazione finché non hai verificato il calendario.");return}
-    snack(changed.length+" turno/i preparati in un solo file .ics. Aprilo e importalo in Samsung Calendar.");
+    snack(changed.length+" turno/i preparati in un solo file .ics. Importalo in Samsung Calendar; al prossimo trasferimento ti chiederò conferma.");
   }catch(error){snack(error?.message||"Esportazione calendario non riuscita");}
 };
 $("cancel").onclick=()=>resetForm(true);
