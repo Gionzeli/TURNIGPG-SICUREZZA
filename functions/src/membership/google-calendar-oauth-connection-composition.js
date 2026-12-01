@@ -88,17 +88,16 @@ export function createGoogleCalendarOAuthConnectionComposition({
       fail("unavailable", "Google Calendar connection identity generation failed.");
     }
 
-    await connectionStore.createProvisioning({
-      accountId, connectionId, ownerUid: actorUid, provider: PROVIDER,
-      calendarAddress: grant.calendarAddress, providerUserId: grant.providerUserId,
-      calendarId: grant.calendarId, clientId: config.clientId,
-      scopes: grant.secretMaterial.scopes
-    });
-
     let lease = null;
     let credential = null;
     let activated = false;
     try {
+      await connectionStore.createProvisioning({
+        accountId, connectionId, ownerUid: actorUid, provider: PROVIDER,
+        calendarAddress: grant.calendarAddress, providerUserId: grant.providerUserId,
+        calendarId: grant.calendarId, clientId: config.clientId,
+        scopes: grant.secretMaterial.scopes
+      });
       lease = await leaseService.acquire({accountId, connectionId});
       if (!lease || !OPAQUE.test(lease.ownerId ?? "") ||
           !Number.isSafeInteger(lease.fencingToken) || lease.fencingToken < 1) {
@@ -125,6 +124,18 @@ export function createGoogleCalendarOAuthConnectionComposition({
       activated = true;
       return Object.freeze({connectionId, status: "active"});
     } catch (error) {
+      // An activation response can be lost after Firestore committed. Confirm
+      // the exact owner/reference before attempting compensation.
+      if (credential?.secretRef && typeof connectionStore.loadActive === "function") {
+        try {
+          const active = await connectionStore.loadActive({accountId, connectionId});
+          if (active?.status === "active" && active.ownerUid === actorUid &&
+              active.secretRef === credential.secretRef) {
+            activated = true;
+            return Object.freeze({connectionId, status: "active"});
+          }
+        } catch {}
+      }
       // A connection is never made active on a partial write. When a vault
       // reference is known, close the lease gate and tombstone that exact
       // reference. Failed cleanup remains durably marked for reconciliation.
