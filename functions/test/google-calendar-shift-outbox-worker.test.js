@@ -53,3 +53,16 @@ test("inactive connections never call Calendar API and remain retryable",async()
  assert.equal(result.status,"retry");
  assert.equal(f.calls.some(x=>Array.isArray(x)&&["upsert","delete"].includes(x[0])),false);
 });
+
+
+test("missing server OAuth client secret never reaches token or Calendar API",async()=>{
+ const f=fixture();
+ // A worker without a server-side OAuth secret resolver is rejected at composition time.
+ assert.throws(()=>createGoogleCalendarShiftOutboxWorker({
+  outbox:{claim:async()=>null,complete:async()=>{},retry:async()=>{}},
+  loadActiveConnection:async()=>({status:"active",provider:"google_calendar_api"}),
+  tokenLifecycle:{ensureFresh:async()=>({status:"active",accessToken:"access-token-1234567890"})},
+  calendarApi:{upsertEvent:async()=>{},deleteEvent:async()=>{}}
+ }),/dependencies are required/);
+ assert.equal(f.calls.some(x=>Array.isArray(x)&&x[0]==="upsert"),false);
+});
