@@ -156,3 +156,13 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - Added synthetic tests for authorization ordering, active-lease deferral and cross-connection reference rejection.
 - GitHub Actions focused Calendar suite passed on commit d9bca43be6ca44ae94517b8a0b58bae7ffad72f2: run 46689234101 (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46689234101). The earlier bootstrap regex defect is fixed.
 - Production connection metadata adapter, actor authorization integration, durable retry/reconciliation worker and emulator-backed integration tests remain unwired. This is still a dependency-injected backend foundation, not a production disconnect flow.
+
+
+## Progress update — durable shift sync outbox and worker core
+
+- Added an account-scoped Firestore outbox adapter for Calendar shift changes. Jobs are keyed deterministically by account, connection, shift, revision and action, so enqueue is idempotent and a completed revision is not re-created.
+- Added fenced worker leases, stale-lease recovery, completion checks and bounded exponential retry with a dead-letter state after 12 attempts. Outbox paths are fixed to accounts/{accountId}/googleCalendarSyncOutbox/{jobId}; shift payloads remain server-side.
+- Added a worker core that loads an active connection from a trusted server adapter, obtains a fresh Calendar access token through the token lifecycle coordinator, maps upserts (including overnight shifts and Europe/Rome reminders), and applies deterministic event upsert/delete operations. Provider failures remain retryable; a repeated upsert/delete is safe after an ambiguous worker outcome.
+- Added synthetic tests for idempotent enqueue, completed-job replay, fenced claims, retry/dead-letter behavior, overnight event mapping, deterministic deletion, provider failures and inactive connections.
+- GitHub Actions passed on the latest branch head 861bf1e312ce0baf2a300099e4906ae0706c131b: run 46689936356 (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46689936356).
+- This is still a backend core, not yet connected to shift mutation callables or a scheduled/triggered Cloud Function. The trusted connection resolver, worker trigger/scheduler, durable mapping metadata, user-facing connection UI, OAuth endpoints and production resources remain to be integrated and emulator-tested.
