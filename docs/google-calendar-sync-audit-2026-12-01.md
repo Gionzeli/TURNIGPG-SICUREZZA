@@ -115,3 +115,13 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - Important: this is backend code and dependency-injected adapters, not production wiring. The Secret Manager resources, trusted Firestore pointer/resource mappers, initial credential bootstrap, revoke/destroy lifecycle, OAuth grant composition and production endpoint wiring still need implementation and integration testing. No real tokens or cloud resources have been used.
 
 - GitHub Actions focused suite passed on commit `31c9fda033bec2dd53d715fdd46a9eaf2b025ea8`: run 46686921295 (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46686921295). The test step completed successfully, including Calendar CAS, lease and lifecycle adapter tests.
+
+
+## Progress update — Calendar token refresh lifecycle
+
+- Added `google-calendar-token-lifecycle-coordinator.js`, restricted to provider `google_calendar_api`.
+- The coordinator loads the current Calendar credential, avoids refresh while it remains valid, obtains a Calendar-only fencing lease, re-reads under the lease, journals the refresh operation, calls the existing provider refresh service, renews the lease and persists rotated tokens using the Calendar CAS vault adapter.
+- Ambiguous provider refresh responses are recorded for manual review; tokens are not logged or written to Firestore.
+- Added synthetic tests for the no-refresh path, successful refresh and CAS write proof, provider isolation and ambiguous refresh handling.
+- The focused workflow includes the new coordinator test in its test command and push/PR path filters.
+- This remains an injected lifecycle component: initial OAuth credential bootstrap, durable connection metadata, disable/revoke/destroy lifecycle and production HTTPS endpoints are not yet wired. No production credentials or cloud resources were used.
