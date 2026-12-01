@@ -338,3 +338,15 @@ Inspection of the actual app composition shows that the current PWA is not yet u
 Therefore, adding a visible Connect button or exporting these callables now would fail authorization or risk bypassing the canonical membership boundary. The correct shortest path is to deploy/activate the canonical Functions membership backend in the real Firebase project, connect the PWA's signed-in user to a canonical account principal, then expose Calendar OAuth callables and scheduled workers. Existing Google OAuth consent/client settings should be reused if they are already configured in Google Cloud; verify them there rather than creating duplicate clients. The OAuth client secret must be referenced from Secret Manager, never committed or pasted into chat.
 
 No app runtime files or live Firebase configuration were changed during this inspection. This is an integration dependency, not a Calendar unit-test failure.
+
+
+## Follow-up verification — existing canonical PWA bridge (2026-12-01)
+
+A second source-level inspection refines the integration gate above:
+
+- The canonical Firebase account bridge is already implemented on `main` in `src/ui/dsm-canonical-account-bridge.js` and bootstrapped by `src/ui/dsm-canonical-account-bootstrap.js`. It authenticates through Firebase, discovers canonical accounts through trusted callables, and resolves a server-authorized principal. This is not a missing feature that needs to be rebuilt.
+- The Core workspace explicitly avoids creating its local-only session when `window.TURNI_DSM_CANONICAL_AUTH_ENABLED === true` (see `src/ui/dsm-core-workspace.js`, around lines 208 and 297). The canonical bridge therefore exists but must be deliberately enabled and verified as the active session path before Calendar callables can rely on it.
+- The existing canonical backend callables are exported from `functions/src/index.js`, including `listMyCanonicalAccounts` and `resolveAuthorization`. However, the Functions entry point still labels its health mode `isolated-scaffold`; `functions/firebase.json` is emulator-only, and no root production Firebase deployment configuration is present.
+- The canonical account bootstrap documentation explicitly forbids real-project bootstrap/migration without separate authorization. The emulator fixture uses a synthetic owner only. Do not create a real account/member or enable the feature flag as a shortcut.
+
+**Updated shortest path:** first verify the existing canonical bridge's required DOM roots, auth initialization, session handoff and deployed callable compatibility; then prepare a reviewed production Functions/Firebase deployment configuration (without deploying); then wire Calendar OAuth UI into the already-existing canonical session. The remaining production OAuth/Secret Manager and scheduled-worker gates listed above still apply. This correction avoids duplicating the canonical identity bridge or rebuilding functionality that is already present.
