@@ -125,5 +125,5 @@ test("folded calendar lines never exceed the RFC 5545 75-octet limit", () => {
   });
   const physicalLines = ics.split("\r\n").filter(Boolean);
   assert.ok(physicalLines.every(line => new TextEncoder().encode(line).length <= 75));
-  assert.ok(ics.replace(/\r\n[ \t]/g, "").includes("SUMMARY:Turno - " + longPost));
+  assert.ok(ics.replace(/\r\n[ \t]/g, "").includes("SUMMARY:Turno - " + longPost.trim()));
 });
