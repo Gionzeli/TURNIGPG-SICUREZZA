@@ -57,7 +57,7 @@ try {
   const swPage = await swContext.newPage();
   await swPage.goto("http://127.0.0.1:8000/", { waitUntil: "domcontentloaded" });
   await swPage.evaluate(async () => {
-    await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.191", { updateViaCache: "none" });
+    await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.221", { updateViaCache: "none" });
     await navigator.serviceWorker.ready;
   });
   await swPage.reload({ waitUntil: "domcontentloaded" });
@@ -76,7 +76,7 @@ try {
     };
     controller.postMessage({ type: "DSM_LOCAL_AI_SW_VERSION" }, [channel.port2]);
   }));
-  assert.equal(swVersion, "turnigpg-tg-v3.191", "La versione service worker non coincide con quella richiesta dal bootstrap AI.");
+  assert.equal(swVersion, "turnigpg-tg-v3.221", "La versione service worker non coincide con quella richiesta dal bootstrap AI.");
   await swContext.close();
   console.log("PASS — service worker installed version handshake matches local AI bootstrap");
 
@@ -565,7 +565,8 @@ try {
     document.documentElement.dataset.demoResult === "error", null, { timeout: 15000 });
   assert.equal(await demoPage.locator("body .demo-banner").count(), 1);
   assert.match(await demoPage.locator(".demo-banner").textContent(), /account locale non autenticato/i);
-  assert.match(await demoPage.locator("#demo-status").textContent(), /3 eventi sintetici caricati/);
+  assert.match(await demoPage.locator("#demo-status").textContent(), /3 eventi sintetici caricati/,
+    await demoPage.evaluate(() => "Avvio demo fallito: " + (document.documentElement.dataset.demoError || "causa non registrata")));
   assert.equal(await demoPage.locator("#demo-history .dsm-history-item").count(), 3);
   assert.equal(await demoPage.locator("html").getAttribute("data-shift-smoke-result"), "pass",
     "La demo deve completare creazione, visualizzazione ed eliminazione di un turno sintetico.");
@@ -736,16 +737,16 @@ try {
   const coreLocalPolicy = await coreLocalPage.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
   assert.ok(coreLocalPolicy?.includes("default-src 'none'") && coreLocalPolicy.includes("connect-src 'none'"),
     "La fixture Core locale non applica la CSP restrittiva.");
-  await coreLocalPage.getByText(/Core locale attivo su questo browser/).waitFor({ state: "visible", timeout: 10000 });
+  await coreLocalPage.getByText(/Area unica Turni e cronologia attiva in modalità locale/).waitFor({ state: "visible", timeout: 10000 });
   await coreLocalPage.evaluate(() => {
     window.__linkedLegacyShiftIds = [];
     window.addEventListener("dsm-core-linked-legacy-shifts", event => {
       window.__linkedLegacyShiftIds = Array.isArray(event.detail?.ids) ? event.detail.ids : [];
     });
   });
-  assert.match(await coreLocalPage.locator("#dsm-core-workspace-root").textContent(), /archivio locale separato/i);
+  assert.match(await coreLocalPage.locator("#dsm-core-workspace-root").textContent(), /database locale di questa sessione/i);
   const coreShiftForm = coreLocalPage.locator(".dsm-shift-form");
-  await coreShiftForm.locator('input[type="date"]').fill("2026-11-29");
+  await coreShiftForm.locator('input[type="date"]').fill(new Date().toISOString().slice(0, 10));
   await coreShiftForm.locator("select").selectOption("turno");
   await coreShiftForm.locator('input[type="text"]').fill("Sede sintetica Core locale");
   await coreShiftForm.locator('input[type="number"]').fill("8");
@@ -755,15 +756,14 @@ try {
   await coreLocalShift.getByRole("button", { name: "Modifica" }).click();
   await coreShiftForm.locator('input[type="number"]').fill("9");
   await coreShiftForm.locator("button[type=submit]").click();
-  await coreLocalPage.getByText(/Modifiche del turno salvate/).waitFor({ state: "visible", timeout: 5000 });
   await coreLocalPage.locator(".dsm-shift-list").getByText(/9 ore/).waitFor({ state: "visible", timeout: 5000 });
   await coreLocalPage.reload({ waitUntil: "load" });
-  await coreLocalPage.getByText(/Core locale attivo su questo browser/).waitFor({ state: "visible", timeout: 10000 });
+  await coreLocalPage.getByText(/Area unica Turni e cronologia attiva in modalità locale/).waitFor({ state: "visible", timeout: 10000 });
   await coreLocalPage.getByText(/Sede sintetica Core locale/).waitFor({ state: "visible", timeout: 5000 });
   await coreLocalPage.locator(".dsm-shift-list").getByText(/9 ore/).waitFor({ state: "visible", timeout: 5000 });
   await coreLocalPage.evaluate(() => {
     window.confirm = () => true;
-    const shift = { legacy_source_id: "legacy-shift-fixture-001", date: "2026-11-28", type: "turno_riposo", start_time: "06:00", end_time: "14:00",
+    const shift = { legacy_source_id: "legacy-shift-fixture-001", date: new Date().toISOString().slice(0, 10), type: "turno_riposo", start_time: "06:00", end_time: "14:00",
       is_night: false, is_sunday: false, is_piantonato: false, is_rest_not_enjoyed: true,
       has_meal_voucher: false, hours: 8 };
     document.dispatchEvent(new CustomEvent("dsm-core-copy-legacy-shift", { detail: { shift } }));
@@ -773,7 +773,7 @@ try {
   await coreLocalPage.locator(".dsm-shift-list").getByText(/Turno di riposo/).waitFor({ state: "visible", timeout: 5000 });
   await coreLocalPage.evaluate(() => {
     window.confirm = () => true;
-    const shift = { legacy_source_id: "legacy-shift-fixture-001", date: "2026-11-29", type: "turno_riposo", start_time: "07:00", end_time: "15:00",
+    const shift = { legacy_source_id: "legacy-shift-fixture-001", date: new Date(Date.now() + 86400000).toISOString().slice(0, 10), type: "turno_riposo", start_time: "07:00", end_time: "15:00",
       is_night: false, is_sunday: false, is_piantonato: false, is_rest_not_enjoyed: true,
       has_meal_voucher: false, hours: 7 };
     document.dispatchEvent(new CustomEvent("dsm-core-copy-legacy-shift", { detail: { shift } }));

@@ -29,15 +29,14 @@ const MULTI_FILES = {
   "onnxruntime-wasm": ["vendor/onnxruntime/ort-a.wasm", "vendor/onnxruntime/ort-b.wasm"],
   "qwen-model": ["models/qwen2.5-0.5b-instruct/shard-a.bin", "models/qwen2.5-0.5b-instruct/shard-b.bin"]
 };
-const CACHE_ASSETS = [
-  "./", "index.html", "favicon.ico", "manifest.webmanifest", "updates.json",
-  "local-ai-assets.json", "local-reader.js?v=2.3.87", "local-qwen.js",
-  "local-ai-bootstrap.js", "local-learning.js", "src/ui/legacy-migration-page.js?v=2",
-  "src/ui/dsm-canonical-account-bridge.js", "src/ui/dsm-canonical-account-bootstrap.js",
-  "src/ui/dsm-membership-invite-page.js", "src/adapters/firebase/firebase-auth-adapter.js",
-  "src/core/legacy/legacy-read-adapter.js", "favicon-32.png", "icon-192.png",
-  "icon-512.png", "icon.svg"
-];
+async function readServiceWorkerCacheAssets() {
+  const source = await readFile(path.join(ROOT, "sw.js"), "utf8");
+  const match = source.match(/const ASSETS=(\[[\s\S]*?\]);/);
+  if (!match) throw new Error("Impossibile leggere l'elenco asset del Service Worker per la fixture browser.");
+  const assets = JSON.parse(match[1]);
+  if (new Set(assets).size !== assets.length) throw new Error("Il precache del Service Worker contiene percorsi duplicati.");
+  return assets;
+}
 
 async function put(root, relative, content) {
   const target = path.join(root, relative);
@@ -86,7 +85,8 @@ export async function runLocalAIEnabledIntegration() {
       requiredRoles: ROLES, assets: files
     };
     await put(temp, "local-ai-assets.json", JSON.stringify(manifest));
-    for (const asset of CACHE_ASSETS) {
+    const cacheAssets = await readServiceWorkerCacheAssets();
+    for (const asset of cacheAssets) {
       const clean = asset.replace(/^\.\//, "").split("?")[0];
       if (!clean || clean === "local-ai-assets.json" || clean === "local-ai-bootstrap.js") continue;
       await put(temp, clean, clean === "index.html"
@@ -125,7 +125,7 @@ export async function runLocalAIEnabledIntegration() {
     page.on("pageerror", error => pageErrors.push(error.message));
     await page.goto(origin, { waitUntil: "load" });
     await page.evaluate(async () => {
-      await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.195", { updateViaCache: "none" });
+      await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.221", { updateViaCache: "none" });
       await navigator.serviceWorker.ready;
     });
     await page.reload({ waitUntil: "load" });
@@ -195,7 +195,7 @@ export async function runLocalAIEnabledIntegration() {
       const tamperPage = await tamperContext.newPage();
       await tamperPage.goto(origin + "/setup.html", { waitUntil: "load" });
       await tamperPage.evaluate(async () => {
-        await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.195", { updateViaCache: "none" });
+        await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.221", { updateViaCache: "none" });
         await navigator.serviceWorker.ready;
       });
       await tamperPage.reload({ waitUntil: "load" });
@@ -253,7 +253,7 @@ export async function runLocalAIEnabledIntegration() {
       await disabledPage.goto(origin, { waitUntil: "load" });
       await disabledPage.evaluate(async () => {
         // Simulate residue from an interrupted install using the same cache version.
-        const stale = await caches.open("turnigpg-tg-v3.195");
+        const stale = await caches.open("turnigpg-tg-v3.221");
         await stale.put(new URL("/vendor/pdfjs/pdf.min.js", location.origin).href,
           new Response("stale previously enabled bytes", { status: 200 }));
         const unrelated = await caches.open("untrusted-page-cache");
@@ -264,7 +264,7 @@ export async function runLocalAIEnabledIntegration() {
           new Response("other app cache data", { status: 200 }));
         await unrelated.put(new URL("/cache-poison-probe.txt", location.origin).href,
           new Response("foreign cache payload", { status: 200 }));
-        await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.195", { updateViaCache: "none" });
+        await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.221", { updateViaCache: "none" });
         await navigator.serviceWorker.ready;
       });
       await disabledPage.reload({ waitUntil: "load" });
@@ -311,7 +311,7 @@ export async function runLocalAIEnabledIntegration() {
         const negativePage = await negativeContext.newPage();
         await negativePage.goto(origin, { waitUntil: "load" });
         const outcome = await negativePage.evaluate(async () => {
-          const registration = await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.195", {
+          const registration = await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.221", {
             updateViaCache: "none"
           });
           const worker = registration.installing;

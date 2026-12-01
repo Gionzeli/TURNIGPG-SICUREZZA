@@ -87,15 +87,20 @@ async function startDemo() {
       if (predicate()) return;
       await new Promise(resolve => setTimeout(resolve, 20));
     }
-    throw new Error("Timeout durante lo smoke test della vista turni.");
+    throw new Error("Timeout durante lo smoke test della vista turni. Stato: " + status.textContent + " · Vista: " + shiftRoot.textContent);
   };
   await waitForShiftState(() => shiftRoot.querySelector(".dsm-shift-item")?.textContent.includes("Sede sintetica test UI"));
   const createdShift = shiftRoot.querySelector(".dsm-shift-item");
-  if (!createdShift || !createdShift.querySelector("button")) {
+  const deleteShiftButton = createdShift
+    ? [...createdShift.querySelectorAll("button")].find(button => button.textContent.trim() === "Elimina")
+    : null;
+  if (!createdShift || !deleteShiftButton) {
     throw new Error("Il turno sintetico creato non espone il comando elimina.");
   }
-  createdShift.querySelector("button").click();
-  await waitForShiftState(() => shiftRoot.querySelector(".dsm-shift-list")?.textContent.includes("Nessun turno registrato."));
+  // This isolated synthetic fixture explicitly confirms its own delete action.
+  window.confirm = () => true;
+  deleteShiftButton.click();
+  await waitForShiftState(() => shiftRoot.querySelector(".dsm-shift-list")?.textContent.includes("Nessun turno registrato in questo mese."));
   document.documentElement.dataset.shiftSmokeResult = "pass";
 
   status.textContent = "3 eventi sintetici caricati — Sessione locale attiva; turni e cronologia collegati a DSM Core.";
@@ -123,7 +128,9 @@ closeButton.addEventListener("click", async () => {
 try {
   await startDemo();
   document.documentElement.dataset.demoResult = "ready";
-} catch {
+} catch (error) {
+  console.error("DSM composition demo startup failed:", error?.stack || error);
+  document.documentElement.dataset.demoError = String(error?.message || error || "errore non specificato") + " · stato=" + status.textContent + " · vista=" + shiftRoot.textContent;
   try {
     if (composition && composition.status !== "closed") await composition.teardown();
     await removeDemoDatabase();
