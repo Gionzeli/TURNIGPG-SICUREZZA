@@ -147,3 +147,12 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - Corrected the focused workflow so both push and pull-request path filters are populated and its test command runs the Google Calendar test files. The first run exposed an over-escaped bootstrap regex; that defect was fixed. GitHub Actions run 46688972321 passed on code commit e5011f96725faa0a060d50474c16a3b6858c9897, including the revocation and cleanup retry tests: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46688972321.
 - Remaining before this can be considered a complete revocation lifecycle: connection metadata transition/authorization orchestration, production Secret Manager resource provisioning and trusted mappers, operation-request ID assignment for revocation, a reconciliation worker for open review tickets and partially completed cleanup, and integration tests against Firestore/Secret Manager emulators. OAuth endpoints, durable shift outbox/worker, UI, production configuration and live OAuth round-trip also remain outstanding.
 - This remains a draft branch only. No main, live PWA, existing .ics export, production Firebase/Google Cloud resource, real credential or user data was changed.
+
+
+## Progress update — owner-authorized Calendar disconnect orchestration
+
+- Added a Calendar-only revocation coordinator that validates the actor/account/connection/credential-reference scope, calls an injected owner-authorization check, closes the token refresh lease gate, marks connection metadata non-active through an injected compare-and-set adapter, and only then asks the CAS backend to tombstone/destroy the credential.
+- If a refresh lease is still live, the coordinator leaves the credential intact and returns revocation_pending so cleanup can be retried after the lease ends.
+- Added synthetic tests for authorization ordering, active-lease deferral and cross-connection reference rejection.
+- GitHub Actions focused Calendar suite passed on commit d9bca43be6ca44ae94517b8a0b58bae7ffad72f2: run 46689234101 (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46689234101). The earlier bootstrap regex defect is fixed.
+- Production connection metadata adapter, actor authorization integration, durable retry/reconciliation worker and emulator-backed integration tests remain unwired. This is still a dependency-injected backend foundation, not a production disconnect flow.
