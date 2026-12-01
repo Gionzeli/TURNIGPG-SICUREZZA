@@ -1,0 +1,122 @@
+const TIME_ZONE = "Europe/Rome";
+
+function escapeICalendar(value) {
+  return String(value ?? "")
+    .replace(/\\/g, "\\\\")
+    .replace(/\r?\n/g, "\\n")
+    .replace(/,/g, "\\,")
+    .replace(/;/g, "\\;");
+}
+
+function addOneDay(dateValue) {
+  const [year, month, day] = dateValue.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day + 1));
+  return [
+    date.getUTCFullYear(),
+    String(date.getUTCMonth() + 1).padStart(2, "0"),
+    String(date.getUTCDate()).padStart(2, "0")
+  ].join("-");
+}
+
+function localDateTime(dateValue, timeValue) {
+  return dateValue.replace(/-/g, "") + "T" + timeValue.replace(":", "") + "00";
+}
+
+function foldLine(line) {
+  const parts = [];
+  let current = "";
+  for (const character of line) {
+    if (current.length >= 70) {
+      parts.push(current);
+      current = " " + character;
+    } else current += character;
+  }
+  parts.push(current);
+  return parts.join("\r\n");
+}
+
+export function buildShiftCalendarEvent(shift, { now = new Date(), uid = globalThis.crypto?.randomUUID?.() } = {}) {
+  if (!shift || typeof shift !== "object") throw new TypeError("Turno non valido.");
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(shift.date ?? "")) throw new TypeError("Data del turno non valida.");
+  const timePattern = /^(?:[01]\\d|2[0-3]):[0-5]\\d$/;
+  if (!timePattern.test(shift.start_time ?? "") || !timePattern.test(shift.end_time ?? "")) {
+    throw new TypeError("Per creare l’evento servono ora di inizio e fine.");
+  }
+  const post = typeof shift.post === "string" ? shift.post.trim() : "";
+  const address = typeof shift.address === "string" ? shift.address.trim() : "";
+  if (!post) throw new TypeError("Inserisci la postazione del servizio prima di creare l’evento.");
+  if (!address) throw new TypeError("Inserisci l’indirizzo del servizio prima di creare l’evento.");
+  const [startHour, startMinute] = shift.start_time.split(":").map(Number);
+  const [endHour, endMinute] = shift.end_time.split(":").map(Number);
+  const startTotal = startHour * 60 + startMinute;
+  const endTotal = endHour * 60 + endMinute;
+  const endDate = endTotal <= startTotal ? addOneDay(shift.date) : shift.date;
+  const safeUid = typeof uid === "string" && uid ? uid : "turnigpg-" + now.getTime() + "-" + Math.random().toString(36).slice(2);
+  const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\\.\\d{3}Z$/, "Z");
+  const location = escapeICalendar(post + ", " + address);
+  const description = escapeICalendar(
+    "Servizio: " + post + "\\nIndirizzo: " + address +
+    "\\nData: " + shift.date + "\\nOrario: " + shift.start_time + "–" + shift.end_time
+  );
+  const summary = escapeICalendar("Turno - " + post);
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Turni GPG//Promemoria turni//IT",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "BEGIN:VTIMEZONE",
+    "TZID:" + TIME_ZONE,
+    "X-LIC-LOCATION:" + TIME_ZONE,
+    "BEGIN:DAYLIGHT",
+    "TZOFFSETFROM:+0100",
+    "TZOFFSETTO:+0200",
+    "TZNAME:CEST",
+    "DTSTART:19700329T020000",
+    "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU",
+    "END:DAYLIGHT",
+    "BEGIN:STANDARD",
+    "TZOFFSETFROM:+0200",
+    "TZOFFSETTO:+0100",
+    "TZNAME:CET",
+    "DTSTART:19701025T030000",
+    "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU",
+    "END:STANDARD",
+    "END:VTIMEZONE",
+    "BEGIN:VEVENT",
+    "UID:" + safeUid + "@turnigpg",
+    "DTSTAMP:" + stamp,
+    "DTSTART;TZID=" + TIME_ZONE + ":" + localDateTime(shift.date, shift.start_time),
+    "DTEND;TZID=" + TIME_ZONE + ":" + localDateTime(endDate, shift.end_time),
+    "SUMMARY:" + summary,
+    "LOCATION:" + location,
+    "DESCRIPTION:" + description,
+    "BEGIN:VALARM",
+    "ACTION:DISPLAY",
+    "TRIGGER:-PT60M",
+    "DESCRIPTION:Tra 60 minuti inizia il turno presso " + escapeICalendar(post),
+    "END:VALARM",
+    "BEGIN:VALARM",
+    "ACTION:DISPLAY",
+    "TRIGGER:-PT15M",
+    "DESCRIPTION:Tra 15 minuti inizia il turno presso " + escapeICalendar(post),
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR"
+  ];
+  return lines.map(foldLine).join("\r\n") + "\r\n";
+}
+
+export function downloadShiftCalendarEvent(shift) {
+  const calendar = buildShiftCalendarEvent(shift);
+  const blob = new Blob([calendar], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "turno-" + shift.date + "-" + (shift.start_time || "").replace(":", "") + ".ics";
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
