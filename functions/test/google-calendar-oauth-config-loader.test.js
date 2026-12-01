@@ -11,7 +11,7 @@ function fixture({encoded=Buffer.from(secret),throwRead=false}={}){
   secretManager:{accessSecretVersion:async value=>{
    calls.push(value);
    if(throwRead)throw new Error("synthetic provider failure");
-   return [{payload:{data:encoded}}];
+   return [{name:secretName,payload:{data:encoded}}];
   }},
   clientId:"synthetic-client-id.apps.googleusercontent.com",
   redirectUri:"https://example.test/oauth/google/calendar/callback",
@@ -58,4 +58,16 @@ test("requires an exact numeric secret version and fixed HTTPS redirect at const
  assert.throws(()=>createGoogleCalendarOAuthConfigLoader({...base,clientSecretVersionName:secretName.replace("/7","/latest")}));
  assert.throws(()=>createGoogleCalendarOAuthConfigLoader({...base,redirectUri:"http://example.test/callback"}));
  assert.throws(()=>createGoogleCalendarOAuthConfigLoader({...base,redirectUri:"https://example.test/callback?next=evil"}));
+});
+
+
+test("rejects a Secret Manager response for a different version",async()=>{
+ const loader=createGoogleCalendarOAuthConfigLoader({
+  secretManager:{accessSecretVersion:async()=>[{name:secretName.replace("/7","/8"),payload:{data:Buffer.from(secret)}}]},
+  clientId:"synthetic-client-id.apps.googleusercontent.com",
+  redirectUri:"https://example.test/oauth/google/calendar/callback",
+  clientSecretVersionName:secretName
+ });
+ await assert.rejects(loader.loadProviderOAuthConfig({provider:"google_calendar_api"}),
+  {code:"failed-precondition"});
 });
