@@ -6,6 +6,10 @@ on:
       - main
       - dsm-enterprise/core-v1
       - codex/employee-shift-date-range-query
+      - 'fix/**'
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
