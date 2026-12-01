@@ -97,6 +97,8 @@ async function startDemo() {
   if (!createdShift || !deleteShiftButton) {
     throw new Error("Il turno sintetico creato non espone il comando elimina.");
   }
+  // This isolated synthetic fixture explicitly confirms its own delete action.
+  window.confirm = () => true;
   deleteShiftButton.click();
   await waitForShiftState(() => shiftRoot.querySelector(".dsm-shift-list")?.textContent.includes("Nessun turno registrato."));
   document.documentElement.dataset.shiftSmokeResult = "pass";
