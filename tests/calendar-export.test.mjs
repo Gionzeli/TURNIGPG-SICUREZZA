@@ -60,3 +60,26 @@ test("calendar event exports when optional service address is missing", () => {
   assert.match(ics, /TRIGGER:-PT60M/);
   assert.match(ics, /TRIGGER:-PT15M/);
 });
+
+
+test("active calendar export includes today and future shifts, but excludes past dates", async () => {
+  const { selectActiveShiftsForCalendarExport } = await import("../src/ui/shift-calendar-export.js");
+  const shifts = [
+    shift("yesterday", { date: "2026-11-30" }),
+    shift("today", { date: "2026-12-01" }),
+    shift("previously-entered", { date: "2026-12-05" }),
+    shift("later", { date: "2027-01-02" }),
+    shift("invalid", { date: "" })
+  ];
+  const selected = selectActiveShiftsForCalendarExport(shifts, { today: "2026-12-01" });
+  assert.deepEqual(selected.map(item => item.id), ["today", "previously-entered", "later"]);
+});
+
+test("active calendar export accepts shifts saved on earlier days when their service date is still active", async () => {
+  const { selectActiveShiftsForCalendarExport } = await import("../src/ui/shift-calendar-export.js");
+  const oldEntry = shift("saved-days-ago", { date: "2026-12-08" });
+  assert.deepEqual(
+    selectActiveShiftsForCalendarExport([oldEntry], { today: "2026-12-01" }),
+    [oldEntry]
+  );
+});

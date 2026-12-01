@@ -128,6 +128,16 @@ function extractCalendarComponent(calendar, component) {
   return match ? match[0] : "";
 }
 
+export function selectActiveShiftsForCalendarExport(shifts, { today = new Intl.DateTimeFormat("sv-SE", { timeZone: TIME_ZONE }).format(new Date()) } = {}) {
+  if (!Array.isArray(shifts)) return [];
+  return shifts.filter(shift =>
+    shift &&
+    typeof shift.date === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(shift.date) &&
+    shift.date >= today
+  );
+}
+
 export function buildShiftCalendarBatch(entries, { now = new Date() } = {}) {
   if (!Array.isArray(entries) || !entries.length) throw new TypeError("Non ci sono turni da trasferire.");
   const calendars = entries.map(entry => {
