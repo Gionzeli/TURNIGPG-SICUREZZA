@@ -220,3 +220,14 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - Updated the Calendar OAuth workflow path filters so dispatcher source and tests trigger the focused suite.
 - GitHub Actions run 46695148113 passed: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46695148113. The document vault regression run 46695148159 also passed: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46695148159.
 - This dispatcher is deliberately not exported as a scheduled function yet. Production still requires authenticated account enumeration, trusted secret/configuration resolution, complete OAuth callable composition, Secret Manager resource provisioning, emulator integration tests, and an explicitly reviewed scheduler/trigger. No production Firebase resources, secrets, Google OAuth settings, main branch or deployed PWA were changed.
+
+
+
+## Progress update — authenticated OAuth callable boundary
+
+- Added `google-calendar-oauth-callable-handlers.js` as a server-side callable boundary for OAuth initiation and callback completion. Both operations require a Firebase ID token with revocation checking and verified email, then require an active canonical membership matching both the requested account and authenticated UID.
+- The initiation handler accepts only `accountId`; the callback accepts only `accountId`, OAuth `state` and authorization `code`. Caller-supplied provider, redirect, scope, connection IDs and token fields are rejected.
+- Callback delegates to the Calendar-only grant service and passes verified token material only to an injected server-side persistence adapter. The callable response contains connection status/ID and verified calendar address only; access and refresh tokens are never returned.
+- Added six synthetic tests for verified identity, account/membership mismatch, malformed input, callback token non-disclosure, incomplete persistence and rejected unverified grants. Updated the focused workflow path filters to run these tests.
+- Important limitation: this is an isolated, dependency-injected handler module. It is not exported from `functions/src/index.js`, no callable endpoint is deployed, and the production persistence composition (connection provisioning + lease + Secret Manager bootstrap + activation/compensation) is not yet implemented. This avoids exposing a partially wired OAuth callback that could strand credentials or claim a connection is active prematurely.
+- No production Firebase resources, secrets, Google OAuth settings, main branch or deployed PWA were changed.
