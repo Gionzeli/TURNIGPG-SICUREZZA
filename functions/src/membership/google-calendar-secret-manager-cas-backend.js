@@ -8,7 +8,7 @@ function parseRef(secretRef) {
 }
 function conflict() { const error=new Error("version or lease conflict"); error.code="conflict"; return error; }
 
-export function createGoogleSecretManagerTokenCasBackend({
+export function createGoogleCalendarSecretManagerTokenCasBackend({
   secretManager,firestore,secretNameForRef,pointerRefForRef,
   leaseRefForConnection,operationJournal,allowUnjournaledOperations=false,now=()=>Date.now()
 }) {
