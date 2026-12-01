@@ -41,7 +41,7 @@ function ticketIdFor({accountId, connectionId, operationId}) {
  * getOrCreateForTokenVersion, which transactionally creates a cryptographically
  * random ID and a stable request-key mapping before any provider side effect.
  */
-export function createGoogle CalendarVaultOperationJournal({
+export function createGoogleCalendarVaultOperationJournal({
   firestore, operationRefForOperation, reviewRefForOperation, now = () => Date.now()
 }) {
   if (!firestore || typeof firestore.runTransaction !== "function" ||
