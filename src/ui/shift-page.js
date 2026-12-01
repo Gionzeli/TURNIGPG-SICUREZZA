@@ -1,3 +1,5 @@
+import { downloadShiftCalendarEvent } from "./shift-calendar-export.js";
+
 const TYPES = Object.freeze([
   ["turno", "Turno"],
   ["turno_riposo", "Turno di riposo"],
@@ -80,6 +82,10 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
   post.type = "text";
   post.maxLength = 80;
   post.placeholder = "Sede o nota (facoltativa)";
+  const address = node("input");
+  address.type = "text";
+  address.maxLength = 200;
+  address.placeholder = "Via, numero civico, città";
   const start = node("input");
   start.type = "time";
   const end = node("input");
@@ -147,7 +153,8 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
   form.append(
     field("Data", date),
     field("Tipo", type),
-    field("Sede / nota", post),
+    field("Sede / postazione", post),
+    field("Indirizzo servizio", address),
     field("Inizio", start),
     field("Fine", end),
     field("Ore", hours),
@@ -214,6 +221,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
       const title = node("strong", `${formatDate(record.data.date)} · ${shiftLabel(record.data.type)}`);
       const details = node("span", [
         record.data.post,
+        record.data.address,
         record.data.start_time && record.data.end_time ? `${record.data.start_time}–${record.data.end_time}` : "",
         `${record.data.hours} ore`,
         record.data.is_night ? "Notturno" : "",
@@ -222,6 +230,17 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         record.data.is_rest_not_enjoyed ? "Riposo non goduto" : "",
         record.data.has_meal_voucher ? "Buono pasto" : ""
       ].filter(Boolean).join(" · "));
+      const calendar = node("button", "Calendario 60/15");
+      calendar.type = "button";
+      calendar.addEventListener("click", () => {
+        if (!isCurrent() || busy) return;
+        try {
+          downloadShiftCalendarEvent(record.data);
+          status.textContent = "Evento calendario creato. Importa il file nel calendario del telefono per ricevere i promemoria a 60 e 15 minuti.";
+        } catch (error) {
+          status.textContent = error?.message || "Impossibile creare l’evento calendario.";
+        }
+      });
       const edit = node("button", "Modifica");
       edit.type = "button";
       edit.addEventListener("click", () => {
@@ -232,6 +251,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         date.value = record.data.date;
         type.value = record.data.type;
         post.value = record.data.post;
+        address.value = record.data.address ?? "";
         start.value = record.data.start_time;
         end.value = record.data.end_time;
         hours.value = String(record.data.hours);
@@ -265,7 +285,9 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
           if (isCurrent()) remove.disabled = false;
         }
       });
-      item.append(title, details, edit, remove);
+      item.append(title, details);
+      if (record.data.start_time && record.data.end_time && record.data.type === "turno") item.append(calendar);
+      item.append(edit, remove);
       list.append(item);
     }
     const monthHours = monthRecords.reduce((sum, record) => sum + record.data.hours, 0);
@@ -290,7 +312,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         status.textContent = "Nessun turno da esportare per il filtro corrente.";
         return;
       }
-      const columns = ["Data", "Tipologia", "Sede o nota", "Inizio", "Fine", "Ore",
+      const columns = ["Data", "Tipologia", "Sede o postazione", "Indirizzo servizio", "Inizio", "Fine", "Ore",
         "Notturno", "Domenica/festivo", "Piantonato", "Riposo non goduto", "Buono pasto"];
       const cell = value => {
         let text = String(value ?? "");
@@ -299,7 +321,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
       };
       const rows = selected.map(record => {
         const data = record.data;
-        return [data.date, shiftLabel(data.type), data.post, data.start_time, data.end_time,
+        return [data.date, shiftLabel(data.type), data.post, data.address ?? "", data.start_time, data.end_time,
           data.hours, data.is_night, data.is_sunday, data.is_piantonato,
           data.is_rest_not_enjoyed, data.has_meal_voucher];
       });
@@ -343,6 +365,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         date: date.value,
         type: type.value,
         post: post.value,
+        address: address.value.trim(),
         start_time: start.value,
         end_time: end.value,
         hours: Number(hours.value),
