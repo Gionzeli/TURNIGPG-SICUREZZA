@@ -9,14 +9,14 @@ function fail(code, message) { const error = new Error(message); error.code = co
 
 function validateEvent(event) {
   if (!event || typeof event !== "object" || Array.isArray(event) ||
-      Object.keys(event).some(key => !["summary", "description", "location", "start", "end", "id"].includes(key)) ||
+      Object.keys(event).some(key => !["summary", "description", "location", "start", "end", "id", "reminders"].includes(key)) ||
       typeof event.summary !== "string" || !event.summary.trim() || event.summary.length > 1024 ||
       (event.description !== undefined && (typeof event.description !== "string" || event.description.length > 8192)) ||
       (event.location !== undefined && (typeof event.location !== "string" || event.location.length > 2048)) ||
       !event.start || !event.end ||
       typeof event.start.dateTime !== "string" || !DATE_TIME_RE.test(event.start.dateTime) ||
       typeof event.end.dateTime !== "string" || !DATE_TIME_RE.test(event.end.dateTime) ||
-      event.start.timeZone !== "Europe/Rome" || event.end.timeZone !== "Europe/Rome") {
+      event.start.timeZone !== "Europe/Rome" || event.end.timeZone !== "Europe/Rome" ||\n      (event.reminders !== undefined && (!event.reminders || event.reminders.useDefault !== false ||\n        !Array.isArray(event.reminders.overrides) || event.reminders.overrides.length > 5 ||\n        event.reminders.overrides.some(item => !item || item.method !== "popup" || !Number.isInteger(item.minutes) || item.minutes < 0 || item.minutes > 40320)))) {
     fail("invalid-argument", "Google Calendar event payload is invalid.");
   }
   const start = Date.parse(event.start.dateTime);
