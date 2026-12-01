@@ -75,6 +75,42 @@ export function createGoogleCalendarConnectionFirestoreStore({firestore,now=()=>
       });
       return Object.freeze({status:"active",connectionId});
     },
+    async markProvisioningFailed({accountId,connectionId,ownerUid,secretRef=null,cleanupRequired=false}){
+      const parts=secretRef===null?null:secretParts(secretRef);
+      if(!ID.test(ownerUid??"")||typeof cleanupRequired!=="boolean"||
+        (cleanupRequired!==Boolean(parts))||
+        (parts&&(parts.accountId!==accountId||parts.connectionId!==connectionId)))
+        fail("invalid-argument","Google Calendar provisioning cleanup identity is invalid.");
+      const ref=refFor(accountId,connectionId);
+      await firestore.runTransaction(async tx=>{
+        const snapshot=await tx.get(ref),current=snapshot?.data?.()||{};
+        if(!snapshot?.exists||current.ownerUid!==ownerUid||current.provider!==PROVIDER||
+          !["provisioning","cleanup_required"].includes(current.status)||
+          (current.secretRef!==null&&current.secretRef!==secretRef))
+          fail("failed-precondition","Google Calendar provisioning cleanup compare-and-set failed.");
+        tx.update(ref,{
+          status:cleanupRequired?"cleanup_required":"failed",
+          ...(cleanupRequired?{secretRef}:{}),
+          provisioningFailedAt:clock(),
+          cleanupRequired
+        });
+      });
+      return Object.freeze({status:cleanupRequired?"cleanup_required":"failed"});
+    },
+    async markProvisioningRevoked({accountId,connectionId,ownerUid,secretRef}){
+      const parts=secretParts(secretRef);
+      if(!parts||parts.accountId!==accountId||parts.connectionId!==connectionId||!ID.test(ownerUid??""))
+        fail("invalid-argument","Google Calendar provisioning revocation identity is invalid.");
+      const ref=refFor(accountId,connectionId);
+      await firestore.runTransaction(async tx=>{
+        const snapshot=await tx.get(ref),current=snapshot?.data?.()||{};
+        if(!snapshot?.exists||current.ownerUid!==ownerUid||current.provider!==PROVIDER||
+          current.status!=="cleanup_required"||current.secretRef!==secretRef)
+          fail("failed-precondition","Google Calendar provisioning revocation compare-and-set failed.");
+        tx.update(ref,{status:"revoked",cleanupRequired:false,revokedAt:clock()});
+      });
+      return Object.freeze({status:"revoked"});
+    },
     async markRevoking({accountId,connectionId,ownerUid,expectedSecretRef}){
       const ref=refFor(accountId,connectionId);
       await firestore.runTransaction(async tx=>{
