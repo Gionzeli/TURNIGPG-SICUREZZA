@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-const ALLOWED = new Set(["google_calendar_api", "google_calendar_api"]);
+const ALLOWED = new Set(["google_calendar_api"]);
 const ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 const REFRESH_SKEW_MS = 5 * 60 * 1000;
 const MAX_TOKEN_LIFETIME_MS = 31_536_000 * 1000;
@@ -28,7 +28,7 @@ function readClock(now) {
   return value;
 }
 
-export function createGoogle CalendarTokenLifecycleCoordinator({ vault, refreshService, leaseService, operationJournal, allowUnjournaledOperations = false, now = () => Date.now() }) {
+export function createGoogleCalendarTokenLifecycleCoordinator({ vault, refreshService, leaseService, operationJournal, allowUnjournaledOperations = false, now = () => Date.now() }) {
   if (!vault || typeof vault.loadSecret !== "function" || typeof vault.storeSecret !== "function" ||
       !refreshService || typeof refreshService.refresh !== "function" ||
       !leaseService || typeof leaseService.acquire !== "function" ||
