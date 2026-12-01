@@ -51,9 +51,7 @@ test("does not mark metadata revoked when vault reports pending",async()=>{
 });
 
 test("rejects cross-account secret reference before lease or vault operations",async()=>{
- const f=fixture();
  const current={...candidate,secretRef:"google-calendar/other/connection_1/abcdefghijklmnop"};
- f.reconciler.process=undefined;
  const guarded=createGoogleCalendarRevocationReconciler({
   connectionStore:{loadRevocationCandidate:async()=>current,markRevoked:async()=>{throw Error("must not mark");}},
   leaseService:{disable:async()=>{throw Error("must not disable");},assertRevocationPending:async()=>({leaseActive:false})},
