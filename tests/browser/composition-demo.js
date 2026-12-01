@@ -91,10 +91,13 @@ async function startDemo() {
   };
   await waitForShiftState(() => shiftRoot.querySelector(".dsm-shift-item")?.textContent.includes("Sede sintetica test UI"));
   const createdShift = shiftRoot.querySelector(".dsm-shift-item");
-  if (!createdShift || !createdShift.querySelector("button")) {
+  const deleteShiftButton = createdShift
+    ? [...createdShift.querySelectorAll("button")].find(button => button.textContent.trim() === "Elimina")
+    : null;
+  if (!createdShift || !deleteShiftButton) {
     throw new Error("Il turno sintetico creato non espone il comando elimina.");
   }
-  createdShift.querySelector("button").click();
+  deleteShiftButton.click();
   await waitForShiftState(() => shiftRoot.querySelector(".dsm-shift-list")?.textContent.includes("Nessun turno registrato."));
   document.documentElement.dataset.shiftSmokeResult = "pass";
 
