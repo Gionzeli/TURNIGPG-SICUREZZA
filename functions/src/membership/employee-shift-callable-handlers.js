@@ -165,7 +165,7 @@ export function safeOwnShiftDTO(shift, shiftId) {
   return dto;
 }
 
-export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () => Date.now() }) {
+export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () => Date.now(), enqueueCalendarChanges = null }) {
   if (!db || typeof verifyToken !== "function") throw new TypeError("Trusted Firestore and token verifier required.");
   const authorization = createEmployeeShiftFirestoreAuthorization({ db, now });
   async function actor(request) {
@@ -415,6 +415,8 @@ export function createEmployeeShiftCallableHandlers({ db, verifyToken, now = () 
           if (existingSnapshots.size > 200) fail("resource-exhausted", "Too many shifts on affected dates to safely approve this proposal.");
           assertNoActiveShiftCollisions(prepared, existingSnapshots.docs, accountId, principal.employeeId);
         }
+        // Calendar outbox entries commit atomically with the approved shift changes.
+        if (enqueueCalendarChanges) await enqueueCalendarChanges({ tx, accountId, prepared, timestamp });
         // Persist lock revisions in the same transaction as the shift mutations.
         for (const lock of lockUpdates) {
           tx.set(lock.ref, { accountId, employeeId: principal.employeeId, date: lock.date, revision: lock.revision, updatedAt: timestamp });

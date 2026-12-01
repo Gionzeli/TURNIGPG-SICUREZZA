@@ -1,0 +1,141 @@
+name: Google Calendar OAuth profile tests
+
+on:
+  push:
+    branches:
+      - feature/google-calendar-sync-v2
+    paths:
+      - "functions/src/membership/mailbox-oauth-authorization-url-builder.js"
+      - "functions/src/membership/mailbox-oauth-transaction-service.js"
+      - "functions/src/membership/mailbox-oauth-token-exchange.js"
+      - "functions/src/membership/mailbox-oauth-refresh-service.js"
+      - "functions/src/membership/mailbox-owner-identity-verifier.js"
+      - "functions/src/membership/google-calendar-api-client.js"
+      - "functions/src/membership/google-calendar-shift-event-mapper.js"
+      - "functions/src/membership/google-calendar-credential-vault.js"
+      - "functions/src/membership/google-calendar-secret-manager-cas-backend.js"
+      - "functions/src/membership/google-calendar-secret-resource-mappers.js"
+      - "functions/src/membership/google-calendar-credential-infrastructure.js"
+      - "functions/src/membership/google-calendar-connection-firestore-store.js"
+      - "functions/src/membership/google-calendar-token-firestore-lease-service.js"
+      - "functions/src/membership/google-calendar-token-lifecycle-vault-adapter.js"
+      - "functions/src/membership/google-calendar-token-lifecycle-coordinator.js"
+      - "functions/src/membership/google-calendar-initial-credential-vault.js"
+      - "functions/src/membership/google-calendar-oauth-grant-service.js"
+      - "functions/src/membership/google-calendar-oauth-transaction-firestore-store.js"
+      - "functions/src/membership/google-calendar-oauth-start-service.js"
+      - "functions/src/membership/google-calendar-oauth-callable-handlers.js"
+      - "functions/src/membership/google-calendar-oauth-connection-composition.js"
+      - "functions/src/membership/google-calendar-oauth-runtime.js"
+      - "functions/src/membership/google-calendar-worker-runtime.js"
+      - "functions/src/membership/google-calendar-connection-firestore-store.js"
+      - "functions/src/membership/google-calendar-revocation-service.js"
+      - "functions/src/membership/google-calendar-shift-outbox-firestore-adapter.js"
+      - "functions/src/membership/google-calendar-shift-outbox-worker.js"
+      - "functions/src/membership/google-calendar-outbox-dispatcher.js"
+      - "functions/src/membership/google-calendar-shift-change-enqueuer.js"
+      - "functions/src/membership/google-calendar-shift-worker-firestore-adapters.js"
+      - "functions/src/membership/employee-shift-callable-handlers.js"
+      - "functions/src/index.js"
+      - "functions/src/membership/google-calendar-vault-operation-journal.js"
+      - "functions/src/membership/google-calendar-vault-operation-journal-firestore-adapter.js"
+      - "functions/test/google-calendar-oauth-profile.test.js"
+      - "functions/test/google-calendar-api-client.test.js"
+      - "functions/test/google-calendar-shift-event-mapper.test.js"
+      - "functions/test/google-calendar-credential-vault.test.js"
+      - "functions/test/google-calendar-secret-manager-cas-backend.test.js"
+      - "functions/test/google-calendar-secret-resource-mappers.test.js"
+      - "functions/test/google-calendar-credential-infrastructure.test.js"
+      - "functions/test/google-calendar-credential-infrastructure.firestore-emulator.integration.test.js"
+      - "functions/test/google-calendar-connection-firestore-store.test.js"
+      - "functions/test/google-calendar-token-firestore-lease-service.test.js"
+      - "functions/test/google-calendar-token-lifecycle-vault-adapter.test.js"
+      - "functions/test/google-calendar-token-lifecycle-coordinator.test.js"
+      - "functions/test/google-calendar-initial-credential-vault.test.js"
+      - "functions/test/google-calendar-oauth-grant-service.test.js"
+      - "functions/test/google-calendar-oauth-transaction-firestore-store.test.js"
+      - "functions/test/google-calendar-oauth-start-service.test.js"
+      - "functions/test/google-calendar-oauth-callable-handlers.test.js"
+      - "functions/test/google-calendar-oauth-connection-composition.test.js"
+      - "functions/test/google-calendar-oauth-runtime.test.js"
+      - "functions/test/google-calendar-worker-runtime.test.js"
+      - "functions/test/google-calendar-connection-firestore-store.test.js"
+      - "functions/test/google-calendar-revocation-service.test.js"
+      - "functions/test/google-calendar-shift-outbox-firestore-adapter.test.js"
+      - "functions/test/google-calendar-shift-outbox-worker.test.js"
+      - "functions/test/google-calendar-outbox-dispatcher.test.js"
+      - "functions/test/google-calendar-shift-change-enqueuer.test.js"
+      - "functions/test/google-calendar-shift-worker-firestore-adapters.test.js"
+      - "functions/test/google-calendar-vault-operation-journal.test.js"
+      - "functions/test/google-calendar-vault-operation-journal-firestore-adapter.test.js"
+      - ".github/workflows/google-calendar-oauth-tests.yml"
+  pull_request:
+    paths:
+      - "functions/src/index.js"
+      - "functions/src/membership/employee-shift-callable-handlers.js"
+      - "functions/src/membership/google-calendar-shift-change-enqueuer.js"
+      - "functions/src/membership/google-calendar-shift-worker-firestore-adapters.js"
+      - "functions/test/google-calendar-shift-change-enqueuer.test.js"
+      - "functions/test/google-calendar-shift-worker-firestore-adapters.test.js"
+      - "functions/src/membership/mailbox-oauth-authorization-url-builder.js"
+      - "functions/src/membership/mailbox-oauth-transaction-service.js"
+      - "functions/src/membership/mailbox-oauth-token-exchange.js"
+      - "functions/src/membership/mailbox-oauth-refresh-service.js"
+      - "functions/src/membership/mailbox-owner-identity-verifier.js"
+      - "functions/src/membership/google-calendar-api-client.js"
+      - "functions/src/membership/google-calendar-shift-event-mapper.js"
+      - "functions/src/membership/google-calendar-credential-vault.js"
+      - "functions/src/membership/google-calendar-secret-manager-cas-backend.js"
+      - "functions/src/membership/google-calendar-secret-resource-mappers.js"
+      - "functions/src/membership/google-calendar-oauth-runtime.js"
+      - "functions/src/membership/google-calendar-worker-runtime.js"
+      - "functions/src/membership/google-calendar-credential-infrastructure.js"
+      - "functions/src/membership/google-calendar-token-firestore-lease-service.js"
+      - "functions/src/membership/google-calendar-token-lifecycle-vault-adapter.js"
+      - "functions/src/membership/google-calendar-token-lifecycle-coordinator.js"
+      - "functions/src/membership/google-calendar-initial-credential-vault.js"
+      - "functions/src/membership/google-calendar-revocation-service.js"
+      - "functions/src/membership/google-calendar-shift-outbox-firestore-adapter.js"
+      - "functions/src/membership/google-calendar-shift-outbox-worker.js"
+      - "functions/src/membership/google-calendar-vault-operation-journal.js"
+      - "functions/src/membership/google-calendar-vault-operation-journal-firestore-adapter.js"
+      - "functions/test/google-calendar-oauth-profile.test.js"
+      - "functions/test/google-calendar-api-client.test.js"
+      - "functions/test/google-calendar-shift-event-mapper.test.js"
+      - "functions/test/google-calendar-credential-vault.test.js"
+      - "functions/test/google-calendar-secret-manager-cas-backend.test.js"
+      - "functions/test/google-calendar-secret-resource-mappers.test.js"
+      - "functions/test/google-calendar-credential-infrastructure.test.js"
+      - "functions/test/google-calendar-credential-infrastructure.firestore-emulator.integration.test.js"
+      - "functions/test/google-calendar-token-firestore-lease-service.test.js"
+      - "functions/test/google-calendar-token-lifecycle-vault-adapter.test.js"
+      - "functions/test/google-calendar-token-lifecycle-coordinator.test.js"
+      - "functions/test/google-calendar-initial-credential-vault.test.js"
+      - "functions/test/google-calendar-revocation-service.test.js"
+      - "functions/test/google-calendar-shift-outbox-firestore-adapter.test.js"
+      - "functions/test/google-calendar-shift-outbox-worker.test.js"
+      - "functions/test/google-calendar-vault-operation-journal.test.js"
+      - "functions/test/google-calendar-vault-operation-journal-firestore-adapter.test.js"
+      - ".github/workflows/google-calendar-oauth-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  calendar-oauth-unit-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: functions
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 20
+      - name: Install backend dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run isolated Google Calendar OAuth and vault tests
+        run: node --test $(find test -maxdepth 1 -name "google-calendar-*.test.js" ! -name "google-calendar-credential-infrastructure.firestore-emulator.integration.test.js" -print)

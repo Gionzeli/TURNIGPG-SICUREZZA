@@ -1,3 +1,5 @@
+import { downloadShiftCalendarBatch } from "./shift-calendar-export.js";
+
 const TYPES = Object.freeze([
   ["turno", "Turno"],
   ["turno_riposo", "Turno di riposo"],
@@ -136,7 +138,13 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
   const exportMonth = node("button", "Esporta mese CSV");
   exportMonth.type = "button";
   exportMonth.disabled = true;
-  monthNav.append(previousMonth, monthLabel, nextMonth, typeFilter, exportMonth);
+  const exportCalendarMonth = node("button", "Esporta mese calendario");
+  exportCalendarMonth.type = "button";
+  exportCalendarMonth.disabled = true;
+  exportCalendarMonth.title = "Scarica i turni con orari come file .ics, importabile in Google Calendar o Samsung Calendar.";
+  monthNav.append(previousMonth, monthLabel, nextMonth, typeFilter, exportMonth, exportCalendarMonth);
+  const calendarHelp = node("p", "Calendario: esportazione manuale. Scarica il file .ics e importalo in Google Calendar o Samsung Calendar; non è una sincronizzazione automatica.");
+  calendarHelp.className = "dsm-shift-intro";
   let currentMonth = localDateValue().slice(0, 7);
   const status = node("p", "Caricamento turni…");
   status.className = "dsm-shift-status";
@@ -159,7 +167,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     submit,
     cancelEdit
   );
-  container.replaceChildren(heading, intro, monthNav, form, status, list);
+  container.replaceChildren(heading, intro, monthNav, calendarHelp, form, status, list);
 
   let destroyed = false;
   let busy = false;
@@ -201,6 +209,9 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     const monthRecords = records.filter(record => record.data.date.startsWith(currentMonth));
     const visibleRecords = monthRecords.filter(record => !typeFilter.value || record.data.type === typeFilter.value);
     exportMonth.disabled = visibleRecords.length === 0;
+    exportCalendarMonth.disabled = !visibleRecords.some(record =>
+      record.data.type === "turno" && record.data.start_time && record.data.end_time && record.data.post?.trim()
+    );
     list.replaceChildren();
     renderMonthLabel();
     if (visibleRecords.length === 0) {
@@ -275,6 +286,42 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
   on(previousMonth, "click", () => moveMonth(-1));
   on(nextMonth, "click", () => moveMonth(1));
   on(typeFilter, "change", () => refresh());
+  on(exportCalendarMonth, "click", async () => {
+    if (!isCurrent() || busy) return;
+    busy = true;
+    exportCalendarMonth.disabled = true;
+    try {
+      const records = await shiftService.getAll();
+      if (!isCurrent()) return;
+      const filteredMonthRecords = records.filter(record =>
+        record.data.date.startsWith(currentMonth) &&
+        (!typeFilter.value || record.data.type === typeFilter.value)
+      );
+      const selected = filteredMonthRecords
+        .filter(record => record.data.type === "turno" &&
+          record.data.start_time && record.data.end_time && record.data.post?.trim())
+        .sort((a, b) => a.data.date.localeCompare(b.data.date) ||
+          a.data.start_time.localeCompare(b.data.start_time));
+      if (!selected.length) {
+        status.textContent = "Nessun turno con sede e orari completi da esportare in calendario per questo mese e filtro.";
+        return;
+      }
+      const entries = selected.map(record => ({
+        shift: { ...record.data, id: record.id },
+        sequence: Number.isInteger(record.revision) ? record.revision : 0
+      }));
+      downloadShiftCalendarBatch(entries);
+      const skipped = filteredMonthRecords.length - selected.length;
+      status.textContent = `Esportati ${selected.length} turni in formato .ics per ${currentMonth}.` +
+        (skipped ? ` Esclusi ${skipped} record senza orari/sede o non classificati come turno.` : "");
+    } catch (error) {
+      if (isCurrent()) status.textContent = error?.message || "Esportazione calendario non riuscita.";
+    } finally {
+      busy = false;
+      if (isCurrent()) await refresh();
+    }
+  });
+
   on(exportMonth, "click", async () => {
     if (!isCurrent() || busy) return;
     busy = true;

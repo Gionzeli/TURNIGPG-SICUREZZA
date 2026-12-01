@@ -1,5 +1,6 @@
 const TOKEN_ENDPOINTS = Object.freeze({
   gmail_api: "https://oauth2.googleapis.com/token",
+  google_calendar_api: "https://oauth2.googleapis.com/token",
   microsoft_graph: tenant => `https://login.microsoftonline.com/${tenant}/oauth2/v2.0/token`
 });
 const TENANT_RE = /^(common|organizations|consumers|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
@@ -23,7 +24,7 @@ export function createMailboxOAuthTokenExchange({ fetchImpl }) {
   if (typeof fetchImpl !== "function") throw new TypeError("Server HTTP transport is required.");
   return Object.freeze({
     async exchange({ provider, code, codeVerifier, clientId, clientSecret, redirectUri, tenant = "organizations" }) {
-      if (!["gmail_api", "microsoft_graph"].includes(provider) ||
+      if (!["gmail_api", "google_calendar_api", "microsoft_graph"].includes(provider) ||
           typeof code !== "string" || code.length < 1 || code.length > 4096 ||
           typeof codeVerifier !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(codeVerifier) ||
           typeof clientId !== "string" || clientId.length < 8 || clientId.length > 256 ||
@@ -33,8 +34,8 @@ export function createMailboxOAuthTokenExchange({ fetchImpl }) {
           (provider === "microsoft_graph" && (typeof tenant !== "string" || !TENANT_RE.test(tenant)))) {
         fail("invalid-argument", "OAuth token exchange input is invalid.");
       }
-      const endpoint = provider === "gmail_api"
-        ? TOKEN_ENDPOINTS.gmail_api : TOKEN_ENDPOINTS.microsoft_graph(tenant);
+      const endpoint = (provider === "gmail_api" || provider === "google_calendar_api")
+        ? TOKEN_ENDPOINTS[provider] : TOKEN_ENDPOINTS.microsoft_graph(tenant);
       const body = new URLSearchParams({
         grant_type: "authorization_code",
         code,

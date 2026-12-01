@@ -212,11 +212,174 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - The service is not yet exposed as a callable endpoint and the PWA does not yet initiate a real OAuth round-trip. No production OAuth settings or Google accounts were changed.
 
 
-## Progress update — Calendar connection metadata lifecycle
 
-- Added `google-calendar-connection-firestore-store.js`, an Admin-SDK-only, account-scoped metadata state machine. It creates a `provisioning` connection, attaches only an account/connection-bound Secret Manager reference and version, and permits activation only after those credentials are present and scopes/calendar identity are valid.
-- Revocation metadata uses owner + exact secret-reference compare-and-set; active connection lookup excludes provisioning and revoking records. OAuth tokens are never accepted or stored in this metadata adapter.
-- Added synthetic tests for provisioning-to-active transition, cross-account reference rejection, repeated credential attachment, activation without credentials and owner-authorized revocation visibility.
-- Expanded Calendar OAuth/vault suite passed on commit `2f905105734f691b7df4c936dfbce10776152ae9`: 89 tests, 0 failures. https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46694062504.
-- GPG document-vault regression workflow also passed on the same commit: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46694051138.
-- The adapter is not yet wired to a live callable OAuth completion endpoint. Authorization must be performed by the calling backend composition before invoking this Admin-only store; Firestore production rules and endpoint wiring remain outstanding.
+## Progress update — bounded outbox dispatcher core
+
+- Added `google-calendar-outbox-dispatcher.js`, a bounded dispatcher core intended for later scheduled Cloud Function composition. It validates account selectors, limits each account batch, validates unique SHA-256 job IDs returned by the due-job scanner, and processes jobs sequentially to bound concurrency and memory.
+- Added five focused tests for sequential processing, result accounting, batch limits, malformed/duplicate job IDs, selector validation and worker failure propagation.
+- Updated the Calendar OAuth workflow path filters so dispatcher source and tests trigger the focused suite.
+- GitHub Actions run 46695148113 passed: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46695148113. The document vault regression run 46695148159 also passed: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46695148159.
+- This dispatcher is deliberately not exported as a scheduled function yet. Production still requires authenticated account enumeration, trusted secret/configuration resolution, complete OAuth callable composition, Secret Manager resource provisioning, emulator integration tests, and an explicitly reviewed scheduler/trigger. No production Firebase resources, secrets, Google OAuth settings, main branch or deployed PWA were changed.
+
+
+
+## Progress update — authenticated OAuth callable boundary
+
+- Added `google-calendar-oauth-callable-handlers.js` as a server-side callable boundary for OAuth initiation and callback completion. Both operations require a Firebase ID token with revocation checking and verified email, then require an active canonical membership matching both the requested account and authenticated UID.
+- The initiation handler accepts only `accountId`; the callback accepts only `accountId`, OAuth `state` and authorization `code`. Caller-supplied provider, redirect, scope, connection IDs and token fields are rejected.
+- Callback delegates to the Calendar-only grant service and passes verified token material only to an injected server-side persistence adapter. The callable response contains connection status/ID and verified calendar address only; access and refresh tokens are never returned.
+- Added six synthetic tests for verified identity, account/membership mismatch, malformed input, callback token non-disclosure, incomplete persistence and rejected unverified grants. Updated the focused workflow path filters to run these tests.
+- Important limitation: this is an isolated, dependency-injected handler module. It is not exported from `functions/src/index.js`, no callable endpoint is deployed, and the production persistence composition (connection provisioning + lease + Secret Manager bootstrap + activation/compensation) is not yet implemented. This avoids exposing a partially wired OAuth callback that could strand credentials or claim a connection is active prematurely.
+- No production Firebase resources, secrets, Google OAuth settings, main branch or deployed PWA were changed.
+
+
+## Progress update — Calendar OAuth connection persistence composition
+
+- Added `google-calendar-oauth-connection-composition.js` to compose the Calendar-only OAuth start/grant services, authenticated callable boundary, provisioning metadata store, Calendar fencing lease and initial credential vault.
+- A verified grant now follows the intended server-side order: create a non-active provisioning record; acquire a Calendar-only lease; create the initial Secret Manager version/pointer through the journaled vault; attach only the opaque reference/version to Firestore; activate only after both persistence steps succeed.
+- Added failure handling for partial persistence. If a vault reference is known, the composition closes the lease gate, releases the owned lease, records `cleanup_required`, tombstones/destroys only that exact Calendar secret reference, and marks the record revoked after confirmed cleanup. Cleanup failures remain non-active and marked for reconciliation.
+- Added a recovery check for an ambiguous activation response: it confirms the exact account/connection owner and vault reference before returning success, avoiding speculative credential destruction after a committed activation.
+- Extended the Calendar connection Firestore state machine with terminal `failed`, `cleanup_required` and `revoked` provisioning states. These states are excluded from active connection lookup.
+- Added synthetic tests for successful composition order, token non-disclosure, partial attach compensation, cleanup failure retention, invalid grant rejection and ambiguous activation recovery; extended connection-store tests for cleanup state transitions.
+- The focused workflow path filters now include the composition source/tests and the expanded connection-store tests. CI for the latest branch commit is pending; no passing result is claimed until GitHub Actions completes.
+- Important deployment boundary: the composition is not imported/exported by `functions/src/index.js`, and no callable endpoint or worker trigger is enabled. Trusted Secret Manager resource provisioning/mappers, emulator-backed Firestore/Secret Manager integration tests, reconciliation worker, server secret configuration, UI, Cloud Console verification and a live OAuth round-trip remain outstanding.
+- No production credentials, cloud resources, main branch, live PWA, existing .ics export or user data were changed.
+
+
+### Verification follow-up — OAuth connection composition
+
+- Corrected the composition test's expected event sequence after the first run exposed only an assertion mismatch (the implementation correctly reached the terminal `revoked` state).
+- Tightened compensation so metadata is marked `revoked` only when the vault backend explicitly confirms `status: "revoked"`; a pending/failed cleanup remains `cleanup_required`.
+- Hardened ambiguous activation handling: after an activation attempt, the composition checks the exact active owner and secret reference. If that read fails, it does not disable the lease or revoke credentials speculatively; an unexpected active record is never revoked.
+- Added tests for confirmed vs pending cleanup and unreadable activation outcomes.
+- Latest focused Calendar workflow passed on commit `c46512271364204fd586d5d662b431e4dcf106e1`: **109 tests, 109 passed, 0 failed**. Run: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46712965690.
+- Document vault / IndexedDB browser regression workflow also passed: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46712965152.
+- These results validate synthetic/unit behavior only. The composition remains isolated and is not exported from `functions/src/index.js`; no production endpoint, Secret Manager resource, scheduler, OAuth client secret, or real Google OAuth round-trip is configured.
+
+
+## Progress update — trusted Calendar Secret Manager resource mapping
+
+- Added `google-calendar-secret-resource-mappers.js`. It deterministically maps each account/connection pair to a separate Secret Manager resource name using a SHA-256-derived identifier, and maps each opaque credential reference to a fixed Firestore pointer document under that connection.
+- Added explicit idempotent Secret Manager resource provisioning with automatic replication and fixed application/provider labels. It confirms existing resources, handles concurrent create races by re-reading, and fails closed on malformed or unconfirmed resource identities.
+- Wired the OAuth connection composition to ensure the empty Secret Manager resource exists before acquiring the credential lease and creating the first secret version. No token material is sent to the resource-provisioning method.
+- Added tests for deterministic isolation, pointer path mapping, resource creation/reuse, concurrent create races and malformed identifiers.
+- Focused Calendar Actions passed on code commit `8b5dc1a6fe625cdd2ea22d7a67b557c51d03bb17`: **114 tests, 114 passed, 0 failed**. Run: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46713544663.
+- Document vault / IndexedDB browser regression passed on the same branch update: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46713544531.
+- Remaining deployment prerequisites include actual project-specific Secret Manager IAM/resource verification, Firestore and Secret Manager emulator integration tests, the production adapter assembly and server-side OAuth client-secret resolver. No Google Cloud resource was created by these tests; resource provisioning exists only as an injected, uninvoked code path.
+
+
+## Progress update — assembled Calendar credential infrastructure
+
+- Added `google-calendar-credential-infrastructure.js` to assemble the Calendar-specific Firestore fencing lease, operation journal, trusted Secret Manager resource/pointer mappers, CAS backend, initial credential vault and token-lifecycle vault adapter from injected Admin clients.
+- The factory validates all required client methods before exposing adapters. It does not create cloud resources at construction time; the authorized OAuth persistence path must explicitly call `ensureSecretForConnection`.
+- Added an end-to-end synthetic integration test that provisions an isolated secret resource, acquires a Calendar lease, writes the first immutable credential version/pointer through the journaled CAS backend, and reads the credential back through the lifecycle vault adapter. The test verifies Firestore pointer metadata contains no access/refresh tokens.
+- Focused Calendar Actions passed on code commit `721cb028a62ad650384acfd807893bc843a16050`: **116 tests, 116 passed, 0 failed**. Run: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46713929616.
+- Document vault / IndexedDB browser regression passed on the same commit: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46713929880.
+- This test uses injected in-memory Firestore and Secret Manager contract fakes, not live cloud services or official production emulators. Firestore Emulator verification, Secret Manager IAM checks, production OAuth config, endpoint export, scheduled worker, reconciliation and live OAuth round-trip remain outstanding.
+
+
+## Progress update — Firestore Emulator integration
+
+- Added a Firestore Emulator integration test for the assembled Calendar credential infrastructure. It exercises real Firestore transactions for the Calendar fencing lease, operation journal, initial credential pointer and subsequent lease acquisition/fencing.
+- The test uses an in-memory Secret Manager client contract fake; no real Secret Manager service or credentials are used. It verifies the pointer document contains only provider/version metadata and reads the synthetic access/refresh tokens back through the vault adapter.
+- Added a dedicated GitHub Actions workflow that starts only the Firestore Emulator and runs this integration test. The OAuth unit suite now skips the emulator-only test when no emulator host is configured; its Firebase Admin imports are deferred so the ordinary unit runner does not require installed Firebase packages.
+- Firestore Emulator integration passed: **1 test, 1 passed, 0 failed, 0 skipped**. Run: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46714676159.
+- Calendar unit suite passed: **116 passed, 0 failed, 1 skipped** (the emulator-only test is skipped outside the emulator workflow). Run: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46714739187.
+- Document vault / IndexedDB browser regression passed: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46714739201.
+- Still outstanding: a real Google Cloud Secret Manager IAM/resource check, end-to-end live OAuth, production endpoint/worker wiring, review-ticket reconciliation, user-facing UI and security review. No production cloud resources or credentials were used.
+
+
+## Emulator verification and CI isolation follow-up
+
+- Added a Firestore Emulator integration test for the assembled Calendar credential infrastructure. It exercises a real Firestore Emulator transaction path for the Calendar fencing lease, operation journal, immutable-version pointer metadata and pointer isolation; Secret Manager remains a deterministic fake because no cloud project credentials/resources are configured in CI.
+- Added a dedicated `google-calendar-firestore-emulator.yml` workflow. It installs the backend dependencies and runs only the Firestore integration test under `firebase emulators:exec --only firestore`.
+- The first CI attempt exposed a test-discovery issue: the unit workflow glob also selected the emulator test, but its minimal runner did not install `firebase-admin`. The test itself passed in the dedicated emulator workflow. Corrected unit discovery to explicitly exclude the emulator integration file.
+- Latest commit `d6fcb7eb2c11b901950ca88b5fb21355ca837b80` checks all passed:
+  - Calendar OAuth unit suite: **116/116 passed**, 0 failed — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46715076265
+  - Firestore Emulator integration: **1/1 passed**, 0 failed — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46715075794
+  - Document vault and real IndexedDB browser tests: success — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46715061488
+  - DSM/IndexedDB browser regression: success — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46715075895
+- This is not a full Secret Manager Emulator or live Secret Manager integration test. Production IAM, Secret Manager API behavior, OAuth client secret configuration, endpoint composition/export, worker scheduling and live Google OAuth consent/round-trip are still not enabled or verified.
+
+
+## Progress update — OAuth and worker runtime composition
+
+- Added `google-calendar-oauth-runtime.js`: composes Calendar-specific one-time Firestore OAuth transactions, connection metadata state machine, authenticated callable handlers, fixed Google token exchange, and the Calendar-only Secret Manager credential infrastructure. The factory has no cloud/network side effects at construction and is not exported from the Functions entry point.
+- Added `google-calendar-worker-runtime.js`: composes the durable outbox, trusted connection/current-shift Firestore adapters, token refresh coordinator, Calendar API client and bounded dispatcher. It reuses the same credential infrastructure as OAuth and requires an injected server-managed OAuth client-secret resolver. No scheduler/account enumerator is created or exported.
+- Added runtime tests verifying both graphs are assembled without invoking Firestore transactions, Secret Manager, secret resolution or network calls.
+- Latest focused Calendar workflow on code commit `3b1eee0165fe590b51d8071911f5f36fa98d711b`: **120/120 unit tests passed**, 0 failed — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46716159828.
+- Firestore Emulator integration passed **1/1**, 0 failed — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46716159952.
+- DSM Core / IndexedDB browser regression passed — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46716159707.
+- GPG Document Vault tests passed — https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46716148950.
+- Production gates remain: secret-backed OAuth client configuration and Secret Manager IAM/API verification; actual Google consent/callback round-trip; account enumeration and scheduled worker trigger; reconciliation of revocation/review tickets; UI; full production security review. No production resource, endpoint, scheduler or OAuth credential has been created/deployed.
+
+
+## Progress update — revocation reconciliation
+
+- Added bounded Firestore queries for Calendar connection records in `cleanup_required` and `revoking` states. Candidate reads validate account, connection, provider, owner and exact opaque Secret Manager reference; completion uses an owner/reference-bound transaction.
+- Added an idempotent revocation reconciler. It re-closes the Calendar token-lease gate, waits if a lease remains active, asks the CAS vault backend to tombstone and destroy only the referenced credential version, and marks metadata revoked only after the backend confirms. Errors/pending cleanup remain retryable and never report success prematurely.
+- Added an account-scoped bounded dispatcher core. It does not enumerate accounts, schedule itself or expose an endpoint; production must supply a separately reviewed trusted account enumerator and scheduled trigger.
+- Wired the reconciler and dispatcher into the injected Calendar worker runtime, without exporting or deploying a trigger.
+- Tests: latest focused Calendar workflow **128/128 passed**, 0 failed (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46717869288); Firestore Emulator **1/1 passed** (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46717869413); DSM Core / IndexedDB browser regression passed (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46717869333); GPG Document Vault tests passed (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46717853027).
+- Earlier intermediate CI failures were traced to test fixture syntax and a missing fake lease dependency; corrected on the branch. The final focused run above is green.
+- Still not production-ready: the reconciliation dispatcher has no scheduled trigger or trusted account enumeration; real Secret Manager IAM/API and destroy semantics are not tested (emulator still uses a fake Secret Manager); no live Google OAuth consent round-trip; no production OAuth secret resolver, UI, endpoint exports, deploy or full security review. No production resources or credentials have been created.
+
+
+## Integration gate discovered in the existing PWA (must be resolved before enabling callables)
+
+Inspection of the actual app composition shows that the current PWA is not yet using the canonical backend identity model required by the Calendar OAuth callables:
+
+- `src/ui/dsm-core-workspace.js` starts the Core workspace with a browser-local random account ID and IndexedDB session. The comments explicitly state this is local-only and does not activate remote services.
+- The legacy Firebase UI authenticates users and reads `members/{uid}`; it does not supply an active canonical `accounts/{accountId}/members/{uid}` principal.
+- The Calendar OAuth callable boundary correctly requires an active canonical membership and a server-verified bearer token. A local account ID or legacy member document is not sufficient and must never be treated as authorization.
+- `functions/firebase.json` is an emulator configuration, while `functions/package.json` describes the backend as an isolated emulator-testing scaffold. There is no root Firebase deployment configuration in this branch.
+- The public web Firebase config identifies project `turnigpg-sicurezza`, but it is not an OAuth client configuration and contains no Google OAuth client secret. No client secret has been committed or requested.
+
+Therefore, adding a visible Connect button or exporting these callables now would fail authorization or risk bypassing the canonical membership boundary. The correct shortest path is to deploy/activate the canonical Functions membership backend in the real Firebase project, connect the PWA's signed-in user to a canonical account principal, then expose Calendar OAuth callables and scheduled workers. Existing Google OAuth consent/client settings should be reused if they are already configured in Google Cloud; verify them there rather than creating duplicate clients. The OAuth client secret must be referenced from Secret Manager, never committed or pasted into chat.
+
+No app runtime files or live Firebase configuration were changed during this inspection. This is an integration dependency, not a Calendar unit-test failure.
+
+
+## Follow-up verification — existing canonical PWA bridge (2026-12-01)
+
+A second source-level inspection refines the integration gate above:
+
+- The canonical Firebase account bridge is already implemented on `main` in `src/ui/dsm-canonical-account-bridge.js` and bootstrapped by `src/ui/dsm-canonical-account-bootstrap.js`. It authenticates through Firebase, discovers canonical accounts through trusted callables, and resolves a server-authorized principal. This is not a missing feature that needs to be rebuilt.
+- The Core workspace explicitly avoids creating its local-only session when `window.TURNI_DSM_CANONICAL_AUTH_ENABLED === true` (see `src/ui/dsm-core-workspace.js`, around lines 208 and 297). The canonical bridge therefore exists but must be deliberately enabled and verified as the active session path before Calendar callables can rely on it.
+- The existing canonical backend callables are exported from `functions/src/index.js`, including `listMyCanonicalAccounts` and `resolveAuthorization`. However, the Functions entry point still labels its health mode `isolated-scaffold`; `functions/firebase.json` is emulator-only, and no root production Firebase deployment configuration is present.
+- The canonical account bootstrap documentation explicitly forbids real-project bootstrap/migration without separate authorization. The emulator fixture uses a synthetic owner only. Do not create a real account/member or enable the feature flag as a shortcut.
+
+**Updated shortest path:** first verify the existing canonical bridge's required DOM roots, auth initialization, session handoff and deployed callable compatibility; then prepare a reviewed production Functions/Firebase deployment configuration (without deploying); then wire Calendar OAuth UI into the already-existing canonical session. The remaining production OAuth/Secret Manager and scheduled-worker gates listed above still apply. This correction avoids duplicating the canonical identity bridge or rebuilding functionality that is already present.
+
+
+## Follow-up verification — canonical bridge is not mounted in the live page (2026-12-01)
+
+A further check of the actual production entry HTML found a more concrete blocker than previously recorded:
+
+- `src/ui/dsm-canonical-account-bootstrap.js` exists and correctly wires the bridge to Firebase callable functions, but `index.html` on `main` does not load this module.
+- The live `index.html` contains neither `#dsm-canonical-account-root` nor the expected canonical invite root. The bootstrap module would currently throw because its required root is absent.
+- The live page loads `firebase-ui-v3-13.js` and `src/ui/legacy-migration-page.js`, but neither imports the canonical account bootstrap. The legacy Firebase UI authenticates against root-level `members/{uid}` and `accessRequests/{uid}`; this is not canonical membership authorization.
+- The Core workspace's `TURNI_DSM_CANONICAL_AUTH_ENABLED` switch only suppresses its local session and displays a waiting message. Since the canonical bootstrap is not mounted, setting this flag by itself would strand the Core workspace without a session.
+- Existing root `firestore.rules` are legacy rules, not a reviewed production ruleset for the canonical account schema. The Functions package description and Firebase config remain explicitly emulator-scaffold-only.
+
+**Required PWA integration work before any flag change:** add and test the canonical account DOM roots, load the bootstrap module in the correct lifecycle, implement an explicit safe handoff from authenticated Firebase identity to canonical session, and preserve the existing legacy/local experience until the canonical flow has passed end-to-end tests. Do not flip the flag alone. No production files or live settings were changed by this inspection.
+
+
+## Correction — canonical bridge mount path rechecked (2026-12-01)
+
+The preceding note overstated the missing-mount blocker. Re-reading the complete page lifecycle shows:
+
+- `index.html` includes `<div id="dsm-migration-root"></div>` and loads `src/ui/legacy-migration-page.js` as a module.
+- `legacy-migration-page.js` calls `mountLegacyMigrationPage(root)` at module evaluation when that root exists. That function creates both `#dsm-canonical-account-root` and `#dsm-membership-invite-root`.
+- When `window.TURNI_DSM_CANONICAL_AUTH_ENABLED === true`, the migration page dynamically imports `dsm-canonical-account-bootstrap.js`; otherwise it deliberately renders an explanatory disabled state and makes no Firebase canonical bridge calls.
+
+Therefore the bridge is already mounted by the existing DSM migration-page lifecycle; no new DOM root or index script insertion is required. The actual blocker remains deliberate feature-flag activation plus production Firebase callable/rules/deployment readiness and a tested account/session handoff. Do not flip the flag alone. This correction supersedes the prior statement that the DOM root/bootstrap loader is absent. No live behavior or production settings changed.
+
+
+## Owner Console review — Firestore rules discrepancy (2026-12-01)
+
+The project owner inspected the Firestore Console Rules tab and shared a screenshot. The visible published rules are version 2 and include a final deny-all catch-all. The screenshot's `/privateData/{uid}` match grants owner read/create/update/delete access. The checked-in `firestore.rules` on `main` and this feature branch instead explicitly denies all operations on `/privateData/{uid}`. The two rulesets therefore differ in effective permissions and should not be treated as synchronized.
+
+Calendar OAuth and sync persistence are intended to be server-only and use trusted Firebase Admin SDK adapters; no broad client access to canonical `accounts/{accountId}/members/{uid}`, Calendar token pointers, outbox, lease or journal paths is needed for this feature. The catch-all deny is retained as a boundary. This review does not recommend publishing new rules or changing `privateData` permissions.
+
+Next safe resolution: compare the full Console rules text against the repository file (not only the screenshot), decide whether the `privateData` permission is an intentional legacy exception, then test the exact candidate rules in the Firestore Emulator and obtain explicit owner approval before any Console publication. Billing remains Spark; no production deployment or Calendar OAuth activation is authorized by this review.

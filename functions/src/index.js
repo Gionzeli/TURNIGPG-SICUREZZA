@@ -10,6 +10,7 @@ import { createEmployeeShiftCallableHandlers } from "./membership/employee-shift
 import { createOwnEmploymentProfileCallableHandlers } from "./membership/employee-employment-profile-callable-handlers.js";
 import { createCanonicalAccountCallableHandlers } from "./membership/canonical-account-callable-handlers.js";
 import { createCanonicalMembershipInviteHandlers } from "./membership/canonical-membership-invite-callable-handlers.js";
+import { createGoogleCalendarShiftChangeEnqueuer } from "./membership/google-calendar-shift-change-enqueuer.js";
 
 initializeApp();
 
@@ -20,7 +21,8 @@ const organization = createOrganizationCallableHandlers({
 
 const employeeShifts = createEmployeeShiftCallableHandlers({
   db: getFirestore(),
-  verifyToken: (token, checkRevoked) => getAuth().verifyIdToken(token, checkRevoked)
+  verifyToken: (token, checkRevoked) => getAuth().verifyIdToken(token, checkRevoked),
+  enqueueCalendarChanges: createGoogleCalendarShiftChangeEnqueuer({ db: getFirestore() })
 });
 
 const ownEmploymentProfile = createOwnEmploymentProfileCallableHandlers({

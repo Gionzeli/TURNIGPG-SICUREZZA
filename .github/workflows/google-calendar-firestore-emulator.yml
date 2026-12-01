@@ -1,0 +1,60 @@
+name: Google Calendar Firestore Emulator integration
+
+on:
+  push:
+    branches:
+      - feature/google-calendar-sync-v2
+    paths:
+      - "functions/src/membership/google-calendar-credential-infrastructure.js"
+      - "functions/src/membership/google-calendar-secret-resource-mappers.js"
+      - "functions/src/membership/google-calendar-secret-manager-cas-backend.js"
+      - "functions/src/membership/google-calendar-token-firestore-lease-service.js"
+      - "functions/src/membership/google-calendar-vault-operation-journal.js"
+      - "functions/src/membership/google-calendar-vault-operation-journal-firestore-adapter.js"
+      - "functions/src/membership/google-calendar-initial-credential-vault.js"
+      - "functions/src/membership/google-calendar-token-lifecycle-vault-adapter.js"
+      - "functions/test/google-calendar-credential-infrastructure.firestore-emulator.integration.test.js"
+      - "functions/firebase.json"
+      - "functions/package.json"
+      - ".github/workflows/google-calendar-firestore-emulator.yml"
+  pull_request:
+    paths:
+      - "functions/src/membership/google-calendar-credential-infrastructure.js"
+      - "functions/src/membership/google-calendar-secret-resource-mappers.js"
+      - "functions/src/membership/google-calendar-secret-manager-cas-backend.js"
+      - "functions/src/membership/google-calendar-token-firestore-lease-service.js"
+      - "functions/src/membership/google-calendar-vault-operation-journal.js"
+      - "functions/src/membership/google-calendar-vault-operation-journal-firestore-adapter.js"
+      - "functions/src/membership/google-calendar-initial-credential-vault.js"
+      - "functions/src/membership/google-calendar-token-lifecycle-vault-adapter.js"
+      - "functions/test/google-calendar-credential-infrastructure.firestore-emulator.integration.test.js"
+      - "functions/firebase.json"
+      - "functions/package.json"
+      - ".github/workflows/google-calendar-firestore-emulator.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  calendar-firestore-emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: functions
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 20
+      - name: Install isolated backend dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run Calendar credential integration against Firestore Emulator
+        run: >-
+          npx firebase emulators:exec
+          --only firestore
+          --project demo-google-calendar
+          --config firebase.json
+          "FIRESTORE_EMULATOR_HOST=127.0.0.1:8081 GCLOUD_PROJECT=demo-google-calendar node --test test/google-calendar-credential-infrastructure.firestore-emulator.integration.test.js"

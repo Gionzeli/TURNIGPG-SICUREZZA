@@ -14,7 +14,7 @@ function safeCursor(provider, cursor) {
   if (cursor == null || cursor === "") return null;
   if (typeof cursor !== "string" || cursor.length > 4096) fail("Mailbox cursor is invalid.");
   if (provider === "gmail_api") {
-    if (!/^[\\x21-\\x7E]{1,2048}$/.test(cursor)) fail("Gmail cursor is invalid.");
+    if (!/^[\x21-\x7E]{1,2048}$/.test(cursor)) fail("Gmail cursor is invalid.");
     return cursor;
   }
   let url;

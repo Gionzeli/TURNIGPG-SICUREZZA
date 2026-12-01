@@ -24,14 +24,14 @@ export async function verifyMailboxOwnerIdentity({ provider, accessToken, expect
   if (!email || typeof accessToken !== 'string' || accessToken.length < 16 || accessToken.length > 16_000 || typeof fetchImpl !== 'function') {
     throw new Error('Mailbox identity verification failed');
   }
-  const endpoint = provider === 'gmail_api' ? GOOGLE_USERINFO_URL :
+  const endpoint = (provider === 'gmail_api' || provider === 'google_calendar_api') ? GOOGLE_USERINFO_URL :
     provider === 'microsoft_graph' ? MICROSOFT_ME_URL : null;
   if (!endpoint) throw new Error('Unsupported mailbox provider');
   const response = await fetchImpl(endpoint, {
     method: 'GET', headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' }, redirect: 'error',
   });
   const profile = await readJsonBounded(response);
-  if (provider === 'gmail_api') {
+  if (provider === 'gmail_api' || provider === 'google_calendar_api') {
     const providerEmail = normalizeEmail(profile.email);
     if (typeof profile.sub !== 'string' || !profile.sub || profile.sub.length > 256 ||
         profile.email_verified !== true || providerEmail !== email) throw new Error('Mailbox identity verification failed');
