@@ -266,3 +266,13 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - Focused Calendar Actions passed on code commit `8b5dc1a6fe625cdd2ea22d7a67b557c51d03bb17`: **114 tests, 114 passed, 0 failed**. Run: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46713544663.
 - Document vault / IndexedDB browser regression passed on the same branch update: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46713544531.
 - Remaining deployment prerequisites include actual project-specific Secret Manager IAM/resource verification, Firestore and Secret Manager emulator integration tests, the production adapter assembly and server-side OAuth client-secret resolver. No Google Cloud resource was created by these tests; resource provisioning exists only as an injected, uninvoked code path.
+
+
+## Progress update — assembled Calendar credential infrastructure
+
+- Added `google-calendar-credential-infrastructure.js` to assemble the Calendar-specific Firestore fencing lease, operation journal, trusted Secret Manager resource/pointer mappers, CAS backend, initial credential vault and token-lifecycle vault adapter from injected Admin clients.
+- The factory validates all required client methods before exposing adapters. It does not create cloud resources at construction time; the authorized OAuth persistence path must explicitly call `ensureSecretForConnection`.
+- Added an end-to-end synthetic integration test that provisions an isolated secret resource, acquires a Calendar lease, writes the first immutable credential version/pointer through the journaled CAS backend, and reads the credential back through the lifecycle vault adapter. The test verifies Firestore pointer metadata contains no access/refresh tokens.
+- Focused Calendar Actions passed on code commit `721cb028a62ad650384acfd807893bc843a16050`: **116 tests, 116 passed, 0 failed**. Run: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46713929616.
+- Document vault / IndexedDB browser regression passed on the same commit: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46713929880.
+- This test uses injected in-memory Firestore and Secret Manager contract fakes, not live cloud services or official production emulators. Firestore Emulator verification, Secret Manager IAM checks, production OAuth config, endpoint export, scheduled worker, reconciliation and live OAuth round-trip remain outstanding.
