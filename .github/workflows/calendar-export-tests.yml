@@ -12,7 +12,6 @@ on:
       - "index.html"
       - "sw.js"
       - "src/ui/shift-calendar-export.js"
-      - "src/ui/shift-page.js"
       - "tests/calendar-export.test.mjs"
       - ".github/workflows/calendar-export-tests.yml"
 
