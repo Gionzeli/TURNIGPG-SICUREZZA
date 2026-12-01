@@ -76,6 +76,19 @@ C. Implement the Calendar API adapter, idempotent event mapping and durable sync
 D. Add UI only after backend and OAuth callback are configured and tested.
 E. Perform owner-assisted Google Cloud configuration verification and a non-production OAuth round trip. Then deploy only after explicit approval and successful CI/security checks.
 
-## Current status
+## Implementation progress on feature/google-calendar-sync-v2
 
-Audit and branch creation only. No application code, Google Cloud settings, OAuth credentials, production Firebase resources, existing user data, main branch or deployed PWA were changed.
+Implemented in this draft branch:
+- Dedicated Google Calendar OAuth scope profile requesting calendar.events plus openid/email only; Gmail scopes are unchanged.
+- Calendar provider support in the existing fixed-endpoint OAuth authorization builder, one-time PKCE transaction coordinator, Google authorization-code exchange, token refresh, and Google identity verification.
+- Server-only Google Calendar API client with fixed API origin, bounded response parsing, validated Europe/Rome event intervals, stable SHA-256-derived event IDs, idempotent upsert (GET then insert/patch, with concurrent-insert conflict recovery), and idempotent delete.
+- Focused synthetic unit tests for scope isolation, PKCE replay prevention, token exchange/refresh, identity verification, event ID stability, upsert, deletion, and error mapping.
+- Focused GitHub Actions workflow for the Calendar OAuth/API unit tests. The Calendar OAuth test step has passed on commit 684b82e31bafb06a01f4bfc47466df22119d0bd7; the run for the newest branch head is still being checked.
+
+Still not implemented or wired:
+- Calendar-specific credential vault namespace and Secret Manager lifecycle; the existing mailbox vault deliberately remains Gmail/Microsoft-only.
+- Calendar-specific grant/composition and production HTTPS OAuth start/callback endpoints.
+- Durable shift-to-event mapping, outbox/worker, offline retry, deletion policy and user-facing connect/status UI.
+- Production Firebase deployment configuration, secret provisioning, Google Cloud consent/client verification and end-to-end live OAuth test.
+
+No application code was deployed. No Google Cloud settings, OAuth credentials, production Firebase resources, existing user data, main branch or live PWA were changed.
