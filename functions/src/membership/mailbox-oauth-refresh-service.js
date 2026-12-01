@@ -1,5 +1,6 @@
 const REFRESH_ENDPOINTS = Object.freeze({
   gmail_api: "https://oauth2.googleapis.com/token",
+  google_calendar_api: "https://oauth2.googleapis.com/token",
   microsoft_graph: tenant => `https://login.microsoftonline.com/${tenant}/oauth2/v2.0/token`
 });
 const TENANT_RE = /^(common|organizations|consumers|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
@@ -16,14 +17,14 @@ export function createMailboxOAuthRefreshService({ fetchImpl }) {
   if (typeof fetchImpl !== "function") throw new TypeError("Server HTTP transport is required.");
   return Object.freeze({
     async refresh({ provider, refreshToken, clientId, clientSecret, tenant = "organizations" }) {
-      if (!["gmail_api", "microsoft_graph"].includes(provider) ||
+      if (!["gmail_api", "google_calendar_api", "microsoft_graph"].includes(provider) ||
           typeof refreshToken !== "string" || refreshToken.length < 16 || refreshToken.length > 16384 ||
           typeof clientId !== "string" || clientId.length < 8 || clientId.length > 256 || /[\s]/.test(clientId) ||
           typeof clientSecret !== "string" || clientSecret.length < 1 || clientSecret.length > 4096 ||
           (provider === "microsoft_graph" && (typeof tenant !== "string" || !TENANT_RE.test(tenant)))) {
         fail("invalid-argument", "OAuth refresh input is invalid.");
       }
-      const endpoint = provider === "gmail_api" ? REFRESH_ENDPOINTS.gmail_api : REFRESH_ENDPOINTS.microsoft_graph(tenant);
+      const endpoint = (provider === "gmail_api" || provider === "google_calendar_api") ? REFRESH_ENDPOINTS[provider] : REFRESH_ENDPOINTS.microsoft_graph(tenant);
       const body = new URLSearchParams({
         grant_type: "refresh_token", refresh_token: refreshToken,
         client_id: clientId, client_secret: clientSecret
