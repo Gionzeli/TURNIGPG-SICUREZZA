@@ -11,7 +11,7 @@ function fail(code, message) {
 function normalizeEmail(value) {
   if (typeof value !== "string" || value.length > 254) return null;
   const normalized = value.trim().toLowerCase();
-  return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalized) ? normalized : null;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) ? normalized : null;
 }
 
 /**
@@ -65,7 +65,7 @@ export function createGoogleCalendarOAuthGrantService({
         provider: PROVIDER, accessToken: token.accessToken, expectedEmail, fetchImpl
       });
       const scopes = typeof token.scope === "string"
-        ? [...new Set(token.scope.split(/\\s+/).filter(Boolean))]
+        ? [...new Set(token.scope.split(/\s+/).filter(Boolean))]
         : [];
       if (!scopes.includes(CALENDAR_SCOPE) || !scopes.includes("openid") || !scopes.includes("email")) {
         fail("permission-denied", "Google Calendar consent did not grant the required scopes.");
