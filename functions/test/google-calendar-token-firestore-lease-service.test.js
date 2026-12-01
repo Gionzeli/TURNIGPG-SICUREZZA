@@ -51,3 +51,17 @@ test("Calendar leases reject malformed scope and do not release a successor leas
   assert.equal(second.fencingToken,first.fencingToken+1);
   assert.equal(await f.service.release({accountId:"account_1",connectionId:"connection_1",lease:first}),false);
 });
+
+
+test("revocation gate blocks new acquisitions and renewals until cleanup completes", async()=>{
+  const f=fixture();
+  const lease=await f.service.acquire({accountId:"account_1",connectionId:"connection_1"});
+  assert.deepEqual(await f.service.disable({accountId:"account_1",connectionId:"connection_1"}),{status:"revocation_pending"});
+  await assert.rejects(()=>f.service.acquire({accountId:"account_1",connectionId:"connection_1"}),{code:"failed-precondition"});
+  await assert.rejects(()=>f.service.renew({accountId:"account_1",connectionId:"connection_1",lease}),{code:"lease-lost"});
+  const gate=await f.service.assertRevocationPending({accountId:"account_1",connectionId:"connection_1"});
+  assert.equal(gate.status,"revocation_pending");
+  assert.equal(gate.leaseActive,true);
+  assert.equal(await f.service.release({accountId:"account_1",connectionId:"connection_1",lease}),true);
+  assert.equal((await f.service.assertRevocationPending({accountId:"account_1",connectionId:"connection_1"})).leaseActive,false);
+});
