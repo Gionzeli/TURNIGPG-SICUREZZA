@@ -196,7 +196,10 @@ export function createGoogleCalendarSecretManagerTokenCasBackend({
           });
         });
       } catch (error) {
-        if (["failed-precondition", "lease-held", "conflict"].includes(error?.code)) throw error;
+        if (["failed-precondition", "lease-held", "conflict"].includes(error?.code)) {
+          await completeOperation(parts, operationId);
+          throw error;
+        }
         await recordReview(parts, operationId, "pointer_commit_ambiguous");
         throw new Error("Google Calendar credential tombstone outcome is uncertain.");
       }
