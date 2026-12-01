@@ -231,3 +231,16 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - Added six synthetic tests for verified identity, account/membership mismatch, malformed input, callback token non-disclosure, incomplete persistence and rejected unverified grants. Updated the focused workflow path filters to run these tests.
 - Important limitation: this is an isolated, dependency-injected handler module. It is not exported from `functions/src/index.js`, no callable endpoint is deployed, and the production persistence composition (connection provisioning + lease + Secret Manager bootstrap + activation/compensation) is not yet implemented. This avoids exposing a partially wired OAuth callback that could strand credentials or claim a connection is active prematurely.
 - No production Firebase resources, secrets, Google OAuth settings, main branch or deployed PWA were changed.
+
+
+## Progress update — Calendar OAuth connection persistence composition
+
+- Added `google-calendar-oauth-connection-composition.js` to compose the Calendar-only OAuth start/grant services, authenticated callable boundary, provisioning metadata store, Calendar fencing lease and initial credential vault.
+- A verified grant now follows the intended server-side order: create a non-active provisioning record; acquire a Calendar-only lease; create the initial Secret Manager version/pointer through the journaled vault; attach only the opaque reference/version to Firestore; activate only after both persistence steps succeed.
+- Added failure handling for partial persistence. If a vault reference is known, the composition closes the lease gate, releases the owned lease, records `cleanup_required`, tombstones/destroys only that exact Calendar secret reference, and marks the record revoked after confirmed cleanup. Cleanup failures remain non-active and marked for reconciliation.
+- Added a recovery check for an ambiguous activation response: it confirms the exact account/connection owner and vault reference before returning success, avoiding speculative credential destruction after a committed activation.
+- Extended the Calendar connection Firestore state machine with terminal `failed`, `cleanup_required` and `revoked` provisioning states. These states are excluded from active connection lookup.
+- Added synthetic tests for successful composition order, token non-disclosure, partial attach compensation, cleanup failure retention, invalid grant rejection and ambiguous activation recovery; extended connection-store tests for cleanup state transitions.
+- The focused workflow path filters now include the composition source/tests and the expanded connection-store tests. CI for the latest branch commit is pending; no passing result is claimed until GitHub Actions completes.
+- Important deployment boundary: the composition is not imported/exported by `functions/src/index.js`, and no callable endpoint or worker trigger is enabled. Trusted Secret Manager resource provisioning/mappers, emulator-backed Firestore/Secret Manager integration tests, reconciliation worker, server secret configuration, UI, Cloud Console verification and a live OAuth round-trip remain outstanding.
+- No production credentials, cloud resources, main branch, live PWA, existing .ics export or user data were changed.
