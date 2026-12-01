@@ -363,3 +363,14 @@ A further check of the actual production entry HTML found a more concrete blocke
 - Existing root `firestore.rules` are legacy rules, not a reviewed production ruleset for the canonical account schema. The Functions package description and Firebase config remain explicitly emulator-scaffold-only.
 
 **Required PWA integration work before any flag change:** add and test the canonical account DOM roots, load the bootstrap module in the correct lifecycle, implement an explicit safe handoff from authenticated Firebase identity to canonical session, and preserve the existing legacy/local experience until the canonical flow has passed end-to-end tests. Do not flip the flag alone. No production files or live settings were changed by this inspection.
+
+
+## Correction — canonical bridge mount path rechecked (2026-12-01)
+
+The preceding note overstated the missing-mount blocker. Re-reading the complete page lifecycle shows:
+
+- `index.html` includes `<div id="dsm-migration-root"></div>` and loads `src/ui/legacy-migration-page.js` as a module.
+- `legacy-migration-page.js` calls `mountLegacyMigrationPage(root)` at module evaluation when that root exists. That function creates both `#dsm-canonical-account-root` and `#dsm-membership-invite-root`.
+- When `window.TURNI_DSM_CANONICAL_AUTH_ENABLED === true`, the migration page dynamically imports `dsm-canonical-account-bootstrap.js`; otherwise it deliberately renders an explanatory disabled state and makes no Firebase canonical bridge calls.
+
+Therefore the bridge is already mounted by the existing DSM migration-page lifecycle; no new DOM root or index script insertion is required. The actual blocker remains deliberate feature-flag activation plus production Firebase callable/rules/deployment readiness and a tested account/session handoff. Do not flip the flag alone. This correction supersedes the prior statement that the DOM root/bootstrap loader is absent. No live behavior or production settings changed.
