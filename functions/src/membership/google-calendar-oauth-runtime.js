@@ -4,6 +4,7 @@ import {createGoogleCalendarOAuthTransactionFirestoreStore} from "./google-calen
 import {createGoogleCalendarConnectionFirestoreStore} from "./google-calendar-connection-firestore-store.js";
 import {createGoogleCalendarOAuthConnectionComposition} from "./google-calendar-oauth-connection-composition.js";
 import {createMailboxOAuthTokenExchange} from "./mailbox-oauth-token-exchange.js";
+import {createGoogleCalendarOAuthConfigLoader} from "./google-calendar-oauth-config-loader.js";
 
 /**
  * Server-only production composition root for Google Calendar OAuth.
@@ -16,16 +17,22 @@ import {createMailboxOAuthTokenExchange} from "./mailbox-oauth-token-exchange.js
  */
 export function createGoogleCalendarOAuthRuntime({
  firestore,secretManager,projectId,verifyToken,
- loadProviderOAuthConfig,loadVerifiedMemberEmail,fetchImpl,
+ oauthClientId,oauthRedirectUri,oauthClientSecretVersionName,
+ loadVerifiedMemberEmail,fetchImpl,
  now=()=>Date.now(),createLeaseOwnerId,createCredentialId,
  createConnectionId,createOperationId
 }){
  if(typeof verifyToken!=="function"||
-  typeof loadProviderOAuthConfig!=="function"||
+  typeof oauthClientId!=="string"||typeof oauthRedirectUri!=="string"||
+  typeof oauthClientSecretVersionName!=="string"||
   typeof loadVerifiedMemberEmail!=="function"||typeof fetchImpl!=="function")
   throw new TypeError("Google Calendar OAuth runtime identity and configuration dependencies are required.");
 
  const actorAuthorizer=createGoogleCalendarCanonicalActorAuthorizer({firestore,now});
+ const oauthConfigLoader=createGoogleCalendarOAuthConfigLoader({
+  secretManager,clientId:oauthClientId,redirectUri:oauthRedirectUri,
+  clientSecretVersionName:oauthClientSecretVersionName
+ });
  const infrastructure=createGoogleCalendarCredentialInfrastructure({
   firestore,secretManager,projectId,now,
   ...(createLeaseOwnerId?{createLeaseOwnerId}:{}),
@@ -40,7 +47,8 @@ export function createGoogleCalendarOAuthRuntime({
   initialCredentialVault:infrastructure.initialCredentialVault,
   backend:infrastructure.backend,
   ensureSecretForConnection:infrastructure.ensureSecretForConnection,
-  tokenExchange,loadProviderOAuthConfig,loadVerifiedMemberEmail,fetchImpl,now,
+  tokenExchange,loadProviderOAuthConfig:oauthConfigLoader.loadProviderOAuthConfig,
+  loadVerifiedMemberEmail,fetchImpl,now,
   ...(createConnectionId?{createConnectionId}:{}),
   ...(createOperationId?{createOperationId}:{})
  });
