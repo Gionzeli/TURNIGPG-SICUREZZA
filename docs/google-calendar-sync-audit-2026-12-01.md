@@ -201,3 +201,12 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - Added synthetic tests for one-time consumption, fixed Calendar-only provider scope, malformed writes and expired transactions.
 - Updated the focused Actions path filters and verified the expanded Calendar OAuth/API/outbox suite passes on PR head `2c6c0e5f28acfa7b7632a0a674b5b2aba92d1b55`: run 46692839574.
 - This is a persistence primitive only. It is not yet exposed through an HTTPS callback and no Calendar connection is created until the owner-authorized connection lifecycle and production secret mappings are composed.
+
+
+## Progress update — OAuth initiation service
+
+- Added `google-calendar-oauth-start-service.js`. It loads only server-owned provider configuration, creates an account/actor/provider-bound PKCE transaction, and builds the authorization URL through the fixed Google Calendar provider profile. It rejects non-Google authorization endpoints and returns no client secret or token material.
+- Added three synthetic tests covering valid Calendar consent URL, malformed actor/configuration and endpoint substitution.
+- Focused Calendar OAuth/vault suite passed on commit `19f9fde1f193e3876244901384ab87564262612c`: 86 tests, 0 failures. Run: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46693711929.
+- Calendar OAuth profile workflow also passed on the same commit: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46693727324.
+- The service is not yet exposed as a callable endpoint and the PWA does not yet initiate a real OAuth round-trip. No production OAuth settings or Google accounts were changed.
