@@ -255,3 +255,14 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - Latest focused Calendar workflow passed on commit `c46512271364204fd586d5d662b431e4dcf106e1`: **109 tests, 109 passed, 0 failed**. Run: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46712965690.
 - Document vault / IndexedDB browser regression workflow also passed: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46712965152.
 - These results validate synthetic/unit behavior only. The composition remains isolated and is not exported from `functions/src/index.js`; no production endpoint, Secret Manager resource, scheduler, OAuth client secret, or real Google OAuth round-trip is configured.
+
+
+## Progress update — trusted Calendar Secret Manager resource mapping
+
+- Added `google-calendar-secret-resource-mappers.js`. It deterministically maps each account/connection pair to a separate Secret Manager resource name using a SHA-256-derived identifier, and maps each opaque credential reference to a fixed Firestore pointer document under that connection.
+- Added explicit idempotent Secret Manager resource provisioning with automatic replication and fixed application/provider labels. It confirms existing resources, handles concurrent create races by re-reading, and fails closed on malformed or unconfirmed resource identities.
+- Wired the OAuth connection composition to ensure the empty Secret Manager resource exists before acquiring the credential lease and creating the first secret version. No token material is sent to the resource-provisioning method.
+- Added tests for deterministic isolation, pointer path mapping, resource creation/reuse, concurrent create races and malformed identifiers.
+- Focused Calendar Actions passed on code commit `8b5dc1a6fe625cdd2ea22d7a67b557c51d03bb17`: **114 tests, 114 passed, 0 failed**. Run: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46713544663.
+- Document vault / IndexedDB browser regression passed on the same branch update: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46713544531.
+- Remaining deployment prerequisites include actual project-specific Secret Manager IAM/resource verification, Firestore and Secret Manager emulator integration tests, the production adapter assembly and server-side OAuth client-secret resolver. No Google Cloud resource was created by these tests; resource provisioning exists only as an injected, uninvoked code path.
