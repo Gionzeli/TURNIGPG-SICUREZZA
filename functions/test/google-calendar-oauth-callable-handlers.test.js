@@ -10,8 +10,9 @@ const authRequest = data => ({
 function fixture(overrides = {}) {
   const calls = {};
   const handlers = createGoogleCalendarOAuthCallableHandlers({
-    verifyToken: async value => {
+    verifyToken: async (value, checkRevoked) => {
       assert.equal(value, token);
+      assert.equal(checkRevoked, true);
       return { uid: "member_1", email: "guard@example.test", email_verified: true };
     },
     authorizeActor: async value => {
@@ -100,4 +101,47 @@ test("rejects an unverified grant before persistence", async () => {
     accountId: "account_1", state: "s".repeat(43), code: "authorization-code"
   })), { code: "permission-denied" });
   assert.equal(persisted, false);
+});
+
+
+test("rejects Firebase identities without a verified email before membership lookup", async () => {
+  let membershipLookups = 0;
+  const { handlers } = fixture({
+    verifyToken: async (_value, checkRevoked) => {
+      assert.equal(checkRevoked, true);
+      return { uid: "member_1", email: "guard@example.test", email_verified: false };
+    },
+    authorizeActor: async () => { membershipLookups++; return null; }
+  });
+  await assert.rejects(handlers.start(authRequest({ accountId: "account_1" })),
+    { code: "unauthenticated" });
+  assert.equal(membershipLookups, 0);
+});
+
+test("rejects malformed OAuth callback fields without exchanging an authorization code", async () => {
+  let exchanges = 0;
+  const { handlers } = fixture({
+    oauthGrantService: { exchangeAuthorization: async () => { exchanges++; return null; } }
+  });
+  await assert.rejects(handlers.complete(authRequest({
+    accountId: "account_1", state: "short", code: "authorization-code"
+  })), { code: "invalid-argument" });
+  await assert.rejects(handlers.complete(authRequest({
+    accountId: "account_1", state: "s".repeat(43), code: "authorization-code",
+    refreshToken: "caller-controlled"
+  })), { code: "invalid-argument" });
+  assert.equal(exchanges, 0);
+});
+
+test("does not return a successful connection when vault persistence throws", async () => {
+  const { handlers } = fixture({
+    persistVerifiedGrant: async () => {
+      const error = new Error("Vault unavailable");
+      error.code = "unavailable";
+      throw error;
+    }
+  });
+  await assert.rejects(handlers.complete(authRequest({
+    accountId: "account_1", state: "s".repeat(43), code: "authorization-code"
+  })), { code: "unavailable" });
 });
