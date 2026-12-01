@@ -323,3 +323,18 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - Tests: latest focused Calendar workflow **128/128 passed**, 0 failed (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46717869288); Firestore Emulator **1/1 passed** (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46717869413); DSM Core / IndexedDB browser regression passed (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46717869333); GPG Document Vault tests passed (https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46717853027).
 - Earlier intermediate CI failures were traced to test fixture syntax and a missing fake lease dependency; corrected on the branch. The final focused run above is green.
 - Still not production-ready: the reconciliation dispatcher has no scheduled trigger or trusted account enumeration; real Secret Manager IAM/API and destroy semantics are not tested (emulator still uses a fake Secret Manager); no live Google OAuth consent round-trip; no production OAuth secret resolver, UI, endpoint exports, deploy or full security review. No production resources or credentials have been created.
+
+
+## Integration gate discovered in the existing PWA (must be resolved before enabling callables)
+
+Inspection of the actual app composition shows that the current PWA is not yet using the canonical backend identity model required by the Calendar OAuth callables:
+
+- `src/ui/dsm-core-workspace.js` starts the Core workspace with a browser-local random account ID and IndexedDB session. The comments explicitly state this is local-only and does not activate remote services.
+- The legacy Firebase UI authenticates users and reads `members/{uid}`; it does not supply an active canonical `accounts/{accountId}/members/{uid}` principal.
+- The Calendar OAuth callable boundary correctly requires an active canonical membership and a server-verified bearer token. A local account ID or legacy member document is not sufficient and must never be treated as authorization.
+- `functions/firebase.json` is an emulator configuration, while `functions/package.json` describes the backend as an isolated emulator-testing scaffold. There is no root Firebase deployment configuration in this branch.
+- The public web Firebase config identifies project `turnigpg-sicurezza`, but it is not an OAuth client configuration and contains no Google OAuth client secret. No client secret has been committed or requested.
+
+Therefore, adding a visible Connect button or exporting these callables now would fail authorization or risk bypassing the canonical membership boundary. The correct shortest path is to deploy/activate the canonical Functions membership backend in the real Firebase project, connect the PWA's signed-in user to a canonical account principal, then expose Calendar OAuth callables and scheduled workers. Existing Google OAuth consent/client settings should be reused if they are already configured in Google Cloud; verify them there rather than creating duplicate clients. The OAuth client secret must be referenced from Secret Manager, never committed or pasted into chat.
+
+No app runtime files or live Firebase configuration were changed during this inspection. This is an integration dependency, not a Calendar unit-test failure.
