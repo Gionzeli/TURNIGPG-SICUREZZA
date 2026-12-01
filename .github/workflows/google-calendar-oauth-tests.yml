@@ -135,5 +135,7 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 20
+      - name: Install backend dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
       - name: Run isolated Google Calendar OAuth and vault tests
         run: node --test $(find test -maxdepth 1 -name "google-calendar-*.test.js" ! -name "google-calendar-credential-infrastructure.firestore-emulator.integration.test.js" -print)
