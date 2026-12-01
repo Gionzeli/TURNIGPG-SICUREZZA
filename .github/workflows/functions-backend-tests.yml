@@ -5,6 +5,7 @@ on:
     branches:
       - dsm-enterprise/core-v1
       - codex/employee-shift-date-range-query
+      - feature/google-calendar-sync-v2
       - main
     paths:
       - "functions/**"
