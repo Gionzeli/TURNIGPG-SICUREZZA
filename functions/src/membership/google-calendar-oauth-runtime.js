@@ -1,4 +1,5 @@
 import {createGoogleCalendarCredentialInfrastructure} from "./google-calendar-credential-infrastructure.js";
+import {createGoogleCalendarCanonicalActorAuthorizer} from "./google-calendar-canonical-actor-authorizer.js";
 import {createGoogleCalendarOAuthTransactionFirestoreStore} from "./google-calendar-oauth-transaction-firestore-store.js";
 import {createGoogleCalendarConnectionFirestoreStore} from "./google-calendar-connection-firestore-store.js";
 import {createGoogleCalendarOAuthConnectionComposition} from "./google-calendar-oauth-connection-composition.js";
@@ -14,16 +15,17 @@ import {createMailboxOAuthTokenExchange} from "./mailbox-oauth-token-exchange.js
  * configuration, IAM, emulator and security checks have passed.
  */
 export function createGoogleCalendarOAuthRuntime({
- firestore,secretManager,projectId,verifyToken,authorizeActor,
+ firestore,secretManager,projectId,verifyToken,
  loadProviderOAuthConfig,loadVerifiedMemberEmail,fetchImpl,
  now=()=>Date.now(),createLeaseOwnerId,createCredentialId,
  createConnectionId,createOperationId
 }){
- if(typeof verifyToken!=="function"||typeof authorizeActor!=="function"||
+ if(typeof verifyToken!=="function"||
   typeof loadProviderOAuthConfig!=="function"||
   typeof loadVerifiedMemberEmail!=="function"||typeof fetchImpl!=="function")
   throw new TypeError("Google Calendar OAuth runtime identity and configuration dependencies are required.");
 
+ const actorAuthorizer=createGoogleCalendarCanonicalActorAuthorizer({firestore,now});
  const infrastructure=createGoogleCalendarCredentialInfrastructure({
   firestore,secretManager,projectId,now,
   ...(createLeaseOwnerId?{createLeaseOwnerId}:{}),
@@ -33,7 +35,7 @@ export function createGoogleCalendarOAuthRuntime({
  const connectionStore=createGoogleCalendarConnectionFirestoreStore({firestore,now});
  const tokenExchange=createMailboxOAuthTokenExchange({fetchImpl});
  const composition=createGoogleCalendarOAuthConnectionComposition({
-  verifyToken,authorizeActor,transactionStore,connectionStore,
+  verifyToken,authorizeActor:actorAuthorizer.authorizeActor,transactionStore,connectionStore,
   leaseService:infrastructure.leaseService,
   initialCredentialVault:infrastructure.initialCredentialVault,
   backend:infrastructure.backend,
