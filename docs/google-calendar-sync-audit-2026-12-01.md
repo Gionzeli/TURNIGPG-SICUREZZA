@@ -193,3 +193,11 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - The corrected Calendar OAuth/API/outbox suite passed: run 46692479173 on code commit `0e67299fb98f50d4f8b6dee837783ee64572ad55`.
 - The earlier failure was isolated to the test fake sharing mutable query filters; the revised fake now models Firestore's immutable query builders. The production outbox query implementation was not changed for this test fix.
 - PR head later advanced to `2cde9ac9b7d591c1734dbb7fd74697c51a05a31e` with documentation-only changes; tested application code remains the same as the passing commit above.
+
+
+## Progress update — durable Calendar OAuth transactions
+
+- Added `google-calendar-oauth-transaction-firestore-store.js`, a server-only Firestore adapter for Calendar OAuth transactions. It stores the state-hash keyed PKCE verifier in a fixed collection and atomically deletes the record on consumption, preventing callback replay. Expired and malformed records are consumed but never returned.
+- Added synthetic tests for one-time consumption, fixed Calendar-only provider scope, malformed writes and expired transactions.
+- Updated the focused Actions path filters and verified the expanded Calendar OAuth/API/outbox suite passes on PR head `2c6c0e5f28acfa7b7632a0a674b5b2aba92d1b55`: run 46692839574.
+- This is a persistence primitive only. It is not yet exposed through an HTTPS callback and no Calendar connection is created until the owner-authorized connection lifecycle and production secret mappings are composed.
