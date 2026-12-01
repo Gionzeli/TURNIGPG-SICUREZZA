@@ -763,7 +763,7 @@ try {
   await coreLocalPage.locator(".dsm-shift-list").getByText(/9 ore/).waitFor({ state: "visible", timeout: 5000 });
   await coreLocalPage.evaluate(() => {
     window.confirm = () => true;
-    const shift = { legacy_source_id: "legacy-shift-fixture-001", date: "2026-11-28", type: "turno_riposo", start_time: "06:00", end_time: "14:00",
+    const shift = { legacy_source_id: "legacy-shift-fixture-001", date: new Date().toISOString().slice(0, 10), type: "turno_riposo", start_time: "06:00", end_time: "14:00",
       is_night: false, is_sunday: false, is_piantonato: false, is_rest_not_enjoyed: true,
       has_meal_voucher: false, hours: 8 };
     document.dispatchEvent(new CustomEvent("dsm-core-copy-legacy-shift", { detail: { shift } }));
@@ -773,7 +773,7 @@ try {
   await coreLocalPage.locator(".dsm-shift-list").getByText(/Turno di riposo/).waitFor({ state: "visible", timeout: 5000 });
   await coreLocalPage.evaluate(() => {
     window.confirm = () => true;
-    const shift = { legacy_source_id: "legacy-shift-fixture-001", date: "2026-11-29", type: "turno_riposo", start_time: "07:00", end_time: "15:00",
+    const shift = { legacy_source_id: "legacy-shift-fixture-001", date: new Date(Date.now() + 86400000).toISOString().slice(0, 10), type: "turno_riposo", start_time: "07:00", end_time: "15:00",
       is_night: false, is_sunday: false, is_piantonato: false, is_rest_not_enjoyed: true,
       has_meal_voucher: false, hours: 7 };
     document.dispatchEvent(new CustomEvent("dsm-core-copy-legacy-shift", { detail: { shift } }));
