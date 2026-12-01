@@ -12,7 +12,8 @@ Scope: the draft implementation in PR #12. This document is a deployment gate, n
 - `functions/src/index.js` exports the existing authorization and employee callables, but does not import or export the Calendar OAuth runtime, Calendar OAuth callables, Calendar worker runtime, or a scheduled trigger.
 - The root `firestore.rules` is the existing legacy application ruleset. It ends in a deny-all catch-all, so the new canonical collections are not client-readable/writable through Firestore; however, this file has not been reviewed as the production ruleset for the new backend schema. Admin SDK Functions bypass Firestore Security Rules and require their own authorization checks.
 - The Calendar-specific Secret Manager infrastructure is dependency-injected. The current Functions package does not declare a Secret Manager client dependency or production adapter wiring.
-- No production Calendar OAuth client secret resolver, Cloud Scheduler trigger, account enumerator, Calendar callable export, or Calendar worker export is configured.
+- A Calendar-specific OAuth config-loader helper now reads an explicitly pinned numeric Secret Manager version and keeps provider failures opaque; it is unit-tested but not yet wired to production Functions configuration or a real Secret Manager client.
+- No production Cloud Scheduler trigger, trusted account enumerator, Calendar callable export, or Calendar worker export is configured.
 
 ## Required gates before any production enablement
 
@@ -22,7 +23,7 @@ Scope: the draft implementation in PR #12. This document is a deployment gate, n
    - Confirm the deployment identity and least-privilege IAM; do not use a personal broad-owner credential for routine deployment.
 
 2. **Functions runtime**
-   - Add the supported Secret Manager client dependency and an explicit production adapter.
+   - Add the supported Secret Manager client dependency and an explicit production adapter; wire the tested pinned-version OAuth config loader to deployment-owned client ID, exact redirect URI, and secret-version resource.
    - Wire Calendar OAuth callables only after the OAuth client configuration resolver, identity checks, canonical membership authorization, and error mapping have production tests.
    - Wire the scheduled outbox and revocation dispatchers only after bounded trusted account enumeration, concurrency limits, retry policy, observability, and operational disable/rollback controls are reviewed.
    - Do not expose a generic callable or endpoint that accepts tokens, Secret Manager resource names, or arbitrary account/member paths from the client.
