@@ -210,3 +210,13 @@ No application code was deployed. No Google Cloud settings, OAuth credentials, p
 - Focused Calendar OAuth/vault suite passed on commit `19f9fde1f193e3876244901384ab87564262612c`: 86 tests, 0 failures. Run: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46693711929.
 - Calendar OAuth profile workflow also passed on the same commit: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46693727324.
 - The service is not yet exposed as a callable endpoint and the PWA does not yet initiate a real OAuth round-trip. No production OAuth settings or Google accounts were changed.
+
+
+
+## Progress update — bounded outbox dispatcher core
+
+- Added `google-calendar-outbox-dispatcher.js`, a bounded dispatcher core intended for later scheduled Cloud Function composition. It validates account selectors, limits each account batch, validates unique SHA-256 job IDs returned by the due-job scanner, and processes jobs sequentially to bound concurrency and memory.
+- Added five focused tests for sequential processing, result accounting, batch limits, malformed/duplicate job IDs, selector validation and worker failure propagation.
+- Updated the Calendar OAuth workflow path filters so dispatcher source and tests trigger the focused suite.
+- GitHub Actions run 46695148113 passed: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46695148113. The document vault regression run 46695148159 also passed: https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/46695148159.
+- This dispatcher is deliberately not exported as a scheduled function yet. Production still requires authenticated account enumeration, trusted secret/configuration resolution, complete OAuth callable composition, Secret Manager resource provisioning, emulator integration tests, and an explicitly reviewed scheduler/trigger. No production Firebase resources, secrets, Google OAuth settings, main branch or deployed PWA were changed.
