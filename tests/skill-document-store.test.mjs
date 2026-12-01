@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateSkillDocument, SKILL_DOCUMENT_LIMITS } from "../src/storage/skill-document-store.js";
+import { validateSkillDocument, SKILL_DOCUMENT_LIMITS } from "../src/storage/skill-document-store.mjs";
 
 test("accetta PDF e immagini comuni entro il limite", () => {
   for (const type of ["application/pdf", "image/jpeg", "image/png", "image/webp"]) {
