@@ -456,3 +456,61 @@ test("bootstrap retains an ambiguously committed version instead of speculative 
   leaseProof:{ownerId:"calendar_owner_identifier",fencingToken:2}}),/pointer creation failed/);
  assert.equal(destroyed,0);
 });
+
+
+test("revocation tombstones the pointer before destroying only its referenced version", async()=>{
+ let pointer={version:"7",provider:"google_calendar_api"};
+ const pointerRef={get:async()=>({exists:true,data:()=>pointer})};
+ const lease={ownerId:null,fencingToken:4,expiresAt:0,revocationPending:true};
+ const leaseRef={get:async()=>({exists:true,data:()=>lease})};
+ const destroyed=[];
+ const secretManager={
+  accessSecretVersion:async()=>[],
+  addSecretVersion:async()=>[],
+  destroySecretVersion:async({name})=>destroyed.push(name)
+ };
+ const firestore={runTransaction:async callback=>{
+  const writes=[];
+  const tx={get:async ref=>ref===pointerRef?pointerRef.get():leaseRef.get(),
+   update:(ref,value)=>writes.push([ref,value])};
+  await callback(tx);
+  for(const [ref,value] of writes) if(ref===pointerRef) pointer={...pointer,...value};
+ }};
+ const backend=createGoogleCalendarSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
+  secretManager,firestore,secretNameForRef:()=>"projects/test-project/secrets/calendar",
+  pointerRefForRef:()=>pointerRef,leaseRefForConnection:()=>leaseRef,now:()=>10000});
+ const result=await backend.revokeSecret({secretRef:ref});
+ assert.equal(result.status,"revoked");
+ assert.equal(pointer.version,null);
+ assert.equal(pointer.provider,"google_calendar_api");
+ assert.deepEqual(destroyed,["projects/test-project/secrets/calendar/versions/7"]);
+ await assert.rejects(()=>backend.readSecret({secretRef:ref}),/secret backend read failed/);
+});
+
+test("revocation refuses an active lease and retains the credential", async()=>{
+ let pointer={version:"7",provider:"google_calendar_api"};
+ const pointerRef={get:async()=>({exists:true,data:()=>pointer})};
+ const leaseRef={get:async()=>({exists:true,data:()=>({ownerId:"calendar_owner_identifier",fencingToken:4,expiresAt:20000,revocationPending:true})})};
+ let destroyed=0;
+ const backend=createGoogleCalendarSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
+  secretManager:{accessSecretVersion:async()=>[],addSecretVersion:async()=>[],destroySecretVersion:async()=>{destroyed++;}},
+  firestore:{runTransaction:async callback=>callback({get:async ref=>ref.get(),update:()=>{}})},
+  secretNameForRef:()=> "projects/test-project/secrets/calendar",
+  pointerRefForRef:()=>pointerRef,leaseRefForConnection:()=>leaseRef,now:()=>10000});
+ await assert.rejects(()=>backend.revokeSecret({secretRef:ref}),{code:"lease-held"});
+ assert.equal(pointer.version,"7");
+ assert.equal(destroyed,0);
+});
+
+test("ambiguous revocation transaction never destroys a possibly referenced version", async()=>{
+ let destroyed=0;
+ const pointerRef={get:async()=>({exists:true,data:()=>({version:"7",provider:"google_calendar_api"})})};
+ const leaseRef={get:async()=>({exists:true,data:()=>({ownerId:null,fencingToken:4,expiresAt:0,revocationPending:true})})};
+ const backend=createGoogleCalendarSecretManagerTokenCasBackend({allowUnjournaledOperations:true,
+  secretManager:{accessSecretVersion:async()=>[],addSecretVersion:async()=>[],destroySecretVersion:async()=>{destroyed++;}},
+  firestore:{runTransaction:async()=>{throw new Error("ambiguous Firestore result");}},
+  secretNameForRef:()=> "projects/test-project/secrets/calendar",
+  pointerRefForRef:()=>pointerRef,leaseRefForConnection:()=>leaseRef,now:()=>10000});
+ await assert.rejects(()=>backend.revokeSecret({secretRef:ref}),/outcome is uncertain/);
+ assert.equal(destroyed,0);
+});
