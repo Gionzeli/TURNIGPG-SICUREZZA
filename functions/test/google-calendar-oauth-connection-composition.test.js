@@ -15,7 +15,7 @@ const grant={
 const principal={accountId:"account_1",uid:"member_1",status:"active"};
 const secretRef="google-calendar/account_1/connection_identifier_1/abcdefghijklmnop";
 
-function fixture({failAttach=false,failRevoke=false,pendingRevoke=false,failActivateAfterCommit=false}={}){
+function fixture({failAttach=false,failRevoke=false,pendingRevoke=false,failActivateAfterCommit=false,failLoadActive=false}={}){
  const calls=[];
  let activeRecord=null;
  const lease={ownerId:"calendar_lease_owner",fencingToken:3,expiresAt:60000};
@@ -23,7 +23,7 @@ function fixture({failAttach=false,failRevoke=false,pendingRevoke=false,failActi
   createProvisioning:async value=>{calls.push(["provision",value]);return {status:"provisioning"};},
   attachCredentials:async value=>{calls.push(["attach",value]);if(failAttach)throw Error("attach failure");},
   activate:async value=>{calls.push(["activate",value]);activeRecord={status:"active",ownerUid:value.ownerUid,secretRef};if(failActivateAfterCommit)throw Error("activation response lost");return {status:"active",connectionId:value.connectionId};},
-  loadActive:async()=>activeRecord,
+  loadActive:async()=>{if(failLoadActive)throw Error("Firestore read unavailable");return activeRecord;},
   markProvisioningFailed:async value=>{calls.push(["failed",value]);},
   markProvisioningRevoked:async value=>{calls.push(["revoked",value]);}
  };
@@ -103,4 +103,12 @@ test("does not mark metadata revoked when vault cleanup is still pending",async(
  await assert.rejects(()=>composition.persistVerifiedGrant({accountId:"account_1",actorUid:"member_1",principal,grant}),/attach failure/);
  assert.equal(calls.some(x=>x[0]==="revoked"),false);
  assert.equal(calls.find(x=>x[0]==="failed")[1].cleanupRequired,true);
+});
+
+test("does not revoke credentials when activation outcome cannot be read",async()=>{
+ const {composition,calls}=fixture({failActivateAfterCommit:true,failLoadActive:true});
+ await assert.rejects(()=>composition.persistVerifiedGrant({accountId:"account_1",actorUid:"member_1",principal,grant}),/activation response lost/);
+ assert.equal(calls.some(x=>x[0]==="disable"),false);
+ assert.equal(calls.some(x=>x[0]==="revoke"),false);
+ assert.equal(calls.some(x=>x[0]==="failed"),false);
 });
