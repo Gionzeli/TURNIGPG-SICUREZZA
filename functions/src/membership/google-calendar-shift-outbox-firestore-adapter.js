@@ -28,16 +28,18 @@ export function createGoogleCalendarShiftOutboxFirestoreAdapter({firestore,now=(
   async enqueue(input){
    validate(input);const createdAt=safeNow(now);const jobId=jobKey(input);const ref=refFor({accountId:input.accountId,jobId});
    const immutable={accountId:input.accountId,connectionId:input.connectionId,shiftId:input.shiftId,revision:input.revision,action:input.action,...(input.shift?{shift:input.shift}:{})};
+   let resultingStatus="pending";
    await firestore.runTransaction(async tx=>{
     const snapshot=await tx.get(ref);
     if(snapshot?.exists){
      const old=snapshot.data?.()||{};
      for(const key of ["accountId","connectionId","shiftId","revision","action"])if(old[key]!==immutable[key])fail("already-exists","Calendar outbox idempotency key conflicts.");
+     resultingStatus=old.status;
      return;
     }
     tx.create(ref,{...immutable,schemaVersion:1,status:"pending",attempts:0,nextAttemptAt:createdAt,createdAt,updatedAt:createdAt,fencingToken:0,leaseOwner:null,leaseExpiresAt:0});
    });
-   return Object.freeze({jobId,status:"pending"});
+   return Object.freeze({jobId,status:resultingStatus});
   },
   async claim({accountId,jobId,leaseMs=60_000}){
    if(!Number.isSafeInteger(leaseMs)||leaseMs<1000||leaseMs>MAX_LEASE_MS)fail("invalid-argument","Calendar outbox lease duration is invalid.");
