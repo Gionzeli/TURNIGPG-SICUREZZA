@@ -25,6 +25,18 @@ export function createGoogleCalendarShiftOutboxFirestoreAdapter({firestore,now=(
     (input.action==="delete"&&input.shift!==undefined))fail("invalid-argument","Google Calendar outbox job is invalid.");
  }
  return Object.freeze({
+  async listDueJobs({accountId,limit=50}){
+   if(!ID.test(accountId??"")||!Number.isSafeInteger(limit)||limit<1||limit>100)fail("invalid-argument","Calendar outbox scan bounds are invalid.");
+   const timestamp=safeNow(now);
+   const collection=firestore.collection("accounts/"+accountId+"/googleCalendarSyncOutbox");
+   const [pending,expired]=await Promise.all([
+    collection.where("status","in",["pending","retry"]).where("nextAttemptAt","<=",timestamp).orderBy("nextAttemptAt","asc").limit(limit).get(),
+    collection.where("status","==","processing").where("leaseExpiresAt","<=",timestamp).orderBy("leaseExpiresAt","asc").limit(limit).get()
+   ]);
+   const ids=new Set();
+   for(const snapshot of [...(pending.docs||[]),...(expired.docs||[])])if(snapshot?.id&&/^[a-f0-9]{64}$/.test(snapshot.id))ids.add(snapshot.id);
+   return Object.freeze([...ids].slice(0,limit));
+  },
   async enqueue(input){
    validate(input);const createdAt=safeNow(now);const jobId=jobKey(input);const ref=refFor({accountId:input.accountId,jobId});
    const immutable={accountId:input.accountId,connectionId:input.connectionId,shiftId:input.shiftId,revision:input.revision,action:input.action,...(input.shift?{shift:input.shift}:{})};
