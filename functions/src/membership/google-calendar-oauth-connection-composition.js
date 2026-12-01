@@ -40,6 +40,7 @@ export function createGoogleCalendarOAuthConnectionComposition({
       typeof connectionStore?.createProvisioning !== "function" ||
       typeof connectionStore?.attachCredentials !== "function" ||
       typeof connectionStore?.activate !== "function" ||
+      typeof connectionStore?.loadActive !== "function" ||
       typeof connectionStore?.markProvisioningFailed !== "function" ||
       typeof connectionStore?.markProvisioningRevoked !== "function" ||
       typeof leaseService?.acquire !== "function" ||
@@ -91,6 +92,7 @@ export function createGoogleCalendarOAuthConnectionComposition({
     let lease = null;
     let credential = null;
     let activated = false;
+    let activationAttempted = false;
     try {
       await connectionStore.createProvisioning({
         accountId, connectionId, ownerUid: actorUid, provider: PROVIDER,
@@ -117,6 +119,7 @@ export function createGoogleCalendarOAuthConnectionComposition({
         accountId, connectionId, ownerUid: actorUid,
         secretRef: credential.secretRef, credentialVersion: credential.version
       });
+      activationAttempted = true;
       const result = await connectionStore.activate({accountId, connectionId, ownerUid: actorUid});
       if (result?.status !== "active" || result.connectionId !== connectionId) {
         fail("unavailable", "Google Calendar connection activation was not confirmed.");
@@ -126,15 +129,17 @@ export function createGoogleCalendarOAuthConnectionComposition({
     } catch (error) {
       // An activation response can be lost after Firestore committed. Confirm
       // the exact owner/reference before attempting compensation.
-      if (credential?.secretRef && typeof connectionStore.loadActive === "function") {
-        try {
-          const active = await connectionStore.loadActive({accountId, connectionId});
-          if (active?.status === "active" && active.ownerUid === actorUid &&
-              active.secretRef === credential.secretRef) {
+      if (activationAttempted) {
+        let active;
+        try { active = await connectionStore.loadActive({accountId, connectionId}); }
+        catch { throw error; } // An unreadable activation outcome must never trigger destructive cleanup.
+        if (active?.status === "active") {
+          if (active.ownerUid === actorUid && active.secretRef === credential?.secretRef) {
             activated = true;
             return Object.freeze({connectionId, status: "active"});
           }
-        } catch {}
+          throw error; // An unexpected active record is not ours to revoke.
+        }
       }
       // A connection is never made active on a partial write. When a vault
       // reference is known, close the lease gate and tombstone that exact
