@@ -17,6 +17,7 @@ on:
       - "functions/src/membership/google-calendar-token-firestore-lease-service.js"
       - "functions/src/membership/google-calendar-token-lifecycle-vault-adapter.js"
       - "functions/src/membership/google-calendar-token-lifecycle-coordinator.js"
+      - "functions/src/membership/google-calendar-initial-credential-vault.js"
       - "functions/src/membership/google-calendar-vault-operation-journal.js"
       - "functions/src/membership/google-calendar-vault-operation-journal-firestore-adapter.js"
       - "functions/test/google-calendar-oauth-profile.test.js"
@@ -27,6 +28,7 @@ on:
       - "functions/test/google-calendar-token-firestore-lease-service.test.js"
       - "functions/test/google-calendar-token-lifecycle-vault-adapter.test.js"
       - "functions/test/google-calendar-token-lifecycle-coordinator.test.js"
+      - "functions/test/google-calendar-initial-credential-vault.test.js"
       - ".github/workflows/google-calendar-oauth-tests.yml"
   pull_request:
     paths:
@@ -42,6 +44,7 @@ on:
       - "functions/src/membership/google-calendar-token-firestore-lease-service.js"
       - "functions/src/membership/google-calendar-token-lifecycle-vault-adapter.js"
       - "functions/src/membership/google-calendar-token-lifecycle-coordinator.js"
+      - "functions/src/membership/google-calendar-initial-credential-vault.js"
       - "functions/src/membership/google-calendar-vault-operation-journal.js"
       - "functions/src/membership/google-calendar-vault-operation-journal-firestore-adapter.js"
       - "functions/test/google-calendar-oauth-profile.test.js"
@@ -52,6 +55,7 @@ on:
       - "functions/test/google-calendar-token-firestore-lease-service.test.js"
       - "functions/test/google-calendar-token-lifecycle-vault-adapter.test.js"
       - "functions/test/google-calendar-token-lifecycle-coordinator.test.js"
+      - "functions/test/google-calendar-initial-credential-vault.test.js"
       - ".github/workflows/google-calendar-oauth-tests.yml"
 
 permissions:
