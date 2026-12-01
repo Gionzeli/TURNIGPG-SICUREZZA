@@ -12,6 +12,7 @@ on:
       - "index.html"
       - "sw.js"
       - "src/ui/shift-calendar-export.js"
+      - "src/ui/shift-page.js"
       - "tests/calendar-export.test.mjs"
       - ".github/workflows/calendar-export-tests.yml"
 
@@ -32,6 +33,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check src/ui/shift-calendar-export.js
+          node --check src/ui/shift-page.js
           node --check sw.js
       - name: Run calendar export tests
         run: node --test tests/calendar-export.test.mjs
