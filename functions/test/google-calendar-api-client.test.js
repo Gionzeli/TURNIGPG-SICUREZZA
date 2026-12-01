@@ -28,8 +28,8 @@ test("upsert inserts with stable ID when event is missing and patches on later s
     fetchImpl: async (url, options) => {
       calls.push({ url, options });
       if (options.method === "GET") return exists ? response(200, { id: event.id }) : response(404);
-      if (options.method === "POST") { exists = true; return response(200, { ...event, id: event.id }); }
-      if (options.method === "PATCH") return response(200, { ...event, id: event.id });
+      if (options.method === "POST") { exists = true; const payload = JSON.parse(options.body); return response(200, payload); }
+      if (options.method === "PATCH") return response(200, JSON.parse(options.body));
       throw new Error("Unexpected request");
     }
   });
