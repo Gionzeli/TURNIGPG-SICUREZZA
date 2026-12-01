@@ -4,9 +4,9 @@ import { googleCalendarEventIdForShift } from "./google-calendar-api-client.js";
 const ID=/^[A-Za-z0-9_-]{1,128}$/;
 
 /** Processes one durable outbox job. All OAuth material and connection metadata come from trusted server adapters. */
-export function createGoogleCalendarShiftOutboxWorker({outbox,loadActiveConnection,tokenLifecycle,calendarApi,now=()=>Date.now()}){
+export function createGoogleCalendarShiftOutboxWorker({outbox,loadActiveConnection,loadOAuthClientSecret,tokenLifecycle,calendarApi}){
  if(!outbox||typeof outbox.claim!=="function"||typeof outbox.complete!=="function"||typeof outbox.retry!=="function"||
-  typeof loadActiveConnection!=="function"||!tokenLifecycle||typeof tokenLifecycle.ensureFresh!=="function"||
+  typeof loadActiveConnection!=="function"||typeof loadOAuthClientSecret!=="function"||!tokenLifecycle||typeof tokenLifecycle.ensureFresh!=="function"||
   !calendarApi||typeof calendarApi.upsertEvent!=="function"||typeof calendarApi.deleteEvent!=="function")throw new TypeError("Google Calendar shift worker dependencies are required.");
  return Object.freeze({
   async process({accountId,jobId}){
@@ -16,12 +16,13 @@ export function createGoogleCalendarShiftOutboxWorker({outbox,loadActiveConnecti
    try{
     const connection=await loadActiveConnection({accountId,connectionId:lease.connectionId});
     if(!connection||connection.status!=="active"||connection.provider!=="google_calendar_api"||
-      typeof connection.secretRef!=="string"||typeof connection.clientId!=="string"||
-      typeof connection.clientSecret!=="string"||typeof connection.calendarId!=="string"){
+      typeof connection.secretRef!=="string"||typeof connection.clientId!=="string"||typeof connection.calendarId!=="string"){
       const error=new Error("Google Calendar connection is not active.");error.code="failed-precondition";throw error;
     }
+    const clientSecret=await loadOAuthClientSecret();
+    if(typeof clientSecret!=="string"||clientSecret.length<16){const error=new Error("Google Calendar OAuth client configuration is unavailable.");error.code="failed-precondition";throw error;}
     const token=await tokenLifecycle.ensureFresh({accountId,connectionId:lease.connectionId,provider:"google_calendar_api",
-      secretRef:connection.secretRef,clientId:connection.clientId,clientSecret:connection.clientSecret});
+      secretRef:connection.secretRef,clientId:connection.clientId,clientSecret});
     if(!token||token.status!=="active"||typeof token.accessToken!=="string"||token.accessToken.length<16){
       const error=new Error("Google Calendar access token is unavailable.");error.code="unavailable";throw error;
     }
