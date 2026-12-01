@@ -61,8 +61,8 @@ export function buildShiftCalendarEvent(shift, { now = new Date(), uid = globalT
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
   const location = escapeICalendar(address ? post + ", " + address : post);
   const description = escapeICalendar(
-    "Servizio: " + post + (address ? "\\nIndirizzo: " + address : "") +
-    "\\nData: " + shift.date + "\\nOrario: " + shift.start_time + "–" + shift.end_time
+    "Servizio: " + post + (address ? "\nIndirizzo: " + address : "") +
+    "\nData: " + shift.date + "\nOrario: " + shift.start_time + "–" + shift.end_time
   );
   const summary = escapeICalendar("Turno - " + post);
   const lines = [
