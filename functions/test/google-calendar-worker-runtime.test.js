@@ -42,6 +42,8 @@ test("worker runtime composes the Calendar outbox, refresh coordinator and API w
  assert.equal(typeof runtime.tokenLifecycle.ensureFresh,"function");
  assert.equal(typeof runtime.calendarApi.upsertEvent,"function");
  assert.equal(typeof runtime.adapters.loadActiveConnection,"function");
+ assert.equal(typeof runtime.revocationReconciler.process,"function");
+ assert.equal(typeof runtime.revocationDispatcher.dispatchAccount,"function");
  assert.deepEqual(calls,[]);
 });
 
