@@ -70,25 +70,24 @@ test("due scan includes ready jobs and expired processing leases with a hard lim
  ]);
  const firestore={
   doc:path=>({path}),runTransaction:async()=>{},
-  collection:path=>{
+  collection:collectionPath=>{
    const filters=[];let max=100;
    const query={
     where(field,op,value){filters.push([field,op,value]);return query;},
     orderBy(){return query;},limit(n){max=n;return query;},
     async get(){
-     const rows=[...docs.entries()].filter(([path])=>path.startsWith(pathPrefix(path,path)));
-     const filtered=[...docs.entries()].filter(([docPath,data])=>docPath.startsWith(path+"/")&&filters.every(([field,op,value])=>{
-      if(op==="in")return value.includes(data[field]);
-      if(op==="<=")return data[field]<=value;
-      if(op==="==")return data[field]===value;
-      return false;
-     })).slice(0,max);
+     const filtered=[...docs.entries()].filter(([docPath,data])=>
+      docPath.startsWith(collectionPath+"/")&&filters.every(([field,op,value])=>{
+       if(op==="in")return value.includes(data[field]);
+       if(op==="<=")return data[field]<=value;
+       if(op==="==")return data[field]===value;
+       return false;
+      })).slice(0,max);
      return {docs:filtered.map(([docPath])=>({id:docPath.split("/").at(-1)}))};
     }
    };return query;
   }
  };
- function pathPrefix(docPath,collectionPath){return collectionPath;}
  const service=createGoogleCalendarShiftOutboxFirestoreAdapter({firestore,now:()=>1000});
  const ids=await service.listDueJobs({accountId:"account_1",limit:3});
  assert.deepEqual(new Set(ids),new Set(["a".repeat(64),"b".repeat(64),"c".repeat(64)]));
