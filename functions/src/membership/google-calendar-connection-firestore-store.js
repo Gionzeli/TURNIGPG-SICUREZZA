@@ -78,7 +78,7 @@ export function createGoogleCalendarConnectionFirestoreStore({firestore,now=()=>
     async markProvisioningFailed({accountId,connectionId,ownerUid,secretRef=null,cleanupRequired=false}){
       const parts=secretRef===null?null:secretParts(secretRef);
       if(!ID.test(ownerUid??"")||typeof cleanupRequired!=="boolean"||
-        (cleanupRequired!==Boolean(parts))||
+        (cleanupRequired!==Boolean(parts))||(secretRef!==null&&!parts)||
         (parts&&(parts.accountId!==accountId||parts.connectionId!==connectionId)))
         fail("invalid-argument","Google Calendar provisioning cleanup identity is invalid.");
       const ref=refFor(accountId,connectionId);
