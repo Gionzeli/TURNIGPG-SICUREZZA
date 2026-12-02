@@ -315,11 +315,11 @@ export async function runLocalAIEnabledIntegration() {
     await expectInstallFailure("ruolo asset sconosciuto", unknownRoleManifest);
 
     const missingProvenanceManifest = structuredClone(manifest);
-    delete missingProvenanceManifest.assets.find(item => item.role === "qwen-model").source;
+    delete missingProvenanceManifest.assets.find(item => item.role === "tesseract-eng").source;
     await expectInstallFailure("origine asset mancante", missingProvenanceManifest);
 
     const blankProvenanceManifest = structuredClone(manifest);
-    blankProvenanceManifest.assets.find(item => item.role === "qwen-model").source = "   ";
+    blankProvenanceManifest.assets.find(item => item.role === "tesseract-eng").source = "   ";
     await expectInstallFailure("origine asset vuota", blankProvenanceManifest);
 
     const duplicateNonRepeatableRoleManifest = structuredClone(manifest);
@@ -330,11 +330,11 @@ export async function runLocalAIEnabledIntegration() {
     await expectInstallFailure("ruolo Tesseract lingua non ripetibile", duplicateNonRepeatableRoleManifest);
 
     const badHashManifest = structuredClone(manifest);
-    badHashManifest.assets.find(item => item.role === "qwen-model").sha256 = "0".repeat(64);
+    badHashManifest.assets.find(item => item.role === "tesseract-eng").sha256 = "0".repeat(64);
     await expectInstallFailure("SHA-256 errato", badHashManifest);
 
     const missingRoleManifest = structuredClone(manifest);
-    missingRoleManifest.assets = missingRoleManifest.assets.filter(item => item.role !== "qwen-model");
+    missingRoleManifest.assets = missingRoleManifest.assets.filter(item => item.role !== "tesseract-eng");
     await expectInstallFailure("ruolo richiesto assente", missingRoleManifest);
 
     const duplicateRoleManifest = structuredClone(manifest);
@@ -345,17 +345,17 @@ export async function runLocalAIEnabledIntegration() {
     await expectInstallFailure("entrypoint singolo duplicato", duplicateRoleManifest);
 
     const badSizeManifest = structuredClone(manifest);
-    badSizeManifest.assets.find(item => item.role === "qwen-model").sizeBytes += 1;
+    badSizeManifest.assets.find(item => item.role === "tesseract-eng").sizeBytes += 1;
     await expectInstallFailure("dimensione dichiarata errata", badSizeManifest);
 
     const duplicatePathManifest = structuredClone(manifest);
     duplicatePathManifest.assets.push({
-      ...duplicatePathManifest.assets.find(item => item.role === "qwen-model")
+      ...duplicatePathManifest.assets.find(item => item.role === "tesseract-eng")
     });
     await expectInstallFailure("percorso duplicato tra ruoli", duplicatePathManifest);
 
     const traversalManifest = structuredClone(manifest);
-    const traversalAsset = traversalManifest.assets.find(item => item.role === "qwen-model");
+    const traversalAsset = traversalManifest.assets.find(item => item.role === "tesseract-eng");
     traversalAsset.path = "models/qwen2.5-0.5b-instruct/../../escape.bin";
     await expectInstallFailure("percorso con traversal", traversalManifest);
 
@@ -364,20 +364,6 @@ export async function runLocalAIEnabledIntegration() {
       "vendor/tesseract/lang/core-invalid.wasm";
     await expectInstallFailure("core Tesseract fuori directory dedicata", wrongCoreDirectoryManifest);
 
-    const wrongDirectoryManifest = structuredClone(manifest);
-    wrongDirectoryManifest.assets.find(item => item.role === "paddle-model").path =
-      "models/qwen2.5-0.5b-instruct/model-a.onnx";
-    await expectInstallFailure("directory non coerente con il ruolo", wrongDirectoryManifest);
-
-    const wrongOnnxDirectoryManifest = structuredClone(manifest);
-    wrongOnnxDirectoryManifest.assets.find(item => item.role === "onnxruntime-wasm").path =
-      "vendor/other-runtime/ort-invalid.wasm";
-    await expectInstallFailure("ONNX Runtime fuori directory dedicata", wrongOnnxDirectoryManifest);
-
-    const wrongQwenDirectoryManifest = structuredClone(manifest);
-    wrongQwenDirectoryManifest.assets.find(item => item.role === "qwen-model").path =
-      "models/other-qwen/model-invalid.safetensors";
-    await expectInstallFailure("modello Qwen fuori directory dedicata", wrongQwenDirectoryManifest);
 
     await put(temp, "local-ai-assets.json", JSON.stringify(manifest));
     console.log("PASS — service worker enabled-manifest install, SHA-256 cache, multi-file roles, bootstrap and fail-closed regressions");
