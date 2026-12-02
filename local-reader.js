@@ -24,9 +24,9 @@ async function loadOCR(onProgress){
  }
  onProgress?.({phase:"ocr",detail:"Avvio Tesseract con componenti locali…"});
  return window.Tesseract.createWorker(["ita","eng"],1,{
-  workerPath:"./vendor/tesseract/worker.min.js",
-  corePath:"./vendor/tesseract/core/",
-  langPath:"./vendor/tesseract/lang/",
+  workerPath:new URL("./vendor/tesseract/worker.min.js",import.meta.url).href,
+  corePath:new URL("./vendor/tesseract/core/",import.meta.url).href,
+  langPath:new URL("./vendor/tesseract/lang/",import.meta.url).href,
   logger:m=>onProgress?.({phase:"ocr",progress:Number.isFinite(m?.progress)?Math.round(m.progress*100):null,status:m?.status||"",detail:m?.status?("OCR: "+m.status):"Preparazione OCR…"})
  });
 }
