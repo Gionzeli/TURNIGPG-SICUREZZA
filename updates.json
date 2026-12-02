@@ -1,5 +1,12 @@
 [
   {
+    "v": "2.4.17",
+    "d": "2026-12-02",
+    "t": "Versione 2.4.17 – Nuova lettura PDF e OCR offline attiva",
+    "b": "È attiva la nuova lettura locale dei documenti: l’app estrae il testo dai PDF e, quando necessario, può riconoscerlo tramite OCR anche nelle scansioni. L’elaborazione avviene sul dispositivo con motori e modelli locali; i documenti non vengono caricati su server esterni. Per usare la funzione, apri Lettura automatica documenti e seleziona il PDF."
+  },
+[
+  {
     "v": "2.4.16",
     "d": "2026-12-01",
     "t": "Versione 2.4.16 – Migliorata affidabilità Turni e cronologia",
@@ -129,4 +136,5 @@
     "t": "Versione 2.3.95 – Storico in alto e controllo espandibile",
     "b": "Lo Storico modifiche torna nella parte alta della schermata Turni, subito dopo il riepilogo e il controllo. Il Controllo turni · verifica soltanto ora è richiudibile con Espandi/Riduci; continua a segnalare possibili anomalie senza modificare turni o parametri."
   }
+]
 ]
