@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
-import path from "node:path";\nimport { gzipSync } from "node:zlib";
+import path from "node:path";
+import { gzipSync } from "node:zlib";
 
 const root = process.cwd();
 const deps = path.join(root, ".build/local-ai/node_modules");
