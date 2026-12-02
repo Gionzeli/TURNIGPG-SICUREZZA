@@ -24,9 +24,9 @@ async function loadOCR(onProgress){
  }
  onProgress?.({phase:"ocr",detail:"Avvio Tesseract con componenti locali…"});
  return window.Tesseract.createWorker(["ita","eng"],1,{
-  workerPath:"./vendor/tesseract/worker.min.js",
-  corePath:"./vendor/tesseract/",
-  langPath:"./vendor/tesseract/lang/",
+  workerPath:new URL("./vendor/tesseract/worker.min.js",import.meta.url).href,
+  corePath:new URL("./vendor/tesseract/core/",import.meta.url).href,
+  langPath:new URL("./vendor/tesseract/lang/",import.meta.url).href,
   logger:m=>onProgress?.({phase:"ocr",progress:Number.isFinite(m?.progress)?Math.round(m.progress*100):null,status:m?.status||"",detail:m?.status?("OCR: "+m.status):"Preparazione OCR…"})
  });
 }
@@ -180,13 +180,18 @@ function rowsFromPaddle(items){
 }
 async function ocrPayslipImages(images,onProgress){
  if(!images?.length)return "";
- const ocr=await loadPaddleOCR(onProgress),pages=[];
- for(let i=0;i<images.length;i++){
-  onProgress?.({phase:"paddle-page",page:i+1,total:images.length});
-  const results=await ocr.predict(images[i]),result=results?.[0],text=rowsFromPaddle(result?.items);
-  if(text)pages.push("PAGINA "+(i+1)+":\n"+text);
+ try{
+  const ocr=await loadPaddleOCR(onProgress),pages=[];
+  for(let i=0;i<images.length;i++){
+   onProgress?.({phase:"paddle-page",page:i+1,total:images.length});
+   const results=await ocr.predict(images[i]),result=results?.[0],text=rowsFromPaddle(result?.items);
+   if(text)pages.push("PAGINA "+(i+1)+":\\n"+text);
+  }
+  if(pages.length)return pages.join("\\n\\n").slice(0,60000);
+ }catch(error){
+  onProgress?.({phase:"ocr-fallback",detail:"PaddleOCR non disponibile: uso Tesseract locale."});
  }
- return pages.join("\n\n").slice(0,60000);
+ return ocrImages(images,onProgress);
 }
 
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();

@@ -64,6 +64,20 @@ async function withTimeout(label, operation, timeoutMs = 15000) {
 }
 
 const browser = await chromium.launch({ headless: true });
+const localPdfOcrPage = await browser.newPage();
+const localPdfOcrErrors = [];
+localPdfOcrPage.on("pageerror", error => localPdfOcrErrors.push(error.message));
+await localPdfOcrPage.goto("http://127.0.0.1:8000/tests/browser/local-pdf-ocr-runtime.html", { waitUntil: "load" });
+await localPdfOcrPage.waitForFunction(() => {
+  const result = document.querySelector("#result");
+  return result?.dataset.result === "pass" || result?.dataset.result === "fail";
+}, null, { timeout: 180000 });
+const localPdfOcrResult = await localPdfOcrPage.locator("#result").getAttribute("data-result");
+const localPdfOcrMessage = await localPdfOcrPage.locator("#result").textContent();
+assert.equal(localPdfOcrResult, "pass", localPdfOcrMessage);
+assert.deepEqual(localPdfOcrErrors, [], "Errori nel runtime PDF.js/Tesseract locale.");
+console.log(localPdfOcrMessage);
+await localPdfOcrPage.close();
 let pageErrors = [];
 try {
   // Verify the actual installed service worker version handshake used by the local AI bootstrap.
@@ -89,7 +103,7 @@ try {
     console.log("INFO — Service Worker: pagina iniziale caricata");
     const registration = await withTimeout("Service Worker: registrazione", () =>
       swPage.evaluate(async () => {
-        const value = await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.221", { updateViaCache: "none" });
+        const value = await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.225", { updateViaCache: "none" });
         return { scope: value.scope, installingState: value.installing?.state || null };
       }), 15000);
     console.log("INFO — Service Worker: registrazione completata", registration);
@@ -120,7 +134,7 @@ try {
     };
     controller.postMessage({ type: "DSM_LOCAL_AI_SW_VERSION" }, [channel.port2]);
   }));
-  assert.equal(swVersion, "turnigpg-tg-v3.221", "La versione service worker non coincide con quella richiesta dal bootstrap AI.");
+  assert.equal(swVersion, "turnigpg-tg-v3.225", "La versione service worker non coincide con quella richiesta dal bootstrap AI.");
   await swContext.close();
   console.log("PASS — service worker installed version handshake matches local AI bootstrap");
 

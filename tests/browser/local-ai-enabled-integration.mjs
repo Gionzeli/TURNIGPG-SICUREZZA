@@ -8,26 +8,17 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const ROLES = [
-  "pdfjs-browser", "pdfjs-worker", "tesseract-browser", "tesseract-worker",
-  "tesseract-core", "tesseract-ita", "tesseract-eng", "paddle-wrapper",
-  "paddle-model", "onnxruntime-wasm", "transformers-runtime", "qwen-model"
-];
+const ROLES = ["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng"];
 const ENTRYPOINTS = {
   "pdfjs-browser": "vendor/pdfjs/pdf.min.js",
   "pdfjs-worker": "vendor/pdfjs/pdf.worker.min.js",
   "tesseract-browser": "vendor/tesseract/tesseract.min.js",
   "tesseract-worker": "vendor/tesseract/worker.min.js",
   "tesseract-ita": "vendor/tesseract/lang/ita.traineddata.gz",
-  "tesseract-eng": "vendor/tesseract/lang/eng.traineddata.gz",
-  "paddle-wrapper": "vendor/paddleocr/local-paddleocr.js",
-  "transformers-runtime": "vendor/transformers/transformers.min.js"
+  "tesseract-eng": "vendor/tesseract/lang/eng.traineddata.gz"
 };
 const MULTI_FILES = {
-  "tesseract-core": ["vendor/tesseract/core/core-a.wasm", "vendor/tesseract/core/core-b.wasm"],
-  "paddle-model": ["models/paddleocr/pp-ocrv6/model-a.onnx", "models/paddleocr/pp-ocrv6/model-b.onnx"],
-  "onnxruntime-wasm": ["vendor/onnxruntime/ort-a.wasm", "vendor/onnxruntime/ort-b.wasm"],
-  "qwen-model": ["models/qwen2.5-0.5b-instruct/shard-a.bin", "models/qwen2.5-0.5b-instruct/shard-b.bin"]
+  "tesseract-core": ["vendor/tesseract/core/tesseract-core.wasm", "vendor/tesseract/core/tesseract-core-lstm.wasm"]
 };
 async function readServiceWorkerCacheAssets() {
   const source = await readFile(path.join(ROOT, "sw.js"), "utf8");
@@ -55,9 +46,6 @@ export async function runLocalAIEnabledIntegration() {
     const scripts = {
       [ENTRYPOINTS["pdfjs-browser"]]: "window.pdfjsLib = { synthetic: true };",
       [ENTRYPOINTS["tesseract-browser"]]: "window.Tesseract = { synthetic: true };",
-      [ENTRYPOINTS["paddle-wrapper"]]: "window.LocalPaddleOCR = { synthetic: true };",
-      [ENTRYPOINTS["transformers-runtime"]]:
-        "export const env = { backends: { onnx: { wasm: {} } } }; export async function pipeline() { return { synthetic: true }; }"
     };
     for (const [file, body] of Object.entries(scripts)) await put(temp, file, body);
 
@@ -125,7 +113,7 @@ export async function runLocalAIEnabledIntegration() {
     page.on("pageerror", error => pageErrors.push(error.message));
     await page.goto(origin, { waitUntil: "load" });
     await page.evaluate(async () => {
-      await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.221", { updateViaCache: "none" });
+      await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.225", { updateViaCache: "none" });
       await navigator.serviceWorker.ready;
     });
     await page.reload({ waitUntil: "load" });
@@ -141,29 +129,10 @@ export async function runLocalAIEnabledIntegration() {
     }));
     assert.deepEqual(state, {
       ready: true, reason: null, mode: "bundled-offline",
-      pdfjs: true, tesseract: true, paddle: true
+      pdfjs: true, tesseract: true, paddle: undefined
     }, "Bootstrap AI non ha accettato il manifest sintetico verificato.");
     assert.deepEqual(pageErrors, [], "Errori browser durante il bootstrap AI sintetico.");
 
-    const qwenRuntime = await page.evaluate(async () => {
-      const runtime = await window.LocalAIAssets.loadQwenRuntime();
-      return {
-        pipelineType: typeof runtime.pipeline,
-        allowRemoteModels: runtime.env.allowRemoteModels,
-        allowLocalModels: runtime.env.allowLocalModels,
-        useBrowserCache: runtime.env.useBrowserCache,
-        localModelPath: runtime.env.localModelPath,
-        wasmPaths: runtime.env.backends.onnx.wasm.wasmPaths
-      };
-    });
-    assert.deepEqual(qwenRuntime, {
-      pipelineType: "function",
-      allowRemoteModels: false,
-      allowLocalModels: true,
-      useBrowserCache: true,
-      localModelPath: "./models/",
-      wasmPaths: "./vendor/onnxruntime/"
-    }, "Runtime Qwen non configurato in modalità esclusivamente locale.");
 
     const multiFilePaths = Object.values(MULTI_FILES).flat();
     const cachedAssets = await page.evaluate(async paths => {
@@ -178,7 +147,7 @@ export async function runLocalAIEnabledIntegration() {
       }
       return output;
     }, multiFilePaths);
-    assert.equal(cachedAssets.length, 8);
+    assert.equal(cachedAssets.length, 2);
     assert.ok(cachedAssets.every(asset => asset.status === 200 && asset.verified),
       "Il service worker non ha servito tutti i file multipli dalla cache verificata.");
     assert.ok(cachedAssets.every(asset => asset.body.startsWith("synthetic:")),
@@ -195,7 +164,7 @@ export async function runLocalAIEnabledIntegration() {
       const tamperPage = await tamperContext.newPage();
       await tamperPage.goto(origin + "/setup.html", { waitUntil: "load" });
       await tamperPage.evaluate(async () => {
-        await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.221", { updateViaCache: "none" });
+        await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.225", { updateViaCache: "none" });
         await navigator.serviceWorker.ready;
       });
       await tamperPage.reload({ waitUntil: "load" });
@@ -253,7 +222,7 @@ export async function runLocalAIEnabledIntegration() {
       await disabledPage.goto(origin, { waitUntil: "load" });
       await disabledPage.evaluate(async () => {
         // Simulate residue from an interrupted install using the same cache version.
-        const stale = await caches.open("turnigpg-tg-v3.221");
+        const stale = await caches.open("turnigpg-tg-v3.225");
         await stale.put(new URL("/vendor/pdfjs/pdf.min.js", location.origin).href,
           new Response("stale previously enabled bytes", { status: 200 }));
         const unrelated = await caches.open("untrusted-page-cache");
@@ -264,7 +233,7 @@ export async function runLocalAIEnabledIntegration() {
           new Response("other app cache data", { status: 200 }));
         await unrelated.put(new URL("/cache-poison-probe.txt", location.origin).href,
           new Response("foreign cache payload", { status: 200 }));
-        await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.221", { updateViaCache: "none" });
+        await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.225", { updateViaCache: "none" });
         await navigator.serviceWorker.ready;
       });
       await disabledPage.reload({ waitUntil: "load" });
@@ -311,7 +280,7 @@ export async function runLocalAIEnabledIntegration() {
         const negativePage = await negativeContext.newPage();
         await negativePage.goto(origin, { waitUntil: "load" });
         const outcome = await negativePage.evaluate(async () => {
-          const registration = await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.221", {
+          const registration = await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.225", {
             updateViaCache: "none"
           });
           const worker = registration.installing;
@@ -346,11 +315,11 @@ export async function runLocalAIEnabledIntegration() {
     await expectInstallFailure("ruolo asset sconosciuto", unknownRoleManifest);
 
     const missingProvenanceManifest = structuredClone(manifest);
-    delete missingProvenanceManifest.assets.find(item => item.role === "qwen-model").source;
+    delete missingProvenanceManifest.assets.find(item => item.role === "tesseract-eng").source;
     await expectInstallFailure("origine asset mancante", missingProvenanceManifest);
 
     const blankProvenanceManifest = structuredClone(manifest);
-    blankProvenanceManifest.assets.find(item => item.role === "qwen-model").source = "   ";
+    blankProvenanceManifest.assets.find(item => item.role === "tesseract-eng").source = "   ";
     await expectInstallFailure("origine asset vuota", blankProvenanceManifest);
 
     const duplicateNonRepeatableRoleManifest = structuredClone(manifest);
@@ -361,11 +330,11 @@ export async function runLocalAIEnabledIntegration() {
     await expectInstallFailure("ruolo Tesseract lingua non ripetibile", duplicateNonRepeatableRoleManifest);
 
     const badHashManifest = structuredClone(manifest);
-    badHashManifest.assets.find(item => item.role === "qwen-model").sha256 = "0".repeat(64);
+    badHashManifest.assets.find(item => item.role === "tesseract-eng").sha256 = "0".repeat(64);
     await expectInstallFailure("SHA-256 errato", badHashManifest);
 
     const missingRoleManifest = structuredClone(manifest);
-    missingRoleManifest.assets = missingRoleManifest.assets.filter(item => item.role !== "qwen-model");
+    missingRoleManifest.assets = missingRoleManifest.assets.filter(item => item.role !== "tesseract-eng");
     await expectInstallFailure("ruolo richiesto assente", missingRoleManifest);
 
     const duplicateRoleManifest = structuredClone(manifest);
@@ -376,17 +345,17 @@ export async function runLocalAIEnabledIntegration() {
     await expectInstallFailure("entrypoint singolo duplicato", duplicateRoleManifest);
 
     const badSizeManifest = structuredClone(manifest);
-    badSizeManifest.assets.find(item => item.role === "qwen-model").sizeBytes += 1;
+    badSizeManifest.assets.find(item => item.role === "tesseract-eng").sizeBytes += 1;
     await expectInstallFailure("dimensione dichiarata errata", badSizeManifest);
 
     const duplicatePathManifest = structuredClone(manifest);
     duplicatePathManifest.assets.push({
-      ...duplicatePathManifest.assets.find(item => item.role === "qwen-model")
+      ...duplicatePathManifest.assets.find(item => item.role === "tesseract-eng")
     });
     await expectInstallFailure("percorso duplicato tra ruoli", duplicatePathManifest);
 
     const traversalManifest = structuredClone(manifest);
-    const traversalAsset = traversalManifest.assets.find(item => item.role === "qwen-model");
+    const traversalAsset = traversalManifest.assets.find(item => item.role === "tesseract-eng");
     traversalAsset.path = "models/qwen2.5-0.5b-instruct/../../escape.bin";
     await expectInstallFailure("percorso con traversal", traversalManifest);
 
@@ -395,20 +364,6 @@ export async function runLocalAIEnabledIntegration() {
       "vendor/tesseract/lang/core-invalid.wasm";
     await expectInstallFailure("core Tesseract fuori directory dedicata", wrongCoreDirectoryManifest);
 
-    const wrongDirectoryManifest = structuredClone(manifest);
-    wrongDirectoryManifest.assets.find(item => item.role === "paddle-model").path =
-      "models/qwen2.5-0.5b-instruct/model-a.onnx";
-    await expectInstallFailure("directory non coerente con il ruolo", wrongDirectoryManifest);
-
-    const wrongOnnxDirectoryManifest = structuredClone(manifest);
-    wrongOnnxDirectoryManifest.assets.find(item => item.role === "onnxruntime-wasm").path =
-      "vendor/other-runtime/ort-invalid.wasm";
-    await expectInstallFailure("ONNX Runtime fuori directory dedicata", wrongOnnxDirectoryManifest);
-
-    const wrongQwenDirectoryManifest = structuredClone(manifest);
-    wrongQwenDirectoryManifest.assets.find(item => item.role === "qwen-model").path =
-      "models/other-qwen/model-invalid.safetensors";
-    await expectInstallFailure("modello Qwen fuori directory dedicata", wrongQwenDirectoryManifest);
 
     await put(temp, "local-ai-assets.json", JSON.stringify(manifest));
     console.log("PASS — service worker enabled-manifest install, SHA-256 cache, multi-file roles, bootstrap and fail-closed regressions");
