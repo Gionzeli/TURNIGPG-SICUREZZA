@@ -35,8 +35,6 @@ jobs:
           cp .build/local-ai/node_modules/tesseract.js/dist/tesseract.min.js vendor/tesseract/tesseract.min.js
           cp .build/local-ai/node_modules/tesseract.js/dist/worker.min.js vendor/tesseract/worker.min.js
           cp .build/local-ai/node_modules/tesseract.js-core/tesseract-core* vendor/tesseract/core/
-          curl -fL --retry 3 https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/ita.traineddata.gz -o vendor/tesseract/lang/ita.traineddata.gz
-          curl -fL --retry 3 https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/eng.traineddata.gz -o vendor/tesseract/lang/eng.traineddata.gz
           cp .build/local-ai/node_modules/pdfjs-dist/LICENSE vendor/licenses/PDFJS-LICENSE.txt
           cp .build/local-ai/node_modules/tesseract.js/LICENSE vendor/licenses/TESSERACT-JS-LICENSE.txt
           cp .build/local-ai/node_modules/tesseract.js-core/LICENSE vendor/licenses/TESSERACT-CORE-LICENSE.txt
