@@ -887,7 +887,7 @@ for(let i=1;i<=pagesToRead;i++){
   // Nei fogli ruotati ogni giornata è una colonna verticale: raggruppa per X.
   for(const v of items){const x=Number(v.tr[4])||0,y=Number(v.tr[5])||0,key=vertical?x:y;let row=rows.find(z=>Math.abs(z.anchor-key)<3.5);if(!row){row={key,anchor:key,items:[]};rows.push(row)}row.items.push({x,y,t:v.t})}
   pageText=vertical
-   ?rows.sort((a,b)=>b.key-a.key).map(row=>row.items.sort((a,b)=>b.y-a.y).map(v=>v.t).join(" | ")).filter(Boolean).join("\n")
+   ?rows.sort((a,b)=>b.key-a.key).map(row=>row.items.sort((a,b)=>b.y-a.y).map(v=>withGeometry?"@"+Math.round(v.y)+":"+v.t:v.t).join(" | ")).filter(Boolean).join("\n")
    :rows.sort((a,b)=>b.key-a.key).map(row=>row.items.sort((a,b)=>a.x-b.x).map(v=>withGeometry?"@"+Math.round(v.x)+":"+v.t:v.t).join(" | ")).filter(Boolean).join("\n"); }catch(e){console.warn("Estrazione testo PDF pagina "+i,e)}
  if(pageText)texts.push("PAGINA "+i+":\n"+pageText);
  const readableChars=(pageText.match(/[A-Za-zÀ-ÿ0-9]/g)||[]).length;
