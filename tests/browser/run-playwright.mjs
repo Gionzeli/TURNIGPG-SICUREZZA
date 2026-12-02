@@ -89,7 +89,7 @@ try {
     console.log("INFO — Service Worker: pagina iniziale caricata");
     const registration = await withTimeout("Service Worker: registrazione", () =>
       swPage.evaluate(async () => {
-        const value = await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.224", { updateViaCache: "none" });
+        const value = await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.225", { updateViaCache: "none" });
         return { scope: value.scope, installingState: value.installing?.state || null };
       }), 15000);
     console.log("INFO — Service Worker: registrazione completata", registration);
@@ -120,7 +120,7 @@ try {
     };
     controller.postMessage({ type: "DSM_LOCAL_AI_SW_VERSION" }, [channel.port2]);
   }));
-  assert.equal(swVersion, "turnigpg-tg-v3.224", "La versione service worker non coincide con quella richiesta dal bootstrap AI.");
+  assert.equal(swVersion, "turnigpg-tg-v3.225", "La versione service worker non coincide con quella richiesta dal bootstrap AI.");
   await swContext.close();
   console.log("PASS — service worker installed version handshake matches local AI bootstrap");
 
