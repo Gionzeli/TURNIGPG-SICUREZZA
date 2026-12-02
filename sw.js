@@ -1,19 +1,10 @@
 /* Turni GPG/sicurezza - service worker. Gli asset AI sono preinstallati e verificati. */
 const CACHE_PREFIX="turnigpg-tg-v";
-const VERSION=CACHE_PREFIX+"3.224";
+const VERSION=CACHE_PREFIX+"3.225";
 const ASSETS=["./","index.html","favicon.ico","manifest.webmanifest","manifest-gpg.webmanifest","manifest-sicurezza.webmanifest","manifest-portierato.webmanifest","install-gpg.html","install-sicurezza.html","install-portierato.html","icon-gpg.svg","icon-sicurezza.svg","icon-portierato.svg","updates.json","local-ai-assets.json","local-reader.js?v=2.3.87","local-qwen.js","local-ai-bootstrap.js","local-learning.js","src/ui/legacy-migration-page.js?v=2","src/ui/shift-calendar-export.js","src/ui/dsm-canonical-account-bridge.js","src/ui/dsm-canonical-account-bootstrap.js","src/ui/dsm-membership-invite-page.js","src/ui/dsm-core-workspace.js","src/ui/shift-page.js","src/ui/history-page.js","src/ui/history-viewer.js","src/ui/history-csv-export.js","src/core/account/account-context.js","src/core/account/account-guard.js","src/core/account/account-lifecycle-coordinator.js","src/core/account/account-lifecycle-cross-tab.js","src/core/database/create-dsm-session.js","src/core/database/database-errors.js","src/core/database/database-schema.js","src/core/database/database-transactions.js","src/core/database/database.js","src/core/database/index.js","src/core/legacy/legacy-read-adapter.js","src/core/repositories/absence-repository.js","src/core/repositories/base-repository.js","src/core/repositories/history-repository.js","src/core/repositories/migration-job-repository.js","src/core/repositories/profile-repository.js","src/core/repositories/quarantine-repository.js","src/core/repositories/settings-repository.js","src/core/repositories/shift-repository.js","src/core/services/absence-service.js","src/core/services/history-service.js","src/core/services/legacy-shift-import-service.js","src/core/services/profile-service.js","src/core/services/service-validation.js","src/core/services/shift-service.js","src/adapters/firebase/firebase-auth-adapter.js","favicon-32.png","icon-192.png","icon-512.png","icon.svg"];
-const REQUIRED_ROLES=["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng","paddle-wrapper","paddle-model","onnxruntime-wasm","transformers-runtime","qwen-model"];
+const REQUIRED_ROLES=["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng"];
 const MULTI_FILE_ROLES=new Set(["tesseract-core","paddle-model","onnxruntime-wasm","qwen-model"]);
-const EXPECTED_ENTRYPOINTS={
-  "pdfjs-browser":"vendor/pdfjs/pdf.min.js",
-  "pdfjs-worker":"vendor/pdfjs/pdf.worker.min.js",
-  "tesseract-browser":"vendor/tesseract/tesseract.min.js",
-  "tesseract-worker":"vendor/tesseract/worker.min.js",
-  "tesseract-ita":"vendor/tesseract/lang/ita.traineddata.gz",
-  "tesseract-eng":"vendor/tesseract/lang/eng.traineddata.gz",
-  "paddle-wrapper":"vendor/paddleocr/local-paddleocr.js",
-  "transformers-runtime":"vendor/transformers/transformers.min.js"
-};
+const EXPECTED_ENTRYPOINTS={"pdfjs-browser":"vendor/pdfjs/pdf.min.js","pdfjs-worker":"vendor/pdfjs/pdf.worker.min.js","tesseract-browser":"vendor/tesseract/tesseract.min.js","tesseract-worker":"vendor/tesseract/worker.min.js","tesseract-ita":"vendor/tesseract/lang/ita.traineddata.gz","tesseract-eng":"vendor/tesseract/lang/eng.traineddata.gz"};
 const APP_SCOPE=new URL("./",self.registration.scope);
 
 async function installLocalAIAssets(cache){
@@ -67,9 +58,6 @@ async function installLocalAIAssets(cache){
       throw new Error("Percorso asset AI non valido");
     }
     if(item.role==="tesseract-core"&&!item.path.startsWith("vendor/tesseract/core/"))throw new Error("Core Tesseract fuori directory");
-    if(item.role==="paddle-model"&&!item.path.startsWith("models/paddleocr/pp-ocrv6/"))throw new Error("Modello PaddleOCR fuori directory");
-    if(item.role==="onnxruntime-wasm"&&!item.path.startsWith("vendor/onnxruntime/"))throw new Error("ONNX Runtime fuori directory");
-    if(item.role==="qwen-model"&&!item.path.startsWith("models/qwen2.5-0.5b-instruct/"))throw new Error("Modello Qwen fuori directory");
     const url=new URL(item.path,APP_SCOPE);
     if(url.origin!==self.location.origin||!url.pathname.startsWith(APP_SCOPE.pathname)){
       throw new Error("Asset AI fuori dall'origine locale");
