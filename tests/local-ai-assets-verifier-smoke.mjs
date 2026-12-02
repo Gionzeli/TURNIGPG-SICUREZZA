@@ -60,6 +60,6 @@ try{
 const disabled=await mkdtemp(path.join(os.tmpdir(),"local-ai-disabled-"));
 try{
  await writeFile(path.join(disabled,"local-ai-assets.json"),JSON.stringify({schemaVersion:1,enabled:false,mode:"bundled-offline",requiredRoles:roles,assets:[]}));
- if(run(disabled).status!==0||run(disabled).status===0 && run(disabled,true).status===0)throw new Error("Manifest disabilitato gestito in modo errato.");
+ if(run(disabled,false).status!==0||run(disabled,true).status===0)throw new Error("Manifest disabilitato gestito in modo errato.");
  console.log("PASS — release bloccata quando gli asset non sono confezionati.");
 }finally{await rm(disabled,{recursive:true,force:true});}
