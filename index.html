@@ -866,7 +866,7 @@ const PDF_WORKER="./vendor/pdfjs/pdf.worker.min.js";
 try{
 if(!window.pdfjsLib)throw{code:"pdf_load",detail:"PDF.js offline non installato nell’applicazione"};
 if(!window.pdfjsLib)throw{code:"pdf_load"};
-pdfjsLib.GlobalWorkerOptions.workerSrc=PDF_WORKER;
+pdfjsLib.GlobalWorkerOptions.workerSrc=new URL(PDF_WORKER,document.baseURI).href;
 const data=await f.arrayBuffer();
 if(!data||!data.byteLength)throw{code:"pdf_empty"};
 const task=pdfjsLib.getDocument({data,useWorkerFetch:false,isEvalSupported:false});
@@ -918,7 +918,7 @@ for(let i=1;i<=pagesToRead;i++){
  }
 }
 return{imgs:out,text:forceOCR?"":texts.join("\n\n").slice(0,60000)};
-}catch(e){if(e&&e.code)throw e;console.error("Errore conversione PDF",e);throw{code:"pdf_read"}}
+}catch(e){if(e&&e.code)throw e;const name=String(e?.name||"Error").slice(0,60),message=String(e?.message||e||"Errore sconosciuto").replace(/[<>]/g,"").slice(0,180);console.error("Errore conversione PDF",e);throw{code:"pdf_read",detail:name+": "+message}}
 }
 const cleanPost=p=>String(p||"").replace(/\bVIGILANZA\s+FISSA\b/gi,"").replace(/A\.?O\.?U\.?C\.?\s*POLICLINICO(\s+DI)?\s+BARI/gi,"").replace(/P(?:iazza|\.?zza|\.)?\s*Giulio\s+Cesare,?\s*(?:n\.?\s*)?11(?:\s*[-–,]?\s*(?:70124\s*)?Bari)?/gi,"").replace(/\s*[-–]\s*[-–]\s*/g," - ").replace(/^[\s\-–,\/]+|[\s\-–,\/]+$/g,"").trim();
 let aiKind="";
