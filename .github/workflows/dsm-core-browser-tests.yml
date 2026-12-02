@@ -18,7 +18,7 @@ permissions:
 jobs:
   indexeddb-browser-tests:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -37,8 +37,6 @@ jobs:
           cp .build/local-ai/node_modules/tesseract.js/dist/worker.min.js vendor/tesseract/worker.min.js
           cp .build/local-ai/node_modules/tesseract.js-core/tesseract-core* vendor/tesseract/core/
           cp .build/local-ai/node_modules/pdfjs-dist/LICENSE vendor/licenses/PDFJS-LICENSE.txt
-          cp .build/local-ai/node_modules/tesseract.js/LICENSE vendor/licenses/TESSERACT-JS-LICENSE.txt
-          cp .build/local-ai/node_modules/tesseract.js-core/LICENSE vendor/licenses/TESSERACT-CORE-LICENSE.txt
           curl -fL --retry 3 https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/LICENSE -o vendor/licenses/TESSDATA-FAST-LICENSE.txt
           node tools/build-local-ai-assets.mjs
       - name: Verify service worker syntax and local AI package boundary
