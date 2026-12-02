@@ -46,8 +46,14 @@ async function run() {
   } finally {
     await worker.terminate();
   }
+  await import("../../local-reader.js");
+  const payrollFallbackText = await window.LocalDocAI.ocrPayslipImages([canvas]);
+  const payrollFallbackNormalized = String(payrollFallbackText).toUpperCase().replace(/[^A-Z]/g, "");
+  if (!payrollFallbackNormalized.includes("LOCALOCROK")) {
+    throw new Error("Il fallback cedolino da PaddleOCR a Tesseract non ha riconosciuto il testo sintetico: " + payrollFallbackText);
+  }
   document.querySelector("#result").dataset.result = "pass";
-  document.querySelector("#result").textContent = "PASS — PDF.js e Tesseract locali funzionano.";
+  document.querySelector("#result").textContent = "PASS — PDF.js, Tesseract e fallback OCR busta paga locali funzionano.";
 }
 run().catch(error => {
   const output = document.querySelector("#result");
