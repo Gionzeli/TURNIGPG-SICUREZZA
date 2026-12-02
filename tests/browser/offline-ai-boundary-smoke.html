@@ -93,7 +93,7 @@
         fixture.width=32;fixture.height=32;
         const failures=[];
         try{await window.LocalDocAI.ocrImages([fixture])}catch(error){if(/Tesseract offline non installato/i.test(String(error?.message||error)))failures.push("Tesseract: fail-closed");else throw error}
-        try{await window.LocalDocAI.ocrPayslipImages([fixture])}catch(error){if(/PaddleOCR offline non installato/i.test(String(error?.message||error)))failures.push("PaddleOCR: fail-closed");else throw error}
+        try{await window.LocalDocAI.ocrPayslipImages([fixture])}catch(error){if(/Tesseract offline non installato/i.test(String(error?.message||error)))failures.push("PaddleOCR assente: fallback Tesseract fail-closed");else throw error}
         try{await createLocalQwen().init()}catch(error){if(/Qwen offline non installato/i.test(String(error?.message||error)))failures.push("Qwen: fail-closed");else throw error}
         if(failures.length!==3)throw new Error("Non tutti i motori mancanti hanno interrotto il caricamento: "+failures.join(", "));
         if(externalAttempts.length)throw new Error("Tentativi di rete esterna rilevati: "+externalAttempts.join("; "));
