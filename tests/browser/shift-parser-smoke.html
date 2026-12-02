@@ -261,10 +261,10 @@
           throw new Error("Un alias personalizzato aggregato ha valorizzato altre trattenute: "+JSON.stringify(customAggregate));
         }
         const cesivLandscape=parser([
-          "RIGA 1: @900:Data | @760:Orario | @610:Tipologia | @430:Cliente | @180:Obiettivo",
-          "RIGA 2: @900:27/11/26 | @760:18,00 | @700:22,00 | @610:VIGILANZA FISSA | @430:AOUC POLICLINICO | @180:PRONTO SOCCORSO TRIAGE",
-          "RIGA 3: @900: | @760:22,00 | @700:6,00 | @610:VIGILANZA FISSA | @430:AOUC POLICLINICO | @180:PRONTO SOCCORSO OCULISTICO",
-          "RIGA 4: @900:28/11/26 | @760:18,00 | @700:22,00 | @610:VIGILANZA FISSA | @430:AOUC POLICLINICO | @180:PRONTO SOCCORSO TRIAGE"
+          "RIGA 1: @100:Data | @300:Orario | @450:Tipologia | @650:Cliente | @900:Obiettivo",
+          "RIGA 2: @100:27/11/26 | @300:18,00 | @360:22,00 | @450:VIGILANZA FISSA | @650:AOUC POLICLINICO | @900:PRONTO SOCCORSO TRIAGE",
+          "RIGA 3: @100: | @300:22,00 | @360:6,00 | @450:VIGILANZA FISSA | @650:AOUC POLICLINICO | @900:PRONTO SOCCORSO OCULISTICO",
+          "RIGA 4: @100:28/11/26 | @300:18,00 | @360:22,00 | @450:VIGILANZA FISSA | @650:AOUC POLICLINICO | @900:PRONTO SOCCORSO TRIAGE"
         ].join("\\n"));
         if(cesivLandscape.length!==3||
           cesivLandscape[0].date!=="2026-11-27"||cesivLandscape[0].start_time!=="18:00"||cesivLandscape[0].end_time!=="22:00"||cesivLandscape[0].post!=="PRONTO SOCCORSO TRIAGE"||
