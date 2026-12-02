@@ -83,3 +83,47 @@ test("active calendar export accepts shifts saved on earlier days when their ser
     [oldEntry]
   );
 });
+
+
+test("calendar event rejects impossible dates instead of normalizing them", () => {
+  assert.throws(
+    () => buildShiftCalendarEvent(shift("invalid-date", { date: "2026-02-30" })),
+    /Data del turno non valida/
+  );
+});
+
+test("active calendar selection excludes impossible dates", async () => {
+  const { selectActiveShiftsForCalendarExport } = await import("../src/ui/shift-calendar-export.js");
+  const shifts = [
+    shift("valid", { date: "2026-12-08" }),
+    shift("invalid-month", { date: "2026-13-08" }),
+    shift("invalid-day", { date: "2026-04-31" })
+  ];
+  assert.deepEqual(
+    selectActiveShiftsForCalendarExport(shifts, { today: "2026-12-01" }).map(item => item.id),
+    ["valid"]
+  );
+});
+
+
+test("description uses RFC 5545 escaped newline separators", () => {
+  const ics = buildShiftCalendarEvent(shift("description-lines"), {
+    uid: "turnigpg-description-lines",
+    now: new Date("2026-12-01T10:00:00Z")
+  });
+  const unfolded = ics.replace(/\r\n[ \t]/g, "");
+  assert.ok(unfolded.includes(String.raw`DESCRIPTION:Servizio: Postazione di prova\nIndirizzo: Via Roma 10\, Bari\nData: 2026-12-03\nOrario: 10:00–18:00`));
+  assert.ok(!unfolded.includes(String.raw`\\n`));
+});
+
+
+test("folded calendar lines never exceed the RFC 5545 75-octet limit", () => {
+  const longPost = "Postazione di sicurezza àèìòù – controllo accessi ".repeat(3);
+  const ics = buildShiftCalendarEvent(shift("long-unicode", { post: longPost }), {
+    uid: "turnigpg-long-unicode",
+    now: new Date("2026-12-01T10:00:00Z")
+  });
+  const physicalLines = ics.split("\r\n").filter(Boolean);
+  assert.ok(physicalLines.every(line => new TextEncoder().encode(line).length <= 75));
+  assert.ok(ics.replace(/\r\n[ \t]/g, "").includes("SUMMARY:Turno - " + longPost.trim()));
+});

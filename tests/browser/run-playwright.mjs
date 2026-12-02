@@ -49,18 +49,62 @@ for (const [value, expected] of csvSafetyCases) {
 assert.throws(() => buildHistoryCsv(null), /array/);
 console.log("PASS — CSV serializer: formula prefixes, quotes, and invalid input");
 
+async function withTimeout(label, operation, timeoutMs = 15000) {
+  let timeout;
+  try {
+    return await Promise.race([
+      Promise.resolve().then(operation),
+      new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(new Error(`${label}: timeout dopo ${timeoutMs} ms`)), timeoutMs);
+      })
+    ]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 const browser = await chromium.launch({ headless: true });
 let pageErrors = [];
 try {
   // Verify the actual installed service worker version handshake used by the local AI bootstrap.
   const swContext = await browser.newContext();
   const swPage = await swContext.newPage();
-  await swPage.goto("http://127.0.0.1:8000/", { waitUntil: "domcontentloaded" });
-  await swPage.evaluate(async () => {
-    await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.221", { updateViaCache: "none" });
-    await navigator.serviceWorker.ready;
+  const swDiagnostics = { pageErrors: [], consoleErrors: [], failedRequests: [], workerErrors: [] };
+  swPage.on("pageerror", error => swDiagnostics.pageErrors.push(error.stack || error.message));
+  swPage.on("console", message => {
+    if (message.type() === "error") swDiagnostics.consoleErrors.push(message.text());
   });
-  await swPage.reload({ waitUntil: "domcontentloaded" });
+  swPage.on("requestfailed", request => swDiagnostics.failedRequests.push({
+    url: request.url(),
+    error: request.failure()?.errorText || "request failed"
+  }));
+  swContext.on("serviceworker", worker => {
+    worker.on("console", message => {
+      if (message.type() === "error") swDiagnostics.workerErrors.push(message.text());
+    });
+  });
+  try {
+    await withTimeout("Service Worker: navigazione iniziale", () =>
+      swPage.goto("http://127.0.0.1:8000/", { waitUntil: "domcontentloaded" }), 10000);
+    console.log("INFO — Service Worker: pagina iniziale caricata");
+    const registration = await withTimeout("Service Worker: registrazione", () =>
+      swPage.evaluate(async () => {
+        const value = await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.221", { updateViaCache: "none" });
+        return { scope: value.scope, installingState: value.installing?.state || null };
+      }), 15000);
+    console.log("INFO — Service Worker: registrazione completata", registration);
+    const ready = await withTimeout("Service Worker: installazione/attivazione e navigator.serviceWorker.ready", () =>
+      swPage.evaluate(async () => {
+        const value = await navigator.serviceWorker.ready;
+        return { scope: value.scope, activeState: value.active?.state || null, scriptURL: value.active?.scriptURL || null };
+      }), 15000);
+    console.log("INFO — Service Worker: worker attivo", ready);
+    await withTimeout("Service Worker: reload pagina controllata", () =>
+      swPage.reload({ waitUntil: "domcontentloaded" }), 10000);
+  } catch (error) {
+    console.error("Service Worker diagnostics:", { ...swDiagnostics, error: error.stack || error.message });
+    throw error;
+  }
   const swVersion = await swPage.evaluate(() => new Promise((resolve, reject) => {
     const controller = navigator.serviceWorker?.controller;
     if (!controller) return reject(new Error("Service worker non controlla la pagina dopo l'installazione."));
