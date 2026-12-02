@@ -8,26 +8,17 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const ROLES = [
-  "pdfjs-browser", "pdfjs-worker", "tesseract-browser", "tesseract-worker",
-  "tesseract-core", "tesseract-ita", "tesseract-eng", "paddle-wrapper",
-  "paddle-model", "onnxruntime-wasm", "transformers-runtime", "qwen-model"
-];
+const ROLES = ["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng"];
 const ENTRYPOINTS = {
   "pdfjs-browser": "vendor/pdfjs/pdf.min.js",
   "pdfjs-worker": "vendor/pdfjs/pdf.worker.min.js",
   "tesseract-browser": "vendor/tesseract/tesseract.min.js",
   "tesseract-worker": "vendor/tesseract/worker.min.js",
   "tesseract-ita": "vendor/tesseract/lang/ita.traineddata.gz",
-  "tesseract-eng": "vendor/tesseract/lang/eng.traineddata.gz",
-  "paddle-wrapper": "vendor/paddleocr/local-paddleocr.js",
-  "transformers-runtime": "vendor/transformers/transformers.min.js"
+  "tesseract-eng": "vendor/tesseract/lang/eng.traineddata.gz"
 };
 const MULTI_FILES = {
-  "tesseract-core": ["vendor/tesseract/core/core-a.wasm", "vendor/tesseract/core/core-b.wasm"],
-  "paddle-model": ["models/paddleocr/pp-ocrv6/model-a.onnx", "models/paddleocr/pp-ocrv6/model-b.onnx"],
-  "onnxruntime-wasm": ["vendor/onnxruntime/ort-a.wasm", "vendor/onnxruntime/ort-b.wasm"],
-  "qwen-model": ["models/qwen2.5-0.5b-instruct/shard-a.bin", "models/qwen2.5-0.5b-instruct/shard-b.bin"]
+  "tesseract-core": ["vendor/tesseract/core/tesseract-core.wasm", "vendor/tesseract/core/tesseract-core-lstm.wasm"]
 };
 async function readServiceWorkerCacheAssets() {
   const source = await readFile(path.join(ROOT, "sw.js"), "utf8");
@@ -55,9 +46,6 @@ export async function runLocalAIEnabledIntegration() {
     const scripts = {
       [ENTRYPOINTS["pdfjs-browser"]]: "window.pdfjsLib = { synthetic: true };",
       [ENTRYPOINTS["tesseract-browser"]]: "window.Tesseract = { synthetic: true };",
-      [ENTRYPOINTS["paddle-wrapper"]]: "window.LocalPaddleOCR = { synthetic: true };",
-      [ENTRYPOINTS["transformers-runtime"]]:
-        "export const env = { backends: { onnx: { wasm: {} } } }; export async function pipeline() { return { synthetic: true }; }"
     };
     for (const [file, body] of Object.entries(scripts)) await put(temp, file, body);
 
@@ -125,7 +113,7 @@ export async function runLocalAIEnabledIntegration() {
     page.on("pageerror", error => pageErrors.push(error.message));
     await page.goto(origin, { waitUntil: "load" });
     await page.evaluate(async () => {
-      await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.224", { updateViaCache: "none" });
+      await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.225", { updateViaCache: "none" });
       await navigator.serviceWorker.ready;
     });
     await page.reload({ waitUntil: "load" });
@@ -141,7 +129,7 @@ export async function runLocalAIEnabledIntegration() {
     }));
     assert.deepEqual(state, {
       ready: true, reason: null, mode: "bundled-offline",
-      pdfjs: true, tesseract: true, paddle: true
+      pdfjs: true, tesseract: true, paddle: undefined
     }, "Bootstrap AI non ha accettato il manifest sintetico verificato.");
     assert.deepEqual(pageErrors, [], "Errori browser durante il bootstrap AI sintetico.");
 
@@ -178,7 +166,7 @@ export async function runLocalAIEnabledIntegration() {
       }
       return output;
     }, multiFilePaths);
-    assert.equal(cachedAssets.length, 8);
+    assert.equal(cachedAssets.length, 2);
     assert.ok(cachedAssets.every(asset => asset.status === 200 && asset.verified),
       "Il service worker non ha servito tutti i file multipli dalla cache verificata.");
     assert.ok(cachedAssets.every(asset => asset.body.startsWith("synthetic:")),
@@ -195,7 +183,7 @@ export async function runLocalAIEnabledIntegration() {
       const tamperPage = await tamperContext.newPage();
       await tamperPage.goto(origin + "/setup.html", { waitUntil: "load" });
       await tamperPage.evaluate(async () => {
-        await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.224", { updateViaCache: "none" });
+        await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.225", { updateViaCache: "none" });
         await navigator.serviceWorker.ready;
       });
       await tamperPage.reload({ waitUntil: "load" });
@@ -253,7 +241,7 @@ export async function runLocalAIEnabledIntegration() {
       await disabledPage.goto(origin, { waitUntil: "load" });
       await disabledPage.evaluate(async () => {
         // Simulate residue from an interrupted install using the same cache version.
-        const stale = await caches.open("turnigpg-tg-v3.224");
+        const stale = await caches.open("turnigpg-tg-v3.225");
         await stale.put(new URL("/vendor/pdfjs/pdf.min.js", location.origin).href,
           new Response("stale previously enabled bytes", { status: 200 }));
         const unrelated = await caches.open("untrusted-page-cache");
@@ -264,7 +252,7 @@ export async function runLocalAIEnabledIntegration() {
           new Response("other app cache data", { status: 200 }));
         await unrelated.put(new URL("/cache-poison-probe.txt", location.origin).href,
           new Response("foreign cache payload", { status: 200 }));
-        await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.224", { updateViaCache: "none" });
+        await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.225", { updateViaCache: "none" });
         await navigator.serviceWorker.ready;
       });
       await disabledPage.reload({ waitUntil: "load" });
@@ -311,7 +299,7 @@ export async function runLocalAIEnabledIntegration() {
         const negativePage = await negativeContext.newPage();
         await negativePage.goto(origin, { waitUntil: "load" });
         const outcome = await negativePage.evaluate(async () => {
-          const registration = await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.224", {
+          const registration = await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.225", {
             updateViaCache: "none"
           });
           const worker = registration.installing;
