@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { copyFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
-import path from "node:path";
+import path from "node:path";\nimport { gzipSync } from "node:zlib";
 
 const root = process.cwd();
 const deps = path.join(root, ".build/local-ai/node_modules");
@@ -39,10 +39,10 @@ if (!(await readdir(path.join(root, "vendor/tesseract/core"))).some(name => name
   throw new Error("Nessun core WASM Tesseract è stato confezionato.");
 }
 for (const lang of ["ita", "eng"]) {
-  const url = `https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/${tessdataCommit}/${lang}.traineddata.gz`;
+  const url = `https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/${tessdataCommit}/${lang}.traineddata`;
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Download modello ${lang} fallito: HTTP ${response.status}`);
-  await writeFile(path.join(root, `vendor/tesseract/lang/${lang}.traineddata.gz`), Buffer.from(await response.arrayBuffer()));
+  await writeFile(path.join(root, `vendor/tesseract/lang/${lang}.traineddata.gz`), gzipSync(Buffer.from(await response.arrayBuffer())));
 }
 const licenseCopies = [
   [path.join(deps, "pdfjs-dist/LICENSE"), "vendor/licenses/PDFJS-LICENSE.txt"],
