@@ -3,7 +3,7 @@
   "short_name": "Turni GPG",
   "description": "Registra i tuoi turni e stima la busta paga.",
   "lang": "it",
-  "start_url": "./",
+  "start_url": "./?pwaRole=gpg",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
@@ -20,5 +20,6 @@
       "type": "image/svg+xml",
       "purpose": "any"
     }
-  ]
+  ],
+  "id": "./?pwaRole=gpg"
 }
