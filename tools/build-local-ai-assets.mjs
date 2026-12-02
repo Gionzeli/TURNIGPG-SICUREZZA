@@ -46,11 +46,17 @@ for (const lang of ["ita", "eng"]) {
   await writeFile(path.join(root, `vendor/tesseract/lang/${lang}.traineddata.gz`), gzipSync(Buffer.from(await response.arrayBuffer())));
 }
 const licenseCopies = [
-  [path.join(deps, "pdfjs-dist/LICENSE"), "vendor/licenses/PDFJS-LICENSE.txt"],
-  [path.join(deps, "tesseract.js/LICENSE"), "vendor/licenses/TESSERACT-JS-LICENSE.txt"],
-  [path.join(coreDir, "LICENSE"), "vendor/licenses/TESSERACT-CORE-LICENSE.txt"]
+  [path.join(deps, "pdfjs-dist/LICENSE"), "vendor/licenses/PDFJS-LICENSE.txt"]
 ];
 for (const [source, target] of licenseCopies) await copyFile(source, path.join(root, target));
+for (const [url, target] of [
+  ["https://raw.githubusercontent.com/naptha/tesseract.js/v5.1.1/LICENSE.md", "vendor/licenses/TESSERACT-JS-LICENSE.txt"],
+  ["https://raw.githubusercontent.com/naptha/tesseract.js-core/v5.1.1/LICENSE", "vendor/licenses/TESSERACT-CORE-LICENSE.txt"]
+]) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("Licenza non scaricabile: " + url);
+  await writeFile(path.join(root, target), Buffer.from(await response.arrayBuffer()));
+}
 const tessLicense = await fetch(`https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/${tessdataCommit}/LICENSE`);
 if (!tessLicense.ok) throw new Error("Licenza tessdata_fast non scaricabile.");
 await writeFile(path.join(root, "vendor/licenses/TESSDATA-FAST-LICENSE.txt"), Buffer.from(await tessLicense.arrayBuffer()));
