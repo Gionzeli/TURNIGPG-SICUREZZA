@@ -1,0 +1,24 @@
+{
+  "name": "Turni GPG",
+  "short_name": "Turni GPG",
+  "description": "Registra i tuoi turni e stima la busta paga.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3F7FB",
+  "theme_color": "#0B57D0",
+  "categories": [
+    "productivity",
+    "business"
+  ],
+  "icons": [
+    {
+      "src": "icon-gpg.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "Turni Sicurezza",
+  "short_name": "Sicurezza",
+  "description": "Registra i tuoi turni e stima la busta paga.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3F7FB",
+  "theme_color": "#167A43",
+  "categories": [
+    "productivity",
+    "business"
+  ],
+  "icons": [
+    {
+      "src": "icon-sicurezza.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
