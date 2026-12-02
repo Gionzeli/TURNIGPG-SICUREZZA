@@ -13,13 +13,8 @@ const root = testRootIndex >= 0
   ? path.resolve(testRoot)
   : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const manifestPath = path.join(root, "local-ai-assets.json");
-const requiredRoles = [
-  "pdfjs-browser", "pdfjs-worker",
-  "tesseract-browser", "tesseract-worker", "tesseract-core", "tesseract-ita", "tesseract-eng",
-  "paddle-wrapper", "paddle-model", "onnxruntime-wasm",
-  "transformers-runtime", "qwen-model"
-];
-const multiFileRoles = new Set(["tesseract-core", "paddle-model", "onnxruntime-wasm", "qwen-model"]);
+const requiredRoles = ["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng"];
+const multiFileRoles = new Set(["tesseract-core"]);
 const requireReady = process.argv.includes("--require-ready");
 try {
   const rootStat = await lstat(root);
@@ -37,9 +32,7 @@ const exactPaths = {
   "tesseract-browser": "vendor/tesseract/tesseract.min.js",
   "tesseract-worker": "vendor/tesseract/worker.min.js",
   "tesseract-ita": "vendor/tesseract/lang/ita.traineddata.gz",
-  "tesseract-eng": "vendor/tesseract/lang/eng.traineddata.gz",
-  "paddle-wrapper": "vendor/paddleocr/local-paddleocr.js",
-  "transformers-runtime": "vendor/transformers/transformers.min.js"
+  "tesseract-eng": "vendor/tesseract/lang/eng.traineddata.gz"
 };
 
 function fail(message) {
@@ -105,9 +98,6 @@ for (const item of manifest.assets) {
   seenPaths.add(item.path);
   seenRoles.add(item.role);
   if (item.role === "tesseract-core" && !item.path.startsWith("vendor/tesseract/core/")) fail("core Tesseract fuori directory");
-  if (item.role === "paddle-model" && !item.path.startsWith("models/paddleocr/pp-ocrv6/")) fail("modello PaddleOCR fuori directory");
-  if (item.role === "onnxruntime-wasm" && !item.path.startsWith("vendor/onnxruntime/")) fail("ONNX Runtime fuori directory");
-  if (item.role === "qwen-model" && !item.path.startsWith("models/qwen2.5-0.5b-instruct/")) fail("modello Qwen fuori directory");
   if (!Number.isSafeInteger(item.sizeBytes) || item.sizeBytes < 1 ||
       !/^[a-f0-9]{64}$/i.test(item.sha256 || "") ||
       typeof item.version !== "string" || !item.version.trim() ||
