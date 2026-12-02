@@ -64,6 +64,20 @@ async function withTimeout(label, operation, timeoutMs = 15000) {
 }
 
 const browser = await chromium.launch({ headless: true });
+const localPdfOcrPage = await browser.newPage();
+const localPdfOcrErrors = [];
+localPdfOcrPage.on("pageerror", error => localPdfOcrErrors.push(error.message));
+await localPdfOcrPage.goto("http://127.0.0.1:8000/tests/browser/local-pdf-ocr-runtime.html", { waitUntil: "load" });
+await localPdfOcrPage.waitForFunction(() => {
+  const result = document.querySelector("#result");
+  return result?.dataset.result === "pass" || result?.dataset.result === "fail";
+}, null, { timeout: 180000 });
+const localPdfOcrResult = await localPdfOcrPage.locator("#result").getAttribute("data-result");
+const localPdfOcrMessage = await localPdfOcrPage.locator("#result").textContent();
+assert.equal(localPdfOcrResult, "pass", localPdfOcrMessage);
+assert.deepEqual(localPdfOcrErrors, [], "Errori nel runtime PDF.js/Tesseract locale.");
+console.log(localPdfOcrMessage);
+await localPdfOcrPage.close();
 let pageErrors = [];
 try {
   // Verify the actual installed service worker version handshake used by the local AI bootstrap.
