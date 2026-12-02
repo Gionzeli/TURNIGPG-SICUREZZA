@@ -125,7 +125,7 @@ export async function runLocalAIEnabledIntegration() {
     page.on("pageerror", error => pageErrors.push(error.message));
     await page.goto(origin, { waitUntil: "load" });
     await page.evaluate(async () => {
-      await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.221", { updateViaCache: "none" });
+      await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.224", { updateViaCache: "none" });
       await navigator.serviceWorker.ready;
     });
     await page.reload({ waitUntil: "load" });
@@ -195,7 +195,7 @@ export async function runLocalAIEnabledIntegration() {
       const tamperPage = await tamperContext.newPage();
       await tamperPage.goto(origin + "/setup.html", { waitUntil: "load" });
       await tamperPage.evaluate(async () => {
-        await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.221", { updateViaCache: "none" });
+        await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.224", { updateViaCache: "none" });
         await navigator.serviceWorker.ready;
       });
       await tamperPage.reload({ waitUntil: "load" });
@@ -253,7 +253,7 @@ export async function runLocalAIEnabledIntegration() {
       await disabledPage.goto(origin, { waitUntil: "load" });
       await disabledPage.evaluate(async () => {
         // Simulate residue from an interrupted install using the same cache version.
-        const stale = await caches.open("turnigpg-tg-v3.221");
+        const stale = await caches.open("turnigpg-tg-v3.224");
         await stale.put(new URL("/vendor/pdfjs/pdf.min.js", location.origin).href,
           new Response("stale previously enabled bytes", { status: 200 }));
         const unrelated = await caches.open("untrusted-page-cache");
@@ -264,7 +264,7 @@ export async function runLocalAIEnabledIntegration() {
           new Response("other app cache data", { status: 200 }));
         await unrelated.put(new URL("/cache-poison-probe.txt", location.origin).href,
           new Response("foreign cache payload", { status: 200 }));
-        await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.221", { updateViaCache: "none" });
+        await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.224", { updateViaCache: "none" });
         await navigator.serviceWorker.ready;
       });
       await disabledPage.reload({ waitUntil: "load" });
@@ -311,7 +311,7 @@ export async function runLocalAIEnabledIntegration() {
         const negativePage = await negativeContext.newPage();
         await negativePage.goto(origin, { waitUntil: "load" });
         const outcome = await negativePage.evaluate(async () => {
-          const registration = await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.221", {
+          const registration = await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.224", {
             updateViaCache: "none"
           });
           const worker = registration.installing;
