@@ -8,12 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const verifier = path.join(repoRoot, "tools/verify-local-ai-assets.mjs");
-const roles = [
-  "pdfjs-browser", "pdfjs-worker",
-  "tesseract-browser", "tesseract-worker", "tesseract-core", "tesseract-ita", "tesseract-eng",
-  "paddle-wrapper", "paddle-model", "onnxruntime-wasm",
-  "transformers-runtime", "qwen-model"
-];
+const roles = ["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng"];
 const sourceFiles = [
   "tools/verify-local-ai-assets.mjs",
   "sw.js",
@@ -44,7 +39,7 @@ for (let index = 0; index < sourceTexts.length; index += 1) {
       })()
     : extractStringList(sourceTexts[index],
       /(?:const\s+multiFileRoles\s*=\s*new Set|const\s+MULTI_FILE_ROLES\s*=\s*new Set)\(\[([\s\S]*?)\]\)/, file);
-  const expectedMulti = ["tesseract-core", "paddle-model", "onnxruntime-wasm", "qwen-model"];
+  const expectedMulti = ["tesseract-core"];
   if (JSON.stringify(multi) !== JSON.stringify(expectedMulti)) {
     throw new Error("Ruoli multi-file AI divergenti in " + file);
   }
@@ -58,12 +53,7 @@ const exactPaths = {
   "tesseract-worker": "vendor/tesseract/worker.min.js",
   "tesseract-ita": "vendor/tesseract/lang/ita.traineddata.gz",
   "tesseract-eng": "vendor/tesseract/lang/eng.traineddata.gz",
-  "paddle-wrapper": "vendor/paddleocr/local-paddleocr.js",
-  "transformers-runtime": "vendor/transformers/transformers.min.js",
-  "tesseract-core": "vendor/tesseract/core/core.wasm",
-  "paddle-model": "models/paddleocr/pp-ocrv6/model.onnx",
-  "onnxruntime-wasm": "vendor/onnxruntime/ort-wasm.wasm",
-  "qwen-model": "models/qwen2.5-0.5b-instruct/model.safetensors"
+  "tesseract-core": "vendor/tesseract/core/tesseract-core.wasm"
 };
 
 async function fixture() {
@@ -121,9 +111,7 @@ await check("più file dello stesso ruolo accettati", async (m, root) => {
 }, true);
 
 for (const [role, assetPath] of [
-  ["tesseract-core", "vendor/tesseract/core/core-extra.wasm"],
-  ["paddle-model", "models/paddleocr/pp-ocrv6/det/extra.onnx"],
-  ["onnxruntime-wasm", "vendor/onnxruntime/ort-wasm-simd-threaded.jsep.wasm"]
+  ["tesseract-core", "vendor/tesseract/core/tesseract-core-extra.wasm"]
 ]) {
   await check("file multipli ammessi per " + role, async (m, root) => {
     const bytes = Buffer.from("synthetic-fixture:extra:" + role);
