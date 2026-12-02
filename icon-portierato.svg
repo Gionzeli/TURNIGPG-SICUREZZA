@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="112" fill="#087DA8"/>
+<circle cx="392" cy="116" r="104" fill="#9DE3F7" opacity=".28"/>
+<circle cx="112" cy="410" r="88" fill="#9DE3F7" opacity=".22"/>
+<path d="M256 54 390 104v112c0 91-56 151-134 188-78-37-134-97-134-188V104z" fill="#fff"/>
+<path d="M256 130c-48 0-86 38-86 86v28h172v-28c0-48-38-86-86-86z" fill="#087DA8" opacity=".18"/>
+<circle cx="256" cy="230" r="62" fill="#9DE3F7" opacity=".35"/>
+<path d="M256 191v43l31 20" fill="none" stroke="#087DA8" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="256" cy="234" r="9" fill="#087DA8"/>
+<text x="256" y="382" text-anchor="middle" font-family="Arial,sans-serif" font-size="46" font-weight="800" fill="#fff">POR</text>
+<text x="256" y="431" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" font-weight="600" fill="#fff">PORTIERATO</text>
+</svg>
