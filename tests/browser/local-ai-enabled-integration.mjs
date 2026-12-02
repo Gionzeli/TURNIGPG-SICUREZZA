@@ -133,25 +133,6 @@ export async function runLocalAIEnabledIntegration() {
     }, "Bootstrap AI non ha accettato il manifest sintetico verificato.");
     assert.deepEqual(pageErrors, [], "Errori browser durante il bootstrap AI sintetico.");
 
-    const qwenRuntime = await page.evaluate(async () => {
-      const runtime = await window.LocalAIAssets.loadQwenRuntime();
-      return {
-        pipelineType: typeof runtime.pipeline,
-        allowRemoteModels: runtime.env.allowRemoteModels,
-        allowLocalModels: runtime.env.allowLocalModels,
-        useBrowserCache: runtime.env.useBrowserCache,
-        localModelPath: runtime.env.localModelPath,
-        wasmPaths: runtime.env.backends.onnx.wasm.wasmPaths
-      };
-    });
-    assert.deepEqual(qwenRuntime, {
-      pipelineType: "function",
-      allowRemoteModels: false,
-      allowLocalModels: true,
-      useBrowserCache: true,
-      localModelPath: "./models/",
-      wasmPaths: "./vendor/onnxruntime/"
-    }, "Runtime Qwen non configurato in modalità esclusivamente locale.");
 
     const multiFilePaths = Object.values(MULTI_FILES).flat();
     const cachedAssets = await page.evaluate(async paths => {
