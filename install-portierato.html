@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#087DA8">
+<link rel="manifest" href="manifest-portierato.webmanifest">
+<title>Installa Turni Portierato</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f3f5fc;color:#1a1c20;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}.card{width:min(100%,440px);padding:28px;border-radius:24px;background:#fff;box-shadow:0 2px 12px #0001;text-align:center}h1{font-size:24px;font-weight:650;margin:12px 0}p{color:#44474f}button,a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border:0;border-radius:999px;background:#087DA8;color:#fff;font:600 15px system-ui;text-decoration:none;cursor:pointer;margin:8px 4px}.hint{font-size:13px;margin-top:18px}.mark{width:76px;height:76px}
+</style>
+</head>
+<body>
+<main class="card">
+<img class="mark" src="icon-portierato.svg" alt="">
+<h1>Turni Portierato</h1>
+<p>Installa l’app con l’icona Portierato.</p>
+<button id="install" hidden>Installa app</button>
+<p id="status" class="hint">Se il browser non mostra il pulsante, apri il menu e scegli “Installa app” o “Aggiungi a schermata Home”. Su iPhone/iPad usa Condividi → Aggiungi a Home.</p>
+<a href="./?pwaRole=portierato">Apri Turni Portierato</a>
+</main>
+<script>
+let promptEvent=null;
+const button=document.getElementById("install"),status=document.getElementById("status");
+window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();promptEvent=event;button.hidden=false;status.textContent="Il browser può installare questa versione con l’icona Turni Portierato."});
+button.addEventListener("click",async()=>{if(!promptEvent)return;button.disabled=true;await promptEvent.prompt();const choice=await promptEvent.userChoice;status.textContent=choice.outcome==="accepted"?"Installazione avviata. Apri l’app dall’icona appena creata.":"Installazione non completata. Puoi riprovare dal menu del browser.";promptEvent=null;button.hidden=true});
+window.addEventListener("appinstalled",()=>{status.textContent="App installata. Aprila dalla nuova icona."});
+</script>
+</body>
+</html>
