@@ -260,6 +260,18 @@
         if(customAggregate.altre_trattenute!==undefined){
           throw new Error("Un alias personalizzato aggregato ha valorizzato altre trattenute: "+JSON.stringify(customAggregate));
         }
+        const cesivLandscape=parser([
+          "RIGA 1: @900:Data | @760:Orario | @610:Tipologia | @430:Cliente | @180:Obiettivo",
+          "RIGA 2: @900:27/11/26 | @760:18,00 | @700:22,00 | @610:VIGILANZA FISSA | @430:AOUC POLICLINICO | @180:PRONTO SOCCORSO TRIAGE",
+          "RIGA 3: @900: | @760:22,00 | @700:6,00 | @610:VIGILANZA FISSA | @430:AOUC POLICLINICO | @180:PRONTO SOCCORSO OCULISTICO",
+          "RIGA 4: @900:28/11/26 | @760:18,00 | @700:22,00 | @610:VIGILANZA FISSA | @430:AOUC POLICLINICO | @180:PRONTO SOCCORSO TRIAGE"
+        ].join("\\n"));
+        if(cesivLandscape.length!==3||
+          cesivLandscape[0].date!=="2026-11-27"||cesivLandscape[0].start_time!=="18:00"||cesivLandscape[0].end_time!=="22:00"||cesivLandscape[0].post!=="PRONTO SOCCORSO TRIAGE"||
+          cesivLandscape[1].date!=="2026-11-27"||cesivLandscape[1].start_time!=="22:00"||cesivLandscape[1].end_time!=="06:00"||cesivLandscape[1].post!=="PRONTO SOCCORSO OCULISTICO"||
+          cesivLandscape[2].date!=="2026-11-28"||cesivLandscape[2].start_time!=="18:00"){
+          throw new Error("Formato tabella CESIV (Obiettivo, turni con virgola e data unita) non riconosciuto: "+JSON.stringify(cesivLandscape));
+        }
         status.textContent="PASS — coordinate OCR: solo data, orari e Postazione; date unite, intestazioni ripetute/ambigue, colonne escluse e trattenute aggregate verificate.";
         result.textContent=JSON.stringify({withoutPostazione:a,withPostazione:labelled[0],geometryColumns:geometry[0],negativeCoordinates,splitTimeColumns:split[0],excludedColumns:excluded[0],multiwordHeader:multiword[0],splitStartEndLabels:splitLabels[0],mergedDateRows:mergedDate,repeatedHeader,changedGeometry,verticalLayoutFailClosed,ambiguousDateReset,ambiguousRangeReset,outOfRangeDateClearsPeriod,fullWeekdayInference,postNoteIsolation,weekdayMismatch,dayWithoutRangeReset,dayOutsidePeriod,ambiguousMonthInference,validPeriodInference,periodHeaderReset,invalidDateReset,ambiguousGeometryDateReset,missingHeaderFence,duplicatePostHeader},null,2);
       }catch(error){
