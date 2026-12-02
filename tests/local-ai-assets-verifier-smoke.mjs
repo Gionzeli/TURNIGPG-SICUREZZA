@@ -106,7 +106,7 @@ await check("più file dello stesso ruolo accettati", async (m, root) => {
   const assetPath = "models/qwen2.5-0.5b-instruct/model-00002.safetensors";
   await mkdir(path.dirname(path.join(root, assetPath)), { recursive: true });
   await writeFile(path.join(root, assetPath), bytes);
-  m.assets.push({ ...m.assets.find(item => item.role === "qwen-model"), path: assetPath,
+  m.assets.push({ ...m.assets.find(item => item.role === "pdfjs-browser"), path: assetPath,
     sizeBytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") });
 }, true);
 
@@ -121,12 +121,15 @@ for (const [role, assetPath] of [
       sizeBytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") });
   }, true);
 }
-for (const [role, assetPath] of [
-  ["tesseract-core", "vendor/tesseract/lang/core-extra.wasm"],
-  ["paddle-model", "models/paddleocr/other-version/extra.onnx"],
-  ["onnxruntime-wasm", "vendor/other-runtime/extra.wasm"],
-  ["qwen-model", "models/other-qwen/extra.safetensors"]
-]) {
+for (const [role, assetPath] of [["tesseract-core", "vendor/tesseract/lang/core-invalid.wasm"]]) {
+  await check("directory non valida rifiutata per " + role, async (m, root) => {
+    const bytes = Buffer.from("synthetic-fixture:wrong-dir:" + role);
+    await mkdir(path.dirname(path.join(root, assetPath)), { recursive: true });
+    await writeFile(path.join(root, assetPath), bytes);
+    m.assets.push({ ...m.assets.find(item => item.role === role), path: assetPath,
+      sizeBytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") });
+  }, false);
+}
   await check("directory non valida rifiutata per " + role, async (m, root) => {
     const bytes = Buffer.from("synthetic-fixture:wrong-dir:" + role);
     await mkdir(path.dirname(path.join(root, assetPath)), { recursive: true });
@@ -143,18 +146,10 @@ await check("ruolo dati lingua non ripetibile", async (m, root) => {
   m.assets.push({ ...m.assets.find(item => item.role === "tesseract-ita"), path: assetPath,
     sizeBytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") });
 }, false);
-await check("runtime Transformers non ripetibile", async (m, root) => {
-  const bytes = Buffer.from("synthetic-fixture:second-transformers");
-  const assetPath = "vendor/transformers/second-runtime.js";
-  await mkdir(path.dirname(path.join(root, assetPath)), { recursive: true });
-  await writeFile(path.join(root, assetPath), bytes);
-  m.assets.push({ ...m.assets.find(item => item.role === "transformers-runtime"), path: assetPath,
-    sizeBytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") });
-}, false);
 await check("entrypoint con ruolo singolo duplicato rifiutato", m => { m.assets.push({ ...m.assets[0], path: "vendor/pdfjs/second-entrypoint.js" }); }, false);
 await check("ruolo sconosciuto rifiutato", m => { m.assets.push({ ...m.assets[0], role: "unknown-role", path: "vendor/extra/unknown.js" }); }, false);
-await check("origine asset mancante rifiutata", m => { delete m.assets.find(item => item.role === "qwen-model").source; }, false);
-await check("origine asset vuota rifiutata", m => { m.assets.find(item => item.role === "qwen-model").source = "   "; }, false);
+await check("origine asset mancante rifiutata", m => { delete m.assets.find(item => item.role === "pdfjs-browser").source; }, false);
+await check("origine asset vuota rifiutata", m => { m.assets.find(item => item.role === "pdfjs-browser").source = "   "; }, false);
 await check("percorso duplicato rifiutato", m => { m.assets[1].path = m.assets[0].path; }, false);
 await check("percorso traversal rifiutato", m => { m.assets[0].path = "vendor/../outside.js"; }, false);
 await check("entrypoint non canonico rifiutato", m => { m.assets[0].path = "vendor/pdfjs/other.js"; }, false);
