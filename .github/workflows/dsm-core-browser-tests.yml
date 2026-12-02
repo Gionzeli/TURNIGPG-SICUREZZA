@@ -20,6 +20,23 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
+      - name: Build bundled offline PDF.js and Tesseract assets
+        run: |
+          set -euo pipefail
+          mkdir -p .build vendor/pdfjs vendor/tesseract/core vendor/tesseract/lang vendor/licenses
+          npm install --prefix .build/local-ai --no-save --ignore-scripts pdfjs-dist@3.11.174 tesseract.js@5.1.1
+          cp .build/local-ai/node_modules/pdfjs-dist/legacy/build/pdf.min.js vendor/pdfjs/pdf.min.js
+          cp .build/local-ai/node_modules/pdfjs-dist/legacy/build/pdf.worker.min.js vendor/pdfjs/pdf.worker.min.js
+          cp .build/local-ai/node_modules/tesseract.js/dist/tesseract.min.js vendor/tesseract/tesseract.min.js
+          cp .build/local-ai/node_modules/tesseract.js/dist/worker.min.js vendor/tesseract/worker.min.js
+          cp .build/local-ai/node_modules/tesseract.js/node_modules/tesseract.js-core/tesseract-core* vendor/tesseract/core/
+          curl -fL --retry 3 https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/ita.traineddata.gz -o vendor/tesseract/lang/ita.traineddata.gz
+          curl -fL --retry 3 https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/eng.traineddata.gz -o vendor/tesseract/lang/eng.traineddata.gz
+          cp .build/local-ai/node_modules/pdfjs-dist/LICENSE vendor/licenses/PDFJS-LICENSE.txt
+          cp .build/local-ai/node_modules/tesseract.js/LICENSE vendor/licenses/TESSERACT-JS-LICENSE.txt
+          cp .build/local-ai/node_modules/tesseract.js/node_modules/tesseract.js-core/LICENSE vendor/licenses/TESSERACT-CORE-LICENSE.txt
+          curl -fL --retry 3 https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/LICENSE -o vendor/licenses/TESSDATA-FAST-LICENSE.txt
+          node tools/build-local-ai-assets.mjs
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Setup Node
@@ -33,12 +50,7 @@ jobs:
           node --check tools/verify-local-ai-assets.mjs
           node tools/verify-local-ai-assets.mjs
           node tests/local-ai-assets-verifier-smoke.mjs
-          if node tools/verify-local-ai-assets.mjs --require-ready; then
-            echo "ERROR: AI asset verifier must block an incomplete offline package"
-            exit 1
-          else
-            echo "PASS: offline AI package is correctly blocked until all assets are bundled"
-          fi
+          node tools/verify-local-ai-assets.mjs --require-ready
       - name: Install Playwright
         run: |
           npm install --no-save playwright@1.56.1
