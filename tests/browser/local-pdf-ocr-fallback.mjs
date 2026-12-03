@@ -19,7 +19,8 @@ async function run(){
  if(!indexResponse.ok)throw new Error("Impossibile verificare il flusso PDF integrato.");
  const source=await indexResponse.text();
  if(!source.includes('getViewport({scale:1.5})')||source.includes('getViewport({scale:3})'))throw new Error("Scala raster PDF non coerente: deve essere 1,5.");
- if(!source.includes("Pagina "+i+": elaborazione non riuscita"))throw new Error("Manca la gestione isolata degli errori per pagina PDF.");
+ if(!source.includes('Pagina "+i+": elaborazione non riuscita'))throw new Error("Manca la gestione isolata degli errori per pagina PDF.");
+ if(source.includes('WORK.includes(x?.type)&&x?.type!=="turno_riposo"'))throw new Error("Il riposo lavorato non deve essere esentato dai campi data/orari/postazione.");
  document.querySelector("#result").dataset.result="pass";
  document.querySelector("#result").textContent="PASS — fallback PaddleOCR→Tesseract su ogni pagina, avvisi per pagina e scala PDF 1,5.";
 }
