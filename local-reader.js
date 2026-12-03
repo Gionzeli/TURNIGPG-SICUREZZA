@@ -667,7 +667,7 @@ function mountLocalLearningUI(){
  });
  qwenInit.addEventListener("click",async()=>{
   qwenInit.disabled=true;qwenStatus.textContent="Avvio Qwen locale…";
-  try{const result=await localQwen.init(message=>{qwenStatus.textContent=message});qwenStatus.textContent="Qwen pronto su "+result.backend+". Riceverà soltanto frammenti di etichette generiche filtrate sul dispositivo.";qwenAuto.disabled=false;qwenInit.textContent="Qwen locale pronto"}
+  try{await ensureLocalAIReady();const result=await localQwen.init(message=>{qwenStatus.textContent=message});qwenStatus.textContent="Qwen pronto su "+result.backend+". Riceverà soltanto frammenti di etichette generiche filtrate sul dispositivo.";qwenAuto.disabled=false;qwenInit.textContent="Qwen locale pronto"}
   catch(error){qwenStatus.textContent="Qwen non disponibile: "+String(error?.message||error).slice(0,160);qwenInit.disabled=false}
  });
  const originalRead=window.readDocumentText;
