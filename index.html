@@ -966,26 +966,29 @@ async function aiImport(kind,f,st){
   fase="riconoscimento locale dei dati";st.textContent="Analisi del documento sul dispositivo…";
   if(kind==="f"){
    let rec=window.LocalDocAI.parseTraining(documentText);
-   const qwen=window.LocalQwen;if(!qwen||typeof qwen.extractTraining!=="function")throw{code:"qwen_unavailable"};
-   st.textContent="Qwen verifica i dati estratti da PaddleOCR e Tesseract…";
-   const ai=await qwen.extractTraining(documentText,message=>{st.textContent=message||"Qwen analizza l’attestato sul dispositivo…"});
-   if(ai)rec={title:rec.title||ai.title,provider:rec.provider||ai.issuer,date:rec.date||ai.date,expiry:rec.expiry||ai.expiry,hours:rec.hours??ai.hours};
+   const qwen=window.LocalQwen;
+   if(qwen&&typeof qwen.extractTraining==="function"){
+    try{st.textContent="Qwen verifica i dati estratti da PaddleOCR e Tesseract…";const ai=await qwen.extractTraining(documentText,message=>{st.textContent=message||"Qwen analizza l’attestato sul dispositivo…"});if(ai)rec={title:rec.title||ai.title,provider:rec.provider||ai.issuer,date:rec.date||ai.date,expiry:rec.expiry||ai.expiry,hours:rec.hours??ai.hours};}
+    catch(error){console.warn("Qwen attestato non disponibile: mantengo i risultati OCR e parser",error)}
+   }
    if(!rec.title||rec.title.length<3)throw{code:"training_unclear"};
    const preview=["Tipo: "+$("skillType").value,"Titolo: "+rec.title,"Ente: "+(rec.provider||"non riconosciuto"),"Data rilascio: "+(rec.date||"non riconosciuta"),"Scadenza: "+(rec.expiry||"non indicata"),"Durata: "+(rec.hours!==null&&rec.hours!==undefined?rec.hours+" ore":"non indicata")].join("\n");
    if(!confirm("ANTEPRIMA ATTESTATO — verifica ogni campo:\n\n"+preview+"\n\nRegistrare solo su questo dispositivo?")){st.textContent="Importazione annullata: nessun dato modificato.";return}
    const before=cloneData(X);X.skills.push({id:uid(),type:$("skillType").value||"Attestato",title:String(rec.title).slice(0,100),issuer:String(rec.provider||"").slice(0,100),date:rec.date||"",expiry:rec.expiry||"",hours:rec.hours??null,notes:"Importato da riconoscimento locale (PDF/OCR + AI)",added:new Date().toISOString()});X.skills=X.skills.slice(-200);if(!xsave()){X=before;renderTrainingLocal();renderSkills();st.textContent="Documento non salvato: libera memoria e riprova.";if(aiBadge){aiBadge.textContent="Documento non salvato";aiBadge.className="tg w"}return}renderTrainingLocal();renderSkills();st.textContent="Attestato/certificato registrato solo su questo dispositivo.";if(aiBadge){aiBadge.textContent="Documento salvato ✓";aiBadge.className="tg ok"}snack("Attestato registrato");return;
   }
   let o=kind==="p"?window.LocalDocAI.parsePayslip(documentText,FIELDS,S.profile?.payroll_aliases):window.LocalDocAI.parseTurns(documentText);
-  const qwen=window.LocalQwen;if(!qwen)throw{code:"qwen_unavailable"};
+  const qwen=window.LocalQwen;
   if(kind==="p"){
-   if(typeof qwen.extractPayslip!=="function")throw{code:"qwen_unavailable"};
-   st.textContent="Qwen verifica gli importi riconosciuti dai due motori OCR…";
-   const verified=await qwen.extractPayslip(documentText,FIELDS,message=>{st.textContent=message||"Qwen verifica il cedolino sul dispositivo…"});
-   for(const [key,item] of Object.entries(verified||{}))if((o[key]===null||o[key]===undefined||o[key]==="")&&Number.isFinite(item.value)){o[key]=item.value;o.details=o.details||{};o.details[key]={source:"Qwen · "+item.evidence};}
+   if(qwen&&typeof qwen.extractPayslip==="function"){
+    try{st.textContent="Qwen verifica gli importi riconosciuti dai due motori OCR…";const verified=await qwen.extractPayslip(documentText,FIELDS,message=>{st.textContent=message||"Qwen verifica il cedolino sul dispositivo…"});for(const [key,item] of Object.entries(verified||{}))if((o[key]===null||o[key]===undefined||o[key]==="")&&Number.isFinite(item.value)){o[key]=item.value;o.details=o.details||{};o.details[key]={source:"Qwen · "+item.evidence};}}
+    catch(error){console.warn("Qwen cedolino non disponibile: mantengo i risultati dei due OCR e del parser",error)}
+   }
   }else{
-   if(typeof qwen.extractTurns!=="function")throw{code:"qwen_unavailable"};
-   st.textContent="Qwen confronta i turni estratti con entrambe le trascrizioni OCR…";
-   const aiTurns=await qwen.extractTurns(documentText,message=>{st.textContent=message||"Qwen verifica i turni sul dispositivo…"});
+   let aiTurns=[];
+   if(qwen&&typeof qwen.extractTurns==="function"){
+    try{st.textContent="Qwen confronta i turni estratti con entrambe le trascrizioni OCR…";aiTurns=await qwen.extractTurns(documentText,message=>{st.textContent=message||"Qwen verifica i turni sul dispositivo…"});}
+    catch(error){console.warn("Qwen turni non disponibile: mantengo il parser deterministico",error)}
+   }
    const combined=[...(Array.isArray(o)?o:[]),...(Array.isArray(aiTurns)?aiTurns:[])],seen=new Set();
    o=combined.filter(x=>{const key=[x.date,x.type,x.start_time,x.end_time,String(x.post||"").toLowerCase().replace(/\s+/g," ").trim()].join("|");if(seen.has(key))return false;seen.add(key);return true});
    if(!o.length)throw{code:"no_turns"};
