@@ -926,7 +926,7 @@ let aiKind="";
 $("aip").onclick=()=>{aiKind="p";$("aif").click()};$("ait").onclick=()=>{aiKind="t";$("aif").click()};
 async function readDocumentText(f,st,kind){
  // Un solo percorso locale per tutti i documenti: testo PDF prima, OCR condiviso se serve.
- const src=await srcOf(f,6,kind==="p",kind==="t",true);let documentText=String(src.text||"");
+ const src=await srcOf(f,6,kind==="p",kind==="t",false);let documentText=String(src.text||"");
  if(src.imgs&&src.imgs.length){
   let ocr="";
   const progress=p=>{
