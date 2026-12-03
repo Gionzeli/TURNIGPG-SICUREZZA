@@ -393,7 +393,7 @@ function parseTurns(text){
    if(/^(?:inizio|dalle|ora inizio)$/.test(value))return "start";
    if(/^(?:fine|alle|ora fine)$/.test(value))return "end";
    if(/^(?:orario|ora|fascia|orario turno|fascia oraria)$/.test(value))return "time";
-   if(/^(?:postazione|post|sede)$/.test(value))return "post";
+   if(/^(?:postazione|post|sede|obiettivo|servizio)$/.test(value))return "post";
    return null;
   };
   const columns=[],consumed=new Set();

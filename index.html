@@ -866,7 +866,7 @@ const PDF_WORKER="./vendor/pdfjs/pdf.worker.min.js";
 try{
 if(!window.pdfjsLib)throw{code:"pdf_load",detail:"PDF.js offline non installato nell’applicazione"};
 if(!window.pdfjsLib)throw{code:"pdf_load"};
-pdfjsLib.GlobalWorkerOptions.workerSrc=PDF_WORKER;
+pdfjsLib.GlobalWorkerOptions.workerSrc=new URL(PDF_WORKER,document.baseURI).href;
 const data=await f.arrayBuffer();
 if(!data||!data.byteLength)throw{code:"pdf_empty"};
 const task=pdfjsLib.getDocument({data,useWorkerFetch:false,isEvalSupported:false});
@@ -887,7 +887,7 @@ for(let i=1;i<=pagesToRead;i++){
   // Nei fogli ruotati ogni giornata è una colonna verticale: raggruppa per X.
   for(const v of items){const x=Number(v.tr[4])||0,y=Number(v.tr[5])||0,key=vertical?x:y;let row=rows.find(z=>Math.abs(z.anchor-key)<3.5);if(!row){row={key,anchor:key,items:[]};rows.push(row)}row.items.push({x,y,t:v.t})}
   pageText=vertical
-   ?rows.sort((a,b)=>b.key-a.key).map(row=>row.items.sort((a,b)=>b.y-a.y).map(v=>v.t).join(" | ")).filter(Boolean).join("\n")
+   ?rows.sort((a,b)=>b.key-a.key).map(row=>row.items.sort((a,b)=>b.y-a.y).map(v=>withGeometry?"@"+Math.round(v.y)+":"+v.t:v.t).join(" | ")).filter(Boolean).join("\n")
    :rows.sort((a,b)=>b.key-a.key).map(row=>row.items.sort((a,b)=>a.x-b.x).map(v=>withGeometry?"@"+Math.round(v.x)+":"+v.t:v.t).join(" | ")).filter(Boolean).join("\n"); }catch(e){console.warn("Estrazione testo PDF pagina "+i,e)}
  if(pageText)texts.push("PAGINA "+i+":\n"+pageText);
  const readableChars=(pageText.match(/[A-Za-zÀ-ÿ0-9]/g)||[]).length;
@@ -918,7 +918,7 @@ for(let i=1;i<=pagesToRead;i++){
  }
 }
 return{imgs:out,text:forceOCR?"":texts.join("\n\n").slice(0,60000)};
-}catch(e){if(e&&e.code)throw e;console.error("Errore conversione PDF",e);throw{code:"pdf_read"}}
+}catch(e){if(e&&e.code)throw e;const name=String(e?.name||"Error").slice(0,60),message=String(e?.message||e||"Errore sconosciuto").replace(/[<>]/g,"").slice(0,180);console.error("Errore conversione PDF",e);throw{code:"pdf_read",detail:name+": "+message}}
 }
 const cleanPost=p=>String(p||"").replace(/\bVIGILANZA\s+FISSA\b/gi,"").replace(/A\.?O\.?U\.?C\.?\s*POLICLINICO(\s+DI)?\s+BARI/gi,"").replace(/P(?:iazza|\.?zza|\.)?\s*Giulio\s+Cesare,?\s*(?:n\.?\s*)?11(?:\s*[-–,]?\s*(?:70124\s*)?Bari)?/gi,"").replace(/\s*[-–]\s*[-–]\s*/g," - ").replace(/^[\s\-–,\/]+|[\s\-–,\/]+$/g,"").trim();
 let aiKind="";
