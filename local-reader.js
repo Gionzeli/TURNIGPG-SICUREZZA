@@ -522,7 +522,7 @@ function parseTurns(text){
  // consenti il fallback testuale OCR: richiede comunque POSTAZIONE esplicita.
  const addShift=(date,segment,start,end,postRaw)=>{
   // Residual row text is not proof of a Postazione column: accept only an explicit label.
-  const labelled=String(postRaw||"").match(/POSTAZIONE\s*:\s*([^|;]*?)(?=\b(?:NOTA|NOTE|MESSAGGIO|INFO|TOTALE|ATTIVITA|ATTIVITÀ|MANSIONE)\s*:|[|;]|$)/i);
+  const labelled=String(postRaw||"").match(/(?:^|[\s|;])(?:POSTAZIONE|POSTO\s+DI\s+SERVIZIO|LUOGO\s+DI\s+SERVIZIO|PUNTO\s+DI\s+SERVIZIO|SEDE\s+OPERATIVA|LOCALIT[ÀA]|UBICAZIONE|PRESIDIO|IMPIANTO|CLIENTE|OBIETTIVO|SERVIZIO|SEDE|LUOGO|SITO|POST)\s*[:=]\s*([^|;]*?)(?=\b(?:NOTA|NOTE|MESSAGGIO|INFO|TOTALE|ATTIVITA|ATTIVITÀ|MANSIONE)\s*:|[|;]|$)/i);
   const post=labelled?labelled[1].replace(/\s+/g," ").trim().slice(0,120):"";
   const x={date,type:"turno",post,start_time:start,end_time:end,piantonamento:false,notturno:false,ore:0};
   const key=[date,"turno",start,end,norm(post)].join("|");if(!seen.has(key)){seen.add(key);out.push(x)}

@@ -32,6 +32,8 @@
         }
         const labelled=parser("02/12/2026 POSTAZIONE: Sede Alfa 14:00 22:00");
         if(labelled.length!==1||labelled[0].post!=="Sede Alfa")throw new Error("Etichetta esplicita POSTAZIONE non riconosciuta");
+        const labelledAliases=parser(["03/12/2026 06:00 14:00 SEDE: Presidio Alfa","04/12/2026 14:00 22:00 LOCALITÀ: Cliente Beta","05/12/2026 22:00 06:00 UBICAZIONE: Impianto Gamma"].join("\\n"));
+        if(labelledAliases.length!==3||labelledAliases[0].post!=="Presidio Alfa"||labelledAliases[1].post!=="Cliente Beta"||labelledAliases[2].post!=="Impianto Gamma")throw new Error("Le etichette equivalenti alla postazione non sono state riconosciute: "+JSON.stringify(labelledAliases));
         const geometry=parser(["RIGA 1: @100:Data | @300:Orario | @600:Postazione","RIGA 2: @100:03/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Beta"].join("\n"));
         if(geometry.length!==1||geometry[0].date!=="2026-12-03"||geometry[0].start_time!=="06:00"||geometry[0].end_time!=="14:00"||geometry[0].post!=="Sede Beta")throw new Error("Mappatura geometrica delle colonne non riuscita: "+JSON.stringify(geometry));
         const negativeCoordinates=parser([
