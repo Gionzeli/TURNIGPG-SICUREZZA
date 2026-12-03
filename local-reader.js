@@ -4,9 +4,19 @@ import { createLocalQwen } from "./local-qwen.js";
 const ocrLearning = createLocalLearning();
 let ocrLearningAvailable = true;
 try { await ocrLearning.ready; } catch { ocrLearningAvailable = false; }
-await import("./local-ai-bootstrap.js");
-// Load bundled PaddleOCR.js runtime locally; no CDN script injection.
-try { await import("./vendor/paddle/paddleocr.bundle.js"); } catch (e) { console.warn("PaddleOCR offline bundle unavailable", e); }
+// I runtime AI vengono inizializzati al primo documento, non durante l'avvio
+// dell'app. In questo modo il caricamento di Qwen/Paddle non blocca la PWA.
+let localAIReadyPromise = null;
+async function ensureLocalAIReady() {
+ if (window.LocalAIAssets?.ready) return window.LocalAIAssets;
+ if (!localAIReadyPromise) {
+  localAIReadyPromise = import("./local-ai-bootstrap.js").then(() => {
+   if (!window.LocalAIAssets?.ready) throw new Error(window.LocalAIAssets?.reason || "Pacchetto AI locale non pronto.");
+   return window.LocalAIAssets;
+  }).catch(error => { localAIReadyPromise = null; throw error; });
+ }
+ return localAIReadyPromise;
+}
 const localQwen = createLocalQwen({
   pipelineLoader: async () => {
     if (typeof window.LocalAIAssets?.loadQwenRuntime !== "function") {
@@ -20,8 +30,8 @@ window.LocalQwen = localQwen;
 // Lettore locale: PDF.js, Tesseract e Qwen eseguono OCR/estrazione sul dispositivo. Nessun upload dei documenti.
 let _ocrModule=null;
 async function loadOCR(onProgress){
- // Strict offline mode: SDK, worker, WASM core and language data must be
- // packaged with the application. Never inject scripts or fetch OCR assets.
+ // Tesseract resta indipendente da Qwen ma usa gli asset offline verificati.
+ await ensureLocalAIReady();
  if(!window.Tesseract||typeof window.Tesseract.createWorker!=="function"){
   throw new Error("Tesseract offline non installato: SDK locale assente.");
  }
@@ -49,8 +59,10 @@ async function ocrImages(images,onProgress,options={}){
 
 let _paddleCtor=null,_paddleInstance=null;
 async function loadPaddleOCR(onProgress){
- // PaddleOCR is accepted only from a locally bundled module exposed by the app.
- // No dynamic CDN import, remote model resolution or network fallback is allowed.
+ // PaddleOCR è il secondo motore: caricalo solo dopo Tesseract e Qwen.
+ // Il bundle e i modelli restano same-origin e senza risoluzione remota.
+ await ensureLocalAIReady();
+ if(!window.LocalPaddleOCR) await import("./vendor/paddle/paddleocr.bundle.js");
  if(!_paddleCtor){
   _paddleCtor=Promise.resolve(window.LocalPaddleOCR||null).then(m=>{
    if(!m||typeof m.createOffline!=="function")throw new Error("Wrapper PaddleOCR offline non installato.");
@@ -59,7 +71,7 @@ async function loadPaddleOCR(onProgress){
  }
  const PaddleOCR=await _paddleCtor;
  if(!_paddleInstance){
-  onProgress?.({phase:"paddle",detail:"Caricamento modello PaddleOCR italiano sul dispositivo…"});
+  onProgress?.({phase:"paddle",detail:"Caricamento modello PaddleOCR di controllo sul dispositivo…"});
   _paddleInstance=PaddleOCR.createOffline({lang:"it",ocrVersion:"PP-OCRv6",backend:"wasm"})
    .catch(e=>{_paddleInstance=null;throw e});
  }
@@ -569,6 +581,7 @@ function parseTraining(text){
  return{title:normalizedTitle,provider:normalizedProvider,date:ocrLearning.normalizeWrittenValue("date",date),expiry:ocrLearning.normalizeWrittenValue("date",expiry),hours:hm?italianNumber(hm[1]):null};
 }
 window.LocalDocAI={
+ ensureReady:ensureLocalAIReady,
  ocrImages,ocrPayslipImages,parsePayslip,findPayrollLabelCandidates,parseTurns,parseTraining,
  learning:{
   available:()=>ocrLearningAvailable,
