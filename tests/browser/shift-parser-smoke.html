@@ -53,7 +53,7 @@
           "RIGA 3: @300:06:00",
           "RIGA 4: @300:14:00",
           "RIGA 5: @600:Presidio Alfa"
-        ].join("\\n"));
+        ].join("\n"));
         if(fourRows.length!==1||fourRows[0].date!=="2026-12-18"||fourRows[0].start_time!=="06:00"||fourRows[0].end_time!=="14:00"||fourRows[0].post!=="Presidio Alfa")throw new Error("Ricomposizione su quattro righe con intestazione Località non riuscita: "+JSON.stringify(fourRows));
         const excluded=parser([
           "RIGA 1: @100:Data | @300:Orario | @600:Postazione | @780:Totale | @930:Note | @1120:Notturno",
