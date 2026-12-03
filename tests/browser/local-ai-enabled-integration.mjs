@@ -140,6 +140,12 @@ export async function runLocalAIEnabledIntegration() {
       pdfjs: true, tesseract: true, paddle: undefined
     }, "Bootstrap AI non ha accettato il manifest sintetico verificato.");
     assert.deepEqual(pageErrors, [], "Errori browser durante il bootstrap AI sintetico.");
+    const lazyModel = await page.evaluate(async () => {
+      const response = await fetch("/models/qwen2.5-0.5b-instruct/onnx/model_q4.onnx");
+      return { status: response.status, body: await response.text() };
+    });
+    assert.equal(lazyModel.status, 200, "Il modello Qwen deve essere scaricabile same-origin al primo uso.");
+    assert.equal(lazyModel.body, "synthetic qwen model");
     await page.waitForFunction(async () => {
       const url = new URL("/models/qwen2.5-0.5b-instruct/onnx/model_q4.onnx", location.origin).href;
       for (const name of await caches.keys()) {
@@ -147,20 +153,16 @@ export async function runLocalAIEnabledIntegration() {
       }
       return false;
     }, null, { timeout: 10000 });
-    const lazyModel = await page.evaluate(async () => {
-      const url = "/models/qwen2.5-0.5b-instruct/onnx/model_q4.onnx";
-      const response = await fetch(url);
-      const cacheNames = await caches.keys();
-      let cached = false;
-      for (const name of cacheNames) {
-        const cache = await caches.open(name);
-        if (await cache.match(new URL(url, location.origin).href)) cached = true;
+    const cachedModel = await page.evaluate(async () => {
+      const url = new URL("/models/qwen2.5-0.5b-instruct/onnx/model_q4.onnx", location.origin).href;
+      for (const name of await caches.keys()) {
+        const response = await (await caches.open(name)).match(url);
+        if (response) return { cached: true, body: await response.text() };
       }
-      return { status: response.status, cached, body: await response.text() };
+      return { cached: false, body: "" };
     });
-    assert.equal(lazyModel.status, 200, "Il modello Qwen deve essere scaricabile same-origin al primo uso.");
-    assert.equal(lazyModel.cached, true, "Il modello Qwen deve essere memorizzato in cache in modo lazy.");
-    assert.equal(lazyModel.body, "synthetic qwen model");
+    assert.equal(cachedModel.cached, true, "Il modello Qwen deve essere memorizzato in cache in modo lazy.");
+    assert.equal(cachedModel.body, "synthetic qwen model");
     await context.setOffline(true);
     const offlineModel = await page.evaluate(async () => {
       const response = await fetch("/models/qwen2.5-0.5b-instruct/onnx/model_q4.onnx");
