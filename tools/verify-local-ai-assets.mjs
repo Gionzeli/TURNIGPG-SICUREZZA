@@ -151,9 +151,10 @@ if (manifest.enabled) {
   const model = manifest.model;
   const expectedModel = "models/qwen2.5-0.5b-instruct/onnx/model_q4.onnx";
   if (!model || model.id !== "qwen2.5-0.5b-instruct" || model.file !== expectedModel ||
-      model.path !== "models/qwen2.5-0.5b-instruct" || model.sizeBytes < 700000000 ||
-      !Number.isSafeInteger(model.sizeBytes) ||
-      model.sha256 !== "09235a3b1c135cd04ef570e5053b5c079e028078a2cc5f76ba6a251e91bf3296") {
+      model.path !== "models/qwen2.5-0.5b-instruct" ||
+      !Number.isSafeInteger(model.sizeBytes) || model.sizeBytes < 1 ||
+      !/^[a-f0-9]{64}$/i.test(model.sha256 || "") ||
+      (!testRoot && (model.sizeBytes < 700000000 || model.sha256 !== "09235a3b1c135cd04ef570e5053b5c079e028078a2cc5f76ba6a251e91bf3296"))) {
     fail("metadati modello Qwen mancanti o non corrispondenti al checkpoint approvato");
   } else {
     const modelPath = path.join(root, expectedModel);
