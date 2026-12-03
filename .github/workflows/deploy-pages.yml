@@ -48,7 +48,7 @@ jobs:
             })
           };
           EOF
-          .build/local-ai/node_modules/.bin/esbuild .build/local-ai/paddle-entry.js --bundle --format=iife --platform=browser --target=es2022 --outfile=vendor/paddle/paddleocr.bundle.js
+          .build/local-ai/node_modules/.bin/esbuild .build/local-ai/paddle-entry.js --bundle --format=iife --platform=browser --target=es2022 --external:fs --external:path --outfile=vendor/paddle/paddleocr.bundle.js
           cp .build/local-ai/node_modules/pdfjs-dist/legacy/build/pdf.min.js vendor/pdfjs/pdf.min.js
           cp .build/local-ai/node_modules/pdfjs-dist/legacy/build/pdf.worker.min.js vendor/pdfjs/pdf.worker.min.js
           cp .build/local-ai/node_modules/tesseract.js/dist/tesseract.min.js vendor/tesseract/tesseract.min.js
