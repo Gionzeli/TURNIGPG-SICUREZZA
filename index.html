@@ -956,7 +956,7 @@ async function readDocumentText(f,st,kind){
  };
  if(src.imgs?.length&&(kind==="p"||kind==="t"||kind==="f")){
   try{
-   const result=await window.LocalDocAI.ocrDocumentImages(src.imgs,progress,{withGeometry:kind==="t",pageNumbers:src.imagePages||[]});
+   const result=await window.LocalDocAI.ocrDocumentImages(src.imgs,progress,{withGeometry:kind==="p"||kind==="t",pageNumbers:src.imagePages||[]});
    if(result?.text)documentText+=(documentText?"\n\n":"")+"CONTROLLO OCR LOCALE:\n"+result.text;
    lastDocumentWarnings.push(...(result?.warnings||[]));
   }catch(error){
