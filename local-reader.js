@@ -476,7 +476,7 @@ function parseTurns(text){
   // non consentite. Le colonne sconosciute vengono scartate, mai riversate
   // nella colonna consentita più vicina (es. Note/Totale -> Postazione).
   const headers=geoHeader.columns;
-  const cells={date:[],time:[],start:[],end:[],post:[]};
+  const cells={date:[],time:[],start:[],end:[],post:[],client:[]};
   for(const token of tokens){
    let best=null,distance=Infinity,ambiguous=false;
    for(const header of headers){
@@ -492,7 +492,7 @@ function parseTurns(text){
    const maxDistance=neighborGaps.length?Math.min(...neighborGaps)/2+24:0;
    if(best&&!ambiguous&&distance<=maxDistance&&best.key&&Object.prototype.hasOwnProperty.call(cells,best.key))cells[best.key].push(token.text);
   }
-  const dateCell=cells.date.join(" "),timeCell=cells.time.join(" "),startCell=cells.start.join(" "),endCell=cells.end.join(" "),postCell=cells.post.join(" ").trim();
+  const dateCell=cells.date.join(" "),timeCell=cells.time.join(" "),startCell=cells.start.join(" "),endCell=cells.end.join(" "),postCell=(cells.post.length?cells.post:cells.client).join(" ").trim();
   dateRe.lastIndex=0;
   const rawDatesInCell=[...dateCell.matchAll(dateRe)];
   const datesInCell=rawDatesInCell.filter(match=>fullDate(match[0]));
