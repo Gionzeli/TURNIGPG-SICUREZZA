@@ -14,7 +14,8 @@ const pdfVersion = "3.11.174";
 const tessdataCommit = "87416418657359cb625c412a48b6e1d6d41c29bd";
 const roles = [
   "pdfjs-browser", "pdfjs-worker", "tesseract-browser", "tesseract-worker",
-  "tesseract-core", "tesseract-ita", "tesseract-eng", "transformers-runtime", "transformers-wasm"
+  "tesseract-core", "tesseract-ita", "tesseract-eng", "transformers-runtime", "transformers-wasm",
+  "paddle-runtime", "paddle-det-model", "paddle-rec-model", "paddle-wasm"
 ];
 const files = [
   ["pdfjs-browser", "vendor/pdfjs/pdf.min.js", pdfVersion, "Apache-2.0", "pdfjs-dist@3.11.174"],
@@ -22,9 +23,12 @@ const files = [
   ["tesseract-browser", "vendor/tesseract/tesseract.min.js", tessVersion, "Apache-2.0", "tesseract.js@5.1.1"],
   ["tesseract-worker", "vendor/tesseract/worker.min.js", tessVersion, "Apache-2.0", "tesseract.js@5.1.1"],
   ["tesseract-ita", "vendor/tesseract/lang/ita.traineddata.gz", tessdataCommit, "Apache-2.0", "tesseract-ocr/tessdata_fast"],
-  ["tesseract-eng", "vendor/tesseract/lang/eng.traineddata.gz", tessdataCommit, "Apache-2.0", "tesseract-ocr/tessdata_fast"]
+  ["tesseract-eng", "vendor/tesseract/lang/eng.traineddata.gz", tessdataCommit, "Apache-2.0", "tesseract-ocr/tessdata_fast"],
+  ["paddle-runtime", "vendor/paddle/paddleocr.bundle.js", "0.4.2", "Apache-2.0", "@paddleocr/paddleocr-js@0.4.2"],
+  ["paddle-det-model", "vendor/paddle/models/PP-OCRv6_small_det.tar", "PP-OCRv6-small", "Apache-2.0", "PaddleOCR official PP-OCRv6 small detection model"],
+  ["paddle-rec-model", "vendor/paddle/models/PP-OCRv6_small_rec.tar", "PP-OCRv6-small", "Apache-2.0", "PaddleOCR official PP-OCRv6 small recognition model"]
 ];
-for (const dir of ["vendor/pdfjs", "vendor/tesseract/core", "vendor/tesseract/lang", "vendor/transformers", "vendor/licenses", "models/qwen2.5-0.5b-instruct/onnx"]) {
+for (const dir of ["vendor/pdfjs", "vendor/tesseract/core", "vendor/tesseract/lang", "vendor/transformers", "vendor/paddle/ort", "vendor/licenses", "models/qwen2.5-0.5b-instruct/onnx"]) {
   await mkdir(path.join(root, dir), { recursive: true });
 }
 const copies = [
@@ -88,6 +92,12 @@ for (const [url, target] of [
 const tessLicense = await fetch(`https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/${tessdataCommit}/LICENSE`);
 if (!tessLicense.ok) throw new Error("Licenza tessdata_fast non scaricabile.");
 await writeFile(path.join(root, "vendor/licenses/TESSDATA-FAST-LICENSE.txt"), Buffer.from(await tessLicense.arrayBuffer()));
+const paddleOrtDir = path.join(root, "vendor/paddle/ort");
+const paddleWasmFiles = (await readdir(paddleOrtDir)).filter(name => name.endsWith(".wasm"));
+if (!paddleWasmFiles.length) throw new Error("Nessun runtime WASM ONNX per PaddleOCR è stato confezionato.");
+for (const name of paddleWasmFiles) {
+  files.push(["paddle-wasm", `vendor/paddle/ort/${name}`, "onnxruntime-web", "MIT", "onnxruntime-web bundled with PaddleOCR"]);
+}
 for (const name of await readdir(path.join(root, "vendor/tesseract/core"))) {
   if (/^tesseract-core.*\.(?:js|wasm)$/.test(name)) {
     files.push(["tesseract-core", `vendor/tesseract/core/${name}`, tessVersion, "Apache-2.0", "tesseract.js-core@5.1.1"]);
