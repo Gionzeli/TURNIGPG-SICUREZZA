@@ -78,6 +78,18 @@ assert.equal(localPdfOcrResult, "pass", localPdfOcrMessage);
 assert.deepEqual(localPdfOcrErrors, [], "Errori nel runtime PDF.js/Tesseract locale.");
 console.log(localPdfOcrMessage);
 await localPdfOcrPage.close();
+
+const shiftParserPage = await browser.newPage();
+const shiftParserErrors = [];
+shiftParserPage.on("pageerror", error => shiftParserErrors.push(error.stack || error.message));
+await shiftParserPage.goto("http://127.0.0.1:8000/tests/browser/shift-parser-smoke.html", { waitUntil: "load" });
+await shiftParserPage.locator("#run").click();
+await shiftParserPage.waitForFunction(() => /^(PASS|FAIL)/.test(document.querySelector("#status")?.textContent || ""), null, { timeout: 15000 });
+const shiftParserMessage = await shiftParserPage.locator("#status").textContent();
+assert.match(shiftParserMessage, /^PASS/, await shiftParserPage.locator("#result").textContent());
+assert.deepEqual(shiftParserErrors, [], "Errori browser nel parser dei turni.");
+console.log(shiftParserMessage);
+await shiftParserPage.close();
 let pageErrors = [];
 try {
   // Verify the actual installed service worker version handshake used by the local AI bootstrap.
