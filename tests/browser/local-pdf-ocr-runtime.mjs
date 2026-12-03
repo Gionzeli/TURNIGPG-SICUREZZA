@@ -46,26 +46,18 @@ async function run() {
   } finally {
     await worker.terminate();
   }
-  // Inject a deterministic local Paddle adapter for this browser fixture.
-  // Tesseract was exercised independently above; the production app invokes it
-  // as a separate corroboration pass when the payslip parser needs it.
-  let paddleCalls = 0;
-  window.LocalPaddleOCR = {
-    createOffline: async () => ({
-      predict: async () => {
-        paddleCalls++;
-        return [{ items: [{ text: "LOCAL OCR OK", score: 0.99, poly: [[18, 40], [300, 40], [300, 95], [18, 95]] }] }];
-      }
-    })
-  };
+  // Exercise the real bundled PaddleOCR SDK and its shipped Italian model files.
   await import("../../local-reader.js");
+  if (typeof window.LocalPaddleOCR?.createOffline !== "function") {
+    throw new Error("Il bundle reale PaddleOCR non è stato caricato nell'app.");
+  }
   const paddleText = await window.LocalDocAI.ocrPayslipImages([canvas]);
   const paddleNormalized = String(paddleText).toUpperCase().replace(/[^A-Z]/g, "");
-  if (!paddleNormalized.includes("LOCALOCROK") || paddleCalls !== 1) {
-    throw new Error("L'adapter PaddleOCR non ha restituito il testo sintetico o non è stato invocato: " + paddleText);
+  if (!paddleNormalized.includes("LOCALOCROK")) {
+    throw new Error("PaddleOCR reale non ha riconosciuto il testo sintetico: " + paddleText);
   }
   document.querySelector("#result").dataset.result = "pass";
-  document.querySelector("#result").textContent = "PASS — PDF.js, Tesseract e adapter PaddleOCR busta paga locali funzionano.";
+  document.querySelector("#result").textContent = "PASS — PDF.js, Tesseract e PaddleOCR reale con modello locale funzionano.";
 }
 run().catch(error => {
   const output = document.querySelector("#result");
