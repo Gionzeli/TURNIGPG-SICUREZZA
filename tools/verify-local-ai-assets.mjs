@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
 import { readFile, lstat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,8 +14,8 @@ const root = testRootIndex >= 0
   ? path.resolve(testRoot)
   : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const manifestPath = path.join(root, "local-ai-assets.json");
-const requiredRoles = ["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng"];
-const multiFileRoles = new Set(["tesseract-core"]);
+const requiredRoles = ["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng","transformers-runtime","transformers-wasm"];
+const multiFileRoles = new Set(["tesseract-core","transformers-wasm"]);
 const requireReady = process.argv.includes("--require-ready");
 try {
   const rootStat = await lstat(root);
@@ -32,7 +33,8 @@ const exactPaths = {
   "tesseract-browser": "vendor/tesseract/tesseract.min.js",
   "tesseract-worker": "vendor/tesseract/worker.min.js",
   "tesseract-ita": "vendor/tesseract/lang/ita.traineddata.gz",
-  "tesseract-eng": "vendor/tesseract/lang/eng.traineddata.gz"
+  "tesseract-eng": "vendor/tesseract/lang/eng.traineddata.gz",
+  "transformers-runtime": "vendor/transformers/transformers.min.js"
 };
 
 function fail(message) {
@@ -98,6 +100,7 @@ for (const item of manifest.assets) {
   seenPaths.add(item.path);
   seenRoles.add(item.role);
   if (item.role === "tesseract-core" && !item.path.startsWith("vendor/tesseract/core/")) fail("core Tesseract fuori directory");
+  if (item.role === "transformers-wasm" && !item.path.startsWith("vendor/transformers/")) fail("WASM Transformers fuori directory");
   if (!Number.isSafeInteger(item.sizeBytes) || item.sizeBytes < 1 ||
       !/^[a-f0-9]{64}$/i.test(item.sha256 || "") ||
       typeof item.version !== "string" || !item.version.trim() ||
@@ -144,6 +147,28 @@ for (const item of manifest.assets) {
   }
 }
 const missing = requiredRoles.filter(role => !seenRoles.has(role));
+if (manifest.enabled) {
+  const model = manifest.model;
+  const expectedModel = "models/qwen2.5-0.5b-instruct/onnx/model_q4.onnx";
+  if (!model || model.id !== "qwen2.5-0.5b-instruct" || model.file !== expectedModel ||
+      model.path !== "models/qwen2.5-0.5b-instruct" || model.sizeBytes < 700000000 ||
+      !Number.isSafeInteger(model.sizeBytes) ||
+      model.sha256 !== "09235a3b1c135cd04ef570e5053b5c079e028078a2cc5f76ba6a251e91bf3296") {
+    fail("metadati modello Qwen mancanti o non corrispondenti al checkpoint approvato");
+  } else {
+    const modelPath = path.join(root, expectedModel);
+    try {
+      const modelStat = await lstat(modelPath);
+      if (!modelStat.isFile() || modelStat.isSymbolicLink() || modelStat.size !== model.sizeBytes) {
+        fail("dimensione o tipo del modello Qwen errato");
+      } else {
+        const hash = createHash("sha256");
+        for await (const chunk of createReadStream(modelPath)) hash.update(chunk);
+        if (hash.digest("hex") !== model.sha256) fail("SHA-256 del modello Qwen errato");
+      }
+    } catch { fail("modello Qwen mancante o non leggibile"); }
+  }
+}
 if (missing.length) fail("ruoli mancanti: " + missing.join(", "));
 for (const [role, expectedPath] of Object.entries(exactPaths)) {
   if (!manifest.assets.some(item => item.role === role && item.path === expectedPath)) {
