@@ -1,10 +1,11 @@
-const EXPECTED_SW_VERSION = "turnigpg-tg-v3.230";
+const EXPECTED_SW_VERSION = "turnigpg-tg-v3.231";
 const REQUIRED_ROLES = [
   "pdfjs-browser", "pdfjs-worker",
   "tesseract-browser", "tesseract-worker", "tesseract-core",
-  "tesseract-ita", "tesseract-eng", "transformers-runtime", "transformers-wasm"
+  "tesseract-ita", "tesseract-eng", "transformers-runtime", "transformers-wasm",
+  "paddle-runtime", "paddle-det-model", "paddle-rec-model", "paddle-wasm"
 ];
-const MULTI_FILE_ROLES = new Set(["tesseract-core", "transformers-wasm"]);
+const MULTI_FILE_ROLES = new Set(["tesseract-core", "transformers-wasm", "paddle-wasm"]);
 const EXPECTED_ENTRYPOINTS = {
   "pdfjs-browser": "vendor/pdfjs/pdf.min.js",
   "pdfjs-worker": "vendor/pdfjs/pdf.worker.min.js",
@@ -12,7 +13,10 @@ const EXPECTED_ENTRYPOINTS = {
   "tesseract-worker": "vendor/tesseract/worker.min.js",
   "tesseract-ita": "vendor/tesseract/lang/ita.traineddata.gz",
   "tesseract-eng": "vendor/tesseract/lang/eng.traineddata.gz",
-  "transformers-runtime": "vendor/transformers/transformers.min.js"
+  "transformers-runtime": "vendor/transformers/transformers.min.js",
+  "paddle-runtime": "vendor/paddle/paddleocr.bundle.js",
+  "paddle-det-model": "vendor/paddle/models/PP-OCRv6_small_det.tar",
+  "paddle-rec-model": "vendor/paddle/models/PP-OCRv6_small_rec.tar"
 };
 const byRole = new Map();
 const knownRoles = new Set(REQUIRED_ROLES);
@@ -138,7 +142,7 @@ async function bootstrapLocalAI() {
   };
   window.LocalAIAssets = Object.freeze({
     ready: true, mode: "bundled-offline", loadQwenRuntime,
-    capabilities: Object.freeze({ pdfText: true, ocr: true, qwen: true, paddle: false })
+    capabilities: Object.freeze({ pdfText: true, ocr: true, tesseract: true, qwen: true, paddle: true })
   });
 }
 try { await bootstrapLocalAI(); }
