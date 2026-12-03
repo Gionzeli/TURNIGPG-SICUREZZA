@@ -929,7 +929,7 @@ async function readDocumentText(f,st,kind){
  // PDF.js/PaddleOCR forniscono il testo iniziale; Qwen lo interpreta per primo.
  // Tesseract esegue poi un passaggio indipendente di controllo prima del parser/pubblicazione.
  lastQwenDocumentResult=null;
- const src=await srcOf(f,6,kind==="p",kind==="t",false);
+ const src=await srcOf(f,6,kind==="p",kind==="t",kind==="p"||kind==="t");
  let documentText=String(src.text||"");
  const progress=p=>{
   if(p.phase==="paddle-page"||p.phase==="ocr-page")st.textContent="Lettura pagina "+p.page+" di "+p.total+"…";
@@ -1289,10 +1289,10 @@ if(!X.onb&&!X.pin)startOnb();
 </script>
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.9"></script>
-<script type="module" src="local-ai-bootstrap.js?v=2.4.22"></script>
+<script type="module" src="local-ai-bootstrap.js?v=2.4.23"></script>
 <script type="module" src="local-reader.js?v=2.3.94"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{const hadController=!!navigator.serviceWorker.controller;let reloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!reloading){reloading=true;location.reload()}});navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.240").then(r=>{r.update().catch(()=>{});r.addEventListener("updatefound",()=>{const n=r.installing;n&&n.addEventListener("statechange",()=>{if(n.state==="installed"&&hadController){try{snack("Aggiornamento installato: l’app si riavvia")}catch(e){}}})})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{const hadController=!!navigator.serviceWorker.controller;let reloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!reloading){reloading=true;location.reload()}});navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.241").then(r=>{r.update().catch(()=>{});r.addEventListener("updatefound",()=>{const n=r.installing;n&&n.addEventListener("statechange",()=>{if(n.state==="installed"&&hadController){try{snack("Aggiornamento installato: l’app si riavvia")}catch(e){}}})})}).catch(()=>{})})}</script>
 
 
 </body>
