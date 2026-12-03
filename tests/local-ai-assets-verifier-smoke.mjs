@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const verifier = path.join(root, "tools/verify-local-ai-assets.mjs");
-const roles = ["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng"];
+const roles = ["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng","transformers-runtime","transformers-wasm"];
 const files = [
   ["pdfjs-browser","vendor/pdfjs/pdf.min.js"],
   ["pdfjs-worker","vendor/pdfjs/pdf.worker.min.js"],
@@ -15,7 +15,10 @@ const files = [
   ["tesseract-worker","vendor/tesseract/worker.min.js"],
   ["tesseract-ita","vendor/tesseract/lang/ita.traineddata.gz"],
   ["tesseract-eng","vendor/tesseract/lang/eng.traineddata.gz"],
-  ["tesseract-core","vendor/tesseract/core/tesseract-core.wasm"]
+  ["tesseract-core","vendor/tesseract/core/tesseract-core.wasm"],
+  ["transformers-runtime","vendor/transformers/transformers.min.js"],
+  ["transformers-wasm","vendor/transformers/ort-wasm-simd-threaded.jsep.mjs"],
+  ["transformers-wasm","vendor/transformers/ort-wasm-simd-threaded.jsep.wasm"]
 ];
 const sourceFiles = ["tools/verify-local-ai-assets.mjs","sw.js","local-ai-bootstrap.js","tests/browser/local-ai-enabled-integration.mjs"];
 const source = await Promise.all(sourceFiles.map(file => readFile(path.join(root,file),"utf8")));
@@ -43,7 +46,11 @@ async function fixture(){
   await mkdir(path.dirname(target),{recursive:true});await writeFile(target,bytes);
   assets.push({role,path:relative,sizeBytes:bytes.length,sha256:createHash("sha256").update(bytes).digest("hex"),version:"test",license:"test",source:"synthetic"});
  }
- const manifest={schemaVersion:1,enabled:true,mode:"bundled-offline",requiredRoles:roles,assets};
+ const modelBytes=Buffer.from("synthetic:qwen");
+ const modelPath="models/qwen2.5-0.5b-instruct/onnx/model_q4.onnx";
+ await mkdir(path.dirname(path.join(dir,modelPath)),{recursive:true});await writeFile(path.join(dir,modelPath),modelBytes);
+ const manifest={schemaVersion:1,enabled:true,mode:"bundled-offline",requiredRoles:roles,assets,
+  model:{id:"qwen2.5-0.5b-instruct",path:"models/qwen2.5-0.5b-instruct",file:modelPath,sizeBytes:modelBytes.length,sha256:createHash("sha256").update(modelBytes).digest("hex"),version:"516c8d0",license:"Apache-2.0",source:"onnx-community/Qwen2.5-0.5B-Instruct"}};
  await writeFile(path.join(dir,"local-ai-assets.json"),JSON.stringify(manifest));
  return {dir,manifest};
 }
