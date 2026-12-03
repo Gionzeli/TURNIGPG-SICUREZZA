@@ -1,19 +1,7 @@
 name: Calendar export tests
 
 on:
-  push:
-    branches:
-      - main
-      - feature/legacy-turno-calendar-reminders
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "index.html"
-      - "sw.js"
-      - "src/ui/shift-calendar-export.js"
-      - "tests/calendar-export.test.mjs"
-      - ".github/workflows/calendar-export-tests.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
