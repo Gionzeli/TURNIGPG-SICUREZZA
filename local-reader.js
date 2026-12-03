@@ -77,7 +77,7 @@ async function loadPaddleOCR(onProgress){
  }
  return await _paddleInstance;
 }
-function rowsFromPaddle(items){
+function rowsFromPaddle(items,withGeometry=false){
  const clean=(items||[]).filter(x=>String(x?.text||"").trim()).map((x,i)=>{
   const pts=(Array.isArray(x.poly)?x.poly:[]).map(p=>Array.isArray(p)?{x:Number(p[0]),y:Number(p[1])}:{x:Number(p?.x),y:Number(p?.y)}).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
   const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
@@ -190,10 +190,10 @@ function rowsFromPaddle(items){
  // Le associazioni basate sulle coordinate vengono prima del testo lineare:
  // il parser può così preferirle senza indebolire i controlli sulle etichette.
  for(const h of new Set(hints))lines.push("ASSOCIAZIONE OCR POSIZIONALE: "+h);
- rows.forEach((r,i)=>lines.push("RIGA "+(i+1)+": "+r.items.map(x=>x.text).join(" | ")));
+ rows.forEach((r,i)=>lines.push("RIGA "+(i+1)+": "+r.items.map(x=>(withGeometry?"@"+Math.round(x.x0)+":":"")+x.text).join(" | ")));
  return lines.join("\n");
 }
-async function ocrPayslipImages(images,onProgress){
+async function ocrPayslipImages(images,onProgress,options={}){
  if(!images?.length)return "";
  // Paddle and Tesseract are independent engines. Do not silently run Tesseract
  // here: callers need to know which engine produced each text and may request
@@ -201,7 +201,7 @@ async function ocrPayslipImages(images,onProgress){
  const ocr=await loadPaddleOCR(onProgress),pages=[];
  for(let i=0;i<images.length;i++){
   onProgress?.({phase:"paddle-page",page:i+1,total:images.length});
-  const results=await ocr.predict(images[i]),result=results?.[0],text=rowsFromPaddle(result?.items);
+  const results=await ocr.predict(images[i]),result=results?.[0],text=rowsFromPaddle(result?.items,options?.withGeometry===true);
   if(text)pages.push("PAGINA "+(i+1)+":\n"+text);
  }
  if(!pages.length)throw new Error("PaddleOCR locale non ha restituito testo; eseguire Tesseract come motore separato.");
