@@ -935,20 +935,19 @@ async function readDocumentText(f,st,kind){
    else if(p.phase==="ocr")st.textContent=p.progress!=null?"Preparazione OCR alternativo: "+p.progress+"%…":(p.detail||"Preparazione OCR…");
   };
   if(kind==="p"){
-   try{ocr=await window.LocalDocAI.ocrPayslipImages(src.imgs,progress)}catch(e){console.warn("PaddleOCR locale non disponibile; uso Tesseract",e)}
-   if(ocr)documentText+=(documentText?"\n\n":"")+"TESTO PADDLEOCR LOCALE:\n"+ocr;
-   // Se il nuovo OCR non individua una paga base esplicita, prova anche il lettore precedente.
-   if(!Number(window.LocalDocAI.parsePayslip(documentText,FIELDS,S.profile?.payroll_aliases).paga_base)){
-    const alt=await window.LocalDocAI.ocrImages(src.imgs,progress);
-    if(alt)documentText+=(documentText?"\n\n":"")+"TESTO OCR ALTERNATIVO LOCALE:\n"+alt;
-   }
+   try{ocr=await window.LocalDocAI.ocrPayslipImages(src.imgs,progress)}catch(e){console.warn("PaddleOCR cedolino non disponibile",e)}
+   if(ocr)documentText+=(documentText?"\\n\\n":"")+"TESTO PADDLEOCR LOCALE:\\n"+ocr;
+   const alt=await window.LocalDocAI.ocrImages(src.imgs,progress);
+   if(alt)documentText+=(documentText?"\\n\\n":"")+"TESTO TESSERACT DI RISCONTRO:\\n"+alt;
   }else if(kind==="f"){
    let paddleText="";try{paddleText=await window.LocalDocAI.ocrPayslipImages(src.imgs,progress)}catch(e){console.warn("PaddleOCR attestato non disponibile",e)}
    if(paddleText)documentText+=(documentText?"\n\n":"")+"TRASCRIZIONE PADDLE/LOCALE:\n"+paddleText;
    const tess=await window.LocalDocAI.ocrImages(src.imgs,progress);if(tess)documentText+=(documentText?"\n\n":"")+"RISCONTRO TESSERACT:\n"+tess;
   }else{
+   let paddleTurns="";try{paddleTurns=await window.LocalDocAI.ocrPayslipImages(src.imgs,progress)}catch(e){console.warn("PaddleOCR turni non disponibile",e)}
+   if(paddleTurns)documentText+=(documentText?"\\n\\n":"")+"TRASCRIZIONE PADDLEOCR:\\n"+paddleTurns;
    ocr=await window.LocalDocAI.ocrImages(src.imgs,progress,{withGeometry:kind==="t"});
-   if(ocr)documentText+=(documentText?"\n\n":"")+"TESTO OCR LOCALE:\n"+ocr;
+   if(ocr)documentText+=(documentText?"\\n\\n":"")+"TRASCRIZIONE TESSERACT:\\n"+ocr;
   }
   src.imgs.length=0;
  }
@@ -967,24 +966,29 @@ async function aiImport(kind,f,st){
   fase="riconoscimento locale dei dati";st.textContent="Analisi del documento sul dispositivo…";
   if(kind==="f"){
    let rec=window.LocalDocAI.parseTraining(documentText);
-   if(!rec.title||rec.title.length<3){
-    const qwen=window.LocalQwen;if(!qwen||typeof qwen.extractTraining!=="function")throw{code:"training_unclear"};
-    st.textContent="Parser documentale incerto: Qwen locale confronta OCR e testo PDF…";
-    const ai=await qwen.extractTraining(documentText,message=>{st.textContent=message||"Qwen analizza l’attestato sul dispositivo…"});
-    if(ai)rec={title:ai.title||rec.title,provider:ai.issuer||rec.provider,date:rec.date||ai.date,expiry:rec.expiry||ai.expiry,hours:rec.hours??ai.hours};
-   }
+   const qwen=window.LocalQwen;if(!qwen||typeof qwen.extractTraining!=="function")throw{code:"qwen_unavailable"};
+   st.textContent="Qwen verifica i dati estratti da PaddleOCR e Tesseract…";
+   const ai=await qwen.extractTraining(documentText,message=>{st.textContent=message||"Qwen analizza l’attestato sul dispositivo…"});
+   if(ai)rec={title:rec.title||ai.title,provider:rec.provider||ai.issuer,date:rec.date||ai.date,expiry:rec.expiry||ai.expiry,hours:rec.hours??ai.hours};
    if(!rec.title||rec.title.length<3)throw{code:"training_unclear"};
    const preview=["Tipo: "+$("skillType").value,"Titolo: "+rec.title,"Ente: "+(rec.provider||"non riconosciuto"),"Data rilascio: "+(rec.date||"non riconosciuta"),"Scadenza: "+(rec.expiry||"non indicata"),"Durata: "+(rec.hours!==null&&rec.hours!==undefined?rec.hours+" ore":"non indicata")].join("\n");
    if(!confirm("ANTEPRIMA ATTESTATO — verifica ogni campo:\n\n"+preview+"\n\nRegistrare solo su questo dispositivo?")){st.textContent="Importazione annullata: nessun dato modificato.";return}
    const before=cloneData(X);X.skills.push({id:uid(),type:$("skillType").value||"Attestato",title:String(rec.title).slice(0,100),issuer:String(rec.provider||"").slice(0,100),date:rec.date||"",expiry:rec.expiry||"",hours:rec.hours??null,notes:"Importato da riconoscimento locale (PDF/OCR + AI)",added:new Date().toISOString()});X.skills=X.skills.slice(-200);if(!xsave()){X=before;renderTrainingLocal();renderSkills();st.textContent="Documento non salvato: libera memoria e riprova.";if(aiBadge){aiBadge.textContent="Documento non salvato";aiBadge.className="tg w"}return}renderTrainingLocal();renderSkills();st.textContent="Attestato/certificato registrato solo su questo dispositivo.";if(aiBadge){aiBadge.textContent="Documento salvato ✓";aiBadge.className="tg ok"}snack("Attestato registrato");return;
   }
   let o=kind==="p"?window.LocalDocAI.parsePayslip(documentText,FIELDS,S.profile?.payroll_aliases):window.LocalDocAI.parseTurns(documentText);
-  if(kind==="t"&&(!Array.isArray(o)||o.length===0)){
-   const qwen=window.LocalQwen;
-   if(!qwen||typeof qwen.extractTurns!=="function")throw{code:"no_turns"};
-   st.textContent="Il lettore deterministico non ha trovato turni completi. Avvio Qwen locale…";
-   o=await qwen.extractTurns(documentText,message=>{st.textContent=message||"Qwen sta analizzando il documento sul dispositivo…"});
-   if(!Array.isArray(o)||o.length===0)throw{code:"no_turns"};
+  const qwen=window.LocalQwen;if(!qwen)throw{code:"qwen_unavailable"};
+  if(kind==="p"){
+   if(typeof qwen.extractPayslip!=="function")throw{code:"qwen_unavailable"};
+   st.textContent="Qwen verifica gli importi riconosciuti dai due motori OCR…";
+   const verified=await qwen.extractPayslip(documentText,FIELDS,message=>{st.textContent=message||"Qwen verifica il cedolino sul dispositivo…"});
+   for(const [key,item] of Object.entries(verified||{}))if((o[key]===null||o[key]===undefined||o[key]==="")&&Number.isFinite(item.value)){o[key]=item.value;o.details=o.details||{};o.details[key]={source:"Qwen · "+item.evidence};}
+  }else{
+   if(typeof qwen.extractTurns!=="function")throw{code:"qwen_unavailable"};
+   st.textContent="Qwen confronta i turni estratti con entrambe le trascrizioni OCR…";
+   const aiTurns=await qwen.extractTurns(documentText,message=>{st.textContent=message||"Qwen verifica i turni sul dispositivo…"});
+   const combined=[...(Array.isArray(o)?o:[]),...(Array.isArray(aiTurns)?aiTurns:[])],seen=new Set();
+   o=combined.filter(x=>{const key=[x.date,x.type,x.start_time,x.end_time,String(x.post||"").toLowerCase().replace(/\\s+/g," ").trim()].join("|");if(seen.has(key))return false;seen.add(key);return true});
+   if(!o.length)throw{code:"no_turns"};
   }
 if(kind==="p"){
   // Nessuna associazione automatica di etichette candidate: prima si mostrano
