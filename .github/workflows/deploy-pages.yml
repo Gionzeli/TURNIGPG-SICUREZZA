@@ -39,6 +39,7 @@ jobs:
           curl -fL --retry 3 https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/LICENSE -o vendor/licenses/TESSDATA-FAST-LICENSE.txt
           node tools/build-local-ai-assets.mjs
           node tools/verify-local-ai-assets.mjs --require-ready
+          rm -rf .build
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
