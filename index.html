@@ -924,33 +924,56 @@ return{imgs:out,text:texts.join("\n\n").slice(0,60000)};
 const cleanPost=p=>String(p||"").replace(/\bVIGILANZA\s+FISSA\b/gi,"").replace(/A\.?O\.?U\.?C\.?\s*POLICLINICO(\s+DI)?\s+BARI/gi,"").replace(/P(?:iazza|\.?zza|\.)?\s*Giulio\s+Cesare,?\s*(?:n\.?\s*)?11(?:\s*[-–,]?\s*(?:70124\s*)?Bari)?/gi,"").replace(/\s*[-–]\s*[-–]\s*/g," - ").replace(/^[\s\-–,\/]+|[\s\-–,\/]+$/g,"").trim();
 let aiKind="";
 $("aip").onclick=()=>{aiKind="p";$("aif").click()};$("ait").onclick=()=>{aiKind="t";$("aif").click()};
+let lastQwenDocumentResult=null;
 async function readDocumentText(f,st,kind){
- // Un solo percorso locale per tutti i documenti: testo PDF prima, OCR condiviso se serve.
- const src=await srcOf(f,6,kind==="p",kind==="t",false);let documentText=String(src.text||"");
+ // PDF.js/PaddleOCR forniscono il testo iniziale; Qwen lo interpreta per primo.
+ // Tesseract esegue poi un passaggio indipendente di controllo prima del parser/pubblicazione.
+ lastQwenDocumentResult=null;
+ const src=await srcOf(f,6,kind==="p",kind==="t",false);
+ let documentText=String(src.text||"");
+ const progress=p=>{
+  if(p.phase==="paddle-page"||p.phase==="ocr-page")st.textContent="Lettura pagina "+p.page+" di "+p.total+"…";
+  else if(p.phase==="paddle")st.textContent=p.detail||"Preparazione PaddleOCR locale…";
+  else if(p.phase==="ocr")st.textContent=p.progress!=null?"Preparazione Tesseract di controllo: "+p.progress+"%…":(p.detail||"Preparazione Tesseract…");
+ };
+ const runQwenFirst=async()=>{
+  if(kind!=="p"&&kind!=="t")return;
+  if(!documentText.trim())return;
+  const qwen=window.LocalQwen;
+  if(!qwen)throw{code:"qwen_unavailable",detail:"Qwen locale non disponibile."};
+  if(kind==="p"&&typeof qwen.extractPayslip==="function"){
+   st.textContent="Qwen legge e struttura la busta paga…";
+   lastQwenDocumentResult=await qwen.extractPayslip(documentText,FIELDS,message=>{st.textContent=message||"Qwen legge la busta paga sul dispositivo…"});
+  }else if(kind==="t"&&typeof qwen.extractTurns==="function"){
+   st.textContent="Qwen legge e struttura i turni…";
+   lastQwenDocumentResult=await qwen.extractTurns(documentText,message=>{st.textContent=message||"Qwen legge i turni sul dispositivo…"});
+  }else throw{code:"qwen_unavailable",detail:"Funzione Qwen richiesta non installata."};
+ };
  if(src.imgs&&src.imgs.length){
-  let ocr="";
-  const progress=p=>{
-   if(p.phase==="paddle-page"||p.phase==="ocr-page")st.textContent="Lettura pagina "+p.page+" di "+p.total+"…";
-   else if(p.phase==="paddle")st.textContent=p.detail||"Preparazione PaddleOCR locale…";
-   else if(p.phase==="ocr")st.textContent=p.progress!=null?"Preparazione OCR alternativo: "+p.progress+"%…":(p.detail||"Preparazione OCR…");
-  };
-  if(kind==="p"){
-   try{ocr=await window.LocalDocAI.ocrPayslipImages(src.imgs,progress)}catch(e){console.warn("PaddleOCR cedolino non disponibile",e)}
-   if(ocr)documentText+=(documentText?"\n\n":"")+"TESTO PADDLEOCR LOCALE:\n"+ocr;
-   const alt=await window.LocalDocAI.ocrImages(src.imgs,progress);
-   if(alt)documentText+=(documentText?"\n\n":"")+"TESTO TESSERACT DI RISCONTRO:\n"+alt;
-  }else if(kind==="f"){
-   let paddleText="";try{paddleText=await window.LocalDocAI.ocrPayslipImages(src.imgs,progress)}catch(e){console.warn("PaddleOCR attestato non disponibile",e)}
-   if(paddleText)documentText+=(documentText?"\n\n":"")+"TRASCRIZIONE PADDLE/LOCALE:\n"+paddleText;
-   const tess=await window.LocalDocAI.ocrImages(src.imgs,progress);if(tess)documentText+=(documentText?"\n\n":"")+"RISCONTRO TESSERACT:\n"+tess;
-  }else{
-   let paddleTurns="";try{paddleTurns=await window.LocalDocAI.ocrPayslipImages(src.imgs,progress)}catch(e){console.warn("PaddleOCR turni non disponibile",e)}
-   if(paddleTurns)documentText+=(documentText?"\n\n":"")+"TRASCRIZIONE PADDLEOCR:\n"+paddleTurns;
-   ocr=await window.LocalDocAI.ocrImages(src.imgs,progress,{withGeometry:kind==="t"});
-   if(ocr)documentText+=(documentText?"\n\n":"")+"TRASCRIZIONE TESSERACT:\n"+ocr;
+  let primary="";
+  try{
+   primary=await window.LocalDocAI.ocrPayslipImages(src.imgs,progress);
+   if(primary)documentText+=(documentText?"\n\n":"")+"TRASCRIZIONE PRIMARIA PADDLEOCR:
+"+primary;
+  }catch(error){console.warn("PaddleOCR primario non disponibile",error)}
+  // Qwen legge prima della verifica indipendente Tesseract.
+  if(documentText.trim())await runQwenFirst();
+  let checked="";
+  try{
+   checked=await window.LocalDocAI.ocrImages(src.imgs,progress,{withGeometry:kind==="t"});
+   if(checked)documentText+=(documentText?"\n\n":"")+"CONTROLLO TESSERACT:
+"+checked;
+  }catch(error){
+   console.warn("Controllo Tesseract non disponibile",error);
+   if(kind==="p"||kind==="t")throw{code:"tesseract_check",detail:"Tesseract non ha completato il controllo indipendente."};
+   throw error;
   }
+  // Se il PDF era una scansione e PaddleOCR non ha letto nulla, Tesseract
+  // fornisce il testo minimo necessario a Qwen; il controllo resta tracciato.
+  if((kind==="p"||kind==="t")&&!lastQwenDocumentResult&&documentText.trim())await runQwenFirst();
   src.imgs.length=0;
  }
+ if((kind==="p"||kind==="t")&&!lastQwenDocumentResult)await runQwenFirst();
  if(!documentText.trim())throw{code:"empty"};
  return documentText;
 }
@@ -979,16 +1002,18 @@ async function aiImport(kind,f,st){
   let o=kind==="p"?window.LocalDocAI.parsePayslip(documentText,FIELDS,S.profile?.payroll_aliases):window.LocalDocAI.parseTurns(documentText);
   const qwen=window.LocalQwen;
   if(kind==="p"){
-   if(qwen&&typeof qwen.extractPayslip==="function"){
-    try{st.textContent="Qwen verifica gli importi riconosciuti dai due motori OCR…";const verified=await qwen.extractPayslip(documentText,FIELDS,message=>{st.textContent=message||"Qwen verifica il cedolino sul dispositivo…"});for(const [key,item] of Object.entries(verified||{}))if((o[key]===null||o[key]===undefined||o[key]==="")&&Number.isFinite(item.value)){o[key]=item.value;o.details=o.details||{};o.details[key]={source:"Qwen · "+item.evidence};}}
-    catch(error){console.warn("Qwen cedolino non disponibile: mantengo i risultati dei due OCR e del parser",error)}
+   const verified=lastQwenDocumentResult&&typeof lastQwenDocumentResult==="object"?lastQwenDocumentResult:{};
+   const disagreements=Object.entries(verified).filter(([key,item])=>Number.isFinite(item?.value)&&Number.isFinite(Number(o[key]))&&Math.abs(Number(o[key])-Number(item.value))>0.01);
+   if(disagreements.length){
+    const labels=disagreements.map(([key,item])=>{const field=FIELDS.find(x=>x[0]===key);return (field?.[1]||key)+": Qwen "+item.value+" / controllo OCR "+o[key]});
+    showDiag("CONTROLLO INCROCIATO — DISCORDANZE DA VERIFICARE\n\n"+labels.join("\n")+"\n\nNessun dato è stato pubblicato. Rivedi il documento e ripeti l'importazione.");
+    st.textContent="Controllo Qwen/Tesseract: discordanza. Nessun dato salvato.";
+    if(aiBadge){aiBadge.textContent="Verifica necessaria";aiBadge.className="tg w"}
+    return;
    }
+   for(const [key,item] of Object.entries(verified))if((o[key]===null||o[key]===undefined||o[key]==="")&&Number.isFinite(item?.value)){o[key]=item.value;o.details=o.details||{};o.details[key]={source:"Qwen · "+item.evidence};}
   }else{
-   let aiTurns=[];
-   if(qwen&&typeof qwen.extractTurns==="function"){
-    try{st.textContent="Qwen confronta i turni estratti con entrambe le trascrizioni OCR…";aiTurns=await qwen.extractTurns(documentText,message=>{st.textContent=message||"Qwen verifica i turni sul dispositivo…"});}
-    catch(error){console.warn("Qwen turni non disponibile: mantengo il parser deterministico",error)}
-   }
+   const aiTurns=Array.isArray(lastQwenDocumentResult)?lastQwenDocumentResult:[];
    const combined=[...(Array.isArray(o)?o:[]),...(Array.isArray(aiTurns)?aiTurns:[])],seen=new Set();
    o=combined.filter(x=>{const key=[x.date,x.type,x.start_time,x.end_time,String(x.post||"").toLowerCase().replace(/\s+/g," ").trim()].join("|");if(seen.has(key))return false;seen.add(key);return true});
    if(!o.length)throw{code:"no_turns"};
@@ -1266,10 +1291,10 @@ if(!X.onb&&!X.pin)startOnb();
 </script>
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.9"></script>
-<script type="module" src="local-ai-bootstrap.js?v=2.4.20"></script>
+<script type="module" src="local-ai-bootstrap.js?v=2.4.21"></script>
 <script type="module" src="local-reader.js?v=2.3.94"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{const hadController=!!navigator.serviceWorker.controller;let reloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!reloading){reloading=true;location.reload()}});navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.238").then(r=>{r.update().catch(()=>{});r.addEventListener("updatefound",()=>{const n=r.installing;n&&n.addEventListener("statechange",()=>{if(n.state==="installed"&&hadController){try{snack("Aggiornamento installato: l’app si riavvia")}catch(e){}}})})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{const hadController=!!navigator.serviceWorker.controller;let reloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!reloading){reloading=true;location.reload()}});navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.239").then(r=>{r.update().catch(()=>{});r.addEventListener("updatefound",()=>{const n=r.installing;n&&n.addEventListener("statechange",()=>{if(n.state==="installed"&&hadController){try{snack("Aggiornamento installato: l’app si riavvia")}catch(e){}}})})}).catch(()=>{})})}</script>
 
 
 </body>
