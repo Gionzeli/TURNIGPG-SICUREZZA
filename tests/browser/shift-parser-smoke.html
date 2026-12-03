@@ -120,6 +120,13 @@
           "TESTO OCR COMPLETO:",
           "15/12/2026 06:00 14:00 POSTAZIONE: Sede Alfa"
         ].join("\n"));
+        const mergedOcrSources=parser([
+          "RIGA 1: @100:Data | @300:Orario | @600:Postazione",
+          "RIGA 2: @100:15/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Alfa",
+          "TESTO OCR COMPLETO:",
+          "16/12/2026 14:00 22:00 POSTAZIONE: Sede Beta"
+        ].join("\n"));
+        if(mergedOcrSources.length!==2||mergedOcrSources[0].post!=="Sede Alfa"||mergedOcrSources[1].post!=="Sede Beta")throw new Error("Il parser non ha unito il turno geometrico con il turno recuperato dal testo del secondo OCR: "+JSON.stringify(mergedOcrSources));
         if(geometryFallback.length!==1||geometryFallback[0].date!=="2026-12-15"||geometryFallback[0].start_time!=="06:00"||geometryFallback[0].end_time!=="14:00"||geometryFallback[0].post!=="Sede Alfa"){
           throw new Error("Il fallback testuale OCR non è stato usato dopo una tabella geometrica senza associazioni: "+JSON.stringify(geometryFallback));
         }
