@@ -4,6 +4,8 @@ import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import assert from "node:assert/strict";
+import { createLocalQwen } from "../local-qwen.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const verifier = path.join(root, "tools/verify-local-ai-assets.mjs");
@@ -70,3 +72,20 @@ try{
  if(run(disabled,false).status!==0||run(disabled,true).status===0)throw new Error("Manifest disabilitato gestito in modo errato.");
  console.log("PASS — release bloccata quando gli asset non sono confezionati.");
 }finally{await rm(disabled,{recursive:true,force:true});}
+
+if (typeof navigator === "undefined") globalThis.navigator = {};
+const qwenFixtureOutput = { turns: [
+  { date: "2026-12-15", type: "turno", start_time: "06:00", end_time: "14:00", post: "Sede Alfa" },
+  { date: "2026-12-16", type: "turno", start_time: "08:00", end_time: "16:00", post: "Sede Inventata" }
+] };
+const qwen = createLocalQwen({
+  pipelineLoader: async () => ({
+    env: {},
+    pipeline: async () => async () => [{ generated_text: JSON.stringify(qwenFixtureOutput) }]
+  })
+});
+const qwenTurns = await qwen.extractTurns("15/12/2026 06:00 14:00 POSTAZIONE: Sede Alfa");
+assert.deepEqual(qwenTurns, [{
+  date: "2026-12-15", type: "turno", start_time: "06:00", end_time: "14:00", post: "Sede Alfa"
+}], "Qwen deve scartare date o postazioni non presenti nel testo OCR.");
+console.log("PASS — estrazione Qwen accetta solo date, orari e postazioni riscontrabili nel testo.");
