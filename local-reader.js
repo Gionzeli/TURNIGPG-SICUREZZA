@@ -387,7 +387,7 @@ function parseTurns(text){
  const lines=String(text||"").replace(/\r/g,"\n").split("\n");let currentDate="",periodStart="",periodEnd="";
  // Map only explicitly labelled PDF table columns when OCR word coordinates exist.
  // Text outside the date, time and workstation columns is never used as a shift field.
- let geoHeader=null,geoTable=false,geoCurrentDate="";
+ let geoHeader=null,geoTable=false,geoCurrentDate="",geoPending={date:"",times:[],start:"",end:"",post:[],rows:0};
  const buildGeoHeader=(tokens,joined)=>{
   const classifyHeader=label=>{
    const value=norm(label);
@@ -434,7 +434,7 @@ function parseTurns(text){
   const joined=norm(tokens.map(t=>t.text).join(" "));
   if(!geoHeader){
    const candidate=buildGeoHeader(tokens,joined);
-   if(candidate?.invalid){geoCurrentDate="";geoTable=true;continue}
+   if(candidate?.invalid){geoCurrentDate="";geoPending={date:"",times:[],start:"",end:"",post:[],rows:0};geoTable=true;continue}
    if(candidate){geoHeader=candidate;geoTable=true}
    continue;
   }
@@ -450,11 +450,13 @@ function parseTurns(text){
    // riutilizzare geometria o data della tabella precedente.
    geoHeader=null;
    geoCurrentDate="";
+   geoPending={date:"",times:[],start:"",end:"",post:[],rows:0};
    continue;
   }
   if(nextGeoHeader){
    geoHeader=nextGeoHeader;
    geoCurrentDate="";
+   geoPending={date:"",times:[],start:"",end:"",post:[],rows:0};
    continue;
   }
   // Associa ogni parola alla colonna fisica più vicina, incluse le colonne
@@ -484,19 +486,35 @@ function parseTurns(text){
   if(rawDatesInCell.length!==datesInCell.length||datesInCell.length>1){
    // Una data esplicita non valida o multipla interrompe anche la data unita.
    geoCurrentDate="";
+   geoPending={date:"",times:[],start:"",end:"",post:[],rows:0};
    continue;
   }
   const parsedDate=fullDate(dateCell)||(!geoHeader.dateX?fullDate(line):"");
-  // Nei PDF le date sono spesso celle unite: la data vale anche per le righe
-  // successive finché una nuova data esplicita non la sostituisce.
-  if(parsedDate)geoCurrentDate=parsedDate;
+  // Nei PDF le date possono essere celle unite e gli altri campi andare a capo:
+  // ricomponi soltanto celle delle colonne autorizzate in un gruppo breve e contiguo.
+  if(parsedDate){
+   if(parsedDate!==geoCurrentDate)geoPending={date:parsedDate,times:[],start:"",end:"",post:[],rows:0};
+   geoCurrentDate=parsedDate;
+  }
   const date=parsedDate||geoCurrentDate;
+  if(!geoPending.date||geoPending.date!==date)geoPending={date,times:[],start:"",end:"",post:[],rows:0};
+  geoPending.rows++;
   const times=[...timeCell.matchAll(timeRe)],starts=[...startCell.matchAll(timeRe)],ends=[...endCell.matchAll(timeRe)];
-  const pair=times.length>=2?[times[0],times[1]]:starts.length>=1&&ends.length>=1?[starts[0],ends[0]]:[];
-  if(date&&pair.length===2&&postCell){
+  if(times.length>=2)geoPending.times=times.slice(0,2);
+  else if(times.length===1)geoPending.times.push(times[0]);
+  if(starts.length)geoPending.start=starts[0];
+  if(ends.length)geoPending.end=ends[0];
+  if(postCell)geoPending.post.push(postCell);
+  const pair=geoPending.times.length>=2?geoPending.times.slice(0,2):geoPending.start&&geoPending.end?[geoPending.start,geoPending.end]:[];
+  const post=geoPending.post.join(" ").replace(/\\s+/g," ").trim();
+  if(date&&pair.length===2&&post){
    const start=String(pair[0][1]).padStart(2,"0")+":"+pair[0][2],end=String(pair[1][1]).padStart(2,"0")+":"+pair[1][2];
-   const item={date,type:"turno",post:postCell.slice(0,120),start_time:start,end_time:end,piantonamento:false,notturno:false,ore:0};
-   const key=[date,"turno",start,end,norm(postCell)].join("|");if(!seen.has(key)){seen.add(key);out.push(item)}
+   const item={date,type:"turno",post:post.slice(0,120),start_time:start,end_time:end,piantonamento:false,notturno:false,ore:0};
+   const key=[date,"turno",start,end,norm(post)].join("|");if(!seen.has(key)){seen.add(key);out.push(item)}
+   geoPending={date,times:[],start:"",end:"",post:[],rows:0};
+  }else if(geoPending.rows>=3){
+   // Non trascinare frammenti incompleti sulla riga/turno successivo.
+   geoPending={date,times:[],start:"",end:"",post:[],rows:0};
   }
  }
  if(geoTable&&out.length)return out;
