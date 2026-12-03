@@ -945,10 +945,7 @@ async function readDocumentText(f,st,kind){
   let checked="";
   try{
    checked=await window.LocalDocAI.ocrImages(src.imgs,progress,{withGeometry:kind==="t"});
-   if(checked)documentText+=(documentText?"
-
-":"")+"CONTROLLO TESSERACT:
-"+checked;
+   if(checked)documentText+=(documentText?"\n\n":"")+"CONTROLLO TESSERACT:\n"+checked;
   }catch(error){
    console.error("Tesseract OCR locale non disponibile",error);
    if(kind==="p"||kind==="t")throw{code:"tesseract_check",detail:String(error?.message||error).slice(0,180)};
@@ -979,10 +976,7 @@ async function readDocumentText(f,st,kind){
  if(src.imgs&&src.imgs.length&&(kind==="p"||kind==="t")){
   try{
    const second=await window.LocalDocAI.ocrPayslipImages(src.imgs,progress);
-   if(second)documentText+=(documentText?"
-
-":"")+"CONTROLLO PADDLEOCR:
-"+second;
+   if(second)documentText+=(documentText?"\n\n":"")+"CONTROLLO PADDLEOCR:\n"+second;
   }catch(error){
    console.warn("Secondo controllo PaddleOCR non disponibile",error);
   }
