@@ -134,7 +134,7 @@ try {
     };
     controller.postMessage({ type: "DSM_LOCAL_AI_SW_VERSION" }, [channel.port2]);
   }));
-  assert.equal(swVersion, "turnigpg-tg-v3.227", "La versione service worker non coincide con quella richiesta dal bootstrap AI.");
+  assert.equal(swVersion, "turnigpg-tg-v3.228", "La versione service worker non coincide con quella richiesta dal bootstrap AI.");
   await swContext.close();
   console.log("PASS — service worker installed version handshake matches local AI bootstrap");
 
