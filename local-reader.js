@@ -13,6 +13,7 @@ const localQwen = createLocalQwen({
     return window.LocalAIAssets.loadQwenRuntime();
   }
 });
+window.LocalQwen = localQwen;
 
 // Lettore locale: OCR PaddleOCR/Tesseract, parser deterministici e suggerimenti Qwen facoltativi. Nessun upload dei documenti.
 let _ocrModule=null;
@@ -643,9 +644,7 @@ function mountLocalLearningUI(){
    const text=await originalRead.apply(this,arguments);
    lastKind=documentKind==="p"?"payroll":documentKind==="t"?"turns":"training";
    suggestions.replaceChildren();
-   if(qwenAuto.checked&&localQwen.ready&&lastKind==="turns"){
-    qwenStatus.textContent="Per i turni Qwen non interpreta il documento: vengono mantenuti soltanto data, orari e postazione esplicita, senza inferenze sulle altre colonne.";
-   }else if(qwenAuto.checked&&localQwen.ready){
+   if(qwenAuto.checked&&localQwen.ready&&lastKind!=="turns"){
     try{
      const proposed=await localQwen.suggestAliases(text,lastKind,message=>{qwenStatus.textContent=message});
      if(proposed.length){
