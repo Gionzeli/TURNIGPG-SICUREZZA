@@ -1,5 +1,11 @@
 [
   {
+    "v": "2.4.22",
+    "d": "2026-12-03",
+    "t": "Versione 2.4.22 – Lettura PDF pagina per pagina e OCR di ripiego",
+    "b": "La lettura dei documenti usa prima il testo PDF.js e attiva PaddleOCR soltanto sulle pagine che ne hanno bisogno, con Tesseract come ripiego. La rasterizzazione è ridotta a scala 1,5; gli errori vengono isolati per pagina e mostrati nell’esito. L’anteprima resta obbligatoria e i dati non vengono sovrascritti senza conferma."
+  },
+  {
     "v": "2.4.21",
     "d": "2026-12-03",
     "t": "Versione 2.4.21 – Lettura locale degli attestati",
