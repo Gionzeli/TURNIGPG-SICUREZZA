@@ -918,7 +918,7 @@ for(let i=1;i<=pagesToRead;i++){
   out.push(blob);c.width=1;c.height=1;
  }
 }
-return{imgs:out,text:forceOCR?"":texts.join("\n\n").slice(0,60000)};
+return{imgs:out,text:texts.join("\n\n").slice(0,60000)};
 }catch(e){if(e&&e.code)throw e;const name=String(e?.name||"Error").slice(0,60),message=String(e?.message||e||"Errore sconosciuto").replace(/[<>]/g,"").slice(0,180);console.error("Errore conversione PDF",e);throw{code:"pdf_read",detail:name+": "+message}}
 }
 const cleanPost=p=>String(p||"").replace(/\bVIGILANZA\s+FISSA\b/gi,"").replace(/A\.?O\.?U\.?C\.?\s*POLICLINICO(\s+DI)?\s+BARI/gi,"").replace(/P(?:iazza|\.?zza|\.)?\s*Giulio\s+Cesare,?\s*(?:n\.?\s*)?11(?:\s*[-–,]?\s*(?:70124\s*)?Bari)?/gi,"").replace(/\s*[-–]\s*[-–]\s*/g," - ").replace(/^[\s\-–,\/]+|[\s\-–,\/]+$/g,"").trim();
