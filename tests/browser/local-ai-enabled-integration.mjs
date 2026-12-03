@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const ROLES = ["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng","transformers-runtime","transformers-wasm"];
+const ROLES = ["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng","transformers-runtime","transformers-wasm","paddle-runtime","paddle-det-model","paddle-rec-model","paddle-wasm"];
 const ENTRYPOINTS = {
   "pdfjs-browser": "vendor/pdfjs/pdf.min.js",
   "pdfjs-worker": "vendor/pdfjs/pdf.worker.min.js",
@@ -16,11 +16,15 @@ const ENTRYPOINTS = {
   "tesseract-worker": "vendor/tesseract/worker.min.js",
   "tesseract-ita": "vendor/tesseract/lang/ita.traineddata.gz",
   "tesseract-eng": "vendor/tesseract/lang/eng.traineddata.gz",
-  "transformers-runtime": "vendor/transformers/transformers.min.js"
+  "transformers-runtime": "vendor/transformers/transformers.min.js",
+  "paddle-runtime": "vendor/paddle/paddleocr.bundle.js",
+  "paddle-det-model": "vendor/paddle/models/PP-OCRv6_small_det.tar",
+  "paddle-rec-model": "vendor/paddle/models/PP-OCRv6_small_rec.tar"
 };
 const MULTI_FILES = {
   "tesseract-core": ["vendor/tesseract/core/tesseract-core.wasm", "vendor/tesseract/core/tesseract-core-lstm.wasm"],
-  "transformers-wasm": ["vendor/transformers/ort-wasm-simd-threaded.jsep.mjs", "vendor/transformers/ort-wasm-simd-threaded.jsep.wasm"]
+  "transformers-wasm": ["vendor/transformers/ort-wasm-simd-threaded.jsep.mjs", "vendor/transformers/ort-wasm-simd-threaded.jsep.wasm"],
+  "paddle-wasm": ["vendor/paddle/ort/ort-wasm-simd-threaded.wasm"]
 };
 async function readServiceWorkerCacheAssets() {
   const source = await readFile(path.join(ROOT, "sw.js"), "utf8");
