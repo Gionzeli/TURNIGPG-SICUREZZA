@@ -40,7 +40,7 @@ for(let i=0;i<source.length;i++){
     if(!m||JSON.stringify([...m[1].matchAll(/"([^"]+)"\s*:/g)].map(x=>x[1]))!==JSON.stringify(["tesseract-core","transformers-wasm","paddle-wasm"]))throw new Error("Ruoli multi-file divergenti");
   } else {
     const m=source[i].match(/(?:const multiFileRoles\s*=\s*new Set|const MULTI_FILE_ROLES\s*=\s*new Set)\(\[([\s\S]*?)\]\)/);
-    if(!m||JSON.stringify([...m[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]))!==JSON.stringify(["tesseract-core","transformers-wasm"]))throw new Error("Ruoli multi-file divergenti in "+sourceFiles[i]);
+    if(!m||JSON.stringify([...m[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]))!==JSON.stringify(["tesseract-core","transformers-wasm","paddle-wasm"]))throw new Error("Ruoli multi-file divergenti in "+sourceFiles[i]);
   }
 }
 console.log("PASS — ruoli AI coerenti tra service worker, bootstrap, verificatore e test browser.");
