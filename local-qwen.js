@@ -2,7 +2,7 @@ import { isSafeLearningAlias } from "./local-learning.js";
 
 const DEFAULT_MODEL_ID = "qwen2.5-0.5b-instruct";
 const TARGETS = Object.freeze({
-  payroll: ["paga_base", "scatti", "altre_fisse", "ore_mensili", "ore_turno", "straordinario_perc", "straordinario_ora", "notturno_turno", "piantonato_turno", "domenica_ora", "riposo_non_goduto", "buono_pasto", "inps_rate", "irpef_rate", "sindacato", "cessione", "altre_trattenute"],
+  payroll: ["paga_base", "scatti", "altre_fisse", "ore_mensili", "ore_turno", "straordinario_perc", "straordinario_ora", "notturno_turno", "piantonato_turno", "domenica_ora", "riposo_non_goduto", "buono_pasto", "inps_rate", "irpef_rate", "sindacato", "cessione", "addizionale_regionale", "addizionale_comunale", "altre_trattenute"],
   turns: ["turno", "riposo", "riposo_compensativo", "ferie", "permesso", "malattia"],
   training: ["title", "issuer", "date", "expiry", "hours"]
 });
@@ -29,7 +29,7 @@ const FIELD_CUES = Object.freeze({
     irpef_rate: /irpef|ritenuta|aliquota/i,
     sindacato: /sindacat|trattenuta/i,
     cessione: /cessione|quinto/i,
-    altre_trattenute: /trattenut|deduzion/i
+    addizionale_regionale: /addizionale|regionale/i,\n    addizionale_comunale: /addizionale|comunale|provinciale/i,\n    altre_trattenute: /trattenut|deduzion/i
   },
   turns: {
     turno: /turno|servizio|orario/i,
