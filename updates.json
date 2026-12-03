@@ -1,5 +1,11 @@
 [
   {
+    "v": "2.4.21",
+    "d": "2026-12-03",
+    "t": "Versione 2.4.21 – Lettura locale degli attestati",
+    "b": "Aggiunta importazione assistita di attestati e certificazioni PDF/immagine. Il percorso combina testo PDF e OCR locale, usa Qwen locale per strutturare i dati quando il parser non individua un titolo e richiede anteprima e conferma prima del salvataggio sul dispositivo."
+  },
+  {
     "v": "2.4.20",
     "d": "2026-12-03",
     "t": "Versione 2.4.20 – Chiarito il funzionamento di Qwen locale",
