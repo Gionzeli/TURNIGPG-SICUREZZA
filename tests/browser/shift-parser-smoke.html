@@ -288,6 +288,13 @@
         if(customAggregate.altre_trattenute!==undefined){
           throw new Error("Un alias personalizzato aggregato ha valorizzato altre trattenute: "+JSON.stringify(customAggregate));
         }
+        const clienteOnlyGeometry=parser([
+          "RIGA 1: @100:Data | @300:Orario | @600:Cliente",
+          "RIGA 2: @100:06/12/2026 | @300:06,00 | @360:14,00 | @600:Cliente Alfa"
+        ].join("\n"));
+        if(clienteOnlyGeometry.length!==1||clienteOnlyGeometry[0].date!=="2026-12-06"||clienteOnlyGeometry[0].start_time!=="06:00"||clienteOnlyGeometry[0].end_time!=="14:00"||clienteOnlyGeometry[0].post!=="Cliente Alfa"){
+          throw new Error("La colonna Cliente, quando è l'unica sede disponibile, non è stata riconosciuta: "+JSON.stringify(clienteOnlyGeometry));
+        }
         const cesivLandscape=parser([
           "RIGA 1: @100:Data | @300:Orario | @450:Tipologia | @650:Cliente | @900:Obiettivo",
           "RIGA 2: @100:27/11/26 | @300:18,00 | @360:22,00 | @450:VIGILANZA FISSA | @650:AOUC POLICLINICO | @900:PRONTO SOCCORSO TRIAGE",

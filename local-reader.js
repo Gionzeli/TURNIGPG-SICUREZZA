@@ -407,7 +407,8 @@ function parseTurns(text){
    if(/^(?:inizio|dalle|da|ora inizio|ora da|ora dalle|inizio turno|inizio servizio|dalle ore)$/.test(value))return "start";
    if(/^(?:fine|alle|a|ora fine|ora a|ora alle|fine turno|fine servizio|alle ore)$/.test(value))return "end";
    if(/^(?:orario|ora|fascia|orario turno|fascia oraria|orario di servizio)$/.test(value))return "time";
-   if(/^(?:postazione|postazione di lavoro|post|sede|sede operativa|sede di servizio|sede di lavoro|obiettivo|servizio|localita|localita di servizio|luogo|luogo di lavoro|luogo servizio|ubicazione|sito|sito operativo|presidio|cliente|impianto|struttura|reparto|posto di servizio|luogo di servizio|punto di servizio)$/.test(value))return "post";
+   if(/^(?:postazione|postazione di lavoro|post|sede|sede operativa|sede di servizio|sede di lavoro|obiettivo|servizio|localita|localita di servizio|luogo|luogo di lavoro|luogo servizio|ubicazione|sito|sito operativo|presidio|impianto|struttura|reparto|posto di servizio|luogo di servizio|punto di servizio)$/.test(value))return "post";
+   if(value==="cliente")return "client";
    return null;
   };
   const columns=[],consumed=new Set();
@@ -431,7 +432,7 @@ function parseTurns(text){
   columns.sort((a,b)=>a.x-b.x);
   const known=columns.filter(c=>c.key);
   const counts=known.reduce((acc,c)=>(acc[c.key]=(acc[c.key]||0)+1,acc),{});
-  const date=known.find(c=>c.key==="date"),start=known.find(c=>c.key==="start"),end=known.find(c=>c.key==="end"),time=known.find(c=>c.key==="time"),post=known.find(c=>c.key==="post");
+  const date=known.find(c=>c.key==="date"),start=known.find(c=>c.key==="start"),end=known.find(c=>c.key==="end"),time=known.find(c=>c.key==="time"),post=known.find(c=>c.key==="post")||known.find(c=>c.key==="client");
   const duplicate=Object.values(counts).some(count=>count>1);
   const hasDate=known.some(c=>c.key==="date"),hasTime=known.some(c=>["time","start","end"].includes(c.key)),hasPost=known.some(c=>c.key==="post");
   const headerLike=hasDate&&hasTime&&(hasPost||known.length>=3);
