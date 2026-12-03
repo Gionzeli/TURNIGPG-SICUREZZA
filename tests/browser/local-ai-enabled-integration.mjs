@@ -186,7 +186,7 @@ export async function runLocalAIEnabledIntegration() {
       }
       return output;
     }, multiFilePaths);
-    assert.equal(cachedAssets.length, 2);
+    assert.equal(cachedAssets.length, multiFilePaths.length);
     assert.ok(cachedAssets.every(asset => asset.status === 200 && asset.verified),
       "Il service worker non ha servito tutti i file multipli dalla cache verificata.");
     assert.ok(cachedAssets.every(asset => asset.body.startsWith("synthetic:")),
