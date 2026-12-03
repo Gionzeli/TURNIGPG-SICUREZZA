@@ -51,10 +51,11 @@ async function run() {
   if (typeof window.LocalPaddleOCR?.createOffline !== "function") {
     throw new Error("Il bundle reale PaddleOCR non è stato caricato nell'app.");
   }
-  const paddleText = await window.LocalDocAI.ocrPayslipImages([canvas]);
+  const paddleResult = await window.LocalDocAI.ocrDocumentImages([canvas]);
+  const paddleText = paddleResult.text;
   const paddleNormalized = String(paddleText).toUpperCase().replace(/[^A-Z]/g, "");
   if (!paddleNormalized.includes("LOCALOCROK")) {
-    throw new Error("PaddleOCR reale non ha riconosciuto il testo sintetico: " + paddleText);
+    throw new Error("Pipeline PaddleOCR/Tesseract non ha riconosciuto il testo sintetico: " + paddleText);
   }
   document.querySelector("#result").dataset.result = "pass";
   document.querySelector("#result").textContent = "PASS — PDF.js, Tesseract e PaddleOCR reale con modello locale funzionano.";
