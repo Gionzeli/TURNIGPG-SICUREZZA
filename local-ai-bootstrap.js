@@ -1,4 +1,4 @@
-const EXPECTED_SW_VERSION = "turnigpg-tg-v3.247";
+const EXPECTED_SW_VERSION = "turnigpg-tg-v3.248";
 const REQUIRED_ROLES = [
   "pdfjs-browser", "pdfjs-worker",
   "tesseract-browser", "tesseract-worker", "tesseract-core",
@@ -148,17 +148,16 @@ async function bootstrapLocalAI() {
   for (const [role, expectedPath] of Object.entries(EXPECTED_ENTRYPOINTS)) {
     if (!byRole.get(role).some(item => item.path === expectedPath)) throw new Error("Entry point mancante per " + role);
   }
+  // Il Service Worker verifica SHA-256 e dimensione durante l'installazione
+  // e marca la risposta in cache. Non rileggere e ricalcolare tutti i file
+  // (modelli OCR/WASM anche molto grandi) a ogni importazione: su telefoni
+  // questo lasciava l'interfaccia bloccata su "Preparazione lettura".
   for (const item of manifest.assets) {
     const assetUrl = new URL(localPath(item), location.href);
-    const assetResponse = await fetch(assetUrl.href, { cache: "no-store", credentials: "same-origin" });
+    const assetResponse = await fetch(assetUrl.href, { method: "HEAD", cache: "no-store", credentials: "same-origin" });
     if (!assetResponse.ok || assetResponse.headers.get("X-Local-AI-SHA256")?.toLowerCase() !== item.sha256.toLowerCase()) {
       throw new Error("Asset AI non presente nella cache verificata: " + item.path);
     }
-    const bytes = await assetResponse.arrayBuffer();
-    if (bytes.byteLength !== item.sizeBytes) throw new Error("Dimensione asset AI non verificata: " + item.path);
-    const digest = await crypto.subtle.digest("SHA-256", bytes);
-    const hash = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
-    if (hash.toLowerCase() !== item.sha256.toLowerCase()) throw new Error("Integrità asset AI non verificata: " + item.path);
   }
   await loadClassicScript(localPath(first("pdfjs-browser")));
   await loadClassicScript(localPath(first("tesseract-browser")));
