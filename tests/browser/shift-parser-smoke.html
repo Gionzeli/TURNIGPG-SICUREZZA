@@ -35,6 +35,8 @@
         const labelledAliases=parser(["03/12/2026 06:00 14:00 SEDE: Presidio Alfa","04/12/2026 14:00 22:00 LOCALITÀ: Cliente Beta","05/12/2026 22:00 06:00 UBICAZIONE: Impianto Gamma"].join("\n"));
         if(labelledAliases.length!==3||labelledAliases[0].post!=="Presidio Alfa"||labelledAliases[1].post!=="Cliente Beta"||labelledAliases[2].post!=="Impianto Gamma")throw new Error("Le etichette equivalenti alla postazione non sono state riconosciute: "+JSON.stringify(labelledAliases));
         const geometry=parser(["RIGA 1: @100:Data | @300:Orario | @600:Postazione","RIGA 2: @100:03/12/2026 | @300:06:00 | @360:14:00 | @600:Sede Beta"].join("\n"));
+        const spreadsheetColumns=parser(["RIGA 1: @0:Data turno | @120:Ora inizio | @240:Ora fine | @360:Sede di servizio","RIGA 2: @0:03/12/2026 | @120:06:00 | @240:14:00 | @360:Presidio Beta"].join("\n"));
+        if(spreadsheetColumns.length!==1||spreadsheetColumns[0].date!=="2026-12-03"||spreadsheetColumns[0].start_time!=="06:00"||spreadsheetColumns[0].end_time!=="14:00"||spreadsheetColumns[0].post!=="Presidio Beta")throw new Error("Colonne foglio elettronico con intestazioni estese non riconosciute: "+JSON.stringify(spreadsheetColumns));
         if(geometry.length!==1||geometry[0].date!=="2026-12-03"||geometry[0].start_time!=="06:00"||geometry[0].end_time!=="14:00"||geometry[0].post!=="Sede Beta")throw new Error("Mappatura geometrica delle colonne non riuscita: "+JSON.stringify(geometry));
         const negativeCoordinates=parser([
           "RIGA 1: @-200:Data | @-50:Orario | @120:Postazione",
