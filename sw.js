@@ -112,7 +112,7 @@ self.addEventListener("fetch",event=>{
     event.respondWith(caches.open(MODEL_CACHE).then(async cache=>{
       const hit=await cache.match(request);if(hit)return hit;
       const response=await fetch(request);
-      if(response.ok){try{await cache.put(request,response.clone())}catch(error){console.warn("Cache Qwen locale non riuscita",error)}}
+      if(response.ok){event.waitUntil(cache.put(request,response.clone()).catch(error=>console.warn("Cache Qwen locale non riuscita",error)))}
       return response;
     }).catch(()=>new Response("Modello Qwen non ancora scaricato: collega temporaneamente il dispositivo a Internet e riprova.",{
       status:503,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}
