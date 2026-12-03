@@ -1231,7 +1231,7 @@ async function loadLib(k){const lib=LIBS[k];if(!lib)throw{code:"lib",detail:"com
 async function srcOf(f,mx,forceOCR=false,withGeometry=false,forceAllOCR=false){const n=(f.name||"").toLowerCase(),ty=f.type||"";
 if(ty.startsWith("image/"))return{imgs:[await shrink(f)],text:""};
 if(ty==="application/pdf"||n.endsWith(".pdf"))return await pdfToImgs(f,mx,forceOCR,withGeometry,forceAllOCR);
-if(/\.(csv|tsv|txt|md|json)$/.test(n)||ty.startsWith("text/"))return{imgs:[],text:(await f.text()).slice(0,60000)};
+if(/\.(txt|md|json)$/.test(n)||(ty.startsWith("text/")&&!/\.(csv|tsv)$/.test(n)))return{imgs:[],text:(await f.text()).slice(0,60000)};
 if(/\.(xlsx|xls|xlsm|ods|csv|tsv)$/.test(n)){await loadLib("xlsx");const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});return{imgs:[],text:wb.SheetNames.slice(0,6).map(k=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[k],{header:1,raw:false,defval:""});return "Foglio "+k+":\n"+rows.map((row,i)=>"RIGA "+(i+1)+": "+row.map((v,j)=>"@"+(j*120)+":"+String(v).trim()).filter(x=>x.slice(x.indexOf(":")+1).trim()).join(" | ")).join("\n")}).join("\n\n").slice(0,60000)}}if(n.endsWith(".docx")){await loadLib("mammoth");const r=await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});return{imgs:[],text:String(r.value).slice(0,60000)}}
 throw{code:"fmt"}}
 
