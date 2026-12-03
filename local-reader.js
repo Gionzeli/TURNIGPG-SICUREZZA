@@ -529,9 +529,9 @@ function parseTurns(text){
    geoPending={date,times:[],start:"",end:"",post:[],rows:0};
   }
  }
- if(geoTable&&out.length)return out;
- // Se la tabella geometrica è stata individuata ma non ha prodotto turni,
- // consenti il fallback testuale OCR: richiede comunque POSTAZIONE esplicita.
+ // Unisci i turni geometrici verificati con quelli recuperabili dal testo OCR
+ // lineare (solo se la postazione è esplicitamente etichettata). Non fermarti
+ // al primo motore: una tabella può essere letta solo parzialmente da un OCR.
  const addShift=(date,segment,start,end,postRaw)=>{
   // Residual row text is not proof of a Postazione column: accept only an explicit label.
   const labelled=String(postRaw||"").match(/(?:^|[\s|;])(?:POSTAZIONE|POSTO\s+DI\s+SERVIZIO|LUOGO\s+DI\s+SERVIZIO|PUNTO\s+DI\s+SERVIZIO|SEDE\s+OPERATIVA|LOCALIT[ÀA]|UBICAZIONE|PRESIDIO|IMPIANTO|CLIENTE|OBIETTIVO|SERVIZIO|SEDE|LUOGO|SITO|POST)\s*[:=]\s*([^|;]*?)(?=\b(?:NOTA|NOTE|MESSAGGIO|INFO|TOTALE|ATTIVITA|ATTIVITÀ|MANSIONE)\s*:|[|;]|$)/i);
