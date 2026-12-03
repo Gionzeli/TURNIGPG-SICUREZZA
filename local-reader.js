@@ -422,20 +422,20 @@ function parsePayslip(text,fields,customAliases){
  // Fallback Tesseract: usa le coordinate originali delle parole per associare
  // le colonne Paga base/Scatti. Il solo ordine lineare perde questa informazione
  // quando l'OCR spezza o riordina celle della tabella.
- const geometryRows=String(text||"").split(/\\r?\\n/).map(line=>{
-  const cells=String(line).replace(/^\\s*RIGA\\s*\\d+\\s*:\\s*/i,"").split("|").map(raw=>{
-   const match=raw.trim().match(/^@(-?\\d+(?:\\.\\d+)?):\\s*(.*)$/);
+ const geometryRows=String(text||"").split(/\r?\n/).map(line=>{
+  const cells=String(line).replace(/^\s*RIGA\s*\d+\s*:\s*/i,"").split("|").map(raw=>{
+   const match=raw.trim().match(/^@(-?\d+(?:\.\d+)?):\s*(.*)$/);
    return match?{x:Number(match[1]),text:match[2].trim()}:{x:null,text:raw.trim()};
   }).filter(cell=>cell.text);
   return cells.length?cells:null;
  }).filter(Boolean);
- const geoAmount=cell=>/^\\s*[€]?\\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\\s][0-9OIl]{3})+|[0-9OIl]+)[,.][0-9OIl]{2,5}\\s*[€]?\\s*$/.test(cell.text);
+ const geoAmount=cell=>/^\s*[€]?\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\s][0-9OIl]{3})+|[0-9OIl]+)[,.][0-9OIl]{2,5}\s*[€]?\s*$/.test(cell.text);
  for(let i=0;i<geometryRows.length;i++){
   const cells=geometryRows[i],headers=[];
   for(let j=0;j<cells.length;j++){
    const one=norm(cells[j].text),two=norm(cells[j].text+" "+(cells[j+1]?.text||""));
-   if(out.paga_base===undefined&&(/\\bpaga\\s+base\\b/.test(one)||/\\bpaga\\s+base\\b/.test(two))&&Number.isFinite(cells[j].x))headers.push({key:"paga_base",x:cells[j].x});
-   if(out.scatti===undefined&&(/\\bscatti(?:\\s+(?:di\\s+)?anzianita)?\\b/.test(one)||/\\bscatti(?:\\s+(?:di\\s+)?anzianita)?\\b/.test(two))&&Number.isFinite(cells[j].x))headers.push({key:"scatti",x:cells[j].x});
+   if(out.paga_base===undefined&&(/\bpaga\s+base\b/.test(one)||/\bpaga\s+base\b/.test(two))&&Number.isFinite(cells[j].x))headers.push({key:"paga_base",x:cells[j].x});
+   if(out.scatti===undefined&&(/\bscatti(?:\s+(?:di\s+)?anzianita)?\b/.test(one)||/\bscatti(?:\s+(?:di\s+)?anzianita)?\b/.test(two))&&Number.isFinite(cells[j].x))headers.push({key:"scatti",x:cells[j].x});
   }
   if(headers.length!==2||new Set(headers.map(h=>h.key)).size!==2)continue;
   const left=headers.find(h=>h.x===Math.min(...headers.map(x=>x.x)));
@@ -443,7 +443,7 @@ function parsePayslip(text,fields,customAliases){
   const boundary=(left.x+right.x)/2;
   for(let j=i+1;j<Math.min(geometryRows.length,i+5);j++){
    const row=geometryRows[j];
-   if(row.some(c=>/\\b(?:superminimo|indennita|straordinario|notturno|piantonamento|domenicale|buono\\s+pasto|trattenute|totale|imponibile|netto)\\b/i.test(norm(c.text))))break;
+   if(row.some(c=>/\b(?:superminimo|indennita|straordinario|notturno|piantonamento|domenicale|buono\s+pasto|trattenute|totale|imponibile|netto)\b/i.test(norm(c.text))))break;
    const amounts=row.filter(c=>Number.isFinite(c.x)&&geoAmount(c));
    if(!amounts.length)continue;
    const leftAmounts=amounts.filter(c=>c.x<boundary),rightAmounts=amounts.filter(c=>c.x>=boundary);
