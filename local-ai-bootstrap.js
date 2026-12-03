@@ -154,7 +154,7 @@ async function bootstrapLocalAI() {
   // questo lasciava l'interfaccia bloccata su "Preparazione lettura".
   for (const item of manifest.assets) {
     const assetUrl = new URL(localPath(item), location.href);
-    const assetResponse = await fetch(assetUrl.href, { method: "HEAD", cache: "no-store", credentials: "same-origin" });
+    const assetResponse = await fetch(assetUrl.href, { method: "GET", cache: "no-store", credentials: "same-origin" });
     if (!assetResponse.ok || assetResponse.headers.get("X-Local-AI-SHA256")?.toLowerCase() !== item.sha256.toLowerCase()) {
       throw new Error("Asset AI non presente nella cache verificata: " + item.path);
     }
