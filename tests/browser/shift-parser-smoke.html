@@ -107,7 +107,7 @@
           "RIGA 2: @100:15/12/2026 | @300:06:00 | @900:14:00 | @1300:Sede Alfa",
           "TESTO OCR COMPLETO:",
           "15/12/2026 06:00 14:00 POSTAZIONE: Sede Alfa"
-        ].join("\\n"));
+        ].join("\n"));
         if(geometryFallback.length!==1||geometryFallback[0].date!=="2026-12-15"||geometryFallback[0].start_time!=="06:00"||geometryFallback[0].end_time!=="14:00"||geometryFallback[0].post!=="Sede Alfa"){
           throw new Error("Il fallback testuale OCR non è stato usato dopo una tabella geometrica senza associazioni: "+JSON.stringify(geometryFallback));
         }
