@@ -903,8 +903,8 @@ async function pdfToImgs(f,max,forceOCR=false,withGeometry=false,forceAllOCR=fal
       ?Number(window.LocalDocAI.parsePayslip(pageText,FIELDS,S.profile?.payroll_aliases)?.paga_base)||0:0;
     // PDF.js è sempre il primo lettore. L'OCR viene richiesto soltanto per testo
     // assente/insufficiente o quando il parser non trova i campi essenziali.
-    needsOCR=withGeometry?!hasShiftRow:(readableChars<30||(forceOCR&&(!hasPayslipBaseValue||!parsedPayslipBase)));
-    if(forceAllOCR)needsOCR=withGeometry?!hasShiftRow:(readableChars<30||(forceOCR&&(!hasPayslipBaseValue||!parsedPayslipBase)));
+    needsOCR=withGeometry&&!forceOCR?!hasShiftRow:(readableChars<30||(forceOCR&&(!hasPayslipBaseValue||!parsedPayslipBase)));
+    if(forceAllOCR)needsOCR=withGeometry&&!forceOCR?!hasShiftRow:(readableChars<30||(forceOCR&&(!hasPayslipBaseValue||!parsedPayslipBase)));
     if(needsOCR){
      const viewport=pg.getViewport({scale:1.5});
      canvas=document.createElement("canvas");
@@ -945,7 +945,7 @@ let lastDocumentWarnings=[];
 async function readDocumentText(f,st,kind){
  lastQwenDocumentResult=null;lastQwenFailure="";lastDocumentWarnings=[];
  await window.LocalDocAI.ensureReady();
- const src=await srcOf(f,6,kind==="p",kind==="t",false);
+ const src=await srcOf(f,6,kind==="p",kind==="p"||kind==="t",false);
  let documentText=String(src.text||"");
  lastDocumentWarnings.push(...(src.warnings||[]));
  const progress=p=>{
@@ -1299,7 +1299,7 @@ if(!X.onb&&!X.pin)startOnb();
 <script type="module" src="local-ai-bootstrap.js?v=2.4.25"></script>
 <script type="module" src="local-reader.js?v=2.4.00"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{const hadController=!!navigator.serviceWorker.controller;let reloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!reloading){reloading=true;location.reload()}});navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.249").then(r=>{r.update().catch(()=>{});r.addEventListener("updatefound",()=>{const n=r.installing;n&&n.addEventListener("statechange",()=>{if(n.state==="installed"&&hadController){try{snack("Aggiornamento installato: l’app si riavvia")}catch(e){}}})})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{const hadController=!!navigator.serviceWorker.controller;let reloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!reloading){reloading=true;location.reload()}});navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.250").then(r=>{r.update().catch(()=>{});r.addEventListener("updatefound",()=>{const n=r.installing;n&&n.addEventListener("statechange",()=>{if(n.state==="installed"&&hadController){try{snack("Aggiornamento installato: l’app si riavvia")}catch(e){}}})})}).catch(()=>{})})}</script>
 
 
 </body>
