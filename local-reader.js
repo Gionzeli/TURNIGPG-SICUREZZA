@@ -4,7 +4,7 @@ import { createLocalQwen } from "./local-qwen.js";
 const ocrLearning = createLocalLearning();
 let ocrLearningAvailable = true;
 try { await ocrLearning.ready; } catch { ocrLearningAvailable = false; }
-await import("./local-ai-bootstrap.js");
+await import("./local-ai-bootstrap.js");\n// Load bundled PaddleOCR.js runtime locally; no CDN script injection.\ntry { await import("./vendor/paddle/paddleocr.bundle.js"); } catch (e) { console.warn("PaddleOCR offline bundle unavailable", e); }
 const localQwen = createLocalQwen({
   pipelineLoader: async () => {
     if (typeof window.LocalAIAssets?.loadQwenRuntime !== "function") {
@@ -58,7 +58,7 @@ async function loadPaddleOCR(onProgress){
  const PaddleOCR=await _paddleCtor;
  if(!_paddleInstance){
   onProgress?.({phase:"paddle",detail:"Caricamento modello PaddleOCR italiano sul dispositivo…"});
-  _paddleInstance=PaddleOCR.createOffline({lang:"it",ocrVersion:"PP-OCRv6",modelPath:"./models/paddleocr/pp-ocrv6/",ortWasmPath:"./vendor/onnxruntime/",backend:"wasm"})
+  _paddleInstance=PaddleOCR.createOffline({lang:"it",ocrVersion:"PP-OCRv6",backend:"wasm"})
    .catch(e=>{_paddleInstance=null;throw e});
  }
  return await _paddleInstance;
