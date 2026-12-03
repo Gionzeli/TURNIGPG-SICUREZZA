@@ -29,7 +29,9 @@ const FIELD_CUES = Object.freeze({
     irpef_rate: /irpef|ritenuta|aliquota/i,
     sindacato: /sindacat|trattenuta/i,
     cessione: /cessione|quinto/i,
-    addizionale_regionale: /addizionale|regionale/i,\n    addizionale_comunale: /addizionale|comunale|provinciale/i,\n    altre_trattenute: /trattenut|deduzion/i
+    addizionale_regionale: /addizionale|regionale/i,
+    addizionale_comunale: /addizionale|comunale|provinciale/i,
+    altre_trattenute: /trattenut|deduzion/i
   },
   turns: {
     turno: /turno|servizio|orario/i,
