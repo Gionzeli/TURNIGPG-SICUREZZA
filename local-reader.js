@@ -190,10 +190,10 @@ async function ocrPayslipImages(images,onProgress){
  for(let i=0;i<images.length;i++){
   onProgress?.({phase:"paddle-page",page:i+1,total:images.length});
   const results=await ocr.predict(images[i]),result=results?.[0],text=rowsFromPaddle(result?.items);
-  if(text)pages.push("PAGINA "+(i+1)+":\\n"+text);
+  if(text)pages.push("PAGINA "+(i+1)+":\n"+text);
  }
  if(!pages.length)throw new Error("PaddleOCR locale non ha restituito testo; eseguire Tesseract come motore separato.");
- return pages.join("\\n\\n").slice(0,60000);
+ return pages.join("\n\n").slice(0,60000);
 }
 
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
