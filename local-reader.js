@@ -208,8 +208,47 @@ async function ocrPayslipImages(images,onProgress,options={}){
  return pages.join("\n\n").slice(0,60000);
 }
 
+async function ocrDocumentImages(images,onProgress,options={}){
+ if(!images?.length)return{text:"",warnings:[]};
+ const pages=[],warnings=[];
+ let paddle=null,worker=null,workerError="";
+ try{paddle=await loadPaddleOCR(onProgress)}catch(error){workerError="PaddleOCR non disponibile: "+String(error?.message||error).slice(0,140)}
+ for(let i=0;i<images.length;i++){
+  const pageNumber=Number(options.pageNumbers?.[i])||i+1;
+  let pageText="",paddleError="";
+  if(paddle){
+   try{
+    onProgress?.({phase:"paddle-page",page:pageNumber,total:images.length});
+    const result=(await paddle.predict(images[i]))?.[0];
+    pageText=rowsFromPaddle(result?.items,options.withGeometry===true);
+    if(!pageText.trim())paddleError="PaddleOCR non ha riconosciuto testo sufficiente";
+   }catch(error){paddleError=String(error?.message||error||"errore PaddleOCR").slice(0,150)}
+  }else paddleError=workerError||"PaddleOCR non disponibile";
+  if(!pageText.trim()){
+   try{
+    if(!worker)worker=await loadOCR(onProgress);
+    onProgress?.({phase:"ocr-page",page:pageNumber,total:images.length});
+    const result=await worker.recognize(images[i]);
+    const structured=rowsFromWords(result?.data?.words,options.withGeometry===true);
+    const plain=String(result?.data?.text||"").trim();
+    pageText=[structured,plain?"TESTO OCR COMPLETO:\\n"+plain:""].filter(Boolean).join("\\n");
+    if(!pageText.trim())throw new Error("Tesseract non ha riconosciuto testo");
+    warnings.push("Pagina "+pageNumber+": testo recuperato con Tesseract dopo il controllo PaddleOCR.");
+   }catch(error){
+    const detail=String(error?.message||error||"errore OCR").replace(/[<>]/g,"").slice(0,160);
+    warnings.push("Pagina "+pageNumber+": PaddleOCR e Tesseract non hanno completato la lettura ("+detail+").");
+    console.warn("OCR pagina "+pageNumber+" non riuscito",error);
+   }
+  }
+  if(pageText.trim())pages.push("PAGINA "+pageNumber+":\\n"+pageText);
+  else if(paddleError)warnings.push("Pagina "+pageNumber+": controllo PaddleOCR non riuscito ("+paddleError.replace(/[<>]/g,"").slice(0,140)+").");
+ }
+ try{await worker?.terminate()}catch{}
+ return{text:pages.join("\\n\\n").slice(0,60000),warnings};
+}
+
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
-function italianNumber(s){let t=String(s||"").replace(/[Oo]/g,"0").replace(/[Il]/g,"1").replace(/\s+/g,"").replace(/[^0-9,.-]/g,"");if(t.includes(","))t=t.replace(/\./g,"").replace(",",".");else if((t.match(/\./g)||[]).length>1)t=t.replace(/\./g,"");const n=Number(t);return Number.isFinite(n)?n:null}
+function italianNumber(s){let t=String(s||"").replace(/[Oo]/g,"0").replace(/[Il]/g,"1").replace(/\s+/g,"").replace(/[^0-9,.-]/g,"");if(t.includes(","))t=t.replace(/\./g,"").replace(",",".");else if((t.match(/\./g)||[]).length>1)t=t.replace(/\./g,"");if(/^\\d{1,3}\\.\\d{3}$/.test(t))t=t.replace(".","");const n=Number(t);return Number.isFinite(n)?n:null}
 function labeledValue(lines,aliases,requireCents=false,detail=null,allowZero=false){
  const keys=aliases.map(norm).sort((a,b)=>b.length-a.length);
  // Paga base e Scatti devono avere i centesimi: non accettare cifre isolate o "1,2".
@@ -583,7 +622,7 @@ function parseTraining(text){
 }
 window.LocalDocAI={
  ensureReady:ensureLocalAIReady,
- ocrImages,ocrPayslipImages,parsePayslip,findPayrollLabelCandidates,parseTurns,parseTraining,
+ ocrImages,ocrPayslipImages,ocrDocumentImages,parsePayslip,findPayrollLabelCandidates,parseTurns,parseTraining,
  learning:{
   available:()=>ocrLearningAvailable,
   list:kind=>ocrLearningAvailable?ocrLearning.list(kind):[],
