@@ -404,10 +404,10 @@ function parseTurns(text){
   const classifyHeader=label=>{
    const value=norm(label);
    if(/^(?:data|giorno|date|data turno|giorno turno)$/.test(value))return "date";
-   if(/^(?:inizio|dalle|da|ora inizio|inizio turno|dalle ore)$/.test(value))return "start";
-   if(/^(?:fine|alle|a|ora fine|fine turno|alle ore)$/.test(value))return "end";
+   if(/^(?:inizio|dalle|da|ora inizio|ora da|ora dalle|inizio turno|inizio servizio|dalle ore)$/.test(value))return "start";
+   if(/^(?:fine|alle|a|ora fine|ora a|ora alle|fine turno|fine servizio|alle ore)$/.test(value))return "end";
    if(/^(?:orario|ora|fascia|orario turno|fascia oraria|orario di servizio)$/.test(value))return "time";
-   if(/^(?:postazione|post|sede|sede operativa|obiettivo|servizio|localita|luogo|ubicazione|sito|presidio|cliente|impianto|posto di servizio|luogo di servizio|punto di servizio)$/.test(value))return "post";
+   if(/^(?:postazione|postazione di lavoro|post|sede|sede operativa|sede di servizio|sede di lavoro|obiettivo|servizio|localita|localita di servizio|luogo|luogo di lavoro|luogo servizio|ubicazione|sito|sito operativo|presidio|cliente|impianto|struttura|reparto|posto di servizio|luogo di servizio|punto di servizio)$/.test(value))return "post";
    return null;
   };
   const columns=[],consumed=new Set();
