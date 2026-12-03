@@ -231,7 +231,7 @@ async function ocrDocumentImages(images,onProgress,options={}){
     const result=await worker.recognize(images[i]);
     const structured=rowsFromWords(result?.data?.words,options.withGeometry===true);
     const plain=String(result?.data?.text||"").trim();
-    pageText=[structured,plain?"TESTO OCR COMPLETO:\\n"+plain:""].filter(Boolean).join("\\n");
+    pageText=[structured,plain?"TESTO OCR COMPLETO:\n"+plain:""].filter(Boolean).join("\n");
     if(!pageText.trim())throw new Error("Tesseract non ha riconosciuto testo");
     warnings.push("Pagina "+pageNumber+": testo recuperato con Tesseract dopo il controllo PaddleOCR.");
    }catch(error){
@@ -240,11 +240,11 @@ async function ocrDocumentImages(images,onProgress,options={}){
     console.warn("OCR pagina "+pageNumber+" non riuscito",error);
    }
   }
-  if(pageText.trim())pages.push("PAGINA "+pageNumber+":\\n"+pageText);
+  if(pageText.trim())pages.push("PAGINA "+pageNumber+":\n"+pageText);
   else if(paddleError)warnings.push("Pagina "+pageNumber+": controllo PaddleOCR non riuscito ("+paddleError.replace(/[<>]/g,"").slice(0,140)+").");
  }
  try{await worker?.terminate()}catch{}
- return{text:pages.join("\\n\\n").slice(0,60000),warnings};
+ return{text:pages.join("\n\n").slice(0,60000),warnings};
 }
 
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
