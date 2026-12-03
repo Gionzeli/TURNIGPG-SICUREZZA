@@ -497,7 +497,9 @@ function parseTurns(text){
    const key=[date,"turno",start,end,norm(postCell)].join("|");if(!seen.has(key)){seen.add(key);out.push(item)}
   }
  }
- if(geoTable)return out;
+ if(geoTable&&out.length)return out;
+ // Se la tabella geometrica è stata individuata ma non ha prodotto turni,
+ // consenti il fallback testuale OCR: richiede comunque POSTAZIONE esplicita.
  const addShift=(date,segment,start,end,postRaw)=>{
   // Residual row text is not proof of a Postazione column: accept only an explicit label.
   const labelled=String(postRaw||"").match(/POSTAZIONE\s*:\s*([^|;]*?)(?=\b(?:NOTA|NOTE|MESSAGGIO|INFO|TOTALE|ATTIVITA|ATTIVITÀ|MANSIONE)\s*:|[|;]|$)/i);
