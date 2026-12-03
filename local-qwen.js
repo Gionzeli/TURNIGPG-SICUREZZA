@@ -116,7 +116,7 @@ export function createLocalQwen(options = {}) {
         env.allowRemoteModels = false;
         env.allowLocalModels = true;
         env.useBrowserCache = true;
-        env.localModelPath = options.localModelPath || "./models/";
+        env.localModelPath = options.localModelPath || env.localModelPath || new URL("./models/", location.href).href;
 
         const hasGPU = !!(navigator.gpu && await navigator.gpu.requestAdapter().catch(() => null));
         const modes = hasGPU
