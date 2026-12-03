@@ -14,8 +14,8 @@ const root = testRootIndex >= 0
   ? path.resolve(testRoot)
   : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const manifestPath = path.join(root, "local-ai-assets.json");
-const requiredRoles = ["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng","transformers-runtime","transformers-wasm"];
-const multiFileRoles = new Set(["tesseract-core","transformers-wasm"]);
+const requiredRoles = ["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng","transformers-runtime","transformers-wasm","paddle-runtime","paddle-det-model","paddle-rec-model","paddle-wasm"];
+const multiFileRoles = new Set(["tesseract-core","transformers-wasm","paddle-wasm"]);
 const requireReady = process.argv.includes("--require-ready");
 try {
   const rootStat = await lstat(root);
@@ -34,7 +34,10 @@ const exactPaths = {
   "tesseract-worker": "vendor/tesseract/worker.min.js",
   "tesseract-ita": "vendor/tesseract/lang/ita.traineddata.gz",
   "tesseract-eng": "vendor/tesseract/lang/eng.traineddata.gz",
-  "transformers-runtime": "vendor/transformers/transformers.min.js"
+  "transformers-runtime": "vendor/transformers/transformers.min.js",
+  "paddle-runtime": "vendor/paddle/paddleocr.bundle.js",
+  "paddle-det-model": "vendor/paddle/models/PP-OCRv6_small_det.tar",
+  "paddle-rec-model": "vendor/paddle/models/PP-OCRv6_small_rec.tar"
 };
 
 function fail(message) {
@@ -101,6 +104,7 @@ for (const item of manifest.assets) {
   seenRoles.add(item.role);
   if (item.role === "tesseract-core" && !item.path.startsWith("vendor/tesseract/core/")) fail("core Tesseract fuori directory");
   if (item.role === "transformers-wasm" && !item.path.startsWith("vendor/transformers/")) fail("WASM Transformers fuori directory");
+  if (item.role === "paddle-wasm" && !item.path.startsWith("vendor/paddle/ort/")) fail("WASM PaddleOCR fuori directory");
   if (!Number.isSafeInteger(item.sizeBytes) || item.sizeBytes < 1 ||
       !/^[a-f0-9]{64}$/i.test(item.sha256 || "") ||
       typeof item.version !== "string" || !item.version.trim() ||
