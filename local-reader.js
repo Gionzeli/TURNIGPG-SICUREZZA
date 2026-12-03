@@ -391,11 +391,11 @@ function parseTurns(text){
  const buildGeoHeader=(tokens,joined)=>{
   const classifyHeader=label=>{
    const value=norm(label);
-   if(/^(?:data|giorno|date)$/.test(value))return "date";
-   if(/^(?:inizio|dalle|ora inizio)$/.test(value))return "start";
-   if(/^(?:fine|alle|ora fine)$/.test(value))return "end";
-   if(/^(?:orario|ora|fascia|orario turno|fascia oraria)$/.test(value))return "time";
-   if(/^(?:postazione|post|sede|obiettivo|servizio)$/.test(value))return "post";
+   if(/^(?:data|giorno|date|data turno|giorno turno)$/.test(value))return "date";
+   if(/^(?:inizio|dalle|da|ora inizio|inizio turno|dalle ore)$/.test(value))return "start";
+   if(/^(?:fine|alle|a|ora fine|fine turno|alle ore)$/.test(value))return "end";
+   if(/^(?:orario|ora|fascia|orario turno|fascia oraria|orario di servizio)$/.test(value))return "time";
+   if(/^(?:postazione|post|sede|sede operativa|obiettivo|servizio|localita|luogo|ubicazione|sito|presidio|cliente|impianto|posto di servizio|luogo di servizio|punto di servizio)$/.test(value))return "post";
    return null;
   };
   const columns=[],consumed=new Set();
@@ -512,7 +512,7 @@ function parseTurns(text){
    const item={date,type:"turno",post:post.slice(0,120),start_time:start,end_time:end,piantonamento:false,notturno:false,ore:0};
    const key=[date,"turno",start,end,norm(post)].join("|");if(!seen.has(key)){seen.add(key);out.push(item)}
    geoPending={date,times:[],start:"",end:"",post:[],rows:0};
-  }else if(geoPending.rows>=3){
+  }else if(geoPending.rows>=4){
    // Non trascinare frammenti incompleti sulla riga/turno successivo.
    geoPending={date,times:[],start:"",end:"",post:[],rows:0};
   }
