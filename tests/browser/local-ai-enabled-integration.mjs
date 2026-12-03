@@ -8,17 +8,19 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const ROLES = ["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng"];
+const ROLES = ["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng","transformers-runtime","transformers-wasm"];
 const ENTRYPOINTS = {
   "pdfjs-browser": "vendor/pdfjs/pdf.min.js",
   "pdfjs-worker": "vendor/pdfjs/pdf.worker.min.js",
   "tesseract-browser": "vendor/tesseract/tesseract.min.js",
   "tesseract-worker": "vendor/tesseract/worker.min.js",
   "tesseract-ita": "vendor/tesseract/lang/ita.traineddata.gz",
-  "tesseract-eng": "vendor/tesseract/lang/eng.traineddata.gz"
+  "tesseract-eng": "vendor/tesseract/lang/eng.traineddata.gz",
+  "transformers-runtime": "vendor/transformers/transformers.min.js"
 };
 const MULTI_FILES = {
-  "tesseract-core": ["vendor/tesseract/core/tesseract-core.wasm", "vendor/tesseract/core/tesseract-core-lstm.wasm"]
+  "tesseract-core": ["vendor/tesseract/core/tesseract-core.wasm", "vendor/tesseract/core/tesseract-core-lstm.wasm"],
+  "transformers-wasm": ["vendor/transformers/ort-wasm-simd-threaded.jsep.mjs", "vendor/transformers/ort-wasm-simd-threaded.jsep.wasm"]
 };
 async function readServiceWorkerCacheAssets() {
   const source = await readFile(path.join(ROOT, "sw.js"), "utf8");
@@ -68,9 +70,15 @@ export async function runLocalAIEnabledIntegration() {
       }
     }
 
+    const modelFixture = Buffer.from("synthetic qwen model");
+    await put(temp, "models/qwen2.5-0.5b-instruct/onnx/model_q4.onnx", modelFixture);
     const manifest = {
       schemaVersion: 1, enabled: true, mode: "bundled-offline",
-      requiredRoles: ROLES, assets: files
+      requiredRoles: ROLES, assets: files,
+      model: { id: "qwen2.5-0.5b-instruct", path: "models/qwen2.5-0.5b-instruct",
+        file: "models/qwen2.5-0.5b-instruct/onnx/model_q4.onnx", sizeBytes: modelFixture.length,
+        sha256: createHash("sha256").update(modelFixture).digest("hex"), version: "synthetic",
+        license: "Apache-2.0", source: "synthetic fixture" }
     };
     await put(temp, "local-ai-assets.json", JSON.stringify(manifest));
     const cacheAssets = await readServiceWorkerCacheAssets();
@@ -113,7 +121,7 @@ export async function runLocalAIEnabledIntegration() {
     page.on("pageerror", error => pageErrors.push(error.message));
     await page.goto(origin, { waitUntil: "load" });
     await page.evaluate(async () => {
-      await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.226", { updateViaCache: "none" });
+      await navigator.serviceWorker.register("/sw.js?v=turnigpg-tg-v3.227", { updateViaCache: "none" });
       await navigator.serviceWorker.ready;
     });
     await page.reload({ waitUntil: "load" });
