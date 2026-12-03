@@ -4,7 +4,9 @@ import { createLocalQwen } from "./local-qwen.js";
 const ocrLearning = createLocalLearning();
 let ocrLearningAvailable = true;
 try { await ocrLearning.ready; } catch { ocrLearningAvailable = false; }
-await import("./local-ai-bootstrap.js");\n// Load bundled PaddleOCR.js runtime locally; no CDN script injection.\ntry { await import("./vendor/paddle/paddleocr.bundle.js"); } catch (e) { console.warn("PaddleOCR offline bundle unavailable", e); }
+await import("./local-ai-bootstrap.js");
+// Load bundled PaddleOCR.js runtime locally; no CDN script injection.
+try { await import("./vendor/paddle/paddleocr.bundle.js"); } catch (e) { console.warn("PaddleOCR offline bundle unavailable", e); }
 const localQwen = createLocalQwen({
   pipelineLoader: async () => {
     if (typeof window.LocalAIAssets?.loadQwenRuntime !== "function") {
