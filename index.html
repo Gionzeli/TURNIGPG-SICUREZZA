@@ -864,6 +864,7 @@ function aiErr(x){console.error(x);const c=x&&x.code,m={not_granted:"Consenti la
 async function pdfToImgs(f,max,forceOCR=false,withGeometry=false,forceAllOCR=false){
 const PDF_WORKER="./vendor/pdfjs/pdf.worker.min.js";
 try{
+if(window.LocalDocAI?.ensureReady)await window.LocalDocAI.ensureReady();
 if(!window.pdfjsLib)throw{code:"pdf_load",detail:"PDF.js offline non installato nell’applicazione"};
 if(!window.pdfjsLib)throw{code:"pdf_load"};
 pdfjsLib.GlobalWorkerOptions.workerSrc=new URL(PDF_WORKER,document.baseURI).href;
@@ -924,54 +925,69 @@ return{imgs:out,text:texts.join("\n\n").slice(0,60000)};
 const cleanPost=p=>String(p||"").replace(/\bVIGILANZA\s+FISSA\b/gi,"").replace(/A\.?O\.?U\.?C\.?\s*POLICLINICO(\s+DI)?\s+BARI/gi,"").replace(/P(?:iazza|\.?zza|\.)?\s*Giulio\s+Cesare,?\s*(?:n\.?\s*)?11(?:\s*[-–,]?\s*(?:70124\s*)?Bari)?/gi,"").replace(/\s*[-–]\s*[-–]\s*/g," - ").replace(/^[\s\-–,\/]+|[\s\-–,\/]+$/g,"").trim();
 let aiKind="";
 $("aip").onclick=()=>{aiKind="p";$("aif").click()};$("ait").onclick=()=>{aiKind="t";$("aif").click()};
-let lastQwenDocumentResult=null;
+let lastQwenDocumentResult=null,lastQwenFailure="";
 async function readDocumentText(f,st,kind){
- // PDF.js/PaddleOCR forniscono il testo iniziale; Qwen lo interpreta per primo.
- // Tesseract esegue poi un passaggio indipendente di controllo prima del parser/pubblicazione.
+ // L'avvio dei motori avviene solo quando l'utente importa un documento.
+ // Ordine vincolante: PDF.js -> Tesseract -> Qwen -> PaddleOCR.
  lastQwenDocumentResult=null;
+ lastQwenFailure="";
+ await window.LocalDocAI.ensureReady();
  const src=await srcOf(f,6,kind==="p",kind==="t",kind==="p"||kind==="t");
  let documentText=String(src.text||"");
  const progress=p=>{
-  if(p.phase==="paddle-page"||p.phase==="ocr-page")st.textContent="Lettura pagina "+p.page+" di "+p.total+"…";
-  else if(p.phase==="paddle")st.textContent=p.detail||"Preparazione PaddleOCR locale…";
-  else if(p.phase==="ocr")st.textContent=p.progress!=null?"Preparazione Tesseract di controllo: "+p.progress+"%…":(p.detail||"Preparazione Tesseract…");
+  if(p.phase==="ocr-page")st.textContent="Tesseract: lettura pagina "+p.page+" di "+p.total+"…";
+  else if(p.phase==="paddle-page")st.textContent="PaddleOCR: controllo pagina "+p.page+" di "+p.total+"…";
+  else if(p.phase==="paddle")st.textContent=p.detail||"Preparazione PaddleOCR di controllo…";
+  else if(p.phase==="ocr")st.textContent=p.progress!=null?"Tesseract: "+p.progress+"%…":(p.detail||"Preparazione Tesseract…");
  };
- const runQwenFirst=async()=>{
-  if(kind!=="p"&&kind!=="t")return;
-  if(!documentText.trim())return;
-  const qwen=window.LocalQwen;
-  if(!qwen)throw{code:"qwen_unavailable",detail:"Qwen locale non disponibile."};
-  if(kind==="p"&&typeof qwen.extractPayslip==="function"){
-   st.textContent="Qwen legge e struttura la busta paga…";
-   lastQwenDocumentResult=await qwen.extractPayslip(documentText,FIELDS,message=>{st.textContent=message||"Qwen legge la busta paga sul dispositivo…"});
-  }else if(kind==="t"&&typeof qwen.extractTurns==="function"){
-   st.textContent="Qwen legge e struttura i turni…";
-   lastQwenDocumentResult=await qwen.extractTurns(documentText,message=>{st.textContent=message||"Qwen legge i turni sul dispositivo…"});
-  }else throw{code:"qwen_unavailable",detail:"Funzione Qwen richiesta non installata."};
- };
+ // 1. Tesseract è il motore OCR primario per le pagine rasterizzate.
  if(src.imgs&&src.imgs.length){
-  let primary="";
-  try{
-   primary=await window.LocalDocAI.ocrPayslipImages(src.imgs,progress);
-   if(primary)documentText+=(documentText?"\n\n":"")+"TRASCRIZIONE PRIMARIA PADDLEOCR:\n"+primary;
-  }catch(error){console.warn("PaddleOCR primario non disponibile",error)}
-  // Qwen legge prima della verifica indipendente Tesseract.
-  if(documentText.trim())await runQwenFirst();
   let checked="";
   try{
    checked=await window.LocalDocAI.ocrImages(src.imgs,progress,{withGeometry:kind==="t"});
-   if(checked)documentText+=(documentText?"\n\n":"")+"CONTROLLO TESSERACT:\n"+checked;
+   if(checked)documentText+=(documentText?"
+
+":"")+"CONTROLLO TESSERACT:
+"+checked;
   }catch(error){
-   console.warn("Controllo Tesseract non disponibile",error);
-   if(kind==="p"||kind==="t")throw{code:"tesseract_check",detail:"Tesseract non ha completato il controllo indipendente."};
+   console.error("Tesseract OCR locale non disponibile",error);
+   if(kind==="p"||kind==="t")throw{code:"tesseract_check",detail:String(error?.message||error).slice(0,180)};
    throw error;
   }
-  // Se il PDF era una scansione e PaddleOCR non ha letto nulla, Tesseract
-  // fornisce il testo minimo necessario a Qwen; il controllo resta tracciato.
-  if((kind==="p"||kind==="t")&&!lastQwenDocumentResult&&documentText.trim())await runQwenFirst();
+ }
+ // 2. Qwen interpreta il testo PDF.js + Tesseract. Un errore del modello
+ // non deve cancellare il testo OCR né bloccare il parser deterministico.
+ if((kind==="p"||kind==="t")&&documentText.trim()){
+  try{
+   const qwen=window.LocalQwen;
+   if(!qwen)throw new Error("Qwen locale non disponibile.");
+   if(kind==="p"&&typeof qwen.extractPayslip==="function"){
+    st.textContent="Qwen interpreta la busta paga…";
+    lastQwenDocumentResult=await qwen.extractPayslip(documentText,FIELDS,message=>{st.textContent=message||"Qwen interpreta la busta paga sul dispositivo…"});
+   }else if(kind==="t"&&typeof qwen.extractTurns==="function"){
+    st.textContent="Qwen interpreta i turni…";
+    lastQwenDocumentResult=await qwen.extractTurns(documentText,message=>{st.textContent=message||"Qwen interpreta i turni sul dispositivo…"});
+   }else throw new Error("Funzione Qwen richiesta non installata.");
+  }catch(error){
+   lastQwenFailure=String(error?.message||error||"Errore Qwen").replace(/[<>]/g,"").slice(0,220);
+   lastQwenDocumentResult=null;
+   console.warn("Qwen non disponibile: continuo con OCR e parser verificabili.",error);
+  }
+ }
+ // 3. PaddleOCR esegue un secondo controllo indipendente, senza sostituire
+ // Tesseract. Un guasto Paddle non annulla il testo già letto e verificato.
+ if(src.imgs&&src.imgs.length&&(kind==="p"||kind==="t")){
+  try{
+   const second=await window.LocalDocAI.ocrPayslipImages(src.imgs,progress);
+   if(second)documentText+=(documentText?"
+
+":"")+"CONTROLLO PADDLEOCR:
+"+second;
+  }catch(error){
+   console.warn("Secondo controllo PaddleOCR non disponibile",error);
+  }
   src.imgs.length=0;
  }
- if((kind==="p"||kind==="t")&&!lastQwenDocumentResult)await runQwenFirst();
  if(!documentText.trim())throw{code:"empty"};
  return documentText;
 }
@@ -984,6 +1000,7 @@ async function aiImport(kind,f,st){
   if($("aidiag"))$("aidiag").remove();
   if(!window.LocalDocAI)throw{code:"lib"};
   documentText=await readDocumentText(f,st,kind);
+  if(lastQwenFailure)showDiag("QWEN NON DISPONIBILE — "+lastQwenFailure+"\n\nIl testo PDF.js/Tesseract resta disponibile: continuo con il parser locale e salvo solo i campi verificati.");
   fase="riconoscimento locale dei dati";st.textContent="Analisi del documento sul dispositivo…";
   if(kind==="f"){
    let rec=window.LocalDocAI.parseTraining(documentText);
@@ -1290,7 +1307,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.9"></script>
 <script type="module" src="local-ai-bootstrap.js?v=2.4.24"></script>
-<script type="module" src="local-reader.js?v=2.3.94"></script>
+<script type="module" src="local-reader.js?v=2.3.95"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
 <script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{const hadController=!!navigator.serviceWorker.controller;let reloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!reloading){reloading=true;location.reload()}});navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.242").then(r=>{r.update().catch(()=>{});r.addEventListener("updatefound",()=>{const n=r.installing;n&&n.addEventListener("statechange",()=>{if(n.state==="installed"&&hadController){try{snack("Aggiornamento installato: l’app si riavvia")}catch(e){}}})})}).catch(()=>{})})}</script>
 
