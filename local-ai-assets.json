@@ -10,12 +10,9 @@
     "tesseract-core",
     "tesseract-ita",
     "tesseract-eng",
-    "paddle-wrapper",
-    "paddle-model",
-    "onnxruntime-wasm",
     "transformers-runtime",
-    "qwen-model"
+    "transformers-wasm"
   ],
   "assets": [],
-  "note": "Non abilitare finché tutti i ruoli richiesti non sono presenti con percorso same-origin, dimensione e SHA-256 verificati."
+  "note": "Manifest sorgente disabilitato: la build GitHub Pages scarica, verifica e confeziona runtime e modello Qwen."
 }
