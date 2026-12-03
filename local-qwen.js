@@ -120,10 +120,11 @@ export function createLocalQwen(options = {}) {
         env.useBrowserCache = true;
         env.localModelPath = options.localModelPath || env.localModelPath || "./models/";
 
-        const hasGPU = !!(navigator.gpu && await navigator.gpu.requestAdapter().catch(() => null));
-        const modes = hasGPU
-          ? [{ device: "webgpu", label: "GPU del dispositivo" }, { device: "wasm", label: "CPU del dispositivo" }]
-          : [{ device: "wasm", label: "CPU del dispositivo" }];
+        // Use the single-threaded local WASM backend on phones and desktops.
+        // WebGPU can allocate a second copy of the 0.5B model during setup; on
+        // mobile browsers this may exhaust the renderer and terminate the page
+        // just after the model reaches the "preparing" stage.
+        const modes = [{ device: "wasm", label: "CPU del dispositivo" }];
         let lastError;
         for (const mode of modes) {
           try {
