@@ -1,4 +1,4 @@
-const EXPECTED_SW_VERSION = "turnigpg-tg-v3.237";
+const EXPECTED_SW_VERSION = "turnigpg-tg-v3.238";
 const REQUIRED_ROLES = [
   "pdfjs-browser", "pdfjs-worker",
   "tesseract-browser", "tesseract-worker", "tesseract-core",
@@ -42,27 +42,38 @@ function loadClassicScript(src) {
 
 async function ensureLocalAIServiceWorkerController() {
   if (!("serviceWorker" in navigator)) return false;
-  if (navigator.serviceWorker.controller) return true;
   try {
-    await navigator.serviceWorker.register("./sw.js?v=" + EXPECTED_SW_VERSION);
+    // Always request the exact release worker, even when an older worker already
+    // controls this page. A controller's mere presence does not mean its AI
+    // asset cache matches this bootstrap release.
+    await navigator.serviceWorker.register("./sw.js?v=" + EXPECTED_SW_VERSION, { updateViaCache: "none" });
     await navigator.serviceWorker.ready;
   } catch (error) {
     console.warn("Registrazione Service Worker AI locale non riuscita:", error);
     return false;
   }
-  if (navigator.serviceWorker.controller) return true;
+  if (await verifyLocalAIServiceWorker()) return true;
   return new Promise(resolve => {
     let settled = false;
-    const finish = value => {
+    const finish = async () => {
       if (settled) return;
+      if (!(await verifyLocalAIServiceWorker())) return;
       settled = true;
       clearTimeout(timeout);
       navigator.serviceWorker.removeEventListener("controllerchange", changed);
-      resolve(value);
+      resolve(true);
     };
-    const changed = () => finish(!!navigator.serviceWorker.controller);
-    const timeout = setTimeout(() => finish(false), 20000);
+    const changed = () => { void finish(); };
+    const timeout = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      navigator.serviceWorker.removeEventListener("controllerchange", changed);
+      resolve(false);
+    }, 30000);
     navigator.serviceWorker.addEventListener("controllerchange", changed);
+    // The new worker may have activated between the first version check and
+    // listener registration; check once more after attaching the listener.
+    void finish();
   });
 }
 
