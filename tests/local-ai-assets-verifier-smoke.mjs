@@ -33,10 +33,10 @@ for(let i=0;i<source.length;i++){
   if(JSON.stringify(readRoles(source[i],sourceFiles[i]))!==JSON.stringify(roles))throw new Error("Ruoli divergenti in "+sourceFiles[i]);
   if(sourceFiles[i]==="tests/browser/local-ai-enabled-integration.mjs"){
     const m=source[i].match(/const MULTI_FILES\s*=\s*\{([\s\S]*?)\n\};/);
-    if(!m||JSON.stringify([...m[1].matchAll(/"([^"]+)"\s*:/g)].map(x=>x[1]))!==JSON.stringify(["tesseract-core"]))throw new Error("Ruoli multi-file divergenti");
+    if(!m||JSON.stringify([...m[1].matchAll(/"([^"]+)"\s*:/g)].map(x=>x[1]))!==JSON.stringify(["tesseract-core","transformers-wasm"]))throw new Error("Ruoli multi-file divergenti");
   } else {
     const m=source[i].match(/(?:const multiFileRoles\s*=\s*new Set|const MULTI_FILE_ROLES\s*=\s*new Set)\(\[([\s\S]*?)\]\)/);
-    if(!m||JSON.stringify([...m[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]))!==JSON.stringify(["tesseract-core"]))throw new Error("Ruoli multi-file divergenti in "+sourceFiles[i]);
+    if(!m||JSON.stringify([...m[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]))!==JSON.stringify(["tesseract-core","transformers-wasm"]))throw new Error("Ruoli multi-file divergenti in "+sourceFiles[i]);
   }
 }
 console.log("PASS — ruoli AI coerenti tra service worker, bootstrap, verificatore e test browser.");
