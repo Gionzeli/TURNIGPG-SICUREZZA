@@ -976,7 +976,7 @@ async function readDocumentText(f,st,kind){
  // Tesseract. Un guasto Paddle non annulla il testo già letto e verificato.
  if(src.imgs&&src.imgs.length&&(kind==="p"||kind==="t")){
   try{
-   const second=await window.LocalDocAI.ocrPayslipImages(src.imgs,progress);
+   const second=await window.LocalDocAI.ocrPayslipImages(src.imgs,progress,{withGeometry:kind==="t"});
    if(second)documentText+=(documentText?"\n\n":"")+"CONTROLLO PADDLEOCR:\n"+second;
   }catch(error){
    console.warn("Secondo controllo PaddleOCR non disponibile",error);
