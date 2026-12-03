@@ -297,7 +297,8 @@ export function createLocalQwen(options = {}) {
     init,
     suggestAliases,
     extractTurns,
-    extractPayslip,\n    extractTraining,
+    extractPayslip,
+    extractTraining,
     get ready() { return !!generator; },
     get backend() { return backend; },
     modelId
