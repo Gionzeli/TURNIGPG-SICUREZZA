@@ -952,9 +952,10 @@ async function readDocumentText(f,st,kind){
    throw error;
   }
  }
- // 2. Qwen interpreta il testo PDF.js + Tesseract. Un errore del modello
- // non deve cancellare il testo OCR né bloccare il parser deterministico.
- if((kind==="p"||kind==="t")&&documentText.trim()){
+ // 2. Qwen viene usato soltanto per i cedolini. Per i fogli turni resta
+ // escluso: il parser deterministico lavora sulle coordinate OCR senza caricare
+ // il modello generativo (pesante e non necessario per associare le colonne).
+ if(kind==="p"&&documentText.trim()){
   try{
    const qwen=window.LocalQwen;
    if(!qwen)throw new Error("Qwen locale non disponibile.");
