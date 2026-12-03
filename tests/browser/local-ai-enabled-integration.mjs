@@ -48,6 +48,7 @@ export async function runLocalAIEnabledIntegration() {
     const scripts = {
       [ENTRYPOINTS["pdfjs-browser"]]: "window.pdfjsLib = { synthetic: true };",
       [ENTRYPOINTS["tesseract-browser"]]: "window.Tesseract = { synthetic: true };",
+      [ENTRYPOINTS["transformers-runtime"]]: 'export const env = { allowRemoteModels: true, allowLocalModels: false, localModelPath: "", backends: { onnx: { wasm: {} } } }; export async function pipeline() { return async () => []; }',
     };
     for (const [file, body] of Object.entries(scripts)) await put(temp, file, body);
 
@@ -140,6 +141,21 @@ export async function runLocalAIEnabledIntegration() {
       pdfjs: true, tesseract: true, paddle: undefined
     }, "Bootstrap AI non ha accettato il manifest sintetico verificato.");
     assert.deepEqual(pageErrors, [], "Errori browser durante il bootstrap AI sintetico.");
+    const runtimeState = await page.evaluate(async () => {
+      const runtime = await window.LocalAIAssets.loadQwenRuntime();
+      return {
+        pipeline: typeof runtime.pipeline,
+        allowRemoteModels: runtime.env.allowRemoteModels,
+        allowLocalModels: runtime.env.allowLocalModels,
+        modelPath: runtime.env.localModelPath,
+        wasmPaths: runtime.env.backends.onnx.wasm.wasmPaths
+      };
+    });
+    assert.equal(runtimeState.pipeline, "function", "Transformers.js locale deve esportare pipeline.");
+    assert.equal(runtimeState.allowRemoteModels, false, "Qwen non deve poter caricare modelli remoti.");
+    assert.equal(runtimeState.allowLocalModels, true);
+    assert.ok(runtimeState.modelPath.endsWith("/models/"));
+    assert.ok(runtimeState.wasmPaths.endsWith("/vendor/transformers/"));
     const lazyModel = await page.evaluate(async () => {
       const response = await fetch("/models/qwen2.5-0.5b-instruct/onnx/model_q4.onnx");
       return { status: response.status, body: await response.text() };
