@@ -39,6 +39,33 @@ function loadClassicScript(src) {
     document.head.append(script);
   });
 }
+
+async function ensureLocalAIServiceWorkerController() {
+  if (!("serviceWorker" in navigator)) return false;
+  if (navigator.serviceWorker.controller) return true;
+  try {
+    await navigator.serviceWorker.register("./sw.js?v=" + EXPECTED_SW_VERSION);
+    await navigator.serviceWorker.ready;
+  } catch (error) {
+    console.warn("Registrazione Service Worker AI locale non riuscita:", error);
+    return false;
+  }
+  if (navigator.serviceWorker.controller) return true;
+  return new Promise(resolve => {
+    let settled = false;
+    const finish = value => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      navigator.serviceWorker.removeEventListener("controllerchange", changed);
+      resolve(value);
+    };
+    const changed = () => finish(!!navigator.serviceWorker.controller);
+    const timeout = setTimeout(() => finish(false), 20000);
+    navigator.serviceWorker.addEventListener("controllerchange", changed);
+  });
+}
+
 async function verifyLocalAIServiceWorker() {
   const controller = navigator.serviceWorker?.controller;
   if (!controller || typeof MessageChannel !== "function") return false;
@@ -68,7 +95,7 @@ async function bootstrapLocalAI() {
     window.LocalAIAssets = Object.freeze({ ready: false, reason: "asset-non-distribuiti" });
     return;
   }
-  if (!navigator.serviceWorker?.controller || !(await verifyLocalAIServiceWorker())) {
+  if (!(await ensureLocalAIServiceWorkerController()) || !(await verifyLocalAIServiceWorker())) {
     window.LocalAIAssets = Object.freeze({ ready: false, reason: "service-worker-offline-non-verificato" });
     return;
   }
