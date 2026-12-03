@@ -1,5 +1,11 @@
 [
   {
+    "v": "2.4.20",
+    "d": "2026-12-03",
+    "t": "Versione 2.4.20 – Chiarito il funzionamento di Qwen locale",
+    "b": "Aggiornata la schermata di lettura documenti per descrivere correttamente l’integrazione Qwen pubblicata: modello incluso nella build, download iniziale dal sito dell’app, cache sul dispositivo, analisi locale e anteprima obbligatoria prima del salvataggio. Nessun documento viene inviato in rete."
+  },
+  {
     "v": "2.4.19",
     "d": "2026-12-03",
     "t": "Versione 2.4.19 – Integrazione Qwen locale per i turni",
