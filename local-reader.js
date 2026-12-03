@@ -248,7 +248,7 @@ async function ocrDocumentImages(images,onProgress,options={}){
 }
 
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
-function italianNumber(s){let t=String(s||"").replace(/[Oo]/g,"0").replace(/[Il]/g,"1").replace(/\s+/g,"").replace(/[^0-9,.-]/g,"");if(t.includes(","))t=t.replace(/\./g,"").replace(",",".");else if((t.match(/\./g)||[]).length>1)t=t.replace(/\./g,"");if(/^\\d{1,3}\\.\\d{3}$/.test(t))t=t.replace(".","");const n=Number(t);return Number.isFinite(n)?n:null}
+function italianNumber(s){let t=String(s||"").replace(/[Oo]/g,"0").replace(/[Il]/g,"1").replace(/\s+/g,"").replace(/[^0-9,.-]/g,"");if(t.includes(","))t=t.replace(/\./g,"").replace(",",".");else if((t.match(/\./g)||[]).length>1)t=t.replace(/\./g,"");if(/^\d{1,3}\.\d{3}$/.test(t))t=t.replace(".","");const n=Number(t);return Number.isFinite(n)?n:null}
 function labeledValue(lines,aliases,requireCents=false,detail=null,allowZero=false){
  const keys=aliases.map(norm).sort((a,b)=>b.length-a.length);
  // Paga base e Scatti devono avere i centesimi: non accettare cifre isolate o "1,2".
