@@ -29,7 +29,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .build vendor/pdfjs vendor/tesseract/core vendor/tesseract/lang vendor/licenses
-          npm install --prefix .build/local-ai --no-save --ignore-scripts pdfjs-dist@3.11.174 tesseract.js@5.1.1
+          npm install --prefix .build/local-ai --no-save --ignore-scripts pdfjs-dist@3.11.174 tesseract.js@5.1.1 @huggingface/transformers@3.8.0
           cp .build/local-ai/node_modules/pdfjs-dist/legacy/build/pdf.min.js vendor/pdfjs/pdf.min.js
           cp .build/local-ai/node_modules/pdfjs-dist/legacy/build/pdf.worker.min.js vendor/pdfjs/pdf.worker.min.js
           cp .build/local-ai/node_modules/tesseract.js/dist/tesseract.min.js vendor/tesseract/tesseract.min.js
