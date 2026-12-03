@@ -25,7 +25,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build bundled offline PDF.js and Tesseract assets
+      - name: Build bundled offline PDF.js, Tesseract and Qwen assets
         run: |
           set -euo pipefail
           mkdir -p .build vendor/pdfjs vendor/tesseract/core vendor/tesseract/lang vendor/licenses
