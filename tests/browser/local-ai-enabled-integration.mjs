@@ -140,6 +140,13 @@ export async function runLocalAIEnabledIntegration() {
       pdfjs: true, tesseract: true, paddle: undefined
     }, "Bootstrap AI non ha accettato il manifest sintetico verificato.");
     assert.deepEqual(pageErrors, [], "Errori browser durante il bootstrap AI sintetico.");
+    await page.waitForFunction(async () => {
+      const url = new URL("/models/qwen2.5-0.5b-instruct/onnx/model_q4.onnx", location.origin).href;
+      for (const name of await caches.keys()) {
+        if (await (await caches.open(name)).match(url)) return true;
+      }
+      return false;
+    }, null, { timeout: 10000 });
     const lazyModel = await page.evaluate(async () => {
       const url = "/models/qwen2.5-0.5b-instruct/onnx/model_q4.onnx";
       const response = await fetch(url);
