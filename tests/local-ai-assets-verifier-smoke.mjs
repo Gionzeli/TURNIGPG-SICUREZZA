@@ -9,7 +9,7 @@ import { createLocalQwen } from "../local-qwen.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const verifier = path.join(root, "tools/verify-local-ai-assets.mjs");
-const roles = ["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng","transformers-runtime","transformers-wasm"];
+const roles = ["pdfjs-browser","pdfjs-worker","tesseract-browser","tesseract-worker","tesseract-core","tesseract-ita","tesseract-eng","transformers-runtime","transformers-wasm","paddle-runtime","paddle-det-model","paddle-rec-model","paddle-wasm"];
 const files = [
   ["pdfjs-browser","vendor/pdfjs/pdf.min.js"],
   ["pdfjs-worker","vendor/pdfjs/pdf.worker.min.js"],
@@ -20,7 +20,11 @@ const files = [
   ["tesseract-core","vendor/tesseract/core/tesseract-core.wasm"],
   ["transformers-runtime","vendor/transformers/transformers.min.js"],
   ["transformers-wasm","vendor/transformers/ort-wasm-simd-threaded.jsep.mjs"],
-  ["transformers-wasm","vendor/transformers/ort-wasm-simd-threaded.jsep.wasm"]
+  ["transformers-wasm","vendor/transformers/ort-wasm-simd-threaded.jsep.wasm"],
+  ["paddle-runtime","vendor/paddle/paddleocr.bundle.js"],
+  ["paddle-det-model","vendor/paddle/models/PP-OCRv6_small_det.tar"],
+  ["paddle-rec-model","vendor/paddle/models/PP-OCRv6_small_rec.tar"],
+  ["paddle-wasm","vendor/paddle/ort/ort-wasm-simd-threaded.wasm"]
 ];
 const sourceFiles = ["tools/verify-local-ai-assets.mjs","sw.js","local-ai-bootstrap.js","tests/browser/local-ai-enabled-integration.mjs"];
 const source = await Promise.all(sourceFiles.map(file => readFile(path.join(root,file),"utf8")));
@@ -33,7 +37,7 @@ for(let i=0;i<source.length;i++){
   if(JSON.stringify(readRoles(source[i],sourceFiles[i]))!==JSON.stringify(roles))throw new Error("Ruoli divergenti in "+sourceFiles[i]);
   if(sourceFiles[i]==="tests/browser/local-ai-enabled-integration.mjs"){
     const m=source[i].match(/const MULTI_FILES\s*=\s*\{([\s\S]*?)\n\};/);
-    if(!m||JSON.stringify([...m[1].matchAll(/"([^"]+)"\s*:/g)].map(x=>x[1]))!==JSON.stringify(["tesseract-core","transformers-wasm"]))throw new Error("Ruoli multi-file divergenti");
+    if(!m||JSON.stringify([...m[1].matchAll(/"([^"]+)"\s*:/g)].map(x=>x[1]))!==JSON.stringify(["tesseract-core","transformers-wasm","paddle-wasm"]))throw new Error("Ruoli multi-file divergenti");
   } else {
     const m=source[i].match(/(?:const multiFileRoles\s*=\s*new Set|const MULTI_FILE_ROLES\s*=\s*new Set)\(\[([\s\S]*?)\]\)/);
     if(!m||JSON.stringify([...m[1].matchAll(/"([^"]+)"/g)].map(x=>x[1]))!==JSON.stringify(["tesseract-core","transformers-wasm"]))throw new Error("Ruoli multi-file divergenti in "+sourceFiles[i]);
