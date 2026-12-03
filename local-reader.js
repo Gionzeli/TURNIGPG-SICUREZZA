@@ -83,7 +83,7 @@ function rowsFromPaddle(items,withGeometry=false){
   const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
   const x0=xs.length?Math.min(...xs):i,x1=xs.length?Math.max(...xs):i+String(x.text).length;
   const y0=ys.length?Math.min(...ys):i,y1=ys.length?Math.max(...ys):i+14;
-  return{text:String(x.text).trim(),x0,x1,y0,y1,y:(y0+y1)/2,h:Math.max(3,y1-y0)};
+  return{text:String(x.text).trim(),x0,x1,y0,y1,y:(y0+y1)/2,h:Math.max(3,y1-y0),hasGeometry:pts.length>=2};
  });
  if(!clean.length)return "";
  const hs=clean.map(x=>x.h).sort((a,b)=>a-b),medH=hs[Math.floor(hs.length/2)]||14,tol=Math.max(2,medH*.42),rows=[];
@@ -190,7 +190,7 @@ function rowsFromPaddle(items,withGeometry=false){
  // Le associazioni basate sulle coordinate vengono prima del testo lineare:
  // il parser può così preferirle senza indebolire i controlli sulle etichette.
  for(const h of new Set(hints))lines.push("ASSOCIAZIONE OCR POSIZIONALE: "+h);
- rows.forEach((r,i)=>lines.push("RIGA "+(i+1)+": "+r.items.map(x=>(withGeometry?"@"+Math.round(x.x0)+":":"")+x.text).join(" | ")));
+ rows.forEach((r,i)=>lines.push("RIGA "+(i+1)+": "+r.items.map(x=>(withGeometry&&x.hasGeometry?"@"+Math.round(x.x0)+":":"")+x.text).join(" | ")));
  return lines.join("\n");
 }
 async function ocrPayslipImages(images,onProgress,options={}){
