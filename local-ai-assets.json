@@ -11,7 +11,11 @@
     "tesseract-ita",
     "tesseract-eng",
     "transformers-runtime",
-    "transformers-wasm"
+    "transformers-wasm",
+    "paddle-runtime",
+    "paddle-det-model",
+    "paddle-rec-model",
+    "paddle-wasm"
   ],
   "assets": [],
   "note": "Manifest sorgente disabilitato: la build GitHub Pages scarica, verifica e confeziona runtime e modello Qwen."
