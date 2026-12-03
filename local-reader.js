@@ -233,7 +233,7 @@ async function ocrDocumentImages(images,onProgress,options={}){
     const plain=String(result?.data?.text||"").trim();
     pageText=[structured,plain?"TESTO OCR COMPLETO:\n"+plain:""].filter(Boolean).join("\n");
     if(!pageText.trim())throw new Error("Tesseract non ha riconosciuto testo");
-    warnings.push("Pagina "+pageNumber+": testo recuperato con Tesseract dopo il controllo PaddleOCR.");
+    warnings.push("Pagina "+pageNumber+": PaddleOCR non ha completato la lettura ("+String(paddleError||workerError||"motivo non disponibile").replace(/[<>]/g,"").slice(0,150)+"); testo recuperato con Tesseract.");
    }catch(error){
     const detail=String(error?.message||error||"errore OCR").replace(/[<>]/g,"").slice(0,160);
     warnings.push("Pagina "+pageNumber+": PaddleOCR e Tesseract non hanno completato la lettura ("+detail+").");
