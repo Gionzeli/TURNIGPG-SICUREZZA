@@ -861,7 +861,7 @@ $("ulist").onclick=async e=>{const id=e.target.dataset.du;if(!id||!ADMIN)return;
 const loadJs=u=>new Promise((ok,ko)=>{const s=document.createElement("script");let done=false;const timer=setTimeout(()=>{if(done)return;done=true;s.remove();ko({code:"lib",detail:"tempo scaduto nel caricamento del componente"})},15000);s.src=u;s.onload=()=>{if(done)return;done=true;clearTimeout(timer);ok()};s.onerror=()=>{if(done)return;done=true;clearTimeout(timer);ko({code:"lib",detail:"componente locale non installato: "+u})};document.head.appendChild(s)});
 async function shrink(f){try{const bm=await createImageBitmap(f),k=Math.min(1,2000/Math.max(bm.width,bm.height)),c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,"image/jpeg",.88))}catch(e){return f}}
 function aiErr(x){console.error(x);const c=x&&x.code,m={not_granted:"Consenti la lettura del file e riprova.",images_unavailable:"La lettura delle immagini non è disponibile in questo browser.",image_rejected:"Formato o dimensione del file non accettati: prova JPG, PNG o un PDF più leggero.",invalid_json:"Il documento è stato letto, ma non sono stati riconosciuti dati sufficientemente chiari. Controlla la qualità del file.",lib:"Componenti del lettore locale non installati: nessuna richiesta online è stata effettuata.",fmt:"Formato non supportato: usa PDF, foto, Excel, CSV o Word (.docx).",empty:"Non ho trovato contenuto leggibile nel file.",ocr_model:"Il riconoscimento locale non è riuscito ad avviarsi su questo dispositivo. Nessun dato del documento è stato salvato: riprova.",model_download:"Lettura locale non riuscita. Nessun dato del documento è stato salvato.",training_unclear:"Non sono riuscito a riconoscere con sufficiente certezza i dati del corso. Nessuna registrazione è stata salvata.",local_storage_full:"Spazio locale insufficiente: esporta un backup e libera spazio.",local_parse:"Non sono riuscito a riconoscere dati affidabili. Nessuna modifica è stata salvata.",ocr:"Non sono riuscito a leggere il testo dell’immagine. Prova una foto più nitida.",api:"La lettura locale non è riuscita: riprova."};const extra={pdf_load:"Lettore PDF locale non installato: nessuna richiesta online è stata effettuata.",pdf_empty:"Il PDF risulta vuoto o non contiene pagine leggibili.",pdf_canvas:"Non sono riuscito a convertire una pagina del PDF.",pdf_read:"Il PDF non è stato letto correttamente: potrebbe essere protetto o danneggiato.",bad:"La lettura è terminata, ma alcuni dati del documento non rispettano i formati previsti. Nessun turno è stato salvato.",no_turns:"Non ho trovato turni completi nel documento. La data, i due orari e la postazione potrebbero essere stati estratti separatamente o non essere leggibili. Nessun turno è stato salvato.",base_not_found:"Ho letto il PDF con il riconoscimento automatico, ma non sono riuscito a individuare con certezza la voce Paga base e il relativo importo. Nessun parametro è stato modificato: verifica che la pagina sia nitida e completa."};const raw=x&&(x.detail||x.message||(x.error&&(x.error.message||x.error.code))||x.code)||((typeof x==="string")?x:"");const detail=typeof raw==="string"?raw:String(raw||"");return (m[c]||extra[c]||"Lettura non riuscita")+(detail&&detail!==c?" — dettaglio: "+detail.replace(/[<>]/g,"").slice(0,220):"")}
-async function pdfToImgs(f,max,forceOCR=false,withGeometry=false){
+async function pdfToImgs(f,max,forceOCR=false,withGeometry=false,forceAllOCR=false){
 const PDF_WORKER="./vendor/pdfjs/pdf.worker.min.js";
 try{
 if(!window.pdfjsLib)throw{code:"pdf_load",detail:"PDF.js offline non installato nell’applicazione"};
@@ -907,7 +907,7 @@ for(let i=1;i<=pagesToRead;i++){
  // ad associare davvero un importo alla Paga base. Se non ci riesce, attiva OCR.
  const parsedPayslipBase=forceOCR&&typeof window.LocalDocAI?.parsePayslip==="function"
   ?Number(window.LocalDocAI.parsePayslip(pageText,FIELDS,S.profile?.payroll_aliases)?.paga_base)||0:0;
- const needsOCR=withGeometry?!hasShiftRow:(readableChars<30||(forceOCR&&(!hasPayslipBaseValue||!parsedPayslipBase)));
+ const needsOCR=forceAllOCR|| (withGeometry?!hasShiftRow:(readableChars<30||(forceOCR&&(!hasPayslipBaseValue||!parsedPayslipBase))));
  if(needsOCR){
   const vp=pg.getViewport({scale:3}),c=document.createElement("canvas"),ctx=c.getContext("2d");
   if(!ctx)throw{code:"pdf_canvas"};
@@ -926,7 +926,7 @@ let aiKind="";
 $("aip").onclick=()=>{aiKind="p";$("aif").click()};$("ait").onclick=()=>{aiKind="t";$("aif").click()};
 async function readDocumentText(f,st,kind){
  // Un solo percorso locale per tutti i documenti: testo PDF prima, OCR condiviso se serve.
- const src=await srcOf(f,6,kind==="p",kind==="t");let documentText=String(src.text||"");
+ const src=await srcOf(f,6,kind==="p",kind==="t",true);let documentText=String(src.text||"");
  if(src.imgs&&src.imgs.length){
   let ocr="";
   const progress=p=>{
@@ -1193,9 +1193,9 @@ function applyRole(){
 }
 const LIBS={xlsx:["./vendor/xlsx/xlsx.full.min.js","XLSX"],mammoth:["./vendor/mammoth/mammoth.browser.min.js","mammoth"]};
 async function loadLib(k){const lib=LIBS[k];if(!lib)throw{code:"lib",detail:"componente locale sconosciuto"};if(!window[lib[1]])await loadJs(lib[0]);if(!window[lib[1]])throw{code:"lib",detail:"componente locale assente: "+k}}
-async function srcOf(f,mx,forceOCR=false,withGeometry=false){const n=(f.name||"").toLowerCase(),ty=f.type||"";
+async function srcOf(f,mx,forceOCR=false,withGeometry=false,forceAllOCR=false){const n=(f.name||"").toLowerCase(),ty=f.type||"";
 if(ty.startsWith("image/"))return{imgs:[await shrink(f)],text:""};
-if(ty==="application/pdf"||n.endsWith(".pdf"))return await pdfToImgs(f,mx,forceOCR,withGeometry);
+if(ty==="application/pdf"||n.endsWith(".pdf"))return await pdfToImgs(f,mx,forceOCR,withGeometry,forceAllOCR);
 if(/\.(csv|tsv|txt|md|json)$/.test(n)||ty.startsWith("text/"))return{imgs:[],text:(await f.text()).slice(0,60000)};
 if(/\.(xlsx|xls|xlsm|ods)$/.test(n)){await loadLib("xlsx");const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});return{imgs:[],text:wb.SheetNames.slice(0,6).map(k=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[k],{header:1,raw:false,defval:""});return "Foglio "+k+" (colonne A, B, C...):\n"+rows.map((row,i)=>"Riga "+(i+1)+": "+row.map((v,j)=>String.fromCharCode(65+j)+"="+String(v).trim()).filter(x=>x.slice(x.indexOf("=")+1).trim()).join(" | ")).join("\n")}).join("\n\n").slice(0,60000)}}if(n.endsWith(".docx")){await loadLib("mammoth");const r=await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});return{imgs:[],text:String(r.value).slice(0,60000)}}
 throw{code:"fmt"}}
@@ -1267,9 +1267,9 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.9"></script>
 <script type="module" src="local-ai-bootstrap.js?v=2.4.19"></script>
-<script type="module" src="local-reader.js?v=2.3.90"></script>
+<script type="module" src="local-reader.js?v=2.3.91"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{const hadController=!!navigator.serviceWorker.controller;let reloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!reloading){reloading=true;location.reload()}});navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.231").then(r=>{r.update().catch(()=>{});r.addEventListener("updatefound",()=>{const n=r.installing;n&&n.addEventListener("statechange",()=>{if(n.state==="installed"&&hadController){try{snack("Aggiornamento installato: l’app si riavvia")}catch(e){}}})})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{const hadController=!!navigator.serviceWorker.controller;let reloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!reloading){reloading=true;location.reload()}});navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.232").then(r=>{r.update().catch(()=>{});r.addEventListener("updatefound",()=>{const n=r.installing;n&&n.addEventListener("statechange",()=>{if(n.state==="installed"&&hadController){try{snack("Aggiornamento installato: l’app si riavvia")}catch(e){}}})})}).catch(()=>{})})}</script>
 
 
 </body>
