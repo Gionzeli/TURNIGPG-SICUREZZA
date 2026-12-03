@@ -2,16 +2,17 @@ const EXPECTED_SW_VERSION = "turnigpg-tg-v3.226";
 const REQUIRED_ROLES = [
   "pdfjs-browser", "pdfjs-worker",
   "tesseract-browser", "tesseract-worker", "tesseract-core",
-  "tesseract-ita", "tesseract-eng"
+  "tesseract-ita", "tesseract-eng", "transformers-runtime", "transformers-wasm"
 ];
-const MULTI_FILE_ROLES = new Set(["tesseract-core"]);
+const MULTI_FILE_ROLES = new Set(["tesseract-core", "transformers-wasm"]);
 const EXPECTED_ENTRYPOINTS = {
   "pdfjs-browser": "vendor/pdfjs/pdf.min.js",
   "pdfjs-worker": "vendor/pdfjs/pdf.worker.min.js",
   "tesseract-browser": "vendor/tesseract/tesseract.min.js",
   "tesseract-worker": "vendor/tesseract/worker.min.js",
   "tesseract-ita": "vendor/tesseract/lang/ita.traineddata.gz",
-  "tesseract-eng": "vendor/tesseract/lang/eng.traineddata.gz"
+  "tesseract-eng": "vendor/tesseract/lang/eng.traineddata.gz",
+  "transformers-runtime": "vendor/transformers/transformers.min.js"
 };
 const byRole = new Map();
 const knownRoles = new Set(REQUIRED_ROLES);
@@ -94,6 +95,15 @@ async function bootstrapLocalAI() {
   const missing = REQUIRED_ROLES.filter(role => !byRole.get(role)?.length);
   if (missing.length) throw new Error("Pacchetto AI incompleto: " + missing.join(", "));
   const first = role => byRole.get(role)[0];
+  const model = manifest.model;
+  if (!model || model.id !== "qwen2.5-0.5b-instruct" ||
+      model.path !== "models/qwen2.5-0.5b-instruct" ||
+      model.file !== "models/qwen2.5-0.5b-instruct/onnx/model_q4.onnx" ||
+      !Number.isSafeInteger(model.sizeBytes) || model.sizeBytes < 700000000 ||
+      !/^[a-f0-9]{64}$/i.test(model.sha256 || "") ||
+      model.sha256.toLowerCase() !== "09235a3b1c135cd04ef570e5053b5c079e028078a2cc5f76ba6a251e91bf3296") {
+    throw new Error("Modello Qwen locale assente o non corrispondente al checkpoint verificato.");
+  }
   for (const [role, expectedPath] of Object.entries(EXPECTED_ENTRYPOINTS)) {
     if (!byRole.get(role).some(item => item.path === expectedPath)) throw new Error("Entry point mancante per " + role);
   }
@@ -111,9 +121,25 @@ async function bootstrapLocalAI() {
   }
   await loadClassicScript(localPath(first("pdfjs-browser")));
   await loadClassicScript(localPath(first("tesseract-browser")));
+  let qwenRuntimePromise = null;
+  const loadQwenRuntime = () => {
+    if (!qwenRuntimePromise) {
+      qwenRuntimePromise = import(localPath(first("transformers-runtime"))).then(runtime => {
+        if (runtime?.env?.backends?.onnx?.wasm) {
+          runtime.env.backends.onnx.wasm.wasmPaths = new URL("./vendor/transformers/", location.href).href;
+          runtime.env.backends.onnx.wasm.numThreads = 1;
+        }
+        runtime.env.allowRemoteModels = false;
+        runtime.env.allowLocalModels = true;
+        runtime.env.localModelPath = new URL("./models/", location.href).href;
+        return runtime;
+      }).catch(error => { qwenRuntimePromise = null; throw error; });
+    }
+    return qwenRuntimePromise;
+  };
   window.LocalAIAssets = Object.freeze({
-    ready: true, mode: "bundled-offline",
-    capabilities: Object.freeze({ pdfText: true, ocr: true, qwen: false, paddle: false })
+    ready: true, mode: "bundled-offline", loadQwenRuntime,
+    capabilities: Object.freeze({ pdfText: true, ocr: true, qwen: true, paddle: false })
   });
 }
 try { await bootstrapLocalAI(); }
