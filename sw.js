@@ -107,12 +107,11 @@ self.addEventListener("fetch",event=>{
   if(request.method!=="GET"||url.origin!==self.location.origin)return;
   const appAssetPath=url.pathname.startsWith(APP_SCOPE.pathname);
   const relativePath=appAssetPath?url.pathname.slice(APP_SCOPE.pathname.length):"";
-  const isBundledAI=relativePath.startsWith("vendor/")||relativePath.startsWith("models/");
   if(relativePath.startsWith("models/")){
     event.respondWith(caches.open(VERSION).then(async cache=>{
       const hit=await cache.match(request);if(hit)return hit;
       const response=await fetch(request);
-      if(response.ok)event.waitUntil(cache.put(request,response.clone()).catch(error=>console.warn("Cache Qwen locale non riuscita",error)));
+      if(response.ok){try{await cache.put(request,response.clone())}catch(error){console.warn("Cache Qwen locale non riuscita",error)}}
       return response;
     }).catch(()=>new Response("Modello Qwen non ancora scaricato: collega temporaneamente il dispositivo a Internet e riprova.",{
       status:503,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}
