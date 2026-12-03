@@ -509,6 +509,9 @@ function parseTurns(text){
  };
  for(const raw of lines){
   const line=raw.replace(/^\s*(?:RIGA|Riga)\s+\d+\s*:\s*/i,"").trim();if(!line)continue;
+  // Le righe con coordinate appartengono al parser geometrico: non rileggerle
+  // come testo libero, perché potrebbero generare turni duplicati senza postazione.
+  if(/@-?\d+\s*:/.test(line))continue;
   const period=line.match(/\bDAL\s+(\d{1,2}[/. -]\d{1,2}[/. -]\d{2,4})\s+AL\s+(\d{1,2}[/. -]\d{1,2}[/. -]\d{2,4})\b/i);if(period){periodStart=fullDate(period[1]);periodEnd=fullDate(period[2]);if(!periodStart||!periodEnd||periodEnd<periodStart){periodStart="";periodEnd=""}currentDate="";continue}
   dateRe.lastIndex=0;const found=[],rawDates=[];let dm;while((dm=dateRe.exec(line))!==null){rawDates.push(dm[0]);const d=fullDate(dm[0]);if(d)found.push({date:d,end:dm.index+dm[0].length})}
   let segment=line;
