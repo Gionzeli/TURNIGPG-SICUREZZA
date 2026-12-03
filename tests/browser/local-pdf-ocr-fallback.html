@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="it">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Test fallback OCR per pagina</title></head>
+<body>
+  <output id="result" data-result="running">Test fallback OCR in corso…</output>
+  <script src="/vendor/tesseract/tesseract.min.js"></script>
+  <script>
+    window.LocalPaddleOCR = {
+      createOffline: async () => { throw new Error("errore Paddle sintetico per test fallback"); }
+    };
+  </script>
+  <script type="module" src="./local-pdf-ocr-fallback.mjs"></script>
+</body>
+</html>
