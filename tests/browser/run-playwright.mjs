@@ -79,6 +79,24 @@ assert.deepEqual(localPdfOcrErrors, [], "Errori nel runtime PDF.js/Tesseract loc
 console.log(localPdfOcrMessage);
 await localPdfOcrPage.close();
 
+const ocrFallbackPage = await browser.newPage();
+const ocrFallbackErrors = [];
+const ocrFallbackRequests = [];
+ocrFallbackPage.on("pageerror", error => ocrFallbackErrors.push(error.stack || error.message));
+ocrFallbackPage.on("request", request => ocrFallbackRequests.push(request.url()));
+await ocrFallbackPage.goto("http://127.0.0.1:8000/tests/browser/local-pdf-ocr-fallback.html", { waitUntil: "load" });
+await ocrFallbackPage.waitForFunction(() => {
+  const result = document.querySelector("#result");
+  return result?.dataset.result === "pass" || result?.dataset.result === "fail";
+}, null, { timeout: 90000 });
+const ocrFallbackMessage = await ocrFallbackPage.locator("#result").textContent();
+assert.equal(await ocrFallbackPage.locator("#result").getAttribute("data-result"), "pass", ocrFallbackMessage);
+assert.deepEqual(ocrFallbackErrors, [], "Errori browser nel fallback OCR per pagina.");
+assert.ok(ocrFallbackRequests.every(url => url.startsWith("http://127.0.0.1:8000/")),
+  "Il fallback OCR ha effettuato richieste esterne.");
+console.log(ocrFallbackMessage);
+await ocrFallbackPage.close();
+
 const shiftParserPage = await browser.newPage();
 const shiftParserErrors = [];
 shiftParserPage.on("pageerror", error => shiftParserErrors.push(error.stack || error.message));
