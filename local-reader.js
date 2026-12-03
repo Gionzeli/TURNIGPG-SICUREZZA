@@ -15,7 +15,7 @@ const localQwen = createLocalQwen({
 });
 window.LocalQwen = localQwen;
 
-// Lettore locale: OCR PaddleOCR/Tesseract, parser deterministici e suggerimenti Qwen facoltativi. Nessun upload dei documenti.
+// Lettore locale: PDF.js, Tesseract e Qwen eseguono OCR/estrazione sul dispositivo. Nessun upload dei documenti.
 let _ocrModule=null;
 async function loadOCR(onProgress){
  // Strict offline mode: SDK, worker, WASM core and language data must be
@@ -602,7 +602,7 @@ function mountLocalLearningUI(){
  const qwenAutoLabel=document.createElement("label");const qwenAuto=document.createElement("input");qwenAuto.type="checkbox";qwenAuto.disabled=true;
  qwenAutoLabel.append(qwenAuto,document.createTextNode(" Suggerisci etichette durante la lettura"));
  qwenRow.append(qwenInit,qwenAutoLabel);panel.append(qwenRow);
- const qwenStatus=document.createElement("p");qwenStatus.className="hint";qwenStatus.textContent="Qwen è facoltativo e funziona soltanto con runtime e modello locali. Riceve esclusivamente etichette generiche filtrate, mai righe complete o valori del documento. Nessun download o servizio remoto.";
+ const qwenStatus=document.createElement("p");qwenStatus.className="hint";qwenStatus.textContent="Qwen è incluso nell’app. Al primo utilizzo scarica il modello dal sito dell’app (circa 786 MB); l’elaborazione resta sul dispositivo e il modello viene memorizzato per l’uso offline.";
  panel.append(qwenStatus);
  const suggestions=document.createElement("div");suggestions.className="hint";panel.append(suggestions);
  const status=document.createElement("p");status.className="hint";status.setAttribute("role","status");panel.append(status);
