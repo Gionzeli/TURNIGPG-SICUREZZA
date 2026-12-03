@@ -28,7 +28,7 @@ jobs:
       - name: Build bundled offline PDF.js, Tesseract and Qwen assets
         run: |
           set -euo pipefail
-          mkdir -p .build vendor/pdfjs vendor/tesseract/core vendor/tesseract/lang vendor/licenses
+          mkdir -p .build vendor/pdfjs vendor/tesseract/core vendor/tesseract/lang vendor/licenses vendor/paddle/models vendor/paddle/ort
           npm install --prefix .build/local-ai --no-save --ignore-scripts pdfjs-dist@3.11.174 tesseract.js@5.1.1 @huggingface/transformers@3.8.0 @paddleocr/paddleocr-js@0.4.2 esbuild@0.25.0
           # PaddleOCR.js official browser SDK + local PP-OCRv6 Italian models
           curl -fL --retry 3 https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv6_small_det_onnx_infer.tar -o vendor/paddle/models/PP-OCRv6_small_det.tar
