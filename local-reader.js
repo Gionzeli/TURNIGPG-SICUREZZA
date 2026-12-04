@@ -1,5 +1,4 @@
 import { createLocalLearning } from "./local-learning.js";
-import { createLocalQwen } from "./local-qwen.js";
 import { createLocalDocumentPipeline } from "./local-document-pipeline.js";
 import { ZUCCHETTI_PAYROLL_LAYOUTS, SHIFT_SHEET_LAYOUT } from "./local-document-layouts.js";
 
@@ -19,32 +18,9 @@ async function ensureLocalAIReady() {
  }
  return localAIReadyPromise;
 }
-const localQwen = createLocalQwen({
-  pipelineLoader: async () => {
-    if (typeof window.LocalAIAssets?.loadQwenRuntime !== "function") {
-      throw new Error("Runtime Qwen offline non installato o pacchetto AI locale non pronto.");
-    }
-    return window.LocalAIAssets.loadQwenRuntime();
-  }
-});
-window.LocalQwen = localQwen;
-
-// Lettore locale: PDF.js, Tesseract e Qwen eseguono OCR/estrazione sul dispositivo. Nessun upload dei documenti.
+// Lettore locale: PDF.js e PaddleOCR operano sul dispositivo. Nessun upload dei documenti.
 let _ocrModule=null;
-async function loadOCR(onProgress){
- // Tesseract resta indipendente da Qwen ma usa gli asset offline verificati.
- await ensureLocalAIReady();
- if(!window.Tesseract||typeof window.Tesseract.createWorker!=="function"){
-  throw new Error("Tesseract offline non installato: SDK locale assente.");
- }
- onProgress?.({phase:"ocr",detail:"Avvio Tesseract con componenti locali…"});
- return window.Tesseract.createWorker(["ita","eng"],1,{
-  workerPath:new URL("./vendor/tesseract/worker.min.js",import.meta.url).href,
-  corePath:new URL("./vendor/tesseract/core/",import.meta.url).href,
-  langPath:new URL("./vendor/tesseract/lang/",import.meta.url).href,
-  logger:m=>onProgress?.({phase:"ocr",progress:Number.isFinite(m?.progress)?Math.round(m.progress*100):null,status:m?.status||"",detail:m?.status?("OCR: "+m.status):"Preparazione OCR…"})
- });
-}
+async function loadOCR(onProgress){ return loadPaddleOCR(onProgress); }
 function rowsFromWords(words,withGeometry=false){
  const clean=(words||[]).filter(w=>String(w.text||"").trim()&&w.bbox),hs=clean.map(w=>Math.max(1,w.bbox.y1-w.bbox.y0)).sort((a,b)=>a-b),tol=Math.max(2.5,(hs[Math.floor(hs.length/2)]||14)*.34),rows=[];
  clean.sort((a,b)=>((a.bbox.y0+a.bbox.y1)/2)-((b.bbox.y0+b.bbox.y1)/2)||a.bbox.x0-b.bbox.x0);
@@ -53,15 +29,11 @@ function rowsFromWords(words,withGeometry=false){
  for(const w of clean){const y=(w.bbox.y0+w.bbox.y1)/2;let r=rows.find(x=>Math.abs(x.anchor-y)<=tol);if(!r){r={anchor:y,y,words:[]};rows.push(r)}r.words.push(w)}
  return rows.sort((a,b)=>a.y-b.y).map((r,i)=>"RIGA "+(i+1)+": "+r.words.sort((a,b)=>a.bbox.x0-b.bbox.x0).map(w=>(withGeometry?"@"+Math.round(w.bbox.x0)+":":"")+String(w.text).trim()).join(" | ")).join("\n");
 }
-async function ocrImages(images,onProgress,options={}){
- if(!images?.length)return "";const w=await loadOCR(onProgress),pages=[];
- try{for(let i=0;i<images.length;i++){onProgress?.({phase:"ocr-page",page:i+1,total:images.length});const r=await w.recognize(images[i]),structured=rowsFromWords(r?.data?.words,options?.withGeometry===true),plain=String(r?.data?.text||"").trim(),t=[structured,plain?"TESTO OCR COMPLETO:\n"+plain:""].filter(Boolean).join("\n");if(t)pages.push("PAGINA "+(i+1)+":\n"+t)}}finally{try{await w.terminate()}catch(e){}}
- return pages.join("\n\n").slice(0,60000);
-}
+async function ocrImages(images,onProgress,options={}){ return ocrPayslipImages(images,onProgress,options); }
 
 let _paddleCtor=null,_paddleInstance=null;
 async function loadPaddleOCR(onProgress){
- // PaddleOCR è il secondo motore: caricalo solo dopo Tesseract e Qwen.
+ // PaddleOCR è l'unico motore OCR, eseguito interamente sul dispositivo.
  // Il bundle e i modelli restano same-origin e senza risoluzione remota.
  await ensureLocalAIReady();
  if(!window.LocalPaddleOCR) await import("./vendor/paddle/paddleocr.bundle.js");
@@ -206,64 +178,27 @@ async function ocrPayslipImages(images,onProgress,options={}){
   const results=await ocr.predict(images[i]),result=results?.[0],text=rowsFromPaddle(result?.items,options?.withGeometry===true);
   if(text)pages.push("PAGINA "+(i+1)+":\n"+text);
  }
- if(!pages.length)throw new Error("PaddleOCR locale non ha restituito testo; eseguire Tesseract come motore separato.");
+ if(!pages.length)throw new Error("PaddleOCR locale non ha restituito testo.");
  return pages.join("\n\n").slice(0,60000);
 }
 
 async function ocrDocumentImages(images,onProgress,options={}){
  if(!images?.length)return{text:"",warnings:[]};
  const pages=[],warnings=[];
- let paddle=null,worker=null,workerError="";
- try{paddle=await loadPaddleOCR(onProgress)}catch(error){workerError="PaddleOCR non disponibile: "+String(error?.message||error).slice(0,140)}
+ let paddle;
+ try{paddle=await loadPaddleOCR(onProgress)}
+ catch(error){return{text:"",warnings:["PaddleOCR locale non disponibile: "+String(error?.message||error).replace(/[<>]/g,"").slice(0,160)]}}
  for(let i=0;i<images.length;i++){
   const pageNumber=Number(options.pageNumbers?.[i])||i+1;
-  let pageText="",paddleError="";
-  if(paddle){
-   try{
-    onProgress?.({phase:"paddle-page",page:pageNumber,total:images.length});
-    const result=(await paddle.predict(images[i]))?.[0];
-    pageText=rowsFromPaddle(result?.items,options.withGeometry===true);
-    if(!pageText.trim())paddleError="PaddleOCR non ha riconosciuto testo sufficiente";
-   }catch(error){paddleError=String(error?.message||error||"errore PaddleOCR").slice(0,150)}
-  }else paddleError=workerError||"PaddleOCR non disponibile";
-  // Per buste paga e turni usa entrambi i motori: Paddle può restituire testo
-  // leggibile ma perdere le colonne; Tesseract conserva una seconda geometria
-  // indipendente che consente ai parser di recuperare le associazioni corrette.
-  if(options.crossCheck===true&&paddle&&pageText.trim()){
-   try{
-    if(!worker)worker=await loadOCR(onProgress);
-    onProgress?.({phase:"ocr-page",page:pageNumber,total:images.length});
-    const result=await worker.recognize(images[i]);
-    const structured=rowsFromWords(result?.data?.words,options.withGeometry===true);
-    const plain=String(result?.data?.text||"").trim();
-    const second=[structured,plain?"TESTO OCR COMPLETO:\n"+plain:""].filter(Boolean).join("\n");
-    if(second.trim())pageText+="\nCONTROLLO TESSERACT:\n"+second;
-    else warnings.push("Pagina "+pageNumber+": il secondo motore OCR non ha restituito testo.");
-   }catch(error){
-    warnings.push("Pagina "+pageNumber+": secondo motore OCR non disponibile ("+String(error?.message||error||"errore Tesseract").replace(/[<>]/g,"").slice(0,150)+").");
-   }
-  }
-  if(!pageText.trim()){
-   try{
-    if(!worker)worker=await loadOCR(onProgress);
-    onProgress?.({phase:"ocr-page",page:pageNumber,total:images.length});
-    const result=await worker.recognize(images[i]);
-    const structured=rowsFromWords(result?.data?.words,options.withGeometry===true);
-    const plain=String(result?.data?.text||"").trim();
-    pageText=[structured,plain?"TESTO OCR COMPLETO:\n"+plain:""].filter(Boolean).join("\n");
-    if(!pageText.trim())throw new Error("Tesseract non ha riconosciuto testo");
-    warnings.push("Pagina "+pageNumber+": PaddleOCR non ha completato la lettura ("+String(paddleError||workerError||"motivo non disponibile").replace(/[<>]/g,"").slice(0,150)+"); testo recuperato con Tesseract.");
-   }catch(error){
-    const detail=String(error?.message||error||"errore OCR").replace(/[<>]/g,"").slice(0,160);
-    warnings.push("Pagina "+pageNumber+": PaddleOCR e Tesseract non hanno completato la lettura ("+detail+").");
-    console.warn("OCR pagina "+pageNumber+" non riuscito",error);
-   }
-  }
-  if(pageText.trim())pages.push("PAGINA "+pageNumber+":\n"+pageText);
-  else if(paddleError)warnings.push("Pagina "+pageNumber+": controllo PaddleOCR non riuscito ("+paddleError.replace(/[<>]/g,"").slice(0,140)+").");
+  try{
+   onProgress?.({phase:"paddle-page",page:pageNumber,total:images.length});
+   const result=(await paddle.predict(images[i]))?.[0];
+   const pageText=rowsFromPaddle(result?.items,options.withGeometry===true);
+   if(pageText.trim())pages.push("PAGINA "+pageNumber+":\\n"+pageText);
+   else warnings.push("Pagina "+pageNumber+": PaddleOCR non ha riconosciuto testo sufficiente.");
+  }catch(error){warnings.push("Pagina "+pageNumber+": lettura PaddleOCR non riuscita ("+String(error?.message||error).replace(/[<>]/g,"").slice(0,150)+").")}
  }
- try{await worker?.terminate()}catch{}
- return{text:pages.join("\n\n").slice(0,60000),warnings};
+ return{text:pages.join("\\n\\n").slice(0,60000),warnings};
 }
 
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
@@ -893,12 +828,7 @@ function mountLocalLearningUI(){
  form.append(kind,field,alias,save);panel.append(form);
  const note=document.createElement("p");note.className="hint";note.textContent="Esempio: associa “retribuzione contrattuale” a “Paga base”. Non inserire nomi, codici, date o importi.";
  panel.append(note);
- const qwenRow=document.createElement("div");qwenRow.className="row";qwenRow.style.marginTop="8px";
- const qwenInit=document.createElement("button");qwenInit.type="button";qwenInit.textContent="Prepara Qwen locale";
- const qwenAutoLabel=document.createElement("label");const qwenAuto=document.createElement("input");qwenAuto.type="checkbox";qwenAuto.disabled=true;
- qwenAutoLabel.append(qwenAuto,document.createTextNode(" Suggerisci etichette durante la lettura"));
- qwenRow.append(qwenInit,qwenAutoLabel);panel.append(qwenRow);
- const qwenStatus=document.createElement("p");qwenStatus.className="hint";qwenStatus.textContent="Qwen è incluso nell’app. Al primo utilizzo scarica il modello dal sito dell’app (circa 786 MB); l’elaborazione resta sul dispositivo e il modello viene memorizzato per l’uso offline.";
+ const qwenStatus=document.createElement("p");qwenStatus.className="hint";qwenStatus.textContent="Lettura automatica con PaddleOCR sul dispositivo. I documenti non vengono inviati a servizi AI esterni.";
  panel.append(qwenStatus);
  const suggestions=document.createElement("div");suggestions.className="hint";panel.append(suggestions);
  const status=document.createElement("p");status.className="hint";status.setAttribute("role","status");panel.append(status);
@@ -929,32 +859,12 @@ function mountLocalLearningUI(){
   try{await ocrLearning.clear();suggestions.replaceChildren();status.textContent="Regole locali cancellate.";renderRules()}
   catch{status.textContent="Non sono riuscito a cancellare l'archivio locale."}
  });
- qwenInit.addEventListener("click",async()=>{
-  qwenInit.disabled=true;qwenStatus.textContent="Avvio Qwen locale…";
-  try{await ensureLocalAIReady();const result=await localQwen.init(message=>{qwenStatus.textContent=message});qwenStatus.textContent="Qwen pronto su "+result.backend+". Riceverà soltanto frammenti di etichette generiche filtrate sul dispositivo.";qwenAuto.disabled=false;qwenInit.textContent="Qwen locale pronto"}
-  catch(error){qwenStatus.textContent="Qwen non disponibile: "+String(error?.message||error).slice(0,160);qwenInit.disabled=false}
- });
  const originalRead=window.readDocumentText;
  if(typeof originalRead==="function"&&!originalRead.__ocrLearningWrapped){
   const wrappedRead=async function(file,readerStatus,documentKind){
    const text=await originalRead.apply(this,arguments);
    lastKind=documentKind==="p"?"payroll":documentKind==="t"?"turns":"training";
    suggestions.replaceChildren();
-   if(qwenAuto.checked&&localQwen.ready&&lastKind!=="turns"){
-    try{
-     const proposed=await localQwen.suggestAliases(text,lastKind,message=>{qwenStatus.textContent=message});
-     if(proposed.length){
-      const heading=document.createElement("p");heading.textContent="Etichette candidate da verificare (nessuna viene salvata automaticamente):";suggestions.append(heading);
-      for(const item of proposed){
-       const row=document.createElement("div");row.className="row";row.style.justifyContent="space-between";
-       const label=document.createElement("span");label.textContent=item.alias+" → "+fieldLabel(item.kind,item.field);
-       const accept=document.createElement("button");accept.type="button";accept.textContent="Approva";
-       accept.addEventListener("click",async()=>{try{await ocrLearning.addAlias(item);accept.disabled=true;accept.textContent="Salvata";renderRules()}catch(error){status.textContent=error?.message||"Suggerimento non salvato"}});
-       row.append(label,accept);suggestions.append(row);
-      }
-     }else{suggestions.textContent="Qwen non ha trovato etichette generiche nuove e verificabili."}
-    }catch(error){qwenStatus.textContent="Suggerimenti non disponibili: "+String(error?.message||error).slice(0,140)}
-   }
    return text;
   };
   wrappedRead.__ocrLearningWrapped=true;
