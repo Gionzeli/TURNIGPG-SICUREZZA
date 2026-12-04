@@ -1,6 +1,7 @@
 import { createLocalLearning } from "./local-learning.js";
 import { createLocalQwen } from "./local-qwen.js";
 import { createLocalDocumentPipeline } from "./local-document-pipeline.js";
+import { ZUCCHETTI_PAYROLL_LAYOUTS, SHIFT_SHEET_LAYOUT } from "./local-document-layouts.js";
 
 const ocrLearning = createLocalLearning();
 let ocrLearningAvailable = true;
@@ -397,6 +398,8 @@ function parsePayslip(text,fields,customAliases){
  }
  const lines=String(text||"").split(/\r?\n/).map(x=>x.replace(/^RIGA \d+:\s*/i,"").replace(/^Riga \d+:\s*/i,"").replace(/\s*\|\s*/g," ").trim()).filter(Boolean),aliases={
  paga_base:["paga base","minimo tabellare","minimo contrattuale","retribuzione base","retribuzione tabellare","stipendio base","minimo ccnl","minimo contrattuale mensile"],scatti:["scatti","scatti anzianita","scatti di anzianita"],altre_fisse:["superminimo","elemento distinto","indennita fissa","altre voci fisse"],ore_mensili:["ore mensili","orario mensile","ore contrattuali"],ore_turno:["ore turno","durata turno","ore giornaliere"],straordinario_perc:["maggiorazione straordinario","straordinario %","maggiorazione straord"],straordinario_ora:["straordinario euro ora","straordinario orario","compenso straordinario"],notturno_turno:["indennita notturna","maggiorazione notturno","notturno turno"],piantonato_turno:["piantonamento","indennita piantonamento"],domenica_ora:["maggiorazione domenicale","lavoro domenicale","domenica ora"],riposo_non_goduto:["riposo non goduto","riposo lavorato","festivita non goduta"],buono_pasto:["buono pasto","ticket restaurant","ticket"],inps_rate:["aliquota inps","inps %"],irpef_rate:["aliquota irpef","irpef %"],sindacato:["trattenuta sindacale","sindacato"],cessione:["cessione quinto","cessione del quinto"],addizionale_regionale:["addizionale regionale","trattenuta addizionale regionale","addizionale irpef regionale"],addizionale_comunale:["addizionale comunale","trattenuta addizionale comunale","addizionale provinciale","addizionale irpef comunale"],altre_trattenute:["altre trattenute"]};
+ // Schemi di riferimento: variante a celle adiacenti e variante a colonne.
+ for(const layout of ZUCCHETTI_PAYROLL_LAYOUTS)for(const [key,names] of Object.entries(layout.labels||{}))aliases[key]=[...new Set([...(aliases[key]||[]),...names])];
  // Alcuni PDF/OCR spezzano anche le etichette su righe consecutive
  // (ad esempio "Paga" / "base" / "1.468,88000"). Aggiunge finestre
  // di righe adiacenti senza cambiare l'ordine del testo originale.
@@ -535,7 +538,7 @@ function fullDate(line){
 function parseTurns(text){
  // Turni: nessuna etichetta appresa può trasformare note/flag in campi calendario.
  const out=[],seen=new Set(),dateRe=/\b(?:\d{1,2}[/. -]\d{1,2}[/. -](?:\d{2}|\d{4})|\d{4}-\d{2}-\d{2})\b/g;
- const timeRe=/\b([01]?\d|2[0-3])\s*[:,.]\s*([0-5]\d)\b/g;
+ const timeRe=new RegExp(SHIFT_SHEET_LAYOUT.timePattern,"g");
  const lines=String(text||"").replace(/\r/g,"\n").split("\n");let currentDate="",periodStart="",periodEnd="";
  // Map only explicitly labelled PDF table columns when OCR word coordinates exist.
  // Text outside the date, time and workstation columns is never used as a shift field.
@@ -653,17 +656,23 @@ function parseTurns(text){
   if(!geoPending.date||geoPending.date!==date)geoPending={date,times:[],start:"",end:"",post:[],rows:0};
   geoPending.rows++;
   const times=[...timeCell.matchAll(timeRe)],starts=[...startCell.matchAll(timeRe)],ends=[...endCell.matchAll(timeRe)];
-  if(times.length>=2)geoPending.times=times.slice(0,2);
+  // Una cella orario può contenere più intervalli nella stessa giornata:
+  // 06:00 14:00 14:00 18:00 rappresenta due turni, non un turno unico.
+  if(times.length>=2)geoPending.times=times;
   else if(times.length===1)geoPending.times.push(times[0]);
   if(starts.length)geoPending.start=starts[0];
   if(ends.length)geoPending.end=ends[0];
   if(postCell)geoPending.post.push(postCell);
-  const pair=geoPending.times.length>=2?geoPending.times.slice(0,2):geoPending.start&&geoPending.end?[geoPending.start,geoPending.end]:[];
+  const pairs=geoPending.times.length>=2
+   ?Array.from({length:Math.floor(geoPending.times.length/2)},(_,index)=>geoPending.times.slice(index*2,index*2+2))
+   :geoPending.start&&geoPending.end?[[geoPending.start,geoPending.end]]:[];
   const post=geoPending.post.join(" ").replace(/\s+/g," ").trim();
-  if(date&&pair.length===2&&post){
-   const start=String(pair[0][1]).padStart(2,"0")+":"+pair[0][2],end=String(pair[1][1]).padStart(2,"0")+":"+pair[1][2];
-   const item={date,type:"turno",post:post.slice(0,120),start_time:start,end_time:end,piantonamento:false,notturno:false,ore:0};
-   const key=[date,"turno",start,end,norm(post)].join("|");if(!seen.has(key)){seen.add(key);out.push(item)}
+  if(date&&pairs.length&&post){
+   for(const pair of pairs){
+    const start=String(pair[0][1]).padStart(2,"0")+":"+pair[0][2],end=String(pair[1][1]).padStart(2,"0")+":"+pair[1][2];
+    const item={date,type:"turno",post:post.slice(0,120),start_time:start,end_time:end,piantonamento:false,notturno:false,ore:0};
+    const key=[date,"turno",start,end,norm(post)].join("|");if(!seen.has(key)){seen.add(key);out.push(item)}
+   }
    geoPending={date,times:[],start:"",end:"",post:[],rows:0};
   }else if(geoPending.rows>=4){
    // Non trascinare frammenti incompleti sulla riga/turno successivo.
