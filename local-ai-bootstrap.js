@@ -1,4 +1,4 @@
-const EXPECTED_SW_VERSION="turnigpg-tg-v3.271";
+const EXPECTED_SW_VERSION="turnigpg-tg-v3.272";
 const REQUIRED_ROLES=["pdfjs-browser","pdfjs-worker","paddle-runtime","paddle-det-model","paddle-rec-model","paddle-wasm"];
 const MULTI_FILE_ROLES=new Set(["paddle-wasm"]);
 const EXPECTED_ENTRYPOINTS={"pdfjs-browser":"vendor/pdfjs/pdf.min.js","pdfjs-worker":"vendor/pdfjs/pdf.worker.min.js","paddle-runtime":"vendor/paddle/paddleocr.bundle.js","paddle-det-model":"vendor/paddle/models/PP-OCRv6_small_det.tar","paddle-rec-model":"vendor/paddle/models/PP-OCRv6_small_rec.tar"};
@@ -8,17 +8,18 @@ function localPath(item){
  if(!item||typeof item.path!=="string"||!/^vendor\/[a-zA-Z0-9._/-]+$/.test(item.path)||item.path.split("/").some(x=>!x||x==="."||x===".."))throw new Error("Percorso asset OCR non valido.");
  return "./"+item.path;
 }
+function withTimeout(promise,timeoutMs,message){return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(message)),timeoutMs))])}
 async function fetchWithTimeout(url,options={},timeoutMs=20000){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
  try{return await fetch(url,{...options,signal:controller.signal})}
  catch(error){if(controller.signal.aborted)throw new Error("Preparazione asset OCR oltre 20 secondi: "+url);throw error}
  finally{clearTimeout(timer)}
 }
-function loadClassicScript(src){return new Promise((resolve,reject)=>{const script=document.createElement("script");script.src=src;script.async=false;script.onload=resolve;script.onerror=()=>reject(new Error("Componente locale non caricabile: "+src));document.head.append(script)})}
+function loadClassicScript(src){return new Promise((resolve,reject)=>{const script=document.createElement("script");let timer=setTimeout(()=>{script.remove();reject(new Error("Caricamento componente locale oltre 20 secondi: "+src))},20000);script.src=src;script.async=false;script.onload=()=>{clearTimeout(timer);resolve()};script.onerror=()=>{clearTimeout(timer);reject(new Error("Componente locale non caricabile: "+src))};document.head.append(script)})}
 async function ensureLocalAIServiceWorkerController(){
  if(!("serviceWorker"in navigator))return false;
  try{
-  await navigator.serviceWorker.register("./sw.js?v="+EXPECTED_SW_VERSION,{updateViaCache:"none"});
+  await withTimeout(navigator.serviceWorker.register("./sw.js?v="+EXPECTED_SW_VERSION,{updateViaCache:"none"}),20000,"Registrazione servizio offline oltre 20 secondi");
   await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error("Attivazione servizio offline oltre 20 secondi")),20000))]);
  }catch(error){console.warn("Registrazione Service Worker OCR non riuscita:",error);return false}
  if(await verifyLocalAIServiceWorker())return true;
@@ -52,7 +53,7 @@ async function bootstrapLocalAI(){
  const missing=REQUIRED_ROLES.filter(role=>!byRole.get(role)?.length);if(missing.length)throw new Error("Pacchetto OCR incompleto: "+missing.join(", "));
  const first=role=>byRole.get(role)[0];
  for(const [role,file] of Object.entries(EXPECTED_ENTRYPOINTS))if(!byRole.get(role).some(x=>x.path===file))throw new Error("Entry point mancante: "+role);
- for(const item of manifest.assets){const res=await fetchWithTimeout(new URL(localPath(item),location.href).href,{cache:"no-store",credentials:"same-origin"});if(!res.ok||res.headers.get("X-Local-AI-SHA256")?.toLowerCase()!==item.sha256.toLowerCase())throw new Error("Asset OCR non presente nella cache verificata: "+item.path)}
+ await Promise.all(manifest.assets.map(async item=>{const res=await fetchWithTimeout(new URL(localPath(item),location.href).href,{cache:"no-store",credentials:"same-origin"});if(!res.ok||res.headers.get("X-Local-AI-SHA256")?.toLowerCase()!==item.sha256.toLowerCase())throw new Error("Asset OCR non presente nella cache verificata: "+item.path)}));
  await loadClassicScript(localPath(first("pdfjs-browser")));
  window.LocalAIAssets=Object.freeze({ready:true,mode:"bundled-offline",capabilities:Object.freeze({pdfText:true,ocr:true,paddle:true,localOnly:true})});
 }
