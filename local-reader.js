@@ -1,5 +1,6 @@
 import { createLocalLearning } from "./local-learning.js";
 import { createLocalQwen } from "./local-qwen.js";
+import { createLocalDocumentPipeline } from "./local-document-pipeline.js";
 
 const ocrLearning = createLocalLearning();
 let ocrLearningAvailable = true;
@@ -711,8 +712,13 @@ function parseTraining(text){
  const normalizedProvider=ocrLearning.normalizeWrittenValue("text",provider);
  return{title:normalizedTitle,provider:normalizedProvider,date:ocrLearning.normalizeWrittenValue("date",date),expiry:ocrLearning.normalizeWrittenValue("date",expiry),hours:hm?italianNumber(hm[1]):null};
 }
+const documentPipeline=createLocalDocumentPipeline({
+ parsePayroll:(text,fields,aliases)=>parsePayslip(text,fields,aliases),
+ parseShifts:text=>parseTurns(text)
+});
 window.LocalDocAI={
  ensureReady:ensureLocalAIReady,
+ parseDocument:(kind,text,fields,aliases)=>documentPipeline.extract(kind,text,fields,aliases),
  ocrImages,ocrPayslipImages,ocrDocumentImages,parsePayslip,findPayrollLabelCandidates,parseTurns,parseTraining,
  learning:{
   available:()=>ocrLearningAvailable,

@@ -896,11 +896,11 @@ async function pdfToImgs(f,max,forceOCR=false,withGeometry=false,forceAllOCR=fal
     if(pageText)texts.push("PAGINA "+i+":\n"+pageText);
     const readableChars=(pageText.match(/[A-Za-zÀ-ÿ0-9]/g)||[]).length;
     const hasShiftRow=withGeometry&&typeof window.LocalDocAI?.parseTurns==="function"
-      ?window.LocalDocAI.parseTurns(pageText).length>0
+      ?window.LocalDocAI.parseDocument("shifts",pageText).length>0
       :pageText.split(/\r?\n/).some(line=>/\b\d{1,2}[/. -]\d{1,2}[/. -]\d{2,4}\b/.test(line)&&((line.match(/\b(?:[01]?\d|2[0-3])\s*[:,.]\s*[0-5]\d\b/g)||[]).length>=2));
     const hasPayslipBaseValue=/\b(?:paga\s+base|minimo\s+tabellare|minimo\s+contrattuale|retribuzione\s+base)\b[\s\S]{0,100}?(?:\d{1,3}(?:\.\d{3})+|\d{3,})(?:,\d{1,5})?/i.test(pageText);
     const parsedPayslipBase=forceOCR&&typeof window.LocalDocAI?.parsePayslip==="function"
-      ?Number(window.LocalDocAI.parsePayslip(pageText,FIELDS,S.profile?.payroll_aliases)?.paga_base)||0:0;
+      ?Number(window.LocalDocAI.parseDocument("payroll",pageText,FIELDS,S.profile?.payroll_aliases)?.paga_base)||0:0;
     // PDF.js è sempre il primo lettore. L'OCR viene richiesto soltanto per testo
     // assente/insufficiente o quando il parser non trova i campi essenziali.
     needsOCR=withGeometry&&!forceOCR?!hasShiftRow:(readableChars<30||(forceOCR&&(!hasPayslipBaseValue||!parsedPayslipBase)));
@@ -1015,7 +1015,7 @@ async function aiImport(kind,f,st){
    if(!confirm("ANTEPRIMA ATTESTATO — verifica ogni campo:\n\n"+preview+"\n\nRegistrare solo su questo dispositivo?")){st.textContent="Importazione annullata: nessun dato modificato.";return}
    const before=cloneData(X);X.skills.push({id:uid(),type:$("skillType").value||"Attestato",title:String(rec.title).slice(0,100),issuer:String(rec.provider||"").slice(0,100),date:rec.date||"",expiry:rec.expiry||"",hours:rec.hours??null,notes:"Importato da riconoscimento locale (PDF/OCR + AI)",added:new Date().toISOString()});X.skills=X.skills.slice(-200);if(!xsave()){X=before;renderTrainingLocal();renderSkills();st.textContent="Documento non salvato: libera memoria e riprova.";if(aiBadge){aiBadge.textContent="Documento non salvato";aiBadge.className="tg w"}return}renderTrainingLocal();renderSkills();st.textContent="Attestato/certificato registrato solo su questo dispositivo.";if(aiBadge){aiBadge.textContent="Documento salvato ✓";aiBadge.className="tg ok"}snack("Attestato registrato");return;
   }
-  let o=kind==="p"?window.LocalDocAI.parsePayslip(documentText,FIELDS,S.profile?.payroll_aliases):window.LocalDocAI.parseTurns(documentText);
+  let o=kind==="p"?window.LocalDocAI.parseDocument("payroll",documentText,FIELDS,S.profile?.payroll_aliases):window.LocalDocAI.parseDocument("shifts",documentText);
   const qwen=window.LocalQwen;
   if(kind==="p"){
    const verified=lastQwenDocumentResult&&typeof lastQwenDocumentResult==="object"?lastQwenDocumentResult:{};
@@ -1308,10 +1308,10 @@ if(!X.onb&&!X.pin)startOnb();
 </script>
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.9"></script>
-<script type="module" src="local-ai-bootstrap.js?v=2.4.28"></script>
-<script type="module" src="local-reader.js?v=2.4.04"></script>
+<script type="module" src="local-ai-bootstrap.js?v=2.4.29"></script>
+<script type="module" src="local-reader.js?v=2.4.05"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{const hadController=!!navigator.serviceWorker.controller;let reloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!reloading){reloading=true;location.reload()}});navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.256").then(r=>{r.update().catch(()=>{});r.addEventListener("updatefound",()=>{const n=r.installing;n&&n.addEventListener("statechange",()=>{if(n.state==="installed"&&hadController){try{snack("Aggiornamento installato: l’app si riavvia")}catch(e){}}})})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{const hadController=!!navigator.serviceWorker.controller;let reloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!reloading){reloading=true;location.reload()}});navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.257").then(r=>{r.update().catch(()=>{});r.addEventListener("updatefound",()=>{const n=r.installing;n&&n.addEventListener("statechange",()=>{if(n.state==="installed"&&hadController){try{snack("Aggiornamento installato: l’app si riavvia")}catch(e){}}})})}).catch(()=>{})})}</script>
 
 
 </body>
