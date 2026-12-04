@@ -526,7 +526,7 @@ function parsePayslip(text,fields,customAliases){
  // proiettato sulle colonne della tabella. I valori sono letti dal documento,
  // mai da importi di esempio; MINIMALE e P.A.T. Inail identificano le due
  // righe della griglia solo quando l'etichetta e la coordinata coincidono.
- if(/SECURPOL\s+SPA/i.test(text)&&/ELEMENTI.{0,12}DELLA.{0,12}RETRIBUZIONE/i.test(text)){
+ const zucchettiSecurpolSignature=/SECURPOL\s*\.?\s*SPA/i.test(text)&&(/ELEMENTI.{0,30}DELLA.{0,40}RETRIBU/i.test(text)||(/\bPAGA\s*BASE\b/i.test(text)&&/\bSCATTI\b/i.test(text)&&/\bMINIMALE\b/i.test(text)&&/P\.?\s*A\.?\s*T\.?\s*.{0,16}INAIL/i.test(text)));\n if(zucchettiSecurpolSignature){
   const fixedRows=String(text||"").split(/\r?\n/).map(line=>line.replace(/^\s*RIGA\s*\d+\s*:\s*/i,"").split("|").map(raw=>{
    const match=raw.trim().match(/^@(-?\d+(?:\.\d+)?):\s*(.*)$/);
    return match?{x:Number(match[1]),text:match[2].trim()}:{x:null,text:raw.trim()};
@@ -565,7 +565,7 @@ function parsePayslip(text,fields,customAliases){
  // La paga base si legge solo da un'etichetta contrattuale esplicita.
  // Non usare il totale di LAVORO ORDINARIO: può riferirsi a pochi giorni e non alla base mensile.
  out.profile=parseContractProfile(text);
- if(/SECURPOL\s+SPA/i.test(text)&&/ELEMENTI\s+DELLA\s+RETRIBUZIONE/i.test(norm(text)))out.profile.payroll_layout="zucchetti-securpol-retribuzione";
+ if(zucchettiSecurpolSignature)out.profile.payroll_layout="zucchetti-securpol-retribuzione";
  return out;
 }
 function fullDate(line){
