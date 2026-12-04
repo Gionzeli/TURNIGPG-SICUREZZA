@@ -824,14 +824,13 @@ function mountLocalLearningUI(){
  form.append(kind,field,alias,save);panel.append(form);
  const note=document.createElement("p");note.className="hint";note.textContent="Esempio: associa “retribuzione contrattuale” a “Paga base”. Non inserire nomi, codici, date o importi.";
  panel.append(note);
- const qwenStatus=document.createElement("p");qwenStatus.className="hint";qwenStatus.textContent="Lettura automatica con PaddleOCR sul dispositivo. I documenti non vengono inviati a servizi AI esterni.";
- panel.append(qwenStatus);
+ const ocrStatus=document.createElement("p");ocrStatus.className="hint";ocrStatus.textContent="Lettura automatica con PaddleOCR sul dispositivo. I documenti non vengono inviati a servizi AI esterni.";
+ panel.append(ocrStatus);
  const status=document.createElement("p");status.className="hint";status.setAttribute("role","status");panel.append(status);
  const rules=document.createElement("div");panel.append(rules);
  const clear=document.createElement("button");clear.type="button";clear.textContent="Cancella tutte le regole apprese";clear.className="ic";panel.append(clear);
  anchor.parentElement?.after(panel);
- let lastKind="payroll";
- const fieldLabel=(k,f)=>kinds[k]?.fields.find(x=>x[0]===f)?.[1]||f;
+  const fieldLabel=(k,f)=>kinds[k]?.fields.find(x=>x[0]===f)?.[1]||f;
  const renderRules=()=>{
   rules.replaceChildren();
   if(!ocrLearningAvailable){status.textContent="Archivio locale non disponibile: la modalità apprendimento è disattivata.";return}
@@ -851,18 +850,9 @@ function mountLocalLearningUI(){
  });
  clear.addEventListener("click",async()=>{
   if(!confirm("Cancellare tutte le regole generiche apprese su questo dispositivo?"))return;
-  try{await ocrLearning.clear();suggestions.replaceChildren();status.textContent="Regole locali cancellate.";renderRules()}
+  try{await ocrLearning.clear();status.textContent="Regole locali cancellate.";renderRules()}
   catch{status.textContent="Non sono riuscito a cancellare l'archivio locale."}
  });
- const originalRead=window.readDocumentText;
- if(typeof originalRead==="function"&&!originalRead.__ocrLearningWrapped){
-  const wrappedRead=async function(file,readerStatus,documentKind){
-   const text=await originalRead.apply(this,arguments);
-   return text;
-  };
-  wrappedRead.__ocrLearningWrapped=true;
-  window.readDocumentText=wrappedRead;
- }
  renderRules();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountLocalLearningUI,{once:true});
