@@ -224,6 +224,23 @@ async function ocrDocumentImages(images,onProgress,options={}){
     if(!pageText.trim())paddleError="PaddleOCR non ha riconosciuto testo sufficiente";
    }catch(error){paddleError=String(error?.message||error||"errore PaddleOCR").slice(0,150)}
   }else paddleError=workerError||"PaddleOCR non disponibile";
+  // Per buste paga e turni usa entrambi i motori: Paddle può restituire testo
+  // leggibile ma perdere le colonne; Tesseract conserva una seconda geometria
+  // indipendente che consente ai parser di recuperare le associazioni corrette.
+  if(options.crossCheck===true&&paddle&&pageText.trim()){
+   try{
+    if(!worker)worker=await loadOCR(onProgress);
+    onProgress?.({phase:"ocr-page",page:pageNumber,total:images.length});
+    const result=await worker.recognize(images[i]);
+    const structured=rowsFromWords(result?.data?.words,options.withGeometry===true);
+    const plain=String(result?.data?.text||"").trim();
+    const second=[structured,plain?"TESTO OCR COMPLETO:\\n"+plain:""].filter(Boolean).join("\\n");
+    if(second.trim())pageText+="\\nCONTROLLO TESSERACT:\\n"+second;
+    else warnings.push("Pagina "+pageNumber+": il secondo motore OCR non ha restituito testo.");
+   }catch(error){
+    warnings.push("Pagina "+pageNumber+": secondo motore OCR non disponibile ("+String(error?.message||error||"errore Tesseract").replace(/[<>]/g,"").slice(0,150)+").");
+   }
+  }
   if(!pageText.trim()){
    try{
     if(!worker)worker=await loadOCR(onProgress);
