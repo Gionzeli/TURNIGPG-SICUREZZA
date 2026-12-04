@@ -526,7 +526,7 @@ function parsePayslip(text,fields,customAliases){
  // proiettato sulle colonne della tabella. I valori sono letti dal documento,
  // mai da importi di esempio; MINIMALE e P.A.T. Inail identificano le due
  // righe della griglia solo quando l'etichetta e la coordinata coincidono.
- if(/SECURPOL\s+SPA/i.test(text)&&/ELEMENTI\s+DELLA\s+RETRIBUZIONE/i.test(norm(text))){
+ if(/SECURPOL\s+SPA/i.test(text)&&/ELEMENTI.{0,12}DELLA.{0,12}RETRIBUZIONE/i.test(text)){
   const fixedRows=String(text||"").split(/\r?\n/).map(line=>line.replace(/^\s*RIGA\s*\d+\s*:\s*/i,"").split("|").map(raw=>{
    const match=raw.trim().match(/^@(-?\d+(?:\.\d+)?):\s*(.*)$/);
    return match?{x:Number(match[1]),text:match[2].trim()}:{x:null,text:raw.trim()};
@@ -539,7 +539,7 @@ function parsePayslip(text,fields,customAliases){
   }
   const anchors=[
    {key:"paga_base",re:/\bminimale\b/i},
-   {key:"scatti",re:/\bp\.?a\.?t\.?\s*inail\b/i}
+   {key:"scatti",re:/\bp\.?a\.?t\.?.{0,4}inail\b/i}
   ];
   for(const anchor of anchors){
    if(out[anchor.key]!==undefined||!Number.isFinite(labelX[anchor.key]))continue;
