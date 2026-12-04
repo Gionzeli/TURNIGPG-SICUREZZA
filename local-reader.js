@@ -20,7 +20,6 @@ async function ensureLocalAIReady() {
 }
 // Lettore locale: PDF.js e PaddleOCR operano sul dispositivo. Nessun upload dei documenti.
 let _ocrModule=null;
-async function loadOCR(onProgress){ return loadPaddleOCR(onProgress); }
 function rowsFromWords(words,withGeometry=false){
  const clean=(words||[]).filter(w=>String(w.text||"").trim()&&w.bbox),hs=clean.map(w=>Math.max(1,w.bbox.y1-w.bbox.y0)).sort((a,b)=>a-b),tol=Math.max(2.5,(hs[Math.floor(hs.length/2)]||14)*.34),rows=[];
  clean.sort((a,b)=>((a.bbox.y0+a.bbox.y1)/2)-((b.bbox.y0+b.bbox.y1)/2)||a.bbox.x0-b.bbox.x0);
@@ -169,9 +168,7 @@ function rowsFromPaddle(items,withGeometry=false){
 }
 async function ocrPayslipImages(images,onProgress,options={}){
  if(!images?.length)return "";
- // Paddle and Tesseract are independent engines. Do not silently run Tesseract
- // here: callers need to know which engine produced each text and may request
- // an explicit second pass for corroboration.
+ // PaddleOCR è il motore unico; i risultati includono le coordinate delle parole.
  const ocr=await loadPaddleOCR(onProgress),pages=[];
  for(let i=0;i<images.length;i++){
   onProgress?.({phase:"paddle-page",page:i+1,total:images.length});
@@ -194,11 +191,11 @@ async function ocrDocumentImages(images,onProgress,options={}){
    onProgress?.({phase:"paddle-page",page:pageNumber,total:images.length});
    const result=(await paddle.predict(images[i]))?.[0];
    const pageText=rowsFromPaddle(result?.items,options.withGeometry===true);
-   if(pageText.trim())pages.push("PAGINA "+pageNumber+":\\n"+pageText);
+   if(pageText.trim())pages.push("PAGINA "+pageNumber+":\n"+pageText);
    else warnings.push("Pagina "+pageNumber+": PaddleOCR non ha riconosciuto testo sufficiente.");
   }catch(error){warnings.push("Pagina "+pageNumber+": lettura PaddleOCR non riuscita ("+String(error?.message||error).replace(/[<>]/g,"").slice(0,150)+").")}
  }
- return{text:pages.join("\\n\\n").slice(0,60000),warnings};
+ return{text:pages.join("\n\n").slice(0,60000),warnings};
 }
 
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
@@ -375,9 +372,8 @@ function parsePayslip(text,fields,customAliases){
  }
  for(let i=0;i<cellRows.length;i++){const row=cellRows[i],heads=headerPositions(row);if(heads.paga_base===undefined||heads.scatti===undefined||heads.paga_base===heads.scatti)continue;for(let j=i+1;j<Math.min(cellRows.length,i+5);j++){const candidate=cellRows[j],cells=candidate.cells;if(cells.some(c=>/\b(?:data\s+assunzione|assunzione|matricola|codice\s+fiscale|periodo\s+paga)\b/i.test(norm(c))))break;if(cells.some(c=>/\b(?:superminimo|indennita|straordinario|notturno|piantonamento|domenicale|buono\s+pasto|trattenute|retribuzione|ferie|permessi|totale)\b/i.test(norm(c))))break;const amounts=cells.filter(amountCell);if(amounts.length!==2)continue;const values=amounts.map(italianNumber);if(values.some(v=>v===null||v<=0))continue;const pairs=heads.paga_base<heads.scatti?{paga_base:values[0],scatti:values[1]}:{paga_base:values[1],scatti:values[0]};Object.entries(pairs).forEach(([key,value])=>{if(out[key]===undefined){out[key]=value;out.details[key]={matchedAlias:key==="paga_base"?"Paga base":"Scatti",source:row.line+" / "+candidate.line,value,method:"associazione per colonne"}}});break}}
 
- // Fallback Tesseract: usa le coordinate originali delle parole per associare
- // le colonne Paga base/Scatti. Il solo ordine lineare perde questa informazione
- // quando l'OCR spezza o riordina celle della tabella.
+ // Usa le coordinate PaddleOCR per associare le colonne Paga base/Scatti.
+ // Il solo ordine lineare perde questa informazione quando l'OCR riordina le celle.
  const geometryRows=String(text||"").split(/\r?\n/).map(line=>{
   const cells=String(line).replace(/^\s*RIGA\s*\d+\s*:\s*/i,"").split("|").map(raw=>{
    const match=raw.trim().match(/^@(-?\d+(?:\.\d+)?):\s*(.*)$/);
@@ -830,7 +826,6 @@ function mountLocalLearningUI(){
  panel.append(note);
  const qwenStatus=document.createElement("p");qwenStatus.className="hint";qwenStatus.textContent="Lettura automatica con PaddleOCR sul dispositivo. I documenti non vengono inviati a servizi AI esterni.";
  panel.append(qwenStatus);
- const suggestions=document.createElement("div");suggestions.className="hint";panel.append(suggestions);
  const status=document.createElement("p");status.className="hint";status.setAttribute("role","status");panel.append(status);
  const rules=document.createElement("div");panel.append(rules);
  const clear=document.createElement("button");clear.type="button";clear.textContent="Cancella tutte le regole apprese";clear.className="ic";panel.append(clear);
@@ -841,7 +836,7 @@ function mountLocalLearningUI(){
   rules.replaceChildren();
   if(!ocrLearningAvailable){status.textContent="Archivio locale non disponibile: la modalità apprendimento è disattivata.";return}
   const all=ocrLearning.list();
-  if(!all.length){const empty=document.createElement("p");empty.className="hint";empty.textContent="Nessuna regola appresa. Puoi aggiungere un'etichetta corretta o approvare un suggerimento Qwen.";rules.append(empty);return}
+  if(!all.length){const empty=document.createElement("p");empty.className="hint";empty.textContent="Nessuna regola appresa. Puoi aggiungere un'etichetta corretta.";rules.append(empty);return}
   for(const rule of all){
    const row=document.createElement("div");row.className="row";row.style.justifyContent="space-between";
    const text=document.createElement("span");text.textContent=rule.alias+" → "+fieldLabel(rule.kind,rule.field);
@@ -863,8 +858,6 @@ function mountLocalLearningUI(){
  if(typeof originalRead==="function"&&!originalRead.__ocrLearningWrapped){
   const wrappedRead=async function(file,readerStatus,documentKind){
    const text=await originalRead.apply(this,arguments);
-   lastKind=documentKind==="p"?"payroll":documentKind==="t"?"turns":"training";
-   suggestions.replaceChildren();
    return text;
   };
   wrappedRead.__ocrLearningWrapped=true;
