@@ -443,8 +443,8 @@ function parsePayslip(text,fields,customAliases){
    let baseHeader=null;
    for(let j=0;j<cells.length;j++){
     const one=norm(cells[j].text),two=norm(cells[j].text+" "+(cells[j+1]?.text||""));
-    if((/\bpaga\s+base\b/.test(one)||/\\bpaga\\s+base\\b/.test(two))&&Number.isFinite(cells[j].x)){
-     baseHeader={x:cells[j].x,end:j+(/\\bpaga\\s+base\\b/.test(one)?0:1)};break;
+    if((/\bpaga\s+base\b/.test(one)||/\bpaga\s+base\b/.test(two))&&Number.isFinite(cells[j].x)){
+     baseHeader={x:cells[j].x,end:j+(/\bpaga\s+base\b/.test(one)?0:1)};break;
     }
    }
    if(baseHeader){
@@ -455,7 +455,7 @@ function parsePayslip(text,fields,customAliases){
     if(!candidate&&sameRow.length===0){
      for(let k=i+1;k<Math.min(geometryRows.length,i+3);k++){
       const next=geometryRows[k];
-      if(next.some(c=>/\\b(?:paga\\s+base|scatti|superminimo|indennita|straordinario|notturno|piantonamento|domenicale|buono\\s+pasto|trattenute|totale|imponibile|netto)\\b/i.test(norm(c.text))))break;
+      if(next.some(c=>/\b(?:paga\s+base|scatti|superminimo|indennita|straordinario|notturno|piantonamento|domenicale|buono\s+pasto|trattenute|totale|imponibile|netto)\b/i.test(norm(c.text))))break;
       const amounts=next.filter(geoAmount);
       if(amounts.length===1&&next.every(c=>geoAmount(c))){candidate=amounts[0];break}
       if(amounts.length>1)break;
