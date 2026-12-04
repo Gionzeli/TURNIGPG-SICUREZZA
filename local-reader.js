@@ -234,8 +234,8 @@ async function ocrDocumentImages(images,onProgress,options={}){
     const result=await worker.recognize(images[i]);
     const structured=rowsFromWords(result?.data?.words,options.withGeometry===true);
     const plain=String(result?.data?.text||"").trim();
-    const second=[structured,plain?"TESTO OCR COMPLETO:\\n"+plain:""].filter(Boolean).join("\\n");
-    if(second.trim())pageText+="\\nCONTROLLO TESSERACT:\\n"+second;
+    const second=[structured,plain?"TESTO OCR COMPLETO:\n"+plain:""].filter(Boolean).join("\n");
+    if(second.trim())pageText+="\nCONTROLLO TESSERACT:\n"+second;
     else warnings.push("Pagina "+pageNumber+": il secondo motore OCR non ha restituito testo.");
    }catch(error){
     warnings.push("Pagina "+pageNumber+": secondo motore OCR non disponibile ("+String(error?.message||error||"errore Tesseract").replace(/[<>]/g,"").slice(0,150)+").");
