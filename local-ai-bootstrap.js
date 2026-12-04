@@ -1,4 +1,4 @@
-const EXPECTED_SW_VERSION = "turnigpg-tg-v3.251";
+const EXPECTED_SW_VERSION = "turnigpg-tg-v3.252";
 const REQUIRED_ROLES = [
   "pdfjs-browser", "pdfjs-worker",
   "tesseract-browser", "tesseract-worker", "tesseract-core",
@@ -47,7 +47,7 @@ async function ensureLocalAIServiceWorkerController() {
     // controls this page. A controller's mere presence does not mean its AI
     // asset cache matches this bootstrap release.
     await navigator.serviceWorker.register("./sw.js?v=" + EXPECTED_SW_VERSION, { updateViaCache: "none" });
-    await navigator.serviceWorker.ready;
+    await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error("Attivazione del servizio offline oltre 20 secondi")),20000))]);
   } catch (error) {
     console.warn("Registrazione Service Worker AI locale non riuscita:", error);
     return false;
