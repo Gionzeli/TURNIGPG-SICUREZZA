@@ -6,7 +6,7 @@ const ocrLearning = createLocalLearning();
 let ocrLearningAvailable = true;
 try { await ocrLearning.ready; } catch { ocrLearningAvailable = false; }
 // I runtime AI vengono inizializzati al primo documento, non durante l'avvio
-// dell'app. In questo modo il caricamento di Qwen/Paddle non blocca la PWA.
+// dell'app. Il caricamento del solo motore PaddleOCR avviene al primo documento.
 let localAIReadyPromise = null;
 async function ensureLocalAIReady() {
  if (window.LocalAIAssets?.ready) return window.LocalAIAssets;
