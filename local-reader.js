@@ -522,6 +522,45 @@ function parsePayslip(text,fields,customAliases){
    break;
   }
  }
+ // Profilo Zucchetti Securpol: nel PDF campione il blocco fisso è
+ // proiettato sulle colonne della tabella. I valori sono letti dal documento,
+ // mai da importi di esempio; MINIMALE e P.A.T. Inail identificano le due
+ // righe della griglia solo quando l'etichetta e la coordinata coincidono.
+ if(/SECURPOL\\s+SPA/i.test(text)&&/ELEMENTI\\s+DELLA\\s+RETRIBUZIONE/i.test(norm(text))){
+  const fixedRows=String(text||"").split(/\\r?\\n/).map(line=>line.replace(/^\\s*RIGA\\s*\\d+\\s*:\\s*/i,"").split("|").map(raw=>{
+   const match=raw.trim().match(/^@(-?\\d+(?:\\.\\d+)?):\\s*(.*)$/);
+   return match?{x:Number(match[1]),text:match[2].trim()}:{x:null,text:raw.trim()};
+  }));
+  const labelX={};
+  for(const row of fixedRows)for(const cell of row){
+   const value=norm(cell.text);
+   if(value==="paga base"&&Number.isFinite(cell.x))labelX.paga_base=cell.x;
+   if(/^scatti(?: di anzianita)?$/.test(value)&&Number.isFinite(cell.x))labelX.scatti=cell.x;
+  }
+  const anchors=[
+   {key:"paga_base",re:/\\bminimale\\b/i},
+   {key:"scatti",re:/\\bp\\.?a\\.?t\\.?\\s*inail\\b/i}
+  ];
+  for(const anchor of anchors){
+   if(out[anchor.key]!==undefined||!Number.isFinite(labelX[anchor.key]))continue;
+   const candidates=[];
+   for(const row of fixedRows){
+    const rowText=row.map(cell=>cell.text).join(" ");
+    if(!anchor.re.test(rowText)||/\\b(?:coasco|imponibile|contributi|trattenute|cessione|netto|totale|ivss|fis|cigs)\\b/i.test(norm(rowText)))continue;
+    for(const cell of row){
+     if(!Number.isFinite(cell.x)||Math.abs(cell.x-labelX[anchor.key])>40)continue;
+     if(!/^\\s*[€]?\\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\\s][0-9OIl]{3})+|[0-9OIl]+)[,.][0-9OIl]{2,5}\\s*[€]?\\s*$/.test(cell.text))continue;
+     const value=italianNumber(cell.text);
+     if(value!==null&&value>0)candidates.push({value,source:rowText,xDistance:Math.abs(cell.x-labelX[anchor.key])});
+    }
+   }
+   if(candidates.length===1){
+    const candidate=candidates[0];
+    out[anchor.key]=candidate.value;
+    out.details[anchor.key]={matchedAlias:anchor.key==="paga_base"?"Paga base":"Scatti",source:candidate.source,value:candidate.value,method:"profilo Zucchetti Securpol: riga di ancoraggio e colonna OCR"};
+   }
+  }
+ }
  for(const [key] of fields){if(out[key]!==undefined)continue;const custom=Array.isArray(customAliases?.[key])?customAliases[key].filter(x=>typeof x==="string"&&x.trim()).filter(x=>!(key==="altre_trattenute"&&/^totale(?:\s+delle)?\s+trattenute$/.test(norm(x).replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()))).slice(0,40):[],detail={};const v=labeledValue(scanLines,[...(aliases[key]||[key.replace(/_/g," ")]),...custom],key==="paga_base"||key==="scatti",detail);if(v!==null){out[key]=v;out.details[key]=detail}}
  // La paga base si legge solo da un'etichetta contrattuale esplicita.
  // Non usare il totale di LAVORO ORDINARIO: può riferirsi a pochi giorni e non alla base mensile.
