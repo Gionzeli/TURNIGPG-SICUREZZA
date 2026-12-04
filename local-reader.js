@@ -437,6 +437,39 @@ function parsePayslip(text,fields,customAliases){
    if(out.paga_base===undefined&&(/\bpaga\s+base\b/.test(one)||/\bpaga\s+base\b/.test(two))&&Number.isFinite(cells[j].x))headers.push({key:"paga_base",x:cells[j].x});
    if(out.scatti===undefined&&(/\bscatti(?:\s+(?:di\s+)?anzianita)?\b/.test(one)||/\bscatti(?:\s+(?:di\s+)?anzianita)?\b/.test(two))&&Number.isFinite(cells[j].x))headers.push({key:"scatti",x:cells[j].x});
   }
+  // Cedolini con la sola colonna Paga base: associa l'importo tramite
+  // coordinate OCR senza richiedere che sia presente anche la colonna Scatti.
+  if(out.paga_base===undefined){
+   let baseHeader=null;
+   for(let j=0;j<cells.length;j++){
+    const one=norm(cells[j].text),two=norm(cells[j].text+" "+(cells[j+1]?.text||""));
+    if((/\\bpaga\\s+base\\b/.test(one)||/\\bpaga\\s+base\\b/.test(two))&&Number.isFinite(cells[j].x)){
+     baseHeader={x:cells[j].x,end:j+(/\\bpaga\\s+base\\b/.test(one)?0:1)};break;
+    }
+   }
+   if(baseHeader){
+    const otherLabels=cells.filter((c,j)=>j!==baseHeader.end&&/\\b(?:scatti|superminimo|indennita|straordinario|notturno|piantonamento|domenicale|buono\\s+pasto|trattenute|totale|imponibile|netto)\\b/i.test(norm(c.text))&&Number.isFinite(c.x));
+    const boundary=otherLabels.length?Math.min(...otherLabels.map(c=>c.x)):Infinity;
+    const sameRow=cells.filter(c=>Number.isFinite(c.x)&&c.x>baseHeader.x&&c.x<boundary&&geoAmount(c));
+    let candidate=sameRow.length===1?sameRow[0]:null;
+    if(!candidate&&sameRow.length===0){
+     for(let k=i+1;k<Math.min(geometryRows.length,i+3);k++){
+      const next=geometryRows[k];
+      if(next.some(c=>/\\b(?:paga\\s+base|scatti|superminimo|indennita|straordinario|notturno|piantonamento|domenicale|buono\\s+pasto|trattenute|totale|imponibile|netto)\\b/i.test(norm(c.text))))break;
+      const amounts=next.filter(geoAmount);
+      if(amounts.length===1&&next.every(c=>geoAmount(c))){candidate=amounts[0];break}
+      if(amounts.length>1)break;
+     }
+    }
+    if(candidate){
+     const value=italianNumber(candidate.text);
+     if(value!==null&&value>0){
+      out.paga_base=value;
+      out.details.paga_base={matchedAlias:"Paga base",source:cells.map(c=>c.text).join(" | ")+" / "+candidate.text,value,method:"coordinata OCR della colonna Paga base"};
+     }
+    }
+   }
+  }
   if(headers.length!==2||new Set(headers.map(h=>h.key)).size!==2)continue;
   const left=headers.find(h=>h.x===Math.min(...headers.map(x=>x.x)));
   const right=headers.find(h=>h.key!==left.key);
