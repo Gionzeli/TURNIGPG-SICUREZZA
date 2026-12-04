@@ -572,6 +572,32 @@ function parseSecurpolServiceRows(text){
  return out;
 }
 
+function parseG4ServiceRows(text){
+ const raw=String(text||"");
+ if(!/G4\s+VIGILANZA\s+S\.?P\.?A\.?|PROGRAMMA\s+ORDINE\s+DI\s+SERVIZIO/i.test(raw))return [];
+ const lines=raw.replace(/\r/g,"\n").split("\n"),out=[],seen=new Set();
+ const period=raw.match(/\bDAL\s+(\d{1,2}[/. -]\d{1,2}[/. -]\d{4})\s+AL\s+(\d{1,2}[/. -]\d{1,2}[/. -]\d{4})\b/i);
+ const startPeriod=period?fullDate(period[1]):"";
+ if(!startPeriod)return [];
+ const y=+startPeriod.slice(0,4),m=+startPeriod.slice(5,7);
+ const dayMap={dom:0,lun:1,mar:2,mer:3,gio:4,ven:5,sab:6};
+ const re=/^\s*(\d{1,2})\s+(lun|mar|mer|gio|ven|sab|dom)\s+([01]?\d|2[0-3])[:.,]([0-5]\d)\s+([01]?\d|2[0-3])[:.,]([0-5]\d)\s+(.+?)\s*$/i;
+ for(const rawLine of lines){
+  const line=rawLine.replace(/^\s*(?:RIGA|Riga)\s+\d+\s*:\s*/i,"").replace(/\s*\|\s*/g," ").replace(/@-?\d+(?:\.\d+)?:/g," ").replace(/\s+/g," ").trim();
+  if(!line||/RIPOSO\s+SEMPLICE/i.test(line))continue;
+  const match=line.match(re);if(!match)continue;
+  const day=+match[1],weekday=match[2].toLowerCase(),dateObj=new Date(Date.UTC(y,m-1,day));
+  if(dateObj.getUTCFullYear()!==y||dateObj.getUTCMonth()!==m-1||dateObj.getUTCDate()!==day||dateObj.getUTCDay()!==dayMap[weekday])continue;
+  const date=y+"-"+String(m).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+  let place=match[7].replace(/\s+\d{1,2},\d{2}\s*$/,"").trim();
+  if(!place)continue;
+  const start=String(match[3]).padStart(2,"0")+":"+match[4],end=String(match[5]).padStart(2,"0")+":"+match[6];
+  const item={date,type:"turno",post:place.slice(0,240),start_time:start,end_time:end,source_layout:"g4-vigilanza-service-order",piantonamento:false,notturno:end<start,ore:0};
+  const key=[date,start,end,place.toLocaleLowerCase("it")].join("|");if(!seen.has(key)){seen.add(key);out.push(item)}
+ }
+ return out;
+}
+
 function parseTurns(text){
  // Turni: nessuna etichetta appresa può trasformare note/flag in campi calendario.
  const out=[],seen=new Set(),dateRe=/\b(?:\d{1,2}[/. -]\d{1,2}[/. -](?:\d{2}|\d{4})|\d{4}-\d{2}-\d{2})\b/g;
@@ -580,6 +606,7 @@ function parseTurns(text){
   const key=[item.date,item.start_time,item.end_time,norm(item.post)].join("|");
   if(!seen.has(key)){seen.add(key);out.push(item)}
  }
+ for(const item of parseG4ServiceRows(text)){const key=[item.date,item.start_time,item.end_time,norm(item.post)].join("|");if(!seen.has(key)){seen.add(key);out.push(item)}}
  const timeRe=new RegExp(SHIFT_SHEET_LAYOUT.timePattern,"g");
  const lines=String(text||"").replace(/\r/g,"\n").split("\n");let currentDate="",periodStart="",periodEnd="";
  // Map only explicitly labelled PDF table columns when OCR word coordinates exist.
