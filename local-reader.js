@@ -526,6 +526,7 @@ function parsePayslip(text,fields,customAliases){
  // La paga base si legge solo da un'etichetta contrattuale esplicita.
  // Non usare il totale di LAVORO ORDINARIO: può riferirsi a pochi giorni e non alla base mensile.
  out.profile=parseContractProfile(text);
+ if(/SECURPOL\s+SPA/i.test(text)&&/ELEMENTI\s+DELLA\s+RETRIBUZIONE/i.test(norm(text)))out.profile.payroll_layout="zucchetti-securpol-retribuzione";
  return out;
 }
 function fullDate(line){
@@ -535,9 +536,50 @@ function fullDate(line){
  if(m){const d=+m[1],mo=+m[2],rawYear=+m[3],y=m[3].length===2?(rawYear>=70?1900+rawYear:2000+rawYear):rawYear,dt=new Date(y,mo-1,d);if(dt.getFullYear()===y&&dt.getMonth()===mo-1&&dt.getDate()===d)return y+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0")}
  m=s.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);if(m){const d=+m[3],mo=+m[2],y=+m[1],dt=new Date(y,mo-1,d);if(dt.getFullYear()===y&&dt.getMonth()===mo-1&&dt.getDate()===d)return m[0]}return "";
 }
+function parseSecurpolServiceRows(text){
+ const raw=String(text||"");
+ if(!/SECURPOL\s+PUGLIA|GPG\s*[-–]\s*SECURPOL|STAMPA\s+DEI\s+SERVIZI/i.test(raw))return [];
+ const lines=raw.replace(/\r/g,"\n").split("\n"),out=[],seen=new Set();
+ const datePattern=/^\s*(\d{1,2}[/. -]\d{1,2}[/. -](?:\d{2}|\d{4}))\s*(?:(?:LUN|MAR|MER|GIO|VEN|SAB|DOM)\b)?/i;
+ const timePattern=/([01]?\d|2[0-3])\s*[:,.]\s*([0-5]\d)/g;
+ let currentDate="";
+ for(const rawLine of lines){
+  const line=rawLine.replace(/^\s*(?:RIGA|Riga)\s+\d+\s*:\s*/i,"").replace(/\s*\|\s*/g," ").replace(/@-?\d+(?:\.\d+)?:/g," ").replace(/\s+/g," ").trim();
+  if(!line)continue;
+  const dateMatch=line.match(datePattern);
+  let serviceText=line;
+  if(dateMatch){currentDate=fullDate(dateMatch[1]);serviceText=line.slice(dateMatch[0].length).trim();}
+  if(!currentDate||/\bRIPOSO\s+COMPENSATIVO\b/i.test(serviceText))continue;
+  timePattern.lastIndex=0;
+  const times=[...serviceText.matchAll(timePattern)];
+  if(times.length!==2)continue;
+  const last=times[1],after=serviceText.slice(last.index+last[0].length).trim();
+  if(!after)continue;
+  const start=String(times[0][1]).padStart(2,"0")+":"+times[0][2],end=String(times[1][1]).padStart(2,"0")+":"+times[1][2];
+  const normalized=after.replace(/\s+/g," ").trim();
+  const serviceMatch=normalized.match(/^(VIGILANZA\s+FISSA|VIGILANZA\s+ARMATA|SERVIZI\s+FIDUCIARI|PORTIERATO)\b\s*/i);
+  const serviceType=serviceMatch?serviceMatch[1].toUpperCase():"";
+  let remainder=serviceMatch?normalized.slice(serviceMatch[0].length).trim():normalized;
+  const clientMatch=remainder.match(/^(AOUC\s+POLICLINICO\s+BARI|POLICLINICO\s+DI\s+BARI)\b\s*/i);
+  const client=clientMatch?clientMatch[1].replace(/\s+/g," ").toUpperCase():"";
+  const objective=clientMatch?remainder.slice(clientMatch[0].length).trim():remainder;
+  const post=[serviceType,client,objective].filter(Boolean).join(" — ").slice(0,240);
+  if(!post)continue;
+  const item={date:currentDate,type:"turno",post,start_time:start,end_time:end,service_type:serviceType,client,objective:objective.slice(0,180),source_layout:"securpol-v5-service-print",piantonamento:false,notturno:end<start,ore:0};
+  const key=[currentDate,start,end,post.toLocaleLowerCase("it")].join("|");
+  if(!seen.has(key)){seen.add(key);out.push(item);}
+ }
+ return out;
+}
+
 function parseTurns(text){
  // Turni: nessuna etichetta appresa può trasformare note/flag in campi calendario.
  const out=[],seen=new Set(),dateRe=/\b(?:\d{1,2}[/. -]\d{1,2}[/. -](?:\d{2}|\d{4})|\d{4}-\d{2}-\d{2})\b/g;
+ // Modello Securpol V5: le righe servizio senza data ereditano il giorno precedente.
+ for(const item of parseSecurpolServiceRows(text)){
+  const key=[item.date,item.start_time,item.end_time,norm(item.post)].join("|");
+  if(!seen.has(key)){seen.add(key);out.push(item)}
+ }
  const timeRe=new RegExp(SHIFT_SHEET_LAYOUT.timePattern,"g");
  const lines=String(text||"").replace(/\r/g,"\n").split("\n");let currentDate="",periodStart="",periodEnd="";
  // Map only explicitly labelled PDF table columns when OCR word coordinates exist.
