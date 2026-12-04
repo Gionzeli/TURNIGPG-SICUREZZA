@@ -956,7 +956,7 @@ async function readDocumentText(f,st,kind){
  };
  if(src.imgs?.length&&(kind==="p"||kind==="t"||kind==="f")){
   try{
-   const result=await window.LocalDocAI.ocrDocumentImages(src.imgs,progress,{withGeometry:kind==="p"||kind==="t",pageNumbers:src.imagePages||[]});
+   const result=await window.LocalDocAI.ocrDocumentImages(src.imgs,progress,{withGeometry:kind==="p"||kind==="t",pageNumbers:src.imagePages||[],crossCheck:kind==="p"||kind==="t"});
    if(result?.text)documentText+=(documentText?"\n\n":"")+"CONTROLLO OCR LOCALE:\n"+result.text;
    lastDocumentWarnings.push(...(result?.warnings||[]));
   }catch(error){
@@ -969,12 +969,24 @@ async function readDocumentText(f,st,kind){
    const qwen=window.LocalQwen;
    if(!qwen||typeof qwen.extractPayslip!=="function")throw new Error("Qwen locale non disponibile.");
    st.textContent="Qwen verifica i dati della busta paga…";
-   const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Tempo massimo Qwen superato; continuo con il parser locale.")),25000));
+   const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Tempo massimo Qwen superato; continuo con il parser locale.")),30000));
    lastQwenDocumentResult=await Promise.race([qwen.extractPayslip(documentText,FIELDS,message=>{st.textContent=message||"Qwen analizza la busta paga sul dispositivo…"}),timeout]);
   }catch(error){
    lastQwenFailure=String(error?.message||error||"Errore Qwen").replace(/[<>]/g,"").slice(0,220);
    lastQwenDocumentResult=null;
    console.warn("Qwen non disponibile: continuo con OCR e parser verificabili.",error);
+  }
+ }else if(kind==="t"&&documentText.trim()){
+  try{
+   const qwen=window.LocalQwen;
+   if(!qwen||typeof qwen.extractTurns!=="function")throw new Error("Lettore strutturato dei turni non disponibile.");
+   st.textContent="Qwen ricompone date, orari e postazioni dal documento…";
+   const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Tempo massimo per la lettura strutturata dei turni superato; continuo con il parser locale.")),30000));
+   lastQwenDocumentResult=await Promise.race([qwen.extractTurns(documentText,message=>{st.textContent=message||"Qwen analizza i turni sul dispositivo…"}),timeout]);
+  }catch(error){
+   lastQwenFailure=String(error?.message||error||"Errore Qwen").replace(/[<>]/g,"").slice(0,220);
+   lastQwenDocumentResult=null;
+   console.warn("Qwen non disponibile: continuo con OCR e parser dei turni.",error);
   }
  }
  if(!documentText.trim())throw{code:"empty",detail:lastDocumentWarnings.join(" ")};
@@ -1224,7 +1236,7 @@ function applyRole(){
 const LIBS={xlsx:["./vendor/xlsx/xlsx.full.min.js","XLSX"],mammoth:["./vendor/mammoth/mammoth.browser.min.js","mammoth"]};
 async function loadLib(k){const lib=LIBS[k];if(!lib)throw{code:"lib",detail:"componente locale sconosciuto"};if(!window[lib[1]])await loadJs(lib[0]);if(!window[lib[1]])throw{code:"lib",detail:"componente locale assente: "+k}}
 async function srcOf(f,mx,forceOCR=false,withGeometry=false,forceAllOCR=false){const n=(f.name||"").toLowerCase(),ty=f.type||"";
-if(ty.startsWith("image/"))return{imgs:[await shrink(f)],text:""};
+if(ty.startsWith("image/")||/\\.(?:png|jpe?g|webp|bmp|gif|tiff?)$/.test(n))return{imgs:[await shrink(f)],text:""};
 if(ty==="application/pdf"||n.endsWith(".pdf"))return await pdfToImgs(f,mx,forceOCR,withGeometry,forceAllOCR);
 if(/\.(txt|md|json)$/.test(n)||(ty.startsWith("text/")&&!/\.(csv|tsv)$/.test(n)))return{imgs:[],text:(await f.text()).slice(0,60000)};
 if(/\.(xlsx|xls|xlsm|ods|csv|tsv)$/.test(n)){await loadLib("xlsx");const wb=XLSX.read(await f.arrayBuffer(),{type:"array"});return{imgs:[],text:wb.SheetNames.slice(0,6).map(k=>{const rows=XLSX.utils.sheet_to_json(wb.Sheets[k],{header:1,raw:false,defval:""});return "Foglio "+k+":\n"+rows.map((row,i)=>withGeometry?"RIGA "+(i+1)+": "+row.map((v,j)=>"@"+(j*120)+":"+String(v).trim()).filter(x=>x.slice(x.indexOf(":")+1).trim()).join(" | "):"Riga "+(i+1)+": "+row.map((v,j)=>String.fromCharCode(65+j)+"="+String(v).trim()).filter(x=>x.slice(x.indexOf("=")+1).trim()).join(" | ")).join("\n")}).join("\n\n").slice(0,60000)}}if(n.endsWith(".docx")){await loadLib("mammoth");const r=await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});return{imgs:[],text:String(r.value).slice(0,60000)}}
@@ -1297,7 +1309,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.9"></script>
 <script type="module" src="local-ai-bootstrap.js?v=2.4.28"></script>
-<script type="module" src="local-reader.js?v=2.4.03"></script>
+<script type="module" src="local-reader.js?v=2.4.04"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
 <script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{const hadController=!!navigator.serviceWorker.controller;let reloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(hadController&&!reloading){reloading=true;location.reload()}});navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.256").then(r=>{r.update().catch(()=>{});r.addEventListener("updatefound",()=>{const n=r.installing;n&&n.addEventListener("statechange",()=>{if(n.state==="installed"&&hadController){try{snack("Aggiornamento installato: l’app si riavvia")}catch(e){}}})})}).catch(()=>{})})}</script>
 
