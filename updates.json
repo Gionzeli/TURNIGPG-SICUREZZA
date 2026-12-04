@@ -1,27 +1,9 @@
 [
   {
-    "v": "2.4.22",
-    "d": "2026-12-03",
-    "t": "Versione 2.4.22 – Lettura PDF pagina per pagina e OCR di ripiego",
-    "b": "La lettura dei documenti usa prima il testo PDF.js e attiva PaddleOCR soltanto sulle pagine che ne hanno bisogno, con Tesseract come ripiego. La rasterizzazione è ridotta a scala 1,5; gli errori vengono isolati per pagina e mostrati nell’esito. L’anteprima resta obbligatoria e i dati non vengono sovrascritti senza conferma."
-  },
-  {
-    "v": "2.4.21",
-    "d": "2026-12-03",
-    "t": "Versione 2.4.21 – Lettura locale degli attestati",
-    "b": "Aggiunta importazione assistita di attestati e certificazioni PDF/immagine. Il percorso combina testo PDF e OCR locale, usa Qwen locale per strutturare i dati quando il parser non individua un titolo e richiede anteprima e conferma prima del salvataggio sul dispositivo."
-  },
-  {
-    "v": "2.4.20",
-    "d": "2026-12-03",
-    "t": "Versione 2.4.20 – Chiarito il funzionamento di Qwen locale",
-    "b": "Aggiornata la schermata di lettura documenti per descrivere correttamente l’integrazione Qwen pubblicata: modello incluso nella build, download iniziale dal sito dell’app, cache sul dispositivo, analisi locale e anteprima obbligatoria prima del salvataggio. Nessun documento viene inviato in rete."
-  },
-  {
-    "v": "2.4.19",
-    "d": "2026-12-03",
-    "t": "Versione 2.4.19 – Integrazione Qwen locale per i turni",
-    "b": "Integrati runtime Transformers.js e modello Qwen 2.5 0.5B nella build GitHub Pages. Qwen viene usato come secondo livello di riconoscimento quando il parser deterministico non trova turni completi; date, orari e postazione devono essere riscontrabili nel testo OCR e passano sempre dall’anteprima di conferma. Il modello viene scaricato una sola volta sul dispositivo e memorizzato in cache per l’uso offline."
+    "v": "2.4.23",
+    "d": "2026-12-04",
+    "t": "Versione 2.4.23 – OCR locale semplificato",
+    "b": "Aggiornata la lettura dei documenti: ora utilizza PaddleOCR e PDF.js sul dispositivo. Rimossi Qwen e Tesseract dal pacchetto. I documenti non vengono inviati a servizi AI esterni; i dati vengono mostrati in anteprima prima del salvataggio."
   },
   {
     "v": "2.4.18",
