@@ -468,8 +468,17 @@ function parsePayslip(text,fields,customAliases){
    if(baseHeader){
     const otherLabels=cells.filter((c,j)=>j!==baseHeader.end&&/\b(?:scatti|superminimo|indennita|straordinario|notturno|piantonamento|domenicale|buono\s+pasto|trattenute|totale|imponibile|netto)\b/i.test(norm(c.text))&&Number.isFinite(c.x));
     const boundary=otherLabels.length?Math.min(...otherLabels.map(c=>c.x)):Infinity;
-    const sameRow=cells.filter(c=>Number.isFinite(c.x)&&c.x>baseHeader.x&&c.x<boundary&&geoAmount(c));
-    let candidate=sameRow.length===1?sameRow[0]:null;
+    // Le coordinate OCR possono essere restituite in ordine decrescente
+    // (da destra verso sinistra): non assumere che l'importo abbia x maggiore
+    // dell'etichetta. Prima usa il confine delle altre voci, poi la prossimità.
+    const sameRow=cells.filter(c=>Number.isFinite(c.x)&&c.x<boundary&&geoAmount(c)&&Math.abs(c.x-baseHeader.x)<=40);
+    let candidate=null;
+    if(sameRow.length===1)candidate=sameRow[0];
+    else if(sameRow.length>1){
+     const ranked=sameRow.slice().sort((a,b)=>Math.abs(a.x-baseHeader.x)-Math.abs(b.x-baseHeader.x));
+     const nearest=Math.abs(ranked[0].x-baseHeader.x),second=Math.abs(ranked[1].x-baseHeader.x);
+     if(second-nearest>=5)candidate=ranked[0];
+    }
     if(!candidate&&sameRow.length===0){
      for(let k=i+1;k<Math.min(geometryRows.length,i+3);k++){
       const next=geometryRows[k];
