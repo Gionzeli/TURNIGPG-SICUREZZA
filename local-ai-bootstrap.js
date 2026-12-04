@@ -1,4 +1,4 @@
-const EXPECTED_SW_VERSION = "turnigpg-tg-v3.252";
+const EXPECTED_SW_VERSION = "turnigpg-tg-v3.253";
 const REQUIRED_ROLES = [
   "pdfjs-browser", "pdfjs-worker",
   "tesseract-browser", "tesseract-worker", "tesseract-core",
@@ -29,6 +29,21 @@ function localPath(item) {
   }
   return "./" + item.path;
 }
+async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new Error("Risposta del servizio offline oltre 15 secondi: " + String(url));
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function loadClassicScript(src) {
   return new Promise((resolve, reject) => {
     const script = document.createElement("script");
@@ -91,7 +106,7 @@ async function verifyLocalAIServiceWorker() {
   });
 }
 async function bootstrapLocalAI() {
-  const response = await fetch("./local-ai-assets.json", { cache: "no-store", credentials: "same-origin" });
+  const response = await fetchWithTimeout("./local-ai-assets.json", { cache: "no-store", credentials: "same-origin" });
   if (!response.ok) throw new Error("Manifest AI locale non disponibile.");
   const manifest = await response.json();
   if (manifest?.schemaVersion !== 1 || typeof manifest.enabled !== "boolean" ||
@@ -154,7 +169,7 @@ async function bootstrapLocalAI() {
   // questo lasciava l'interfaccia bloccata su "Preparazione lettura".
   for (const item of manifest.assets) {
     const assetUrl = new URL(localPath(item), location.href);
-    const assetResponse = await fetch(assetUrl.href, { method: "GET", cache: "no-store", credentials: "same-origin" });
+    const assetResponse = await fetchWithTimeout(assetUrl.href, { method: "GET", cache: "no-store", credentials: "same-origin" });
     if (!assetResponse.ok || assetResponse.headers.get("X-Local-AI-SHA256")?.toLowerCase() !== item.sha256.toLowerCase()) {
       throw new Error("Asset AI non presente nella cache verificata: " + item.path);
     }
