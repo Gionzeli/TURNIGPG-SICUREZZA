@@ -1,4 +1,4 @@
-const EXPECTED_SW_VERSION="turnigpg-tg-v3.275";
+const EXPECTED_SW_VERSION="turnigpg-tg-v3.276";
 const REQUIRED_ROLES=["pdfjs-browser","pdfjs-worker","paddle-runtime","paddle-det-model","paddle-rec-model","paddle-wasm"];
 const MULTI_FILE_ROLES=new Set(["paddle-wasm"]);
 const EXPECTED_ENTRYPOINTS={"pdfjs-browser":"vendor/pdfjs/pdf.min.js","pdfjs-worker":"vendor/pdfjs/pdf.worker.min.js","paddle-runtime":"vendor/paddle/paddleocr.bundle.js","paddle-det-model":"vendor/paddle/models/PP-OCRv6_small_det.tar","paddle-rec-model":"vendor/paddle/models/PP-OCRv6_small_rec.tar"};
@@ -16,25 +16,44 @@ async function fetchWithTimeout(url,options={},timeoutMs=20000){
  finally{clearTimeout(timer)}
 }
 function loadClassicScript(src){return new Promise((resolve,reject)=>{const script=document.createElement("script");let timer=setTimeout(()=>{script.remove();reject(new Error("Caricamento componente locale oltre 20 secondi: "+src))},20000);script.src=src;script.async=false;script.onload=()=>{clearTimeout(timer);resolve()};script.onerror=()=>{clearTimeout(timer);reject(new Error("Componente locale non caricabile: "+src))};document.head.append(script)})}
+async function waitForWorkerActivation(worker){
+ if(!worker)return false;
+ if(worker.state==="activated")return true;
+ try{
+  await withTimeout(new Promise((resolve,reject)=>{
+   const changed=()=>{if(worker.state==="activated"){worker.removeEventListener("statechange",changed);resolve(true)}else if(worker.state==="redundant"){worker.removeEventListener("statechange",changed);reject(new Error("Nuovo Service Worker diventato ridondante"))}};
+   worker.addEventListener("statechange",changed);changed();
+  }),180000,"Attivazione del nuovo Service Worker oltre 180 secondi");
+  return true;
+ }catch(error){console.warn("Attivazione Service Worker non completata:",error);return false}
+}
 async function ensureLocalAIServiceWorkerController(){
  if(!("serviceWorker"in navigator))return false;
  let registration;
  try{
   registration=await withTimeout(navigator.serviceWorker.register("./sw.js?v="+EXPECTED_SW_VERSION,{updateViaCache:"none"}),20000,"Registrazione servizio offline oltre 20 secondi");
-  await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(new Error("Attivazione servizio offline oltre 180 secondi")),180000))]);
+  // Force an update check: registration.ready alone can resolve with the
+  // previous active worker while the newly downloaded worker is still installing.
+  await withTimeout(registration.update(),30000,"Verifica aggiornamento servizio offline oltre 30 secondi").catch(error=>console.warn("Verifica aggiornamento Service Worker:",error));
+  let candidate=registration.installing||registration.waiting;
+  if(candidate)await waitForWorkerActivation(candidate);
+  await withTimeout(navigator.serviceWorker.ready,180000,"Attivazione servizio offline oltre 180 secondi");
  }catch(error){console.warn("Registrazione Service Worker OCR non riuscita:",error);return false}
- if(await verifyLocalAIServiceWorker())return true;
- // On some installed-PWA launches the active worker is ready before the page
- // becomes controlled. Ask that verified worker to claim this client explicitly.
- const active=registration?.active;
+ const active=registration.active;
  if(active&&await verifyLocalAIServiceWorker(active)){
+  if(navigator.serviceWorker.controller&&await verifyLocalAIServiceWorker())return true;
   try{active.postMessage({type:"DSM_LOCAL_AI_CLAIM_CLIENT"})}catch(error){console.warn("Richiesta controllo pagina non riuscita:",error)}
  }
  return new Promise(resolve=>{
   let settled=false;
-  const finish=async()=>{if(settled||!(await verifyLocalAIServiceWorker()))return;settled=true;clearTimeout(timeout);navigator.serviceWorker.removeEventListener("controllerchange",changed);resolve(true)};
+  const finish=async()=>{
+   if(settled)return;
+   const controller=navigator.serviceWorker.controller;
+   if(!controller||!(await verifyLocalAIServiceWorker(controller)))return;
+   settled=true;clearTimeout(timeout);navigator.serviceWorker.removeEventListener("controllerchange",changed);resolve(true);
+  };
   const changed=()=>{void finish()};
-  const timeout=setTimeout(()=>{if(settled)return;settled=true;navigator.serviceWorker.removeEventListener("controllerchange",changed);resolve(false)},20000);
+  const timeout=setTimeout(()=>{if(settled)return;settled=true;navigator.serviceWorker.removeEventListener("controllerchange",changed);resolve(false)},30000);
   navigator.serviceWorker.addEventListener("controllerchange",changed);void finish();
  });
 }
