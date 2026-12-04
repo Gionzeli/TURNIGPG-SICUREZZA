@@ -31,19 +31,30 @@ async function ensureLocalAIServiceWorkerController(){
  if(!("serviceWorker"in navigator))return false;
  let registration;
  try{
-  registration=await withTimeout(navigator.serviceWorker.register("./sw.js?v="+EXPECTED_SW_VERSION,{updateViaCache:"none"}),20000,"Registrazione servizio offline oltre 20 secondi");
-  // Force an update check: registration.ready alone can resolve with the
-  // previous active worker while the newly downloaded worker is still installing.
-  await withTimeout(registration.update(),30000,"Verifica aggiornamento servizio offline oltre 30 secondi").catch(error=>console.warn("Verifica aggiornamento Service Worker:",error));
-  let candidate=registration.installing||registration.waiting;
-  if(candidate)await waitForWorkerActivation(candidate);
+  registration=await withTimeout(navigator.serviceWorker.register("./sw.js?v="+EXPECTED_SW_VERSION,{updateViaCache:"none"}),30000,"Registrazione servizio offline oltre 30 secondi");
   await withTimeout(navigator.serviceWorker.ready,180000,"Attivazione servizio offline oltre 180 secondi");
+  // Check the currently active worker first; ready can resolve before an update
+  // has finished installing, so explicitly wait for the expected version.
+  if(registration.active&&await verifyLocalAIServiceWorker(registration.active)){
+   if(navigator.serviceWorker.controller&&await verifyLocalAIServiceWorker())return true;
+  }else{
+   let candidate=registration.installing||registration.waiting;
+   if(!candidate){
+    const found= new Promise(resolve=>{
+     const timer=setTimeout(()=>{registration.removeEventListener("updatefound",changed);resolve(null)},45000);
+     const changed=()=>{clearTimeout(timer);registration.removeEventListener("updatefound",changed);resolve(registration.installing||registration.waiting||null)};
+     registration.addEventListener("updatefound",changed);
+    });
+    await withTimeout(registration.update(),30000,"Verifica aggiornamento servizio offline oltre 30 secondi").catch(error=>console.warn("Verifica aggiornamento Service Worker:",error));
+    candidate=registration.installing||registration.waiting||await found;
+   }
+   if(candidate)await waitForWorkerActivation(candidate);
+  }
+  if(registration.active&&await verifyLocalAIServiceWorker(registration.active)){
+   if(navigator.serviceWorker.controller&&await verifyLocalAIServiceWorker())return true;
+   try{registration.active.postMessage({type:"DSM_LOCAL_AI_CLAIM_CLIENT"})}catch(error){console.warn("Richiesta controllo pagina non riuscita:",error)}
+  }
  }catch(error){console.warn("Registrazione Service Worker OCR non riuscita:",error);return false}
- const active=registration.active;
- if(active&&await verifyLocalAIServiceWorker(active)){
-  if(navigator.serviceWorker.controller&&await verifyLocalAIServiceWorker())return true;
-  try{active.postMessage({type:"DSM_LOCAL_AI_CLAIM_CLIENT"})}catch(error){console.warn("Richiesta controllo pagina non riuscita:",error)}
- }
  return new Promise(resolve=>{
   let settled=false;
   const finish=async()=>{
@@ -53,7 +64,7 @@ async function ensureLocalAIServiceWorkerController(){
    settled=true;clearTimeout(timeout);navigator.serviceWorker.removeEventListener("controllerchange",changed);resolve(true);
   };
   const changed=()=>{void finish()};
-  const timeout=setTimeout(()=>{if(settled)return;settled=true;navigator.serviceWorker.removeEventListener("controllerchange",changed);resolve(false)},30000);
+  const timeout=setTimeout(()=>{if(settled)return;settled=true;navigator.serviceWorker.removeEventListener("controllerchange",changed);resolve(false)},45000);
   navigator.serviceWorker.addEventListener("controllerchange",changed);void finish();
  });
 }
