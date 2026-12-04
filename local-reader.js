@@ -526,9 +526,9 @@ function parsePayslip(text,fields,customAliases){
  // proiettato sulle colonne della tabella. I valori sono letti dal documento,
  // mai da importi di esempio; MINIMALE e P.A.T. Inail identificano le due
  // righe della griglia solo quando l'etichetta e la coordinata coincidono.
- if(/SECURPOL\\s+SPA/i.test(text)&&/ELEMENTI\\s+DELLA\\s+RETRIBUZIONE/i.test(norm(text))){
-  const fixedRows=String(text||"").split(/\\r?\\n/).map(line=>line.replace(/^\\s*RIGA\\s*\\d+\\s*:\\s*/i,"").split("|").map(raw=>{
-   const match=raw.trim().match(/^@(-?\\d+(?:\\.\\d+)?):\\s*(.*)$/);
+ if(/SECURPOL\s+SPA/i.test(text)&&/ELEMENTI\s+DELLA\s+RETRIBUZIONE/i.test(norm(text))){
+  const fixedRows=String(text||"").split(/\r?\n/).map(line=>line.replace(/^\s*RIGA\s*\d+\s*:\s*/i,"").split("|").map(raw=>{
+   const match=raw.trim().match(/^@(-?\d+(?:\.\d+)?):\s*(.*)$/);
    return match?{x:Number(match[1]),text:match[2].trim()}:{x:null,text:raw.trim()};
   }));
   const labelX={};
@@ -538,18 +538,18 @@ function parsePayslip(text,fields,customAliases){
    if(/^scatti(?: di anzianita)?$/.test(value)&&Number.isFinite(cell.x))labelX.scatti=cell.x;
   }
   const anchors=[
-   {key:"paga_base",re:/\\bminimale\\b/i},
-   {key:"scatti",re:/\\bp\\.?a\\.?t\\.?\\s*inail\\b/i}
+   {key:"paga_base",re:/\bminimale\b/i},
+   {key:"scatti",re:/\bp\.?a\.?t\.?\s*inail\b/i}
   ];
   for(const anchor of anchors){
    if(out[anchor.key]!==undefined||!Number.isFinite(labelX[anchor.key]))continue;
    const candidates=[];
    for(const row of fixedRows){
     const rowText=row.map(cell=>cell.text).join(" ");
-    if(!anchor.re.test(rowText)||/\\b(?:coasco|imponibile|contributi|trattenute|cessione|netto|totale|ivss|fis|cigs)\\b/i.test(norm(rowText)))continue;
+    if(!anchor.re.test(rowText)||/\b(?:coasco|imponibile|contributi|trattenute|cessione|netto|totale|ivss|fis|cigs)\b/i.test(norm(rowText)))continue;
     for(const cell of row){
      if(!Number.isFinite(cell.x)||Math.abs(cell.x-labelX[anchor.key])>40)continue;
-     if(!/^\\s*[€]?\\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\\s][0-9OIl]{3})+|[0-9OIl]+)[,.][0-9OIl]{2,5}\\s*[€]?\\s*$/.test(cell.text))continue;
+     if(!/^\s*[€]?\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\s][0-9OIl]{3})+|[0-9OIl]+)[,.][0-9OIl]{2,5}\s*[€]?\s*$/.test(cell.text))continue;
      const value=italianNumber(cell.text);
      if(value!==null&&value>0)candidates.push({value,source:rowText,xDistance:Math.abs(cell.x-labelX[anchor.key])});
     }
