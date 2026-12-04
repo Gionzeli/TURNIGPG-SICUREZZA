@@ -443,12 +443,12 @@ function parsePayslip(text,fields,customAliases){
    let baseHeader=null;
    for(let j=0;j<cells.length;j++){
     const one=norm(cells[j].text),two=norm(cells[j].text+" "+(cells[j+1]?.text||""));
-    if((/\\bpaga\\s+base\\b/.test(one)||/\\bpaga\\s+base\\b/.test(two))&&Number.isFinite(cells[j].x)){
+    if((/\bpaga\s+base\b/.test(one)||/\\bpaga\\s+base\\b/.test(two))&&Number.isFinite(cells[j].x)){
      baseHeader={x:cells[j].x,end:j+(/\\bpaga\\s+base\\b/.test(one)?0:1)};break;
     }
    }
    if(baseHeader){
-    const otherLabels=cells.filter((c,j)=>j!==baseHeader.end&&/\\b(?:scatti|superminimo|indennita|straordinario|notturno|piantonamento|domenicale|buono\\s+pasto|trattenute|totale|imponibile|netto)\\b/i.test(norm(c.text))&&Number.isFinite(c.x));
+    const otherLabels=cells.filter((c,j)=>j!==baseHeader.end&&/\b(?:scatti|superminimo|indennita|straordinario|notturno|piantonamento|domenicale|buono\s+pasto|trattenute|totale|imponibile|netto)\b/i.test(norm(c.text))&&Number.isFinite(c.x));
     const boundary=otherLabels.length?Math.min(...otherLabels.map(c=>c.x)):Infinity;
     const sameRow=cells.filter(c=>Number.isFinite(c.x)&&c.x>baseHeader.x&&c.x<boundary&&geoAmount(c));
     let candidate=sameRow.length===1?sameRow[0]:null;
@@ -632,7 +632,7 @@ function parseTurns(text){
   if(ends.length)geoPending.end=ends[0];
   if(postCell)geoPending.post.push(postCell);
   const pair=geoPending.times.length>=2?geoPending.times.slice(0,2):geoPending.start&&geoPending.end?[geoPending.start,geoPending.end]:[];
-  const post=geoPending.post.join(" ").replace(/\\s+/g," ").trim();
+  const post=geoPending.post.join(" ").replace(/\s+/g," ").trim();
   if(date&&pair.length===2&&post){
    const start=String(pair[0][1]).padStart(2,"0")+":"+pair[0][2],end=String(pair[1][1]).padStart(2,"0")+":"+pair[1][2];
    const item={date,type:"turno",post:post.slice(0,120),start_time:start,end_time:end,piantonamento:false,notturno:false,ore:0};
