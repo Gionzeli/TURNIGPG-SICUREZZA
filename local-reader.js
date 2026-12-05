@@ -464,9 +464,11 @@ function parsePayslip(text,fields,customAliases){
    return match?{x:Number(match[1]),text:match[2].trim()}:{x:null,text:raw.trim()};
   }));
   const labelX={};
-  for(const row of fixedRows)for(const cell of row){
-   const value=norm(cell.text);
-   if(value==="paga base"&&Number.isFinite(cell.x))labelX.paga_base=cell.x;
+  for(const row of fixedRows)for(let i=0;i<row.length;i++){
+   const cell=row[i],value=norm(cell.text),next=norm(row[i+1]?.text||"");
+   // PaddleOCR può separare l'etichetta "Paga base" in due celle:
+   // conserva la coordinata della prima parola per collegarla alla colonna importi.
+   if((value==="paga base"||(value==="paga"&&next==="base"))&&Number.isFinite(cell.x))labelX.paga_base=cell.x;
    if(/^scatti(?: di anzianita)?$/.test(value)&&Number.isFinite(cell.x))labelX.scatti=cell.x;
   }
   const anchors=[
