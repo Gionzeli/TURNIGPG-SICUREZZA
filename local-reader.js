@@ -225,7 +225,11 @@ function labeledValue(lines,aliases,requireCents=false,detail=null,allowZero=fal
    // se OCR ha inserito parole (Giorni, Residuo AP, INPS, ecc.)
    // il numero successivo può appartenere a un'altra colonna/voce.
    const immediate=/^[-+]?(?:[0-9OIl]{1,3}(?:(?:\s*\.\s*|\s+)[0-9OIl]{3})+|[0-9OIl]+)(?:\s*,\s*[0-9OIl]{2,5}|\s*\.\s*[0-9OIl]{2})(?![0-9OIl])/.test(tail);
-   let value=immediate?valueOf(tail):null;if(value!==null){if(detail)Object.assign(detail,{matchedAlias:alias,source:lines[i],value});return value;}
+   let value=immediate?valueOf(tail):null;
+   // La UI esprime questo campo in giorni: oltre 100 giorni goduti è un’associazione OCR non credibile.
+   // Non tentare di recuperare una cifra successiva dalla stessa riga, che potrebbe essere un altro campo.
+   if(value!==null&&/^ferie godute$/.test(alias)&&value>100)continue;
+   if(value!==null){if(detail)Object.assign(detail,{matchedAlias:alias,source:lines[i],value});return value;}
    if(sameRowBoundary)continue;
    // Accetta la riga immediatamente successiva solo se contiene esclusivamente
    // un importo: evita di confondere Paga base con Scatti o altre voci.
@@ -310,6 +314,9 @@ function parseLeaveTableColumns(text,out){
     if(value===null||value<0)continue;
     const group=groupByCol[item.col],kind=item.kind;
     if(!group||!kind)continue;
+    // Un valore oltre 100 giorni per ferie godute non è affidabile: spesso è un codice OCR o una virgola decimale persa.
+    // Lasciare il campo vuoto è più sicuro che importare un saldo/numero di un’altra colonna.
+    if(group==="ferie"&&kind==="godute"&&value>100)continue;
     const current=out.leave[group][kind];
     if(current===null||current===undefined){
      out.leave[group][kind]=value;
