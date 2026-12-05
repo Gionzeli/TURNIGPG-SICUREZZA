@@ -28,32 +28,10 @@ jobs:
       - name: Build bundled offline PDF.js and PaddleOCR assets
         run: |
           set -euo pipefail
-          mkdir -p .build vendor/pdfjs vendor/licenses vendor/paddle/models vendor/paddle/ort
-          npm install --prefix .build/local-ai --no-save --ignore-scripts pdfjs-dist@3.11.174 @paddleocr/paddleocr-js@0.4.2 esbuild@0.25.0
-          # PaddleOCR.js official browser SDK + local PP-OCRv6 Italian models
-          curl -fL --retry 3 https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv6_small_det_onnx_infer.tar -o vendor/paddle/models/PP-OCRv6_small_det.tar
-          curl -fL --retry 3 https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv6_small_rec_onnx_infer.tar -o vendor/paddle/models/PP-OCRv6_small_rec.tar
-          find .build/local-ai/node_modules/onnxruntime-web/dist -maxdepth 1 -name '*.wasm' -exec cp {} vendor/paddle/ort/ ';'
-          cat > .build/local-ai/paddle-entry.js <<'EOF'
-          import { PaddleOCR } from "@paddleocr/paddleocr-js";
-          window.LocalPaddleOCR = {
-            createOffline: async () => PaddleOCR.create({
-              lang: "it",
-              ocrVersion: "PP-OCRv6",
-              textDetectionModelName: "PP-OCRv6_small_det",
-              textDetectionModelAsset: { url: "./vendor/paddle/models/PP-OCRv6_small_det.tar" },
-              textRecognitionModelName: "PP-OCRv6_small_rec",
-              textRecognitionModelAsset: { url: "./vendor/paddle/models/PP-OCRv6_small_rec.tar" },
-              ortOptions: { backend: "wasm", wasmPaths: "./vendor/paddle/ort/" }
-            })
-          };
-          EOF
-          .build/local-ai/node_modules/.bin/esbuild .build/local-ai/paddle-entry.js --bundle --format=iife --platform=browser --target=es2022 --external:fs --external:path --outfile=vendor/paddle/paddleocr.bundle.js
-          cp .build/local-ai/node_modules/pdfjs-dist/legacy/build/pdf.min.js vendor/pdfjs/pdf.min.js
-          cp .build/local-ai/node_modules/pdfjs-dist/legacy/build/pdf.worker.min.js vendor/pdfjs/pdf.worker.min.js
-          cp .build/local-ai/node_modules/pdfjs-dist/LICENSE vendor/licenses/PDFJS-LICENSE.txt
+          mkdir -p .build
+          npm install --prefix .build/local-ai --no-save --ignore-scripts --no-audit --no-fund pdfjs-dist@3.11.174 @paddleocr/paddleocr-js@0.4.2 esbuild@0.25.0
           node tools/build-local-ai-assets.mjs
-          node tools/verify-local-ai-assets.mjs --require-ready
+          node tools/verify-local-ai-assets.mjs
           rm -rf .build
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5

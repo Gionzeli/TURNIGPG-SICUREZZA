@@ -30,7 +30,7 @@ async function waitForWorkerActivation(worker){
 async function requestServiceWorkerClaim(worker){
  if(!worker||typeof MessageChannel!=="function")return false;
  return new Promise(resolve=>{
-  const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();channel.port2.close();resolve(false)},12000);
+  const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();channel.port2.close();resolve(false)},20000);
   channel.port1.onmessage=event=>{
    clearTimeout(timer);channel.port1.close();channel.port2.close();
    resolve(event.data?.claimed===true&&event.data?.version===EXPECTED_SW_VERSION);
@@ -39,7 +39,7 @@ async function requestServiceWorkerClaim(worker){
   catch(error){clearTimeout(timer);channel.port1.close();channel.port2.close();resolve(false)}
  });
 }
-async function waitForExpectedController(timeoutMs=12000){
+async function waitForExpectedController(timeoutMs=20000){
  if(await verifyLocalAIServiceWorker())return true;
  return new Promise(resolve=>{
   let done=false;
@@ -76,14 +76,20 @@ async function ensureLocalAIServiceWorkerController(){
   }
   if(!active||!(await verifyLocalAIServiceWorker(active)))return false;
   if(await verifyLocalAIServiceWorker())return true;
-  const claimed=await requestServiceWorkerClaim(active);
-  if(!claimed)return false;
-  return await waitForExpectedController();
+  // A page may still be controlled by the previous worker after an update.
+  // Ask the verified active worker to claim it, then verify the controller;
+  // retry once because mobile browsers can delay controllerchange delivery.
+  for(let attempt=0;attempt<2;attempt++){
+   const claimed=await requestServiceWorkerClaim(active);
+   if(claimed&&await waitForExpectedController())return true;
+   if(await verifyLocalAIServiceWorker())return true;
+  }
+  return false;
  }catch(error){console.warn("Registrazione Service Worker OCR non riuscita:",error);return false}
 }
 async function verifyLocalAIServiceWorker(worker=navigator.serviceWorker?.controller){
  if(!worker||typeof MessageChannel!=="function")return false;
- return new Promise(resolve=>{const channel=new MessageChannel(),timeout=setTimeout(()=>{channel.port1.close();channel.port2.close();resolve(false)},3000);channel.port1.onmessage=event=>{clearTimeout(timeout);channel.port1.close();channel.port2.close();resolve(event.data?.version===EXPECTED_SW_VERSION)};try{worker.postMessage({type:"DSM_LOCAL_AI_SW_VERSION"},[channel.port2])}catch(error){clearTimeout(timeout);channel.port1.close();channel.port2.close();resolve(false)}});
+ return new Promise(resolve=>{const channel=new MessageChannel(),timeout=setTimeout(()=>{channel.port1.close();channel.port2.close();resolve(false)},8000);channel.port1.onmessage=event=>{clearTimeout(timeout);channel.port1.close();channel.port2.close();resolve(event.data?.version===EXPECTED_SW_VERSION)};try{worker.postMessage({type:"DSM_LOCAL_AI_SW_VERSION"},[channel.port2])}catch(error){clearTimeout(timeout);channel.port1.close();channel.port2.close();resolve(false)}});
 }
 async function bootstrapLocalAI(){
  const response=await fetchWithTimeout("./local-ai-assets.json",{cache:"no-store",credentials:"same-origin"});
