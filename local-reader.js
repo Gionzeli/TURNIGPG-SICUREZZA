@@ -273,8 +273,8 @@ function findPayrollLabelCandidates(text,customAliases){
 function parseLeaveTableColumns(text,out){
  const rows=String(text||"").split(/\r?\n/).map((line,index)=>({
   index,
-  cells:String(line).replace(/^\s*(?:PAGINA|PAG\.)\s*\d+\s*:?\s*/i,"").replace(/^\s*RIGA\s*\d+\s*:?\s*/i,"").split("|").map(cell=>cell.replace(/^\s*@-?\d+\s*:\s*/,"").trim()).filter(Boolean)
- })).filter(row=>row.cells.length);
+  cells:String(line).replace(/^\s*(?:PAGINA|PAG\.)\s*\d+\s*:?\s*/i,"").replace(/^\s*RIGA\s*\d+\s*:?\s*/i,"").split("|").map(cell=>cell.replace(/^\s*@-?\d+\s*:\s*/,"").trim())
+ })).filter(row=>row.cells.length>=2);
  const amountCell=/^\s*[€]?\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\s][0-9OIl]{3})+|[0-9OIl]+)(?:[,.][0-9OIl]{1,5})?\s*[€]?\s*$/;
  const kindOf=value=>{
   const v=norm(value);
@@ -290,7 +290,10 @@ function parseLeaveTableColumns(text,out){
    return {col,kind:kindOf(combined),text:norm(combined)};
   });
   let useful=labels.filter(x=>x.kind);
-  if(!useful.length)continue;
+  // Evita falsi positivi da righe PDF.js/OCR appiattite: "ferie godute 1"
+  // nella stessa cella non è una tabella con colonne. Servono almeno due
+  // colonne distinte con intestazioni riconoscibili e separatori conservati.
+  if(!useful.length||new Set(useful.map(x=>x.col)).size<2)continue;
   const headerText=headerRows.flatMap(row=>row.cells).map(norm).join(" ");
   const hasFerie=/\bferie\b/.test(headerText),hasPermessi=/\b(?:permessi|permesso|rol|ex festivita)\b/.test(headerText);
   if(!hasFerie&&!hasPermessi)continue;
