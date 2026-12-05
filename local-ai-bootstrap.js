@@ -96,7 +96,10 @@ async function bootstrapLocalAI(){
  if(!response.ok)throw new Error("Manifest OCR locale non disponibile.");
  const manifest=await response.json();
  if(manifest?.schemaVersion!==1||manifest.enabled!==true||manifest.mode!=="bundled-offline"||!Array.isArray(manifest.assets)||!Array.isArray(manifest.requiredRoles)||manifest.requiredRoles.length!==REQUIRED_ROLES.length||manifest.requiredRoles.some((x,i)=>x!==REQUIRED_ROLES[i]))throw new Error("Manifest OCR locale non valido.");
- if(!(await ensureLocalAIServiceWorkerController())||!(await verifyLocalAIServiceWorker()))throw new Error("Service Worker OCR offline non verificato.");
+ if(!(await ensureLocalAIServiceWorkerController()))throw new Error("Service Worker OCR offline non verificato.");
+ // In PWA standalone (notably iOS Home Screen), controllerchange can lag behind
+ // registration.active. Trust only the version handshake with the active worker;
+ // independently SHA-256-verify every fetched asset below if cache attestation is absent.
  const seen=new Set();
  for(const item of manifest.assets){
   if(!knownRoles.has(item?.role))throw new Error("Ruolo OCR sconosciuto.");
@@ -117,7 +120,13 @@ async function bootstrapLocalAI(){
   while(assetCursor<manifest.assets.length){
    const item=manifest.assets[assetCursor++];
    const res=await fetchWithTimeout(new URL(localPath(item),location.href).href,{cache:"no-store",credentials:"same-origin"},180000);
-   if(!res.ok||res.headers.get("X-Local-AI-SHA256")?.toLowerCase()!==item.sha256.toLowerCase())throw new Error("Asset OCR non presente nella cache verificata: "+item.path);
+   if(!res.ok)throw new Error("Asset OCR non disponibile: "+item.path);
+   const attested=res.headers.get("X-Local-AI-SHA256");
+   if(attested?.toLowerCase()===item.sha256.toLowerCase())continue;
+   const bytes=await res.arrayBuffer();
+   const digest=await crypto.subtle.digest("SHA-256",bytes);
+   const hash=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
+   if(bytes.byteLength!==item.sizeBytes||hash.toLowerCase()!==item.sha256.toLowerCase())throw new Error("Integrità asset OCR non verificata: "+item.path);
   }
  }
  await Promise.all(Array.from({length:Math.min(2,manifest.assets.length)},()=>verifyAssetWorker()));
