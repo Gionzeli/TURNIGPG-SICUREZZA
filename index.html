@@ -1003,7 +1003,7 @@ async function aiImport(kind,f,st){
   if($("aidiag"))$("aidiag").remove();
   if(!window.LocalDocAI)throw{code:"lib"};
   documentText=await readDocumentText(f,st,kind);
-  if(lastQwenFailure||lastDocumentWarnings.length)showDiag([lastQwenFailure?"QWEN NON DISPONIBILE — "+lastQwenFailure:"",lastDocumentWarnings.length?"AVVISI DI LETTURA PER PAGINA —\n"+lastDocumentWarnings.map(x=>"• "+x).join("\n"):"","Il testo recuperato da Tesseract viene comunque analizzato da Qwen e dal parser locale. Vengono importati automaticamente solo i valori associati con certezza alla relativa voce; se la paga base resta ambigua, puoi inserirla manualmente senza modificare gli altri campi."].filter(Boolean).join("\n\n"));
+  if(lastQwenFailure||lastDocumentWarnings.length)showDiag([lastQwenFailure?"QWEN NON DISPONIBILE — "+lastQwenFailure:"",lastDocumentWarnings.length?"AVVISI DI LETTURA PER PAGINA —\n"+lastDocumentWarnings.map(x=>"• "+x).join("\n"):"","Il testo estratto viene analizzato dal parser locale. Qwen esegue un controllo aggiuntivo solo se disponibile; se non è disponibile, la lettura prosegue senza di esso. Vengono importati automaticamente solo i valori associati con certezza alla relativa voce; se la paga base resta ambigua, puoi inserirla manualmente senza modificare gli altri campi."].filter(Boolean).join("\n\n"));
   fase="riconoscimento locale dei dati";st.textContent="Analisi del documento sul dispositivo…";
   if(kind==="f"){
    let rec=window.LocalDocAI.parseTraining(documentText);
