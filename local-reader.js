@@ -486,11 +486,14 @@ function parsePayslip(text,fields,customAliases){
    if(candidates.length===1){out.paga_base=candidates[0].value;out.details.paga_base={matchedAlias:"P.B.T.C.",source:baseLabels[0].source+" / "+candidates[0].source,value:candidates[0].value,method:"profilo G4: proiezione della colonna P.B.T.C. tramite coordinate OCR"};}
   }
  }
- // Profilo Zucchetti Securpol: nel PDF campione il blocco fisso è
- // proiettato sulle colonne della tabella. I valori sono letti dal documento,
- // mai da importi di esempio; MINIMALE e P.A.T. Inail identificano le due
- // righe della griglia solo quando l'etichetta e la coordinata coincidono.
- const zucchettiSecurpolSignature=/SECURPOL\s+(?:S\.?\s*P\.?\s*A\.?|SPA)/i.test(text)&&(/ELEMENTI(?:\s|s)+.{0,30}DELLA(?:\s|s)+.{0,40}RETRIBU/i.test(text)||(/\bPAGA\s*BASE\b/i.test(text)&&/\bSCATTI\b/i.test(text)&&/\bMINIMALE\b/i.test(text)&&/P\.?\s*A\.?\s*T\.?(?:\s|s)*.{0,16}INAIL/i.test(text)));
+ // Profilo Zucchetti Securpol: usa le coordinate orizzontali delle
+ // etichette Paga base/Scatti e le righe MINIMALE/P.A.T. Inail.
+ // Le righe possono contenere più celle e OCR può ripetere lo stesso importo:
+ // deduplica i valori uguali e sceglie solo una colonna nettamente più vicina.
+ const securpolText=norm(text).replace(/[^a-z0-9]+/g," ");
+ const zucchettiSecurpolSignature=/\bsecurpol\s+spa\b/.test(securpolText)&&
+  (securpolText.includes("paga base")&&securpolText.includes("scatti")&&
+   securpolText.includes("minimale")&&securpolText.includes("inail"));
  if(zucchettiSecurpolSignature){
   const fixedRows=String(text||"").split(/\r?\n/).map(line=>line.replace(/^\s*RIGA\s*\d+\s*:\s*/i,"").split("|").map(raw=>{
    const match=raw.trim().match(/^@(-?\d+(?:\.\d+)?):\s*(.*)$/);
@@ -498,33 +501,41 @@ function parsePayslip(text,fields,customAliases){
   }));
   const labelX={};
   for(const row of fixedRows)for(let i=0;i<row.length;i++){
-   const cell=row[i],value=norm(cell.text),next=norm(row[i+1]?.text||"");
-   // PaddleOCR può separare l'etichetta "Paga base" in due celle:
-   // conserva la coordinata della prima parola per collegarla alla colonna importi.
+   const cell=row[i],value=norm(cell.text).replace(/[^a-z0-9]+/g," ").trim();
+   const next=norm(row[i+1]?.text||"").replace(/[^a-z0-9]+/g," ").trim();
    if((value==="paga base"||(value==="paga"&&next==="base"))&&Number.isFinite(cell.x))labelX.paga_base=cell.x;
    if(/^scatti(?: di anzianita)?$/.test(value)&&Number.isFinite(cell.x))labelX.scatti=cell.x;
   }
   const anchors=[
    {key:"paga_base",re:/\bminimale\b/i},
-   {key:"scatti",re:/\bp\.?a\.?t\.?(?:\s|s)*.{0,4}inail\b/i}
+   {key:"scatti",re:/\bp\.?\s*a\.?\s*t\.?\s*.*inail\b/i}
   ];
   for(const anchor of anchors){
    if(out[anchor.key]!==undefined||!Number.isFinite(labelX[anchor.key]))continue;
    const candidates=[];
    for(const row of fixedRows){
     const rowText=row.map(cell=>cell.text).join(" ");
-    if(!anchor.re.test(rowText)||/\b(?:coasco|imponibile|contributi|trattenute|cessione|netto|totale|ivss|fis|cigs)\b/i.test(norm(rowText)))continue;
+    const normalizedRow=norm(rowText);
+    if(!anchor.re.test(rowText)&&!(anchor.key==="scatti"&&/p\s*a\s*t\s*.*inail/.test(normalizedRow)))continue;
+    if(/\b(?:coasco|imponibile|contributi|trattenute|cessione|netto|totale|ivss|fis|cigs)\b/i.test(normalizedRow))continue;
     for(const cell of row){
-     if(!Number.isFinite(cell.x)||Math.abs(cell.x-labelX[anchor.key])>40)continue;
-     if(!/^\s*[€]?\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\s][0-9OIl]{3})+|[0-9OIl]+)[,.][0-9OIl]{2,5}\s*[€]?\s*$/.test(cell.text))continue;
+     if(!Number.isFinite(cell.x))continue;
+     const distance=Math.abs(cell.x-labelX[anchor.key]);
+     if(distance>45||!/^\s*[€]?\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\s][0-9OIl]{3})+|[0-9OIl]+)[,.][0-9OIl]{2,5}\s*[€]?\s*$/.test(cell.text))continue;
      const value=italianNumber(cell.text);
-     if(value!==null&&value>0)candidates.push({value,source:rowText,xDistance:Math.abs(cell.x-labelX[anchor.key])});
+     if(value!==null&&value>0)candidates.push({value,source:rowText,distance});
     }
    }
-   if(candidates.length===1){
-    const candidate=candidates[0];
+   const byValue=new Map();
+   for(const candidate of candidates){
+    const previous=byValue.get(candidate.value);
+    if(!previous||candidate.distance<previous.distance)byValue.set(candidate.value,candidate);
+   }
+   const ranked=[...byValue.values()].sort((a,b)=>a.distance-b.distance);
+   if(ranked.length===1||(ranked.length>1&&ranked[1].distance-ranked[0].distance>=8)){
+    const candidate=ranked[0];
     out[anchor.key]=candidate.value;
-    out.details[anchor.key]={matchedAlias:anchor.key==="paga_base"?"Paga base":"Scatti",source:candidate.source,value:candidate.value,method:"profilo Zucchetti Securpol: riga di ancoraggio e colonna OCR"};
+    out.details[anchor.key]={matchedAlias:anchor.key==="paga_base"?"Paga base":"Scatti",source:candidate.source,value:candidate.value,method:"profilo Zucchetti Securpol: colonna OCR più vicina alla voce contrattuale"};
    }
   }
  }
