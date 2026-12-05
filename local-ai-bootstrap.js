@@ -109,7 +109,18 @@ async function bootstrapLocalAI(){
  const missing=REQUIRED_ROLES.filter(role=>!byRole.get(role)?.length);if(missing.length)throw new Error("Pacchetto OCR incompleto: "+missing.join(", "));
  const first=role=>byRole.get(role)[0];
  for(const [role,file] of Object.entries(EXPECTED_ENTRYPOINTS))if(!byRole.get(role).some(x=>x.path===file))throw new Error("Entry point mancante: "+role);
- await Promise.all(manifest.assets.map(async item=>{const res=await fetchWithTimeout(new URL(localPath(item),location.href).href,{cache:"no-store",credentials:"same-origin"});if(!res.ok||res.headers.get("X-Local-AI-SHA256")?.toLowerCase()!==item.sha256.toLowerCase())throw new Error("Asset OCR non presente nella cache verificata: "+item.path)}));
+ // Verifica e memorizza i modelli a gruppi di due: evitare decine di download
+ // simultanei riduce i picchi di memoria sui telefoni. I file grandi possono
+ // richiedere più di 20 secondi su reti mobili lente.
+ let assetCursor=0;
+ async function verifyAssetWorker(){
+  while(assetCursor<manifest.assets.length){
+   const item=manifest.assets[assetCursor++];
+   const res=await fetchWithTimeout(new URL(localPath(item),location.href).href,{cache:"no-store",credentials:"same-origin"},180000);
+   if(!res.ok||res.headers.get("X-Local-AI-SHA256")?.toLowerCase()!==item.sha256.toLowerCase())throw new Error("Asset OCR non presente nella cache verificata: "+item.path);
+  }
+ }
+ await Promise.all(Array.from({length:Math.min(2,manifest.assets.length)},()=>verifyAssetWorker()));
  await loadClassicScript(localPath(first("pdfjs-browser")));
  window.LocalAIAssets=Object.freeze({ready:true,mode:"bundled-offline",capabilities:Object.freeze({pdfText:true,ocr:true,paddle:true,localOnly:true})});
 }
