@@ -466,7 +466,7 @@ function parsePayslip(text,fields,customAliases){
   const baseLabels=[];
   for(const row of geometryRows)for(let i=0;i<row.length;i++){
    const one=norm(row[i].text),two=norm(row[i].text+" "+(row[i+1]?.text||""));
-   if(/(?:^|\s)p\\.?\s*b\\.?\s*t\\.?\s*c\\.?(?:$|\s)/.test(one)||/(?:^|\s)p\\.?\s*b\\.?\s*t\\.?\s*c\\.?(?:$|\s)/.test(two)){
+   if(/(?:^|\s)p\.?\s*b\.?\s*t\.?\s*c\.?(?:$|\s)/.test(one)||/(?:^|\s)p\.?\s*b\.?\s*t\.?\s*c\.?(?:$|\s)/.test(two)){
     if(Number.isFinite(row[i].x))baseLabels.push({x:row[i].x,source:row.map(c=>c.text).join(" | ")});
    }
   }
