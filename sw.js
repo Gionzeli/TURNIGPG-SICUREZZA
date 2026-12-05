@@ -86,8 +86,10 @@ async function installLocalAIAssets(cache){
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(VERSION);
+    // Attiva prima il Service Worker: il download dei modelli OCR pesanti
+    // avviene on-demand nel bootstrap, che li verifica e li mette in cache a gruppi.
+    // Non bloccare l'installazione/attivazione del worker sui modelli AI.
     await cache.addAll(ASSETS);
-    await installLocalAIAssets(cache);
     await self.skipWaiting();
   })());
 });
