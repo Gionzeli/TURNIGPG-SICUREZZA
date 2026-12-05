@@ -1,6 +1,6 @@
 /* Turni GPG/sicurezza - service worker. Gli asset AI sono preinstallati e verificati. */
 const CACHE_PREFIX="turnigpg-tg-v";
-const VERSION=CACHE_PREFIX+"3.278";
+const VERSION=CACHE_PREFIX+"3.279";
 const ASSETS=["./","index.html","favicon.ico","manifest.webmanifest","manifest-gpg.webmanifest","manifest-sicurezza.webmanifest","manifest-portierato.webmanifest","install-gpg.html","install-sicurezza.html","install-portierato.html","icon-gpg.svg","icon-sicurezza.svg","icon-portierato.svg","updates.json","local-ai-assets.json","local-reader.js?v=2.4.14","local-ai-bootstrap.js?v=2.4.43","local-ai-bootstrap.js","local-document-layouts.js","local-document-pipeline.js","local-payroll-contract.js","local-shift-contract.js","local-learning.js","src/ui/legacy-migration-page.js?v=2","src/ui/shift-calendar-export.js","src/ui/dsm-canonical-account-bridge.js","src/ui/dsm-canonical-account-bootstrap.js","src/ui/dsm-membership-invite-page.js","src/ui/dsm-core-workspace.js","src/ui/shift-page.js","src/ui/history-page.js","src/ui/history-viewer.js","src/ui/history-csv-export.js","src/core/account/account-context.js","src/core/account/account-guard.js","src/core/account/account-lifecycle-coordinator.js","src/core/account/account-lifecycle-cross-tab.js","src/core/database/create-dsm-session.js","src/core/database/database-errors.js","src/core/database/database-schema.js","src/core/database/database-transactions.js","src/core/database/database.js","src/core/database/index.js","src/core/legacy/legacy-read-adapter.js","src/core/repositories/absence-repository.js","src/core/repositories/base-repository.js","src/core/repositories/history-repository.js","src/core/repositories/migration-job-repository.js","src/core/repositories/profile-repository.js","src/core/repositories/quarantine-repository.js","src/core/repositories/settings-repository.js","src/core/repositories/shift-repository.js","src/core/services/absence-service.js","src/core/services/history-service.js","src/core/services/legacy-shift-import-service.js","src/core/services/profile-service.js","src/core/services/service-validation.js","src/core/services/shift-service.js","src/adapters/firebase/firebase-auth-adapter.js","favicon-32.png","icon-192.png","icon-512.png","icon.svg"];
 const REQUIRED_ROLES=["pdfjs-browser","pdfjs-worker","paddle-runtime","paddle-det-model","paddle-rec-model","paddle-wasm"];
 const MULTI_FILE_ROLES=new Set(["paddle-wasm"]);
@@ -119,9 +119,31 @@ self.addEventListener("fetch",event=>{
   const appAssetPath=url.pathname.startsWith(APP_SCOPE.pathname);
   const relativePath=appAssetPath?url.pathname.slice(APP_SCOPE.pathname.length):"";
   if(relativePath.startsWith("vendor/")){
-    event.respondWith(caches.open(VERSION).then(cache=>cache.match(request,{ignoreVary:true})).then(hit=>hit||new Response("Runtime AI locale non installato o non verificato.",{
-      status:503,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}
-    })));
+    event.respondWith((async()=>{
+      const cache=await caches.open(VERSION);
+      const hit=await cache.match(request,{ignoreVary:true,ignoreSearch:true});
+      if(hit&&hit.headers.get("X-Local-AI-SHA256"))return hit;
+      // Cache miss: recupera same-origin e verifica manifest, dimensione e SHA-256 prima di servire.
+      try{
+        const mr=await fetch(new URL("local-ai-assets.json",APP_SCOPE),{cache:"no-store",credentials:"same-origin"});
+        if(!mr.ok)throw new Error("manifest non raggiungibile");
+        const manifest=await mr.json(),item=manifest.assets?.find(entry=>entry.path===relativePath);
+        if(!manifest.enabled||!item||!Number.isSafeInteger(item.sizeBytes)||!/^[a-f0-9]{64}$/i.test(item.sha256||""))throw new Error("asset non attestato");
+        const network=await fetch(new URL(relativePath,APP_SCOPE),{cache:"no-store",credentials:"same-origin"});
+        if(!network.ok)throw new Error("asset non disponibile");
+        const bytes=await network.arrayBuffer();
+        if(bytes.byteLength!==item.sizeBytes)throw new Error("dimensione non valida");
+        const digest=await crypto.subtle.digest("SHA-256",bytes);
+        const hash=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
+        if(hash.toLowerCase()!==item.sha256.toLowerCase())throw new Error("SHA-256 non valido");
+        const headers=new Headers(network.headers);headers.set("X-Local-AI-SHA256",hash);
+        const verified=new Response(bytes,{status:200,statusText:"OK",headers});
+        await cache.put(new URL(relativePath,APP_SCOPE).href,verified.clone());
+        return verified;
+      }catch(error){
+        return new Response("Asset OCR non disponibile/verificato: "+String(error?.message||error),{status:503,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
+      }
+    })());
     return;
   }
   const save=response=>{
