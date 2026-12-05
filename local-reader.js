@@ -457,7 +457,7 @@ function parsePayslip(text,fields,customAliases){
  // proiettato sulle colonne della tabella. I valori sono letti dal documento,
  // mai da importi di esempio; MINIMALE e P.A.T. Inail identificano le due
  // righe della griglia solo quando l'etichetta e la coordinata coincidono.
- const zucchettiSecurpolSignature=/SECURPOL\s*\.?\s*SPA/i.test(text)&&(/ELEMENTI(?:\s|s)+.{0,30}DELLA(?:\s|s)+.{0,40}RETRIBU/i.test(text)||(/\bPAGA\s*BASE\b/i.test(text)&&/\bSCATTI\b/i.test(text)&&/\bMINIMALE\b/i.test(text)&&/P\.?\s*A\.?\s*T\.?(?:\s|s)*.{0,16}INAIL/i.test(text)));
+ const zucchettiSecurpolSignature=/SECURPOL\s+(?:S\.?\s*P\.?\s*A\.?|SPA)/i.test(text)&&(/ELEMENTI(?:\s|s)+.{0,30}DELLA(?:\s|s)+.{0,40}RETRIBU/i.test(text)||(/\bPAGA\s*BASE\b/i.test(text)&&/\bSCATTI\b/i.test(text)&&/\bMINIMALE\b/i.test(text)&&/P\.?\s*A\.?\s*T\.?(?:\s|s)*.{0,16}INAIL/i.test(text)));
  if(zucchettiSecurpolSignature){
   const fixedRows=String(text||"").split(/\r?\n/).map(line=>line.replace(/^\s*RIGA\s*\d+\s*:\s*/i,"").split("|").map(raw=>{
    const match=raw.trim().match(/^@(-?\d+(?:\.\d+)?):\s*(.*)$/);
