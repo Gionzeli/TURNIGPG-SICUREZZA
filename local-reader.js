@@ -664,6 +664,44 @@ function parseG4ServiceRows(text){
  return out;
 }
 
+function parseAttendanceMarkers(text){
+ // Lo statino presenze è una fonte distinta dai turni programmati.
+ // Importa soltanto causali esplicite associate alla data sulla stessa riga:
+ // non deduce riposi o assenze dai giorni senza turno.
+ const out=[],seen=new Set();
+ const dateAtStart=/^\\s*(\\d{1,2}[/. -]\\d{1,2}[/. -](?:\\d{2}|\\d{4})|\\d{4}-\\d{2}-\\d{2})\\b/;
+ for(const rawLine of String(text||"").replace(/\\r/g,"\\n").split("\\n")){
+  let line=rawLine.replace(/^\\s*(?:RIGA|Riga)\\s+\\d+\\s*:\\s*/i,"").trim();
+  if(!line)continue;
+  // Rimuove le sole etichette geometriche OCR, mantenendo il testo della cella.
+  line=line.replace(/@-?\\d+(?:\\.\\d+)?:\\s*/g," ").replace(/\\s*\\|\\s*/g," ").replace(/\\s+/g," ").trim();
+  const dateMatch=line.match(dateAtStart);
+  if(!dateMatch)continue;
+  const date=fullDate(dateMatch[1]);if(!date)continue;
+  const detail=line.slice(dateMatch[0].length).trim(),label=norm(detail);
+  if(!label||/\\b(?:riposo\\s+non\\s+goduto|riposo\\s+lavorato|permesso\\s+lavorato)\\b/.test(label))continue;
+  let type="";
+  if(/\\briposo\\s+compensativo\\b/.test(label))type="riposo_compensativo";
+  else if(/\\briposo\\b/.test(label))type="riposo";
+  else if(/\\bferie(?:\\s+godut[ei])?\\b/.test(label))type="ferie";
+  else if(/\\bpermess[oi]\\b/.test(label))type="permesso";
+  else if(/\\bmalattia\\b/.test(label))type="malattia";
+  if(!type)continue;
+  // Una riga di causale non deve contenere orari di servizio: in quel caso
+  // resta responsabilità del parser turni, non del parser presenze.
+  if((detail.match(/\\b(?:[01]?\\d|2[0-3])\\s*[:,.]\\s*[0-5]\\d\\b/g)||[]).length>=2)continue;
+  let ore=0;
+  if(type==="permesso"){
+   const duration=detail.match(/(?:\\bore?\\s*[:=]?\\s*)(\\d{1,2}(?:[,.]\\d{1,2})?)|\\b(\\d{1,2}(?:[,.]\\d{1,2})?)\\s*ore?\\b/i);
+   if(duration)ore=italianNumber(duration[1]||duration[2])||0;
+   if(ore<0||ore>24)ore=0;
+  }
+  const item={date,type,post:"",start_time:"",end_time:"",ore,source_layout:"securpol-attendance-statino"};
+  const key=[date,type,ore].join("|");if(!seen.has(key)){seen.add(key);out.push(item)}
+ }
+ return out;
+}
+
 function parseTurns(text){
  // Turni: nessuna etichetta appresa può trasformare note/flag in campi calendario.
  const out=[],seen=new Set(),dateRe=/\b(?:\d{1,2}[/. -]\d{1,2}[/. -](?:\d{2}|\d{4})|\d{4}-\d{2}-\d{2})\b/g;
