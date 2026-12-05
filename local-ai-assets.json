@@ -5,18 +5,11 @@
   "requiredRoles": [
     "pdfjs-browser",
     "pdfjs-worker",
-    "tesseract-browser",
-    "tesseract-worker",
-    "tesseract-core",
-    "tesseract-ita",
-    "tesseract-eng",
-    "transformers-runtime",
-    "transformers-wasm",
     "paddle-runtime",
     "paddle-det-model",
     "paddle-rec-model",
     "paddle-wasm"
   ],
   "assets": [],
-  "note": "Manifest sorgente disabilitato: la build GitHub Pages scarica, verifica e confeziona runtime e modello Qwen."
+  "note": "Manifest sorgente disabilitato: la build GitHub Pages scarica, verifica e confeziona PDF.js e PaddleOCR PP-OCRv6 in asset same-origin."
 }
