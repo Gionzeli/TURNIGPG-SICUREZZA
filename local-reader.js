@@ -596,7 +596,7 @@ function parsePayslip(text,fields,customAliases){
  // deduplica i valori uguali e sceglie solo una colonna nettamente più vicina.
  const securpolText=norm(text).replace(/[^a-z0-9]+/g," ");
  const zucchettiSecurpolSignature=/\bsecurpol\s+spa\b/.test(securpolText)&&
-  (securpolText.includes("paga base")&&securpolText.includes("scatti")&&
+  (securpolText.includes("paga base")&&
    securpolText.includes("minimale")&&securpolText.includes("inail"));
  if(zucchettiSecurpolSignature){
   const fixedRows=String(text||"").split(/\r?\n/).map(line=>line.replace(/^\s*RIGA\s*\d+\s*:\s*/i,"").split("|").map(raw=>{
