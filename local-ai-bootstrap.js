@@ -1,4 +1,4 @@
-const EXPECTED_SW_VERSION="turnigpg-tg-v3.277";
+const EXPECTED_SW_VERSION="turnigpg-tg-v3.278";
 const REQUIRED_ROLES=["pdfjs-browser","pdfjs-worker","paddle-runtime","paddle-det-model","paddle-rec-model","paddle-wasm"];
 const MULTI_FILE_ROLES=new Set(["paddle-wasm"]);
 const EXPECTED_ENTRYPOINTS={"pdfjs-browser":"vendor/pdfjs/pdf.min.js","pdfjs-worker":"vendor/pdfjs/pdf.worker.min.js","paddle-runtime":"vendor/paddle/paddleocr.bundle.js","paddle-det-model":"vendor/paddle/models/PP-OCRv6_small_det.tar","paddle-rec-model":"vendor/paddle/models/PP-OCRv6_small_rec.tar"};
@@ -27,46 +27,59 @@ async function waitForWorkerActivation(worker){
   return true;
  }catch(error){console.warn("Attivazione Service Worker non completata:",error);return false}
 }
+async function requestServiceWorkerClaim(worker){
+ if(!worker||typeof MessageChannel!=="function")return false;
+ return new Promise(resolve=>{
+  const channel=new MessageChannel(),timer=setTimeout(()=>{channel.port1.close();channel.port2.close();resolve(false)},12000);
+  channel.port1.onmessage=event=>{
+   clearTimeout(timer);channel.port1.close();channel.port2.close();
+   resolve(event.data?.claimed===true&&event.data?.version===EXPECTED_SW_VERSION);
+  };
+  try{worker.postMessage({type:"DSM_LOCAL_AI_CLAIM_CLIENT"},[channel.port2])}
+  catch(error){clearTimeout(timer);channel.port1.close();channel.port2.close();resolve(false)}
+ });
+}
+async function waitForExpectedController(timeoutMs=12000){
+ if(await verifyLocalAIServiceWorker())return true;
+ return new Promise(resolve=>{
+  let done=false;
+  const finish=async()=>{
+   if(done||!(await verifyLocalAIServiceWorker()))return;
+   done=true;clearTimeout(timer);navigator.serviceWorker.removeEventListener("controllerchange",changed);resolve(true);
+  };
+  const changed=()=>{void finish()};
+  const timer=setTimeout(()=>{if(done)return;done=true;navigator.serviceWorker.removeEventListener("controllerchange",changed);resolve(false)},timeoutMs);
+  navigator.serviceWorker.addEventListener("controllerchange",changed);void finish();
+ });
+}
 async function ensureLocalAIServiceWorkerController(){
  if(!("serviceWorker"in navigator))return false;
  let registration;
  try{
   registration=await withTimeout(navigator.serviceWorker.register("./sw.js?v="+EXPECTED_SW_VERSION,{updateViaCache:"none"}),30000,"Registrazione servizio offline oltre 30 secondi");
   await withTimeout(navigator.serviceWorker.ready,180000,"Attivazione servizio offline oltre 180 secondi");
-  // Check the currently active worker first; ready can resolve before an update
-  // has finished installing, so explicitly wait for the expected version.
-  if(registration.active&&await verifyLocalAIServiceWorker(registration.active)){
-   if(navigator.serviceWorker.controller&&await verifyLocalAIServiceWorker())return true;
-  }else{
+  let active=registration.active;
+  if(!active||!(await verifyLocalAIServiceWorker(active))){
    let candidate=registration.installing||registration.waiting;
    if(!candidate){
-    const found= new Promise(resolve=>{
-     const timer=setTimeout(()=>{registration.removeEventListener("updatefound",changed);resolve(null)},45000);
-     const changed=()=>{clearTimeout(timer);registration.removeEventListener("updatefound",changed);resolve(registration.installing||registration.waiting||null)};
+    const found=new Promise(resolve=>{
+     const changed=()=>{registration.removeEventListener("updatefound",changed);resolve(registration.installing||registration.waiting||null)};
      registration.addEventListener("updatefound",changed);
+     setTimeout(()=>{registration.removeEventListener("updatefound",changed);resolve(null)},45000);
     });
     await withTimeout(registration.update(),30000,"Verifica aggiornamento servizio offline oltre 30 secondi").catch(error=>console.warn("Verifica aggiornamento Service Worker:",error));
     candidate=registration.installing||registration.waiting||await found;
    }
    if(candidate)await waitForWorkerActivation(candidate);
+   await withTimeout(navigator.serviceWorker.ready,60000,"Attivazione nuova versione offline oltre 60 secondi");
+   active=registration.active;
   }
-  if(registration.active&&await verifyLocalAIServiceWorker(registration.active)){
-   if(navigator.serviceWorker.controller&&await verifyLocalAIServiceWorker())return true;
-   try{registration.active.postMessage({type:"DSM_LOCAL_AI_CLAIM_CLIENT"})}catch(error){console.warn("Richiesta controllo pagina non riuscita:",error)}
-  }
+  if(!active||!(await verifyLocalAIServiceWorker(active)))return false;
+  if(await verifyLocalAIServiceWorker())return true;
+  const claimed=await requestServiceWorkerClaim(active);
+  if(!claimed)return false;
+  return await waitForExpectedController();
  }catch(error){console.warn("Registrazione Service Worker OCR non riuscita:",error);return false}
- return new Promise(resolve=>{
-  let settled=false;
-  const finish=async()=>{
-   if(settled)return;
-   const controller=navigator.serviceWorker.controller;
-   if(!controller||!(await verifyLocalAIServiceWorker(controller)))return;
-   settled=true;clearTimeout(timeout);navigator.serviceWorker.removeEventListener("controllerchange",changed);resolve(true);
-  };
-  const changed=()=>{void finish()};
-  const timeout=setTimeout(()=>{if(settled)return;settled=true;navigator.serviceWorker.removeEventListener("controllerchange",changed);resolve(false)},45000);
-  navigator.serviceWorker.addEventListener("controllerchange",changed);void finish();
- });
 }
 async function verifyLocalAIServiceWorker(worker=navigator.serviceWorker?.controller){
  if(!worker||typeof MessageChannel!=="function")return false;
