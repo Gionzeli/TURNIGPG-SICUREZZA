@@ -39,7 +39,7 @@ await add("pdfjs-worker","vendor/pdfjs/pdf.worker.min.js",pdfVersion,"Apache-2.0
 await add("paddle-runtime","vendor/paddle/paddleocr.bundle.js",paddleVersion,"Apache-2.0","@paddleocr/paddleocr-js@"+paddleVersion);
 await add("paddle-det-model","vendor/paddle/models/PP-OCRv6_small_det.tar","PP-OCRv6-small","Apache-2.0","PaddleOCR official PP-OCRv6 small detection model");
 await add("paddle-rec-model","vendor/paddle/models/PP-OCRv6_small_rec.tar","PP-OCRv6-small","Apache-2.0","PaddleOCR official PP-OCRv6 small recognition model");
-for(const name of await readdir(path.join(root,"vendor/paddle/ort")))if(name.endsWith(".wasm"))await add("paddle-wasm","vendor/paddle/ort/"+name,"onnxruntime-web","MIT","onnxruntime-web bundled with PaddleOCR");
+for(const name of await readdir(path.join(root,"vendor/paddle/ort")))if(name.endsWith(".wasm")||name.endsWith(".mjs"))await add("paddle-wasm","vendor/paddle/ort/"+name,"onnxruntime-web","MIT","onnxruntime-web bundled with PaddleOCR");
 const manifest={schemaVersion:1,enabled:true,mode:"bundled-offline",requiredRoles:roles,assets,note:"PDF.js e PaddleOCR PP-OCRv6 sono confezionati same-origin. L'OCR viene eseguito sul dispositivo; nessun cedolino è inviato a servizi AI esterni."};
 await writeFile(path.join(root,"local-ai-assets.json"),JSON.stringify(manifest,null,2)+"\n");
 console.log("Creati "+assets.length+" asset locali PaddleOCR/PDF.js verificati.");
