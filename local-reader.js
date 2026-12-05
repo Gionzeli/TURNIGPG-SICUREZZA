@@ -328,6 +328,37 @@ function parseLeaveTableColumns(text,out){
   }
  }
 }
+
+function extractZucchettiPayrollItems(text){
+ const rows=String(text||"").split(/\r?\n/).map((line,index)=>({index,source:line.trim(),cells:line.replace(/^\s*(?:PAGINA|PAG\.)\s*\d+\s*:?\s*/i,"").replace(/^\s*RIGA\s*\d+\s*:?\s*/i,"").split("|").map(cell=>cell.replace(/^\s*@-?\d+(?:\.\d+)?\s*:\s*/,"").trim())})).filter(row=>row.cells.length>1);
+ const clean=s=>norm(s).replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+ const money=/^\s*[€]?\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\s][0-9OIl]{3})+|[0-9OIl]+)[,.][0-9OIl]{2,5}\s*[€]?\s*$/;
+ const result=[],seen=new Set();
+ for(let i=0;i<rows.length;i++){
+  const headers=rows.slice(Math.max(0,i-2),i+1),count=Math.max(...headers.map(r=>r.cells.length)),at={};
+  for(let col=0;col<count;col++){const h=clean(headers.map(r=>r.cells[col]||"").join(" "));if(at.withholding===undefined&&/\btrattenute\b/.test(h))at.withholding=col;if(at.competence===undefined&&/\bcompetenze\b/.test(h))at.competence=col}
+  if(at.withholding===undefined||at.competence===undefined||at.withholding===at.competence)continue;
+  const firstValue=Math.min(at.withholding,at.competence),lastValue=Math.max(at.withholding,at.competence);
+  for(let j=i+1;j<Math.min(rows.length,i+55);j++){
+   const row=rows[j],cells=row.cells;
+   if(cells.some(c=>/\b(?:totale\s+competenze|totale\s+trattenute|netto\s+(?:del\s+)?mese|fine\s+cedolino)\b/i.test(clean(c))))break;
+   if(cells.length<=lastValue)continue;
+   const description=cells.slice(0,firstValue).filter(c=>c&&!money.test(c)&&/[a-zà-ÿ]{3}/i.test(c)).join(" ").replace(/\s+/g," ").trim();
+   if(description.length<3)continue;
+   const withholding=money.test(cells[at.withholding]||"")?italianNumber(cells[at.withholding]):null;
+   const competence=money.test(cells[at.competence]||"")?italianNumber(cells[at.competence]):null;
+   if((withholding===null||withholding===0)&&(competence===null||competence===0))continue;
+   if((withholding!==null&&withholding<0)||(competence!==null&&competence<0))continue;
+   const codeMatch=description.match(/\b[A-Z]\d{4,6}\b/i),label=description.replace(/\b[A-Z]\d{4,6}\b/i,"").replace(/\s+/g," ").trim();
+   if(!label)continue;
+   const item={code:codeMatch?codeMatch[0].toUpperCase():"",label:label.slice(0,120),withholding,competence,source:row.source.slice(0,300)};
+   const key=[item.code,item.label,item.withholding,item.competence].join("|");if(!seen.has(key)){seen.add(key);result.push(item)}
+  }
+  if(result.length)break;
+ }
+ return result.slice(0,100);
+}
+
 function parsePayslip(text,fields,customAliases){
  const g4PayrollSignature=/G4\s+VIGILANZA\s+S\.?\s*P\.?\s*A\.?/i.test(String(text||""))&&(/MESE\s+RETRIBUITO/i.test(String(text||""))||/DESCRIZIONE\s+VOCE/i.test(String(text||"")));
  if(ocrLearningAvailable&&ocrLearning.applyEnabled){
@@ -552,6 +583,7 @@ function parsePayslip(text,fields,customAliases){
  out.profile=parseContractProfile(text);
  if(zucchettiSecurpolSignature)out.profile.payroll_layout="zucchetti-securpol-retribuzione";
  if(g4PayrollSignature){out.profile.payroll_layout=G4_PAYROLL_LAYOUT.id;out.profile.employer="G4 Vigilanza S.p.A.";out.profile.fixed_pay_source="P.B.T.C."; }
+ out.payroll_items=extractZucchettiPayrollItems(text);
  return out;
 }
 function fullDate(line){
