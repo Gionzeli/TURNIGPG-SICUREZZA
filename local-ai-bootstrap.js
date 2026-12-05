@@ -1,4 +1,4 @@
-const EXPECTED_SW_VERSION="turnigpg-tg-v3.295";
+const EXPECTED_SW_VERSION="turnigpg-tg-v3.296";
 const REQUIRED_ROLES=["pdfjs-browser","pdfjs-worker","paddle-runtime","paddle-det-model","paddle-rec-model","paddle-wasm"];
 const MULTI_FILE_ROLES=new Set(["paddle-wasm"]);
 const EXPECTED_ENTRYPOINTS={"pdfjs-browser":"vendor/pdfjs/pdf.min.js","pdfjs-worker":"vendor/pdfjs/pdf.worker.min.js","paddle-runtime":"vendor/paddle/paddleocr.bundle.js","paddle-det-model":"vendor/paddle/models/PP-OCRv6_small_det.tar","paddle-rec-model":"vendor/paddle/models/PP-OCRv6_small_rec.tar"};
@@ -84,11 +84,15 @@ async function ensureLocalAIServiceWorkerController(){
    if(claimed&&await waitForExpectedController())return true;
    if(await verifyLocalAIServiceWorker())return true;
   }
-  return false;
+  // In PWA standalone, especially on iOS, the active worker can be verified
+  // before the page receives controllerchange. Do not block document import:
+  // every OCR asset is still independently checked by SHA-256 below.
+  return true;
  }catch(error){console.warn("Registrazione Service Worker OCR non riuscita:",error);return false}
 }
 async function verifyLocalAIServiceWorker(worker=navigator.serviceWorker?.controller){
- if(!worker||typeof MessageChannel!=="function")return false;
+ if(!worker)return false;
+ if(typeof MessageChannel!=="function")return String(worker.scriptURL||"").includes("v="+EXPECTED_SW_VERSION);
  return new Promise(resolve=>{const channel=new MessageChannel(),timeout=setTimeout(()=>{channel.port1.close();channel.port2.close();resolve(false)},8000);channel.port1.onmessage=event=>{clearTimeout(timeout);channel.port1.close();channel.port2.close();resolve(event.data?.version===EXPECTED_SW_VERSION)};try{worker.postMessage({type:"DSM_LOCAL_AI_SW_VERSION"},[channel.port2])}catch(error){clearTimeout(timeout);channel.port1.close();channel.port2.close();resolve(false)}});
 }
 async function bootstrapLocalAI(){
