@@ -903,7 +903,7 @@ async function pdfToImgs(f,max,forceOCR=false,withGeometry=false,forceAllOCR=fal
       ?window.LocalDocAI.parseDocument("payroll",pageText,FIELDS,S.profile?.payroll_aliases):null;
     const parsedPayslipBase=Number(parsedPayroll?.paga_base)||0;
     const parsedPayrollItems=Array.isArray(parsedPayroll?.payroll_items)?parsedPayroll.payroll_items.length:0;
-    const hasVariablePayTable=/\\bvoci\\s+variabili\\s+del\\s+mese\\b/i.test(pageText);
+    const hasVariablePayTable=/\bvoci\s+variabili\s+del\s+mese\b/i.test(pageText);
     // PDF.js è sempre il primo lettore. Se la pagina contiene la tabella delle
     // voci variabili ma il parser non ne associa alcuna, invia anche quella
     // pagina a PaddleOCR con coordinate: riconoscere Paga base/Scatti da solo
