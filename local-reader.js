@@ -669,30 +669,30 @@ function parseAttendanceMarkers(text){
  // Importa soltanto causali esplicite associate alla data sulla stessa riga:
  // non deduce riposi o assenze dai giorni senza turno.
  const out=[],seen=new Set();
- const dateAtStart=/^\\s*(\\d{1,2}[/. -]\\d{1,2}[/. -](?:\\d{2}|\\d{4})|\\d{4}-\\d{2}-\\d{2})\\b/;
- for(const rawLine of String(text||"").replace(/\\r/g,"\\n").split("\\n")){
-  let line=rawLine.replace(/^\\s*(?:RIGA|Riga)\\s+\\d+\\s*:\\s*/i,"").trim();
+ const dateAtStart=/^\s*(\d{1,2}[/. -]\d{1,2}[/. -](?:\d{2}|\d{4})|\d{4}-\d{2}-\d{2})\b/;
+ for(const rawLine of String(text||"").replace(/\r/g,"\n").split("\n")){
+  let line=rawLine.replace(/^\s*(?:RIGA|Riga)\s+\d+\s*:\s*/i,"").trim();
   if(!line)continue;
   // Rimuove le sole etichette geometriche OCR, mantenendo il testo della cella.
-  line=line.replace(/@-?\\d+(?:\\.\\d+)?:\\s*/g," ").replace(/\\s*\\|\\s*/g," ").replace(/\\s+/g," ").trim();
+  line=line.replace(/@-?\d+(?:\.\d+)?:\s*/g," ").replace(/\s*\|\s*/g," ").replace(/\s+/g," ").trim();
   const dateMatch=line.match(dateAtStart);
   if(!dateMatch)continue;
   const date=fullDate(dateMatch[1]);if(!date)continue;
   const detail=line.slice(dateMatch[0].length).trim(),label=norm(detail);
-  if(!label||/\\b(?:riposo\\s+non\\s+goduto|riposo\\s+lavorato|permesso\\s+lavorato)\\b/.test(label))continue;
+  if(!label||/\b(?:riposo\s+non\s+goduto|riposo\s+lavorato|permesso\s+lavorato)\b/.test(label))continue;
   let type="";
-  if(/\\briposo\\s+compensativo\\b/.test(label))type="riposo_compensativo";
-  else if(/\\briposo\\b/.test(label))type="riposo";
-  else if(/\\bferie(?:\\s+godut[ei])?\\b/.test(label))type="ferie";
-  else if(/\\bpermess[oi]\\b/.test(label))type="permesso";
-  else if(/\\bmalattia\\b/.test(label))type="malattia";
+  if(/\briposo\s+compensativo\b/.test(label))type="riposo_compensativo";
+  else if(/\briposo\b/.test(label))type="riposo";
+  else if(/\bferie(?:\s+godut[ei])?\b/.test(label))type="ferie";
+  else if(/\bpermess[oi]\b/.test(label))type="permesso";
+  else if(/\bmalattia\b/.test(label))type="malattia";
   if(!type)continue;
   // Una riga di causale non deve contenere orari di servizio: in quel caso
   // resta responsabilità del parser turni, non del parser presenze.
-  if((detail.match(/\\b(?:[01]?\\d|2[0-3])\\s*[:,.]\\s*[0-5]\\d\\b/g)||[]).length>=2)continue;
+  if((detail.match(/\b(?:[01]?\d|2[0-3])\s*[:,.]\s*[0-5]\d\b/g)||[]).length>=2)continue;
   let ore=0;
   if(type==="permesso"){
-   const duration=detail.match(/(?:\\bore?\\s*[:=]?\\s*)(\\d{1,2}(?:[,.]\\d{1,2})?)|\\b(\\d{1,2}(?:[,.]\\d{1,2})?)\\s*ore?\\b/i);
+   const duration=detail.match(/(?:\bore?\s*[:=]?\s*)(\d{1,2}(?:[,.]\d{1,2})?)|\b(\d{1,2}(?:[,.]\d{1,2})?)\s*ore?\b/i);
    if(duration)ore=italianNumber(duration[1]||duration[2])||0;
    if(ore<0||ore>24)ore=0;
   }
@@ -883,6 +883,11 @@ function parseTurns(text){
   if(!currentDate||!segment.trim())continue;
   const matches=[...segment.matchAll(timeRe)];
   if(matches.length>=2){const sharedPost=segment.replace(timeRe," ").replace(/\s+/g," ").trim();for(let i=0;i+1<matches.length;i+=2){const a=matches[i],b=matches[i+1],next=matches[i+2],start=String(a[1]).padStart(2,"0")+":"+a[2],end=String(b[1]).padStart(2,"0")+":"+b[2],localPost=segment.slice(b.index+b[0].length,next?next.index:segment.length);addShift(currentDate,segment,start,end,localPost.trim()?localPost:sharedPost)}continue}
+ }
+ // Aggiungi le causali esplicite dello statino senza inferire giorni vuoti.
+ for(const item of parseAttendanceMarkers(text)){
+  const key=[item.date,item.type,item.ore||0].join("|");
+  if(!seen.has(key)){seen.add(key);out.push(item)}
  }
  return out;
 }
