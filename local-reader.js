@@ -386,7 +386,16 @@ function parsePayslip(text,fields,customAliases){
  out.details={};
  out.leave={ferie:{maturate:null,godute:null,residue:null},permessi:{maturate:null,godute:null,residue:null}};
  const leaveLabels={ferie:{maturate:['ferie maturate','ferie maturato','maturazione ferie','maturato ferie','maturazione'],godute:['ferie godute','ferie goduto','godimento ferie','goduto ferie'],residue:['ferie residue','ferie residuo','saldo ferie','residuo ferie','saldo']},permessi:{maturate:['permessi maturati','maturazione permessi','maturato permessi'],godute:['permessi goduti','godimento permessi','permessi usufruiti','permessi utilizzati'],residue:['permessi residui','residuo permessi','saldo permessi']}};
- for(const [group,items] of Object.entries(leaveLabels))for(const [kind,names] of Object.entries(items)){const detail={};const value=labeledValue(scanLines,names,false,detail,true);if(value!==null){out.leave[group][kind]=value;out.details['leave_'+group+'_'+kind]=detail}}
+ // Le quantità "godute" non vengono importate da una semplice etichetta seguita
+ // da un numero: nei PDF Zucchetti l'OCR può leggere codici, colonne adiacenti
+ // o numeri di maturazione come giorni goduti. Per questi due campi accettiamo
+ // soltanto l'associazione esplicita per intestazioni di colonna in
+ // parseLeaveTableColumns(), che conserva la posizione della cella.
+ for(const [group,items] of Object.entries(leaveLabels))for(const [kind,names] of Object.entries(items)){
+  if(kind==="godute")continue;
+  const detail={};const value=labeledValue(scanLines,names,false,detail,true);
+  if(value!==null){out.leave[group][kind]=value;out.details['leave_'+group+'_'+kind]=detail}
+ }
  parseLeaveTableColumns(text,out);
  const cellRows=String(text||"").split(/\r?\n/).map((line,index)=>({line:line.trim(),index,cells:String(line).replace(/^\s*RIGA\s*\d+\s*:\s*/i,"").split("|").map(x=>x.trim()).filter(Boolean)})).filter(x=>x.line);
  const amountCell=s=>/^\s*[€]?\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\s][0-9OIl]{3})+|[0-9OIl]+)[,.][0-9OIl]{2,5}\s*[€]?\s*$/.test(String(s||""));
