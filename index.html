@@ -926,7 +926,7 @@ async function pdfToImgs(f,max,forceOCR=false,withGeometry=false,forceAllOCR=fal
    }
   }
   if(!texts.length&&!out.length)throw{code:"pdf_pages_failed",detail:warnings.join(" ")};
-  return{imgs:out,imagePages,text:texts.join("\n\n").slice(0,60000),warnings,pdfDiagnostics:{pageCount:count,processedPages:pagesToRead,pagesWithText:texts.map(x=>Number((x.match(/^PAGINA (\\d+):/m)||[])[1])).filter(Number.isFinite),pagesSentToOCR:imagePages.slice(),textCharactersByPage:texts.map(x=>({page:Number((x.match(/^PAGINA (\\d+):/m)||[])[1]),characters:x.replace(/^PAGINA \\d+:\\n/,"").length}))}};
+  return{imgs:out,imagePages,text:texts.join("\n\n").slice(0,60000),warnings,pdfDiagnostics:{pageCount:count,processedPages:pagesToRead,pagesWithText:texts.map(x=>Number((x.match(/^PAGINA (\d+):/m)||[])[1])).filter(Number.isFinite),pagesSentToOCR:imagePages.slice(),textCharactersByPage:texts.map(x=>({page:Number((x.match(/^PAGINA (\d+):/m)||[])[1]),characters:x.replace(/^PAGINA \d+:\n/,"").length}))}};
  }catch(error){
   if(error&&error.code)throw error;
   const name=String(error?.name||"Error").slice(0,60),message=String(error?.message||error||"Errore sconosciuto").replace(/[<>]/g,"").slice(0,180);
