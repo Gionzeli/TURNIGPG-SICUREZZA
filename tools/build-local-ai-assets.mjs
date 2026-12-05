@@ -15,7 +15,7 @@ const download=async(url,target)=>{const response=await fetch(url);if(!response.
 await download("https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv6_small_det_onnx_infer.tar","vendor/paddle/models/PP-OCRv6_small_det.tar");
 await download("https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv6_small_rec_onnx_infer.tar","vendor/paddle/models/PP-OCRv6_small_rec.tar");
 const ortDir=path.join(deps,"onnxruntime-web/dist");
-for(const name of await readdir(ortDir))if(name.endsWith(".wasm"))await copyFile(path.join(ortDir,name),path.join(root,"vendor/paddle/ort",name));
+for(const name of await readdir(ortDir))if(name.endsWith(".wasm")||name.endsWith(".mjs"))await copyFile(path.join(ortDir,name),path.join(root,"vendor/paddle/ort",name));
 const entry=path.join(root,".build/local-ai/paddle-entry.js");
 await mkdir(path.dirname(entry),{recursive:true});
 await writeFile(entry,`import { PaddleOCR } from "@paddleocr/paddleocr-js";
