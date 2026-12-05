@@ -40,6 +40,7 @@ await add("paddle-runtime","vendor/paddle/paddleocr.bundle.js",paddleVersion,"Ap
 await add("paddle-det-model","vendor/paddle/models/PP-OCRv6_small_det.tar","PP-OCRv6-small","Apache-2.0","PaddleOCR official PP-OCRv6 small detection model");
 await add("paddle-rec-model","vendor/paddle/models/PP-OCRv6_small_rec.tar","PP-OCRv6-small","Apache-2.0","PaddleOCR official PP-OCRv6 small recognition model");
 for(const name of await readdir(path.join(root,"vendor/paddle/ort")))if(name.endsWith(".wasm")||name.endsWith(".mjs"))await add("paddle-wasm","vendor/paddle/ort/"+name,"onnxruntime-web","MIT","onnxruntime-web bundled with PaddleOCR");
+for(const required of ["ort-wasm-simd-threaded.jsep.wasm","ort-wasm-simd-threaded.jsep.mjs","ort-wasm-simd-threaded.wasm","ort-wasm-simd-threaded.mjs"]){if(!assets.some(x=>x.path==="vendor/paddle/ort/"+required))throw new Error("Runtime ONNX incompleto: "+required)}
 const manifest={schemaVersion:1,enabled:true,mode:"bundled-offline",requiredRoles:roles,assets,note:"PDF.js e PaddleOCR PP-OCRv6 sono confezionati same-origin. L'OCR viene eseguito sul dispositivo; nessun cedolino è inviato a servizi AI esterni."};
 await writeFile(path.join(root,"local-ai-assets.json"),JSON.stringify(manifest,null,2)+"\n");
 console.log("Creati "+assets.length+" asset locali PaddleOCR/PDF.js verificati.");
