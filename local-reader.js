@@ -1,6 +1,6 @@
 import { createLocalLearning } from "./local-learning.js";
 import { createLocalDocumentPipeline } from "./local-document-pipeline.js";
-import { ZUCCHETTI_PAYROLL_LAYOUTS, SHIFT_SHEET_LAYOUT } from "./local-document-layouts.js";
+import { ZUCCHETTI_PAYROLL_LAYOUTS, G4_PAYROLL_LAYOUT, SHIFT_SHEET_LAYOUT } from "./local-document-layouts.js";
 
 const ocrLearning = createLocalLearning();
 let ocrLearningAvailable = true;
@@ -322,6 +322,7 @@ function parseLeaveTableColumns(text,out){
  }
 }
 function parsePayslip(text,fields,customAliases){
+ const g4PayrollSignature=/G4\s+VIGILANZA\s+S\.?\s*P\.?\s*A\.?/i.test(String(text||""))&&(/MESE\s+RETRIBUITO/i.test(String(text||""))||/DESCRIZIONE\s+VOCE/i.test(String(text||"")));
  if(ocrLearningAvailable&&ocrLearning.applyEnabled){
   text=ocrLearning.applyAliases(text,"payroll");
   const merged={...(customAliases||{})};
@@ -330,6 +331,12 @@ function parsePayslip(text,fields,customAliases){
  }
  const lines=String(text||"").split(/\r?\n/).map(x=>x.replace(/^RIGA \d+:\s*/i,"").replace(/^Riga \d+:\s*/i,"").replace(/\s*\|\s*/g," ").trim()).filter(Boolean),aliases={
  paga_base:["paga base","minimo tabellare","minimo contrattuale","retribuzione base","retribuzione tabellare","stipendio base","minimo ccnl","minimo contrattuale mensile"],scatti:["scatti","scatti anzianita","scatti di anzianita"],altre_fisse:["superminimo","elemento distinto","indennita fissa","altre voci fisse"],ore_mensili:["ore mensili","orario mensile","ore contrattuali"],ore_turno:["ore turno","durata turno","ore giornaliere"],straordinario_perc:["maggiorazione straordinario","straordinario %","maggiorazione straord"],straordinario_ora:["straordinario euro ora","straordinario orario","compenso straordinario"],notturno_turno:["indennita notturna","maggiorazione notturno","notturno turno"],piantonato_turno:["piantonamento","indennita piantonamento"],domenica_ora:["maggiorazione domenicale","lavoro domenicale","domenica ora"],riposo_non_goduto:["riposo non goduto","riposo lavorato","festivita non goduta"],buono_pasto:["buono pasto","ticket restaurant","ticket"],inps_rate:["aliquota inps","inps %"],irpef_rate:["aliquota irpef","irpef %"],sindacato:["trattenuta sindacale","sindacato"],cessione:["cessione quinto","cessione del quinto"],addizionale_regionale:["addizionale regionale","trattenuta addizionale regionale","addizionale irpef regionale"],addizionale_comunale:["addizionale comunale","trattenuta addizionale comunale","addizionale provinciale","addizionale irpef comunale"],altre_trattenute:["altre trattenute"]};
+ // Il P.B.T.C. G4 identifica la paga base tabellare; "Retribuzione di fatto"
+ // resta distinta perché può includere altre componenti fisse.
+ if(g4PayrollSignature){
+  aliases.paga_base=[...new Set([...(aliases.paga_base||[]),"P.B.T.C.","P B T C","PBTC","paga base tabellare conglobata"])];
+  aliases.scatti=[...new Set([...(aliases.scatti||[]),"Scatti anzianità","Scatti anzianita"])];
+ }
  // Schemi di riferimento: variante a celle adiacenti e variante a colonne.
  for(const layout of ZUCCHETTI_PAYROLL_LAYOUTS)for(const [key,names] of Object.entries(layout.labels||{}))aliases[key]=[...new Set([...(aliases[key]||[]),...names])];
  // Alcuni PDF/OCR spezzano anche le etichette su righe consecutive
@@ -453,6 +460,32 @@ function parsePayslip(text,fields,customAliases){
    break;
   }
  }
+ // Profilo G4: P.B.T.C. è l'unica voce mappata alla paga base. La
+ // Retribuzione di fatto resta separata e non viene usata come sostituto.
+ if(g4PayrollSignature&&out.paga_base===undefined){
+  const baseLabels=[];
+  for(const row of geometryRows)for(let i=0;i<row.length;i++){
+   const one=norm(row[i].text),two=norm(row[i].text+" "+(row[i+1]?.text||""));
+   if(/(?:^|\\s)p\\.?\\s*b\\.?\\s*t\\.?\\s*c\\.?(?:$|\\s)/.test(one)||/(?:^|\\s)p\\.?\\s*b\\.?\\s*t\\.?\\s*c\\.?(?:$|\\s)/.test(two)){
+    if(Number.isFinite(row[i].x))baseLabels.push({x:row[i].x,source:row.map(c=>c.text).join(" | ")});
+   }
+  }
+  if(baseLabels.length===1){
+   const label=baseLabels[0],candidates=[];
+   for(let ri=0;ri<geometryRows.length;ri++){
+    const row=geometryRows[ri];
+    if(!row.some(c=>norm(c.text).includes("p.b.t.c")||norm(c.text).includes("p b t c")))continue;
+    for(let j=ri+1;j<Math.min(geometryRows.length,ri+5);j++){
+     const next=geometryRows[j];
+     if(next.some(c=>/\\b(?:scatti|superminimo|indennita|trattenute|totale|imponibile|netto)\\b/i.test(norm(c.text))))break;
+     for(const cell of next){if(!Number.isFinite(cell.x)||Math.abs(cell.x-label.x)>45||!geoAmount(cell))continue;const value=italianNumber(cell.text);if(value!==null&&value>0)candidates.push({value,source:next.map(c=>c.text).join(" | ")});}
+     if(candidates.length)break;
+    }
+    break;
+   }
+   if(candidates.length===1){out.paga_base=candidates[0].value;out.details.paga_base={matchedAlias:"P.B.T.C.",source:baseLabels[0].source+" / "+candidates[0].source,value:candidates[0].value,method:"profilo G4: proiezione della colonna P.B.T.C. tramite coordinate OCR"};}
+  }
+ }
  // Profilo Zucchetti Securpol: nel PDF campione il blocco fisso è
  // proiettato sulle colonne della tabella. I valori sono letti dal documento,
  // mai da importi di esempio; MINIMALE e P.A.T. Inail identificano le due
@@ -500,6 +533,7 @@ function parsePayslip(text,fields,customAliases){
  // Non usare il totale di LAVORO ORDINARIO: può riferirsi a pochi giorni e non alla base mensile.
  out.profile=parseContractProfile(text);
  if(zucchettiSecurpolSignature)out.profile.payroll_layout="zucchetti-securpol-retribuzione";
+ if(g4PayrollSignature){out.profile.payroll_layout=G4_PAYROLL_LAYOUT.id;out.profile.employer="G4 Vigilanza S.p.A.";out.profile.fixed_pay_source="P.B.T.C."; }
  return out;
 }
 function fullDate(line){
