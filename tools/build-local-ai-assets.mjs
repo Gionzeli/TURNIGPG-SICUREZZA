@@ -25,7 +25,7 @@ window.LocalPaddleOCR={createOffline:async()=>PaddleOCR.create({
  textDetectionModelAsset:{url:"./vendor/paddle/models/PP-OCRv6_small_det.tar"},
  textRecognitionModelName:"PP-OCRv6_small_rec",
  textRecognitionModelAsset:{url:"./vendor/paddle/models/PP-OCRv6_small_rec.tar"},
- ortOptions:{backend:"wasm",wasmPaths:"./ort/"}
+ ortOptions:{backend:"wasm",wasmPaths:new URL("./vendor/paddle/ort/",window.location.href).href}
 })};
 `);
 const esbuild=path.join(deps,".bin/esbuild");
