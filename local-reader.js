@@ -356,6 +356,60 @@ function extractZucchettiPayrollItems(text){
   }
   if(result.length)break;
  }
+ // Fallback PDF.js: ricostruisce le due colonne usando le coordinate
+ // già conservate nelle celle @x. Non deduce la natura di un importo dal
+ // solo testo: richiede intestazioni esplicite Competenze e Trattenute.
+ if(!result.length){
+  const geoRows=[];let page=0;
+  for(const rawLine of String(text||"").split(/\r?\n/)){
+   const pageMatch=rawLine.match(/^\s*PAGINA\s+(\d+)/i);if(pageMatch){page=Number(pageMatch[1]);continue}
+   if(page!==2)continue;
+   const line=rawLine.replace(/^\s*RIGA\s*\d+\s*:\s*/i,"");
+   const cells=line.split("|").map(raw=>{
+    const m=raw.trim().match(/^@(-?\d+(?:\.\d+)?):\s*(.*)$/);
+    return m?{x:Number(m[1]),text:m[2].trim()}:{x:null,text:raw.trim()};
+   }).filter(c=>c.text);
+   if(cells.length)geoRows.push({source:rawLine,cells});
+  }
+  const header={};
+  for(let i=0;i<geoRows.length;i++){
+   for(const cell of geoRows[i].cells){
+    if(!Number.isFinite(cell.x))continue;
+    const h=clean(cell.text);
+    if(header.competence===undefined&&/\bcompetenze\b/.test(h))header.competence={x:cell.x,row:i};
+    if(header.withholding===undefined&&/\btrattenute\b/.test(h))header.withholding={x:cell.x,row:i};
+   }
+   if(header.competence&&header.withholding)break;
+  }
+  if(header.competence&&header.withholding&&Math.abs(header.competence.x-header.withholding.x)>=35){
+   const left=Math.min(header.competence.x,header.withholding.x),right=Math.max(header.competence.x,header.withholding.x),boundary=(left+right)/2;
+   const competenceSide=header.competence.x<boundary?"left":"right";
+   for(let i=Math.max(header.competence.row,header.withholding.row)+1;i<Math.min(geoRows.length,Math.max(header.competence.row,header.withholding.row)+90);i++){
+    const row=geoRows[i],normalized=clean(row.cells.map(c=>c.text).join(" "));
+    if(/\b(?:fine cedolino|netto del mese|netto a pagare)\b/.test(normalized))break;
+    if(/\b(?:totale competenze|totale trattenute)\b/.test(normalized))continue;
+    const amounts=row.cells.filter(c=>Number.isFinite(c.x)&&money.test(c.text)).map(c=>({...c,value:italianNumber(c.text)})).filter(c=>c.value!==null&&c.value>=0);
+    if(!amounts.length)continue;
+    const competenceValues=amounts.filter(c=>(c.x<boundary)===(competenceSide==="left"));
+    const withholdingValues=amounts.filter(c=>(c.x<boundary)!==(competenceSide==="left"));
+    if(competenceValues.length>1||withholdingValues.length>1)continue;
+    const firstAmountX=Math.min(...amounts.map(c=>c.x));
+    const description=row.cells.filter(c=>c.x!==null&&c.x<firstAmountX&&!money.test(c.text))
+      .map(c=>c.text).filter(c=>/[a-zà-ÿ]{3}/i.test(c)&&!/\b(?:competenze|trattenute|codice|voce)\b/i.test(clean(c)))
+      .join(" ").replace(/\s+/g," ").trim();
+    if(description.length<3)continue;
+    if(/\b(?:totale|imponibile|netto|lordo|contributi totali)\b/i.test(clean(description)))continue;
+    const competence=competenceValues.length?competenceValues[0].value:null;
+    const withholding=withholdingValues.length?withholdingValues[0].value:null;
+    if(competence===null&&withholding===null)continue;
+    const codeMatch=description.match(/\b[A-Z]\d{4,6}\b/i),label=description.replace(/\b[A-Z]\d{4,6}\b/i,"").replace(/\s+/g," ").trim();
+    if(!label)continue;
+    const item={code:codeMatch?codeMatch[0].toUpperCase():"",label:label.slice(0,120),withholding,competence,source:row.source.slice(0,300)};
+    const key=[item.code,item.label,item.withholding,item.competence].join("|");
+    if(!seen.has(key)){seen.add(key);result.push(item)}
+   }
+  }
+ }
  return result.slice(0,100);
 }
 
