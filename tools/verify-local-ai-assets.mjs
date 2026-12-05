@@ -21,4 +21,5 @@ for(const item of manifest.assets){
 for(const role of roles)if(!seen.has(role))fail("ruolo mancante: "+role);
 for(const [role,file] of Object.entries(expected))if(!manifest.assets.some(x=>x.role===role&&x.path===file))fail("entrypoint mancante: "+role);
 if(!manifest.assets.some(x=>x.role==="paddle-wasm"&&x.path.startsWith("vendor/paddle/ort/")&&x.path.endsWith(".wasm")))fail("runtime WASM Paddle mancante");
+if(!manifest.assets.some(x=>x.role==="paddle-wasm"&&x.path.startsWith("vendor/paddle/ort/")&&x.path.endsWith(".mjs")))fail("loader JavaScript WASM Paddle mancante");
 console.log("PASS: PDF.js e PaddleOCR locali verificati con dimensione, licenza, origine e SHA-256.");
