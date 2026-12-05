@@ -614,6 +614,25 @@ function parsePayslip(text,fields,customAliases){
    {key:"paga_base",re:/\bminimale\b/i},
    {key:"scatti",re:/\bp\.?\s*a\.?\s*t\.?\s*.*inail\b/i}
   ];
+  // Fallback conservativo per la sola paga base: in questo modello
+  // Zucchetti la riga MINIMALE contiene il valore contrattuale mensile.
+  // Non richiede una coordinata precisa dell'etichetta se il PDF.js e PaddleOCR
+  // hanno separato le celle, ma accetta esclusivamente un unico importo con
+  // centesimi sulla riga MINIMALE e la dicitura Paga base nel documento.
+  if(out.paga_base===undefined&&/\\bpaga\\s+base\\b/i.test(String(text||""))){
+   for(const row of fixedRows){
+    const rowText=row.map(cell=>cell.text).join(" ");
+    if(!/\\bminimale\\b/i.test(rowText))continue;
+    const amounts=row.filter(cell=>Number.isFinite(cell.x)&&/^\\s*[€]?\\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\\s][0-9OIl]{3})+|[0-9OIl]+)[,.][0-9OIl]{2,5}\\s*[€]?\\s*$/.test(cell.text));
+    const distinct=[...new Map(amounts.map(cell=>[italianNumber(cell.text),cell])).entries()].filter(([value])=>value!==null&&value>0);
+    if(distinct.length===1){
+     const [value,cell]=distinct[0];
+     out.paga_base=value;
+     out.details.paga_base={matchedAlias:"Paga base / MINIMALE",source:rowText,value,method:"profilo Zucchetti Securpol: importo unico della riga MINIMALE"};
+    }
+    break;
+   }
+  }
   for(const anchor of anchors){
    if(out[anchor.key]!==undefined||!Number.isFinite(labelX[anchor.key]))continue;
    const candidates=[];
