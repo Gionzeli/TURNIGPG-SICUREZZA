@@ -210,7 +210,7 @@ function labeledValue(lines,aliases,requireCents=false,detail=null,allowZero=fal
  const rows=lines.map(x=>norm(String(x||"").replace(/^\s*(?:PAGINA|PAG\.)\s*\d+\s*:?\s*/i,"").replace(/^\s*RIGA\s*\d+\s*:?\s*/i,"").replace(/\u00a0/g," ").replace(/\s*\|\s*/g," ")));
  const valueOf=s=>{const m=String(s||"").match(number);if(!m)return null;const n=italianNumber(m[0]);return n!==null&&(allowZero?n>=0:n>0)?n:null};
  for(const alias of keys){
-  const safeAlias=alias.replace(/[.*+?^${}()|[\]]/g,"\\$&").replace(/\\/g,"\\\\");const label=new RegExp("(^|[^a-z])"+safeAlias.split(/\s+/).join("\\s+")+"(?=$|[^a-z])","i");
+  const safeAlias=alias.replace(/[.*+?^${}()|[\]]/g,"\\$&").replace(/\\/g,"\\\\");const label=new RegExp("(^|[^a-z])"+safeAlias.split(/\s+/).join("\s+")+"(?=$|[^a-z])","i");
   for(let i=0;i<rows.length;i++){
    const hit=label.exec(rows[i]);if(!hit)continue;
    // Quando più etichette precedono tutti gli importi nella stessa riga,
@@ -466,7 +466,7 @@ function parsePayslip(text,fields,customAliases){
   const baseLabels=[];
   for(const row of geometryRows)for(let i=0;i<row.length;i++){
    const one=norm(row[i].text),two=norm(row[i].text+" "+(row[i+1]?.text||""));
-   if(/(?:^|\\s)p\\.?\\s*b\\.?\\s*t\\.?\\s*c\\.?(?:$|\\s)/.test(one)||/(?:^|\\s)p\\.?\\s*b\\.?\\s*t\\.?\\s*c\\.?(?:$|\\s)/.test(two)){
+   if(/(?:^|\s)p\\.?\s*b\\.?\s*t\\.?\s*c\\.?(?:$|\s)/.test(one)||/(?:^|\s)p\\.?\s*b\\.?\s*t\\.?\s*c\\.?(?:$|\s)/.test(two)){
     if(Number.isFinite(row[i].x))baseLabels.push({x:row[i].x,source:row.map(c=>c.text).join(" | ")});
    }
   }
@@ -477,7 +477,7 @@ function parsePayslip(text,fields,customAliases){
     if(!row.some(c=>norm(c.text).includes("p.b.t.c")||norm(c.text).includes("p b t c")))continue;
     for(let j=ri+1;j<Math.min(geometryRows.length,ri+5);j++){
      const next=geometryRows[j];
-     if(next.some(c=>/\\b(?:scatti|superminimo|indennita|trattenute|totale|imponibile|netto)\\b/i.test(norm(c.text))))break;
+     if(next.some(c=>/\b(?:scatti|superminimo|indennita|trattenute|totale|imponibile|netto)\b/i.test(norm(c.text))))break;
      for(const cell of next){if(!Number.isFinite(cell.x)||Math.abs(cell.x-label.x)>45||!geoAmount(cell))continue;const value=italianNumber(cell.text);if(value!==null&&value>0)candidates.push({value,source:next.map(c=>c.text).join(" | ")});}
      if(candidates.length)break;
     }
