@@ -520,7 +520,7 @@ details summary{padding:3px 0;font-weight:650}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="2.4.25",ADMIN_WA="393923801549";
+const APP_VER="2.4.26",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo lavorato","tg w"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","permesso_lavorato"];
@@ -926,7 +926,7 @@ async function pdfToImgs(f,max,forceOCR=false,withGeometry=false,forceAllOCR=fal
    }
   }
   if(!texts.length&&!out.length)throw{code:"pdf_pages_failed",detail:warnings.join(" ")};
-  return{imgs:out,imagePages,text:texts.join("\n\n").slice(0,60000),warnings};
+  return{imgs:out,imagePages,text:texts.join("\n\n").slice(0,60000),warnings,pdfDiagnostics:{pageCount:count,processedPages:pagesToRead,pagesWithText:texts.map(x=>Number((x.match(/^PAGINA (\\d+):/m)||[])[1])).filter(Number.isFinite),pagesSentToOCR:imagePages.slice(),textCharactersByPage:texts.map(x=>({page:Number((x.match(/^PAGINA (\\d+):/m)||[])[1]),characters:x.replace(/^PAGINA \\d+:\\n/,"").length}))}};
  }catch(error){
   if(error&&error.code)throw error;
   const name=String(error?.name||"Error").slice(0,60),message=String(error?.message||error||"Errore sconosciuto").replace(/[<>]/g,"").slice(0,180);
@@ -941,18 +941,19 @@ const cleanPost=p=>String(p||"").replace(/\bVIGILANZA\s+FISSA\b/gi,"").replace(/
 let aiKind="";
 $("aip").onclick=()=>{aiKind="p";$("aif").click()};$("ait").onclick=()=>{aiKind="t";$("aif").click()};
 let lastQwenDocumentResult=null,lastQwenFailure="";
-let lastDocumentWarnings=[];
+let lastDocumentWarnings=[],lastDocumentDiagnostics=null;
 async function readDocumentText(f,st,kind){
- lastQwenDocumentResult=null;lastQwenFailure="";lastDocumentWarnings=[];
+ lastQwenDocumentResult=null;lastQwenFailure="";lastDocumentWarnings=[];lastDocumentDiagnostics=null;
  st.textContent="Verifica e attivazione del lettore OCR offline…";
  await window.LocalDocAI.ensureReady();
  st.textContent="Preparazione del documento…";
  const src=await srcOf(f,6,kind==="p",kind==="p"||kind==="t",kind==="t");
  let documentText=String(src.text||"");
+ lastDocumentDiagnostics=src.pdfDiagnostics||null;
  lastDocumentWarnings.push(...(src.warnings||[]));
  const progress=p=>{
   if(p.phase==="ocr-page")st.textContent="Tesseract: lettura pagina "+p.page+" di "+p.total+"…";
-  else if(p.phase==="paddle-page")st.textContent="PaddleOCR: lettura pagina "+p.page+" di "+p.total+"…";
+  else if(p.phase==="paddle-page")st.textContent=lastDocumentDiagnostics?"PaddleOCR: pagina PDF "+p.page+" (immagine "+(src.imagePages.indexOf(p.page)+1)+" di "+p.total+")…":"PaddleOCR: lettura pagina "+p.page+" di "+p.total+"…";
   else if(p.phase==="paddle")st.textContent=p.detail||"Preparazione PaddleOCR…";
   else if(p.phase==="ocr")st.textContent=p.progress!=null?"Tesseract: "+p.progress+"%…":(p.detail||"Preparazione OCR locale…");
  };
@@ -1003,7 +1004,7 @@ async function aiImport(kind,f,st){
   if($("aidiag"))$("aidiag").remove();
   if(!window.LocalDocAI)throw{code:"lib"};
   documentText=await readDocumentText(f,st,kind);
-  if(lastQwenFailure||lastDocumentWarnings.length)showDiag([lastQwenFailure?"QWEN NON DISPONIBILE — "+lastQwenFailure:"",lastDocumentWarnings.length?"AVVISI DI LETTURA PER PAGINA —\n"+lastDocumentWarnings.map(x=>"• "+x).join("\n"):"","Il testo estratto viene analizzato dal parser locale. Qwen esegue un controllo aggiuntivo solo se disponibile; se non è disponibile, la lettura prosegue senza di esso. Vengono importati automaticamente solo i valori associati con certezza alla relativa voce; se la paga base resta ambigua, puoi inserirla manualmente senza modificare gli altri campi."].filter(Boolean).join("\n\n"));
+  if(lastQwenFailure||lastDocumentWarnings.length||lastDocumentDiagnostics)showDiag([lastDocumentDiagnostics?"DIAGNOSTICA PDF — pagine rilevate: "+lastDocumentDiagnostics.pageCount+"; pagine elaborate: "+lastDocumentDiagnostics.processedPages+"; pagine con testo PDF.js: "+(lastDocumentDiagnostics.pagesWithText.join(", ")||"nessuna")+"; pagine inviate a PaddleOCR: "+(lastDocumentDiagnostics.pagesSentToOCR.join(", ")||"nessuna")+". Caratteri estratti per pagina: "+(lastDocumentDiagnostics.textCharactersByPage.map(x=>"p."+x.page+"="+x.characters).join(", ")||"nessuno")+".":"",lastQwenFailure?"QWEN NON DISPONIBILE — "+lastQwenFailure:"",lastDocumentWarnings.length?"AVVISI DI LETTURA PER PAGINA —\n"+lastDocumentWarnings.map(x=>"• "+x).join("\n"):"","Il testo estratto viene analizzato dal parser locale. Qwen esegue un controllo aggiuntivo solo se disponibile; se non è disponibile, la lettura prosegue senza di esso. Vengono importati automaticamente solo i valori associati con certezza alla relativa voce; se la paga base resta ambigua, puoi inserirla manualmente senza modificare gli altri campi."].filter(Boolean).join("\n\n"));
   fase="riconoscimento locale dei dati";st.textContent="Analisi del documento sul dispositivo…";
   if(kind==="f"){
    let rec=window.LocalDocAI.parseTraining(documentText);
@@ -1314,9 +1315,9 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.9"></script>
 <!-- Bootstrap OCR caricato solo quando si apre un documento, dal lettore locale. -->
-<script type="module" src="local-reader.js?v=2.4.19"></script>
+<script type="module" src="local-reader.js?v=2.4.20"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.284").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.292").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 </body>
