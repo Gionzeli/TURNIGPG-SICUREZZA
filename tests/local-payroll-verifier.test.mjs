@@ -74,3 +74,28 @@ test("non inventa dati se etichette o valori sono ambigui", () => {
  assert.equal(result.month, "2026-09");
  assert.deepEqual(result.hours, {});
 });
+
+
+test("normalizza le coordinate PaddleOCR senza scambiare coordinate o voci economiche per ore", () => {
+ const result = extractPayrollComparison([
+  "PAGINA 1:",
+  "RIGA 1: @120: Dipendente | @410: ZELANO GIANFRANCO",
+  "RIGA 2: @120: Periodo paga | @410: Settembre 2026",
+  "RIGA 3: @120: Totale ore lavorate | @650: 168,00",
+  "RIGA 4: @120: Ore notturne | @650: 32,00",
+  "RIGA 5: @120: Riposo non goduto | @650: 174,00 €",
+  "RIGA 6: @120: Netto busta | @650: 23.056,65 €"
+ ].join("\\n"));
+ assert.equal(result.employee, "ZELANO GIANFRANCO");
+ assert.equal(result.month, "2026-09");
+ assert.deepEqual(result.hours, { worked:168, night:32 });
+});
+
+test("non interpreta ore mensili contrattuali o straordinari come totale ore lavorate", () => {
+ const result = extractPayrollComparison([
+  "Ore mensili: 275,00",
+  "Ore mensili straordinarie: 12,00",
+  "Riposo non goduto: 13,00000 / 174,00"
+ ].join("\\n"));
+ assert.deepEqual(result.hours, {});
+});
