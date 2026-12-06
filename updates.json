@@ -1,5 +1,16 @@
 [
   {
+    "version": "2.4.65",
+    "date": "2026-12-06",
+    "title": "Versione 2.4.65 – Conferma e salvataggio regole nella memoria Qwen",
+    "notes": [
+      "Collegata l’interfaccia alla memoria documentale locale: puoi salvare una regola generica di impaginazione per cedolini o turni, soltanto dopo conferma esplicita.",
+      "Le regole vengono salvate in questo browser e fornite a Qwen come contesto; non sono addestramento del modello e non vengono considerate prove di importi o turni.",
+      "La memoria rifiuta regole con pattern di dati numerici/personali; non memorizza il documento, l’OCR o i valori estratti.",
+      "Deploy aggiornato senza cancellare dati applicativi o memorie esistenti."
+    ]
+  },
+  {
     "version": "2.4.64",
     "date": "2026-12-06",
     "title": "Versione 2.4.64 – Memoria locale di layout per Qwen",
