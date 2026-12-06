@@ -1,5 +1,16 @@
 [
   {
+    "version": "2.4.58",
+    "date": "2026-12-06",
+    "title": "Versione 2.4.58 – Attivazione Qwen con verifica reale e fallback compatibile",
+    "notes": [
+      "Qwen usa q4 su WebGPU come impostazione compatibile e abilita q4f16 solo se l'adattatore dichiara il supporto shader-f16.",
+      "L'attivazione manuale verifica ora una vera generazione di testo: non segnala Qwen pronto se il modello si è soltanto caricato.",
+      "Se l'inferenza WebGPU fallisce, dopo consenso Qwen tenta CPU/WebAssembly e ripete il test. Il testo dei documenti resta sul dispositivo.",
+      "Aggiornati i riferimenti cache del modulo Qwen, del lettore e del Service Worker."
+    ]
+  },
+  {
     "version": "2.4.57",
     "date": "2026-12-06",
     "title": "Versione 2.4.57 – Recupero descrizioni Zucchetti separate dagli importi",
