@@ -1,0 +1,19 @@
+# API — sviluppo iniziale
+
+## Avvio locale
+
+1. Copiare `.env.example` in `.env` e impostare un valore casuale lungo per `API_TOKEN`.
+2. Avviare PostgreSQL con `docker compose -f infra/docker-compose.yml up -d` dalla directory `next`.
+3. Applicare lo schema: `psql "$DATABASE_URL" -f infra/schema.sql`.
+4. Da `next/apps/api`: `npm install`, quindi `npm run dev`.
+
+## Endpoint
+
+- `GET /health`: controllo di disponibilità.
+- `POST /api/documents`: caricamento PDF autenticato con Bearer token; campi multipart `document`, `documentType` (`payslip`, `shift_roster`, `other`), `periodYear`, `periodMonth`.
+
+Limiti iniziali: un PDF per richiesta, massimo 15 MB. Il file viene salvato in una directory privata e il database conserva chiave di archiviazione e SHA-256. Non esiste ancora un'interfaccia di autenticazione utenti: il token è solo un meccanismo provvisorio per sviluppo locale e non deve essere distribuito nel browser né usato come autenticazione di produzione.
+
+## Verifiche
+
+`npm test` esegue i test unitari del controllo iniziale della firma PDF. Questi test non dimostrano ancora la corretta lettura del contenuto dei PDF.
