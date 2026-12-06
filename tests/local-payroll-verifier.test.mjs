@@ -99,3 +99,19 @@ test("non interpreta ore mensili contrattuali o straordinari come totale ore lav
  ].join("\n"));
  assert.deepEqual(result.hours, {});
 });
+
+
+test("non confonde la diagnostica Zucchetti con ore lavorate", () => {
+ const result = extractPayrollComparison([
+  "Ore mensili straordinarie / @275:2025 @265:2025",
+  "Riposo n.g. €: 174,00- @558: IMPORTOsBASE @132:riposo non goduto @121:13,00000 /",
+  "@174:23.056,65",
+  "INPS %: 36,00 @33:Codice Fiscale @176:Posizione aliquota inps",
+  "CCNL/CNEL: HV17 Vigilanza Privata e Servizi di Sicurezza",
+  "Livello: 4",
+  "ZO0001 paga base - Competenze"
+ ].join("\\n"));
+ assert.deepEqual(result.hours, {});
+ assert.equal(result.employee, null);
+ assert.equal(result.month, null);
+});
