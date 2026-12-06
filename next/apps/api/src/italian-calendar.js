@@ -40,9 +40,11 @@ export function italianCalendarFlags(isoDate) {
   }
   const fixedName = FIXED_HOLIDAYS.get(isoDate.slice(5));
   const easter = easterSunday(year);
-  easter.setUTCDate(easter.getUTCDate() + 1);
-  const isEasterMonday = easter.getUTCFullYear() === year && easter.getUTCMonth() + 1 === month && easter.getUTCDate() === day;
-  const holidayName = fixedName ?? (isEasterMonday ? "Lunedì dell'Angelo" : null);
+  const isEasterSunday = easter.getUTCFullYear() === year && easter.getUTCMonth() + 1 === month && easter.getUTCDate() === day;
+  const easterMonday = new Date(easter);
+  easterMonday.setUTCDate(easterMonday.getUTCDate() + 1);
+  const isEasterMonday = easterMonday.getUTCFullYear() === year && easterMonday.getUTCMonth() + 1 === month && easterMonday.getUTCDate() === day;
+  const holidayName = fixedName ?? (isEasterSunday ? "Pasqua" : isEasterMonday ? "Lunedì dell'Angelo" : null);
   return {
     isSunday: date.getUTCDay() === 0,
     isNationalHoliday: Boolean(holidayName),
