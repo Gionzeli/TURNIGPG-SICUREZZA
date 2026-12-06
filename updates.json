@@ -1,5 +1,14 @@
 [
   {
+    "version": "2.4.57",
+    "date": "2026-12-06",
+    "title": "Versione 2.4.57 – Recupero descrizioni Zucchetti separate dagli importi",
+    "notes": [
+      "Il parser delle voci economiche Zucchetti recupera anche descrizioni e codici che PaddleOCR ha disposto sulla riga immediatamente precedente agli importi, senza associare importi lontani o righe che contengono già altre cifre.",
+      "Aggiornati i riferimenti cache del lettore, di Qwen, del bootstrap e del Service Worker. L'importazione continua a richiedere la conferma dell'anteprima e non modifica dati se viene annullata."
+    ]
+  },
+  {
     "version": "2.4.56",
     "date": "2026-12-06",
     "title": "Versione 2.4.56 – Recupero voci Zucchetti e fallback Qwen in inferenza",
