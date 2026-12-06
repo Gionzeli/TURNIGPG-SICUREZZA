@@ -30,7 +30,7 @@ function easterSunday(year) {
 }
 
 export function italianCalendarFlags(isoDate) {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(isoDate ?? "")) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate ?? "")) {
     throw new Error("Data calendario non valida");
   }
   const [year, month, day] = isoDate.split("-").map(Number);
