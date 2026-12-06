@@ -4,6 +4,8 @@
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {
     "dev:web": "npm run dev --workspace @turni/web",
-    "dev:api": "npm run dev --workspace @turni/api"
+    "dev:api": "npm run dev --workspace @turni/api",
+    "build:web": "npm run build --workspace @turni/web",
+    "test:api": "npm test --workspace @turni/api"
   }
 }
