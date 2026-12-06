@@ -1,4 +1,4 @@
-import UploadForm from "./upload-form";
+import Dashboard from "./dashboard";
 
 export default function Home() {
   return (
@@ -10,9 +10,9 @@ export default function Home() {
           Acquisizione controllata di buste paga e turni. Ogni dato estratto resta da verificare prima di qualsiasi confronto o calcolo.
         </p>
       </header>
-      <UploadForm />
+      <Dashboard />
       <footer style={{ marginTop: 22, color: "#697586", fontSize: 13, lineHeight: 1.5 }}>
-        Ambiente di sviluppo: non usare dati personali reali finché non saranno completati autenticazione utenti, autorizzazioni e verifiche di sicurezza.
+        I documenti sono accessibili solo all'account proprietario. I dati estratti restano da verificare prima di qualsiasi calcolo.
       </footer>
     </main>
   );
