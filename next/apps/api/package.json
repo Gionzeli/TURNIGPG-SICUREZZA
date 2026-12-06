@@ -18,5 +18,8 @@
     "pdfjs-dist": "^4.10.38",
     "pg": "^8.13.1",
     "tesseract.js": "^6.0.1"
+  },
+  "devDependencies": {
+    "pdfkit": "^0.16.0"
   }
 }
