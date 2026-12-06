@@ -1,6 +1,6 @@
 const MODEL_ID="onnx-community/Qwen2.5-0.5B-Instruct";
 const MODEL_REVISION="516c8d04add8a80c5228f32102b57953b8d421a9";
-let runtimePromise=null,generatorPromise=null,generator=null;
+let runtimePromise=null,generatorPromise=null,generator=null,generatorDevice=null;
 function normalize(v){return String(v??"").normalize("NFKC").toLocaleLowerCase("it").replace(/\s+/g," ").trim()}
 function parseItalianNumber(v){let s=String(v??"").replace(/[^0-9,.-]/g,"");if(!s)return NaN;if(s.includes(","))s=s.replace(/\./g,"").replace(",",".");else if((s.match(/\./g)||[]).length>1)s=s.replace(/\./g,"");return Number(s)}
 function parseJson(text){const raw=String(text||"").replace(/<\|im_end\|>|<\|endoftext\|>/g,"").trim();const a=raw.indexOf("{"),b=raw.indexOf("[");let start=-1,end=-1;if(a>=0&&(b<0||a<b)){start=a;end=raw.lastIndexOf("}")}else if(b>=0){start=b;end=raw.lastIndexOf("]")}if(start<0||end<=start)throw new Error("Qwen non ha restituito JSON verificabile.");return JSON.parse(raw.slice(start,end+1))}
@@ -44,11 +44,42 @@ async function ensureGenerator(onProgress){
    runtime.env.backends.onnx.wasm.numThreads=1;
    pipe=await makePipeline();
   }
-  generator=pipe;try{localStorage.setItem("tg_qwen_download_accepted_v2_"+device,"1")}catch{}onProgress?.("Qwen locale pronto ("+(device==="wasm"?"CPU/WASM":"WebGPU")+"): controllo del documento…");return generator;
+  generator=pipe;generatorDevice=device;try{localStorage.setItem("tg_qwen_download_accepted_v2_"+device,"1")}catch{}onProgress?.("Qwen locale pronto ("+(device==="wasm"?"CPU/WASM":"WebGPU")+"): controllo del documento…");return generator;
  })().catch(e=>{generatorPromise=null;generator=null;throw e});
  const result=await generatorPromise;if(!result)generatorPromise=null;return result;
 }
-async function generate(messages,onProgress,maxTokens=900){const pipe=await ensureGenerator(onProgress);if(!pipe)return null;return outputText(await pipe(messages,{max_new_tokens:maxTokens,do_sample:false,temperature:0}))}
+async function activateCpuAfterInferenceFailure(onProgress,webgpuError){
+ const consentKey="tg_qwen_download_accepted_v2_wasm";
+ const detail=String(webgpuError?.message||webgpuError||"errore WebGPU durante l’inferenza").replace(/[<>]/g,"").slice(0,220);
+ if(localStorage.getItem(consentKey)!=="1"&&!confirm("Qwen è stato caricato ma l’inferenza WebGPU è fallita.\\n\\nErrore: "+detail+"\\n\\nVuoi tentare la modalità alternativa CPU/WebAssembly? Può richiedere un download separato (circa 786 MB) e sarà più lenta. Il documento resta sul dispositivo."))return null;
+ onProgress?.("Inferenza WebGPU non riuscita: preparo il motore alternativo CPU/WASM…");
+ const runtime=await loadRuntime();
+ runtime.env.useBrowserCache=true;runtime.env.useFS=false;runtime.env.allowRemoteModels=true;
+ runtime.env.backends.onnx.wasm.wasmPaths=new URL("./vendor/qwen/ort/",window.location.href).href;
+ runtime.env.backends.onnx.wasm.numThreads=1;
+ generator=null;generatorPromise=null;generatorDevice=null;
+ generatorPromise=runtime.pipeline("text-generation",MODEL_ID,{revision:MODEL_REVISION,dtype:"q4",device:"wasm",progress_callback:info=>{
+  if(info?.status==="progress"&&Number.isFinite(info.progress))onProgress?.("Download Qwen CPU: "+Math.round(info.progress)+"% — "+String(info.file||"modello"));
+  else if(info?.status==="initiate")onProgress?.("Download Qwen CPU: "+String(info.file||"preparazione file"));
+  else if(info?.status==="done")onProgress?.("File Qwen CPU completato: "+String(info.file||""));
+ }});
+ try{
+  generator=await generatorPromise;generatorDevice="wasm";
+  try{localStorage.setItem(consentKey,"1")}catch{}
+  onProgress?.("Qwen pronto in modalità CPU/WASM: riprovo l’inferenza…");
+  return generator;
+ }catch(error){generator=null;generatorPromise=null;generatorDevice=null;throw error}
+}
+async function generate(messages,onProgress,maxTokens=900){
+ let pipe=await ensureGenerator(onProgress);if(!pipe)return null;
+ try{return outputText(await pipe(messages,{max_new_tokens:maxTokens,do_sample:false,temperature:0}))}
+ catch(error){
+  if(generatorDevice!=="webgpu")throw error;
+  const cpu=await activateCpuAfterInferenceFailure(onProgress,error);
+  if(!cpu)throw error;
+  return outputText(await cpu(messages,{max_new_tokens:maxTokens,do_sample:false,temperature:0}));
+ }
+}
 function promptDocument(kind,text,fields){
  const source=String(text||"").slice(0,26000),fieldText=(fields||[]).map(x=>x[0]+" = "+x[1]).join("\n");
  const content=kind==="payroll"
