@@ -18,3 +18,14 @@ CREATE TABLE IF NOT EXISTS document_deletion_jobs (
 
 CREATE INDEX IF NOT EXISTS idx_document_deletion_jobs_created
   ON document_deletion_jobs (created_at);
+
+ALTER TABLE audit_events
+  DROP CONSTRAINT IF EXISTS audit_events_event_type_check;
+ALTER TABLE audit_events
+  ADD CONSTRAINT audit_events_event_type_check
+  CHECK (event_type IN (
+    'document.uploaded',
+    'candidate.reviewed',
+    'auth.sessions_revoked',
+    'document.deletion_requested'
+  ));
