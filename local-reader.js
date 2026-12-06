@@ -457,6 +457,7 @@ function extractZucchettiPayrollItems(text){
 }
 
 function parsePayslip(text,fields,customAliases){
+ if(ocrLearningAvailable)void ocrLearning.learnFromDocument("payroll",text).catch(()=>{});
  const g4PayrollSignature=/G4\s+VIGILANZA\s+S\.?\s*P\.?\s*A\.?/i.test(String(text||""))&&(/MESE\s+RETRIBUITO/i.test(String(text||""))||/DESCRIZIONE\s+VOCE/i.test(String(text||"")));
  if(ocrLearningAvailable&&ocrLearning.applyEnabled){
   text=ocrLearning.applyAliases(text,"payroll");
@@ -819,6 +820,7 @@ function parseAttendanceMarkers(text){
 }
 
 function parseTurns(text){
+ if(ocrLearningAvailable)void ocrLearning.learnFromDocument("turns",text).catch(()=>{});
  // Turni: nessuna etichetta appresa può trasformare note/flag in campi calendario.
  const out=[],seen=new Set(),dateRe=/\b(?:\d{1,2}[/. -]\d{1,2}[/. -](?:\d{2}|\d{4})|\d{4}-\d{2}-\d{2})\b/g;
  // Modello Securpol V5: le righe servizio senza data ereditano il giorno precedente.
@@ -1008,6 +1010,7 @@ function parseTurns(text){
  return out;
 }
 function parseTraining(text){
+ if(ocrLearningAvailable)void ocrLearning.learnFromDocument("training",text).catch(()=>{});
  if(ocrLearningAvailable&&ocrLearning.applyEnabled)text=ocrLearning.applyAliases(text,"training");
  const lines=String(text||"").split(/\r?\n/).map(x=>x.replace(/^RIGA \d+:\s*/i,"").replace(/^Riga \d+:\s*/i,"").trim()).filter(Boolean);
  const dateLines=lines.map(x=>({line:x,date:fullDate(x)})).filter(x=>x.date);
@@ -1036,6 +1039,7 @@ window.LocalDocAI={
   available:()=>ocrLearningAvailable,
   list:kind=>ocrLearningAvailable?ocrLearning.list(kind):[],
   addAlias:input=>ocrLearningAvailable?ocrLearning.addAlias(input):Promise.reject(new Error("Archivio apprendimento non disponibile")),
+  learnFromDocument:(kind,text)=>ocrLearningAvailable?ocrLearning.learnFromDocument(kind,text):Promise.resolve(0),
   removeAlias:id=>ocrLearningAvailable?ocrLearning.removeAlias(id):Promise.reject(new Error("Archivio apprendimento non disponibile")),
   clear:()=>ocrLearningAvailable?ocrLearning.clear():Promise.reject(new Error("Archivio apprendimento non disponibile")),
   setApplyEnabled:value=>ocrLearningAvailable&&ocrLearning.setApplyEnabled(value),
@@ -1054,68 +1058,24 @@ window.LocalQwenReady=import("./local-qwen.js?v=2.4.63").then(({createLocalQwen}
 function mountLocalLearningUI(){
  const anchor=document.getElementById("aistat");
  if(!anchor||document.getElementById("ocrLearningPanel"))return;
- const kinds={
-  payroll:{label:"Busta paga",fields:[["paga_base","Paga base"],["scatti","Scatti"],["altre_fisse","Altre voci fisse"],["ore_mensili","Ore mensili"],["ore_turno","Ore turno"],["straordinario_perc","Maggiorazione straordinario"],["straordinario_ora","Compenso straordinario"],["notturno_turno","Indennità notturna"],["piantonato_turno","Piantonamento"],["domenica_ora","Maggiorazione domenicale"],["riposo_non_goduto","Riposo non goduto"],["buono_pasto","Buono pasto"],["inps_rate","Aliquota INPS"],["irpef_rate","Aliquota IRPEF"],["sindacato","Trattenuta sindacale"],["cessione","Cessione del quinto"],["addizionale_regionale","Addizionale regionale"],["addizionale_comunale","Addizionale comunale/provinciale"],["altre_trattenute","Altre trattenute"]]},
-  turns:{label:"Turni",fields:[["turno","Turno"],["riposo","Riposo"],["riposo_compensativo","Riposo compensativo"],["ferie","Ferie"],["permesso","Permesso"],["malattia","Malattia"]]},
-  training:{label:"Formazione",fields:[["title","Titolo corso"],["issuer","Ente"],["date","Data"],["expiry","Scadenza"],["hours","Durata"]]}
- };
- const panel=document.createElement("details");
- panel.id="ocrLearningPanel";
- panel.className="upc";
- panel.style.marginTop="10px";
- const summary=document.createElement("summary");
- summary.textContent="Modalità apprendimento locale";
- panel.append(summary);
- const intro=document.createElement("p");
- intro.className="hint";
- intro.textContent="Impara solo etichette generiche e formati. Non salva PDF, foto, testo OCR, importi o dati personali. Le correzioni vengono applicate ai documenti successivi solo tramite i parser e le anteprime già esistenti.";
+ const panel=document.createElement("details");panel.id="ocrLearningPanel";panel.className="upc";panel.style.marginTop="10px";
+ const summary=document.createElement("summary");summary.textContent="Apprendimento automatico locale";panel.append(summary);
+ const intro=document.createElement("p");intro.className="hint";
+ intro.textContent="Attivo automaticamente durante la lettura di cedolini, turni e attestati. Impara soltanto etichette generiche compatibili con categorie note; non salva PDF, immagini, testo OCR, nomi, date, importi o codici personali. Le regole vengono applicate alle letture successive.";
  panel.append(intro);
- const applyLabel=document.createElement("label");
- const apply=document.createElement("input");apply.type="checkbox";apply.checked=true;apply.disabled=!ocrLearningAvailable;
- apply.addEventListener("change",()=>ocrLearning.setApplyEnabled(apply.checked));
- applyLabel.append(apply,document.createTextNode(" Usa le regole locali approvate"));
- panel.append(applyLabel);
- const kind=document.createElement("select");
- Object.entries(kinds).forEach(([value,item])=>{const option=document.createElement("option");option.value=value;option.textContent=item.label;kind.append(option)});
- const field=document.createElement("select");
- const updateFields=()=>{field.replaceChildren();for(const [value,label] of kinds[kind.value].fields){const option=document.createElement("option");option.value=value;option.textContent=label;field.append(option)}};
- kind.addEventListener("change",updateFields);updateFields();
- const alias=document.createElement("input");alias.type="text";alias.maxLength=48;alias.autocomplete="off";alias.placeholder="Etichetta generica letta dal documento";
- const save=document.createElement("button");save.type="button";save.textContent="Salva regola";
- const form=document.createElement("div");form.className="row";form.style.marginTop="8px";
- form.append(kind,field,alias,save);panel.append(form);
- const note=document.createElement("p");note.className="hint";note.textContent="Esempio: associa “retribuzione contrattuale” a “Paga base”. Non inserire nomi, codici, date o importi.";
- panel.append(note);
- const ocrStatus=document.createElement("p");ocrStatus.className="hint";ocrStatus.textContent="Lettura automatica con PaddleOCR sul dispositivo. I documenti non vengono inviati a servizi AI esterni.";
- panel.append(ocrStatus);
  const status=document.createElement("p");status.className="hint";status.setAttribute("role","status");panel.append(status);
  const rules=document.createElement("div");panel.append(rules);
- const clear=document.createElement("button");clear.type="button";clear.textContent="Cancella tutte le regole apprese";clear.className="ic";panel.append(clear);
- anchor.parentElement?.after(panel);
-  const fieldLabel=(k,f)=>kinds[k]?.fields.find(x=>x[0]===f)?.[1]||f;
- const renderRules=()=>{
+ const render=()=>{
   rules.replaceChildren();
-  if(!ocrLearningAvailable){status.textContent="Archivio locale non disponibile: la modalità apprendimento è disattivata.";return}
+  if(!ocrLearningAvailable){status.textContent="Archivio locale non disponibile: apprendimento disattivato.";return}
   const all=ocrLearning.list();
-  if(!all.length){const empty=document.createElement("p");empty.className="hint";empty.textContent="Nessuna regola appresa. Puoi aggiungere un'etichetta corretta.";rules.append(empty);return}
-  for(const rule of all){
-   const row=document.createElement("div");row.className="row";row.style.justifyContent="space-between";
-   const text=document.createElement("span");text.textContent=rule.alias+" → "+fieldLabel(rule.kind,rule.field);
-   const remove=document.createElement("button");remove.type="button";remove.className="ic";remove.textContent="Rimuovi";
-   remove.addEventListener("click",async()=>{try{await ocrLearning.removeAlias(rule.id);renderRules();status.textContent="Regola rimossa."}catch{status.textContent="Non sono riuscito a rimuovere la regola."}});
-   row.append(text,remove);rules.append(row);
-  }
+  status.textContent="Apprendimento automatico attivo · "+all.length+" etichette generiche memorizzate su questo dispositivo.";
+  if(!all.length){const empty=document.createElement("p");empty.className="hint";empty.textContent="Le etichette sicure verranno apprese automaticamente dalle prossime letture.";rules.append(empty);return}
+  for(const rule of all.slice(-30)){const row=document.createElement("p");row.className="hint";row.textContent=rule.alias+" → "+rule.field;rules.append(row)}
  };
- save.addEventListener("click",async()=>{
-  try{await ocrLearning.addAlias({kind:kind.value,field:field.value,alias:alias.value});alias.value="";status.textContent="Regola salvata solo in IndexedDB su questo dispositivo.";renderRules()}
-  catch(error){status.textContent=error?.message||"Etichetta non valida."}
- });
- clear.addEventListener("click",async()=>{
-  if(!confirm("Cancellare tutte le regole generiche apprese su questo dispositivo?"))return;
-  try{await ocrLearning.clear();status.textContent="Regole locali cancellate.";renderRules()}
-  catch{status.textContent="Non sono riuscito a cancellare l'archivio locale."}
- });
- renderRules();
+ const clear=document.createElement("button");clear.type="button";clear.textContent="Cancella regole apprese";clear.className="ic";
+ clear.addEventListener("click",async()=>{if(!confirm("Cancellare le sole etichette generiche apprese su questo dispositivo?"))return;try{await ocrLearning.clear();render()}catch{status.textContent="Non sono riuscito a cancellare le regole locali."}});
+ panel.append(clear);anchor.parentElement?.after(panel);render();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountLocalLearningUI,{once:true});
 else mountLocalLearningUI();
