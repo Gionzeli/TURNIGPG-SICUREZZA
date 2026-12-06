@@ -32,7 +32,7 @@ export function createDocumentsRouter({ pool, config }) {
           [req.params.id]
         ),
         pool.query(
-          `SELECT field_key, field_value, page_number, source_excerpt, confidence, verification_status
+          `SELECT id, field_key, field_value, page_number, source_excerpt, confidence, verification_status
            FROM extracted_values WHERE document_id = $1 ORDER BY page_number, field_key`,
           [req.params.id]
         )
@@ -42,6 +42,36 @@ export function createDocumentsRouter({ pool, config }) {
         pages: pagesResult.rows,
         candidates: valuesResult.rows
       });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+
+  router.patch("/:id/candidates/:candidateId", requireApiToken(config.apiToken), async (req, res, next) => {
+    try {
+      const uuidPattern = /^[0-9a-f-]{36}$/i;
+      if (!uuidPattern.test(req.params.id) || !uuidPattern.test(req.params.candidateId)) {
+        return res.status(400).json({ error: "Identificativo non valido" });
+      }
+      const { verificationStatus, fieldValue } = req.body ?? {};
+      if (!["confirmed", "corrected", "rejected"].includes(verificationStatus)) {
+        return res.status(400).json({ error: "Esito di verifica non valido" });
+      }
+      if (verificationStatus === "corrected" && (fieldValue === undefined || fieldValue === null)) {
+        return res.status(400).json({ error: "Inserisci il valore corretto" });
+      }
+      const result = await pool.query(
+        `UPDATE extracted_values
+         SET verification_status = $3,
+             field_value = CASE WHEN $4::jsonb IS NULL THEN field_value ELSE $4::jsonb END
+         WHERE id = $1 AND document_id = $2
+         RETURNING id, field_key, field_value, page_number, source_excerpt, verification_status`,
+        [req.params.candidateId, req.params.id, verificationStatus,
+          fieldValue === undefined ? null : JSON.stringify(fieldValue)]
+      );
+      if (!result.rowCount) return res.status(404).json({ error: "Dato da verificare non trovato" });
+      return res.json({ candidate: result.rows[0] });
     } catch (error) {
       next(error);
     }
