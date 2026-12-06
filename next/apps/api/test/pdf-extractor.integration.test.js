@@ -22,6 +22,8 @@ test("extracts native text from a generated PDF and preserves page evidence", as
   const pages = await extractPdfText(pdf, { ocrEnabled: false });
   assert.equal(pages.length, 1);
   assert.match(pages[0].text, /Paga base 1\.468,88/);
+  assert.match(pages[0].text, /Netto da pagare 1\.250,00/);
+  assert.ok(pages[0].text.indexOf("Paga base") < pages[0].text.indexOf("Netto da pagare"));
   assert.equal(pages[0].pageNumber, 1);
   assert.equal(pages[0].source, "pdf-text");
   assert.ok(pages[0].items.length > 0);
