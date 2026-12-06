@@ -1,4 +1,4 @@
-import { getQwenDocumentMemory, rememberVerifiedLayout } from "./qwen-document-memory.js";
+import { getQwenDocumentMemory } from "./qwen-document-memory.js";
 const MODEL_ID="onnx-community/Qwen2.5-0.5B-Instruct";
 const MODEL_REVISION="516c8d04add8a80c5228f32102b57953b8d421a9";
 let worker=null,workerReady=false,workerDevice=null,requestId=0;
@@ -71,15 +71,7 @@ export function createLocalQwen(){
   const status=document.createElement("p");status.className="hint";status.id="qwenActivateStatus";status.setAttribute("aria-live","polite");status.textContent=api.available()?"Qwen è pronto nel worker.":"Qwen non ancora attivato.";
   button.addEventListener("click",async()=>{button.disabled=true;testButton.disabled=true;status.textContent="Verifica del dispositivo e preparazione di Qwen…";try{const ready=await api.activate(message=>{status.textContent=message||"Preparazione Qwen…"});status.textContent=ready?"Qwen è pronto nel worker. Alla prossima lettura verrà eseguito il controllo aggiuntivo.":"Attivazione annullata: nessun modello scaricato."}catch(error){status.textContent="Qwen non avviato: "+String(error?.message||error||"errore sconosciuto").replace(/[<>]/g,"").slice(0,300);console.warn("Attivazione manuale Qwen non riuscita",error)}finally{button.disabled=false;testButton.disabled=false}});
   testButton.addEventListener("click",async()=>{testButton.disabled=true;button.disabled=true;status.textContent="Test inferenza in corso nel worker separato…";try{const answer=await api.testInference(message=>{status.textContent=message||"Test inferenza in corso…"});status.textContent="TEST SUPERATO — Qwen ha generato: "+answer}catch(error){const detail=[error?.name||"Errore",error?.message||String(error),error?.code!==undefined?"codice "+error.code:""].filter(Boolean).join(" | ").replace(/[<>]/g,"").slice(0,500);status.textContent="TEST FALLITO — "+detail;console.error("Test inferenza Qwen non riuscito",error)}finally{testButton.disabled=false;button.disabled=false}});
-  const memoryTitle=document.createElement("b");memoryTitle.textContent="Memoria locale: correzione di layout";
-  const memoryHint=document.createElement("p");memoryHint.className="hint";memoryHint.textContent="Puoi aggiungere una regola generica confermata (es. quale intestazione identifica una colonna). Non inserire nomi, date, importi, codici fiscali o testo del cedolino.";
-  const memoryKind=document.createElement("select");memoryKind.setAttribute("aria-label","Tipo documento per la regola");memoryKind.style.marginRight="8px";
-  [["payroll","Cedolini"],["shifts","Prospetti turni"]].forEach(([v,label])=>{const o=document.createElement("option");o.value=v;o.textContent=label;memoryKind.append(o)});
-  const memoryRule=document.createElement("textarea");memoryRule.rows=3;memoryRule.maxLength=240;memoryRule.placeholder="Regola generica di layout (12–240 caratteri)";memoryRule.style.width="100%";memoryRule.style.boxSizing="border-box";
-  const memorySave=document.createElement("button");memorySave.type="button";memorySave.textContent="Salva regola nella memoria locale";
-  const memoryStatus=document.createElement("p");memoryStatus.className="hint";memoryStatus.setAttribute("aria-live","polite");
-  memorySave.addEventListener("click",()=>{const rule=memoryRule.value.trim();if(!confirm("Confermi che questa è una regola GENERICA di impaginazione, priva di dati personali o valori di cedolino/turno?\n\nLa regola sarà salvata soltanto in questo browser e usata come contesto, mai come prova dei dati estratti."))return;const ok=rememberVerifiedLayout(memoryKind.value,rule);memoryStatus.textContent=ok?"Regola salvata sul dispositivo. Qwen la userà nelle prossime analisi di questo tipo.":"Regola non salvata: troppo corta/lunga o contiene dati/valori che la memoria rifiuta.";if(ok)memoryRule.value=""});
-  panel.append(title,description,button,testButton,status,memoryTitle,memoryHint,memoryKind,memoryRule,memorySave,memoryStatus);anchor.insertAdjacentElement("afterend",panel);
+  panel.append(title,description,button,testButton,status);
  }
  return api;
 }
