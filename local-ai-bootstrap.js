@@ -1,4 +1,4 @@
-const EXPECTED_SW_VERSION="turnigpg-tg-v3.344";
+const EXPECTED_SW_VERSION="turnigpg-tg-v3.345";
 const REQUIRED_ROLES=["pdfjs-browser","pdfjs-worker","paddle-runtime","paddle-det-model","paddle-rec-model","paddle-wasm","qwen-runtime","qwen-wasm"];
 const MULTI_FILE_ROLES=new Set(["paddle-wasm","qwen-wasm"]);
 const EXPECTED_ENTRYPOINTS={"pdfjs-browser":"vendor/pdfjs/pdf.min.js","pdfjs-worker":"vendor/pdfjs/pdf.worker.min.js","paddle-runtime":"vendor/paddle/paddleocr.bundle.js","paddle-det-model":"vendor/paddle/models/PP-OCRv6_small_det.tar","paddle-rec-model":"vendor/paddle/models/PP-OCRv6_small_rec.tar","qwen-runtime":"vendor/qwen/transformers.bundle.js"};
@@ -59,24 +59,40 @@ async function ensureLocalAIServiceWorkerController(){
  try{
   const scope=new URL("./",location.href).href;
   registration=await withTimeout(navigator.serviceWorker.register("./sw.js?v="+EXPECTED_SW_VERSION,{updateViaCache:"none"}),30000,"registrazione oltre 30 secondi");
-  for(let attempt=0;attempt<8;attempt++){
+  for(let attempt=0;attempt<4;attempt++){
    registration=await navigator.serviceWorker.getRegistration(scope)||registration;
    const workers=[registration.active,registration.waiting,registration.installing,navigator.serviceWorker.controller].filter((worker,index,array)=>worker&&array.indexOf(worker)===index);
    for(const worker of workers){
     if(await verifyLocalAIServiceWorker(worker)){window.LocalAIServiceWorkerReason="";return true}
     lastReason="handshake versione fallito: "+String(worker.scriptURL||"URL worker sconosciuto");
    }
-   const candidate=registration.waiting||registration.installing;
+   // Se esiste già un aggiornamento in installazione/attesa, attendi quello:
+   // non basta chiamare update() e riprovare subito, perché la cache degli asset
+   // può tenere il nuovo worker in installazione per diversi secondi.
+   let candidate=registration.waiting||registration.installing;
+   if(!candidate){
+    let resolveFound;
+    const found=new Promise(resolve=>{resolveFound=resolve});
+    const onFound=()=>{if(registration.installing)resolveFound(registration.installing)};
+    registration.addEventListener("updatefound",onFound,{once:true});
+    try{await withTimeout(registration.update(),30000,"controllo aggiornamento oltre 30 secondi")}
+    catch(error){lastReason=String(error?.message||error)}
+    candidate=registration.installing||registration.waiting;
+    if(!candidate){
+     try{candidate=await withTimeout(found,30000,"nuovo Service Worker non rilevato dopo l'aggiornamento")}
+     catch(error){lastReason=String(error?.message||error)}
+    }
+    registration.removeEventListener("updatefound",onFound);
+   }
    if(candidate){
     try{candidate.postMessage({type:"DSM_LOCAL_AI_SKIP_WAITING"})}catch(_){}
     await waitForWorkerActivation(candidate);
-    if(await verifyLocalAIServiceWorker(candidate)){window.LocalAIServiceWorkerReason="";return true}
-    lastReason="worker aggiornato non attivato o handshake versione non riuscito";
-   }else{
-    try{await withTimeout(registration.update(),30000,"controllo aggiornamento oltre 30 secondi")}
-    catch(error){lastReason=String(error?.message||error)}
+    registration=await navigator.serviceWorker.getRegistration(scope)||registration;
+    const active=registration.active||navigator.serviceWorker.controller;
+    if(active&&await verifyLocalAIServiceWorker(active)){window.LocalAIServiceWorkerReason="";return true}
+    lastReason="nuovo Service Worker attivato ma versione non verificata: "+String(active?.scriptURL||candidate.scriptURL||"URL worker sconosciuto");
    }
-   await new Promise(resolve=>setTimeout(resolve,900));
+   await new Promise(resolve=>setTimeout(resolve,1200));
   }
   return fail(lastReason);
  }catch(error){return fail(error?.message||error)}
