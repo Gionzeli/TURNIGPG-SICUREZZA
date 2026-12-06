@@ -33,3 +33,7 @@ Per i documenti classificati come busta paga, un primo parser individua etichett
 Per i PDF dei turni, il parser produce righe candidate con data, uno o più intervalli orari (anche turni spezzati), durata e riferimento alla pagina. Se l'anno non è presente e non è stato fornito come periodo del documento, la data resta non confermata: non viene dedotta dall'orario o dalla data corrente. I turni che attraversano la mezzanotte calcolano la durata sul giorno successivo.
 
 Le righe dei turni e i campi retributivi vengono conservati come valori estratti in stato `pending`. La consultazione protetta è disponibile con `GET /api/documents/:id`. La revisione può confermare, correggere o rifiutare un candidato con `PATCH /api/documents/:id/candidates/:candidateId`, inviando `verificationStatus` e, per una correzione, `fieldValue`. La conferma umana resta necessaria prima di usare i dati nei conteggi.
+
+## Identità e periodo obbligatori
+
+Per caricare un cedolino o un PDF turni, il client deve inviare anche `employeeName` e `companyName`. Il backend normalizza gli spazi e associa i documenti a identità distinte; per i cedolini richiede anno e mese, per i turni almeno l'anno. Questi metadati sono dichiarati dall'operatore e non sono ancora verificati automaticamente rispetto al testo del PDF. Prima del confronto occorre controllare che dipendente, azienda e periodo coincidano. Il parser non deve unire documenti solo perché hanno lo stesso mese o la stessa azienda.
