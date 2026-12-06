@@ -11,7 +11,7 @@ let localAIReadyPromise = null;
 async function ensureLocalAIReady() {
  if (window.LocalAIAssets?.ready) return window.LocalAIAssets;
  if (!localAIReadyPromise) {
-  localAIReadyPromise = import("./local-ai-bootstrap.js?v=2.4.67").then(() => {
+  localAIReadyPromise = import("./local-ai-bootstrap.js?v=2.4.68").then(() => {
    if (!window.LocalAIAssets?.ready) throw new Error(window.LocalAIAssets?.reason || "Pacchetto AI locale non pronto.");
    return window.LocalAIAssets;
   }).catch(error => { localAIReadyPromise = null; throw error; });
@@ -1042,7 +1042,7 @@ window.LocalDocAI={
  }
 };
 window.LocalQwen=null;
-window.LocalQwenReady=import("./local-qwen.js?v=2.4.53").then(({createLocalQwen})=>{
+window.LocalQwenReady=import("./local-qwen.js?v=2.4.54").then(({createLocalQwen})=>{
  window.LocalQwen=createLocalQwen();
  return window.LocalQwen;
 }).catch(error=>{
