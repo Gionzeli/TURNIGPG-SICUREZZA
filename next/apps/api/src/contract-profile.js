@@ -1,5 +1,5 @@
-const ISO_DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
-const DECIMAL_FACTOR = /^(?:0|[1-9]\\d*)(?:\\.\\d{1,6})?$/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const DECIMAL_FACTOR = /^(?:0|[1-9]\d*)(?:\.\d{1,6})?$/;
 
 function validDate(value) {
   if (!ISO_DATE.test(value ?? "")) return false;
