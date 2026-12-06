@@ -28,7 +28,7 @@ export function createDocumentsRouter({ pool, config }) {
       const documentResult = await pool.query(
         `SELECT id, document_type, period_year, period_month, original_filename, status,
                 extraction_error, created_at
-         FROM source_documents WHERE id = $1 AND owner_user_id = $2`,
+         FROM source_documents WHERE id = $1 AND owner_user_id = $2 AND status <> 'deleting'`,
         [req.params.id, req.user.id]
       );
       if (!documentResult.rowCount) return res.status(404).json({ error: "Documento non trovato" });
