@@ -44,6 +44,7 @@ export function calculateShiftTotals(entries) {
 
   for (const entry of entries) {
     if (!isValidIsoDate(entry?.date)) throw new Error("Data turno non valida o non verificata");
+    if (entry.ambiguous === true) throw new Error("Riga turno ambigua: correggi data e orari prima del calcolo");
     if (entry.restDay !== undefined && typeof entry.restDay !== "boolean") throw new Error("Indicatore riposo non valido");
     if (entry.restDay === true) {
       declaredRestDays.add(entry.date);
