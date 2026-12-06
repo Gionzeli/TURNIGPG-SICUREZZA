@@ -11,18 +11,40 @@ const LABELS = [
   ["holiday_pay", /festiv(?:o|a|i|e)/i],
   ["leave_hours", /ferie\s+(?:godute|residue|maturate)|ore\s+ferie/i],
   ["permit_hours", /permess(?:i|o)\s+(?:godut[oi]|residu[oi]|maturat[oi])|rol\b/i],
-  ["taxable_social_security", /imponibile\s+previdenziale/i],
+  ["taxable_social_security", /imponibile\s+(?:previdenziale|inps)/i],
+  ["employee_social_security", /inps.{0,35}(?:dipendente|lavoratore|c\/dip)|(?:dipendente|lavoratore|c\/dip).{0,35}inps/i],
+  ["employer_social_security", /inps.{0,35}(?:azienda|datore|c\/az)|(?:azienda|datore|c\/az).{0,35}inps/i],
+  ["social_security_contributions", /contributi\s+(?:previdenziali|inps)/i],
   ["taxable_tax", /imponibile\s+fiscale/i],
-  ["withholdings", /totale\s+trattenute|trattenute\s+totali/i]
+  ["irpef_gross", /irpef\s+lorda/i],
+  ["irpef_net", /irpef\s+netta/i],
+  ["irpef_withholding", /(?:ritenuta|trattenuta)\s+irpef|irpef\b/i],
+  ["tax_deductions", /detrazion(?:e|i)\s+(?:lavoro|imposta|fiscali)|totale\s+detrazion/i],
+  ["integrative_treatment", /trattamento\s+integrativo|bonus\s+irpef/i],
+  ["regional_additional_tax", /addizionale\s+regionale/i],
+  ["municipal_additional_tax", /addizionale\s+comunale/i],
+  ["provincial_additional_tax", /addizionale\s+provinciale/i],
+  ["tfr", /\bt\.?f\.?r\.?\b|trattamento\s+di\s+fine\s+rapporto/i],
+  ["fifth_assignment", /cessione\s+(?:del\s+)?quinto|quinto\s+cedibile/i],
+  ["garnishment", /pignoramento|trattenuta\s+giudiziaria/i],
+  ["union_dues", /quota\s+sindacale|trattenuta\s+sindacale/i],
+  ["other_withholdings_total", /totale\s+trattenute|trattenute\s+totali/i],
+  ["other_withholding_line", /altre\s+trattenute/i]
 ];
+
+function excerptAround(text, index, length) {
+  return text.slice(Math.max(0, index - 70), Math.min(text.length, index + length + 100)).replace(/\s+/g, " ").trim();
+}
 
 export function findPayrollLineCandidates(pages) {
   const candidates = [];
   for (const page of pages) {
     const lines = String(page.text ?? "").split(/\n+/).map(line => line.trim()).filter(Boolean);
     for (const line of lines) {
-      for (const [fieldKey, labelPattern] of LABELS) {
-        if (!labelPattern.test(line)) continue;
+      const matched = LABELS.filter(([, pattern]) => pattern.test(line));
+      const hasSpecificInps = matched.some(([key]) => key === "employee_social_security" || key === "employer_social_security");
+      for (const [fieldKey] of matched) {
+        if (fieldKey === "social_security_contributions" && hasSpecificInps) continue;
         const amounts = [...line.matchAll(new RegExp(MONEY.source, "g"))].map(match => match[0]);
         const uniqueAmounts = [...new Set(amounts)];
         candidates.push({
