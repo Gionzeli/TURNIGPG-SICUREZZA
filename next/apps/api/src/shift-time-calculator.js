@@ -73,7 +73,7 @@ export function calculateShiftTotals(entries) {
     }
   }
 
-  return {
+  const result = {
     totalMinutes,
     totalHours: totalMinutes / 60,
     nightMinutes: totalNightMinutes,
