@@ -30,7 +30,10 @@ Disponibili in sviluppo:
 - candidati lessicali per alcuni campi paga e righe turno, sempre in stato da verificare;
 - pagina web per consultare le prove e confermare, correggere o scartare i candidati;
 - controllo preliminare della presenza testuale di dipendente e azienda nel PDF, senza dichiarare identità certa;
-- gate fail-closed sulle route web: il prototipo senza login è disabilitato di default e non può essere abilitato in produzione;
+- accesso web con sessione cookie HttpOnly, SameSite=Lax e scadenza; account provisionati senza registrazione pubblica;
+- API documenti protetta da sessione utente, con controllo del proprietario su lettura e verifica;
+- test PostgreSQL per isolamento tra account, inclusi dipendenti e aziende con lo stesso nome;
+- dipendenti e aziende con proprietario account e vincoli relazionali che impediscono associazioni tra utenti;
 - test dedicati per il gate di sicurezza e per la ricerca testuale dell'identità;
 - importi estratti con precisione originale fino a cinque decimali, senza arrotondamento automatico;
 - test automatici API con PostgreSQL temporaneo, test web e build Next.js.
@@ -40,7 +43,8 @@ Non ancora pronto per l'uso con documenti retributivi reali o per la pubblicazio
 - non esistono ancora profili di layout Securpol/G4 verificati;
 - l'estrazione è un primo insieme di candidati, non un calcolo retributivo;
 - l'identità e il periodo inseriti sono dichiarati dall'operatore; la ricerca testuale è solo un indizio e può fallire con OCR incompleto o nomi impaginati diversamente;
-- manca autenticazione utenti e autorizzazione per documento; il proxy web è fail-closed e resta disabilitato in produzione anche con token API configurato; solo in sviluppo locale è possibile abilitarlo esplicitamente;
+- non sono ancora completati provisioning amministrativo degli account, recupero password, rotazione/revoca centralizzata delle sessioni e revisione indipendente della sicurezza;
+- la migrazione 005 lascia intenzionalmente senza proprietario le identità storiche; non viene effettuata alcuna assegnazione automatica;
 - non sono pronti confronto cedolino/turni, regole CCNL versionate, report finali, backup e gestione completa della conservazione.
 
 La vecchia PWA resta isolata e invariata nella branch main.
