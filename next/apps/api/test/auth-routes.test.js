@@ -8,8 +8,24 @@ import { hashPassword, hashSessionToken } from "../src/auth-security.js";
 test("login issues opaque cookie, /me resolves it and logout revokes it", async () => {
   const passwordHash = await hashPassword("UnaPasswordMoltoLunga!2026");
   const sessions = new Map();
+  const auditEvents = [];
   const user = { id: "u-1", email: "test@example.com", display_name: "Utente Test", password_hash: passwordHash };
   const pool = {
+    async connect() {
+      return {
+        async query(sql, params) {
+          if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK") return { rowCount: 0, rows: [] };
+          if (sql.includes("UPDATE auth_sessions SET revoked_at = now() WHERE user_id")) {
+            let count = 0;
+            for (const session of sessions.values()) if (session.user_id === params[0] && !session.revoked && session.expires > Date.now()) { session.revoked = true; count++; }
+            return { rowCount: count, rows: [] };
+          }
+          if (sql.includes("INSERT INTO audit_events")) { auditEvents.push(JSON.parse(params[4])); return { rowCount: 1, rows: [] }; }
+          throw new Error("Unexpected transactional SQL in auth test");
+        },
+        release() {}
+      };
+    },
     async query(sql, params) {
       if (sql.includes("FROM app_users WHERE email")) return { rowCount: 1, rows: [user] };
       if (sql.includes("INSERT INTO auth_sessions")) {
@@ -37,8 +53,13 @@ test("login issues opaque cookie, /me resolves it and logout revokes it", async 
   const token = decodeURIComponent(cookie.split("=")[1]);
   assert.ok(sessions.has(hashSessionToken(token)));
   await request(app).get("/api/auth/me").set("Cookie", cookie).expect(200);
-  await request(app).post("/api/auth/logout").set("Origin", "http://localhost:3000").set("Cookie", cookie).expect(204);
+  const secondTokenHash = "another-session-hash";
+  sessions.set(secondTokenHash, { user_id: user.id, expires: Date.now() + 8 * 3600000, revoked: false });
+  await request(app).post("/api/auth/logout-all").set("Origin", "http://localhost:3000").set("Cookie", cookie).expect(204);
+  assert.ok([...sessions.values()].every(session => session.revoked), "tutte le sessioni attive devono essere revocate");
+  assert.deepEqual(auditEvents, [{ revokedSessions: 2 }]);
   await request(app).get("/api/auth/me").set("Cookie", cookie).expect(401);
+  await request(app).post("/api/auth/logout").set("Origin", "http://localhost:3000").set("Cookie", cookie).expect(204);
 });
 
 test("login rejects foreign origins and wrong credentials", async () => {
