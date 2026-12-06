@@ -4,9 +4,10 @@ CREATE TABLE IF NOT EXISTS audit_events (
   actor_user_id UUID NOT NULL REFERENCES app_users(id) ON DELETE RESTRICT,
   event_type TEXT NOT NULL CHECK (event_type IN (
     'document.uploaded',
-    'candidate.reviewed'
+    'candidate.reviewed',
+    'auth.sessions_revoked'
   )),
-  entity_type TEXT NOT NULL CHECK (entity_type IN ('source_document', 'extracted_value')),
+  entity_type TEXT NOT NULL CHECK (entity_type IN ('source_document', 'extracted_value', 'app_user')),
   entity_id UUID NOT NULL,
   metadata JSONB NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(metadata) = 'object'),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
