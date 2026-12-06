@@ -1,5 +1,11 @@
 [
   {
+    "v": "2.4.52",
+    "d": "2026-12-06",
+    "t": "Versione 2.4.52 – Normalizzazione fiscale anche nell’anteprima",
+    "b": "Normalizzati i codici fiscali Zucchetti letti con O/0 confusi (F09110 e F09130), riconosciute le addizionali anche dalla descrizione e corretta la classificazione direttamente nell’anteprima prima del salvataggio. Per queste voci viene mostrato solo l’importo della rata riconosciuto in Competenze; il residuo non viene importato come trattenuta corrente. Se manca un importo rata verificabile, la voce viene esclusa. Allineati versione app, lettore, cache e Service Worker; nessun dato già salvato viene modificato."
+  },
+  {
     "v": "2.4.51",
     "d": "2026-12-06",
     "t": "Versione 2.4.51 – Correzione voci fiscali e diagnostica Qwen",
