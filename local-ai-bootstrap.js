@@ -54,38 +54,26 @@ async function waitForExpectedController(timeoutMs=20000){
 }
 async function ensureLocalAIServiceWorkerController(){
  if(!("serviceWorker"in navigator))return false;
- let registration,candidate=null,lastReason="nessun worker attivo";
+ let registration=null,lastReason="nessun worker attivo";
  try{
   registration=await withTimeout(navigator.serviceWorker.register("./sw.js?v="+EXPECTED_SW_VERSION,{updateViaCache:"none"}),30000,"Registrazione servizio offline oltre 30 secondi");
-  await withTimeout(navigator.serviceWorker.ready,180000,"Attivazione servizio offline oltre 180 secondi");
-  // Non basta che la registrazione sia pronta: su alcuni browser ready restituisce
-  // subito il worker precedente mentre l'aggiornamento richiesto è ancora in corso.
-  for(let attempt=0;attempt<3;attempt++){
-   let active=registration.active;
-   if(active&&await verifyLocalAIServiceWorker(active)){
-    if(await verifyLocalAIServiceWorker())return true;
-    const claimed=await requestServiceWorkerClaim(active);
-    if(claimed&&await waitForExpectedController())return true;
-    // Un worker attivo e verificato può servire gli asset same-origin:
-    // ogni file OCR viene comunque verificato separatamente tramite SHA-256.
-    if(await verifyLocalAIServiceWorker(active))return true;
-   }else if(active)lastReason="versione del worker attivo diversa da "+EXPECTED_SW_VERSION;
-   candidate=registration.installing||registration.waiting||null;
-   if(!candidate){
-    await withTimeout(registration.update(),30000,"Verifica aggiornamento servizio offline oltre 30 secondi").catch(error=>{lastReason=String(error?.message||error)});
-    candidate=registration.installing||registration.waiting||null;
-   }
+  for(let attempt=0;attempt<5;attempt++){
+   // Verifica direttamente il worker ACTIVE della registrazione. Il controller
+   // della pagina può restare temporaneamente quello precedente, soprattutto
+   // nelle PWA installate: non deve bloccare la preparazione se l'active è già
+   // quello atteso. Gli asset restano comunque protetti dalla verifica SHA-256.
+   const active=registration.active;
+   if(active&&await verifyLocalAIServiceWorker(active))return true;
+   if(active)lastReason="versione worker attivo diversa da "+EXPECTED_SW_VERSION;
+   let candidate=registration.installing||registration.waiting||null;
    if(candidate){
     const activated=await waitForWorkerActivation(candidate);
-    if(activated&&await verifyLocalAIServiceWorker(candidate)){
-     // Usa il worker appena verificato anche se registration.active non è
-     // ancora aggiornato nel medesimo tick del browser.
-     const claimed=await requestServiceWorkerClaim(candidate);
-     if(claimed&&await waitForExpectedController())return true;
-     if(await verifyLocalAIServiceWorker(candidate))return true;
-    }else lastReason="worker aggiornato non attivato o handshake versione non riuscito";
-   }else lastReason=lastReason||"nessun worker aggiornato disponibile";
-   await new Promise(resolve=>setTimeout(resolve,500));
+    if(activated&&await verifyLocalAIServiceWorker(candidate))return true;
+    lastReason="worker aggiornato non attivato o versione non corrispondente";
+   }else{
+    await withTimeout(registration.update(),30000,"Verifica aggiornamento servizio offline oltre 30 secondi").catch(error=>{lastReason=String(error?.message||error)});
+   }
+   await new Promise(resolve=>setTimeout(resolve,700));
    try{registration=await navigator.serviceWorker.getRegistration(new URL("./",location.href).href)||registration}catch(_){}
   }
   console.warn("Service Worker OCR non verificato:",lastReason);
@@ -102,7 +90,7 @@ async function bootstrapLocalAI(){
  if(!response.ok)throw new Error("Manifest OCR locale non disponibile.");
  const manifest=await response.json();
  if(manifest?.schemaVersion!==1||manifest.enabled!==true||manifest.mode!=="bundled-offline"||!Array.isArray(manifest.assets)||!Array.isArray(manifest.requiredRoles)||manifest.requiredRoles.length!==REQUIRED_ROLES.length||manifest.requiredRoles.some((x,i)=>x!==REQUIRED_ROLES[i]))throw new Error("Manifest OCR locale non valido.");
- if(!(await ensureLocalAIServiceWorkerController()))throw new Error("Service Worker OCR offline non verificato.");
+ if(!(await ensureLocalAIServiceWorkerController()))throw new Error("Service Worker OCR offline non verificato. "+(window.LocalAIServiceWorkerReason||"Controllare registrazione e attivazione del worker."));
  // In PWA standalone (notably iOS Home Screen), controllerchange can lag behind
  // registration.active. Trust only the version handshake with the active worker;
  // independently SHA-256-verify every fetched asset below if cache attestation is absent.
