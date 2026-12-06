@@ -1,5 +1,10 @@
 [
   {
+    "v": "2.4.70",
+    "d": "2026-12-06",
+    "t": "Verifica ore cedolino/turni: confronto deterministico con controllo identità, mese, ore per categoria e report stampabile."
+  },
+  {
     "version": "2.4.68",
     "date": "2026-12-06",
     "title": "Versione 2.4.68 – Verifica durata attestati",
