@@ -85,7 +85,7 @@ test("normalizza le coordinate PaddleOCR senza scambiare coordinate o voci econo
   "RIGA 4: @120: Ore notturne | @650: 32,00",
   "RIGA 5: @120: Riposo non goduto | @650: 174,00 €",
   "RIGA 6: @120: Netto busta | @650: 23.056,65 €"
- ].join("\\n"));
+ ].join("\n"));
  assert.equal(result.employee, "ZELANO GIANFRANCO");
  assert.equal(result.month, "2026-09");
  assert.deepEqual(result.hours, { worked:168, night:32 });
@@ -96,6 +96,6 @@ test("non interpreta ore mensili contrattuali o straordinari come totale ore lav
   "Ore mensili: 275,00",
   "Ore mensili straordinarie: 12,00",
   "Riposo non goduto: 13,00000 / 174,00"
- ].join("\\n"));
+ ].join("\n"));
  assert.deepEqual(result.hours, {});
 });
