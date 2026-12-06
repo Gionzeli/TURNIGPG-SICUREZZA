@@ -1,4 +1,4 @@
-const EXPECTED_SW_VERSION="turnigpg-tg-v3.342";
+const EXPECTED_SW_VERSION="turnigpg-tg-v3.343";
 const REQUIRED_ROLES=["pdfjs-browser","pdfjs-worker","paddle-runtime","paddle-det-model","paddle-rec-model","paddle-wasm","qwen-runtime","qwen-wasm"];
 const MULTI_FILE_ROLES=new Set(["paddle-wasm","qwen-wasm"]);
 const EXPECTED_ENTRYPOINTS={"pdfjs-browser":"vendor/pdfjs/pdf.min.js","pdfjs-worker":"vendor/pdfjs/pdf.worker.min.js","paddle-runtime":"vendor/paddle/paddleocr.bundle.js","paddle-det-model":"vendor/paddle/models/PP-OCRv6_small_det.tar","paddle-rec-model":"vendor/paddle/models/PP-OCRv6_small_rec.tar","qwen-runtime":"vendor/qwen/transformers.bundle.js"};
