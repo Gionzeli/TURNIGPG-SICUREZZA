@@ -47,6 +47,7 @@ jobs:
             import { readFile } from "node:fs/promises";
             const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
             await pool.query(await readFile("../../infra/schema.sql", "utf8"));
+            await pool.query(await readFile("../../infra/migrations/004_user_ownership.sql", "utf8"));
             await pool.end();
           '
       - run: npm test
