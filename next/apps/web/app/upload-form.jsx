@@ -1,0 +1,101 @@
+"use client";
+
+import { useState } from "react";
+
+export default function UploadForm() {
+  const [documentType, setDocumentType] = useState("payslip");
+  const [employeeName, setEmployeeName] = useState("");
+  const [companyName, setCompanyName] = useState("");
+  const [periodYear, setPeriodYear] = useState("2026");
+  const [periodMonth, setPeriodMonth] = useState("9");
+  const [file, setFile] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState("");
+
+  async function submit(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setResult(null);
+    try {
+      const form = new FormData();
+      form.append("document", file);
+      form.append("documentType", documentType);
+      form.append("employeeName", employeeName);
+      form.append("companyName", companyName);
+      if (periodYear) form.append("periodYear", periodYear);
+      if (periodMonth) form.append("periodMonth", periodMonth);
+      const response = await fetch("/api/documents", { method: "POST", body: form });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Caricamento non riuscito");
+      setResult(data);
+    } catch (err) {
+      setError(err.message || "Errore durante il caricamento");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section style={{ background: "white", border: "1px solid #dfe3e8", borderRadius: 14, padding: 22 }}>
+      <h2 style={{ marginTop: 0 }}>Carica un PDF</h2>
+      <p style={{ color: "#596579", lineHeight: 1.5 }}>
+        Prototipo locale. Il file viene inviato al backend configurato; i dati estratti restano da verificare.
+      </p>
+      <form onSubmit={submit} style={{ display: "grid", gap: 14 }}>
+        <label style={{ display: "grid", gap: 6 }}>
+          Tipo documento
+          <select value={documentType} onChange={e => setDocumentType(e.target.value)} style={fieldStyle}>
+            <option value="payslip">Busta paga</option>
+            <option value="shift_roster">Turni / presenze</option>
+            <option value="other">Altro PDF</option>
+          </select>
+        </label>
+        {documentType !== "other" && <>
+          <label style={{ display: "grid", gap: 6 }}>
+            Dipendente (come riportato nel documento)
+            <input required value={employeeName} onChange={e => setEmployeeName(e.target.value)} maxLength={160} style={fieldStyle} />
+          </label>
+          <label style={{ display: "grid", gap: 6 }}>
+            Azienda
+            <input required value={companyName} onChange={e => setCompanyName(e.target.value)} maxLength={200} style={fieldStyle} />
+          </label>
+        </>}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 12 }}>
+          <label style={{ display: "grid", gap: 6 }}>
+            Anno
+            <input type="number" min="2000" max="2100" required={documentType !== "other"} value={periodYear} onChange={e => setPeriodYear(e.target.value)} style={fieldStyle} />
+          </label>
+          <label style={{ display: "grid", gap: 6 }}>
+            Mese (facoltativo per i turni)
+            <input type="number" min="1" max="12" value={periodMonth} onChange={e => setPeriodMonth(e.target.value)} style={fieldStyle} />
+          </label>
+        </div>
+        <label style={{ display: "grid", gap: 6 }}>
+          File PDF (massimo 15 MB)
+          <input type="file" accept="application/pdf,.pdf" required onChange={e => setFile(e.target.files?.[0] ?? null)} />
+        </label>
+        <button disabled={busy || !file} type="submit" style={{ ...buttonStyle, opacity: busy || !file ? 0.6 : 1 }}>
+          {busy ? "Analisi in corso…" : "Carica e analizza"}
+        </button>
+      </form>
+      {error && <p role="alert" style={{ color: "#b42318", marginBottom: 0 }}>{error}</p>}
+      {result && <div style={{ marginTop: 20, borderTop: "1px solid #e5e7eb", paddingTop: 16 }}>
+        <h3 style={{ marginTop: 0 }}>Esito acquisizione</h3>
+        <p>Documento: <strong>{result.document?.original_filename}</strong></p>
+        <p>Pagine lette: {result.extraction?.pagesRead ?? 0} · Con testo: {result.extraction?.pagesWithText ?? 0}</p>
+        <p>Candidati busta paga: {result.extraction?.payrollCandidates ?? 0} · Righe turno: {result.extraction?.shiftCandidates ?? 0}</p>
+        {result.extraction?.warning && <p style={{ color: "#9a6700" }}>Avviso: {result.extraction.warning}</p>}
+        <p style={{ color: "#596579" }}>I dati sono in attesa di verifica: non usarli ancora per calcolare la retribuzione.</p>
+        <details>
+          <summary>Dettagli tecnici</summary>
+          <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", background: "#f6f8fa", padding: 12, borderRadius: 8 }}>{JSON.stringify(result, null, 2)}</pre>
+        </details>
+      </div>}
+    </section>
+  );
+}
+
+const fieldStyle = { width: "100%", boxSizing: "border-box", padding: "10px 12px", border: "1px solid #cbd2dc", borderRadius: 8, font: "inherit", background: "white" };
+const buttonStyle = { padding: "12px 16px", border: 0, borderRadius: 8, background: "#173b66", color: "white", fontWeight: 700, cursor: "pointer" };
