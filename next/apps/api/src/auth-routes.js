@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { createSessionToken, hashSessionToken, parseCookie, sessionCookie, clearSessionCookie, verifyPassword, hashPassword } from "./auth-security.js";
+import { createSessionToken, hashSessionToken, parseCookie, sessionCookie, clearSessionCookie, verifyPassword, hashPassword, requireUser } from "./auth-security.js";
+import { writeAuditEvent } from "./audit-log.js";
 
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 8;
@@ -65,6 +66,34 @@ export function createAuthRouter({ pool, config }) {
       res.set("Set-Cookie", clearSessionCookie({ secure }));
       return res.status(204).end();
     } catch (error) { next(error); }
+  });
+
+  router.post("/logout-all", requireUser(pool), async (req, res, next) => {
+    const origin = req.get("origin");
+    if (!origin || !allowedOrigins.includes(origin)) return res.status(403).json({ error: "Origine non autorizzata" });
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const revoked = await client.query(
+        "UPDATE auth_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > now()",
+        [req.user.id]
+      );
+      await writeAuditEvent(client, {
+        actorUserId: req.user.id,
+        eventType: "auth.sessions_revoked",
+        entityType: "app_user",
+        entityId: req.user.id,
+        metadata: { revokedSessions: revoked.rowCount }
+      });
+      await client.query("COMMIT");
+      res.set("Set-Cookie", clearSessionCookie({ secure }));
+      return res.status(204).end();
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      next(error);
+    } finally {
+      client.release();
+    }
   });
 
   router.get("/me", async (req, res, next) => {
