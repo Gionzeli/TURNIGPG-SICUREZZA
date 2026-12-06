@@ -32,7 +32,7 @@ test("login issues opaque cookie, /me resolves it and logout revokes it", async 
         sessions.set(params[1], { user_id: params[0], expires: Date.now() + 8 * 3600000, revoked: false });
         return { rowCount: 1, rows: [] };
       }
-      if (sql.includes("FROM auth_sessions s JOIN app_users")) {
+      if (sql.includes("FROM auth_sessions s") && sql.includes("JOIN app_users")) {
         const session = sessions.get(params[0]);
         if (!session || session.revoked || session.expires <= Date.now()) return { rowCount: 0, rows: [] };
         return { rowCount: 1, rows: [{ id: user.id, email: user.email, display_name: user.display_name }] };
