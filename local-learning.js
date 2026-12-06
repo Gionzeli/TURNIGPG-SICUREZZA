@@ -348,15 +348,15 @@ export function createLocalLearning(options = {}) {
     if (!Object.prototype.hasOwnProperty.call(TARGETS, kind)) return 0;
     const source = String(text ?? "").slice(0, 60000);
     const candidates = [];
-    for (const rawLine of source.split(/\\r?\\n/)) {
-      const line = rawLine.replace(/^\\s*(?:RIGA|Riga)\\s+\\d+\\s*:\\s*/i, "");
-      for (const cell of line.split(/[|;\\t]/)) {
+    for (const rawLine of source.split(/\r?\n/)) {
+      const line = rawLine.replace(/^\s*(?:RIGA|Riga)\s+\d+\s*:\s*/i, "");
+      for (const cell of line.split(/[|;\t]/)) {
         const cleaned = cell
-          .replace(/@\\d+\\s*:/g, " ")
-          .replace(/[-+]?\\d[\\d.,:/ -]*/g, " ")
+          .replace(/@\d+\s*:/g, " ")
+          .replace(/[-+]?\d[\d.,:/ -]*/g, " ")
           .replace(/[€$£]/g, " ")
-          .replace(/\\s+/g, " ")
-          .replace(/^[\\s:.,;|]+|[\\s:.,;|]+$/g, "")
+          .replace(/\s+/g, " ")
+          .replace(/^[\s:.,;|]+|[\s:.,;|]+$/g, "")
           .trim();
         if (cleaned.length >= 3 && cleaned.length <= 48) candidates.push(cleaned);
       }
