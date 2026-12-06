@@ -1,5 +1,15 @@
 [
   {
+    "version": "2.4.55",
+    "date": "2026-12-06",
+    "title": "Versione 2.4.55 – Avvio Qwen con fallback CPU/WASM",
+    "notes": [
+      "Se Qwen non riesce ad avviarsi tramite WebGPU, l’app propone un passaggio esplicito alla modalità CPU/WebAssembly.",
+      "Il download aggiuntivo della modalità CPU parte solo dopo consenso; i documenti restano sul dispositivo.",
+      "Aggiornati i riferimenti di cache del lettore, del modello e del Service Worker."
+    ]
+  },
+  {
     "v": "2.4.54",
     "d": "2026-12-06",
     "t": "Versione 2.4.54 – Allineamento completo del Service Worker OCR",
