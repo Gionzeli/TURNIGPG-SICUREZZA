@@ -1,3 +1,5 @@
+import { italianCalendarFlags } from "./italian-calendar.js";
+
 const MINUTES_PER_DAY = 1440;
 const NIGHT_START = 22 * 60;
 const NIGHT_END = 6 * 60;
@@ -74,7 +76,8 @@ export function calculateShiftTotals(entries) {
     days: [...daily.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, intervals]) => ({
       date,
       minutes: intervals.reduce((sum, interval) => sum + interval.end - interval.start, 0),
-      hours: intervals.reduce((sum, interval) => sum + interval.end - interval.start, 0) / 60
+      hours: intervals.reduce((sum, interval) => sum + interval.end - interval.start, 0) / 60,
+      ...italianCalendarFlags(date)
     }))
   };
 }
