@@ -66,3 +66,26 @@ test("rejects unknown dates, invalid clocks and zero-duration/full-day ambiguity
   assert.throws(() => calculateShiftTotals([{ date: "2026-12-01", shifts: [{ start: "25:00", end: "06:00" }] }]), /Orario/);
   assert.throws(() => calculateShiftTotals([{ date: "2026-12-01", shifts: [{ start: "08:00", end: "08:00" }] }]), /durata nulla/);
 });
+
+test("marks work performed on an explicitly declared rest day", () => {
+  const result = calculateShiftTotals([
+    { date: "2026-12-06", restDay: true, shifts: [{ start: "08:00", end: "14:00" }] },
+    { date: "2026-12-07", restDay: true, shifts: [] }
+  ]);
+  assert.deepEqual(result.days.map(day => ({
+    date: day.date, isRestDay: day.isRestDay, minutes: day.minutes,
+    workedRestDayMinutes: day.workedRestDayMinutes
+  })), [
+    { date: "2026-12-06", isRestDay: true, minutes: 360, workedRestDayMinutes: 360 },
+    { date: "2026-12-07", isRestDay: true, minutes: 0, workedRestDayMinutes: 0 }
+  ]);
+});
+
+test("does not infer weekly rest from Sunday or national holidays", () => {
+  const result = calculateShiftTotals([
+    { date: "2026-12-06", shifts: [{ start: "08:00", end: "12:00" }] }
+  ]);
+  assert.equal(result.days[0].isSunday, true);
+  assert.equal(result.days[0].isRestDay, false);
+  assert.equal(result.days[0].workedRestDayMinutes, 0);
+});
