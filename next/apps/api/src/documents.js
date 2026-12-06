@@ -3,6 +3,7 @@ import multer from "multer";
 import { requireApiToken } from "./security.js";
 import { storePdf, validatePdf } from "./document-storage.js";
 import { extractPdfText } from "./pdf-extractor.js";
+import { findPayrollCandidates } from "./payroll-candidates.js";
 
 export function createDocumentsRouter({ pool, config }) {
   const router = Router();
@@ -60,6 +61,27 @@ export function createDocumentsRouter({ pool, config }) {
           [document.id, page.pageNumber, page.text, JSON.stringify(page.items), page.source, page.ocrConfidence]
         );
       }
+      const payrollCandidates = documentType === "payslip" ? findPayrollCandidates(pages) : [];
+      for (const candidate of payrollCandidates) {
+        await client.query(
+          `INSERT INTO extracted_values
+             (document_id, field_key, field_value, page_number, source_excerpt, confidence, verification_status)
+           VALUES ($1, $2, $3::jsonb, $4, $5, $6, 'pending')`,
+          [
+            document.id,
+            candidate.fieldKey,
+            JSON.stringify({
+              candidate: candidate.candidateValue,
+              alternatives: candidate.alternatives,
+              ambiguous: candidate.ambiguous,
+              extractionSource: candidate.extractionSource
+            }),
+            candidate.pageNumber,
+            candidate.sourceExcerpt,
+            candidate.ocrConfidence
+          ]
+        );
+      }
       await client.query("COMMIT");
       return res.status(201).json({
         document,
@@ -69,6 +91,7 @@ export function createDocumentsRouter({ pool, config }) {
           pagesWithText: pages.filter(page => page.text.length > 0).length,
           needsOcr: pages.length === 0 || pages.some(page => !page.text.length),
           ocrPages: pages.filter(page => page.source === "ocr").map(page => page.pageNumber),
+          payrollCandidates: payrollCandidates.length,
           warning: extractionError || pages.find(page => page.ocrError)?.ocrError || null
         }
       });
