@@ -23,10 +23,13 @@ export async function extractPdfText(buffer, { ocrEnabled = true, ocrLanguage = 
           width: Number(item.width ?? 0),
           height: Number(item.height ?? 0)
         }));
+      // PDF content streams may not be emitted in visual reading order.
+      // Sort top-to-bottom, then left-to-right before reconstructing rows.
+      const orderedItems = [...items].sort((a, b) => b.y - a.y || a.x - b.x);
       const lines = [];
       let currentLine = [];
       let previousY = null;
-      for (const item of items) {
+      for (const item of orderedItems) {
         if (previousY !== null && Math.abs(item.y - previousY) > 3) {
           if (currentLine.length) lines.push(currentLine.join(" "));
           currentLine = [];
