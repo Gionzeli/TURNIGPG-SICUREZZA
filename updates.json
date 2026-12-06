@@ -1,5 +1,11 @@
 [
   {
+    "v": "2.4.51",
+    "d": "2026-12-06",
+    "t": "Versione 2.4.51 – Correzione voci fiscali e diagnostica Qwen",
+    "b": "Riconosciute le voci Zucchetti F09110 e F09130 come trattenute fiscali anche quando l’OCR le colloca erroneamente tra le competenze; il residuo resta distinto dall’importo della rata. Migliorata la lettura dei codici voce a due lettere e la diagnostica degli errori Qwen, con codice tecnico e causa. Allineati cache e Service Worker. Nessuna modifica automatica ai dati già salvati."
+  },
+  {
     "v": "2.4.50",
     "d": "2026-12-06",
     "t": "Versione 2.4.50 – Attivazione esplicita del Service Worker OCR",
