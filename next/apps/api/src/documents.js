@@ -91,10 +91,10 @@ export function createDocumentsRouter({ pool, config }) {
         sourceDocumentId: req.params.id,
         method: "deterministic-confirmed-entries",
         totals,
-        warning: "Calcolo delle durate e delle ore notturne 22:00-06:00. Non applica CCNL, maggiorazioni, festività o arrotondamenti di paga."
+        warning: "Calcolo delle durate e delle ore notturne 22:00-06:00. Evidenzia il lavoro nei riposi solo se la giornata è stata esplicitamente marcata restDay=true; non deduce il riposo dalla domenica. Non applica ancora maggiorazioni CCNL o arrotondamenti di paga."
       });
     } catch (error) {
-      if (/Data turno|Orario|Turni sovrapposti|durata nulla|Elenco turni|Intervalli turno/.test(error.message)) {
+      if (/Data turno|Orario|Turni sovrapposti|durata nulla|Elenco turni|Intervalli turno|Indicatore riposo/.test(error.message)) {
         return res.status(422).json({ error: error.message });
       }
       next(error);
