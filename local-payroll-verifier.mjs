@@ -46,9 +46,16 @@ export function verifyPayrollAgainstShifts({ employee, payroll, shifts, toleranc
     const duration = (end > start ? end - start : end + 1440 - start);
     if (duration > 24 * 60) { issues.push("Durata non valida il " + shift.date + "."); continue; }
     workedMinutes += duration;
-    if (shift.is_night) nightMinutes += duration;
-    if (shift.is_sunday) sundayMinutes += duration;
-    if (shift.is_holiday) holidayMinutes += duration;
+    const date = new Date(shift.date + "T00:00:00Z");
+    const sunday = date.getUTCDay() === 0;
+    if (sunday) sundayMinutes += duration;
+    else if (shift.is_sunday || shift.is_holiday) holidayMinutes += duration;
+    const startAbsolute = start, endAbsolute = start + duration;
+    for (let day = Math.floor(startAbsolute / 1440); day <= Math.floor(endAbsolute / 1440); day++) {
+      const windowStart = day * 1440 + 22 * 60;
+      const windowEnd = (day + 1) * 1440 + 6 * 60;
+      nightMinutes += Math.max(0, Math.min(endAbsolute, windowEnd) - Math.max(startAbsolute, windowStart));
+    }
     const post = String(shift.post || "Postazione non indicata").trim().slice(0, 120);
     byPost[post] = (byPost[post] || 0) + duration;
   }
