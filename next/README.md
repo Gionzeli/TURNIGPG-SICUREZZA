@@ -40,7 +40,7 @@ Disponibili in sviluppo:
 - OCR sulle pagine senza testo selezionabile, senza sovrascrivere testo nativo breve;
 - candidati lessicali per alcuni campi paga e righe turno, sempre in stato da verificare;
 - calcolo deterministico di durata turni, turni spezzati e minuti notturni 22:00-06:00, disponibile solo sulle righe turno confermate/corrette dall'operatore; distribuisce le ore dei turni notturni sui giorni civili corretti, calcolando separatamente minuti domenicali/festivi e segnala sovrapposizioni anche tra turni che attraversano la mezzanotte;
-- classificazione di domeniche e festività nazionali italiane (incl. Lunedì dell'Angelo) per data, separata dal calcolo delle maggiorazioni contrattuali;
+- classificazione di domeniche e festività nazionali italiane (incl. Pasqua e Lunedì dell'Angelo) per data, separata dal calcolo delle maggiorazioni contrattuali;
 - pagina web per consultare le prove e confermare, correggere o scartare i candidati;
 - controllo preliminare della presenza testuale di dipendente e azienda nel PDF, senza dichiarare identità certa;
 - accesso web con sessione cookie HttpOnly, SameSite=Lax e scadenza; revoca della sessione corrente o di tutte le sessioni attive; nessuna registrazione pubblica;
