@@ -70,8 +70,11 @@ Aggiungere un'area dedicata con:
 Ogni tabella retributiva deve essere legata a codice CCNL, parti firmatarie, settore/sfera di applicazione, livello, parametro, decorrenza e fonte verificabile. L'aumento di un livello di riferimento va parametrato agli altri livelli solo secondo le tabelle ufficiali, non con una percentuale inventata.
 
 Riferimenti preliminari da verificare prima di caricare regole:
-- Accordo integrativo del 16 febbraio 2024 e tabelle economiche 2023–2026 per Vigilanza Privata e Servizi di Sicurezza.
+- [Accordo integrativo del 16 febbraio 2024 e tranche indicate da UNIV](https://www.univigilanza.it/385/SIGLATA-INTEGRAZIONE-AL-CCNL-VIGILANZA-PRIVATA-E-SERVIZI-DI-SICUREZZA.html).
+- [Tabelle economiche pubblicate da FILCAMS CGIL](https://www.filcams.cgil.it/article/vigilanza_privata/vigilanza_privata_e_servizi_di_sicurezza_2023_2026).
 - Tabelle e comunicazioni delle parti firmatarie, nonché decreto ministeriale sul costo del lavoro.
 - Verificare sempre quale CCNL è effettivamente applicato dal datore di lavoro: “portierato”, “servizi fiduciari” e “servizi di sicurezza” non sono etichette intercambiabili in ogni caso.
+
+Verifica preliminare delle tranche comunicate per l'accordo integrativo del 16 febbraio 2024: per GpG/amministrativi è indicata una tranche di €60 dal 1° dicembre 2026 (incremento complessivo indicato €250 sul livello di riferimento); per i Servizi di Sicurezza è indicata una tranche di €20 dal 1° dicembre 2026 (incremento complessivo indicato €400 sul livello di riferimento). Quindi i €60 non sono un aumento indistinto uguale per tutti: riguardano la tranche finale della tabella GpG/amministrativi, mentre per i Servizi di Sicurezza la tranche finale indicata è €20. Gli importi degli altri livelli vanno letti nelle tabelle parametrate ufficiali. Il termine “portierato” da solo non basta a stabilire il profilo: occorre controllare il CCNL/codice applicato e la sfera di applicazione.
 
 Nessun importo o coefficiente entra nel calcolo automatico finché non è verificato su fonte contrattuale, livello e data di decorrenza.
