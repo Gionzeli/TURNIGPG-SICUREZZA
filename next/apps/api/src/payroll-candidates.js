@@ -1,4 +1,4 @@
-const MONEY = /(?:\\d{1,3}(?:[. ]\\d{3})+|\\d+)[,.]\\d{2}/g;
+const MONEY = /(?:\\d{1,3}(?:[. ]\\d{3})+|\\d+)[,.]\\d{2,5}/g;
 
 const LABELS = [
   ["net_pay", /netto\\s+(?:in\\s+)?busta|netto\\s+da\\s+pagare|netto\\s+del\\s+cedolino/i],
