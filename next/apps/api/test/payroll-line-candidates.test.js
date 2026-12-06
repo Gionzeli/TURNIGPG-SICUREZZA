@@ -13,29 +13,39 @@ test("uses only the amount on the same line as the payroll label", () => {
 });
 
 test("does not interpret the word minimale alone as base salary", () => {
-  const rows = findPayrollLineCandidates([{
-    pageNumber: 1,
-    text: "MINIMALE 1.468,88"
-  }]);
+  const rows = findPayrollLineCandidates([{ pageNumber: 1, text: "MINIMALE 1.468,88" }]);
   assert.equal(rows.length, 0);
 });
 
 test("keeps multiple same-line amounts ambiguous", () => {
-  const rows = findPayrollLineCandidates([{
-    pageNumber: 2,
-    text: "Netto da pagare 1.200,00 1.350,00"
-  }]);
+  const rows = findPayrollLineCandidates([{ pageNumber: 2, text: "Netto da pagare 1.200,00 1.350,00" }]);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].candidateValue, null);
   assert.deepEqual(rows[0].alternatives, ["1.200,00", "1.350,00"]);
 });
 
 test("preserves source precision when an amount has more than two decimals", () => {
-  const rows = findPayrollLineCandidates([{
-    pageNumber: 2,
-    text: "Paga base 1.468,88000"
-  }]);
+  const rows = findPayrollLineCandidates([{ pageNumber: 2, text: "Paga base 1.468,88000" }]);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].candidateValue, "1.468,88000");
   assert.deepEqual(rows[0].alternatives, ["1.468,88000"]);
+});
+
+test("recognizes separate statutory and named deduction lines", () => {
+  const rows = findPayrollLineCandidates([{
+    pageNumber: 2,
+    text: [
+      "INPS dipendente 9,19% 135,20",
+      "Addizionale regionale Puglia 22,40",
+      "Addizionale comunale Sannicandro 8,30",
+      "Cessione del quinto 120,00",
+      "Pignoramento 55,00",
+      "TFR 98,75"
+    ].join("\n")
+  }]);
+  const keys = rows.map(row => row.fieldKey);
+  for (const key of ["employee_social_security", "regional_additional_tax", "municipal_additional_tax", "fifth_assignment", "garnishment", "tfr"]) {
+    assert.ok(keys.includes(key), "missing " + key);
+  }
+  assert.equal(rows.find(row => row.fieldKey === "employee_social_security").candidateValue, "135,20");
 });
