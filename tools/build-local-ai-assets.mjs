@@ -38,7 +38,7 @@ env.useBrowserCache=true;
 env.useFS=false;
 env.allowRemoteModels=true;
 env.backends.onnx.wasm.wasmPaths=new URL("./vendor/qwen/ort/",window.location.href).href;
-window.LocalQwenRuntime={pipeline,env};
+globalThis.LocalQwenRuntime={pipeline,env};
 `);
 const qwenBuilt=spawnSync(esbuild,[qwenEntry,"--bundle","--format=esm","--platform=browser","--target=es2022","--external:fs","--external:path","--external:crypto","--external:stream","--external:worker_threads","--outfile="+path.join(root,"vendor/qwen/transformers.bundle.js")],{stdio:"inherit"});
 if(qwenBuilt.status!==0)throw new Error("Bundle Transformers.js/Qwen non riuscito");
