@@ -32,8 +32,21 @@ export function findShiftCandidates(pages, { periodYear = null } = {}) {
     const lines = String(page.text ?? "").split(/\n|(?<=\s{2,})/).map(x => x.trim()).filter(Boolean);
     for (const line of lines) {
       const ranges = [...line.matchAll(new RegExp(TIME_RANGE.source, "gi"))];
-      if (!ranges.length) continue;
       const parsedDate = isoDate(line, periodYear);
+      const restDay = /\\b(riposo|giorno libero)\\b/i.test(line);
+      if (!ranges.length) {
+        if (restDay && parsedDate.date) {
+          candidates.push({
+            pageNumber: page.pageNumber,
+            sourceExcerpt: line.slice(0, 500),
+            value: { date: parsedDate.date, shifts: [], restDay: true, dateWarning: parsedDate.reason },
+            ambiguous: false,
+            extractionSource: page.source ?? "pdf-text",
+            ocrConfidence: page.ocrConfidence ?? null
+          });
+        }
+        continue;
+      }
       const shifts = ranges.map(match => {
         const start = `${match[1].padStart(2,"0")}:${match[2]}`;
         const end = `${match[3].padStart(2,"0")}:${match[4]}`;
@@ -46,7 +59,7 @@ export function findShiftCandidates(pages, { periodYear = null } = {}) {
       candidates.push({
         pageNumber: page.pageNumber,
         sourceExcerpt: line.slice(0, 500),
-        value: { date: parsedDate.date, shifts, dateWarning: parsedDate.reason },
+        value: { date: parsedDate.date, shifts, ...(restDay ? { restDay: true } : {}), dateWarning: parsedDate.reason },
         ambiguous: hasAmbiguousDate || shifts.some(shift => shift.durationMinutes === 0),
         extractionSource: page.source ?? "pdf-text",
         ocrConfidence: page.ocrConfidence ?? null
