@@ -143,19 +143,19 @@ export function createDocumentsRouter({ pool, config }) {
       let companyId = null;
       if (employeeName) {
         const employee = await client.query(
-          `INSERT INTO employees (full_name) VALUES ($1)
-           ON CONFLICT ((lower(trim(full_name)))) DO UPDATE SET full_name = EXCLUDED.full_name
+          `INSERT INTO employees (owner_user_id, full_name) VALUES ($1, $2)
+           ON CONFLICT (owner_user_id, (lower(trim(full_name)))) DO UPDATE SET full_name = EXCLUDED.full_name
            RETURNING id`,
-          [employeeName]
+          [req.user.id, employeeName]
         );
         employeeId = employee.rows[0].id;
       }
       if (companyName) {
         const company = await client.query(
-          `INSERT INTO companies (name) VALUES ($1)
-           ON CONFLICT ((lower(trim(name)))) DO UPDATE SET name = EXCLUDED.name
+          `INSERT INTO companies (owner_user_id, name) VALUES ($1, $2)
+           ON CONFLICT (owner_user_id, (lower(trim(name)))) DO UPDATE SET name = EXCLUDED.name
            RETURNING id`,
-          [companyName]
+          [req.user.id, companyName]
         );
         companyId = company.rows[0].id;
       }
