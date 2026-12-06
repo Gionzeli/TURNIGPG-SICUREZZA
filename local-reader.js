@@ -1042,7 +1042,7 @@ window.LocalDocAI={
  }
 };
 window.LocalQwen=null;
-window.LocalQwenReady=import("./local-qwen.js?v=2.4.54").then(({createLocalQwen})=>{
+window.LocalQwenReady=import("./local-qwen.js?v=2.4.55").then(({createLocalQwen})=>{
  window.LocalQwen=createLocalQwen();
  return window.LocalQwen;
 }).catch(error=>{
