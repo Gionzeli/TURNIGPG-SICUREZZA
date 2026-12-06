@@ -22,9 +22,21 @@ export async function extractPdfText(buffer, { ocrEnabled = true, ocrLanguage = 
           width: Number(item.width ?? 0),
           height: Number(item.height ?? 0)
         }));
+      const lines = [];
+      let currentLine = [];
+      let previousY = null;
+      for (const item of items) {
+        if (previousY !== null && Math.abs(item.y - previousY) > 3) {
+          if (currentLine.length) lines.push(currentLine.join(" "));
+          currentLine = [];
+        }
+        currentLine.push(item.text);
+        previousY = item.y;
+      }
+      if (currentLine.length) lines.push(currentLine.join(" "));
       pages.push({
         pageNumber,
-        text: items.map(item => item.text).join(" ").replace(/\s+/g, " ").trim(),
+        text: lines.join("\\n").replace(/[ \\t]+/g, " ").trim(),
         items,
         source: "pdf-text",
         ocrConfidence: null
