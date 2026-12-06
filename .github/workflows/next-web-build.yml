@@ -1,0 +1,28 @@
+name: Next web build
+
+on:
+  push:
+    branches: [next-architecture]
+    paths:
+      - "next/**"
+      - ".github/workflows/next-web-build.yml"
+  pull_request:
+    branches: [next-architecture]
+    paths:
+      - "next/**"
+      - ".github/workflows/next-web-build.yml"
+
+jobs:
+  web-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: next/package-lock.json
+      - run: npm install
+        working-directory: next
+      - run: npm run build:web
+        working-directory: next
