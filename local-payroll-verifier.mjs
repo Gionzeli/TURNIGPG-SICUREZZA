@@ -46,12 +46,14 @@ export function verifyPayrollAgainstShifts({ employee, payroll, shifts, toleranc
     const duration = (end > start ? end - start : end + 1440 - start);
     if (duration > 24 * 60) { issues.push("Durata non valida il " + shift.date + "."); continue; }
     workedMinutes += duration;
-    const date = new Date(shift.date + "T00:00:00Z");
-    const sunday = date.getUTCDay() === 0;
-    if (sunday) sundayMinutes += duration;
-    else if (shift.is_sunday || shift.is_holiday) holidayMinutes += duration;
     const startAbsolute = start, endAbsolute = start + duration;
-    for (let day = Math.floor(startAbsolute / 1440); day <= Math.floor(endAbsolute / 1440); day++) {
+    for (let day = Math.floor(startAbsolute / 1440); day <= Math.floor((endAbsolute - 1) / 1440); day++) {
+      const segmentStart = Math.max(startAbsolute, day * 1440);
+      const segmentEnd = Math.min(endAbsolute, (day + 1) * 1440);
+      const date = new Date(shift.date + "T00:00:00Z");
+      date.setUTCDate(date.getUTCDate() + day);
+      if (date.getUTCDay() === 0) sundayMinutes += segmentEnd - segmentStart;
+      else if (shift.is_sunday || shift.is_holiday) holidayMinutes += segmentEnd - segmentStart;
       const windowStart = day * 1440 + 22 * 60;
       const windowEnd = (day + 1) * 1440 + 6 * 60;
       nightMinutes += Math.max(0, Math.min(endAbsolute, windowEnd) - Math.max(startAbsolute, windowStart));
