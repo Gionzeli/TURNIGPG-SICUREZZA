@@ -1,23 +1,23 @@
-const MONEY = /(?:\\d{1,3}(?:[. ]\\d{3})+|\\d+)[,.]\\d{2,5}/g;
+const MONEY = /(?:\d{1,3}(?:[. ]\d{3})+|\d+)[,.]\d{2,5}/g;
 
 const LABELS = [
-  ["net_pay", /netto\\s+(?:in\\s+)?busta|netto\\s+da\\s+pagare|netto\\s+del\\s+cedolino/i],
+  ["net_pay", /netto\s+(?:in\s+)?busta|netto\s+da\s+pagare|netto\s+del\s+cedolino/i],
   // "Minimale" da solo non identifica con certezza la paga base contrattuale.
-  ["base_pay", /paga\\s+base|retribuzione\\s+base|minimo\\s+tabellare/i],
-  ["seniority_steps", /scatti\\s+di\\s+anzianit[aà]|numero\\s+scatti/i],
+  ["base_pay", /paga\s+base|retribuzione\s+base|minimo\s+tabellare/i],
+  ["seniority_steps", /scatti\s+di\s+anzianit[aà]|numero\s+scatti/i],
   ["overtime_pay", /straordinari(?:o|a|e)?/i],
   ["night_pay", /notturn(?:o|a|i|e)/i],
   ["sunday_pay", /domenical(?:e|i)/i],
   ["holiday_pay", /festiv(?:o|a|i|e)/i],
-  ["leave_hours", /ferie\\s+(?:godute|residue|maturate)|ore\\s+ferie/i],
-  ["permit_hours", /permess(?:i|o)\\s+(?:godut[oi]|residu[oi]|maturat[oi])|rol\\b/i],
-  ["taxable_social_security", /imponibile\\s+previdenziale/i],
-  ["taxable_tax", /imponibile\\s+fiscale/i],
-  ["withholdings", /totale\\s+trattenute|trattenute\\s+totali/i]
+  ["leave_hours", /ferie\s+(?:godute|residue|maturate)|ore\s+ferie/i],
+  ["permit_hours", /permess(?:i|o)\s+(?:godut[oi]|residu[oi]|maturat[oi])|rol\b/i],
+  ["taxable_social_security", /imponibile\s+previdenziale/i],
+  ["taxable_tax", /imponibile\s+fiscale/i],
+  ["withholdings", /totale\s+trattenute|trattenute\s+totali/i]
 ];
 
 function excerptAround(text, index, length) {
-  return text.slice(Math.max(0, index - 70), Math.min(text.length, index + length + 100)).replace(/\\s+/g, " ").trim();
+  return text.slice(Math.max(0, index - 70), Math.min(text.length, index + length + 100)).replace(/\s+/g, " ").trim();
 }
 
 export function findPayrollCandidates(pages) {
