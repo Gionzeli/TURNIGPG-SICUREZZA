@@ -1,5 +1,15 @@
 [
   {
+    "version": "2.4.60",
+    "date": "2026-12-06",
+    "title": "Versione 2.4.60 – Correzione associazione righe OCR Zucchetti",
+    "notes": [
+      "Corrette le espressioni regolari del fallback geometrico PDF.js: ora riconosce correttamente intestazioni e descrizioni separate su righe diverse.",
+      "Il fallback continua a richiedere le intestazioni esplicite Competenze e Trattenute e non usa il valore Residuo come rata fiscale.",
+      "Aggiornati i riferimenti cache di local-reader e Service Worker. Qwen resta facoltativo e non blocca l’inserimento manuale."
+    ]
+  },
+  {
     "version": "2.4.59",
     "date": "2026-12-06",
     "title": "Versione 2.4.59 – Qwen isolato per mantenere l’app reattiva",
