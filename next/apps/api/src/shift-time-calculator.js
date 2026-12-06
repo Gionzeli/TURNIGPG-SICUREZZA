@@ -90,7 +90,8 @@ export function calculateShiftTotals(entries) {
           const minutes = segmentEnd - cursor;
           const night = nightMinutes(cursor, segmentEnd);
           const day = byCalendarDate.get(date) ?? {
-            date, minutes: 0, nightMinutes: 0, sundayMinutes: 0, holidayMinutes: 0,\n            workedRestDayMinutes: 0, isRestDay: declaredRestDays.has(date), ...flags
+            date, minutes: 0, nightMinutes: 0, sundayMinutes: 0, holidayMinutes: 0,
+            workedRestDayMinutes: 0, isRestDay: declaredRestDays.has(date), ...flags
           };
           day.minutes += minutes;
           day.nightMinutes += night;
