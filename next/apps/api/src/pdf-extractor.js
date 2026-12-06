@@ -5,6 +5,7 @@ export async function extractPdfText(buffer, { ocrEnabled = true, ocrLanguage = 
   const task = pdfjs.getDocument({
     data: new Uint8Array(buffer),
     useSystemFonts: true,
+    standardFontDataUrl: new URL("../../../node_modules/pdfjs-dist/standard_fonts/", import.meta.url).href,
     isEvalSupported: false
   });
   const pdf = await task.promise;
