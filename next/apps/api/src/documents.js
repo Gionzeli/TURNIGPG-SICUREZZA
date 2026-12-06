@@ -54,9 +54,10 @@ export function createDocumentsRouter({ pool, config }) {
       const document = result.rows[0];
       for (const page of pages) {
         await client.query(
-          `INSERT INTO document_pages (document_id, page_number, extracted_text, text_items)
-           VALUES ($1, $2, $3, $4::jsonb)`,
-          [document.id, page.pageNumber, page.text, JSON.stringify(page.items)]
+          `INSERT INTO document_pages
+             (document_id, page_number, extracted_text, text_items, extraction_source, ocr_confidence)
+           VALUES ($1, $2, $3, $4::jsonb, $5, $6)`,
+          [document.id, page.pageNumber, page.text, JSON.stringify(page.items), page.source, page.ocrConfidence]
         );
       }
       await client.query("COMMIT");
@@ -67,7 +68,8 @@ export function createDocumentsRouter({ pool, config }) {
           pagesRead: pages.length,
           pagesWithText: pages.filter(page => page.text.length > 0).length,
           needsOcr: pages.length === 0 || pages.some(page => !page.text.length),
-          warning: extractionError
+          ocrPages: pages.filter(page => page.source === "ocr").map(page => page.pageNumber),
+          warning: extractionError || pages.find(page => page.ocrError)?.ocrError || null
         }
       });
     } catch (error) {
