@@ -63,6 +63,53 @@ export function createDocumentsRouter({ pool, config }) {
   });
 
 
+  router.delete("/:id", requireUser(pool), requireSameOrigin, async (req, res, next) => {
+    const uuidPattern = /^[0-9a-f-]{36}$/i;
+    if (!uuidPattern.test(req.params.id)) {
+      return res.status(400).json({ error: "Identificativo documento non valido" });
+    }
+    let client;
+    try {
+      client = await pool.connect();
+      await client.query("BEGIN");
+      const found = await client.query(
+        `SELECT id, storage_key, status FROM source_documents
+         WHERE id = $1 AND owner_user_id = $2 FOR UPDATE`,
+        [req.params.id, req.user.id]
+      );
+      if (!found.rowCount) {
+        await client.query("ROLLBACK");
+        return res.status(404).json({ error: "Documento non trovato" });
+      }
+      const document = found.rows[0];
+      if (document.status !== "deleting") {
+        await client.query(
+          "UPDATE source_documents SET status = 'deleting' WHERE id = $1 AND owner_user_id = $2",
+          [document.id, req.user.id]
+        );
+        await client.query(
+          `INSERT INTO document_deletion_jobs (document_id, storage_key, requested_by)
+           VALUES ($1, $2, $3) ON CONFLICT (document_id) DO NOTHING`,
+          [document.id, document.storage_key, req.user.id]
+        );
+        await writeAuditEvent(client, {
+          actorUserId: req.user.id,
+          eventType: "document.deletion_requested",
+          entityType: "source_document",
+          entityId: document.id,
+          metadata: { status: "queued" }
+        });
+      }
+      await client.query("COMMIT");
+      return res.status(202).json({ status: "deletion_pending" });
+    } catch (error) {
+      await client?.query("ROLLBACK").catch(() => {});
+      next(error);
+    } finally {
+      client?.release();
+    }
+  });
+
   router.patch("/:id/candidates/:candidateId", requireUser(pool), requireSameOrigin, async (req, res, next) => {
     try {
       const uuidPattern = /^[0-9a-f-]{36}$/i;
