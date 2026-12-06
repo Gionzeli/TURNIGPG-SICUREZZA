@@ -36,12 +36,10 @@ test("production never accepts the unauthenticated local switch", () => {
   assert.equal(requireConfiguredLocalApiAccess().status, 503);
 });
 
-test("server-side configured API proxy requires a strong token", () => {
+test("production blocks the shared-token proxy even with server credentials", () => {
   clearConfig();
   process.env.NODE_ENV = "production";
   process.env.API_BASE_URL = "http://api.internal:4000";
-  process.env.API_TOKEN = "short";
-  assert.equal(requireConfiguredLocalApiAccess().status, 503);
   process.env.API_TOKEN = "a".repeat(48);
-  assert.equal(requireConfiguredLocalApiAccess(), null);
+  assert.equal(requireConfiguredLocalApiAccess().status, 503);
 });
