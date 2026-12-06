@@ -1,11 +1,11 @@
-import { requireLocalPrototypeAccess } from "@/lib/local-prototype-guard";
+import { requireConfiguredLocalApiAccess } from "@/lib/local-prototype-guard";
 
 export const runtime = "nodejs";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
 export async function PATCH(request, { params }) {
-  const blocked = requireLocalPrototypeAccess();
+  const blocked = requireConfiguredLocalApiAccess();
   if (blocked) return blocked;
   const { id, candidateId } = await params;
   if (!UUID.test(id) || !UUID.test(candidateId)) {
