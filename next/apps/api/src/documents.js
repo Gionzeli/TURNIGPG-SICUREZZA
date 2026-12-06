@@ -94,8 +94,8 @@ export function createDocumentsRouter({ pool, config }) {
         return res.status(415).json({ error: "Formato non valido: carica un PDF" });
       }
       const { documentType, periodYear, periodMonth } = req.body;
-      const employeeName = String(req.body.employeeName ?? "").trim().replace(/\\s+/g, " ");
-      const companyName = String(req.body.companyName ?? "").trim().replace(/\\s+/g, " ");
+      const employeeName = String(req.body.employeeName ?? "").trim().replace(/\s+/g, " ");
+      const companyName = String(req.body.companyName ?? "").trim().replace(/\s+/g, " ");
       if (documentType !== "other" && (!employeeName || !companyName)) {
         return res.status(400).json({ error: "Per cedolini e turni inserisci dipendente e azienda per evitare associazioni errate" });
       }
