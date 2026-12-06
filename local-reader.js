@@ -332,6 +332,24 @@ function parseLeaveTableColumns(text,out){
  }
 }
 
+function normalizeZucchettiTaxItem(item){
+ const rawCode=String(item.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ const label=norm(item.label);
+ let code=rawCode;
+ if(/^F[O0]9110$/.test(rawCode))code="F09110";
+ else if(/^F[O0]913[O0]$/.test(rawCode))code="F09130";
+ const regional=code==="F09110"||/\\baddizionale regionale\\b/.test(label);
+ const municipal=code==="F09130"||/\\baddizionale comunale\\b/.test(label);
+ if(regional||municipal){
+  item.code=regional?"F09110":"F09130";
+  // Per le addizionali l'importo della rata è quello riconosciuto nella
+  // colonna Competenze; il valore Residuo in Trattenute non è la rata.
+  item.withholding=item.competence!==null&&item.competence!==undefined&&item.competence!==0?item.competence:null;
+  item.competence=null;
+ }
+ return item;
+}
+
 function extractZucchettiPayrollItems(text){
  const rows=String(text||"").split(/\r?\n/).map((line,index)=>({index,source:line.trim(),cells:line.replace(/^\s*(?:PAGINA|PAG\.)\s*\d+\s*:?\s*/i,"").replace(/^\s*RIGA\s*\d+\s*:?\s*/i,"").split("|").map(cell=>cell.replace(/^\s*@-?\d+(?:\.\d+)?\s*:\s*/,"").trim())})).filter(row=>row.cells.length>1);
  const clean=s=>norm(s).replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
@@ -358,7 +376,7 @@ function extractZucchettiPayrollItems(text){
    // Le addizionali F09110/F09130 sono trattenute fiscali: una cifra
    // finita nella colonna Competenze per disallineamento OCR viene riclassificata
    // come trattenuta; il residuo non viene importato come importo della rata.
-   if(["F09110","F09130"].includes(item.code)){if(item.competence!==null&&item.competence!==0)item.withholding=item.competence;item.competence=null;}
+   normalizeZucchettiTaxItem(item);
    const key=[item.code,item.label,item.withholding,item.competence].join("|");if(!seen.has(key)){seen.add(key);result.push(item)}
   }
   if(result.length)break;
@@ -415,13 +433,13 @@ function extractZucchettiPayrollItems(text){
    // Le addizionali F09110/F09130 sono trattenute fiscali: una cifra
    // finita nella colonna Competenze per disallineamento OCR viene riclassificata
    // come trattenuta; il residuo non viene importato come importo della rata.
-   if(["F09110","F09130"].includes(item.code)){if(item.withholding===null||item.withholding===0)item.withholding=item.competence;item.competence=null;}
+   normalizeZucchettiTaxItem(item);
     const key=[item.code,item.label,item.withholding,item.competence].join("|");
     if(!seen.has(key)){seen.add(key);result.push(item)}
    }
   }
  }
- return result.slice(0,100);
+ return result.filter(item=>!((item.code==="F09110"||item.code==="F09130")&&item.withholding===null)).slice(0,100);
 }
 
 function parsePayslip(text,fields,customAliases){
