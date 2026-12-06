@@ -64,7 +64,7 @@ export function createDocumentsRouter({ pool, config }) {
       return res.status(201).json({
         document,
         extraction: {
-          method: "pdfjs-text",
+          method: pages.some(page => page.source === "ocr") ? "pdfjs+ocr" : "pdfjs-text",
           pagesRead: pages.length,
           pagesWithText: pages.filter(page => page.text.length > 0).length,
           needsOcr: pages.length === 0 || pages.some(page => !page.text.length),
