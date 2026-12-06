@@ -1,5 +1,11 @@
 [
   {
+    "v": "2.4.54",
+    "d": "2026-12-06",
+    "t": "Versione 2.4.54 – Allineamento completo del Service Worker OCR",
+    "b": "Forzato l’aggiornamento coordinato di app, lettore, bootstrap OCR e Service Worker con identificativi distinti, evitando il riuso di moduli e worker precedenti durante la verifica offline. Il controllo versione resta obbligatorio e non aggira la verifica di integrità degli asset. Nessun dato locale viene modificato."
+  },
+  {
     "v": "2.4.53",
     "d": "2026-12-06",
     "t": "Versione 2.4.53 – Lettura completa delle voci Zucchetti",
