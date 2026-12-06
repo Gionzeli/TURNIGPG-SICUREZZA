@@ -34,3 +34,8 @@ export async function GET(request, { params }) {
   const { id } = await params;
   return forward(request, id, "GET");
 }
+
+export async function PATCH(request, { params }) {
+  const { id } = await params;
+  return forward(request, id, "PATCH");
+}
