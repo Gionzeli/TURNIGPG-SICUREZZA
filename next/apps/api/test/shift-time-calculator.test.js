@@ -103,3 +103,21 @@ test("summarizes scheduled rest days and work performed on them separately", () 
   assert.equal(result.sundayHours, 6);
   assert.equal(result.holidayHours, 4);
 });
+
+
+test("refuses ambiguous rows even if they contain a plausible date and time", () => {
+  assert.throws(() => calculateShiftTotals([
+    { date: "2026-12-06", shifts: [{ start: "08:00", end: "14:00" }], ambiguous: true }
+  ]), /Riga turno ambigua/);
+});
+
+test("splits an overnight shift across calendar days for Sunday and holiday totals", () => {
+  const result = calculateShiftTotals([
+    { date: "2026-12-07", shifts: [{ start: "22:00", end: "06:00" }] }
+  ]);
+  assert.equal(result.totalHours, 8);
+  assert.equal(result.nightHours, 8);
+  assert.equal(result.sundayHours, 0);
+  assert.equal(result.holidayHours, 0);
+  assert.equal(result.days.length, 2);
+});
