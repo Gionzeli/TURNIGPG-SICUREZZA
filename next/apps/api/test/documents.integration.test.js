@@ -49,8 +49,8 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
     .post("/api/documents")
     .set("Authorization", "Bearer integration-test-token")
     .field("documentType", "payslip")
-    .field("employeeName", "DIPENDENTE TEST INTEGRAZIONE")
-    .field("companyName", "AZIENDA TEST INTEGRAZIONE")
+    .field("employeeName", "DIPENDENTE   TEST   INTEGRAZIONE")
+    .field("companyName", "AZIENDA   TEST INTEGRAZIONE")
     .field("periodYear", "2026")
     .field("periodMonth", "9")
     .attach("document", pdf, { filename: "cedolino-test.pdf", contentType: "application/pdf" });
