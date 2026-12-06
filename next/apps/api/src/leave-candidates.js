@@ -3,14 +3,14 @@ const NUMBER = /-?(?:\d{1,3}(?:[. ]\d{3})+|\d+)(?:[,.]\d{1,5})?/g;
 const LEAVE_LABELS = [
   ["vacation_accrued", /ferie.{0,35}(?:maturat[iae]|accreditat[iae])|(?:maturat[iae]|accreditat[iae]).{0,35}ferie/i],
   ["vacation_used", /ferie.{0,35}(?:godut[iae]|utilizzat[iae])|(?:godut[iae]|utilizzat[iae]).{0,35}ferie/i],
-  ["vacation_residual", /ferie.{0,35}(?:residu[ae]|rimanent[ie])|(?:residu[ae]|rimanent[ie]).{0,35}ferie/i],
+  ["vacation_residual", /ferie.{0,35}(?:residu[iae]|rimanent[ie])|(?:residu[iae]|rimanent[ie]).{0,35}ferie/i],
   ["rol_accrued", /(?:rol|riduzione\s+orario).{0,35}(?:maturat[iae]|accreditat[iae])|(?:maturat[iae]|accreditat[iae]).{0,35}(?:rol|riduzione\s+orario)/i],
   ["rol_used", /(?:rol|riduzione\s+orario).{0,35}(?:godut[iae]|utilizzat[iae])|(?:godut[iae]|utilizzat[iae]).{0,35}(?:rol|riduzione\s+orario)/i],
-  ["rol_residual", /(?:rol|riduzione\s+orario).{0,35}(?:residu[ae]|rimanent[ie])|(?:residu[ae]|rimanent[ie]).{0,35}(?:rol|riduzione\s+orario)/i],
+  ["rol_residual", /(?:rol|riduzione\s+orario).{0,35}(?:residu[iae]|rimanent[ie])|(?:residu[iae]|rimanent[ie]).{0,35}(?:rol|riduzione\s+orario)/i],
   ["ex_holidays_accrued", /ex\s*festivit[aà].{0,35}(?:maturat[iae]|accreditat[iae])|(?:maturat[iae]|accreditat[iae]).{0,35}ex\s*festivit[aà]/i],
   ["ex_holidays_used", /ex\s*festivit[aà].{0,35}(?:godut[iae]|utilizzat[iae])|(?:godut[iae]|utilizzat[iae]).{0,35}ex\s*festivit[aà]/i],
-  ["ex_holidays_residual", /ex\s*festivit[aà].{0,35}(?:residu[ae]|rimanent[ie])|(?:residu[ae]|rimanent[ie]).{0,35}ex\s*festivit[aà]/i],
-  ["bank_hours_residual", /banca\s+ore.{0,35}(?:residu[ae]|disponibil[ie])|(?:residu[ae]|disponibil[ie]).{0,35}banca\s+ore/i]
+  ["ex_holidays_residual", /ex\s*festivit[aà].{0,35}(?:residu[iae]|rimanent[ie])|(?:residu[iae]|rimanent[ie]).{0,35}ex\s*festivit[aà]/i],
+  ["bank_hours_residual", /banca\s+ore.{0,35}(?:residu[iae]|disponibil[ei])|(?:residu[iae]|disponibil[ei]).{0,35}banca\s+ore/i]
 ];
 
 export function findLeaveCandidates(pages) {
