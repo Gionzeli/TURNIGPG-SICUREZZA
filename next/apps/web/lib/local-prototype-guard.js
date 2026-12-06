@@ -1,12 +1,12 @@
 export function requireConfiguredLocalApiAccess() {
+  // Until end-user authentication and per-document authorization exist,
+  // never expose the shared-token proxy from a production deployment.
   const localExplicitlyEnabled =
     process.env.NODE_ENV !== "production" &&
     process.env.ALLOW_UNAUTHENTICATED_LOCAL_ACCESS === "true";
-  const apiToken = process.env.API_TOKEN;
-  const configuredServerProxy = Boolean(process.env.API_BASE_URL && apiToken && apiToken.length >= 32);
-  if (!localExplicitlyEnabled && !configuredServerProxy) {
+  if (!localExplicitlyEnabled) {
     return Response.json(
-      { error: "Accesso disabilitato: configura API_BASE_URL e un API_TOKEN robusto sul server, oppure abilita esplicitamente solo il prototipo locale." },
+      { error: "Proxy documenti disabilitato: manca autenticazione utente e autorizzazione per singolo documento. Abilitazione ammessa solo in sviluppo locale." },
       { status: 503 }
     );
   }
