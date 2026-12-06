@@ -91,7 +91,23 @@ export default function ReviewDocument({ id }) {
     setNotice("");
     try {
       const body = { verificationStatus };
-      if (verificationStatus === "corrected") body.fieldValue = values[candidate.id];
+      if (verificationStatus === "corrected") {
+        if (candidate.field_key === "shift_entry") {
+          try {
+            const parsed = JSON.parse(enteredValue);
+            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+              throw new Error("Formato non valido");
+            }
+            body.fieldValue = parsed;
+          } catch {
+            setError("Per correggere un turno, inserisci un oggetto JSON valido con data e intervalli turno.");
+            setBusy("");
+            return;
+          }
+        } else {
+          body.fieldValue = values[candidate.id];
+        }
+      }
       const response = await fetch(
         "/api/documents/" + encodeURIComponent(id) + "/candidates/" + encodeURIComponent(candidate.id),
         { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
