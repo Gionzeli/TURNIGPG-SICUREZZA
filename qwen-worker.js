@@ -1,4 +1,7 @@
-import "./vendor/qwen/transformers.bundle.js";
+// Transformers.js contiene riferimenti browser a `window`; in un DedicatedWorker
+// forniamo l’alias del global scope PRIMA di valutare il bundle.
+globalThis.window=globalThis;
+await import("./vendor/qwen/transformers.bundle.js");
 let generator=null,deviceName="";
 const sendProgress=(id,message)=>self.postMessage({id,type:"progress",message});
 self.addEventListener("message",async event=>{
