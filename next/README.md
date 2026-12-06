@@ -43,7 +43,8 @@ Disponibili in sviluppo:
 - controllo preliminare della presenza testuale di dipendente e azienda nel PDF, senza dichiarare identità certa;
 - accesso web con sessione cookie HttpOnly, SameSite=Lax e scadenza; revoca della sessione corrente o di tutte le sessioni attive; nessuna registrazione pubblica;
 - comando di provisioning account su stdin, con password mai accettata da argv e hash scrypt;
-- registro audit minimale per caricamento documenti e revisione candidati, scritto nella stessa transazione e senza memorizzare password, valori paga o estratti documento;
+- registro audit minimale per caricamento documenti, revisione candidati, revoca globale sessioni e richiesta cancellazione, scritto nella stessa transazione e senza memorizzare password, valori paga o estratti documento;
+- cancellazione documenti con coda persistente: il documento diventa subito inaccessibile, mentre un worker rimuove il PDF privato e i record collegati; gli errori filesystem restano in coda per un nuovo tentativo;
 - API documenti protetta da sessione utente, con controllo del proprietario su lettura e verifica;
 - test PostgreSQL per isolamento tra account, inclusi dipendenti e aziende con lo stesso nome;
 - dipendenti e aziende con proprietario account e vincoli relazionali che impediscono associazioni tra utenti;
@@ -51,12 +52,14 @@ Disponibili in sviluppo:
 - importi estratti con precisione originale fino a cinque decimali, senza arrotondamento automatico;
 - test automatici API con PostgreSQL temporaneo, test web e build Next.js.
 
+Elaborare la coda di cancellazione con database e storage configurati: `cd next/apps/api && npm run documents:delete:process`. Il worker è progettato per essere rilanciato: un file già assente viene considerato cancellato, mentre errori diversi da `ENOENT` restano registrati nella coda per retry.
+
 Non ancora pronto per l'uso con documenti retributivi reali o per la pubblicazione:
 - non è stato eseguito un test end-to-end con cedolini Securpol/G4 e turni reali;
 - non esistono ancora profili di layout Securpol/G4 verificati;
 - l'estrazione è un primo insieme di candidati, non un calcolo retributivo;
 - l'identità e il periodo inseriti sono dichiarati dall'operatore; la ricerca testuale è solo un indizio e può fallire con OCR incompleto o nomi impaginati diversamente;
-- il registro audit copre upload, revisione candidati e revoca globale delle sessioni; non registra ancora login/logout singoli, amministrazione o cancellazione; non è ancora definita una retention audit;
+- il registro audit copre upload, revisione candidati, revoca globale sessioni e richiesta di cancellazione; non registra ancora login/logout singoli o amministrazione; non è ancora definita una retention audit;
 - non sono ancora completati recupero password, revoca amministrativa delle sessioni di altri utenti, rate limiting distribuito e revisione indipendente della sicurezza;
 - la migrazione 005 lascia intenzionalmente senza proprietario le identità storiche; non viene effettuata alcuna assegnazione automatica;
 - non sono pronti confronto cedolino/turni, regole CCNL versionate, report finali, backup e gestione completa della conservazione.
