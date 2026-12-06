@@ -1072,9 +1072,9 @@ if(kind==="p"){
  const payrollItems=(Array.isArray(o.payroll_items)?o.payroll_items:[]).map(item=>{
   const rawCode=String(item.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
   const code=/^F[O0]9110$/.test(rawCode)?"F09110":/^F[O0]913[O0]$/.test(rawCode)?"F09130":rawCode;
-  const label=String(item.label||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
-  const regional=code==="F09110"||/\\baddizionale regionale\\b/.test(label);
-  const municipal=code==="F09130"||/\\baddizionale comunale\\b/.test(label);
+  const label=String(item.label||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const regional=code==="F09110"||/\baddizionale regionale\\b/.test(label);
+  const municipal=code==="F09130"||/\baddizionale comunale\\b/.test(label);
   if(regional||municipal){
    const installment=item.competence!==null&&item.competence!==undefined&&Number(item.competence)!==0?Number(item.competence):null;
    return {...item,code:regional?"F09110":"F09130",withholding:installment,competence:null};
