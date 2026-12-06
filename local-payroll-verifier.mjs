@@ -70,7 +70,8 @@ export function verifyPayrollAgainstShifts({ employee, payroll, shifts, toleranc
   };
   const expected = payroll.hours && typeof payroll.hours === "object" ? payroll.hours : {};
   const differences = [];
-  for (const [key, actual] of [["worked", totals.worked], ["night", totals.night], ["sunday", totals.sunday], ["holiday", totals.holiday]]) {\n    if (actual === null) continue;
+  for (const [key, actual] of [["worked", totals.worked], ["night", totals.night], ["sunday", totals.sunday], ["holiday", totals.holiday]]) {
+    if (actual === null) continue;
     const expectedValue = expected[key];
     if (expectedValue === null || expectedValue === undefined || expectedValue === "") continue;
     const numeric = Number(expectedValue);
