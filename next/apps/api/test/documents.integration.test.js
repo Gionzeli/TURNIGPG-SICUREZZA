@@ -66,6 +66,7 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
     if (otherDocumentId) await pool.query("DELETE FROM source_documents WHERE id = $1", [otherDocumentId]);
     await pool.query("DELETE FROM employees WHERE owner_user_id = $1 OR owner_user_id = $2", [userId, otherUserId]);
     await pool.query("DELETE FROM companies WHERE owner_user_id = $1 OR owner_user_id = $2", [userId, otherUserId]);
+    await pool.query("DELETE FROM audit_events WHERE actor_user_id = $1 OR actor_user_id = $2", [userId, otherUserId]);
     await pool.query("DELETE FROM app_users WHERE id = $1", [userId]);
     await pool.query("DELETE FROM app_users WHERE id = $1", [otherUserId]);
     await pool.end();
@@ -90,6 +91,14 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   assert.equal(uploaded.body.candidates[0].fieldKey, "base_pay");
   assert.equal(uploaded.body.candidates[0].value, "1.468,88");
   assert.equal(uploaded.body.candidates[0].pageNumber, 1);
+
+  const uploadAudit = await pool.query(
+    "SELECT event_type, entity_type, entity_id, metadata FROM audit_events WHERE actor_user_id = $1 AND entity_id = $2",
+    [userId, documentId]
+  );
+  assert.equal(uploadAudit.rowCount, 1);
+  assert.equal(uploadAudit.rows[0].event_type, "document.uploaded");
+  assert.deepEqual(uploadAudit.rows[0].metadata, { documentType: "payslip", periodYear: 2026, periodMonth: 9 });
 
   const otherUpload = await request(app)
     .post("/api/documents")
@@ -132,6 +141,14 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
     .send({ verificationStatus: "confirmed" });
   assert.equal(reviewed.status, 200);
   assert.equal(reviewed.body.candidate.verification_status, "confirmed");
+
+  const reviewAudit = await pool.query(
+    "SELECT event_type, entity_type, entity_id, metadata FROM audit_events WHERE actor_user_id = $1 AND entity_id = $2",
+    [userId, candidateId]
+  );
+  assert.equal(reviewAudit.rowCount, 1);
+  assert.equal(reviewAudit.rows[0].event_type, "candidate.reviewed");
+  assert.deepEqual(reviewAudit.rows[0].metadata, { verificationStatus: "confirmed" });
 
   const otherReview = await request(app)
     .patch("/api/documents/" + documentId + "/candidates/" + candidateId)
