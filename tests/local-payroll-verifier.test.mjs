@@ -58,7 +58,7 @@ test("estrae solo dipendente, competenza e ore esplicitamente etichettate", () =
   "Totale ore lavorate: 168,00",
   "Ore notturne: 32,00",
   "Ore domenicali: 16,00"
- ].join("\\n"));
+ ].join("\n"));
  assert.equal(result.employee, "ZELANO GIANFRANCO");
  assert.equal(result.month, "2026-09");
  assert.deepEqual(result.hours, { worked:168, night:32, sunday:16 });
@@ -69,7 +69,7 @@ test("non inventa dati se etichette o valori sono ambigui", () => {
   "Dipendente: ZELANO GIANFRANCO",
   "Periodo paga: settembre 2026",
   "Ore notturne: 8,00 / 12,00"
- ].join("\\n"));
+ ].join("\n"));
  assert.equal(result.employee, "ZELANO GIANFRANCO");
  assert.equal(result.month, "2026-09");
  assert.deepEqual(result.hours, {});
