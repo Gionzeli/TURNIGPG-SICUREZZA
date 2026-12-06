@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateOtherWithholdings } from "../src/payroll-withholding-reconciliation.js";
+import { calculateOtherWithholdings, buildPayrollWithholdingSummary } from "../src/payroll-withholding-reconciliation.js";
 
 test("subtracts only confirmed itemized deductions from the total", () => {
   const result = calculateOtherWithholdings({
@@ -58,4 +58,27 @@ test("uses exact decimal arithmetic for five-place source values", () => {
 
 test("returns unavailable when the document total is absent", () => {
   assert.equal(calculateOtherWithholdings({}).status, "unavailable");
+});
+
+
+test("builds the residual from confirmed payroll database rows only", () => {
+  const result = buildPayrollWithholdingSummary([
+    { id: "total", field_key: "other_withholdings_total", field_value: { candidate: "500,00" }, verification_status: "confirmed" },
+    { id: "inps", field_key: "employee_social_security", field_value: { candidate: "135,20" }, verification_status: "confirmed" },
+    { id: "regional", field_key: "regional_additional_tax", field_value: "22,40", verification_status: "corrected" },
+    { id: "fifth", field_key: "fifth_assignment", field_value: { candidate: "120,00" }, verification_status: "pending" },
+    { id: "earn", field_key: "night_pay", field_value: { candidate: "80,00" }, verification_status: "confirmed" }
+  ]);
+  assert.equal(result.status, "reconciled");
+  assert.equal(result.itemizedTotal, "157,60");
+  assert.equal(result.residual, "342,40");
+  assert.deepEqual(result.countedIds, ["inps", "regional"]);
+});
+
+test("does not produce a residual when the total is missing or duplicated", () => {
+  assert.equal(buildPayrollWithholdingSummary([]).status, "unavailable");
+  assert.equal(buildPayrollWithholdingSummary([
+    { id: "a", field_key: "other_withholdings_total", field_value: "100,00", verification_status: "confirmed" },
+    { id: "b", field_key: "other_withholdings_total", field_value: "100,00", verification_status: "confirmed" }
+  ]).status, "ambiguous_total");
 });
