@@ -7,6 +7,6 @@ Configurare `.env.local` in `apps/web` usando `.env.example` come riferimento. C
 - `npm run dev:api`
 - `npm run dev:web`
 
-**Gate di sicurezza attuale:** le route web di caricamento, lettura e revisione sono disabilitate per impostazione predefinita. Per prove sintetiche esclusivamente in ambiente locale impostare `ALLOW_UNAUTHENTICATED_LOCAL_ACCESS=true` nel file `.env.local`. Il gate rifiuta sempre le richieste quando `NODE_ENV=production`. Non esporre il server di sviluppo alla rete e non caricare cedolini reali.
+**Gate di sicurezza attuale:** le route web di caricamento, lettura e revisione sono disabilitate per impostazione predefinita. Per prove sintetiche esclusivamente in ambiente locale impostare `ALLOW_UNAUTHENTICATED_LOCAL_ACCESS=true` nel file `.env.local`. Il gate rifiuta sempre le richieste quando `NODE_ENV=production`, anche se `API_BASE_URL` e `API_TOKEN` sono presenti. Non esporre il server di sviluppo alla rete e non caricare cedolini reali.
 
 Il gate locale non è autenticazione. Prima di qualsiasi uso reale o deploy occorrono login, autorizzazioni per documento/utente, protezione CSRF e rate limiting, retention/cancellazione, backup e verifica privacy.
