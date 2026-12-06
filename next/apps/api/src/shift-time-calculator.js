@@ -35,6 +35,7 @@ function nightMinutes(start, end) {
 export function calculateShiftTotals(entries) {
   if (!Array.isArray(entries)) throw new Error("Elenco turni non valido");
   const daily = new Map();
+  const allIntervals = [];
   let totalMinutes = 0;
   let totalNightMinutes = 0;
 
@@ -54,10 +55,12 @@ export function calculateShiftTotals(entries) {
       if (duration === 0) throw new Error("Turno di durata nulla o 24 ore: verifica manuale necessaria");
       const start = dayStart + startClock;
       const end = start + duration;
-      if (intervals.some(existing => overlaps(start, end, existing.start, existing.end) > 0)) {
+      if (allIntervals.some(existing => overlaps(start, end, existing.start, existing.end) > 0)) {
         throw new Error("Turni sovrapposti: verifica manuale necessaria");
       }
-      intervals.push({ start, end });
+      const interval = { start, end, date: entry.date };
+      intervals.push(interval);
+      allIntervals.push(interval);
       totalMinutes += duration;
       totalNightMinutes += nightMinutes(start, end);
     }
