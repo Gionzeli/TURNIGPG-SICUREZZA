@@ -1,5 +1,11 @@
 [
   {
+    "v": "2.4.49",
+    "d": "2026-12-06",
+    "t": "Versione 2.4.49 – Verifica Service Worker OCR più affidabile",
+    "b": "Corretta la verifica del Service Worker OCR: il bootstrap controlla direttamente il worker attivo della registrazione senza bloccarsi sul controller precedente della pagina. Gli asset OCR continuano a essere verificati singolarmente tramite SHA-256. Nessun dato locale viene modificato."
+  },
+  {
     "v": "2.4.48",
     "d": "2026-12-06",
     "t": "Versione 2.4.48 – Avvio indipendente dal modulo Qwen",
