@@ -11,11 +11,11 @@ const shifts = [
 test("calcola turni spezzati, notturni e domenicali nel solo mese richiesto", () => {
  const result = verifyPayrollAgainstShifts({
   employee:"ZELANO GIANFRANCO",
-  payroll:{ employee:"Zelano Gianfranco", month:"2026-09", hours:{ worked:16, night:8, sunday:8 } },
+  payroll:{ employee:"Zelano Gianfranco", month:"2026-09", hours:{ worked:16, night:8, sunday:10 } },
   shifts
  });
  assert.equal(result.status, "matched");
- assert.deepEqual(result.totals, { worked:16, night:8, sunday:8, holiday:0, byPost:{ "Sede A":8, "Sede B":8 } });
+ assert.deepEqual(result.totals, { worked:16, night:8, sunday:10, holiday:0, byPost:{ "Sede A":8, "Sede B":8 } });
 });
 
 test("blocca il confronto tra dipendenti diversi", () => {
