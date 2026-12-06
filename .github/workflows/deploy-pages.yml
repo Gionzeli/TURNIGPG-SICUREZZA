@@ -25,6 +25,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Test deterministic payroll verifier
+        run: node --experimental-default-type=module --test tests/local-payroll-verifier.test.mjs
       - name: Build bundled offline PDF.js and PaddleOCR assets
         run: |
           set -euo pipefail
