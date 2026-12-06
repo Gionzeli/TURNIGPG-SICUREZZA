@@ -14,7 +14,12 @@ await copyFile(path.join(deps,"pdfjs-dist/LICENSE"),path.join(root,"vendor/licen
 const download=async(url,target)=>{const response=await fetch(url);if(!response.ok)throw new Error("Download fallito: "+url+" HTTP "+response.status);await writeFile(path.join(root,target),Buffer.from(await response.arrayBuffer()))};
 await download("https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv6_small_det_onnx_infer.tar","vendor/paddle/models/PP-OCRv6_small_det.tar");
 await download("https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv6_small_rec_onnx_infer.tar","vendor/paddle/models/PP-OCRv6_small_rec.tar");
-const ortDir=path.join(deps,"onnxruntime-web/dist");
+// PaddleOCR può risolvere una propria versione annidata di onnxruntime-web.
+// Copiare il runtime effettivo evita file mancanti come ort.wasm.mjs.
+const {createRequire}=await import("node:module");
+const paddleRequire=createRequire(path.join(deps,"@paddleocr/paddleocr-js/package.json"));
+const paddleOrtEntry=paddleRequire.resolve("onnxruntime-web");
+const ortDir=path.dirname(paddleOrtEntry);
 for(const name of await readdir(ortDir))if(name.endsWith(".wasm")||name.endsWith(".mjs"))await copyFile(path.join(ortDir,name),path.join(root,"vendor/paddle/ort",name));
 const entry=path.join(root,".build/local-ai/paddle-entry.js");
 await mkdir(path.dirname(entry),{recursive:true});
@@ -42,7 +47,6 @@ globalThis.LocalQwenRuntime={pipeline,env};
 `);
 const qwenBuilt=spawnSync(esbuild,[qwenEntry,"--bundle","--format=esm","--platform=browser","--target=es2022","--external:fs","--external:path","--external:crypto","--external:stream","--external:worker_threads","--outfile="+path.join(root,"vendor/qwen/transformers.bundle.js")],{stdio:"inherit"});
 if(qwenBuilt.status!==0)throw new Error("Bundle Transformers.js/Qwen non riuscito");
-const {createRequire}=await import("node:module");
 const qwenRequire=createRequire(path.join(deps,"@huggingface/transformers/package.json"));
 const qwenOrtDir=path.dirname(qwenRequire.resolve("onnxruntime-web"));
 for(const name of await readdir(qwenOrtDir))if(name.endsWith(".wasm")||name.endsWith(".mjs"))await copyFile(path.join(qwenOrtDir,name),path.join(root,"vendor/qwen/ort",name));
@@ -56,7 +60,7 @@ await add("paddle-rec-model","vendor/paddle/models/PP-OCRv6_small_rec.tar","PP-O
 for(const name of await readdir(path.join(root,"vendor/paddle/ort")))if(name.endsWith(".wasm")||name.endsWith(".mjs"))await add("paddle-wasm","vendor/paddle/ort/"+name,"onnxruntime-web","MIT","onnxruntime-web bundled with PaddleOCR");
 await add("qwen-runtime","vendor/qwen/transformers.bundle.js","3.8.1","Apache-2.0","@huggingface/transformers@3.8.1");
 for(const name of await readdir(path.join(root,"vendor/qwen/ort")))if(name.endsWith(".wasm")||name.endsWith(".mjs"))await add("qwen-wasm","vendor/qwen/ort/"+name,"onnxruntime-web","MIT","onnxruntime-web bundled with Transformers.js");
-for(const required of ["ort-wasm-simd-threaded.jsep.wasm","ort-wasm-simd-threaded.jsep.mjs","ort-wasm-simd-threaded.wasm","ort-wasm-simd-threaded.mjs"]){if(!assets.some(x=>x.path==="vendor/paddle/ort/"+required))throw new Error("Runtime ONNX incompleto: "+required)}
+if(!assets.some(x=>x.path==="vendor/paddle/ort/ort.wasm.mjs"))throw new Error("Runtime PaddleOCR incompleto: vendor/paddle/ort/ort.wasm.mjs assente nel pacchetto onnxruntime-web effettivo");
 const manifest={schemaVersion:1,enabled:true,mode:"bundled-offline",requiredRoles:roles,assets,note:"PDF.js e PaddleOCR PP-OCRv6 sono confezionati same-origin. L'OCR viene eseguito sul dispositivo; nessun cedolino è inviato a servizi AI esterni."};
 await writeFile(path.join(root,"local-ai-assets.json"),JSON.stringify(manifest,null,2)+"\n");
 console.log("Creati "+assets.length+" asset locali PDF.js, PaddleOCR e runtime Qwen verificati.");
