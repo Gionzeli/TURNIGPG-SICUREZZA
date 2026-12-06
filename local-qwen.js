@@ -10,24 +10,29 @@ async function loadRuntime(){if(window.LocalQwenRuntime?.pipeline)return window.
 async function ensureGenerator(onProgress){
  if(generator)return generator;if(generatorPromise)return generatorPromise;
  generatorPromise=(async()=>{
-  if(!navigator.gpu)throw new Error("Questo browser non supporta WebGPU: Qwen resta disattivato e continua il parser locale.");
-  if(!(await navigator.gpu.requestAdapter()))throw new Error("GPU compatibile con WebGPU non disponibile.");
-  if(localStorage.getItem("tg_qwen_download_accepted_v1")!=="1"){
+  let device="webgpu",dtype="q4f16",size="circa 483 MB";
+  let adapter=null;
+  try{adapter=navigator.gpu?await navigator.gpu.requestAdapter():null}catch{}
+  if(!adapter){device="wasm";dtype="q4";size="circa 786 MB";onProgress?.("WebGPU non disponibile: preparo Qwen in modalità CPU/WASM, più lenta…")}
+  const consentKey="tg_qwen_download_accepted_v2_"+device;
+  if(localStorage.getItem(consentKey)!=="1"){
    const estimate=await navigator.storage?.estimate?.().catch(()=>null);
    const free=estimate?.quota&&estimate?.usage!==undefined?Math.max(0,estimate.quota-estimate.usage):null;
    const freeText=free===null?"Spazio libero non stimabile":"Spazio libero stimato: "+Math.round(free/1048576)+" MB";
-   if(!confirm("Attivare Qwen 2.5 locale (0,5B, 4 bit)?\n\nPrimo download: circa 483 MB, oltre ai file di supporto. Serve una connessione e spazio libero sufficiente. Il modello viene scaricato da Hugging Face e conservato nella cache del browser.\n\nIl PDF, le immagini e il testo estratto NON vengono inviati: l'analisi resta sul dispositivo. Dopo il download Qwen può funzionare offline finché il browser conserva la cache.\n\n"+freeText+".\n\nVuoi scaricare e attivare Qwen?"))return null;
+   const modeText=device==="wasm"?"Il dispositivo non offre WebGPU: Qwen userà la CPU tramite WebAssembly e potrebbe impiegare più tempo.":"Qwen userà la GPU tramite WebGPU.";
+   if(!confirm("Attivare Qwen 2.5 locale (0,5B, 4 bit)?\n\n"+modeText+"\nPrimo download: "+size+", oltre ai file di supporto. Serve una connessione e spazio libero sufficiente. Il modello viene scaricato da Hugging Face e conservato nella cache del browser.\n\nIl PDF, le immagini e il testo estratto NON vengono inviati: l'analisi resta sul dispositivo. Dopo il download Qwen può funzionare offline finché il browser conserva la cache.\n\n"+freeText+".\n\nVuoi scaricare e attivare Qwen?"))return null;
   }
-  onProgress?.("Preparazione del motore Qwen locale…");
+  onProgress?.("Preparazione del motore Qwen locale ("+(device==="wasm"?"CPU/WASM":"WebGPU")+")…");
   const runtime=await loadRuntime();runtime.env.useBrowserCache=true;runtime.env.useFS=false;runtime.env.allowRemoteModels=true;
   runtime.env.backends.onnx.wasm.wasmPaths=new URL("./vendor/qwen/ort/",window.location.href).href;
+  if(device==="wasm")runtime.env.backends.onnx.wasm.numThreads=1;
   try{await navigator.storage?.persist?.()}catch{}
-  const pipe=await runtime.pipeline("text-generation",MODEL_ID,{revision:MODEL_REVISION,dtype:"q4f16",device:"webgpu",progress_callback:info=>{
-   if(info?.status==="progress"&&Number.isFinite(info.progress))onProgress?.("Download Qwen: "+Math.round(info.progress)+"% — "+String(info.file||"modello"));
+  const pipe=await runtime.pipeline("text-generation",MODEL_ID,{revision:MODEL_REVISION,dtype,device,progress_callback:info=>{
+   if(info?.status==="progress"&&Number.isFinite(info.progress))onProgress?.("Download Qwen ("+(device==="wasm"?"CPU":"GPU")+"): "+Math.round(info.progress)+"% — "+String(info.file||"modello"));
    else if(info?.status==="initiate")onProgress?.("Download Qwen: "+String(info.file||"preparazione file"));
    else if(info?.status==="done")onProgress?.("File Qwen completato: "+String(info.file||""));
   }});
-  generator=pipe;try{localStorage.setItem("tg_qwen_download_accepted_v1","1")}catch{}onProgress?.("Qwen locale pronto: controllo del documento…");return generator;
+  generator=pipe;try{localStorage.setItem(consentKey,"1")}catch{}onProgress?.("Qwen locale pronto ("+(device==="wasm"?"CPU/WASM":"WebGPU")+"): controllo del documento…");return generator;
  })().catch(e=>{generatorPromise=null;generator=null;throw e});
  const result=await generatorPromise;if(!result)generatorPromise=null;return result;
 }
