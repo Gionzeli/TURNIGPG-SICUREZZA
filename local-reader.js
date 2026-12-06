@@ -338,8 +338,8 @@ function normalizeZucchettiTaxItem(item){
  let code=rawCode;
  if(/^F[O0]9110$/.test(rawCode))code="F09110";
  else if(/^F[O0]913[O0]$/.test(rawCode))code="F09130";
- const regional=code==="F09110"||/\\baddizionale regionale\\b/.test(label);
- const municipal=code==="F09130"||/\\baddizionale comunale\\b/.test(label);
+ const regional=code==="F09110"||/\baddizionale regionale\\b/.test(label);
+ const municipal=code==="F09130"||/\baddizionale comunale\\b/.test(label);
  if(regional||municipal){
   item.code=regional?"F09110":"F09130";
   // Per le addizionali l'importo della rata è quello riconosciuto nella
