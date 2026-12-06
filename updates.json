@@ -1,5 +1,15 @@
 [
   {
+    "version": "2.4.56",
+    "date": "2026-12-06",
+    "title": "Versione 2.4.56 – Recupero voci Zucchetti e fallback Qwen in inferenza",
+    "notes": [
+      "Il parser ricostruisce le righe economiche tramite coordinate PDF.js anche quando ha già riconosciuto altre voci, evitando di fermarsi a una sola riga. Normalizzati inoltre i codici Zucchetti ZOO001 letti con O/0 confusi.",
+      "Se Qwen si carica ma fallisce durante l’inferenza WebGPU, l’app propone il passaggio a CPU/WebAssembly e riprova dopo il consenso. Il documento resta sul dispositivo.",
+      "Allineati cache busting, lettore, modulo Qwen, Service Worker e bootstrap. Nessun dato locale viene modificato automaticamente."
+    ]
+  },
+  {
     "version": "2.4.55",
     "date": "2026-12-06",
     "title": "Versione 2.4.55 – Avvio Qwen con fallback CPU/WASM",
