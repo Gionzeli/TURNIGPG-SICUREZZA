@@ -1,0 +1,9 @@
+{
+  "name": "turni-gpg-next",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev:web": "npm run dev --workspace @turni/web",
+    "dev:api": "npm run dev --workspace @turni/api"
+  }
+}
