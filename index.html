@@ -1016,7 +1016,7 @@ async function aiImport(kind,f,st){
      st.textContent="Qwen verifica il titolo e le date dell’attestato con prove testuali…";
      const ai=await qwen.extractTraining(documentText,message=>{st.textContent=message||"Qwen analizza l’attestato sul dispositivo…"});
      if(ai)rec={
-      title:(!rec.title||norm(rec.title)==="formazione")?(ai.title||rec.title):rec.title,
+      title:(!rec.title||String(rec.title).trim().toLowerCase()==="formazione")?(ai.title||rec.title):rec.title,
       provider:rec.provider||ai.issuer,
       date:rec.date||ai.date,
       expiry:rec.expiry||ai.expiry,
