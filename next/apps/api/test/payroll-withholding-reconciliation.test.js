@@ -82,3 +82,17 @@ test("does not produce a residual when the total is missing or duplicated", () =
     { id: "b", field_key: "other_withholdings_total", field_value: "100,00", verification_status: "confirmed" }
   ]).status, "ambiguous_total");
 });
+
+test("prefers specific INPS and IRPEF deductions over generic duplicate labels", () => {
+  const result = buildPayrollWithholdingSummary([
+    { id: "total", field_key: "other_withholdings_total", field_value: "500,00", verification_status: "confirmed" },
+    { id: "inps-specific", field_key: "employee_social_security", field_value: "135,20", verification_status: "confirmed" },
+    { id: "inps-generic", field_key: "social_security_contributions", field_value: "135,20", verification_status: "confirmed" },
+    { id: "irpef-specific", field_key: "irpef_withholding", field_value: "80,00", verification_status: "confirmed" },
+    { id: "irpef-net", field_key: "irpef_net", field_value: "80,00", verification_status: "confirmed" }
+  ]);
+  assert.equal(result.status, "reconciled");
+  assert.equal(result.itemizedTotal, "215,20");
+  assert.equal(result.residual, "284,80");
+  assert.deepEqual(result.countedIds, ["inps-specific", "irpef-specific"]);
+});
