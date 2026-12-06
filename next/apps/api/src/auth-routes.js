@@ -1,9 +1,10 @@
 import { Router } from "express";
-import { createSessionToken, hashSessionToken, parseCookie, sessionCookie, clearSessionCookie, verifyPassword } from "./auth-security.js";
+import { createSessionToken, hashSessionToken, parseCookie, sessionCookie, clearSessionCookie, verifyPassword, hashPassword } from "./auth-security.js";
 
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 8;
 const attempts = new Map();
+const DUMMY_PASSWORD_HASH = await hashPassword("dummy-credential-check-never-valid");
 
 function limited(ip) {
   const now = Date.now();
