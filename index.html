@@ -520,7 +520,7 @@ details summary{padding:3px 0;font-weight:650}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="2.4.66",ADMIN_WA="393923801549";
+const APP_VER="2.4.67",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo lavorato","tg w"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","permesso_lavorato"];
@@ -954,7 +954,7 @@ async function readDocumentText(f,st,kind){
  st.textContent="Verifica e attivazione del lettore OCR offline…";
  await window.LocalDocAI.ensureReady();
  st.textContent="Preparazione del documento…";
- const src=await srcOf(f,6,kind==="p",kind==="p"||kind==="t",kind==="t");
+ const src=await srcOf(f,6,kind==="p"||kind==="f",kind==="p"||kind==="t",kind==="t"||kind==="f");
  let documentText=String(src.text||"");
  lastDocumentDiagnostics=src.pdfDiagnostics||null;
  lastDocumentWarnings.push(...(src.warnings||[]));
@@ -1010,12 +1010,24 @@ async function aiImport(kind,f,st){
   fase="riconoscimento locale dei dati";st.textContent="Analisi del documento sul dispositivo…";
   if(kind==="f"){
    let rec=window.LocalDocAI.parseTraining(documentText);
-   const qwen=window.LocalQwen;
-   if(qwen&&typeof qwen.extractTraining==="function"){
-    try{st.textContent="Qwen verifica i dati estratti da PaddleOCR e Tesseract…";const ai=await qwen.extractTraining(documentText,message=>{st.textContent=message||"Qwen analizza l’attestato sul dispositivo…"});if(ai)rec={title:rec.title||ai.title,provider:rec.provider||ai.issuer,date:rec.date||ai.date,expiry:rec.expiry||ai.expiry,hours:rec.hours??ai.hours};}
-    catch(error){console.warn("Qwen attestato non disponibile: mantengo i risultati OCR e parser",error)}
+   const qwen=await (window.LocalQwenReady||Promise.resolve(window.LocalQwen));
+   if(qwen?.available?.()&&typeof qwen.extractTraining==="function"){
+    try{
+     st.textContent="Qwen verifica il titolo e le date dell’attestato con prove testuali…";
+     const ai=await qwen.extractTraining(documentText,message=>{st.textContent=message||"Qwen analizza l’attestato sul dispositivo…"});
+     if(ai)rec={
+      title:(!rec.title||norm(rec.title)==="formazione")?(ai.title||rec.title):rec.title,
+      provider:rec.provider||ai.issuer,
+      date:rec.date||ai.date,
+      expiry:rec.expiry||ai.expiry,
+      hours:rec.hours??ai.hours
+     };
+    }catch(error){console.warn("Qwen attestato non disponibile: mantengo i risultati OCR e parser",error);lastQwenFailure=String(error?.message||error).slice(0,180)}
    }
-   if(!rec.title||rec.title.length<3)throw{code:"training_unclear"};
+   if(!rec.title||rec.title.length<3){
+    showDiag(["RICONOSCIMENTO ATTESTATO INCOMPLETO","Pagine PDF: "+(lastDocumentDiagnostics?.pageCount??"n/d"),"Pagine con testo: "+(lastDocumentDiagnostics?.pagesWithText?.join(", ")||"nessuna"),"Pagine inviate a OCR: "+(lastDocumentDiagnostics?.pagesSentToOCR?.join(", ")||"nessuna"),"Caratteri per pagina: "+(lastDocumentDiagnostics?.textCharactersByPage?.map(x=>"p."+x.page+"="+x.characters).join(", ")||"n/d"),lastQwenFailure?"Qwen: "+lastQwenFailure:"Qwen: non attivo o non disponibile",lastDocumentWarnings.length?"Avvisi OCR: "+lastDocumentWarnings.join(" | "):"Nessun avviso OCR registrato","Nessun attestato salvato. Controlla che il documento sia completo e leggibile. Nessun dato è stato inventato."].join("\\n"));
+    throw{code:"training_unclear",detail:"OCR letto "+documentText.length+" caratteri; nessun titolo del corso verificabile"};
+   }
    const preview=["Tipo: "+$("skillType").value,"Titolo: "+rec.title,"Ente: "+(rec.provider||"non riconosciuto"),"Data rilascio: "+(rec.date||"non riconosciuta"),"Scadenza: "+(rec.expiry||"non indicata"),"Durata: "+(rec.hours!==null&&rec.hours!==undefined?rec.hours+" ore":"non indicata")].join("\n");
    if(!confirm("ANTEPRIMA ATTESTATO — verifica ogni campo:\n\n"+preview+"\n\nRegistrare solo su questo dispositivo?")){st.textContent="Importazione annullata: nessun dato modificato.";return}
    const before=cloneData(X);X.skills.push({id:uid(),type:$("skillType").value||"Attestato",title:String(rec.title).slice(0,100),issuer:String(rec.provider||"").slice(0,100),date:rec.date||"",expiry:rec.expiry||"",hours:rec.hours??null,notes:"Importato da riconoscimento locale (PDF/OCR + AI)",added:new Date().toISOString()});X.skills=X.skills.slice(-200);if(!xsave()){X=before;renderTrainingLocal();renderSkills();st.textContent="Documento non salvato: libera memoria e riprova.";if(aiBadge){aiBadge.textContent="Documento non salvato";aiBadge.className="tg w"}return}renderTrainingLocal();renderSkills();st.textContent="Attestato/certificato registrato solo su questo dispositivo.";if(aiBadge){aiBadge.textContent="Documento salvato ✓";aiBadge.className="tg ok"}snack("Attestato registrato");return;
@@ -1328,9 +1340,9 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.9"></script>
 <!-- Bootstrap OCR caricato solo quando si apre un documento, dal lettore locale. -->
-<script type="module" src="local-reader.js?v=2.4.43"></script>
+<script type="module" src="local-reader.js?v=2.4.44"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.332").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.333").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 </body>
