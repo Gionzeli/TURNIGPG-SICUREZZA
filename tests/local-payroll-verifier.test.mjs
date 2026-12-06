@@ -110,7 +110,7 @@ test("non confonde la diagnostica Zucchetti con ore lavorate", () => {
   "CCNL/CNEL: HV17 Vigilanza Privata e Servizi di Sicurezza",
   "Livello: 4",
   "ZO0001 paga base - Competenze"
- ].join("\\n"));
+ ].join("\n"));
  assert.deepEqual(result.hours, {});
  assert.equal(result.employee, null);
  assert.equal(result.month, null);
