@@ -66,7 +66,7 @@ export function createDocumentsRouter({ pool, config }) {
           method: "pdfjs-text",
           pagesRead: pages.length,
           pagesWithText: pages.filter(page => page.text.length > 0).length,
-          needsOcr: pages.length === 0 || pages.every(page => !page.text.length),
+          needsOcr: pages.length === 0 || pages.some(page => !page.text.length),
           warning: extractionError
         }
       });
