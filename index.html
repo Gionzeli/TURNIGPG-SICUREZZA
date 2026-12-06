@@ -520,7 +520,7 @@ details summary{padding:3px 0;font-weight:650}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="2.4.61",ADMIN_WA="393923801549";
+const APP_VER="2.4.62",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo lavorato","tg w"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","permesso_lavorato"];
@@ -974,9 +974,6 @@ async function readDocumentText(f,st,kind){
    console.error("OCR locale non completato",error);
   }finally{src.imgs.length=0}
  }
- // Qwen non viene eseguito automaticamente nel flusso di importazione:
- // l'inferenza ONNX può saturare il thread principale su alcuni telefoni.
- // L'OCR e il parser locale restano sempre disponibili e non attendono il modello.
  lastQwenDocumentResult={};
  if(!documentText.trim())throw{code:"empty",detail:lastDocumentWarnings.join(" ")};
  return documentText;
@@ -990,6 +987,25 @@ async function aiImport(kind,f,st){
   if($("aidiag"))$("aidiag").remove();
   if(!window.LocalDocAI)throw{code:"lib"};
   documentText=await readDocumentText(f,st,kind);
+  if(kind==="p"||kind==="t"){
+   const qwen=await (window.LocalQwenReady||Promise.resolve(null));
+   if(qwen?.available()){
+    try{
+     st.textContent=kind==="p"?"Qwen esegue il controllo aggiuntivo della busta paga nel worker…":"Qwen verifica i turni nel worker separato…";
+     lastQwenDocumentResult=kind==="p"
+      ?await qwen.extractPayslip(documentText,FIELDS,message=>{st.textContent=message||"Qwen controlla la busta paga…"})
+      :await qwen.extractTurns(documentText,message=>{st.textContent=message||"Qwen controlla i turni…"});
+     lastQwenFailure="";
+    }catch(error){
+     lastQwenDocumentResult={};
+     lastQwenFailure="Errore Qwen nel worker: "+String(error?.message||error||"errore sconosciuto").replace(/[<>]/g,"").slice(0,260);
+     console.warn("Controllo Qwen non riuscito; mantengo il parser locale",error);
+    }
+   }else{
+    lastQwenDocumentResult={};
+    lastQwenFailure="Qwen non attivo in questa sessione: premi «Attiva Qwen e scarica il modello» prima di importare.";
+   }
+  }
   if(lastQwenFailure||lastDocumentWarnings.length||lastDocumentDiagnostics)showDiag([lastDocumentDiagnostics?"DIAGNOSTICA PDF — pagine rilevate: "+lastDocumentDiagnostics.pageCount+"; pagine elaborate: "+lastDocumentDiagnostics.processedPages+"; pagine con testo PDF.js: "+(lastDocumentDiagnostics.pagesWithText.join(", ")||"nessuna")+"; pagine inviate a PaddleOCR: "+(lastDocumentDiagnostics.pagesSentToOCR.join(", ")||"nessuna")+". Caratteri estratti per pagina: "+(lastDocumentDiagnostics.textCharactersByPage.map(x=>"p."+x.page+"="+x.characters).join(", ")||"nessuno")+".":"",(kind==="p"||kind==="t")?(lastQwenFailure?"QWEN NON DISPONIBILE — "+lastQwenFailure:(lastQwenDocumentResult===null?"QWEN: inferenza terminata senza valori verificabili.":"QWEN: "+(Array.isArray(lastQwenDocumentResult)?lastQwenDocumentResult.length:Object.keys(lastQwenDocumentResult||{}).length)+" risultati verificati.")):"",lastDocumentWarnings.length?"AVVISI DI LETTURA PER PAGINA —\n"+lastDocumentWarnings.map(x=>"• "+x).join("\n"):"","Il testo estratto viene analizzato dal parser locale. Se Qwen è stato attivato e scaricato, esegue anche un controllo aggiuntivo sul dispositivo. Vengono importati automaticamente solo i valori associati con certezza alla relativa voce; se la paga base resta ambigua, puoi inserirla manualmente senza modificare gli altri campi."].filter(Boolean).join("\n\n"));
   fase="riconoscimento locale dei dati";st.textContent="Analisi del documento sul dispositivo…";
   if(kind==="f"){
@@ -1312,9 +1328,9 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.9"></script>
 <!-- Bootstrap OCR caricato solo quando si apre un documento, dal lettore locale. -->
-<script type="module" src="local-reader.js?v=2.4.40"></script>
+<script type="module" src="local-reader.js?v=2.4.41"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.327").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.328").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 </body>
