@@ -2,6 +2,7 @@ import { Router } from "express";
 import multer from "multer";
 import { requireApiToken } from "./security.js";
 import { storePdf, validatePdf } from "./document-storage.js";
+import { extractPdfText } from "./pdf-extractor.js";
 
 export function createDocumentsRouter({ pool, config }) {
   const router = Router();
@@ -12,6 +13,7 @@ export function createDocumentsRouter({ pool, config }) {
 
   router.post("/", requireApiToken(config.apiToken), upload.single("document"), async (req, res, next) => {
     let stored;
+    let client;
     try {
       if (!req.file) return res.status(400).json({ error: "Seleziona un PDF" });
       if (!validatePdf(req.file.buffer)) {
@@ -30,18 +32,50 @@ export function createDocumentsRouter({ pool, config }) {
         return res.status(400).json({ error: "Mese non valido" });
       }
 
+      let pages = [];
+      let extractionError = null;
+      try {
+        pages = await extractPdfText(req.file.buffer);
+      } catch (error) {
+        extractionError = "PDF non leggibile dal motore testo; è necessaria una verifica/OCR";
+      }
+
       stored = await storePdf(req.file.buffer, config.storageDir);
-      const result = await pool.query(
+      client = await pool.connect();
+      await client.query("BEGIN");
+      const status = pages.some(page => page.text.length > 0) ? "uploaded" : "review";
+      const result = await client.query(
         `INSERT INTO source_documents
-          (document_type, period_year, period_month, original_filename, storage_key, sha256)
-         VALUES ($1, $2, $3, $4, $5, $6)
+          (document_type, period_year, period_month, original_filename, storage_key, sha256, status, extraction_error)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          RETURNING id, document_type, period_year, period_month, original_filename, status, created_at`,
-        [documentType, year, month, req.file.originalname.slice(0, 255), stored.storageKey, stored.sha256]
+        [documentType, year, month, req.file.originalname.slice(0, 255), stored.storageKey, stored.sha256, status, extractionError]
       );
-      return res.status(201).json({ document: result.rows[0] });
+      const document = result.rows[0];
+      for (const page of pages) {
+        await client.query(
+          `INSERT INTO document_pages (document_id, page_number, extracted_text, text_items)
+           VALUES ($1, $2, $3, $4::jsonb)`,
+          [document.id, page.pageNumber, page.text, JSON.stringify(page.items)]
+        );
+      }
+      await client.query("COMMIT");
+      return res.status(201).json({
+        document,
+        extraction: {
+          method: "pdfjs-text",
+          pagesRead: pages.length,
+          pagesWithText: pages.filter(page => page.text.length > 0).length,
+          needsOcr: pages.length === 0 || pages.every(page => !page.text.length),
+          warning: extractionError
+        }
+      });
     } catch (error) {
+      if (client) await client.query("ROLLBACK").catch(() => {});
       if (stored) await stored.remove();
       next(error);
+    } finally {
+      client?.release();
     }
   });
 
