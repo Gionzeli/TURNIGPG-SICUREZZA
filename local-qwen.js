@@ -10,9 +10,9 @@ async function loadRuntime(){if(window.LocalQwenRuntime?.pipeline)return window.
 async function ensureGenerator(onProgress){
  if(generator)return generator;if(generatorPromise)return generatorPromise;
  generatorPromise=(async()=>{
-  let device="webgpu",dtype="q4f16",size="circa 483 MB";
+  let device="webgpu",dtype="q4",size="circa 483 MB";
   let adapter=null;
-  try{adapter=navigator.gpu?await navigator.gpu.requestAdapter():null;if(adapter){const probe=await adapter.requestDevice();probe?.destroy?.()}}catch{adapter=null}
+  try{adapter=navigator.gpu?await navigator.gpu.requestAdapter():null;if(adapter){const probe=await adapter.requestDevice();probe?.destroy?.();if(adapter.features?.has?.("shader-f16"))dtype="q4f16"}}catch{adapter=null}
   if(!adapter){device="wasm";dtype="q4";size="circa 786 MB";onProgress?.("WebGPU non disponibile: preparo Qwen in modalità CPU/WASM, più lenta…")}
   const consentKey="tg_qwen_download_accepted_v2_"+device;
   if(localStorage.getItem(consentKey)!=="1"){
@@ -51,7 +51,7 @@ async function ensureGenerator(onProgress){
 async function activateCpuAfterInferenceFailure(onProgress,webgpuError){
  const consentKey="tg_qwen_download_accepted_v2_wasm";
  const detail=String(webgpuError?.message||webgpuError||"errore WebGPU durante l’inferenza").replace(/[<>]/g,"").slice(0,220);
- if(localStorage.getItem(consentKey)!=="1"&&!confirm("Qwen è stato caricato ma l’inferenza WebGPU è fallita.\\n\\nErrore: "+detail+"\\n\\nVuoi tentare la modalità alternativa CPU/WebAssembly? Può richiedere un download separato (circa 786 MB) e sarà più lenta. Il documento resta sul dispositivo."))return null;
+ if(localStorage.getItem(consentKey)!=="1"&&!confirm("Qwen è stato caricato ma l’inferenza WebGPU è fallita.\n\nErrore: "+detail+"\n\nVuoi tentare la modalità alternativa CPU/WebAssembly? Può richiedere un download separato (circa 786 MB) e sarà più lenta. Il documento resta sul dispositivo."))return null;
  onProgress?.("Inferenza WebGPU non riuscita: preparo il motore alternativo CPU/WASM…");
  const runtime=await loadRuntime();
  runtime.env.useBrowserCache=true;runtime.env.useFS=false;runtime.env.allowRemoteModels=true;
@@ -96,7 +96,7 @@ async function testInference(onProgress){
 async function extractPayslip(text,fields,onProgress){const raw=await generate(promptDocument("payroll",text,fields),onProgress,900);if(!raw)return null;const parsed=parseJson(raw),out={};for(const [key,item] of Object.entries(parsed||{})){if(!(fields||[]).some(x=>x[0]===key)||item?.value===null||item?.value===undefined||item?.value===""||!Number.isFinite(Number(item.value)))continue;const value=Number(item.value),evidence=String(item.evidence||"").slice(0,220);if(evidenceMatches(evidence,text,value))out[key]={value,evidence}}return Object.keys(out).length?out:null}
 async function extractTurns(text,onProgress){const raw=await generate(promptDocument("turns",text),onProgress,1200);if(!raw)return [];const parsed=parseJson(raw),items=Array.isArray(parsed)?parsed:[],allowed=new Set(["turno","riposo","riposo_compensativo","ferie","permesso","malattia"]);return items.slice(0,100).filter(x=>{if(!x||!allowed.has(x.type)||!/^(19|20)\d{2}-\d{2}-\d{2}$/.test(x.date||""))return false;const ev=String(x.evidence||"").slice(0,220);if(ev.length<8||!normalize(text).includes(normalize(ev)))return false;if(x.type==="turno")return /^([01]\d|2[0-3]):[0-5]\d$/.test(x.start_time||"")&&/^([01]\d|2[0-3]):[0-5]\d$/.test(x.end_time||"")&&String(x.post||"").trim().length>0;return true}).map(x=>({date:x.date,type:x.type,post:String(x.post||"").slice(0,120),start_time:x.start_time||"",end_time:x.end_time||"",ore:0,source:"Qwen · "+String(x.evidence||"").slice(0,180)}))}
 export function createLocalQwen(){
- const api=Object.freeze({extractPayslip,extractTurns,available:()=>!!generator,activate:async(onProgress)=>!!(await ensureGenerator(onProgress)),testInference});
+ const api=Object.freeze({extractPayslip,extractTurns,available:()=>!!generator,activate:async(onProgress)=>{const ready=await ensureGenerator(onProgress);if(!ready)return false;await testInference(onProgress);return true},testInference});
  const anchor=document.getElementById("aikey");
  if(anchor&&!document.getElementById("qwenActivatePanel")){
   const panel=document.createElement("div");panel.id="qwenActivatePanel";panel.className="upc";panel.style.marginBottom="10px";
