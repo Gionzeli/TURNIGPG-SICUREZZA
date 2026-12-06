@@ -29,3 +29,13 @@ test("keeps multiple same-line amounts ambiguous", () => {
   assert.equal(rows[0].candidateValue, null);
   assert.deepEqual(rows[0].alternatives, ["1.200,00", "1.350,00"]);
 });
+
+test("preserves source precision when an amount has more than two decimals", () => {
+  const rows = findPayrollLineCandidates([{
+    pageNumber: 2,
+    text: "Paga base 1.468,88000"
+  }]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].candidateValue, "1.468,88000");
+  assert.deepEqual(rows[0].alternatives, ["1.468,88000"]);
+});
