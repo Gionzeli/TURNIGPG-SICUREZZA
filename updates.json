@@ -1,5 +1,11 @@
 [
   {
+    "v": "2.4.47",
+    "d": "2026-12-06",
+    "t": "Versione 2.4.47 – Allineamento aggiornamenti e cache",
+    "b": "Allineati identificativo della versione app, registrazione del Service Worker e versione attesa dal bootstrap AI locale. Aggiornata la cache offline per distribuire insieme i file corretti, inclusa la correzione di avvio di Qwen. Nessun dato locale viene cancellato."
+  },
+  {
     "v": "2.4.23",
     "d": "2026-12-04",
     "t": "Versione 2.4.23 – OCR locale semplificato",
