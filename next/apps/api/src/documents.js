@@ -4,6 +4,7 @@ import { requireUser } from "./auth-security.js";
 import { storePdf, validatePdf } from "./document-storage.js";
 import { extractPdfText } from "./pdf-extractor.js";
 import { findPayrollLineCandidates } from "./payroll-line-candidates.js";
+import { findLeaveCandidates } from "./leave-candidates.js";
 import { findShiftCandidates } from "./shift-candidates.js";
 import { writeAuditEvent } from "./audit-log.js";
 import { calculateShiftTotals } from "./shift-time-calculator.js";
@@ -282,6 +283,7 @@ export function createDocumentsRouter({ pool, config }) {
         );
       }
       const payrollCandidates = documentType === "payslip" ? findPayrollLineCandidates(pages) : [];
+      const leaveCandidates = documentType === "payslip" ? findLeaveCandidates(pages) : [];
       const shiftCandidates = documentType === "shift_roster"
         ? findShiftCandidates(pages, { periodYear: year })
         : [];
@@ -297,6 +299,27 @@ export function createDocumentsRouter({ pool, config }) {
               candidate: candidate.candidateValue,
               alternatives: candidate.alternatives,
               ambiguous: candidate.ambiguous,
+              extractionSource: candidate.extractionSource
+            }),
+            candidate.pageNumber,
+            candidate.sourceExcerpt,
+            candidate.ocrConfidence
+          ]
+        );
+      }
+      for (const candidate of leaveCandidates) {
+        await client.query(
+          `INSERT INTO extracted_values
+             (document_id, field_key, field_value, page_number, source_excerpt, confidence, verification_status)
+           VALUES ($1, $2, $3::jsonb, $4, $5, $6, 'pending')`,
+          [
+            document.id,
+            candidate.fieldKey,
+            JSON.stringify({
+              candidate: candidate.candidateValue,
+              alternatives: candidate.alternatives,
+              ambiguous: candidate.ambiguous,
+              unit: candidate.unit,
               extractionSource: candidate.extractionSource
             }),
             candidate.pageNumber,
@@ -339,6 +362,16 @@ export function createDocumentsRouter({ pool, config }) {
             sourceExcerpt: candidate.sourceExcerpt,
             extractionSource: candidate.extractionSource
           })),
+          ...leaveCandidates.map(candidate => ({
+            fieldKey: candidate.fieldKey,
+            pageNumber: candidate.pageNumber,
+            value: candidate.candidateValue,
+            alternatives: candidate.alternatives,
+            unit: candidate.unit,
+            ambiguous: candidate.ambiguous,
+            sourceExcerpt: candidate.sourceExcerpt,
+            extractionSource: candidate.extractionSource
+          })),
           ...shiftCandidates.map(candidate => ({
             fieldKey: "shift_entry",
             pageNumber: candidate.pageNumber,
@@ -355,6 +388,7 @@ export function createDocumentsRouter({ pool, config }) {
           needsOcr: pages.length === 0 || pages.some(page => !page.text.length),
           ocrPages: pages.filter(page => page.source === "ocr").map(page => page.pageNumber),
           payrollCandidates: payrollCandidates.length,
+          leaveCandidates: leaveCandidates.length,
           shiftCandidates: shiftCandidates.length,
           warning: extractionError || pages.find(page => page.ocrError)?.ocrError || null
         }
