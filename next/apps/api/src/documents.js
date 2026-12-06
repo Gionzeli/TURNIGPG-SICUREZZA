@@ -5,6 +5,7 @@ import { storePdf, validatePdf } from "./document-storage.js";
 import { extractPdfText } from "./pdf-extractor.js";
 import { findPayrollLineCandidates } from "./payroll-line-candidates.js";
 import { findShiftCandidates } from "./shift-candidates.js";
+import { writeAuditEvent } from "./audit-log.js";
 
 export function createDocumentsRouter({ pool, config }) {
   const router = Router();
@@ -75,18 +76,38 @@ export function createDocumentsRouter({ pool, config }) {
       if (verificationStatus === "corrected" && (fieldValue === undefined || fieldValue === null)) {
         return res.status(400).json({ error: "Inserisci il valore corretto" });
       }
-      const result = await pool.query(
-        `UPDATE extracted_values
-         SET verification_status = $3,
-             field_value = CASE WHEN $4::jsonb IS NULL THEN field_value ELSE $4::jsonb END
-         WHERE id = $1 AND document_id = $2
-           AND EXISTS (SELECT 1 FROM source_documents d WHERE d.id = extracted_values.document_id AND d.owner_user_id = $5)
-         RETURNING id, field_key, field_value, page_number, source_excerpt, verification_status`,
-        [req.params.candidateId, req.params.id, verificationStatus,
-          fieldValue === undefined ? null : JSON.stringify(fieldValue), req.user.id]
-      );
-      if (!result.rowCount) return res.status(404).json({ error: "Dato da verificare non trovato" });
-      return res.json({ candidate: result.rows[0] });
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const result = await client.query(
+          `UPDATE extracted_values
+           SET verification_status = $3,
+               field_value = CASE WHEN $4::jsonb IS NULL THEN field_value ELSE $4::jsonb END
+           WHERE id = $1 AND document_id = $2
+             AND EXISTS (SELECT 1 FROM source_documents d WHERE d.id = extracted_values.document_id AND d.owner_user_id = $5)
+           RETURNING id, field_key, field_value, page_number, source_excerpt, verification_status`,
+          [req.params.candidateId, req.params.id, verificationStatus,
+            fieldValue === undefined ? null : JSON.stringify(fieldValue), req.user.id]
+        );
+        if (!result.rowCount) {
+          await client.query("ROLLBACK");
+          return res.status(404).json({ error: "Dato da verificare non trovato" });
+        }
+        await writeAuditEvent(client, {
+          actorUserId: req.user.id,
+          eventType: "candidate.reviewed",
+          entityType: "extracted_value",
+          entityId: result.rows[0].id,
+          metadata: { verificationStatus: result.rows[0].verification_status }
+        });
+        await client.query("COMMIT");
+        return res.json({ candidate: result.rows[0] });
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => {});
+        throw error;
+      } finally {
+        client.release();
+      }
     } catch (error) {
       next(error);
     }
@@ -213,6 +234,13 @@ export function createDocumentsRouter({ pool, config }) {
           ]
         );
       }
+      await writeAuditEvent(client, {
+        actorUserId: req.user.id,
+        eventType: "document.uploaded",
+        entityType: "source_document",
+        entityId: document.id,
+        metadata: { documentType, periodYear: year, periodMonth: month }
+      });
       await client.query("COMMIT");
       return res.status(201).json({
         document,
