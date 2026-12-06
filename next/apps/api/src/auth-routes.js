@@ -38,9 +38,12 @@ export function createAuthRouter({ pool, config }) {
       );
       const user = result.rows[0];
       // A fixed-cost dummy verification reduces account-enumeration timing differences.
-      const valid = user
-        ? await verifyPassword(password, user.password_hash)
-        : await verifyPassword(password, DUMMY_PASSWORD_HASH);
+      let valid = false;
+      if (user) {
+        valid = await verifyPassword(password, user.password_hash);
+      } else {
+        await verifyPassword(password, DUMMY_PASSWORD_HASH);
+      }
       if (!valid) return res.status(401).json({ error: "Credenziali non valide" });
       const token = createSessionToken();
       const tokenHash = hashSessionToken(token);
