@@ -379,7 +379,6 @@ function extractZucchettiPayrollItems(text){
    normalizeZucchettiTaxItem(item);
    const key=[item.code,item.label,item.withholding,item.competence].join("|");if(!seen.has(key)){seen.add(key);result.push(item)}
   }
-  if(result.length)break;
  }
  // Fallback PDF.js: ricostruisce le due colonne usando le coordinate
  // già conservate nelle celle @x. Non deduce la natura di un importo dal
