@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
+    "account:create": "node src/provision-account.js",
     "test": "node --test"
   },
   "dependencies": {
