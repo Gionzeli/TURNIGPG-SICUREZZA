@@ -8,6 +8,7 @@ Questa directory ospita la riscrittura dell'applicazione. La PWA storica, il dep
 - `apps/api`: backend Node.js + Express
 - `packages/shared`: tipi e schemi condivisi
 - `infra/`: configurazione locale e deployment
+- `docs/requisiti-funzionali-paga-turni.md`: requisiti per riposi, permessi, cedolino speculare, trattenute, suggerimenti e assistenza
 - `docs/`: decisioni tecniche e verifiche
 
 ## Regole di migrazione
@@ -39,7 +40,7 @@ Disponibili in sviluppo:
 - estrazione testo per pagina con coordinate e riordino visivo delle righe;
 - OCR sulle pagine senza testo selezionabile, senza sovrascrivere testo nativo breve;
 - candidati lessicali per alcuni campi paga e righe turno, sempre in stato da verificare;
-- calcolo deterministico di durata turni, turni spezzati e minuti notturni 22:00-06:00, disponibile solo sulle righe turno confermate/corrette dall'operatore; distribuisce le ore dei turni notturni sui giorni civili corretti, calcolando separatamente minuti domenicali/festivi e segnala sovrapposizioni anche tra turni che attraversano la mezzanotte;
+- calcolo deterministico di durata turni, turni spezzati e minuti notturni 22:00-06:00, disponibile solo sulle righe turno confermate/corrette dall'operatore; distribuisce le ore dei turni notturni sui giorni civili corretti, calcolando separatamente minuti domenicali/festivi, e marca il lavoro nei riposi solo se la data è stata esplicitamente dichiarata come riposo nel dato turno; segnala sovrapposizioni anche tra turni che attraversano la mezzanotte;
 - classificazione di domeniche e festività nazionali italiane (incl. Pasqua e Lunedì dell'Angelo) per data, separata dal calcolo delle maggiorazioni contrattuali;
 - struttura iniziale dei profili CCNL versionati: validità temporale, livelli, coefficienti e riferimenti documentali obbligatori; rifiuta versioni sovrapposte e non seleziona un profilo fuori validità;
 - pagina web per consultare le prove e confermare, correggere o scartare i candidati;
@@ -67,7 +68,10 @@ Non ancora pronto per l'uso con documenti retributivi reali o per la pubblicazio
 - la migrazione 005 lascia intenzionalmente senza proprietario le identità storiche; non viene effettuata alcuna assegnazione automatica;
 - il calendario individua festività nazionali e domeniche, ma non include festività patronali/locali né decide le maggiorazioni: queste dipendono dal CCNL applicabile;
 - i profili CCNL sono per ora una struttura tecnica vuota, non contengono percentuali contrattuali ufficiali né sono collegati al motore di calcolo; ogni coefficiente futuro dovrà essere verificato sul testo contrattuale applicabile e sulla sua decorrenza;
-- il calcolo turni non applica ancora CCNL, maggiorazioni, riposi, banca ore o arrotondamenti retributivi; non è ancora un confronto con il cedolino;
+- il calcolo turni rileva il lavoro in riposo solo quando il giorno è marcato esplicitamente `restDay: true`; non deduce ancora il calendario dei riposi da una turnazione contrattuale, non gestisce ancora il saldo permessi/riposi e non applica le maggiorazioni per riposo lavorato;
+- il lettore non trascrive ancora in modo completo e speculare tutte le voci del cedolino, inclusi INPS, IRPEF, addizionali, cessione del quinto e altre trattenute; la regola del totale residuale “altre trattenute” è specificata ma non implementata;
+- il lettore ferie/permessi e la riconciliazione dei saldi non sono ancora completati;
+- non sono ancora implementate le tabelle suggerimenti/problemi e il flusso di assistenza/supporto al servizio;
 - non sono pronti confronto cedolino/turni, regole CCNL versionate, report finali, backup e gestione completa della conservazione.
 
 La vecchia PWA resta isolata e invariata nella branch `main`.
