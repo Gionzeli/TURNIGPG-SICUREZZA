@@ -15,13 +15,38 @@ on:
 jobs:
   api-tests:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: turni
+          POSTGRES_PASSWORD: turni-test-password
+          POSTGRES_DB: turni_gpg_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U turni -d turni_gpg_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     defaults:
       run:
         working-directory: next/apps/api
+    env:
+      TEST_DATABASE_URL: postgresql://turni:turni-test-password@localhost:5432/turni_gpg_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm install
+      - name: Apply database schema
+        run: |
+          node --input-type=module -e '
+            import pg from "pg";
+            import { readFile } from "node:fs/promises";
+            const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
+            await pool.query(await readFile("../../infra/schema.sql", "utf8"));
+            await pool.end();
+          '
       - run: npm test
