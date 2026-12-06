@@ -2,15 +2,16 @@
 
 ## Avvio locale
 
-1. Copiare `.env.example` in `.env` e impostare un valore casuale lungo per `API_TOKEN`.
-2. Avviare PostgreSQL con `docker compose -f infra/docker-compose.yml up -d` dalla directory `next`.
-3. Applicare lo schema: `psql "$DATABASE_URL" -f infra/schema.sql`.
-4. Da `next/apps/api`: `npm install`, quindi `npm run dev`.
+1. Dalla directory `next`, copiare `.env.example` in `.env` e impostare un valore casuale lungo per `API_TOKEN`.
+2. Copiare `apps/web/.env.example` in `apps/web/.env.local` e inserire lo stesso `API_TOKEN`.
+3. Avviare PostgreSQL con `docker compose -f infra/docker-compose.yml up -d` dalla directory `next`.
+4. Applicare lo schema con `psql "postgresql://turni:change-me@localhost:5432/turni_gpg" -f infra/schema.sql`. Per un database già esistente, applicare in ordine le migrazioni in `infra/migrations`.
+5. Da `next`, eseguire `npm install`; avviare API e web in due terminali con `npm run dev:api` e `npm run dev:web`.
 
 ## Endpoint
 
 - `GET /health`: controllo di disponibilità.
-- `POST /api/documents`: caricamento PDF autenticato con Bearer token; campi multipart `document`, `documentType` (`payslip`, `shift_roster`, `other`), `periodYear`, `periodMonth`.
+- `POST /api/documents`: caricamento PDF autenticato con Bearer token; campi multipart `document`, `documentType` (`payslip`, `shift_roster`, `other`), `employeeName`, `companyName`, `periodYear`, `periodMonth`.
 
 Limiti iniziali: un PDF per richiesta, massimo 15 MB. Il file viene salvato in una directory privata e il database conserva chiave di archiviazione e SHA-256. Non esiste ancora un'interfaccia di autenticazione utenti: il token è solo un meccanismo provvisorio per sviluppo locale e non deve essere distribuito nel browser né usato come autenticazione di produzione.
 
