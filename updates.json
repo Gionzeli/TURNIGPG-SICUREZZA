@@ -1,5 +1,10 @@
 [
   {
+    "v": "2.4.71",
+    "d": "2026-12-06",
+    "t": "Calcolo delle ore notturne e domenicali ripartito sugli orari effettivi, inclusi i turni a cavallo della mezzanotte."
+  },
+  {
     "v": "2.4.70",
     "d": "2026-12-06",
     "t": "Verifica ore cedolino/turni: confronto deterministico con controllo identità, mese, ore per categoria e report stampabile."
