@@ -62,6 +62,7 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
     [userId, hashSessionToken(sessionToken)]
   );
   t.after(async () => {
+    if (documentId) await pool.query("DELETE FROM document_deletion_jobs WHERE document_id = $1", [documentId]);
     if (documentId) await pool.query("DELETE FROM source_documents WHERE id = $1", [documentId]);
     if (otherDocumentId) await pool.query("DELETE FROM source_documents WHERE id = $1", [otherDocumentId]);
     await pool.query("DELETE FROM employees WHERE owner_user_id = $1 OR owner_user_id = $2", [userId, otherUserId]);
@@ -156,4 +157,22 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
     .set("Origin", "http://localhost:3000")
     .send({ verificationStatus: "rejected" });
   assert.equal(otherReview.status, 404, "un altro account non deve poter modificare il documento");
+
+  const queuedDeletion = await request(app)
+    .delete("/api/documents/" + documentId)
+    .set("Cookie", "turni_session=" + sessionToken)
+    .set("Origin", "http://localhost:3000")
+    .expect(202);
+  assert.equal(queuedDeletion.body.status, "deletion_pending");
+  const hiddenDuringDeletion = await request(app)
+    .get("/api/documents/" + documentId)
+    .set("Cookie", "turni_session=" + sessionToken);
+  assert.equal(hiddenDuringDeletion.status, 404, "il documento deve diventare subito inaccessibile");
+  const deletionJob = await pool.query(
+    "SELECT storage_key, requested_by FROM document_deletion_jobs WHERE document_id = $1",
+    [documentId]
+  );
+  assert.equal(deletionJob.rowCount, 1);
+  assert.equal(deletionJob.rows[0].requested_by, userId);
+
 });
