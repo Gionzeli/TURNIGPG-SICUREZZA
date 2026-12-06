@@ -8,8 +8,10 @@
     "paddle-runtime",
     "paddle-det-model",
     "paddle-rec-model",
-    "paddle-wasm"
+    "paddle-wasm",
+    "qwen-runtime",
+    "qwen-wasm"
   ],
   "assets": [],
-  "note": "Manifest sorgente disabilitato: la build GitHub Pages scarica, verifica e confeziona PDF.js e PaddleOCR PP-OCRv6 in asset same-origin."
+  "note": "Manifest sorgente disabilitato: la build GitHub Pages scarica, verifica e confeziona PDF.js, PaddleOCR PP-OCRv6 e il runtime Transformers.js/Qwen in asset same-origin. Il modello Qwen viene scaricato dal dispositivo solo dopo consenso."
 }
