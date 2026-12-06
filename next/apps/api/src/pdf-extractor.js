@@ -36,7 +36,7 @@ export async function extractPdfText(buffer, { ocrEnabled = true, ocrLanguage = 
       if (currentLine.length) lines.push(currentLine.join(" "));
       pages.push({
         pageNumber,
-        text: lines.join("\\n").replace(/[ \\t]+/g, " ").trim(),
+        text: lines.join("\n").replace(/[ \t]+/g, " ").trim(),
         items,
         source: "pdf-text",
         ocrConfidence: null
