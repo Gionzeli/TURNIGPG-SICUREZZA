@@ -53,7 +53,7 @@ export function verifyPayrollAgainstShifts({ employee, payroll, shifts, toleranc
       const date = new Date(shift.date + "T00:00:00Z");
       date.setUTCDate(date.getUTCDate() + day);
       if (date.getUTCDay() === 0) sundayMinutes += segmentEnd - segmentStart;
-      else if (shift.is_sunday || shift.is_holiday) holidayMinutes += segmentEnd - segmentStart;
+      else if (shift.is_holiday) holidayMinutes += segmentEnd - segmentStart;
       const windowStart = day * 1440 + 22 * 60;
       const windowEnd = (day + 1) * 1440 + 6 * 60;
       nightMinutes += Math.max(0, Math.min(endAbsolute, windowEnd) - Math.max(startAbsolute, windowStart));
