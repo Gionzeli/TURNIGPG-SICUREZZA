@@ -46,6 +46,16 @@ export default function ReviewDocument({ id }) {
   }, [id]);
 
   async function review(candidate, verificationStatus) {
+    const enteredValue = String(values[candidate.id] ?? "").trim();
+    if (verificationStatus === "confirmed" &&
+        (candidate.field_value?.ambiguous || !enteredValue)) {
+      setError("Questo dato è ambiguo o vuoto: correggilo prima di confermarlo.");
+      return;
+    }
+    if (verificationStatus === "corrected" && !enteredValue) {
+      setError("Inserisci il valore corretto prima di salvare.");
+      return;
+    }
     setBusy(candidate.id);
     setError("");
     setNotice("");
@@ -99,7 +109,7 @@ export default function ReviewDocument({ id }) {
               {candidate.source_excerpt || "Nessun estratto testuale disponibile"}
             </blockquote>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <button disabled={busy === candidate.id} onClick={() => review(candidate, "confirmed")} style={buttonStyle}>Conferma</button>
+              <button disabled={busy === candidate.id || ambiguous || !String(values[candidate.id] ?? "").trim()} onClick={() => review(candidate, "confirmed")} style={buttonStyle}>Conferma</button>
               <button disabled={busy === candidate.id} onClick={() => review(candidate, "corrected")} style={secondaryStyle}>Correggi e salva</button>
               <button disabled={busy === candidate.id} onClick={() => review(candidate, "rejected")} style={secondaryStyle}>Scarta</button>
             </div>
