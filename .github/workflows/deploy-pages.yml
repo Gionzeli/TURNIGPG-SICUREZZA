@@ -29,7 +29,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .build
-          npm install --prefix .build/local-ai --no-save --ignore-scripts --no-audit --no-fund pdfjs-dist@3.11.174 @paddleocr/paddleocr-js@0.4.2 esbuild@0.25.0
+          npm install --prefix .build/local-ai --no-save --ignore-scripts --no-audit --no-fund pdfjs-dist@3.11.174 @paddleocr/paddleocr-js@0.4.2 @huggingface/transformers@3.8.1 esbuild@0.25.0
           node tools/build-local-ai-assets.mjs
           node tools/verify-local-ai-assets.mjs
           rm -rf .build
