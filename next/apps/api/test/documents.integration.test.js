@@ -8,6 +8,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { createDocumentsRouter } from "../src/documents.js";
+import { createSessionToken, hashSessionToken } from "../src/auth-security.js";
 
 async function makePdf(text) {
   const pdf = new PDFDocument({ size: "A4", margin: 48 });
@@ -30,7 +31,7 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   const storageDir = await mkdtemp(path.join(os.tmpdir(), "turni-gpg-test-"));
   const app = express();
   const config = {
-    apiToken: "integration-test-token",
+    webOrigin: "http://localhost:3000",
     maxUploadBytes: 15 * 1024 * 1024,
     storageDir
   };
@@ -38,8 +39,19 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   app.use("/api/documents", createDocumentsRouter({ pool, config }));
 
   let documentId;
+  const user = await pool.query(
+    "INSERT INTO app_users (email, password_hash, display_name) VALUES ($1, $2, $3) RETURNING id",
+    ["integration-" + Date.now() + "@example.test", "test-only-hash", "Integration Test"]
+  );
+  const userId = user.rows[0].id;
+  const sessionToken = createSessionToken();
+  await pool.query(
+    "INSERT INTO auth_sessions (user_id, token_hash, expires_at) VALUES ($1, $2, now() + interval '1 hour')",
+    [userId, hashSessionToken(sessionToken)]
+  );
   t.after(async () => {
     if (documentId) await pool.query("DELETE FROM source_documents WHERE id = $1", [documentId]);
+    await pool.query("DELETE FROM app_users WHERE id = $1", [userId]);
     await pool.end();
     await rm(storageDir, { recursive: true, force: true });
   });
@@ -47,7 +59,8 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   const pdf = await makePdf("Paga base 1.468,88");
   const uploaded = await request(app)
     .post("/api/documents")
-    .set("Authorization", "Bearer integration-test-token")
+    .set("Cookie", "turni_session=" + sessionToken)
+    .set("Origin", "http://localhost:3000")
     .field("documentType", "payslip")
     .field("employeeName", "DIPENDENTE   TEST   INTEGRAZIONE")
     .field("companyName", "AZIENDA   TEST INTEGRAZIONE")
