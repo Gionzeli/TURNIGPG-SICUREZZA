@@ -2,7 +2,8 @@ import { createCanvas } from "@napi-rs/canvas";
 import { createWorker } from "tesseract.js";
 
 export async function recognizePdfPages(pdf, pages, { language = "ita+eng", scale = 2 } = {}) {
-  const targets = pages.filter(page => page.text.length < 20);
+  // Any selectable native text is retained: OCR must not overwrite valid short lines.
+  const targets = pages.filter(page => !String(page.text ?? "").trim());
   if (!targets.length) return pages;
 
   const worker = await createWorker(language);
