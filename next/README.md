@@ -20,6 +20,17 @@ Questa directory ospita la riscrittura dell'applicazione. La PWA storica, il dep
 6. Nessun documento paga viene inviato a servizi AI esterni senza consenso esplicito.
 7. La vecchia PWA rimane recuperabile dalla branch `main`; questa branch è dedicata alla nuova architettura.
 
+## Provisioning account (operatore amministrativo)
+
+Non esiste registrazione pubblica. Con database configurato e migrazioni applicate, creare un account passando il JSON a stdin, mai la password come argomento:
+
+```sh
+cd next/apps/api
+printf '%s' '{"email":"utente@example.it","displayName":"Operatore","password":"SostituireConUnaPasswordLunga"}' | npm run account:create
+```
+
+Per uso reale, non inserire la password direttamente nella cronologia della shell o in script/versionamento: fornire lo standard input da un canale protetto e limitare l'accesso alla macchina amministrativa. Il comando crea un account attivo, normalizza l'email, applica hash scrypt e rifiuta email duplicate. Non è un pannello amministrativo e non sostituisce un processo di onboarding sicuro.
+
 ## Stato implementazione
 
 Disponibili in sviluppo:
@@ -30,11 +41,12 @@ Disponibili in sviluppo:
 - candidati lessicali per alcuni campi paga e righe turno, sempre in stato da verificare;
 - pagina web per consultare le prove e confermare, correggere o scartare i candidati;
 - controllo preliminare della presenza testuale di dipendente e azienda nel PDF, senza dichiarare identità certa;
-- accesso web con sessione cookie HttpOnly, SameSite=Lax e scadenza; account provisionati senza registrazione pubblica;
+- accesso web con sessione cookie HttpOnly, SameSite=Lax e scadenza; nessuna registrazione pubblica;
+- comando di provisioning account su stdin, con password mai accettata da argv e hash scrypt;
 - API documenti protetta da sessione utente, con controllo del proprietario su lettura e verifica;
 - test PostgreSQL per isolamento tra account, inclusi dipendenti e aziende con lo stesso nome;
 - dipendenti e aziende con proprietario account e vincoli relazionali che impediscono associazioni tra utenti;
-- test dedicati per il gate di sicurezza e per la ricerca testuale dell'identità;
+- test dedicati per autenticazione, provisioning e ricerca testuale dell'identità;
 - importi estratti con precisione originale fino a cinque decimali, senza arrotondamento automatico;
 - test automatici API con PostgreSQL temporaneo, test web e build Next.js.
 
@@ -43,8 +55,8 @@ Non ancora pronto per l'uso con documenti retributivi reali o per la pubblicazio
 - non esistono ancora profili di layout Securpol/G4 verificati;
 - l'estrazione è un primo insieme di candidati, non un calcolo retributivo;
 - l'identità e il periodo inseriti sono dichiarati dall'operatore; la ricerca testuale è solo un indizio e può fallire con OCR incompleto o nomi impaginati diversamente;
-- non sono ancora completati provisioning amministrativo degli account, recupero password, rotazione/revoca centralizzata delle sessioni e revisione indipendente della sicurezza;
+- non sono ancora completati recupero password, revoca centralizzata delle sessioni, rate limiting distribuito e revisione indipendente della sicurezza;
 - la migrazione 005 lascia intenzionalmente senza proprietario le identità storiche; non viene effettuata alcuna assegnazione automatica;
 - non sono pronti confronto cedolino/turni, regole CCNL versionate, report finali, backup e gestione completa della conservazione.
 
-La vecchia PWA resta isolata e invariata nella branch main.
+La vecchia PWA resta isolata e invariata nella branch `main`.
