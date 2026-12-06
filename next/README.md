@@ -43,6 +43,7 @@ Disponibili in sviluppo:
 - controllo preliminare della presenza testuale di dipendente e azienda nel PDF, senza dichiarare identità certa;
 - accesso web con sessione cookie HttpOnly, SameSite=Lax e scadenza; nessuna registrazione pubblica;
 - comando di provisioning account su stdin, con password mai accettata da argv e hash scrypt;
+- registro audit minimale per caricamento documenti e revisione candidati, scritto nella stessa transazione e senza memorizzare password, valori paga o estratti documento;
 - API documenti protetta da sessione utente, con controllo del proprietario su lettura e verifica;
 - test PostgreSQL per isolamento tra account, inclusi dipendenti e aziende con lo stesso nome;
 - dipendenti e aziende con proprietario account e vincoli relazionali che impediscono associazioni tra utenti;
@@ -55,6 +56,7 @@ Non ancora pronto per l'uso con documenti retributivi reali o per la pubblicazio
 - non esistono ancora profili di layout Securpol/G4 verificati;
 - l'estrazione è un primo insieme di candidati, non un calcolo retributivo;
 - l'identità e il periodo inseriti sono dichiarati dall'operatore; la ricerca testuale è solo un indizio e può fallire con OCR incompleto o nomi impaginati diversamente;
+- il registro audit copre per ora upload e revisione candidati, non ancora login/logout, amministrazione o cancellazione; non è ancora definita una retention audit;
 - non sono ancora completati recupero password, revoca centralizzata delle sessioni, rate limiting distribuito e revisione indipendente della sicurezza;
 - la migrazione 005 lascia intenzionalmente senza proprietario le identità storiche; non viene effettuata alcuna assegnazione automatica;
 - non sono pronti confronto cedolino/turni, regole CCNL versionate, report finali, backup e gestione completa della conservazione.
