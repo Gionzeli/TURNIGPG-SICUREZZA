@@ -39,12 +39,23 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   app.use("/api/documents", createDocumentsRouter({ pool, config }));
 
   let documentId;
+  let otherUserId;
   const user = await pool.query(
     "INSERT INTO app_users (email, password_hash, display_name) VALUES ($1, $2, $3) RETURNING id",
     ["integration-" + Date.now() + "@example.test", "test-only-hash", "Integration Test"]
   );
   const userId = user.rows[0].id;
   const sessionToken = createSessionToken();
+  const otherUser = await pool.query(
+    "INSERT INTO app_users (email, password_hash, display_name) VALUES ($1, $2, $3) RETURNING id",
+    ["other-" + Date.now() + "@example.test", "test-only-hash", "Other User"]
+  );
+  otherUserId = otherUser.rows[0].id;
+  const otherToken = createSessionToken();
+  await pool.query(
+    "INSERT INTO auth_sessions (user_id, token_hash, expires_at) VALUES ($1, $2, now() + interval '1 hour')",
+    [otherUserId, hashSessionToken(otherToken)]
+  );
   await pool.query(
     "INSERT INTO auth_sessions (user_id, token_hash, expires_at) VALUES ($1, $2, now() + interval '1 hour')",
     [userId, hashSessionToken(sessionToken)]
@@ -52,6 +63,7 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   t.after(async () => {
     if (documentId) await pool.query("DELETE FROM source_documents WHERE id = $1", [documentId]);
     await pool.query("DELETE FROM app_users WHERE id = $1", [userId]);
+    await pool.query("DELETE FROM app_users WHERE id = $1", [otherUserId]);
     await pool.end();
     await rm(storageDir, { recursive: true, force: true });
   });
@@ -84,6 +96,11 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   assert.equal(details.body.candidates.length, 1);
   assert.equal(details.body.candidates[0].verification_status, "pending");
 
+  const otherDetails = await request(app)
+    .get("/api/documents/" + documentId)
+    .set("Cookie", "turni_session=" + otherToken);
+  assert.equal(otherDetails.status, 404, "un altro account non deve poter leggere il documento");
+
   const candidateId = details.body.candidates[0].id;
   const reviewed = await request(app)
     .patch("/api/documents/" + documentId + "/candidates/" + candidateId)
@@ -92,4 +109,11 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
     .send({ verificationStatus: "confirmed" });
   assert.equal(reviewed.status, 200);
   assert.equal(reviewed.body.candidate.verification_status, "confirmed");
+
+  const otherReview = await request(app)
+    .patch("/api/documents/" + documentId + "/candidates/" + candidateId)
+    .set("Cookie", "turni_session=" + otherToken)
+    .set("Origin", "http://localhost:3000")
+    .send({ verificationStatus: "rejected" });
+  assert.equal(otherReview.status, 404, "un altro account non deve poter modificare il documento");
 });
