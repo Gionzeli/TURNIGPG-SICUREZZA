@@ -60,7 +60,8 @@ export function createLocalQwen(){
   const title=document.createElement("b");title.textContent="Attivazione manuale Qwen";
   const description=document.createElement("p");description.className="hint";description.textContent="Se durante la lettura non compare la richiesta, puoi avviare qui il controllo aggiuntivo. Il dispositivo sceglierà WebGPU se disponibile, altrimenti CPU/WebAssembly. Il download parte solo dopo il tuo consenso.";
   const button=document.createElement("button");button.type="button";button.id="qwenActivate";button.textContent="Attiva Qwen e scarica il modello";
-  const testButton=document.createElement("button");testButton.type="button";testButton.id="qwenTest";testButton.textContent="Verifica inferenza Qwen";testButton.style.marginLeft="8px";\n  const status=document.createElement("p");status.className="hint";status.id="qwenActivateStatus";status.setAttribute("aria-live","polite");status.textContent=api.available()?"Qwen è già pronto su questo dispositivo.":"Qwen non ancora attivato.";
+  const testButton=document.createElement("button");testButton.type="button";testButton.id="qwenTest";testButton.textContent="Verifica inferenza Qwen";testButton.style.marginLeft="8px";
+  const status=document.createElement("p");status.className="hint";status.id="qwenActivateStatus";status.setAttribute("aria-live","polite");status.textContent=api.available()?"Qwen è già pronto su questo dispositivo.":"Qwen non ancora attivato.";
   button.addEventListener("click",async()=>{
    button.disabled=true;status.textContent="Verifica del dispositivo e preparazione di Qwen…";
    try{const ready=await api.activate(message=>{status.textContent=message||"Preparazione Qwen…"});status.textContent=ready?"Qwen è pronto. Alla prossima lettura verrà usato per il controllo aggiuntivo.":"Attivazione annullata: nessun modello scaricato."}
