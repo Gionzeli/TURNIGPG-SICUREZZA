@@ -128,6 +128,27 @@ export default function ReviewDocument({ id }) {
       {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
       {notice && <p role="status" style={{ color: "#18794e" }}>{notice}</p>}
       {!data.candidates?.length && <p>Nessun dato candidato individuato. Il documento e le pagine estratte restano consultabili qui sotto.</p>}
+      {data.payrollSummary?.withholdingReconciliation && (() => {
+        const summary = data.payrollSummary.withholdingReconciliation;
+        const statusText = {
+          reconciled: "Riconciliazione disponibile sulle sole voci confermate",
+          over_itemized: "Attenzione: le voci confermate superano il totale trattenute",
+          unavailable: "Totale trattenute non ancora confermato",
+          ambiguous_total: "Totale trattenute assente, multiplo o ambiguo",
+          invalid_amount: "Importo non valido: controllare i valori confermati"
+        }[summary.status] || "Riconciliazione da verificare";
+        return <section style={{ border: "1px solid #dfe3e8", borderRadius: 12, padding: 16, margin: "16px 0" }}>
+          <h2 style={{ marginTop: 0 }}>Riepilogo trattenute</h2>
+          <p>{statusText}</p>
+          {summary.total !== null && <dl style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 12 }}>
+            <div><dt>Totale da cedolino</dt><dd><strong>{summary.total} €</strong></dd></div>
+            <div><dt>Voci già dettagliate</dt><dd><strong>{summary.itemizedTotal} €</strong></dd></div>
+            <div><dt>Altre trattenute residue</dt><dd><strong>{summary.residual} €</strong></dd></div>
+            {summary.excess !== "0,00" && <div><dt>Importo eccedente</dt><dd><strong>{summary.excess} €</strong></dd></div>}
+          </dl>}
+          <small>Il residuo considera solo righe confermate o corrette e non include voci in attesa di verifica. Non è un calcolo fiscale o retributivo.</small>
+        </section>;
+      })()}
       <section style={{ display: "grid", gap: 14 }}>
         {(data.candidates || []).map(candidate => {
           const field = candidate.field_value;
