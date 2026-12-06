@@ -112,8 +112,15 @@ export function buildPayrollWithholdingSummary(rows = []) {
   if (total === null || total === "") {
     return { status: "ambiguous_total", total: null, itemizedTotal: null, residual: null, excess: null, countedIds: [] };
   }
+  // Some payroll layouts expose the same deduction under both a specific
+  // label and a generic summary label. Prefer the specific employee/withholding
+  // field so the residual cannot subtract the same contribution twice.
+  const hasEmployeeInps = reviewed.some(row => row.field_key === "employee_social_security");
+  const hasIrpefWithholding = reviewed.some(row => row.field_key === "irpef_withholding");
   const itemizedWithholdings = reviewed
     .filter(row => row.id !== totals[0].id)
+    .filter(row => !(hasEmployeeInps && row.field_key === "social_security_contributions"))
+    .filter(row => !(hasIrpefWithholding && row.field_key === "irpef_net"))
     .map(row => {
       const fieldKey = row.field_key === "other_withholding_line" ? "custom_withholding" : row.field_key;
       return {
