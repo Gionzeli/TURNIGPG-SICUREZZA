@@ -85,7 +85,7 @@ export default function UploadForm() {
         <h3 style={{ marginTop: 0 }}>Esito acquisizione</h3>
         <p>Documento: <strong>{result.document?.original_filename}</strong></p>
         <p>Pagine lette: {result.extraction?.pagesRead ?? 0} · Con testo: {result.extraction?.pagesWithText ?? 0}</p>
-        <p>Candidati busta paga: {result.extraction?.payrollCandidates ?? 0} · Righe turno: {result.extraction?.shiftCandidates ?? 0}</p>
+        <p>Candidati voci cedolino: {result.extraction?.payrollCandidates ?? 0} · Saldi ferie/permessi: {result.extraction?.leaveCandidates ?? 0} · Righe turno: {result.extraction?.shiftCandidates ?? 0}</p>
         {result.extraction?.warning && <p style={{ color: "#9a6700" }}>Avviso: {result.extraction.warning}</p>}
         <p style={{ color: "#596579" }}>I dati sono in attesa di verifica: non usarli ancora per calcolare la retribuzione.</p>
         <p><a href={"/document/" + result.document.id} style={{ color: "#173b66", fontWeight: 700 }}>Apri la schermata di verifica →</a></p>
