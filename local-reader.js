@@ -1011,7 +1011,7 @@ window.LocalDocAI={
  }
 };
 window.LocalQwen=null;
-window.LocalQwenReady=import("./local-qwen.js?v=2.4.48").then(({createLocalQwen})=>{
+window.LocalQwenReady=import("./local-qwen.js?v=2.4.51").then(({createLocalQwen})=>{
  window.LocalQwen=createLocalQwen();
  return window.LocalQwen;
 }).catch(error=>{
