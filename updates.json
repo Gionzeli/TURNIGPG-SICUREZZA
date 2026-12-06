@@ -1,5 +1,15 @@
 [
   {
+    "version": "2.4.61",
+    "date": "2026-12-06",
+    "title": "Versione 2.4.61 – Correzione pagine OCR Zucchetti",
+    "notes": [
+      "Corretto un errore di numerazione: il renderer PDF passa indici pagina da zero, mentre il parser OCR li interpretava come numeri pagina da uno.",
+      "La seconda pagina del cedolino veniva etichettata come pagina 1; il parser Zucchetti, che cerca le coordinate della pagina 2, non trovava quindi la tabella completa.",
+      "Ora la pagina OCR numero 2 viene identificata correttamente e può essere analizzata dal parser geometrico. Qwen resta facoltativo e non blocca l’importazione."
+    ]
+  },
+  {
     "version": "2.4.60",
     "date": "2026-12-06",
     "title": "Versione 2.4.60 – Correzione associazione righe OCR Zucchetti",
