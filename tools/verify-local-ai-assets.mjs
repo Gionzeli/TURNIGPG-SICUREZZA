@@ -22,6 +22,6 @@ for(const role of roles)if(!seen.has(role))fail("ruolo mancante: "+role);
 for(const [role,file] of Object.entries(expected))if(!manifest.assets.some(x=>x.role===role&&x.path===file))fail("entrypoint mancante: "+role);
 if(!manifest.assets.some(x=>x.role==="paddle-wasm"&&x.path.startsWith("vendor/paddle/ort/")&&x.path.endsWith(".wasm")))fail("runtime WASM Paddle mancante");
 if(!manifest.assets.some(x=>x.role==="paddle-wasm"&&x.path.startsWith("vendor/paddle/ort/")&&x.path.endsWith(".mjs")))fail("loader JavaScript WASM Paddle mancante");
-for(const required of ["ort-wasm-simd-threaded.jsep.wasm","ort-wasm-simd-threaded.jsep.mjs","ort-wasm-simd-threaded.wasm","ort-wasm-simd-threaded.mjs"])if(!manifest.assets.some(x=>x.role==="paddle-wasm"&&x.path==="vendor/paddle/ort/"+required))fail("file ONNX Runtime richiesto mancante: "+required);
+if(!manifest.assets.some(x=>x.role==="paddle-wasm"&&x.path==="vendor/paddle/ort/ort.wasm.mjs"))fail("loader ONNX Runtime Paddle mancante: ort.wasm.mjs");
 for(const required of ["ort-wasm-simd-threaded.jsep.wasm","ort-wasm-simd-threaded.jsep.mjs","ort-wasm-simd-threaded.wasm","ort-wasm-simd-threaded.mjs"])if(!manifest.assets.some(x=>x.role==="qwen-wasm"&&x.path==="vendor/qwen/ort/"+required))fail("file ONNX Runtime Qwen richiesto mancante: "+required);
 console.log("PASS: PDF.js, PaddleOCR e runtime Qwen locali verificati con dimensione, licenza, origine e SHA-256.");
