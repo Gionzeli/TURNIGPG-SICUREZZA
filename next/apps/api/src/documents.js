@@ -1,6 +1,6 @@
 import { Router } from "express";
 import multer from "multer";
-import { requireApiToken } from "./security.js";
+import { requireUser } from "./auth-security.js";
 import { storePdf, validatePdf } from "./document-storage.js";
 import { extractPdfText } from "./pdf-extractor.js";
 import { findPayrollLineCandidates } from "./payroll-line-candidates.js";
@@ -8,12 +8,18 @@ import { findShiftCandidates } from "./shift-candidates.js";
 
 export function createDocumentsRouter({ pool, config }) {
   const router = Router();
+  const requireSameOrigin = (req, res, next) => {
+    const allowedOrigins = config.webOrigin.split(",").map(value => value.trim());
+    const origin = req.get("origin");
+    if (!origin || !allowedOrigins.includes(origin)) return res.status(403).json({ error: "Origine non autorizzata" });
+    next();
+  };
   const upload = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: config.maxUploadBytes, files: 1 }
   });
 
-  router.get("/:id", requireApiToken(config.apiToken), async (req, res, next) => {
+  router.get("/:id", requireUser(pool), async (req, res, next) => {
     try {
       if (!/^[0-9a-f-]{36}$/i.test(req.params.id)) {
         return res.status(400).json({ error: "Identificativo documento non valido" });
@@ -21,8 +27,8 @@ export function createDocumentsRouter({ pool, config }) {
       const documentResult = await pool.query(
         `SELECT id, document_type, period_year, period_month, original_filename, status,
                 extraction_error, created_at
-         FROM source_documents WHERE id = $1`,
-        [req.params.id]
+         FROM source_documents WHERE id = $1 AND owner_user_id = $2`,
+        [req.params.id, req.user.id]
       );
       if (!documentResult.rowCount) return res.status(404).json({ error: "Documento non trovato" });
       const identityResult = await pool.query(
@@ -30,8 +36,8 @@ export function createDocumentsRouter({ pool, config }) {
          FROM source_documents d
          LEFT JOIN employees e ON e.id = d.employee_id
          LEFT JOIN companies c ON c.id = d.company_id
-         WHERE d.id = $1`,
-        [req.params.id]
+         WHERE d.id = $1 AND d.owner_user_id = $2`,
+        [req.params.id, req.user.id]
       );
       const [pagesResult, valuesResult] = await Promise.all([
         pool.query(
@@ -56,7 +62,7 @@ export function createDocumentsRouter({ pool, config }) {
   });
 
 
-  router.patch("/:id/candidates/:candidateId", requireApiToken(config.apiToken), async (req, res, next) => {
+  router.patch("/:id/candidates/:candidateId", requireUser(pool), requireSameOrigin, async (req, res, next) => {
     try {
       const uuidPattern = /^[0-9a-f-]{36}$/i;
       if (!uuidPattern.test(req.params.id) || !uuidPattern.test(req.params.candidateId)) {
@@ -74,9 +80,10 @@ export function createDocumentsRouter({ pool, config }) {
          SET verification_status = $3,
              field_value = CASE WHEN $4::jsonb IS NULL THEN field_value ELSE $4::jsonb END
          WHERE id = $1 AND document_id = $2
+           AND EXISTS (SELECT 1 FROM source_documents d WHERE d.id = extracted_values.document_id AND d.owner_user_id = $5)
          RETURNING id, field_key, field_value, page_number, source_excerpt, verification_status`,
         [req.params.candidateId, req.params.id, verificationStatus,
-          fieldValue === undefined ? null : JSON.stringify(fieldValue)]
+          fieldValue === undefined ? null : JSON.stringify(fieldValue), req.user.id]
       );
       if (!result.rowCount) return res.status(404).json({ error: "Dato da verificare non trovato" });
       return res.json({ candidate: result.rows[0] });
@@ -85,7 +92,7 @@ export function createDocumentsRouter({ pool, config }) {
     }
   });
 
-  router.post("/", requireApiToken(config.apiToken), upload.single("document"), async (req, res, next) => {
+  router.post("/", requireUser(pool), requireSameOrigin, upload.single("document"), async (req, res, next) => {
     let stored;
     let client;
     try {
@@ -154,10 +161,10 @@ export function createDocumentsRouter({ pool, config }) {
       }
       const result = await client.query(
         `INSERT INTO source_documents
-          (employee_id, company_id, document_type, period_year, period_month, original_filename, storage_key, sha256, status, extraction_error)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+          (owner_user_id, employee_id, company_id, document_type, period_year, period_month, original_filename, storage_key, sha256, status, extraction_error)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          RETURNING id, employee_id, company_id, document_type, period_year, period_month, original_filename, status, created_at`,
-        [employeeId, companyId, documentType, year, month, req.file.originalname.slice(0, 255), stored.storageKey, stored.sha256, status, extractionError]
+        [req.user.id, employeeId, companyId, documentType, year, month, req.file.originalname.slice(0, 255), stored.storageKey, stored.sha256, status, extractionError]
       );
       const document = result.rows[0];
       for (const page of pages) {
