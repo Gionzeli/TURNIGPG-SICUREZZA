@@ -1,5 +1,10 @@
 [
   {
+    "v": "2.4.73",
+    "d": "2026-12-06",
+    "t": "Le ore festive vengono confrontate solo se sono esplicitamente classificate nel prospetto turni; altrimenti risultano non rilevate."
+  },
+  {
     "v": "2.4.72",
     "d": "2026-12-06",
     "t": "Corretto il conteggio domenicale dei turni che attraversano la mezzanotte: le ore del lunedì non vengono attribuite alla domenica."
