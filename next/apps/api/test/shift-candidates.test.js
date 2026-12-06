@@ -26,3 +26,22 @@ test("does not invent a year if the roster period is unknown", () => {
 test("ignores lines without a time range", () => {
   assert.deepEqual(findShiftCandidates([{ pageNumber: 1, text: "Riepilogo ore settimanali 40" }]), []);
 });
+
+test("recognizes an explicitly printed rest day without inventing a shift", () => {
+  const rows = findShiftCandidates([
+    { pageNumber: 1, text: "Domenica 22/11/2026 RIPOSO" }
+  ]);
+  assert.equal(rows.length, 1);
+  assert.deepEqual(rows[0].value, {
+    date: "2026-11-22", shifts: [], restDay: true, dateWarning: undefined
+  });
+  assert.equal(rows[0].ambiguous, false);
+});
+
+test("marks a shift as worked rest only when the roster explicitly says so", () => {
+  const rows = findShiftCandidates([
+    { pageNumber: 1, text: "Domenica 22/11/2026 RIPOSO 08:00-14:00" }
+  ]);
+  assert.equal(rows[0].value.restDay, true);
+  assert.equal(rows[0].value.shifts[0].durationMinutes, 360);
+});
