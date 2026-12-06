@@ -25,6 +25,14 @@ export function createDocumentsRouter({ pool, config }) {
         [req.params.id]
       );
       if (!documentResult.rowCount) return res.status(404).json({ error: "Documento non trovato" });
+      const identityResult = await pool.query(
+        `SELECT e.full_name AS employee_name, c.name AS company_name
+         FROM source_documents d
+         LEFT JOIN employees e ON e.id = d.employee_id
+         LEFT JOIN companies c ON c.id = d.company_id
+         WHERE d.id = $1`,
+        [req.params.id]
+      );
       const [pagesResult, valuesResult] = await Promise.all([
         pool.query(
           `SELECT page_number, extracted_text, extraction_source, ocr_confidence
@@ -38,7 +46,7 @@ export function createDocumentsRouter({ pool, config }) {
         )
       ]);
       return res.json({
-        document: documentResult.rows[0],
+        document: { ...documentResult.rows[0], ...identityResult.rows[0] },
         pages: pagesResult.rows,
         candidates: valuesResult.rows
       });
@@ -86,6 +94,14 @@ export function createDocumentsRouter({ pool, config }) {
         return res.status(415).json({ error: "Formato non valido: carica un PDF" });
       }
       const { documentType, periodYear, periodMonth } = req.body;
+      const employeeName = String(req.body.employeeName ?? "").trim().replace(/\\s+/g, " ");
+      const companyName = String(req.body.companyName ?? "").trim().replace(/\\s+/g, " ");
+      if (documentType !== "other" && (!employeeName || !companyName)) {
+        return res.status(400).json({ error: "Per cedolini e turni inserisci dipendente e azienda per evitare associazioni errate" });
+      }
+      if (employeeName.length > 160 || companyName.length > 200) {
+        return res.status(400).json({ error: "Nome dipendente o azienda troppo lungo" });
+      }
       if (!["payslip", "shift_roster", "other"].includes(documentType)) {
         return res.status(400).json({ error: "Tipo documento non valido" });
       }
@@ -96,6 +112,12 @@ export function createDocumentsRouter({ pool, config }) {
       }
       if (month !== null && (!Number.isInteger(month) || month < 1 || month > 12)) {
         return res.status(400).json({ error: "Mese non valido" });
+      }
+      if (documentType === "payslip" && (year === null || month === null)) {
+        return res.status(400).json({ error: "Per una busta paga anno e mese sono obbligatori" });
+      }
+      if (documentType === "shift_roster" && year === null) {
+        return res.status(400).json({ error: "Per un turno PDF indica almeno l'anno di riferimento" });
       }
 
       let pages = [];
@@ -110,12 +132,32 @@ export function createDocumentsRouter({ pool, config }) {
       client = await pool.connect();
       await client.query("BEGIN");
       const status = pages.some(page => page.text.length > 0) ? "uploaded" : "review";
+      let employeeId = null;
+      let companyId = null;
+      if (employeeName) {
+        const employee = await client.query(
+          `INSERT INTO employees (full_name) VALUES ($1)
+           ON CONFLICT ((lower(trim(full_name)))) DO UPDATE SET full_name = EXCLUDED.full_name
+           RETURNING id`,
+          [employeeName]
+        );
+        employeeId = employee.rows[0].id;
+      }
+      if (companyName) {
+        const company = await client.query(
+          `INSERT INTO companies (name) VALUES ($1)
+           ON CONFLICT ((lower(trim(name)))) DO UPDATE SET name = EXCLUDED.name
+           RETURNING id`,
+          [companyName]
+        );
+        companyId = company.rows[0].id;
+      }
       const result = await client.query(
         `INSERT INTO source_documents
-          (document_type, period_year, period_month, original_filename, storage_key, sha256, status, extraction_error)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-         RETURNING id, document_type, period_year, period_month, original_filename, status, created_at`,
-        [documentType, year, month, req.file.originalname.slice(0, 255), stored.storageKey, stored.sha256, status, extractionError]
+          (employee_id, company_id, document_type, period_year, period_month, original_filename, storage_key, sha256, status, extraction_error)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         RETURNING id, employee_id, company_id, document_type, period_year, period_month, original_filename, status, created_at`,
+        [employeeId, companyId, documentType, year, month, req.file.originalname.slice(0, 255), stored.storageKey, stored.sha256, status, extractionError]
       );
       const document = result.rows[0];
       for (const page of pages) {
