@@ -30,12 +30,12 @@ function labeledHours(lines,aliases){
  const hits=[];
  for(const line of lines){
   for(const alias of aliases){
-   const re=new RegExp("\\b"+alias.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/\\s+/g,"\\s+")+"\\b","ig");
+   const re=new RegExp("\\b"+alias.replace(/[.*+?^${}()|[\]\\]/g,"\\$&").replace(/\s+/g,"\\s+")+"\\b","ig");
    let m;
    while((m=re.exec(line))){
     const tail=line.slice(m.index+m[0].length);
     const boundary=LABELS.exec(tail);LABELS.lastIndex=0;
-    const segment=(boundary?tail.slice(0,boundary.index):tail).replace(/^[\\s:;=/-]+/,"");
+    const segment=(boundary?tail.slice(0,boundary.index):tail).replace(/^[\s:;=/-]+/,"");
     const values=[...segment.matchAll(NUMBER)].map(x=>numberFrom(x[1])).filter(x=>x!==null);
     if(values.length===1)hits.push({value:values[0],evidence:line.slice(0,260)});
    }
