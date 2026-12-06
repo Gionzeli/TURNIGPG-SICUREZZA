@@ -1,13 +1,19 @@
+import UploadForm from "./upload-form";
+
 export default function Home() {
   return (
-    <main style={{ maxWidth: 960, margin: "48px auto", padding: 24 }}>
-      <h1>Turni GPG</h1>
-      <p>Nuova piattaforma in costruzione.</p>
-      <section style={{ background: "white", border: "1px solid #dfe3e8", borderRadius: 12, padding: 20 }}>
-        <h2>Area documenti</h2>
-        <p>Il caricamento e l'analisi dei PDF saranno attivati dopo la definizione dei controlli di accesso e conservazione.</p>
-        <p>Stato: fondazione tecnica iniziale.</p>
-      </section>
+    <main style={{ maxWidth: 960, margin: "40px auto", padding: 24 }}>
+      <header style={{ marginBottom: 24 }}>
+        <p style={{ color: "#596579", fontWeight: 700, letterSpacing: 1 }}>GESTIONE DOCUMENTI</p>
+        <h1 style={{ fontSize: 34, margin: "8px 0" }}>Turni GPG</h1>
+        <p style={{ color: "#596579", lineHeight: 1.6 }}>
+          Acquisizione controllata di buste paga e turni. Ogni dato estratto resta da verificare prima di qualsiasi confronto o calcolo.
+        </p>
+      </header>
+      <UploadForm />
+      <footer style={{ marginTop: 22, color: "#697586", fontSize: 13, lineHeight: 1.5 }}>
+        Ambiente di sviluppo: non usare dati personali reali finché non saranno completati autenticazione utenti, autorizzazioni e verifiche di sicurezza.
+      </footer>
     </main>
   );
 }
