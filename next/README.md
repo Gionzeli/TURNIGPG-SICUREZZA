@@ -39,6 +39,7 @@ Disponibili in sviluppo:
 - estrazione testo per pagina con coordinate e riordino visivo delle righe;
 - OCR sulle pagine senza testo selezionabile, senza sovrascrivere testo nativo breve;
 - candidati lessicali per alcuni campi paga e righe turno, sempre in stato da verificare;
+- calcolo deterministico di durata turni, turni spezzati e minuti notturni 22:00-06:00, disponibile solo sulle righe turno confermate/corrette dall'operatore; segnala sovrapposizioni e dati incompleti;
 - pagina web per consultare le prove e confermare, correggere o scartare i candidati;
 - controllo preliminare della presenza testuale di dipendente e azienda nel PDF, senza dichiarare identità certa;
 - accesso web con sessione cookie HttpOnly, SameSite=Lax e scadenza; revoca della sessione corrente o di tutte le sessioni attive; nessuna registrazione pubblica;
@@ -62,6 +63,7 @@ Non ancora pronto per l'uso con documenti retributivi reali o per la pubblicazio
 - il registro audit copre upload, revisione candidati, revoca globale sessioni e richiesta di cancellazione; non registra ancora login/logout singoli o amministrazione; non è ancora definita una retention audit;
 - non sono ancora completati recupero password, revoca amministrativa delle sessioni di altri utenti, rate limiting distribuito e revisione indipendente della sicurezza;
 - la migrazione 005 lascia intenzionalmente senza proprietario le identità storiche; non viene effettuata alcuna assegnazione automatica;
+- il calcolo turni non applica ancora CCNL, festività, maggiorazioni, riposi, banca ore o arrotondamenti retributivi; non è ancora un confronto con il cedolino;
 - non sono pronti confronto cedolino/turni, regole CCNL versionate, report finali, backup e gestione completa della conservazione.
 
 La vecchia PWA resta isolata e invariata nella branch `main`.
