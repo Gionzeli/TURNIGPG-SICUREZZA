@@ -358,7 +358,7 @@ function extractZucchettiPayrollItems(text){
    // Le addizionali F09110/F09130 sono trattenute fiscali: una cifra
    // finita nella colonna Competenze per disallineamento OCR viene riclassificata
    // come trattenuta; il residuo non viene importato come importo della rata.
-   if(["F09110","F09130"].includes(item.code)){if(item.withholding===null||item.withholding===0)item.withholding=item.competence;item.competence=null;}
+   if(["F09110","F09130"].includes(item.code)){if(item.competence!==null&&item.competence!==0)item.withholding=item.competence;item.competence=null;}
    const key=[item.code,item.label,item.withholding,item.competence].join("|");if(!seen.has(key)){seen.add(key);result.push(item)}
   }
   if(result.length)break;
