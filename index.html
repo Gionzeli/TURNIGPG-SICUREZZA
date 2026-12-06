@@ -472,7 +472,7 @@ details summary{padding:3px 0;font-weight:650}
 <b>Verifica ore cedolino / turni</b>
 <p class="hint">Il confronto usa i turni salvati nel mese selezionato. Inserisci le ore riportate nel cedolino: il sistema calcola i turni e segnala le differenze. Non modifica né salva i dati importati.</p>
 <div class="g2">
-<div><label for="checkEmployee">Dipendente (come sul cedolino)</label><input id="checkEmployee" maxlength="100" placeholder="Nome e cognome"></div>
+<div><label for="checkEmployee">Dipendente nell’app</label><input id="checkEmployee" maxlength="100" placeholder="Nome e cognome"><label for="checkPayrollEmployee">Dipendente sul cedolino</label><input id="checkPayrollEmployee" maxlength="100" placeholder="Come stampato sul cedolino"></div>
 <div><label for="checkMonth">Mese cedolino</label><input id="checkMonth" type="month"></div>
 <div><label for="checkWorked">Ore totali cedolino</label><input id="checkWorked" inputmode="decimal" placeholder="es. 168"></div>
 <div><label for="checkNight">Ore notturne cedolino</label><input id="checkNight" inputmode="decimal" placeholder="se indicate"></div>
@@ -534,7 +534,7 @@ details summary{padding:3px 0;font-weight:650}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="2.4.69",ADMIN_WA="393923801549";
+const APP_VER="2.4.70",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo lavorato","tg w"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","permesso_lavorato"];
@@ -1369,14 +1369,14 @@ if(!X.onb&&!X.pin)startOnb();
  byId("runPayrollCheck")?.addEventListener("click",async()=>{
   const result=byId("payrollCheckResult"),button=byId("runPayrollCheck");
   try{
-   const employee=byId("checkEmployee").value.trim(),selectedMonth=month.value;
-   if(!employee||!/^\\d{4}-(0[1-9]|1[0-2])$/.test(selectedMonth)){result.textContent="Inserisci dipendente e mese validi.";return}
+   const employee=byId("checkEmployee").value.trim(),payrollEmployee=byId("checkPayrollEmployee").value.trim(),selectedMonth=month.value;
+   if(!employee||!payrollEmployee||!/^\\d{4}-(0[1-9]|1[0-2])$/.test(selectedMonth)){result.textContent="Inserisci dipendente e mese validi.";return}
    const hours={};for(const [field,key] of [["checkWorked","worked"],["checkNight","night"],["checkSunday","sunday"],["checkHoliday","holiday"]]){const v=parseHours(byId(field).value);if(v!==null)hours[key]=v}
    if(!Object.keys(hours).length){result.textContent="Inserisci almeno una categoria di ore del cedolino.";return}
    button.disabled=true;result.textContent="Calcolo in corso…";
    const {verifyPayrollAgainstShifts}=await import("./local-payroll-verifier.mjs");
    const shifts=(S.shifts||[]).filter(s=>String(s.date||"").startsWith(selectedMonth)).map(s=>({...s,post:s.post||"Postazione non indicata"}));
-   const report=verifyPayrollAgainstShifts({employee,payroll:{employee,month:selectedMonth,hours},shifts});
+   const report=verifyPayrollAgainstShifts({employee,payroll:{employee:payrollEmployee,month:selectedMonth,hours},shifts});
    lastReport=report;
    const labels={worked:"Ore totali",night:"Ore notturne",sunday:"Ore domenicali",holiday:"Ore festive"};
    const rows=(report.totals?Object.entries(labels).map(([key,label])=>({label,actual:report.totals[key],expected:hours[key],delta:hours[key]===undefined?null:Math.round((report.totals[key]-hours[key])*100)/100})):[]);
