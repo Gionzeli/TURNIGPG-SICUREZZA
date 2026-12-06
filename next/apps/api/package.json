@@ -1,6 +1,6 @@
 {
   "name": "@turni/api",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,12 +9,14 @@
     "test": "node --test"
   },
   "dependencies": {
+    "@napi-rs/canvas": "^0.1.68",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "helmet": "^8.0.0",
     "multer": "^2.0.0",
     "pdfjs-dist": "^4.10.38",
-    "pg": "^8.13.1"
+    "pg": "^8.13.1",
+    "tesseract.js": "^6.0.1"
   }
 }
