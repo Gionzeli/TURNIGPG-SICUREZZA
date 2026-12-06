@@ -342,6 +342,44 @@ export function createLocalLearning(options = {}) {
     return result;
   }
 
+  async function learnFromDocument(kind, text) {
+    await ready;
+    assertOpen();
+    if (!Object.prototype.hasOwnProperty.call(TARGETS, kind)) return 0;
+    const source = String(text ?? "").slice(0, 60000);
+    const candidates = [];
+    for (const rawLine of source.split(/\\r?\\n/)) {
+      const line = rawLine.replace(/^\\s*(?:RIGA|Riga)\\s+\\d+\\s*:\\s*/i, "");
+      for (const cell of line.split(/[|;\\t]/)) {
+        const cleaned = cell
+          .replace(/@\\d+\\s*:/g, " ")
+          .replace(/[-+]?\\d[\\d.,:/ -]*/g, " ")
+          .replace(/[€$£]/g, " ")
+          .replace(/\\s+/g, " ")
+          .replace(/^[\\s:.,;|]+|[\\s:.,;|]+$/g, "")
+          .trim();
+        if (cleaned.length >= 3 && cleaned.length <= 48) candidates.push(cleaned);
+      }
+    }
+    let learned = 0;
+    const seen = new Set();
+    for (const candidate of candidates) {
+      const normalized = fold(candidate);
+      if (seen.has(normalized)) continue;
+      seen.add(normalized);
+      for (const field of Object.keys(TARGETS[kind])) {
+        if (!sanitizeAlias(kind, field, candidate)) continue;
+        try {
+          const result = await addAlias({ kind, field, alias: candidate });
+          if (!result.duplicate) learned++;
+        } catch { /* una regola non valida non interrompe la lettura del documento */ }
+        break;
+      }
+      if (learned >= 12) break;
+    }
+    return learned;
+  }
+
   async function addAlias({ kind, field, alias }) {
     await ready;
     assertOpen();
@@ -503,6 +541,7 @@ export function createLocalLearning(options = {}) {
     ready,
     list,
     addAlias,
+    learnFromDocument,
     removeAlias,
     clear,
     applyAliases,
