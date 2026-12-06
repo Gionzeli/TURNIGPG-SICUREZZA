@@ -35,6 +35,19 @@ test("allocates overnight hours to the correct calendar date and Sunday", () => 
   ]);
 });
 
+test("allocates holiday minutes to the holiday date during an overnight shift", () => {
+  const result = calculateShiftTotals([
+    { date: "2026-12-07", shifts: [{ start: "22:00", end: "06:00" }] }
+  ]);
+  assert.deepEqual(result.days.map(day => ({
+    date: day.date, minutes: day.minutes, holidayMinutes: day.holidayMinutes,
+    isNationalHoliday: day.isNationalHoliday
+  })), [
+    { date: "2026-12-07", minutes: 120, holidayMinutes: 0, isNationalHoliday: false },
+    { date: "2026-12-08", minutes: 360, holidayMinutes: 360, isNationalHoliday: true }
+  ]);
+});
+
 test("rejects overlapping intervals on the same date", () => {
   assert.throws(() => calculateShiftTotals([
     { date: "2026-12-01", shifts: [{ start: "06:00", end: "12:00" }, { start: "11:00", end: "14:00" }] }
