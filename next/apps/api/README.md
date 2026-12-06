@@ -17,15 +17,15 @@ Limiti iniziali: un PDF per richiesta, massimo 15 MB. Il file viene salvato in u
 
 ## Verifiche
 
-`npm test` esegue i test unitari del controllo iniziale della firma PDF. Questi test non dimostrano ancora la corretta lettura del contenuto dei PDF.
+`npm test` esegue i test unitari e, quando è configurato `TEST_DATABASE_URL`, il test d'integrazione con PostgreSQL che carica un PDF sintetico, salva le prove e verifica la conferma manuale. La CI esegue entrambi con un database temporaneo. Non è ancora una prova su cedolini o turni reali.
 
 ## Estrazione testo PDF
 
-Dopo il caricamento l'API prova a estrarre il testo nativo con PDF.js. Conserva per ogni pagina il testo e gli elementi con coordinate, così le fasi successive potranno mostrare l'origine dei valori. I PDF scansionati o con pagine prive di testo vengono contrassegnati per revisione/OCR; non viene inventato testo e non vengono ancora interpretati automaticamente importi o ore.
+Dopo il caricamento l'API prova a estrarre il testo nativo con PDF.js. Riordina gli elementi per posizione visiva (dall'alto in basso e da sinistra a destra) e conserva per ogni pagina testo ed elementi con coordinate. L'OCR viene usato sulle pagine prive di testo selezionabile: il testo nativo, anche se breve, non viene sovrascritto da un risultato OCR potenzialmente meno affidabile. Una scansione con pochi caratteri nativi residui può quindi richiedere un miglioramento dedicato; non viene inventato testo.
 
 ## OCR e candidati busta paga
 
-Per le pagine con poco o nessun testo selezionabile, il motore prova OCR locale in italiano e inglese. I risultati indicano la pagina e la provenienza (testo PDF oppure OCR), con confidenza OCR quando disponibile. I dati riconosciuti non vengono confermati automaticamente.
+Per le pagine senza testo selezionabile, il motore prova OCR in italiano e inglese. I risultati indicano la pagina e la provenienza (testo PDF oppure OCR), con confidenza OCR quando disponibile. I dati riconosciuti non vengono confermati automaticamente.
 
 Per i documenti classificati come busta paga, un primo parser individua etichette retributive note e registra possibili importi vicini come candidati in stato `pending`. Se trova più importi nel contesto, non ne sceglie uno: salva le alternative e marca il candidato come ambiguo. È un primo filtro lessicale, non un parser completo per i layout Zucchetti/Securpol/G4 e non sostituisce la verifica sul documento originale.
 
