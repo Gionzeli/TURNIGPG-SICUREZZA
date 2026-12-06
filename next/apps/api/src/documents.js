@@ -209,6 +209,25 @@ export function createDocumentsRouter({ pool, config }) {
       await client.query("COMMIT");
       return res.status(201).json({
         document,
+        candidates: [
+          ...payrollCandidates.map(candidate => ({
+            fieldKey: candidate.fieldKey,
+            pageNumber: candidate.pageNumber,
+            value: candidate.candidateValue,
+            alternatives: candidate.alternatives,
+            ambiguous: candidate.ambiguous,
+            sourceExcerpt: candidate.sourceExcerpt,
+            extractionSource: candidate.extractionSource
+          })),
+          ...shiftCandidates.map(candidate => ({
+            fieldKey: "shift_entry",
+            pageNumber: candidate.pageNumber,
+            value: candidate.value,
+            ambiguous: candidate.ambiguous,
+            sourceExcerpt: candidate.sourceExcerpt,
+            extractionSource: candidate.extractionSource
+          }))
+        ],
         extraction: {
           method: pages.some(page => page.source === "ocr") ? "pdfjs+ocr" : "pdfjs-text",
           pagesRead: pages.length,
