@@ -1,5 +1,14 @@
 [
   {
+    "version": "2.4.63",
+    "date": "2026-12-06",
+    "title": "Versione 2.4.63 – Correzione avvio runtime Qwen nel worker",
+    "notes": [
+      "Corretto l’avvio di Transformers.js nel worker dedicato: il bundle viene importato solo dopo aver predisposto l’alias del contesto browser richiesto dal runtime, evitando l’errore «window is not defined».",
+      "Aggiornati i riferimenti cache di worker Qwen, modulo lettore, bootstrap e Service Worker. Nessun dato locale viene cancellato o modificato."
+    ]
+  },
+  {
     "version": "2.4.62",
     "date": "2026-12-06",
     "title": "Versione 2.4.62 – Qwen isolato in Web Worker",
