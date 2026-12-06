@@ -29,14 +29,18 @@ Disponibili in sviluppo:
 - OCR sulle pagine senza testo selezionabile, senza sovrascrivere testo nativo breve;
 - candidati lessicali per alcuni campi paga e righe turno, sempre in stato da verificare;
 - pagina web per consultare le prove e confermare, correggere o scartare i candidati;
-- test automatici API con PostgreSQL temporaneo e build Next.js.
+- controllo preliminare della presenza testuale di dipendente e azienda nel PDF, senza dichiarare identità certa;
+- gate fail-closed sulle route web: il prototipo senza login è disabilitato di default e non può essere abilitato in produzione;
+- test dedicati per il gate di sicurezza e per la ricerca testuale dell'identità;
+- importi estratti con precisione originale fino a cinque decimali, senza arrotondamento automatico;
+- test automatici API con PostgreSQL temporaneo, test web e build Next.js.
 
 Non ancora pronto per l'uso con documenti retributivi reali o per la pubblicazione:
 - non è stato eseguito un test end-to-end con cedolini Securpol/G4 e turni reali;
 - non esistono ancora profili di layout Securpol/G4 verificati;
 - l'estrazione è un primo insieme di candidati, non un calcolo retributivo;
-- l'identità e il periodo inseriti in caricamento sono dichiarati dall'operatore e non verificati automaticamente sul PDF;
-- manca autenticazione utenti e autorizzazione per documento: il Bearer token è solo una protezione tecnica temporanea per sviluppo locale;
+- l'identità e il periodo inseriti sono dichiarati dall'operatore; la ricerca testuale è solo un indizio e può fallire con OCR incompleto o nomi impaginati diversamente;
+- manca autenticazione utenti e autorizzazione per documento; le route web restano disabilitate salvo abilitazione esplicita solo in locale, mentre il Bearer token protegge temporaneamente il collegamento web/API;
 - non sono pronti confronto cedolino/turni, regole CCNL versionate, report finali, backup e gestione completa della conservazione.
 
 La vecchia PWA resta isolata e invariata nella branch main.
