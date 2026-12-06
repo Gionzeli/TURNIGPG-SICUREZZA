@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { checkIdentityTextPresence } from "@/lib/identity-text-match";
 
 const labels = {
   net_pay: "Netto in busta",
@@ -86,6 +87,16 @@ export default function ReviewDocument({ id }) {
       <h1>Verifica documento</h1>
       <p><strong>{data.document.original_filename}</strong></p>
       <p>{data.document.employee_name || "Dipendente non indicato"} · {data.document.company_name || "Azienda non indicata"} · {data.document.period_month || "—"}/{data.document.period_year || "—"}</p>
+      <section style={{ background: "#f6f8fa", borderRadius: 10, padding: 14, margin: "14px 0" }}>
+        <strong>Controllo preliminare dell'identità nel testo PDF</strong>
+        <p style={{ margin: "8px 0 0" }}>
+          Dipendente: {checkIdentityTextPresence(data.document.employee_name, data.pages) === "found" ? "nome rilevato nel testo" : checkIdentityTextPresence(data.document.employee_name, data.pages) === "not-found" ? "nome non rilevato — controlla manualmente" : "controllo non disponibile"}.
+        </p>
+        <p style={{ margin: "4px 0 0" }}>
+          Azienda: {checkIdentityTextPresence(data.document.company_name, data.pages) === "found" ? "nome rilevato nel testo" : checkIdentityTextPresence(data.document.company_name, data.pages) === "not-found" ? "nome non rilevato — controlla manualmente" : "controllo non disponibile"}.
+        </p>
+        <small style={{ color: "#596579" }}>È solo una ricerca testuale, non un'identificazione certa. L'OCR può omettere o alterare nomi; non viene dichiarato un mismatch automatico.</small>
+      </section>
       <p style={{ color: "#596579" }}>Ogni valore va confrontato con la prova riportata. Conferma solo ciò che corrisponde al PDF originale.</p>
       {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
       {notice && <p role="status" style={{ color: "#18794e" }}>{notice}</p>}
