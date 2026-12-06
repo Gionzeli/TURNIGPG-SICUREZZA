@@ -28,6 +28,13 @@ test("rejects overlapping intervals on the same date", () => {
   ]), /sovrapposti/);
 });
 
+test("detects overlaps when an overnight shift crosses into the next date", () => {
+  assert.throws(() => calculateShiftTotals([
+    { date: "2026-12-01", shifts: [{ start: "22:00", end: "06:00" }] },
+    { date: "2026-12-02", shifts: [{ start: "04:00", end: "08:00" }] }
+  ]), /sovrapposti/);
+});
+
 test("rejects unknown dates, invalid clocks and zero-duration/full-day ambiguity", () => {
   assert.throws(() => calculateShiftTotals([{ date: null, shifts: [{ start: "08:00", end: "16:00" }] }]), /Data turno/);
   assert.throws(() => calculateShiftTotals([{ date: "2026-12-01", shifts: [{ start: "25:00", end: "06:00" }] }]), /Orario/);
