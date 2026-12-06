@@ -97,6 +97,7 @@ export function calculateShiftTotals(entries) {
           day.nightMinutes += night;
           if (flags.isSunday) day.sundayMinutes += minutes;
           if (flags.isNationalHoliday) day.holidayMinutes += minutes;
+          if (declaredRestDays.has(date)) day.workedRestDayMinutes += minutes;
           byCalendarDate.set(date, day);
           cursor = segmentEnd;
         }
