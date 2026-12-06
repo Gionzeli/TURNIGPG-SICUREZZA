@@ -33,6 +33,8 @@ CREATE TABLE IF NOT EXISTS document_pages (
   page_number INTEGER NOT NULL CHECK (page_number > 0),
   extracted_text TEXT NOT NULL DEFAULT '',
   text_items JSONB NOT NULL DEFAULT '[]'::jsonb,
+  extraction_source TEXT NOT NULL DEFAULT 'pdf-text',
+  ocr_confidence NUMERIC(5,4),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (document_id, page_number)
 );
