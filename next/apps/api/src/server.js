@@ -5,6 +5,7 @@ import helmet from "helmet";
 import pg from "pg";
 import { config } from "./config.js";
 import { createDocumentsRouter } from "./documents.js";
+import { createAuthRouter } from "./auth-routes.js";
 
 const app = express();
 app.use(helmet());
@@ -17,6 +18,7 @@ app.get("/health", (_req, res) => {
 
 if (config.databaseUrl) {
   const pool = new pg.Pool({ connectionString: config.databaseUrl });
+  app.use("/api/auth", createAuthRouter({ pool, config }));
   app.use("/api/documents", createDocumentsRouter({ pool, config }));
 } else {
   app.use("/api/documents", (_req, res) =>
