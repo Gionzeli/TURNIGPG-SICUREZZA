@@ -64,8 +64,8 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   t.after(async () => {
     if (documentId) await pool.query("DELETE FROM source_documents WHERE id = $1", [documentId]);
     if (otherDocumentId) await pool.query("DELETE FROM source_documents WHERE id = $1", [otherDocumentId]);
-    await pool.query("DELETE FROM employees WHERE owner_user_id = ANY($1::uuid[])", [[userId, otherUserId]]);
-    await pool.query("DELETE FROM companies WHERE owner_user_id = ANY($1::uuid[])", [[userId, otherUserId]]);
+    await pool.query("DELETE FROM employees WHERE owner_user_id = $1 OR owner_user_id = $2", [userId, otherUserId]);
+    await pool.query("DELETE FROM companies WHERE owner_user_id = $1 OR owner_user_id = $2", [userId, otherUserId]);
     await pool.query("DELETE FROM app_users WHERE id = $1", [userId]);
     await pool.query("DELETE FROM app_users WHERE id = $1", [otherUserId]);
     await pool.end();
