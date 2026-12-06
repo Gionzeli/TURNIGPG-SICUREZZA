@@ -14,7 +14,7 @@ export async function recognizePdfPages(pdf, pages, { language = "ita+eng", scal
       const height = Math.ceil(viewport.height);
       const canvas = createCanvas(width, height);
       const context = canvas.getContext("2d");
-      await page.render({ canvasContext: context, viewport }).promise;
+      await page.render({ canvas, canvasContext: context, viewport }).promise;
       const image = canvas.toBuffer("image/png");
       const { data } = await worker.recognize(image);
       result.text = String(data.text ?? "").replace(/\s+/g, " ").trim();
