@@ -89,3 +89,17 @@ test("does not infer weekly rest from Sunday or national holidays", () => {
   assert.equal(result.days[0].isRestDay, false);
   assert.equal(result.days[0].workedRestDayMinutes, 0);
 });
+
+
+test("summarizes scheduled rest days and work performed on them separately", () => {
+  const result = calculateShiftTotals([
+    { date: "2026-12-06", restDay: true, shifts: [{ start: "08:00", end: "14:00" }] },
+    { date: "2026-12-07", restDay: true, shifts: [] },
+    { date: "2026-12-08", shifts: [{ start: "08:00", end: "12:00" }] }
+  ]);
+  assert.equal(result.restDayCount, 2);
+  assert.equal(result.restDayHours, 6);
+  assert.equal(result.workedRestDayHours, 6);
+  assert.equal(result.sundayHours, 6);
+  assert.equal(result.holidayHours, 0);
+});
