@@ -27,12 +27,24 @@ async function ensureGenerator(onProgress){
   runtime.env.backends.onnx.wasm.wasmPaths=new URL("./vendor/qwen/ort/",window.location.href).href;
   if(device==="wasm")runtime.env.backends.onnx.wasm.numThreads=1;
   try{await navigator.storage?.persist?.()}catch{}
-  const pipe=await runtime.pipeline("text-generation",MODEL_ID,{revision:MODEL_REVISION,dtype,device,progress_callback:info=>{
+  const makePipeline=()=>runtime.pipeline("text-generation",MODEL_ID,{revision:MODEL_REVISION,dtype,device,progress_callback:info=>{
    if(info?.status==="progress"&&Number.isFinite(info.progress))onProgress?.("Download Qwen ("+(device==="wasm"?"CPU":"GPU")+"): "+Math.round(info.progress)+"% — "+String(info.file||"modello"));
    else if(info?.status==="initiate")onProgress?.("Download Qwen: "+String(info.file||"preparazione file"));
    else if(info?.status==="done")onProgress?.("File Qwen completato: "+String(info.file||""));
   }});
-  generator=pipe;try{localStorage.setItem(consentKey,"1")}catch{}onProgress?.("Qwen locale pronto ("+(device==="wasm"?"CPU/WASM":"WebGPU")+"): controllo del documento…");return generator;
+  let pipe;
+  try{pipe=await makePipeline()}
+  catch(webgpuError){
+   if(device!=="webgpu")throw webgpuError;
+   const detail=String(webgpuError?.message||webgpuError||"errore WebGPU").replace(/[<>]/g,"").slice(0,220);
+   onProgress?.("WebGPU non è riuscito ad avviare Qwen: "+detail);
+   if(!confirm("Qwen non è riuscito ad avviarsi tramite WebGPU.\n\nVuoi tentare la modalità alternativa CPU/WebAssembly? Richiede un download separato (circa 786 MB) e può essere molto più lenta. Il documento resta sul dispositivo."))throw new Error("Avvio WebGPU non riuscito; passaggio a CPU/WASM non autorizzato.",{cause:webgpuError});
+   device="wasm";dtype="q4";size="circa 786 MB";
+   onProgress?.("Avvio alternativo Qwen CPU/WASM: download del modello…");
+   runtime.env.backends.onnx.wasm.numThreads=1;
+   pipe=await makePipeline();
+  }
+  generator=pipe;try{localStorage.setItem("tg_qwen_download_accepted_v2_"+device,"1")}catch{}onProgress?.("Qwen locale pronto ("+(device==="wasm"?"CPU/WASM":"WebGPU")+"): controllo del documento…");return generator;
  })().catch(e=>{generatorPromise=null;generator=null;throw e});
  const result=await generatorPromise;if(!result)generatorPromise=null;return result;
 }
