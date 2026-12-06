@@ -1,4 +1,4 @@
-const EXPECTED_SW_VERSION="turnigpg-tg-v3.315";
+const EXPECTED_SW_VERSION="turnigpg-tg-v3.316";
 const REQUIRED_ROLES=["pdfjs-browser","pdfjs-worker","paddle-runtime","paddle-det-model","paddle-rec-model","paddle-wasm","qwen-runtime","qwen-wasm"];
 const MULTI_FILE_ROLES=new Set(["paddle-wasm","qwen-wasm"]);
 const EXPECTED_ENTRYPOINTS={"pdfjs-browser":"vendor/pdfjs/pdf.min.js","pdfjs-worker":"vendor/pdfjs/pdf.worker.min.js","paddle-runtime":"vendor/paddle/paddleocr.bundle.js","paddle-det-model":"vendor/paddle/models/PP-OCRv6_small_det.tar","paddle-rec-model":"vendor/paddle/models/PP-OCRv6_small_rec.tar","qwen-runtime":"vendor/qwen/transformers.bundle.js"};
@@ -53,32 +53,33 @@ async function waitForExpectedController(timeoutMs=20000){
  });
 }
 async function ensureLocalAIServiceWorkerController(){
- if(!("serviceWorker"in navigator))return false;
- let registration=null,lastReason="nessun worker attivo";
+ const fail=reason=>{window.LocalAIServiceWorkerReason=String(reason||"worker non verificato").slice(0,240);console.warn("Service Worker OCR non verificato:",window.LocalAIServiceWorkerReason);return false};
+ if(!("serviceWorker"in navigator))return fail("Service Worker non supportato dal browser");
+ let registration=null,lastReason="nessun worker registrato";
  try{
-  registration=await withTimeout(navigator.serviceWorker.register("./sw.js?v="+EXPECTED_SW_VERSION,{updateViaCache:"none"}),30000,"Registrazione servizio offline oltre 30 secondi");
-  for(let attempt=0;attempt<5;attempt++){
-   // Verifica direttamente il worker ACTIVE della registrazione. Il controller
-   // della pagina può restare temporaneamente quello precedente, soprattutto
-   // nelle PWA installate: non deve bloccare la preparazione se l'active è già
-   // quello atteso. Gli asset restano comunque protetti dalla verifica SHA-256.
-   const active=registration.active;
-   if(active&&await verifyLocalAIServiceWorker(active))return true;
-   if(active)lastReason="versione worker attivo diversa da "+EXPECTED_SW_VERSION;
-   let candidate=registration.installing||registration.waiting||null;
-   if(candidate){
-    const activated=await waitForWorkerActivation(candidate);
-    if(activated&&await verifyLocalAIServiceWorker(candidate))return true;
-    lastReason="worker aggiornato non attivato o versione non corrispondente";
-   }else{
-    await withTimeout(registration.update(),30000,"Verifica aggiornamento servizio offline oltre 30 secondi").catch(error=>{lastReason=String(error?.message||error)});
+  const scope=new URL("./",location.href).href;
+  registration=await withTimeout(navigator.serviceWorker.register("./sw.js?v="+EXPECTED_SW_VERSION,{updateViaCache:"none"}),30000,"registrazione oltre 30 secondi");
+  for(let attempt=0;attempt<8;attempt++){
+   registration=await navigator.serviceWorker.getRegistration(scope)||registration;
+   const workers=[registration.active,registration.waiting,registration.installing,navigator.serviceWorker.controller].filter((worker,index,array)=>worker&&array.indexOf(worker)===index);
+   for(const worker of workers){
+    if(await verifyLocalAIServiceWorker(worker)){window.LocalAIServiceWorkerReason="";return true}
+    lastReason="handshake versione fallito: "+String(worker.scriptURL||"URL worker sconosciuto");
    }
-   await new Promise(resolve=>setTimeout(resolve,700));
-   try{registration=await navigator.serviceWorker.getRegistration(new URL("./",location.href).href)||registration}catch(_){}
+   const candidate=registration.waiting||registration.installing;
+   if(candidate){
+    try{candidate.postMessage({type:"DSM_LOCAL_AI_SKIP_WAITING"})}catch(_){}
+    await waitForWorkerActivation(candidate);
+    if(await verifyLocalAIServiceWorker(candidate)){window.LocalAIServiceWorkerReason="";return true}
+    lastReason="worker aggiornato non attivato o handshake versione non riuscito";
+   }else{
+    try{await withTimeout(registration.update(),30000,"controllo aggiornamento oltre 30 secondi")}
+    catch(error){lastReason=String(error?.message||error)}
+   }
+   await new Promise(resolve=>setTimeout(resolve,900));
   }
-  console.warn("Service Worker OCR non verificato:",lastReason);
-  return false;
- }catch(error){console.warn("Registrazione Service Worker OCR non riuscita:",error);return false}
+  return fail(lastReason);
+ }catch(error){return fail(error?.message||error)}
 }
 async function verifyLocalAIServiceWorker(worker=navigator.serviceWorker?.controller){
  if(!worker)return false;
