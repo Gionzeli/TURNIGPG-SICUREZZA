@@ -23,7 +23,18 @@ CREATE TABLE IF NOT EXISTS source_documents (
   storage_key TEXT NOT NULL UNIQUE,
   sha256 TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'uploaded' CHECK (status IN ('uploaded', 'processing', 'review', 'confirmed', 'rejected')),
+  extraction_error TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS document_pages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  document_id UUID NOT NULL REFERENCES source_documents(id) ON DELETE CASCADE,
+  page_number INTEGER NOT NULL CHECK (page_number > 0),
+  extracted_text TEXT NOT NULL DEFAULT '',
+  text_items JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (document_id, page_number)
 );
 
 CREATE TABLE IF NOT EXISTS extracted_values (
@@ -41,5 +52,7 @@ CREATE TABLE IF NOT EXISTS extracted_values (
 
 CREATE INDEX IF NOT EXISTS idx_documents_employee_period
   ON source_documents(employee_id, period_year, period_month);
+CREATE INDEX IF NOT EXISTS idx_document_pages_document
+  ON document_pages(document_id);
 CREATE INDEX IF NOT EXISTS idx_extracted_values_document
   ON extracted_values(document_id);
