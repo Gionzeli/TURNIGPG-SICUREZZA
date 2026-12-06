@@ -11,7 +11,7 @@ test("sums normal, split and overnight shifts without losing minutes", () => {
   assert.equal(result.totalHours, 20);
   assert.equal(result.nightMinutes, 480);
   assert.equal(result.nightHours, 8);
-  assert.deepEqual(result.days.map(day => day.minutes), [720, 480]);
+  assert.deepEqual(result.days.map(day => day.minutes), [720, 120, 360]);
 });
 
 test("counts only the part of a shift inside 22:00-06:00 as night", () => {
@@ -20,6 +20,19 @@ test("counts only the part of a shift inside 22:00-06:00 as night", () => {
   ]);
   assert.equal(result.totalMinutes, 360);
   assert.equal(result.nightMinutes, 240);
+});
+
+test("allocates overnight hours to the correct calendar date and Sunday", () => {
+  const result = calculateShiftTotals([
+    { date: "2026-12-05", shifts: [{ start: "22:00", end: "06:00" }] }
+  ]);
+  assert.deepEqual(result.days.map(day => ({
+    date: day.date, minutes: day.minutes, sundayMinutes: day.sundayMinutes,
+    nightMinutes: day.nightMinutes, isSunday: day.isSunday
+  })), [
+    { date: "2026-12-05", minutes: 120, sundayMinutes: 0, nightMinutes: 120, isSunday: false },
+    { date: "2026-12-06", minutes: 360, sundayMinutes: 360, nightMinutes: 360, isSunday: true }
+  ]);
 });
 
 test("rejects overlapping intervals on the same date", () => {
