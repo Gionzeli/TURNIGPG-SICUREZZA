@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { findPayrollCandidates } from "../src/payroll-candidates.js";
+
+test("extracts a single nearby amount as an unconfirmed candidate with page evidence", () => {
+  const result = findPayrollCandidates([{
+    pageNumber: 2,
+    source: "pdf-text",
+    text: "Paga base 1.468,88 euro"
+  }]);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].fieldKey, "base_pay");
+  assert.equal(result[0].candidateValue, "1.468,88");
+  assert.equal(result[0].pageNumber, 2);
+  assert.equal(result[0].ambiguous, false);
+});
+
+test("does not choose between multiple amounts", () => {
+  const result = findPayrollCandidates([{
+    pageNumber: 1,
+    text: "Netto da pagare 1.200,00 1.350,00 euro"
+  }]);
+  assert.equal(result[0].candidateValue, null);
+  assert.equal(result[0].ambiguous, true);
+  assert.deepEqual(result[0].alternatives, ["1.200,00", "1.350,00"]);
+});
+
+test("returns no candidate when a label is absent", () => {
+  assert.deepEqual(findPayrollCandidates([{ pageNumber: 1, text: "Documento di servizio" }]), []);
+});
