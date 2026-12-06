@@ -11,7 +11,7 @@ test("sums normal, split and overnight shifts without losing minutes", () => {
   assert.equal(result.totalHours, 20);
   assert.equal(result.nightMinutes, 480);
   assert.equal(result.nightHours, 8);
-  assert.deepEqual(result.days.map(day => day.minutes), [600, 480]);
+  assert.deepEqual(result.days.map(day => day.minutes), [720, 480]);
 });
 
 test("counts only the part of a shift inside 22:00-06:00 as night", () => {
