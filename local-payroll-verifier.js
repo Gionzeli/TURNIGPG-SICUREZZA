@@ -2,8 +2,11 @@
 // Non deduce valori mancanti: confronta esclusivamente ore esplicitamente riconosciute.
 const WORK_TYPES = new Set(["turno", "turno_riposo", "permesso_lavorato"]);
 const validMonth = value => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(value || ""));
-const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value || "")) &&
-  new Date(value + "T00:00:00Z").toISOString().slice(0, 10) === value;
+const validDate = value => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))) return false;
+  const date = new Date(value + "T00:00:00Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
 const minutes = value => {
   const match = /^(\d{2}):(\d{2})$/.exec(String(value || ""));
   if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return null;
