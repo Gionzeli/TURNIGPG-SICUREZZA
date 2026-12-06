@@ -1,4 +1,4 @@
-import { requireLocalPrototypeAccess } from "@/lib/local-prototype-guard";
+import { requireConfiguredLocalApiAccess } from "@/lib/local-prototype-guard";
 
 export const runtime = "nodejs";
 
@@ -7,7 +7,7 @@ function validId(value) {
 }
 
 async function forward(request, id, method) {
-  const blocked = requireLocalPrototypeAccess();
+  const blocked = requireConfiguredLocalApiAccess();
   if (blocked) return blocked;
   const apiBase = process.env.API_BASE_URL;
   const apiToken = process.env.API_TOKEN;
