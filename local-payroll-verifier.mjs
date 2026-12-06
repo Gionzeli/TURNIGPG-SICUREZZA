@@ -33,7 +33,7 @@ export function verifyPayrollAgainstShifts({ employee, payroll, shifts, toleranc
   if (!monthShifts.length) {
     return { status: "review", issues: ["Nessun turno trovato nel mese del cedolino."], totals: null, differences: [] };
   }
-  let workedMinutes = 0, nightMinutes = 0, sundayMinutes = 0, holidayMinutes = 0;
+  let workedMinutes = 0, nightMinutes = 0, sundayMinutes = 0, holidayMinutes = 0, holidayCoverage = false;
   const byPost = {};
   for (const shift of monthShifts) {
     if (!validDate(shift.date)) { issues.push("Turno con data non valida escluso."); continue; }
@@ -53,7 +53,7 @@ export function verifyPayrollAgainstShifts({ employee, payroll, shifts, toleranc
       const date = new Date(shift.date + "T00:00:00Z");
       date.setUTCDate(date.getUTCDate() + day);
       if (date.getUTCDay() === 0) sundayMinutes += segmentEnd - segmentStart;
-      else if (shift.is_holiday) holidayMinutes += segmentEnd - segmentStart;
+      if (shift.is_holiday === true) { holidayCoverage = true; holidayMinutes += segmentEnd - segmentStart; }
       const windowStart = day * 1440 + 22 * 60;
       const windowEnd = (day + 1) * 1440 + 6 * 60;
       nightMinutes += Math.max(0, Math.min(endAbsolute, windowEnd) - Math.max(startAbsolute, windowStart));
@@ -65,12 +65,12 @@ export function verifyPayrollAgainstShifts({ employee, payroll, shifts, toleranc
     worked: round2(workedMinutes / 60),
     night: round2(nightMinutes / 60),
     sunday: round2(sundayMinutes / 60),
-    holiday: round2(holidayMinutes / 60),
+    holiday: holidayCoverage ? round2(holidayMinutes / 60) : null,
     byPost: Object.fromEntries(Object.entries(byPost).map(([key, value]) => [key, round2(value / 60)]))
   };
   const expected = payroll.hours && typeof payroll.hours === "object" ? payroll.hours : {};
   const differences = [];
-  for (const [key, actual] of [["worked", totals.worked], ["night", totals.night], ["sunday", totals.sunday], ["holiday", totals.holiday]]) {
+  for (const [key, actual] of [["worked", totals.worked], ["night", totals.night], ["sunday", totals.sunday], ["holiday", totals.holiday]]) {\n    if (actual === null) continue;
     const expectedValue = expected[key];
     if (expectedValue === null || expectedValue === undefined || expectedValue === "") continue;
     const numeric = Number(expectedValue);
