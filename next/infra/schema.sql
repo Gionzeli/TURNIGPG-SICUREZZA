@@ -1,0 +1,43 @@
+CREATE TABLE IF NOT EXISTS employees (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  full_name TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS companies (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS source_documents (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  employee_id UUID REFERENCES employees(id),
+  company_id UUID REFERENCES companies(id),
+  document_type TEXT NOT NULL CHECK (document_type IN ('payslip', 'shift_roster', 'other')),
+  period_year INTEGER,
+  period_month INTEGER CHECK (period_month BETWEEN 1 AND 12),
+  original_filename TEXT NOT NULL,
+  storage_key TEXT NOT NULL UNIQUE,
+  sha256 TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'uploaded' CHECK (status IN ('uploaded', 'processing', 'review', 'confirmed', 'rejected')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS extracted_values (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  document_id UUID NOT NULL REFERENCES source_documents(id) ON DELETE CASCADE,
+  field_key TEXT NOT NULL,
+  field_value JSONB,
+  page_number INTEGER,
+  source_excerpt TEXT,
+  confidence NUMERIC(5,4),
+  verification_status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (verification_status IN ('pending', 'confirmed', 'corrected', 'rejected')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_documents_employee_period
+  ON source_documents(employee_id, period_year, period_month);
+CREATE INDEX IF NOT EXISTS idx_extracted_values_document
+  ON extracted_values(document_id);
