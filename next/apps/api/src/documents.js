@@ -6,6 +6,7 @@ import { extractPdfText } from "./pdf-extractor.js";
 import { findPayrollLineCandidates } from "./payroll-line-candidates.js";
 import { findShiftCandidates } from "./shift-candidates.js";
 import { writeAuditEvent } from "./audit-log.js";
+import { calculateShiftTotals } from "./shift-time-calculator.js";
 
 export function createDocumentsRouter({ pool, config }) {
   const router = Router();
@@ -62,6 +63,43 @@ export function createDocumentsRouter({ pool, config }) {
     }
   });
 
+
+  router.post("/:id/calculate-shifts", requireUser(pool), requireSameOrigin, async (req, res, next) => {
+    try {
+      if (!/^[0-9a-f-]{36}$/i.test(req.params.id)) {
+        return res.status(400).json({ error: "Identificativo documento non valido" });
+      }
+      const document = await pool.query(
+        `SELECT id FROM source_documents
+         WHERE id = $1 AND owner_user_id = $2 AND document_type = 'shift_roster' AND status <> 'deleting'`,
+        [req.params.id, req.user.id]
+      );
+      if (!document.rowCount) return res.status(404).json({ error: "Documento turni non trovato" });
+      const confirmed = await pool.query(
+        `SELECT field_value FROM extracted_values
+         WHERE document_id = $1 AND verification_status IN ('confirmed', 'corrected')
+           AND field_key = 'shift_entry'
+         ORDER BY page_number, created_at`,
+        [req.params.id]
+      );
+      if (!confirmed.rowCount) {
+        return res.status(422).json({ error: "Conferma almeno una riga turno prima del calcolo" });
+      }
+      const entries = confirmed.rows.map(row => row.field_value);
+      const totals = calculateShiftTotals(entries);
+      return res.json({
+        sourceDocumentId: req.params.id,
+        method: "deterministic-confirmed-entries",
+        totals,
+        warning: "Calcolo delle durate e delle ore notturne 22:00-06:00. Non applica CCNL, maggiorazioni, festività o arrotondamenti di paga."
+      });
+    } catch (error) {
+      if (/Data turno|Orario|Turni sovrapposti|durata nulla|Elenco turni|Intervalli turno/.test(error.message)) {
+        return res.status(422).json({ error: error.message });
+      }
+      next(error);
+    }
+  });
 
   router.delete("/:id", requireUser(pool), requireSameOrigin, async (req, res, next) => {
     const uuidPattern = /^[0-9a-f-]{36}$/i;
