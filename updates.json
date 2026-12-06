@@ -1,5 +1,16 @@
 [
   {
+    "version": "2.4.59",
+    "date": "2026-12-06",
+    "title": "Versione 2.4.59 – Qwen isolato per mantenere l’app reattiva",
+    "notes": [
+      "Qwen non viene più eseguito automaticamente durante l’importazione di buste paga o turni: su alcuni telefoni l’inferenza ONNX può bloccare il thread principale.",
+      "Il pulsante di attivazione scarica e prepara il modello senza avviare un’inferenza di prova. Il test inferenza resta sospeso finché non sarà eseguito in un worker separato.",
+      "L’OCR e il parser locale continuano a funzionare senza attendere Qwen; inserimento manuale, turni e salvataggi non dipendono dal modello.",
+      "Aggiornati i riferimenti cache e il Service Worker."
+    ]
+  },
+  {
     "version": "2.4.58",
     "date": "2026-12-06",
     "title": "Versione 2.4.58 – Attivazione Qwen con verifica reale e fallback compatibile",
