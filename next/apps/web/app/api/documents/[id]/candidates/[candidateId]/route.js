@@ -1,8 +1,12 @@
+import { requireLocalPrototypeAccess } from "@/lib/local-prototype-guard";
+
 export const runtime = "nodejs";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
 export async function PATCH(request, { params }) {
+  const blocked = requireLocalPrototypeAccess();
+  if (blocked) return blocked;
   const { id, candidateId } = await params;
   if (!UUID.test(id) || !UUID.test(candidateId)) {
     return Response.json({ error: "Identificativo non valido" }, { status: 400 });
