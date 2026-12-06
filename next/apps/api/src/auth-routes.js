@@ -71,8 +71,9 @@ export function createAuthRouter({ pool, config }) {
   router.post("/logout-all", requireUser(pool), async (req, res, next) => {
     const origin = req.get("origin");
     if (!origin || !allowedOrigins.includes(origin)) return res.status(403).json({ error: "Origine non autorizzata" });
-    const client = await pool.connect();
+    let client;
     try {
+      client = await pool.connect();
       await client.query("BEGIN");
       const revoked = await client.query(
         "UPDATE auth_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL AND expires_at > now()",
@@ -92,7 +93,7 @@ export function createAuthRouter({ pool, config }) {
       await client.query("ROLLBACK").catch(() => {});
       next(error);
     } finally {
-      client.release();
+      client?.release();
     }
   });
 
