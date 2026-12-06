@@ -12,6 +12,11 @@ CREATE TABLE IF NOT EXISTS companies (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_employees_normalized_name
+  ON employees (lower(trim(full_name)));
+CREATE UNIQUE INDEX IF NOT EXISTS idx_companies_normalized_name
+  ON companies (lower(trim(name)));
+
 CREATE TABLE IF NOT EXISTS source_documents (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   employee_id UUID REFERENCES employees(id),
