@@ -67,6 +67,7 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
     .set("Authorization", "Bearer integration-test-token");
   assert.equal(details.status, 200);
   assert.equal(details.body.document.employee_name, "DIPENDENTE TEST INTEGRAZIONE");
+  assert.equal(details.body.document.company_name, "AZIENDA TEST INTEGRAZIONE");
   assert.equal(details.body.candidates.length, 1);
   assert.equal(details.body.candidates[0].verification_status, "pending");
 
