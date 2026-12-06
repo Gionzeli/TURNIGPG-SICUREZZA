@@ -1,5 +1,17 @@
 [
   {
+    "version": "2.4.67",
+    "date": "2026-12-06",
+    "title": "Versione 2.4.67 – Correzione lettura attestati",
+    "notes": [
+      "I PDF degli attestati vengono ora inviati a OCR anche quando contengono già testo digitale: il controllo copre tutte le pagine, per recuperare timbri, intestazioni e dati nelle scansioni.",
+      "Aggiunta estrazione Qwen specifica per attestati e certificati, con controllo delle citazioni nel testo prima di accettare titolo, ente, date e durata.",
+      "Il lettore attende il caricamento effettivo del modulo Qwen e lo usa soltanto se il modello è già attivo; il parser locale resta disponibile come fallback.",
+      "Se il titolo non è verificabile, l'app mostra la diagnostica delle pagine e degli avvisi OCR invece di salvare un attestato vuoto o inventato.",
+      "Nessun attestato o altro dato esistente viene cancellato o modificato."
+    ]
+  },
+  {
     "version": "2.4.66",
     "date": "2026-12-06",
     "title": "Versione 2.4.66 – Riparazione OCR e apprendimento automatico",
