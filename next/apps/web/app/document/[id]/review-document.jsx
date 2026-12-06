@@ -52,6 +52,8 @@ export default function ReviewDocument({ id }) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [shiftTotals, setShiftTotals] = useState(null);
+  const [calculatingShifts, setCalculatingShifts] = useState(false);
 
   async function load() {
     setError("");
@@ -105,6 +107,27 @@ export default function ReviewDocument({ id }) {
     }
   }
 
+  async function calculateShifts() {
+    setCalculatingShifts(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/api/documents/" + encodeURIComponent(id) + "/calculate-shifts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({})
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Calcolo turni non riuscito");
+      setShiftTotals(result.totals);
+      setNotice("Riepilogo ore calcolato sulle righe turno confermate.");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCalculatingShifts(false);
+    }
+  }
+
   if (error && !data) return <p role="alert">{error}</p>;
   if (!data) return <p>Caricamento documento…</p>;
 
@@ -127,6 +150,19 @@ export default function ReviewDocument({ id }) {
       <p style={{ color: "#596579" }}>Ogni valore va confrontato con la prova riportata. Conferma solo ciò che corrisponde al PDF originale.</p>
       {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
       {notice && <p role="status" style={{ color: "#18794e" }}>{notice}</p>}
+      {data.document.document_type === "shift_roster" && <section style={{ border: "1px solid #dfe3e8", borderRadius: 12, padding: 16, margin: "16px 0" }}>
+        <h2 style={{ marginTop: 0 }}>Riepilogo turni confermati</h2>
+        <button disabled={calculatingShifts} onClick={calculateShifts} style={buttonStyle}>{calculatingShifts ? "Calcolo…" : "Calcola ore dei turni confermati"}</button>
+        {shiftTotals && <dl style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 12, marginBottom: 0 }}>
+          <div><dt>Ore totali</dt><dd><strong>{shiftTotals.totalHours}</strong></dd></div>
+          <div><dt>Ore notturne</dt><dd><strong>{shiftTotals.nightHours}</strong></dd></div>
+          <div><dt>Ore domenicali</dt><dd><strong>{shiftTotals.sundayHours}</strong></dd></div>
+          <div><dt>Ore festive</dt><dd><strong>{shiftTotals.holidayHours}</strong></dd></div>
+          <div><dt>Giornate di riposo indicate</dt><dd><strong>{shiftTotals.restDayCount}</strong></dd></div>
+          <div><dt>Ore lavorate nei riposi</dt><dd><strong>{shiftTotals.workedRestDayHours}</strong></dd></div>
+        </dl>}
+        <small>Il calcolo usa soltanto righe confermate/corrette. Le giornate di riposo non vengono dedotte automaticamente dalla domenica.</small>
+      </section>}
       {!data.candidates?.length && <p>Nessun dato candidato individuato. Il documento e le pagine estratte restano consultabili qui sotto.</p>}
       {data.payrollSummary?.withholdingReconciliation && (() => {
         const summary = data.payrollSummary.withholdingReconciliation;
