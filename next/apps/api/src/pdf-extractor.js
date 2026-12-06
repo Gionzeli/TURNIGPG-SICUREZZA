@@ -1,6 +1,7 @@
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
+import { recognizePdfPages } from "./ocr.js";
 
-export async function extractPdfText(buffer) {
+export async function extractPdfText(buffer, { ocrEnabled = true, ocrLanguage = "ita+eng" } = {}) {
   const task = pdfjs.getDocument({
     data: new Uint8Array(buffer),
     useSystemFonts: true,
@@ -24,9 +25,20 @@ export async function extractPdfText(buffer) {
       pages.push({
         pageNumber,
         text: items.map(item => item.text).join(" ").replace(/\s+/g, " ").trim(),
-        items
+        items,
+        source: "pdf-text",
+        ocrConfidence: null
       });
       page.cleanup();
+    }
+    if (ocrEnabled) {
+      try {
+        await recognizePdfPages(pdf, pages, { language: ocrLanguage });
+      } catch (error) {
+        for (const page of pages) {
+          if (page.text.length < 20) page.ocrError = "OCR non disponibile: " + error.message;
+        }
+      }
     }
   } finally {
     await pdf.destroy();
