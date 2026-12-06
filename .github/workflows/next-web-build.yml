@@ -22,5 +22,7 @@ jobs:
           node-version: 22
       - run: npm install
         working-directory: next
+      - run: npm run test --workspace @turni/web
+        working-directory: next
       - run: npm run build:web
         working-directory: next
