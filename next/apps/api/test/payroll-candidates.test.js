@@ -46,3 +46,12 @@ test("accepts explicit retribuzione base wording", () => {
   assert.equal(result[0].fieldKey, "base_pay");
   assert.equal(result[0].candidateValue, "1.468,88");
 });
+
+test("preserves five decimal places instead of truncating the source amount", () => {
+  const result = findPayrollCandidates([{
+    pageNumber: 2,
+    text: "Paga base 1.468,88000 euro"
+  }]);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].candidateValue, "1.468,88000");
+});
