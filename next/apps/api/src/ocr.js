@@ -17,7 +17,7 @@ export async function recognizePdfPages(pdf, pages, { language = "ita+eng", scal
       await page.render({ canvas, canvasContext: context, viewport }).promise;
       const image = canvas.toBuffer("image/png");
       const { data } = await worker.recognize(image);
-      result.text = String(data.text ?? "").replace(/\s+/g, " ").trim();
+      result.text = String(data.text ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim();
       result.items = [];
       result.source = "ocr";
       result.ocrConfidence = Number.isFinite(data.confidence) ? data.confidence / 100 : null;
