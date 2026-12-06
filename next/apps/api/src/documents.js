@@ -4,6 +4,7 @@ import { requireApiToken } from "./security.js";
 import { storePdf, validatePdf } from "./document-storage.js";
 import { extractPdfText } from "./pdf-extractor.js";
 import { findPayrollCandidates } from "./payroll-candidates.js";
+import { findShiftCandidates } from "./shift-candidates.js";
 
 export function createDocumentsRouter({ pool, config }) {
   const router = Router();
@@ -96,6 +97,9 @@ export function createDocumentsRouter({ pool, config }) {
         );
       }
       const payrollCandidates = documentType === "payslip" ? findPayrollCandidates(pages) : [];
+      const shiftCandidates = documentType === "shift_roster"
+        ? findShiftCandidates(pages, { periodYear: year })
+        : [];
       for (const candidate of payrollCandidates) {
         await client.query(
           `INSERT INTO extracted_values
@@ -116,6 +120,20 @@ export function createDocumentsRouter({ pool, config }) {
           ]
         );
       }
+      for (const candidate of shiftCandidates) {
+        await client.query(
+          `INSERT INTO extracted_values
+             (document_id, field_key, field_value, page_number, source_excerpt, confidence, verification_status)
+           VALUES ($1, 'shift_entry', $2::jsonb, $3, $4, $5, 'pending')`,
+          [
+            document.id,
+            JSON.stringify({ ...candidate.value, ambiguous: candidate.ambiguous, extractionSource: candidate.extractionSource }),
+            candidate.pageNumber,
+            candidate.sourceExcerpt,
+            candidate.ocrConfidence
+          ]
+        );
+      }
       await client.query("COMMIT");
       return res.status(201).json({
         document,
@@ -126,6 +144,7 @@ export function createDocumentsRouter({ pool, config }) {
           needsOcr: pages.length === 0 || pages.some(page => !page.text.length),
           ocrPages: pages.filter(page => page.source === "ocr").map(page => page.pageNumber),
           payrollCandidates: payrollCandidates.length,
+          shiftCandidates: shiftCandidates.length,
           warning: extractionError || pages.find(page => page.ocrError)?.ocrError || null
         }
       });
