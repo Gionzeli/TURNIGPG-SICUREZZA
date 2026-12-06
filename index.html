@@ -979,7 +979,7 @@ async function readDocumentText(f,st,kind){
    const qwen=window.LocalQwen;
    if(!qwen||typeof qwen.extractPayslip!=="function")throw new Error("Qwen locale non disponibile.");
    st.textContent="Qwen verifica i dati della busta paga…";
-   const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Tempo massimo Qwen superato; continuo con il parser locale.")),30000));
+   const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Tempo massimo Qwen superato; continuo con il parser locale.")),600000));
    lastQwenDocumentResult=await Promise.race([qwen.extractPayslip(documentText,FIELDS,message=>{st.textContent=message||"Qwen analizza la busta paga sul dispositivo…"}),timeout]);
   }catch(error){
    lastQwenFailure=String(error?.message||error||"Errore Qwen").replace(/[<>]/g,"").slice(0,220);
@@ -991,7 +991,7 @@ async function readDocumentText(f,st,kind){
    const qwen=window.LocalQwen;
    if(!qwen||typeof qwen.extractTurns!=="function")throw new Error("Lettore strutturato dei turni non disponibile.");
    st.textContent="Qwen ricompone date, orari e postazioni dal documento…";
-   const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Tempo massimo per la lettura strutturata dei turni superato; continuo con il parser locale.")),30000));
+   const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Tempo massimo per la lettura strutturata dei turni superato; continuo con il parser locale.")),600000));
    lastQwenDocumentResult=await Promise.race([qwen.extractTurns(documentText,message=>{st.textContent=message||"Qwen analizza i turni sul dispositivo…"}),timeout]);
   }catch(error){
    lastQwenFailure=String(error?.message||error||"Errore Qwen").replace(/[<>]/g,"").slice(0,220);
