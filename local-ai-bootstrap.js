@@ -1,4 +1,4 @@
-const EXPECTED_SW_VERSION="turnigpg-tg-v3.304";
+const EXPECTED_SW_VERSION="turnigpg-tg-v3.305";
 const REQUIRED_ROLES=["pdfjs-browser","pdfjs-worker","paddle-runtime","paddle-det-model","paddle-rec-model","paddle-wasm"];
 const MULTI_FILE_ROLES=new Set(["paddle-wasm"]);
 const EXPECTED_ENTRYPOINTS={"pdfjs-browser":"vendor/pdfjs/pdf.min.js","pdfjs-worker":"vendor/pdfjs/pdf.worker.min.js","paddle-runtime":"vendor/paddle/paddleocr.bundle.js","paddle-det-model":"vendor/paddle/models/PP-OCRv6_small_det.tar","paddle-rec-model":"vendor/paddle/models/PP-OCRv6_small_rec.tar"};
@@ -54,40 +54,42 @@ async function waitForExpectedController(timeoutMs=20000){
 }
 async function ensureLocalAIServiceWorkerController(){
  if(!("serviceWorker"in navigator))return false;
- let registration;
+ let registration,candidate=null,lastReason="nessun worker attivo";
  try{
   registration=await withTimeout(navigator.serviceWorker.register("./sw.js?v="+EXPECTED_SW_VERSION,{updateViaCache:"none"}),30000,"Registrazione servizio offline oltre 30 secondi");
   await withTimeout(navigator.serviceWorker.ready,180000,"Attivazione servizio offline oltre 180 secondi");
-  let active=registration.active;
-  if(!active||!(await verifyLocalAIServiceWorker(active))){
-   let candidate=registration.installing||registration.waiting;
+  // Non basta che la registrazione sia pronta: su alcuni browser ready restituisce
+  // subito il worker precedente mentre l'aggiornamento richiesto è ancora in corso.
+  for(let attempt=0;attempt<3;attempt++){
+   let active=registration.active;
+   if(active&&await verifyLocalAIServiceWorker(active)){
+    if(await verifyLocalAIServiceWorker())return true;
+    const claimed=await requestServiceWorkerClaim(active);
+    if(claimed&&await waitForExpectedController())return true;
+    // Un worker attivo e verificato può servire gli asset same-origin:
+    // ogni file OCR viene comunque verificato separatamente tramite SHA-256.
+    if(await verifyLocalAIServiceWorker(active))return true;
+   }else if(active)lastReason="versione del worker attivo diversa da "+EXPECTED_SW_VERSION;
+   candidate=registration.installing||registration.waiting||null;
    if(!candidate){
-    const found=new Promise(resolve=>{
-     const changed=()=>{registration.removeEventListener("updatefound",changed);resolve(registration.installing||registration.waiting||null)};
-     registration.addEventListener("updatefound",changed);
-     setTimeout(()=>{registration.removeEventListener("updatefound",changed);resolve(null)},45000);
-    });
-    await withTimeout(registration.update(),30000,"Verifica aggiornamento servizio offline oltre 30 secondi").catch(error=>console.warn("Verifica aggiornamento Service Worker:",error));
-    candidate=registration.installing||registration.waiting||await found;
+    await withTimeout(registration.update(),30000,"Verifica aggiornamento servizio offline oltre 30 secondi").catch(error=>{lastReason=String(error?.message||error)});
+    candidate=registration.installing||registration.waiting||null;
    }
-   if(candidate)await waitForWorkerActivation(candidate);
-   await withTimeout(navigator.serviceWorker.ready,60000,"Attivazione nuova versione offline oltre 60 secondi");
-   active=registration.active;
+   if(candidate){
+    const activated=await waitForWorkerActivation(candidate);
+    if(activated&&await verifyLocalAIServiceWorker(candidate)){
+     // Usa il worker appena verificato anche se registration.active non è
+     // ancora aggiornato nel medesimo tick del browser.
+     const claimed=await requestServiceWorkerClaim(candidate);
+     if(claimed&&await waitForExpectedController())return true;
+     if(await verifyLocalAIServiceWorker(candidate))return true;
+    }else lastReason="worker aggiornato non attivato o handshake versione non riuscito";
+   }else lastReason=lastReason||"nessun worker aggiornato disponibile";
+   await new Promise(resolve=>setTimeout(resolve,500));
+   try{registration=await navigator.serviceWorker.getRegistration(new URL("./",location.href).href)||registration}catch(_){}
   }
-  if(!active||!(await verifyLocalAIServiceWorker(active)))return false;
-  if(await verifyLocalAIServiceWorker())return true;
-  // A page may still be controlled by the previous worker after an update.
-  // Ask the verified active worker to claim it, then verify the controller;
-  // retry once because mobile browsers can delay controllerchange delivery.
-  for(let attempt=0;attempt<2;attempt++){
-   const claimed=await requestServiceWorkerClaim(active);
-   if(claimed&&await waitForExpectedController())return true;
-   if(await verifyLocalAIServiceWorker())return true;
-  }
-  // In PWA standalone, especially on iOS, the active worker can be verified
-  // before the page receives controllerchange. Do not block document import:
-  // every OCR asset is still independently checked by SHA-256 below.
-  return true;
+  console.warn("Service Worker OCR non verificato:",lastReason);
+  return false;
  }catch(error){console.warn("Registrazione Service Worker OCR non riuscita:",error);return false}
 }
 async function verifyLocalAIServiceWorker(worker=navigator.serviceWorker?.controller){
