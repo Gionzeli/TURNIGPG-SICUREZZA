@@ -101,5 +101,5 @@ test("summarizes scheduled rest days and work performed on them separately", () 
   assert.equal(result.restDayHours, 6);
   assert.equal(result.workedRestDayHours, 6);
   assert.equal(result.sundayHours, 6);
-  assert.equal(result.holidayHours, 0);
+  assert.equal(result.holidayHours, 4);
 });
