@@ -27,3 +27,9 @@ Dopo il caricamento l'API prova a estrarre il testo nativo con PDF.js. Conserva 
 Per le pagine con poco o nessun testo selezionabile, il motore prova OCR locale in italiano e inglese. I risultati indicano la pagina e la provenienza (testo PDF oppure OCR), con confidenza OCR quando disponibile. I dati riconosciuti non vengono confermati automaticamente.
 
 Per i documenti classificati come busta paga, un primo parser individua etichette retributive note e registra possibili importi vicini come candidati in stato `pending`. Se trova più importi nel contesto, non ne sceglie uno: salva le alternative e marca il candidato come ambiguo. È un primo filtro lessicale, non un parser completo per i layout Zucchetti/Securpol/G4 e non sostituisce la verifica sul documento originale.
+
+## Turni e revisione manuale
+
+Per i PDF dei turni, il parser produce righe candidate con data, uno o più intervalli orari (anche turni spezzati), durata e riferimento alla pagina. Se l'anno non è presente e non è stato fornito come periodo del documento, la data resta non confermata: non viene dedotta dall'orario o dalla data corrente. I turni che attraversano la mezzanotte calcolano la durata sul giorno successivo.
+
+Le righe dei turni e i campi retributivi vengono conservati come valori estratti in stato `pending`. La consultazione protetta è disponibile con `GET /api/documents/:id`. La revisione può confermare, correggere o rifiutare un candidato con `PATCH /api/documents/:id/candidates/:candidateId`, inviando `verificationStatus` e, per una correzione, `fieldValue`. La conferma umana resta necessaria prima di usare i dati nei conteggi.
