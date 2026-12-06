@@ -88,6 +88,18 @@ export default function UploadForm() {
         <p>Candidati busta paga: {result.extraction?.payrollCandidates ?? 0} · Righe turno: {result.extraction?.shiftCandidates ?? 0}</p>
         {result.extraction?.warning && <p style={{ color: "#9a6700" }}>Avviso: {result.extraction.warning}</p>}
         <p style={{ color: "#596579" }}>I dati sono in attesa di verifica: non usarli ancora per calcolare la retribuzione.</p>
+        {result.candidates?.length > 0 && <div>
+          <h4>Candidati individuati</h4>
+          <ol style={{ paddingLeft: 22 }}>
+            {result.candidates.map((candidate, index) => <li key={candidate.fieldKey + "-" + candidate.pageNumber + "-" + index} style={{ marginBottom: 12 }}>
+              <strong>{candidate.fieldKey}</strong> · pagina {candidate.pageNumber}
+              <div>{candidate.value === null || candidate.value === undefined ? "Importo da verificare" : typeof candidate.value === "object" ? JSON.stringify(candidate.value) : candidate.value}</div>
+              {candidate.alternatives?.length > 0 && <div>Alternative: {candidate.alternatives.join(" / ")}</div>}
+              {candidate.ambiguous && <span style={{ color: "#9a6700" }}>Ambiguo — richiede controllo</span>}
+              <small style={{ display: "block", color: "#596579", marginTop: 4 }}>{candidate.sourceExcerpt}</small>
+            </li>)}
+          </ol>
+        </div>}
         <details>
           <summary>Dettagli tecnici</summary>
           <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", background: "#f6f8fa", padding: 12, borderRadius: 8 }}>{JSON.stringify(result, null, 2)}</pre>
