@@ -1,5 +1,15 @@
 [
   {
+    "version": "2.4.68",
+    "date": "2026-12-06",
+    "title": "Versione 2.4.68 – Verifica durata attestati",
+    "notes": [
+      "Rifinito il controllo delle prove testuali per la durata in ore estratta da attestati e certificati.",
+      "Confermata la lettura OCR di tutte le pagine PDF e l'estrazione Qwen specifica con evidenza letterale per ogni campo.",
+      "La registrazione resta subordinata all'anteprima e alla conferma; se il titolo non è verificabile viene mostrata la diagnostica senza salvare dati inventati."
+    ]
+  },
+  {
     "version": "2.4.67",
     "date": "2026-12-06",
     "title": "Versione 2.4.67 – Correzione lettura attestati",
