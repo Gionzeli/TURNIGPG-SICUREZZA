@@ -1,5 +1,16 @@
 [
   {
+    "version": "2.4.64",
+    "date": "2026-12-06",
+    "title": "Versione 2.4.64 – Memoria locale di layout per Qwen",
+    "notes": [
+      "Aggiunta memoria documentale locale curata per cedolini Zucchetti/Securpol e G4 e prospetti turni: regole di layout e associazione colonne, non dati personali.",
+      "Qwen riceve le regole pertinenti al tipo documento durante l'estrazione; la memoria chiarisce che gli esempi non sono evidenza e non autorizzano a inventare importi o turni.",
+      "Predisposta API per salvare, solo dopo conferma esplicita, correzioni generiche di layout in localStorage. Non salva PDF, OCR, nominativi, importi o codici fiscali.",
+      "Aggiornati versione app e Service Worker; nessun dato preesistente viene cancellato."
+    ]
+  },
+  {
     "version": "2.4.63",
     "date": "2026-12-06",
     "title": "Versione 2.4.63 – Correzione avvio runtime Qwen nel worker",
