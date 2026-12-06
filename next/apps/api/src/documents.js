@@ -12,6 +12,40 @@ export function createDocumentsRouter({ pool, config }) {
     limits: { fileSize: config.maxUploadBytes, files: 1 }
   });
 
+  router.get("/:id", requireApiToken(config.apiToken), async (req, res, next) => {
+    try {
+      if (!/^[0-9a-f-]{36}$/i.test(req.params.id)) {
+        return res.status(400).json({ error: "Identificativo documento non valido" });
+      }
+      const documentResult = await pool.query(
+        `SELECT id, document_type, period_year, period_month, original_filename, status,
+                extraction_error, created_at
+         FROM source_documents WHERE id = $1`,
+        [req.params.id]
+      );
+      if (!documentResult.rowCount) return res.status(404).json({ error: "Documento non trovato" });
+      const [pagesResult, valuesResult] = await Promise.all([
+        pool.query(
+          `SELECT page_number, extracted_text, extraction_source, ocr_confidence
+           FROM document_pages WHERE document_id = $1 ORDER BY page_number`,
+          [req.params.id]
+        ),
+        pool.query(
+          `SELECT field_key, field_value, page_number, source_excerpt, confidence, verification_status
+           FROM extracted_values WHERE document_id = $1 ORDER BY page_number, field_key`,
+          [req.params.id]
+        )
+      ]);
+      return res.json({
+        document: documentResult.rows[0],
+        pages: pagesResult.rows,
+        candidates: valuesResult.rows
+      });
+    } catch (error) {
+      next(error);
+    }
+  });
+
   router.post("/", requireApiToken(config.apiToken), upload.single("document"), async (req, res, next) => {
     let stored;
     let client;
