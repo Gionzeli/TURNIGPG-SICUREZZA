@@ -17,3 +17,7 @@ Limiti iniziali: un PDF per richiesta, massimo 15 MB. Il file viene salvato in u
 ## Verifiche
 
 `npm test` esegue i test unitari del controllo iniziale della firma PDF. Questi test non dimostrano ancora la corretta lettura del contenuto dei PDF.
+
+## Estrazione testo PDF
+
+Dopo il caricamento l'API prova a estrarre il testo nativo con PDF.js. Conserva per ogni pagina il testo e gli elementi con coordinate, così le fasi successive potranno mostrare l'origine dei valori. I PDF scansionati o con pagine prive di testo vengono contrassegnati per revisione/OCR; non viene inventato testo e non vengono ancora interpretati automaticamente importi o ore.
