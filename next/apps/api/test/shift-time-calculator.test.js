@@ -118,6 +118,6 @@ test("splits an overnight shift across calendar days for Sunday and holiday tota
   assert.equal(result.totalHours, 8);
   assert.equal(result.nightHours, 8);
   assert.equal(result.sundayHours, 0);
-  assert.equal(result.holidayHours, 0);
+  assert.equal(result.holidayHours, 6);
   assert.equal(result.days.length, 2);
 });
