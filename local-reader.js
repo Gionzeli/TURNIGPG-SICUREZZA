@@ -11,7 +11,7 @@ let localAIReadyPromise = null;
 async function ensureLocalAIReady() {
  if (window.LocalAIAssets?.ready) return window.LocalAIAssets;
  if (!localAIReadyPromise) {
-  localAIReadyPromise = import("./local-ai-bootstrap.js?v=2.4.66").then(() => {
+  localAIReadyPromise = import("./local-ai-bootstrap.js?v=2.4.67").then(() => {
    if (!window.LocalAIAssets?.ready) throw new Error(window.LocalAIAssets?.reason || "Pacchetto AI locale non pronto.");
    return window.LocalAIAssets;
   }).catch(error => { localAIReadyPromise = null; throw error; });
@@ -334,6 +334,7 @@ function parseLeaveTableColumns(text,out){
 
 function normalizeZucchettiTaxItem(item){
  const rawCode=String(item.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+ if(/^Z[O0]{2}001$/.test(rawCode))item.code="ZO0001";
  const label=norm(item.label);
  let code=rawCode;
  if(/^F[O0]9110$/.test(rawCode))code="F09110";
@@ -370,7 +371,7 @@ function extractZucchettiPayrollItems(text){
    const competence=money.test(cells[at.competence]||"")?italianNumber(cells[at.competence]):null;
    if((withholding===null||withholding===0)&&(competence===null||competence===0))continue;
    if((withholding!==null&&withholding<0)||(competence!==null&&competence<0))continue;
-   const codeMatch=description.match(/\b[A-Z]{1,2}\d{4,6}\b/i),label=description.replace(/\b[A-Z]{1,2}\d{4,6}\b/i,"").replace(/\s+/g," ").trim();
+   const codeMatch=description.match(/\b[A-Z]{1,3}\d{3,6}\b/i),label=description.replace(/\b[A-Z]{1,3}\d{3,6}\b/i,"").replace(/\s+/g," ").trim();
    if(!label)continue;
    const item={code:codeMatch?codeMatch[0].toUpperCase():"",label:label.slice(0,120),withholding,competence,source:row.source.slice(0,300)};
    // Le addizionali F09110/F09130 sono trattenute fiscali: una cifra
@@ -383,7 +384,7 @@ function extractZucchettiPayrollItems(text){
  // Fallback PDF.js: ricostruisce le due colonne usando le coordinate
  // già conservate nelle celle @x. Non deduce la natura di un importo dal
  // solo testo: richiede intestazioni esplicite Competenze e Trattenute.
- if(!result.length){
+ {
   const geoRows=[];let page=0;
   for(const rawLine of String(text||"").split(/\r?\n/)){
    const pageMatch=rawLine.match(/^\s*PAGINA\s+(\d+)/i);if(pageMatch){page=Number(pageMatch[1]);continue}
@@ -426,7 +427,7 @@ function extractZucchettiPayrollItems(text){
     const competence=competenceValues.length?competenceValues[0].value:null;
     const withholding=withholdingValues.length?withholdingValues[0].value:null;
     if(competence===null&&withholding===null)continue;
-    const codeMatch=description.match(/\b[A-Z]{1,2}\d{4,6}\b/i),label=description.replace(/\b[A-Z]{1,2}\d{4,6}\b/i,"").replace(/\s+/g," ").trim();
+    const codeMatch=description.match(/\b[A-Z]{1,3}\d{3,6}\b/i),label=description.replace(/\b[A-Z]{1,3}\d{3,6}\b/i,"").replace(/\s+/g," ").trim();
     if(!label)continue;
     const item={code:codeMatch?codeMatch[0].toUpperCase():"",label:label.slice(0,120),withholding,competence,source:row.source.slice(0,300)};
    // Le addizionali F09110/F09130 sono trattenute fiscali: una cifra
@@ -1028,7 +1029,7 @@ window.LocalDocAI={
  }
 };
 window.LocalQwen=null;
-window.LocalQwenReady=import("./local-qwen.js?v=2.4.52").then(({createLocalQwen})=>{
+window.LocalQwenReady=import("./local-qwen.js?v=2.4.53").then(({createLocalQwen})=>{
  window.LocalQwen=createLocalQwen();
  return window.LocalQwen;
 }).catch(error=>{
