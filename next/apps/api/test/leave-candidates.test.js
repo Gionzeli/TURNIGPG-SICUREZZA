@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { findLeaveCandidates } from "../src/leave-candidates.js";
+
+test("recognizes vacation accrued, used and residual balances", () => {
+  const rows = findLeaveCandidates([{
+    pageNumber: 3,
+    text: [
+      "Ferie maturate 120,00 ore",
+      "Ferie godute 40,00 ore",
+      "Ferie residue 80,00 ore"
+    ].join("\n")
+  }]);
+  assert.deepEqual(rows.map(row => row.fieldKey), [
+    "vacation_accrued", "vacation_used", "vacation_residual"
+  ]);
+  assert.deepEqual(rows.map(row => row.candidateValue), ["120,00", "40,00", "80,00"]);
+  assert.ok(rows.every(row => row.unit === "hours"));
+});
+
+test("recognizes ROL and ex-holiday balances separately", () => {
+  const rows = findLeaveCandidates([{
+    pageNumber: 3,
+    text: "ROL maturati 16,00\nROL goduti 4,00\nROL residui 12,00\nEx festività residue 8,00"
+  }]);
+  assert.ok(rows.some(row => row.fieldKey === "rol_accrued"));
+  assert.ok(rows.some(row => row.fieldKey === "rol_used"));
+  assert.ok(rows.some(row => row.fieldKey === "rol_residual"));
+  assert.ok(rows.some(row => row.fieldKey === "ex_holidays_residual"));
+});
+
+test("does not guess when a line contains multiple possible balances", () => {
+  const rows = findLeaveCandidates([{
+    pageNumber: 3,
+    text: "Ferie residue 80,00 72,00"
+  }]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].candidateValue, null);
+  assert.deepEqual(rows[0].alternatives, ["80,00", "72,00"]);
+  assert.equal(rows[0].ambiguous, true);
+});
+
+test("preserves source page and extraction metadata", () => {
+  const rows = findLeaveCandidates([{
+    pageNumber: 2,
+    source: "ocr",
+    ocrConfidence: 0.94,
+    text: "Banca ore residua 7,50 ore"
+  }]);
+  assert.equal(rows[0].fieldKey, "bank_hours_residual");
+  assert.equal(rows[0].pageNumber, 2);
+  assert.equal(rows[0].extractionSource, "ocr");
+  assert.equal(rows[0].ocrConfidence, 0.94);
+});
