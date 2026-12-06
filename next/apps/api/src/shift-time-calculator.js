@@ -36,7 +36,6 @@ function nightMinutes(start, end) {
 
 export function calculateShiftTotals(entries) {
   if (!Array.isArray(entries)) throw new Error("Elenco turni non valido");
-  const daily = new Map();
   const allIntervals = [];
   let totalMinutes = 0;
   let totalNightMinutes = 0;
@@ -45,11 +44,6 @@ export function calculateShiftTotals(entries) {
     if (!isValidIsoDate(entry?.date)) throw new Error("Data turno non valida o non verificata");
     if (!Array.isArray(entry.shifts) || entry.shifts.length === 0) throw new Error("Intervalli turno mancanti");
     const dayStart = Date.parse(entry.date + "T00:00:00Z") / 60000;
-    let intervals = daily.get(entry.date);
-    if (!intervals) {
-      intervals = [];
-      daily.set(entry.date, intervals);
-    }
     for (const shift of entry.shifts) {
       const startClock = parseClock(shift.start);
       const endClock = parseClock(shift.end);
@@ -60,9 +54,7 @@ export function calculateShiftTotals(entries) {
       if (allIntervals.some(existing => overlaps(start, end, existing.start, existing.end) > 0)) {
         throw new Error("Turni sovrapposti: verifica manuale necessaria");
       }
-      const interval = { start, end, date: entry.date };
-      intervals.push(interval);
-      allIntervals.push(interval);
+      allIntervals.push({ start, end, date: entry.date });
       totalMinutes += duration;
       totalNightMinutes += nightMinutes(start, end);
     }
@@ -73,11 +65,30 @@ export function calculateShiftTotals(entries) {
     totalHours: totalMinutes / 60,
     nightMinutes: totalNightMinutes,
     nightHours: totalNightMinutes / 60,
-    days: [...daily.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, intervals]) => ({
-      date,
-      minutes: intervals.reduce((sum, interval) => sum + interval.end - interval.start, 0),
-      hours: intervals.reduce((sum, interval) => sum + interval.end - interval.start, 0) / 60,
-      ...italianCalendarFlags(date)
-    }))
+    days: (() => {
+      const byCalendarDate = new Map();
+      for (const interval of allIntervals) {
+        let cursor = interval.start;
+        while (cursor < interval.end) {
+          const dayStart = Math.floor(cursor / MINUTES_PER_DAY) * MINUTES_PER_DAY;
+          const segmentEnd = Math.min(interval.end, dayStart + MINUTES_PER_DAY);
+          const date = new Date(dayStart * 60000).toISOString().slice(0, 10);
+          const flags = italianCalendarFlags(date);
+          const minutes = segmentEnd - cursor;
+          const night = nightMinutes(cursor, segmentEnd);
+          const day = byCalendarDate.get(date) ?? {
+            date, minutes: 0, nightMinutes: 0, sundayMinutes: 0, holidayMinutes: 0, ...flags
+          };
+          day.minutes += minutes;
+          day.nightMinutes += night;
+          if (flags.isSunday) day.sundayMinutes += minutes;
+          if (flags.isNationalHoliday) day.holidayMinutes += minutes;
+          byCalendarDate.set(date, day);
+          cursor = segmentEnd;
+        }
+      }
+      return [...byCalendarDate.values()].sort((a, b) => a.date.localeCompare(b.date))
+        .map(day => ({ ...day, hours: day.minutes / 60, nightHours: day.nightMinutes / 60 }));
+    })()
   };
 }
