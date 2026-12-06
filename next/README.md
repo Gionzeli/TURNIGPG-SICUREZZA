@@ -40,7 +40,7 @@ Non ancora pronto per l'uso con documenti retributivi reali o per la pubblicazio
 - non esistono ancora profili di layout Securpol/G4 verificati;
 - l'estrazione è un primo insieme di candidati, non un calcolo retributivo;
 - l'identità e il periodo inseriti sono dichiarati dall'operatore; la ricerca testuale è solo un indizio e può fallire con OCR incompleto o nomi impaginati diversamente;
-- manca autenticazione utenti e autorizzazione per documento; le route web restano disabilitate salvo abilitazione esplicita solo in locale, mentre il Bearer token protegge temporaneamente il collegamento web/API;
+- manca autenticazione utenti e autorizzazione per documento; il proxy web è fail-closed e resta disabilitato in produzione anche con token API configurato; solo in sviluppo locale è possibile abilitarlo esplicitamente;
 - non sono pronti confronto cedolino/turni, regole CCNL versionate, report finali, backup e gestione completa della conservazione.
 
 La vecchia PWA resta isolata e invariata nella branch main.
