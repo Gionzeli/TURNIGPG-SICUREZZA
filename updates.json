@@ -1,5 +1,16 @@
 [
   {
+    "version": "2.4.62",
+    "date": "2026-12-06",
+    "title": "Versione 2.4.62 – Qwen isolato in Web Worker",
+    "notes": [
+      "Qwen viene eseguito in un worker dedicato: il download, l'inizializzazione ONNX e l'inferenza non occupano il thread dell'interfaccia.",
+      "Il controllo aggiuntivo della busta paga o dei turni parte dopo l'attivazione esplicita di Qwen e viene eseguito durante l'importazione.",
+      "Il pulsante di test inferenza è nuovamente disponibile e verifica una generazione reale nel worker.",
+      "Se WebGPU non funziona nel worker, viene proposta la modalità CPU/WebAssembly; il PDF e il testo restano sul dispositivo."
+    ]
+  },
+  {
     "version": "2.4.61",
     "date": "2026-12-06",
     "title": "Versione 2.4.61 – Correzione pagine OCR Zucchetti",
