@@ -28,3 +28,21 @@ test("does not choose between multiple amounts", () => {
 test("returns no candidate when a label is absent", () => {
   assert.deepEqual(findPayrollCandidates([{ pageNumber: 1, text: "Documento di servizio" }]), []);
 });
+
+test("does not treat the word minimale alone as evidence of base pay", () => {
+  const result = findPayrollCandidates([{
+    pageNumber: 1,
+    text: "MINIMALE 1.468,88000"
+  }]);
+  assert.deepEqual(result, []);
+});
+
+test("accepts explicit retribuzione base wording", () => {
+  const result = findPayrollCandidates([{
+    pageNumber: 2,
+    text: "Retribuzione base 1.468,88 euro"
+  }]);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].fieldKey, "base_pay");
+  assert.equal(result[0].candidateValue, "1.468,88");
+});
