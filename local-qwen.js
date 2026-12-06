@@ -97,7 +97,7 @@ async function extractTraining(text,onProgress){
  if(hours&&Number.isFinite(Number(hours.value))&&Number(hours.value)>0&&Number(hours.value)<=10000){
   const evidence=String(hours.evidence||"");
   const matches=normalize(source).includes(normalize(evidence))&&(evidence.match(/\\d+(?:[,.]\\d+)?/)||[])[0];
-  const n=matches?parseItalianNumber(matches[0]):NaN;
+  const n=matches?parseItalianNumber(matches):NaN;
   if(Number.isFinite(n)&&Math.abs(n-Number(hours.value))<0.011)out.hours=n;
  }
  return Object.keys(out).length?out:null;
