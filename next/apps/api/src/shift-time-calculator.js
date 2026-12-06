@@ -37,12 +37,25 @@ function nightMinutes(start, end) {
 export function calculateShiftTotals(entries) {
   if (!Array.isArray(entries)) throw new Error("Elenco turni non valido");
   const allIntervals = [];
+  const declaredRestDays = new Set();
+  const dayBuckets = new Map();
   let totalMinutes = 0;
   let totalNightMinutes = 0;
 
   for (const entry of entries) {
     if (!isValidIsoDate(entry?.date)) throw new Error("Data turno non valida o non verificata");
-    if (!Array.isArray(entry.shifts) || entry.shifts.length === 0) throw new Error("Intervalli turno mancanti");
+    if (entry.restDay !== undefined && typeof entry.restDay !== "boolean") throw new Error("Indicatore riposo non valido");
+    if (entry.restDay === true) {
+      declaredRestDays.add(entry.date);
+      dayBuckets.set(entry.date, {
+        date: entry.date, minutes: 0, nightMinutes: 0, sundayMinutes: 0,
+        holidayMinutes: 0, workedRestDayMinutes: 0, isRestDay: true,
+        ...italianCalendarFlags(entry.date)
+      });
+    }
+    if (!Array.isArray(entry.shifts) || (entry.shifts.length === 0 && entry.restDay !== true)) {
+      throw new Error("Intervalli turno mancanti");
+    }
     const dayStart = Date.parse(entry.date + "T00:00:00Z") / 60000;
     for (const shift of entry.shifts) {
       const startClock = parseClock(shift.start);
