@@ -1,5 +1,4 @@
 import { createLocalLearning } from "./local-learning.js";
-import { createLocalQwen } from "./local-qwen.js";
 import { createLocalDocumentPipeline } from "./local-document-pipeline.js";
 import { ZUCCHETTI_PAYROLL_LAYOUTS, G4_PAYROLL_LAYOUT, SHIFT_SHEET_LAYOUT } from "./local-document-layouts.js";
 
@@ -1003,7 +1002,14 @@ window.LocalDocAI={
   normalizeWrittenValue:(type,value)=>ocrLearning.normalizeWrittenValue(type,value)
  }
 };
-window.LocalQwen=createLocalQwen();
+window.LocalQwen=null;
+window.LocalQwenReady=import("./local-qwen.js?v=2.4.48").then(({createLocalQwen})=>{
+ window.LocalQwen=createLocalQwen();
+ return window.LocalQwen;
+}).catch(error=>{
+ console.warn("Modulo Qwen non caricato: l’app continua con il parser locale.",error);
+ return null;
+});
 
 function mountLocalLearningUI(){
  const anchor=document.getElementById("aistat");
