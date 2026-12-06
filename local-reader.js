@@ -186,7 +186,8 @@ async function ocrDocumentImages(images,onProgress,options={}){
  try{paddle=await loadPaddleOCR(onProgress)}
  catch(error){return{text:"",warnings:["PaddleOCR locale non disponibile: "+String(error?.message||error).replace(/[<>]/g,"").slice(0,160)]}}
  for(let i=0;i<images.length;i++){
-  const pageNumber=Number(options.pageNumbers?.[i])||i+1;
+  const rawPageIndex=Number(options.pageNumbers?.[i]);
+  const pageNumber=Number.isInteger(rawPageIndex)&&rawPageIndex>=0?rawPageIndex+1:i+1;
   try{
    onProgress?.({phase:"paddle-page",page:pageNumber,total:images.length});
    const result=(await paddle.predict(images[i]))?.[0];
