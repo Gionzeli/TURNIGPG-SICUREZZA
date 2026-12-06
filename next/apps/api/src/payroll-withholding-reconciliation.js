@@ -83,3 +83,51 @@ export function calculateOtherWithholdings({ totalWithholdings, itemizedWithhold
     countedIds: counted
   };
 }
+
+
+function confirmedAmount(row) {
+  const value = row.field_value;
+  if (typeof value === "string" || typeof value === "number") return value;
+  if (value && typeof value === "object") {
+    if (value.ambiguous) return null;
+    return value.candidate ?? value.amount ?? null;
+  }
+  return null;
+}
+
+/**
+ * Builds a cautious reconciliation from reviewed database rows.
+ * The total is used only when exactly one confirmed total is present.
+ */
+export function buildPayrollWithholdingSummary(rows = []) {
+  const reviewed = rows.filter(row => ["confirmed", "corrected"].includes(row.verification_status));
+  const totals = reviewed.filter(row => row.field_key === "other_withholdings_total");
+  if (totals.length !== 1) {
+    return {
+      status: totals.length > 1 ? "ambiguous_total" : "unavailable",
+      total: null, itemizedTotal: null, residual: null, excess: null, countedIds: []
+    };
+  }
+  const total = confirmedAmount(totals[0]);
+  if (total === null || total === "") {
+    return { status: "ambiguous_total", total: null, itemizedTotal: null, residual: null, excess: null, countedIds: [] };
+  }
+  const itemizedWithholdings = reviewed
+    .filter(row => row.id !== totals[0].id)
+    .map(row => {
+      const fieldKey = row.field_key === "other_withholding_line" ? "custom_withholding" : row.field_key;
+      return {
+        id: String(row.id),
+        fieldKey,
+        amount: confirmedAmount(row),
+        confirmed: true,
+        isWithholding: fieldKey === "custom_withholding" || KNOWN_WITHHOLDING_KEYS.has(fieldKey)
+      };
+    })
+    .filter(row => row.amount !== null && row.amount !== "");
+  try {
+    return calculateOtherWithholdings({ totalWithholdings: total, itemizedWithholdings });
+  } catch {
+    return { status: "invalid_amount", total: null, itemizedTotal: null, residual: null, excess: null, countedIds: [] };
+  }
+}
