@@ -77,7 +77,7 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
 
   const details = await request(app)
     .get("/api/documents/" + documentId)
-    .set("Authorization", "Bearer integration-test-token");
+    .set("Cookie", "turni_session=" + sessionToken);
   assert.equal(details.status, 200);
   assert.equal(details.body.document.employee_name, "DIPENDENTE TEST INTEGRAZIONE");
   assert.equal(details.body.document.company_name, "AZIENDA TEST INTEGRAZIONE");
@@ -87,7 +87,8 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   const candidateId = details.body.candidates[0].id;
   const reviewed = await request(app)
     .patch("/api/documents/" + documentId + "/candidates/" + candidateId)
-    .set("Authorization", "Bearer integration-test-token")
+    .set("Cookie", "turni_session=" + sessionToken)
+    .set("Origin", "http://localhost:3000")
     .send({ verificationStatus: "confirmed" });
   assert.equal(reviewed.status, 200);
   assert.equal(reviewed.body.candidate.verification_status, "confirmed");
