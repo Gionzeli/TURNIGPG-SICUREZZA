@@ -3,7 +3,7 @@ import multer from "multer";
 import { requireApiToken } from "./security.js";
 import { storePdf, validatePdf } from "./document-storage.js";
 import { extractPdfText } from "./pdf-extractor.js";
-import { findPayrollCandidates } from "./payroll-candidates.js";
+import { findPayrollLineCandidates } from "./payroll-line-candidates.js";
 import { findShiftCandidates } from "./shift-candidates.js";
 
 export function createDocumentsRouter({ pool, config }) {
@@ -126,7 +126,7 @@ export function createDocumentsRouter({ pool, config }) {
           [document.id, page.pageNumber, page.text, JSON.stringify(page.items), page.source, page.ocrConfidence]
         );
       }
-      const payrollCandidates = documentType === "payslip" ? findPayrollCandidates(pages) : [];
+      const payrollCandidates = documentType === "payslip" ? findPayrollLineCandidates(pages) : [];
       const shiftCandidates = documentType === "shift_roster"
         ? findShiftCandidates(pages, { periodYear: year })
         : [];
