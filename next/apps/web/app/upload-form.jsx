@@ -6,8 +6,8 @@ export default function UploadForm() {
   const [documentType, setDocumentType] = useState("payslip");
   const [employeeName, setEmployeeName] = useState("");
   const [companyName, setCompanyName] = useState("");
-  const [periodYear, setPeriodYear] = useState("2026");
-  const [periodMonth, setPeriodMonth] = useState("9");
+  const [periodYear, setPeriodYear] = useState("");
+  const [periodMonth, setPeriodMonth] = useState("");
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
@@ -68,8 +68,8 @@ export default function UploadForm() {
             <input type="number" min="2000" max="2100" required={documentType !== "other"} value={periodYear} onChange={e => setPeriodYear(e.target.value)} style={fieldStyle} />
           </label>
           <label style={{ display: "grid", gap: 6 }}>
-            Mese (facoltativo per i turni)
-            <input type="number" min="1" max="12" value={periodMonth} onChange={e => setPeriodMonth(e.target.value)} style={fieldStyle} />
+            Mese
+            <input type="number" min="1" max="12" required={documentType === "payslip"} value={periodMonth} onChange={e => setPeriodMonth(e.target.value)} style={fieldStyle} />
           </label>
         </div>
         <label style={{ display: "grid", gap: 6 }}>
