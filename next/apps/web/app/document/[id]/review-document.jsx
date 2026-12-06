@@ -16,6 +16,33 @@ const labels = {
   taxable_social_security: "Imponibile previdenziale",
   taxable_tax: "Imponibile fiscale",
   withholdings: "Trattenute",
+  vacation_accrued: "Ferie maturate",
+  vacation_used: "Ferie godute",
+  vacation_residual: "Ferie residue",
+  rol_accrued: "ROL maturati",
+  rol_used: "ROL goduti",
+  rol_residual: "ROL residui",
+  ex_holidays_accrued: "Ex festività maturate",
+  ex_holidays_used: "Ex festività godute",
+  ex_holidays_residual: "Ex festività residue",
+  bank_hours_residual: "Banca ore residua",
+  employee_social_security: "INPS a carico dipendente",
+  employer_social_security: "INPS a carico azienda (informativo)",
+  social_security_contributions: "Contributi previdenziali",
+  irpef_gross: "IRPEF lorda",
+  irpef_net: "IRPEF netta",
+  irpef_withholding: "Trattenuta IRPEF",
+  tax_deductions: "Detrazioni fiscali",
+  integrative_treatment: "Trattamento integrativo",
+  regional_additional_tax: "Addizionale regionale",
+  municipal_additional_tax: "Addizionale comunale",
+  provincial_additional_tax: "Addizionale provinciale",
+  tfr: "TFR",
+  fifth_assignment: "Cessione del quinto",
+  garnishment: "Pignoramento",
+  union_dues: "Quota sindacale",
+  other_withholdings_total: "Totale trattenute (dato riepilogativo)",
+  other_withholding_line: "Altre trattenute (da dettagliare)",
   shift_entry: "Turno"
 };
 
@@ -114,6 +141,8 @@ export default function ReviewDocument({ id }) {
               Valore estratto / corretto
               <input value={values[candidate.id] ?? ""} onChange={event => setValues(old => ({ ...old, [candidate.id]: event.target.value }))} style={inputStyle} />
             </label>
+            {field?.unit && <p>Unità rilevata: {field.unit === "hours" ? "ore" : field.unit === "days" ? "giorni" : "da verificare"}</p>}
+            {field?.extractionSource && <small>Fonte lettura: {field.extractionSource}{candidate.confidence != null ? " · confidenza OCR: " + candidate.confidence : ""}</small>}
             {ambiguous && <p style={{ color: "#9a6700" }}>Estrazione ambigua: confronta le alternative con il documento.</p>}
             {field?.alternatives?.length > 0 && <p>Alternative rilevate: {field.alternatives.join(" · ")}</p>}
             <blockquote style={{ margin: "12px 0", padding: "10px 12px", background: "#f6f8fa", borderLeft: "3px solid #9aa4b2" }}>
