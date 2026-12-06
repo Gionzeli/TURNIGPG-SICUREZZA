@@ -520,7 +520,7 @@ details summary{padding:3px 0;font-weight:650}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="2.4.51",ADMIN_WA="393923801549";
+const APP_VER="2.4.52",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo lavorato","tg w"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","permesso_lavorato"];
@@ -1069,7 +1069,18 @@ if(kind==="p"){
  const previewParts=FIELDS.filter(([k])=>Object.prototype.hasOwnProperty.call(parsed,k)).map(([k,label])=>{const value=Number(parsed[k]).toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:5});const d=o.details?.[k],src=k==="paga_base"?"":(d?.source?(" ← "+String(d.source).replace(/\s+/g," ").slice(0,120)):"");return label+": "+value+src});
  Object.entries(profileParsed).forEach(([k,v])=>previewParts.push(profileLabels[k]+": "+(k==="ccnl"?({HV17:"HV17 · Vigilanza Privata e Servizi di Sicurezza"}[v]||v):v)));
  if(o.leave){for(const [g,label,unit] of [["ferie","Ferie","giorni"],["permessi","Permessi","ore"]])for(const [k,n] of [["maturate",g==="ferie"?"maturate":"maturati"],["godute",g==="ferie"?"godute":"goduti"],["residue",g==="ferie"?"residue":"residui"]]){const v=o.leave[g]?.[k];if(v!==null&&v!==undefined)previewParts.push(label+" "+n+": "+String(v).replace(".",",")+" "+unit+(o.details?.["leave_"+g+"_"+k]?.source?" ← "+String(o.details["leave_"+g+"_"+k].source).replace(/\s+/g," ").slice(0,100):""))}}
- const payrollItems=Array.isArray(o.payroll_items)?o.payroll_items:[];
+ const payrollItems=(Array.isArray(o.payroll_items)?o.payroll_items:[]).map(item=>{
+  const rawCode=String(item.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  const code=/^F[O0]9110$/.test(rawCode)?"F09110":/^F[O0]913[O0]$/.test(rawCode)?"F09130":rawCode;
+  const label=String(item.label||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+  const regional=code==="F09110"||/\\baddizionale regionale\\b/.test(label);
+  const municipal=code==="F09130"||/\\baddizionale comunale\\b/.test(label);
+  if(regional||municipal){
+   const installment=item.competence!==null&&item.competence!==undefined&&Number(item.competence)!==0?Number(item.competence):null;
+   return {...item,code:regional?"F09110":"F09130",withholding:installment,competence:null};
+  }
+  return {...item,code};
+ }).filter(item=>!((item.code==="F09110"||item.code==="F09130")&&item.withholding===null));
  const payrollItemLines=payrollItems.map(item=>(item.code?item.code+" · ":"")+item.label+" — "+(item.withholding!==null?"Trattenute "+Number(item.withholding).toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2})+" €":"")+(item.withholding!==null&&item.competence!==null?" | ":"")+(item.competence!==null?"Competenze "+Number(item.competence).toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2})+" €":""));
  if(payrollItemLines.length)previewParts.push("VOCI ECONOMICHE RICONOSCIUTE (colonne Zucchetti):\n"+payrollItemLines.join("\n"));
  const preview=previewParts.join("\n");
@@ -1324,9 +1335,9 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.9"></script>
 <!-- Bootstrap OCR caricato solo quando si apre un documento, dal lettore locale. -->
-<script type="module" src="local-reader.js?v=2.4.29"></script>
+<script type="module" src="local-reader.js?v=2.4.30"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.317").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.318").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 </body>
