@@ -420,8 +420,8 @@ function extractZucchettiPayrollItems(text){
     if(competenceValues.length>1||withholdingValues.length>1)continue;
     const firstAmountX=Math.min(...amounts.map(c=>c.x));
     let description=row.cells.filter(c=>c.x!==null&&c.x<firstAmountX&&!money.test(c.text))
-      .map(c=>c.text).filter(c=>/[a-zà-ÿ]{3}/i.test(c)&&!/\\b(?:competenze|trattenute|codice|voce)\\b/i.test(clean(c)))
-      .join(" ").replace(/\\s+/g," ").trim();
+      .map(c=>c.text).filter(c=>/[a-zà-ÿ]{3}/i.test(c)&&!/\b(?:competenze|trattenute|codice|voce)\b/i.test(clean(c)))
+      .join(" ").replace(/\s+/g," ").trim();
     // PaddleOCR può separare la descrizione/codice dalla riga degli importi:
     // recupera al massimo le due righe testuali immediatamente precedenti,
     // solo se non contengono importi né una nuova intestazione/voce.
@@ -430,8 +430,8 @@ function extractZucchettiPayrollItems(text){
       const prior=geoRows[i-back];
       if(prior.cells.some(c=>Number.isFinite(c.x)&&money.test(c.text)))break;
       const priorText=prior.cells.filter(c=>c.x!==null&&c.x<firstAmountX&&!money.test(c.text))
-       .map(c=>c.text).filter(c=>/[a-zà-ÿ]{3}/i.test(c)&&!/\\b(?:competenze|trattenute|codice|voce|importo|riferimento|residuo|totale)\\b/i.test(clean(c)))
-       .join(" ").replace(/\\s+/g," ").trim();
+       .map(c=>c.text).filter(c=>/[a-zà-ÿ]{3}/i.test(c)&&!/\b(?:competenze|trattenute|codice|voce|importo|riferimento|residuo|totale)\b/i.test(clean(c)))
+       .join(" ").replace(/\s+/g," ").trim();
       if(priorText.length>=3){description=priorText;break;}
      }
     }
