@@ -1,3 +1,5 @@
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
 CREATE TABLE IF NOT EXISTS employees (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   full_name TEXT NOT NULL,
@@ -15,8 +17,8 @@ CREATE TABLE IF NOT EXISTS source_documents (
   employee_id UUID REFERENCES employees(id),
   company_id UUID REFERENCES companies(id),
   document_type TEXT NOT NULL CHECK (document_type IN ('payslip', 'shift_roster', 'other')),
-  period_year INTEGER,
-  period_month INTEGER CHECK (period_month BETWEEN 1 AND 12),
+  period_year INTEGER CHECK (period_year IS NULL OR period_year BETWEEN 2000 AND 2100),
+  period_month INTEGER CHECK (period_month IS NULL OR period_month BETWEEN 1 AND 12),
   original_filename TEXT NOT NULL,
   storage_key TEXT NOT NULL UNIQUE,
   sha256 TEXT NOT NULL,
