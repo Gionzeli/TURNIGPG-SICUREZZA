@@ -39,6 +39,7 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   app.use("/api/documents", createDocumentsRouter({ pool, config }));
 
   let documentId;
+  let otherDocumentId;
   let otherUserId;
   const user = await pool.query(
     "INSERT INTO app_users (email, password_hash, display_name) VALUES ($1, $2, $3) RETURNING id",
@@ -62,6 +63,9 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   );
   t.after(async () => {
     if (documentId) await pool.query("DELETE FROM source_documents WHERE id = $1", [documentId]);
+    if (otherDocumentId) await pool.query("DELETE FROM source_documents WHERE id = $1", [otherDocumentId]);
+    await pool.query("DELETE FROM employees WHERE owner_user_id = ANY($1::uuid[])", [[userId, otherUserId]]);
+    await pool.query("DELETE FROM companies WHERE owner_user_id = ANY($1::uuid[])", [[userId, otherUserId]]);
     await pool.query("DELETE FROM app_users WHERE id = $1", [userId]);
     await pool.query("DELETE FROM app_users WHERE id = $1", [otherUserId]);
     await pool.end();
@@ -87,6 +91,21 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   assert.equal(uploaded.body.candidates[0].value, "1.468,88");
   assert.equal(uploaded.body.candidates[0].pageNumber, 1);
 
+  const otherUpload = await request(app)
+    .post("/api/documents")
+    .set("Cookie", "turni_session=" + otherToken)
+    .set("Origin", "http://localhost:3000")
+    .field("documentType", "payslip")
+    .field("employeeName", "DIPENDENTE   TEST   INTEGRAZIONE")
+    .field("companyName", "AZIENDA   TEST INTEGRAZIONE")
+    .field("periodYear", "2026")
+    .field("periodMonth", "9")
+    .attach("document", pdf, { filename: "cedolino-secondo-account.pdf", contentType: "application/pdf" });
+  assert.equal(otherUpload.status, 201, JSON.stringify(otherUpload.body));
+  otherDocumentId = otherUpload.body.document.id;
+  assert.notEqual(otherUpload.body.document.employee_id, uploaded.body.document.employee_id);
+  assert.notEqual(otherUpload.body.document.company_id, uploaded.body.document.company_id);
+
   const details = await request(app)
     .get("/api/documents/" + documentId)
     .set("Cookie", "turni_session=" + sessionToken);
@@ -100,6 +119,10 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
     .get("/api/documents/" + documentId)
     .set("Cookie", "turni_session=" + otherToken);
   assert.equal(otherDetails.status, 404, "un altro account non deve poter leggere il documento");
+  const ownerCannotReadOther = await request(app)
+    .get("/api/documents/" + otherDocumentId)
+    .set("Cookie", "turni_session=" + sessionToken);
+  assert.equal(ownerCannotReadOther.status, 404, "il proprietario non deve leggere documenti di un altro account");
 
   const candidateId = details.body.candidates[0].id;
   const reviewed = await request(app)
