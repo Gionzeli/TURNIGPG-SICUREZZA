@@ -1,0 +1,121 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+const labels = {
+  net_pay: "Netto in busta",
+  base_pay: "Paga base",
+  seniority_steps: "Scatti di anzianità",
+  overtime_pay: "Straordinari",
+  night_pay: "Notturno",
+  sunday_pay: "Domenicale",
+  holiday_pay: "Festivo",
+  leave_hours: "Ferie",
+  permit_hours: "Permessi / ROL",
+  taxable_social_security: "Imponibile previdenziale",
+  taxable_tax: "Imponibile fiscale",
+  withholdings: "Trattenute",
+  shift_entry: "Turno"
+};
+
+export default function ReviewDocument({ id }) {
+  const [data, setData] = useState(null);
+  const [values, setValues] = useState({});
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  async function load() {
+    setError("");
+    const response = await fetch("/api/documents/" + encodeURIComponent(id), { cache: "no-store" });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error || "Documento non disponibile");
+    setData(body);
+    const initial = {};
+    for (const candidate of body.candidates || []) {
+      const raw = candidate.field_value;
+      initial[candidate.id] = raw && typeof raw === "object" && "candidate" in raw
+        ? (raw.candidate ?? "")
+        : raw && typeof raw === "object" ? JSON.stringify(raw) : (raw ?? "");
+    }
+    setValues(initial);
+  }
+
+  useEffect(() => {
+    load().catch(err => setError(err.message));
+  }, [id]);
+
+  async function review(candidate, verificationStatus) {
+    setBusy(candidate.id);
+    setError("");
+    setNotice("");
+    try {
+      const body = { verificationStatus };
+      if (verificationStatus === "corrected") body.fieldValue = values[candidate.id];
+      const response = await fetch(
+        "/api/documents/" + encodeURIComponent(id) + "/candidates/" + encodeURIComponent(candidate.id),
+        { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+      );
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Salvataggio non riuscito");
+      setNotice("Verifica salvata.");
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  if (error && !data) return <p role="alert">{error}</p>;
+  if (!data) return <p>Caricamento documento…</p>;
+
+  return (
+    <main style={{ maxWidth: 980, margin: "36px auto", padding: 24 }}>
+      <p><a href="/">← Torna al caricamento</a></p>
+      <h1>Verifica documento</h1>
+      <p><strong>{data.document.original_filename}</strong></p>
+      <p>{data.document.employee_name || "Dipendente non indicato"} · {data.document.company_name || "Azienda non indicata"} · {data.document.period_month || "—"}/{data.document.period_year || "—"}</p>
+      <p style={{ color: "#596579" }}>Ogni valore va confrontato con la prova riportata. Conferma solo ciò che corrisponde al PDF originale.</p>
+      {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
+      {notice && <p role="status" style={{ color: "#18794e" }}>{notice}</p>}
+      {!data.candidates?.length && <p>Nessun dato candidato individuato. Il documento e le pagine estratte restano consultabili qui sotto.</p>}
+      <section style={{ display: "grid", gap: 14 }}>
+        {(data.candidates || []).map(candidate => {
+          const field = candidate.field_value;
+          const ambiguous = Boolean(field?.ambiguous);
+          return <article key={candidate.id} style={{ border: "1px solid #dfe3e8", borderRadius: 12, padding: 16 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+              <strong>{labels[candidate.field_key] || candidate.field_key}</strong>
+              <span>Pagina {candidate.page_number || "—"} · Stato: {candidate.verification_status}</span>
+            </div>
+            <label style={{ display: "grid", gap: 6, marginTop: 12 }}>
+              Valore estratto / corretto
+              <input value={values[candidate.id] ?? ""} onChange={event => setValues(old => ({ ...old, [candidate.id]: event.target.value }))} style={inputStyle} />
+            </label>
+            {ambiguous && <p style={{ color: "#9a6700" }}>Estrazione ambigua: confronta le alternative con il documento.</p>}
+            {field?.alternatives?.length > 0 && <p>Alternative rilevate: {field.alternatives.join(" · ")}</p>}
+            <blockquote style={{ margin: "12px 0", padding: "10px 12px", background: "#f6f8fa", borderLeft: "3px solid #9aa4b2" }}>
+              {candidate.source_excerpt || "Nessun estratto testuale disponibile"}
+            </blockquote>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button disabled={busy === candidate.id} onClick={() => review(candidate, "confirmed")} style={buttonStyle}>Conferma</button>
+              <button disabled={busy === candidate.id} onClick={() => review(candidate, "corrected")} style={secondaryStyle}>Correggi e salva</button>
+              <button disabled={busy === candidate.id} onClick={() => review(candidate, "rejected")} style={secondaryStyle}>Scarta</button>
+            </div>
+          </article>;
+        })}
+      </section>
+      <h2>Pagine estratte</h2>
+      {(data.pages || []).map(page => <details key={page.page_number} style={{ marginBottom: 10 }}>
+        <summary>Pagina {page.page_number} · {page.extraction_source}</summary>
+        <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", background: "#f6f8fa", padding: 12 }}>{page.extracted_text}</pre>
+      </details>)}
+      <p style={{ color: "#596579", fontSize: 13 }}>La verifica manuale non equivale ancora a un calcolo retributivo o a un confronto automatico.</p>
+    </main>
+  );
+}
+
+const inputStyle = { width: "100%", boxSizing: "border-box", padding: "10px 12px", border: "1px solid #cbd2dc", borderRadius: 8, font: "inherit" };
+const buttonStyle = { padding: "9px 13px", border: 0, borderRadius: 8, background: "#173b66", color: "white", fontWeight: 700, cursor: "pointer" };
+const secondaryStyle = { ...buttonStyle, background: "#eef2f6", color: "#243247" };
