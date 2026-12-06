@@ -106,4 +106,11 @@ export function calculateShiftTotals(entries) {
         .map(day => ({ ...day, hours: day.minutes / 60, nightHours: day.nightMinutes / 60 }));
     })()
   };
+  const restDays = result.days.filter(day => day.isRestDay);
+  result.restDayCount = restDays.length;
+  result.restDayHours = restDays.reduce((sum, day) => sum + day.minutes, 0) / 60;
+  result.workedRestDayHours = restDays.reduce((sum, day) => sum + day.workedRestDayMinutes, 0) / 60;
+  result.sundayHours = result.days.reduce((sum, day) => sum + day.sundayMinutes, 0) / 60;
+  result.holidayHours = result.days.reduce((sum, day) => sum + day.holidayMinutes, 0) / 60;
+  return result;
 }
