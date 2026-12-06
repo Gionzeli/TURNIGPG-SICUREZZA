@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { verifyPayrollAgainstShifts } from "../local-payroll-verifier.js";
+import { verifyPayrollAgainstShifts } from "../local-payroll-verifier.mjs";
 
 const shifts = [
  { date:"2026-09-06", type:"turno", start_time:"06:00", end_time:"14:00", post:"Sede A", is_sunday:true },
