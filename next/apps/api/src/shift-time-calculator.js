@@ -1,0 +1,77 @@
+const MINUTES_PER_DAY = 1440;
+const NIGHT_START = 22 * 60;
+const NIGHT_END = 6 * 60;
+
+function parseClock(value) {
+  if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(value ?? "")) {
+    throw new Error("Orario non valido");
+  }
+  const [hours, minutes] = value.split(":").map(Number);
+  return hours * 60 + minutes;
+}
+
+function isValidIsoDate(value) {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value ?? "")) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+function overlaps(aStart, aEnd, bStart, bEnd) {
+  return Math.max(0, Math.min(aEnd, bEnd) - Math.max(aStart, bStart));
+}
+
+function nightMinutes(start, end) {
+  let total = 0;
+  const firstDay = Math.floor(start / MINUTES_PER_DAY);
+  const lastDay = Math.floor(Math.max(start, end - 1) / MINUTES_PER_DAY);
+  for (let day = firstDay; day <= lastDay; day += 1) {
+    total += overlaps(start, end, day * MINUTES_PER_DAY + NIGHT_START, day * MINUTES_PER_DAY + MINUTES_PER_DAY);
+    total += overlaps(start, end, day * MINUTES_PER_DAY, day * MINUTES_PER_DAY + NIGHT_END);
+  }
+  return total;
+}
+
+export function calculateShiftTotals(entries) {
+  if (!Array.isArray(entries)) throw new Error("Elenco turni non valido");
+  const daily = new Map();
+  let totalMinutes = 0;
+  let totalNightMinutes = 0;
+
+  for (const entry of entries) {
+    if (!isValidIsoDate(entry?.date)) throw new Error("Data turno non valida o non verificata");
+    if (!Array.isArray(entry.shifts) || entry.shifts.length === 0) throw new Error("Intervalli turno mancanti");
+    const dayStart = Date.parse(entry.date + "T00:00:00Z") / 60000;
+    let intervals = daily.get(entry.date);
+    if (!intervals) {
+      intervals = [];
+      daily.set(entry.date, intervals);
+    }
+    for (const shift of entry.shifts) {
+      const startClock = parseClock(shift.start);
+      const endClock = parseClock(shift.end);
+      const duration = (endClock - startClock + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+      if (duration === 0) throw new Error("Turno di durata nulla o 24 ore: verifica manuale necessaria");
+      const start = dayStart + startClock;
+      const end = start + duration;
+      if (intervals.some(existing => overlaps(start, end, existing.start, existing.end) > 0)) {
+        throw new Error("Turni sovrapposti: verifica manuale necessaria");
+      }
+      intervals.push({ start, end });
+      totalMinutes += duration;
+      totalNightMinutes += nightMinutes(start, end);
+    }
+  }
+
+  return {
+    totalMinutes,
+    totalHours: totalMinutes / 60,
+    nightMinutes: totalNightMinutes,
+    nightHours: totalNightMinutes / 60,
+    days: [...daily.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, intervals]) => ({
+      date,
+      minutes: intervals.reduce((sum, interval) => sum + interval.end - interval.start, 0),
+      hours: intervals.reduce((sum, interval) => sum + interval.end - interval.start, 0) / 60
+    }))
+  };
+}
