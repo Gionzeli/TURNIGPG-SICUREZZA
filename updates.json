@@ -1,5 +1,11 @@
 [
   {
+    "v": "2.4.53",
+    "d": "2026-12-06",
+    "t": "Versione 2.4.53 – Lettura completa delle voci Zucchetti",
+    "b": "Corretta l’interruzione anticipata dell’estrazione delle voci economiche: il lettore continua a esaminare le righe e le sezioni successive della tabella, evitando di fermarsi alla prima voce riconosciuta. Restano attive le verifiche di codice e colonna per le addizionali; nessun dato già salvato viene modificato."
+  },
+  {
     "v": "2.4.52",
     "d": "2026-12-06",
     "t": "Versione 2.4.52 – Normalizzazione fiscale anche nell’anteprima",
