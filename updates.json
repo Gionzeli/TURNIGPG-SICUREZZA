@@ -1,5 +1,11 @@
 [
   {
+    "v": "2.4.48",
+    "d": "2026-12-06",
+    "t": "Versione 2.4.48 – Avvio indipendente dal modulo Qwen",
+    "b": "Reso facoltativo e isolato il caricamento del modulo Qwen: un errore di sintassi o caricamento del componente AI non blocca più l’avvio dell’app. Aggiornati i riferimenti cache di local-reader e Qwen e allineati Service Worker e bootstrap. I dati locali non vengono modificati."
+  },
+  {
     "v": "2.4.47",
     "d": "2026-12-06",
     "t": "Versione 2.4.47 – Allineamento aggiornamenti e cache",
