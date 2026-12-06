@@ -534,7 +534,7 @@ details summary{padding:3px 0;font-weight:650}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="2.4.74",ADMIN_WA="393923801549";
+const APP_VER="2.4.75",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo lavorato","tg w"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","permesso_lavorato"];
@@ -961,10 +961,10 @@ async function pdfToImgs(f,max,forceOCR=false,withGeometry=false,forceAllOCR=fal
 const cleanPost=p=>String(p||"").replace(/\bVIGILANZA\s+FISSA\b/gi,"").replace(/A\.?O\.?U\.?C\.?\s*POLICLINICO(\s+DI)?\s+BARI/gi,"").replace(/P(?:iazza|\.?zza|\.)?\s*Giulio\s+Cesare,?\s*(?:n\.?\s*)?11(?:\s*[-–,]?\s*(?:70124\s*)?Bari)?/gi,"").replace(/\s*[-–]\s*[-–]\s*/g," - ").replace(/^[\s\-–,\/]+|[\s\-–,\/]+$/g,"").trim();
 let aiKind="";
 $("aip").onclick=()=>{aiKind="p";$("aif").click()};$("ait").onclick=()=>{aiKind="t";$("aif").click()};
-let lastQwenDocumentResult=null,lastQwenFailure="";
+let lastQwenDocumentResult=null,lastQwenComparisonResult=null,lastQwenFailure="";
 let lastDocumentWarnings=[],lastDocumentDiagnostics=null;
 async function readDocumentText(f,st,kind){
- lastQwenDocumentResult=null;lastQwenFailure="";lastDocumentWarnings=[];lastDocumentDiagnostics=null;
+ lastQwenDocumentResult=null;lastQwenComparisonResult=null;lastQwenFailure="";lastDocumentWarnings=[];lastDocumentDiagnostics=null;
  st.textContent="Verifica e attivazione del lettore OCR offline…";
  await window.LocalDocAI.ensureReady();
  st.textContent="Preparazione del documento…";
@@ -1000,6 +1000,19 @@ async function aiImport(kind,f,st){
   if(aiBadge){aiBadge.textContent="Lettura in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
   if(!window.LocalDocAI)throw{code:"lib"};
+  if(kind==="p"||kind==="t"){
+   const qwen=await (window.LocalQwenReady||Promise.resolve(window.LocalQwen));
+   if(qwen&&!qwen.available()){
+    st.textContent="Attivazione AI Qwen sul dispositivo: richiesta di consenso e preparazione del modello…";
+    try{
+     const ready=await qwen.activate(message=>{st.textContent=message||"Preparazione AI locale…"});
+     if(!ready)lastQwenFailure="Attivazione AI annullata: continuo con OCR e parser locale.";
+    }catch(error){
+     lastQwenFailure="AI Qwen non avviata: "+String(error?.message||error).replace(/[<>]/g,"").slice(0,220);
+     console.warn("Attivazione Qwen non riuscita; continuo con parser locale",error);
+    }
+   }
+  }
   documentText=await readDocumentText(f,st,kind);
   if(kind==="p"||kind==="t"){
    const qwen=await (window.LocalQwenReady||Promise.resolve(null));
@@ -1007,7 +1020,7 @@ async function aiImport(kind,f,st){
     try{
      st.textContent=kind==="p"?"Qwen esegue il controllo aggiuntivo della busta paga nel worker…":"Qwen verifica i turni nel worker separato…";
      lastQwenDocumentResult=kind==="p"
-      ?await qwen.extractPayslip(documentText,FIELDS,message=>{st.textContent=message||"Qwen controlla la busta paga…"})
+      ?await qwen.extractPayslip(documentText,FIELDS,message=>{st.textContent=message||"Qwen controlla la busta paga…"}).then(async result=>{lastQwenComparisonResult=await qwen.extractPayrollComparison(documentText,message=>{st.textContent=message||"Qwen interpreta le voci e le colonne del cedolino…"});return result})
       :await qwen.extractTurns(documentText,message=>{st.textContent=message||"Qwen controlla i turni…"});
      lastQwenFailure="";
     }catch(error){
@@ -1051,15 +1064,28 @@ async function aiImport(kind,f,st){
    try{
     const {extractPayrollComparison}=await import("./local-payroll-comparison.mjs");
     const extracted=extractPayrollComparison(documentText);
+    const qwenRead=lastQwenComparisonResult;
+    const merged={...extracted,hours:{...extracted.hours},warnings:[...(extracted.warnings||[])]};
+    if(qwenRead){
+     if(!merged.employee&&qwenRead.employee)merged.employee=qwenRead.employee;
+     else if(merged.employee&&qwenRead.employee&&merged.employee.toUpperCase()!==qwenRead.employee.toUpperCase())merged.warnings.push("Discordanza nominativo tra parser e Qwen: verifica il cedolino.");
+     if(!merged.month&&qwenRead.month)merged.month=qwenRead.month;
+     else if(merged.month&&qwenRead.month&&merged.month!==qwenRead.month)merged.warnings.push("Discordanza mese tra parser e Qwen: verifica la competenza.");
+     for(const [key,value] of Object.entries(qwenRead.hours||{})){
+      if(!Object.prototype.hasOwnProperty.call(merged.hours,key)){merged.hours[key]=value;merged.evidence[key]="Qwen: "+qwenRead.evidence[key];}
+      else if(Math.abs(Number(merged.hours[key])-Number(value))>0.01){delete merged.hours[key];merged.warnings.push("Discordanza ore "+key+" tra parser e Qwen: campo lasciato vuoto.");}
+     }
+     merged.warnings.push(...(qwenRead.warnings||[]));
+    }
     const set=(id,value)=>{const el=document.getElementById(id);if(el&&value!==null&&value!==undefined&&value!=="")el.value=String(value)};
-    if(extracted.employee)set("checkPayrollEmployee",extracted.employee);
-    if(extracted.month)set("checkMonth",extracted.month);
+    if(merged.employee)set("checkPayrollEmployee",merged.employee);
+    if(merged.month)set("checkMonth",merged.month);
     const fieldMap={worked:"checkWorked",night:"checkNight",sunday:"checkSunday",holiday:"checkHoliday"};
-    for(const [key,id] of Object.entries(fieldMap))if(Object.prototype.hasOwnProperty.call(extracted.hours,key))set(id,String(extracted.hours[key]).replace(".",","));
+    for(const [key,id] of Object.entries(fieldMap))if(Object.prototype.hasOwnProperty.call(merged.hours,key))set(id,String(merged.hours[key]).replace(".",","));
     const note=document.getElementById("payrollAutoRead");
     if(note){
-     const count=Object.keys(extracted.hours).length;
-     note.textContent="Lettura cedolino: "+(extracted.employee?"dipendente riconosciuto":"dipendente da verificare")+" · "+(extracted.month?"mese riconosciuto":"mese da verificare")+" · "+count+" categorie ore lette. Controlla i campi e conferma i dati prima del confronto. "+(extracted.warnings||[]).join(" ");
+     const count=Object.keys(merged.hours).length;
+     note.textContent="Lettura cedolino: "+(merged.employee?"dipendente riconosciuto":"dipendente da verificare")+" · "+(merged.month?"mese riconosciuto":"mese da verificare")+" · "+count+" categorie ore verificate. "+(lastQwenComparisonResult?"Controllo AI Qwen eseguito; ":"")+"Controlla i campi e conferma i dati prima del confronto. "+(merged.warnings||[]).join(" ");
     }
    }catch(error){console.warn("Estrazione dati confronto cedolino non disponibile",error)}
   }
@@ -1372,7 +1398,7 @@ if(!X.onb&&!X.pin)startOnb();
 <!-- Bootstrap OCR caricato solo quando si apre un documento, dal lettore locale. -->
 <script type="module" src="local-reader.js?v=2.4.44"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.342").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.343").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 <script>
