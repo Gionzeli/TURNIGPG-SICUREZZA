@@ -79,7 +79,7 @@ export function calculateShiftTotals(entries) {
     nightMinutes: totalNightMinutes,
     nightHours: totalNightMinutes / 60,
     days: (() => {
-      const byCalendarDate = new Map();
+      const byCalendarDate = new Map(dayBuckets);
       for (const interval of allIntervals) {
         let cursor = interval.start;
         while (cursor < interval.end) {
@@ -90,7 +90,7 @@ export function calculateShiftTotals(entries) {
           const minutes = segmentEnd - cursor;
           const night = nightMinutes(cursor, segmentEnd);
           const day = byCalendarDate.get(date) ?? {
-            date, minutes: 0, nightMinutes: 0, sundayMinutes: 0, holidayMinutes: 0, ...flags
+            date, minutes: 0, nightMinutes: 0, sundayMinutes: 0, holidayMinutes: 0,\n            workedRestDayMinutes: 0, isRestDay: declaredRestDays.has(date), ...flags
           };
           day.minutes += minutes;
           day.nightMinutes += night;
