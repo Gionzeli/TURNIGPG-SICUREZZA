@@ -33,7 +33,7 @@ export function findShiftCandidates(pages, { periodYear = null } = {}) {
     for (const line of lines) {
       const ranges = [...line.matchAll(new RegExp(TIME_RANGE.source, "gi"))];
       const parsedDate = isoDate(line, periodYear);
-      const restDay = /\\b(riposo|giorno libero)\\b/i.test(line);
+      const restDay = /\b(riposo|giorno libero)\b/i.test(line);
       if (!ranges.length) {
         if (restDay && parsedDate.date) {
           candidates.push({
