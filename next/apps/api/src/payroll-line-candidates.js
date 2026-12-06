@@ -1,4 +1,4 @@
-const MONEY = /(?:\d{1,3}(?:[. ]\d{3})+|\d+)[,.]\d{2,5}/g;
+const MONEY = /(?:\d{1,3}(?:[. ]\d{3})+|\d+)[,.]\d{2,5}(?!\s*%)/g;
 
 const LABELS = [
   ["net_pay", /netto\s+(?:in\s+)?busta|netto\s+da\s+pagare|netto\s+del\s+cedolino/i],
@@ -18,7 +18,7 @@ const LABELS = [
   ["taxable_tax", /imponibile\s+fiscale/i],
   ["irpef_gross", /irpef\s+lorda/i],
   ["irpef_net", /irpef\s+netta/i],
-  ["irpef_withholding", /(?:ritenuta|trattenuta)\s+irpef|irpef\b/i],
+  ["irpef_withholding", /(?:ritenuta|trattenuta)\s+irpef|irpef\s+a\s+debito/i],
   ["tax_deductions", /detrazion(?:e|i)\s+(?:lavoro|imposta|fiscali)|totale\s+detrazion/i],
   ["integrative_treatment", /trattamento\s+integrativo|bonus\s+irpef/i],
   ["regional_additional_tax", /addizionale\s+regionale/i],
