@@ -1,5 +1,16 @@
 [
   {
+    "version": "2.4.66",
+    "date": "2026-12-06",
+    "title": "Versione 2.4.66 – Riparazione OCR e apprendimento automatico",
+    "notes": [
+      "Corretto il confezionamento di ONNX Runtime: la build copia ora i file dalla versione effettivamente risolta da PaddleOCR e verifica la presenza di vendor/paddle/ort/ort.wasm.mjs.",
+      "L'apprendimento delle etichette generiche è automatico durante la lettura di cedolini, turni e attestati; non occorre inserire o confermare manualmente regole.",
+      "La memoria locale conserva esclusivamente etichette generiche ammesse, mai PDF, immagini, testo OCR, nomi, date, importi o codici personali.",
+      "Le regole apprese vengono applicate alle letture successive; nessun dato applicativo esistente viene cancellato."
+    ]
+  },
+  {
     "version": "2.4.65",
     "date": "2026-12-06",
     "title": "Versione 2.4.65 – Conferma e salvataggio regole nella memoria Qwen",
