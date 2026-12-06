@@ -704,6 +704,16 @@ function parsePayslip(text,fields,customAliases){
   }
  }
  for(const [key] of fields){if(out[key]!==undefined)continue;const custom=Array.isArray(customAliases?.[key])?customAliases[key].filter(x=>typeof x==="string"&&x.trim()).filter(x=>!(key==="altre_trattenute"&&/^totale(?:\s+delle)?\s+trattenute$/.test(norm(x).replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()))).slice(0,40):[],detail={};const v=labeledValue(scanLines,[...(aliases[key]||[key.replace(/_/g," ")]),...custom],key==="paga_base"||key==="scatti",detail);if(v!==null){out[key]=v;out.details[key]=detail}}
+ // Filtri di plausibilità per evitare che codici OCR/colonne adiacenti diventino parametri.
+ // La paga base mensile è un importo retributivo: una cifra da tariffa oraria (es. 13,50)
+ // non può essere importata come paga base mensile.
+ if(Number.isFinite(out.paga_base)&&out.paga_base<100){delete out.paga_base;delete out.details.paga_base;}
+ // "Ore mensili straordinarie" è un'intestazione di colonna, non il totale delle ore mensili.
+ // In particolare non leggere le coordinate OCR (es. @275:2025) come valore.
+ const monthlyHoursSource=String(out.details.ore_mensili?.source||"");
+ if(/ore\s+mensili\s+straordinar/i.test(monthlyHoursSource)||/@\s*\d{1,5}\s*:\s*20\d{2}/.test(monthlyHoursSource)){
+  delete out.ore_mensili;delete out.details.ore_mensili;
+ }
  // La paga base si legge solo da un'etichetta contrattuale esplicita.
  // Non usare il totale di LAVORO ORDINARIO: può riferirsi a pochi giorni e non alla base mensile.
  out.profile=parseContractProfile(text);
