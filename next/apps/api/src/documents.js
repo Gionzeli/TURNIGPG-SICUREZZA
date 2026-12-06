@@ -8,6 +8,7 @@ import { findLeaveCandidates } from "./leave-candidates.js";
 import { findShiftCandidates } from "./shift-candidates.js";
 import { writeAuditEvent } from "./audit-log.js";
 import { calculateShiftTotals } from "./shift-time-calculator.js";
+import { buildPayrollWithholdingSummary } from "./payroll-withholding-reconciliation.js";
 
 export function createDocumentsRouter({ pool, config }) {
   const router = Router();
@@ -57,7 +58,10 @@ export function createDocumentsRouter({ pool, config }) {
       return res.json({
         document: { ...documentResult.rows[0], ...identityResult.rows[0] },
         pages: pagesResult.rows,
-        candidates: valuesResult.rows
+        candidates: valuesResult.rows,
+        payrollSummary: documentResult.rows[0].document_type === "payslip"
+          ? { withholdingReconciliation: buildPayrollWithholdingSummary(valuesResult.rows) }
+          : null
       });
     } catch (error) {
       next(error);
