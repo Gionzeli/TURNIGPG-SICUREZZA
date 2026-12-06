@@ -1,7 +1,7 @@
 import { Router } from "express";
 import multer from "multer";
 import { requireApiToken } from "./security.js";
-import { storePdf } from "./document-storage.js";
+import { storePdf, validatePdf } from "./document-storage.js";
 
 export function createDocumentsRouter({ pool, config }) {
   const router = Router();
@@ -14,6 +14,9 @@ export function createDocumentsRouter({ pool, config }) {
     let stored;
     try {
       if (!req.file) return res.status(400).json({ error: "Seleziona un PDF" });
+      if (!validatePdf(req.file.buffer)) {
+        return res.status(415).json({ error: "Formato non valido: carica un PDF" });
+      }
       const { documentType, periodYear, periodMonth } = req.body;
       if (!["payslip", "shift_roster", "other"].includes(documentType)) {
         return res.status(400).json({ error: "Tipo documento non valido" });
