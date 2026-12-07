@@ -5,8 +5,10 @@ export function shouldRunOcrOnPage(text) {
   const value = String(text ?? "").trim();
   if (!value) return true;
   const lines = value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  // A page may contain a selectable header while its important table is only an image.
-  return value.length < 180 || lines.length < 5;
+  // Short fragments are likely scanned pages; a few complete numeric rows are not.
+  const numericRows = lines.filter(line => /\d[.,]?\d*/.test(line)).length;
+  const hintsOfMissingTable = /tabella|timbratur|giustificativ|non selezionabil/i.test(value);
+  return value.length < 100 || (value.length < 160 && lines.length < 5 && (numericRows < 2 || hintsOfMissingTable));
 }
 
 export async function recognizePdfPages(pdf, pages, { language = "ita+eng", scale = 2 } = {}) {
