@@ -26,8 +26,11 @@ async function withStore(mode, action) {
     return await new Promise((resolve, reject) => {
       const transaction = db.transaction(STORE_NAME, mode);
       const request = action(transaction.objectStore(STORE_NAME));
-      request.onsuccess = () => resolve(request.result);
+      let result;
+      request.onsuccess = () => { result = request.result; };
       request.onerror = () => reject(request.error || new Error("Operazione sull'archivio non riuscita."));
+      transaction.oncomplete = () => resolve(result);
+      transaction.onerror = () => reject(transaction.error || new Error("Operazione sull'archivio non riuscita."));
       transaction.onabort = () => reject(transaction.error || new Error("Operazione annullata: spazio locale insufficiente."));
     });
   } finally {
