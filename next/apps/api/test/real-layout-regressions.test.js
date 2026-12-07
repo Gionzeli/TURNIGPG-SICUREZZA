@@ -61,6 +61,7 @@ test("Securpol Zucchetti payroll layout: reads adjacent ordinary/overtime totals
   const value = key => rows.find(row => row.fieldKey === key)?.candidateValue;
   assert.equal(value("paid_ordinary_hours"), "94,25");
   assert.equal(value("paid_overtime_hours"), "40,50");
+  assert.equal(rows.filter(row => row.fieldKey === "paid_overtime_hours").length, 1);
   assert.equal(value("base_pay"), "1.468,88000");
   assert.equal(value("seniority_steps"), "84,52000");
   assert.equal(value("regional_additional_tax"), "67,49");
@@ -90,7 +91,11 @@ test("G4 payroll layout: sums only percentage-coded overtime and keeps Sunday-on
   const rows = findPayrollLineCandidates([page]);
   const value = key => rows.find(row => row.fieldKey === key)?.candidateValue;
   assert.equal(value("paid_overtime_hours"), "13,00");
-  assert.equal(value("sunday_pay"), "35,97");
+  const sunday = rows.find(row => row.fieldKey === "sunday_pay");
+  assert.ok(sunday);
+  assert.equal(sunday.candidateValue, null);
+  assert.equal(sunday.ambiguous, true);
+  assert.deepEqual(sunday.alternatives, ["32,00", "1,12407", "35,97"]);
   assert.equal(value("regional_additional_tax"), "26,27");
   assert.equal(value("municipal_additional_tax"), "10,74");
   assert.equal(value("irpef_withholding"), "47,09");
