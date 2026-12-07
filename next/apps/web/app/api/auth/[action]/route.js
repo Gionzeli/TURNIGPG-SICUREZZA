@@ -1,6 +1,6 @@
 export const runtime = "nodejs";
 
-const ACTIONS = new Set(["login", "logout", "me"]);
+const ACTIONS = new Set(["login", "logout", "logout-all", "me"]);
 async function forward(request, action, method) {
   if (!ACTIONS.has(action) || (method === "GET" && action !== "me") || (method === "POST" && action === "me")) {
     return Response.json({ error: "Operazione non valida" }, { status: 404 });
