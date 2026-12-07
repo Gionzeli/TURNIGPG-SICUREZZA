@@ -1,4 +1,6 @@
 import { Router } from "express";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import multer from "multer";
 import { requireUser } from "./auth-security.js";
 import { storePdf, validatePdf } from "./document-storage.js";
@@ -86,6 +88,39 @@ export function createDocumentsRouter({ pool, config }) {
         [req.user.id]
       );
       return res.json({ documents: result.rows });
+    } catch (error) { next(error); }
+  });
+
+  router.get("/:id/pdf", requireUser(pool), async (req, res, next) => {
+    try {
+      if (!/^[0-9a-f-]{36}$/i.test(req.params.id)) {
+        return res.status(400).json({ error: "Identificativo documento non valido" });
+      }
+      const result = await pool.query(
+        `SELECT storage_key, original_filename FROM source_documents
+         WHERE id = $1 AND owner_user_id = $2 AND status <> 'deleting'`,
+        [req.params.id, req.user.id]
+      );
+      if (!result.rowCount) return res.status(404).json({ error: "PDF non disponibile per questo account" });
+      const { storage_key: storageKey, original_filename: originalFilename } = result.rows[0];
+      // Storage keys are generated UUID filenames; never trust a database path as a filesystem path.
+      if (!/^[0-9a-f-]{36}\\.pdf$/i.test(storageKey)) {
+        return res.status(404).json({ error: "PDF non disponibile" });
+      }
+      let pdf;
+      try {
+        pdf = await readFile(path.join(config.storageDir, storageKey));
+      } catch (error) {
+        if (error.code === "ENOENT") return res.status(404).json({ error: "Copia PDF non trovata nello storage" });
+        throw error;
+      }
+      const safeName = path.basename(String(originalFilename || "documento.pdf"))
+        .replace(/[\\r\\n\\0-\\x1f\\x7f"]/g, "_").slice(0, 180) || "documento.pdf";
+      res.setHeader("Content-Type", "application/pdf");
+      res.setHeader("Content-Length", String(pdf.length));
+      res.setHeader("Content-Disposition", `attachment; filename="documento.pdf"; filename*=UTF-8''${encodeURIComponent(safeName)}`);
+      res.setHeader("Cache-Control", "private, no-store");
+      return res.status(200).send(pdf);
     } catch (error) { next(error); }
   });
 
