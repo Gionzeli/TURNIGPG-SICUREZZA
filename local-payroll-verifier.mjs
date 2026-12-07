@@ -43,7 +43,7 @@ export function verifyPayrollAgainstShifts({ employee, payroll, shifts, toleranc
   if (!monthShifts.length) {
     return { status: "review", issues: ["Nessun turno trovato nel mese del cedolino."], totals: null, differences: [] };
   }
-  let workedMinutes = 0, nightMinutes = 0, sundayMinutes = 0, holidayMinutes = 0, holidayCoverage = false;
+  let workedMinutes = 0, workedRestMinutes = 0, workedPermissionMinutes = 0, nightMinutes = 0, sundayMinutes = 0, holidayMinutes = 0, holidayCoverage = false;
   const byPost = {};
   for (const shift of monthShifts) {
     if (!validDate(shift.date)) { issues.push("Turno con data non valida escluso."); continue; }
@@ -62,6 +62,8 @@ export function verifyPayrollAgainstShifts({ employee, payroll, shifts, toleranc
     if (clippedEnd <= clippedStart) continue;
     const clippedMinutes = (clippedEnd - clippedStart) / 60000;
     workedMinutes += clippedMinutes;
+    if (shift.type === "turno_riposo") workedRestMinutes += clippedMinutes;
+    if (shift.type === "permesso_lavorato") workedPermissionMinutes += clippedMinutes;
     for (let cursor = clippedStart; cursor < clippedEnd;) {
       const dayStart = Math.floor(cursor / 86400000) * 86400000;
       const segmentEnd = Math.min(clippedEnd, dayStart + 86400000);
@@ -79,6 +81,8 @@ export function verifyPayrollAgainstShifts({ employee, payroll, shifts, toleranc
   }
   const totals = {
     worked: round2(workedMinutes / 60),
+    worked_rest: round2(workedRestMinutes / 60),
+    worked_permission: round2(workedPermissionMinutes / 60),
     night: round2(nightMinutes / 60),
     sunday: round2(sundayMinutes / 60),
     holiday: holidayCoverage ? round2(holidayMinutes / 60) : null,
@@ -86,7 +90,7 @@ export function verifyPayrollAgainstShifts({ employee, payroll, shifts, toleranc
   };
   const expected = payroll.hours && typeof payroll.hours === "object" ? payroll.hours : {};
   const differences = [];
-  for (const [key, actual] of [["worked", totals.worked], ["night", totals.night], ["sunday", totals.sunday], ["holiday", totals.holiday]]) {
+  for (const [key, actual] of [["worked", totals.worked], ["worked_rest", totals.worked_rest], ["worked_permission", totals.worked_permission], ["night", totals.night], ["sunday", totals.sunday], ["holiday", totals.holiday]]) {
     if (actual === null) continue;
     const expectedValue = expected[key];
     if (expectedValue === null || expectedValue === undefined || expectedValue === "") continue;
