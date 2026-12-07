@@ -1,10 +1,8 @@
 import { Router } from "express";
-import { readFile, mkdir, writeFile } from "node:fs/promises";
-import { createHash } from "node:crypto";
 import path from "node:path";
 import multer from "multer";
 import { requireUser } from "./auth-security.js";
-import { storePdf, validatePdf } from "./document-storage.js";
+import { createPdfStorage, validatePdf } from "./document-storage.js";
 import { extractPdfText } from "./pdf-extractor.js";
 import { findPayrollLineCandidates } from "./payroll-line-candidates.js";
 import { findLeaveCandidates } from "./leave-candidates.js";
@@ -20,6 +18,7 @@ import { compareAttendanceSummaryAndPayroll } from "./attendance-payroll-reconci
 
 export function createDocumentsRouter({ pool, config }) {
   const router = Router();
+  const pdfStorage = createPdfStorage(config);
   const requireSameOrigin = (req, res, next) => {
     const allowedOrigins = config.webOrigin.split(",").map(value => value.trim());
     const origin = req.get("origin");
@@ -109,31 +108,14 @@ export function createDocumentsRouter({ pool, config }) {
         return res.status(404).json({ error: "PDF non disponibile" });
       }
       let pdf;
-      let recoveredFromBackup = false;
-      try {
-        pdf = await readFile(path.join(config.storageDir, storageKey));
-      } catch (error) {
-        if (error.code !== "ENOENT") throw error;
-        try {
-          pdf = await readFile(path.join(config.backupStorageDir, storageKey));
-          recoveredFromBackup = true;
-        } catch (backupError) {
-          if (backupError.code === "ENOENT") return res.status(404).json({ error: "Copia PDF non trovata nello storage primario né nel backup" });
-          throw backupError;
-        }
+      try { pdf = await pdfStorage.read(storageKey); }
+      catch (error) {
+        if (error.code === "ENOENT") return res.status(404).json({ error: "Copia PDF non trovata nello storage" });
+        throw error;
       }
       const actualSha256 = createHash("sha256").update(pdf).digest("hex");
       if (actualSha256 !== result.rows[0].sha256) {
         return res.status(503).json({ error: "Copia PDF presente ma verifica integrità non riuscita" });
-      }
-      // Restore a missing primary copy only after validating the backup hash.
-      if (recoveredFromBackup) {
-        try {
-          await mkdir(config.storageDir, { recursive: true, mode: 0o700 });
-          await writeFile(path.join(config.storageDir, storageKey), pdf, { flag: "wx", mode: 0o600 });
-        } catch (restoreError) {
-          if (restoreError.code !== "EEXIST") req.log?.warn?.({ code: restoreError.code }, "Ripristino copia PDF primaria non riuscito");
-        }
       }
       const safeName = Array.from(path.basename(String(originalFilename || "documento.pdf")), character => {
         const code = character.charCodeAt(0);
@@ -445,7 +427,7 @@ export function createDocumentsRouter({ pool, config }) {
           aiCandidates = await extractCandidatesWithAI(minimizedPages, { apiKey: config.openaiApiKey, model: config.openaiModel });
         } catch (error) { aiWarning = error.message; }
       }
-      stored = await storePdf(req.file.buffer, config.storageDir, config.backupStorageDir);
+      stored = await pdfStorage.store(req.file.buffer);
       client = await pool.connect();
       await client.query("BEGIN");
       const status = pages.some(page => page.text.length > 0) ? "uploaded" : "review";
