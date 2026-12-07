@@ -81,7 +81,7 @@ export default function LocalPdfDemo() {
               previousY = item.y;
             }
             if (row.length) lines.push(row.join(" "));
-            extracted.push({ pageNumber, text: lines.join("\n").replace(/[ \\t]+/g, " ").trim(), source: "pdf-text" });
+            extracted.push({ pageNumber, text: lines.join("\n").replace(/[ \t]+/g, " ").trim(), source: "pdf-text" });
           } finally {
             page.cleanup();
           }
@@ -107,7 +107,7 @@ export default function LocalPdfDemo() {
                 const context = canvas.getContext("2d", { willReadFrequently: true });
                 await page.render({ canvasContext: context, canvas, viewport }).promise;
                 const result = await worker.recognize(canvas);
-                const recognized = String(result.data?.text ?? "").replace(/[ \\t]+/g, " ").replace(/\\n{2,}/g, "\\n").trim();
+                const recognized = String(result.data?.text ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\\n").trim();
                 if (recognized.length > candidate.text.length) {
                   candidate.text = recognized;
                   candidate.source = "ocr-locale";
