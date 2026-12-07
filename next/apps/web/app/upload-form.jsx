@@ -15,6 +15,11 @@ export default function UploadForm() {
   const [comparison, setComparison] = useState(null);
   const [comparisonBusy, setComparisonBusy] = useState(false);
   const [comparisonError, setComparisonError] = useState("");
+  const [previousPayslipId, setPreviousPayslipId] = useState("");
+  const [currentPayslipId, setCurrentPayslipId] = useState("");
+  const [leaveComparison, setLeaveComparison] = useState(null);
+  const [leaveBusy, setLeaveBusy] = useState(false);
+  const [leaveError, setLeaveError] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -67,6 +72,19 @@ export default function UploadForm() {
     }
   }
 
+  async function compareLeaveBalances(event) {
+    event.preventDefault();
+    setLeaveBusy(true);
+    setLeaveError("");
+    setLeaveComparison(null);
+    try {
+      const response = await fetch("/api/documents/compare-leave-balances", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ previousDocumentId: previousPayslipId, currentDocumentId: currentPayslipId }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Confronto saldi non riuscito");
+      setLeaveComparison(data.report);
+    } catch (err) { setLeaveError(err.message || "Errore durante il confronto saldi"); }
+    finally { setLeaveBusy(false); }
+  }
   return (
     <section style={{ background: "white", border: "1px solid #dfe3e8", borderRadius: 14, padding: 22 }}>
       <h2 style={{ marginTop: 0 }}>Carica un PDF</h2>
@@ -141,6 +159,17 @@ export default function UploadForm() {
         </div>}
       </div>
 
+      <div style={{ marginTop: 22, borderTop: "1px solid #e5e7eb", paddingTop: 18 }}>
+        <h3 style={{ marginTop: 0 }}>Verifica ferie e permessi tra due cedolini</h3>
+        <p style={{ color: "#596579" }}>Inserisci gli ID dei due cedolini consecutivi. Il confronto usa solo valori confermati o corretti e non presume movimenti mancanti.</p>
+        <form onSubmit={compareLeaveBalances} style={{ display: "grid", gap: 12 }}>
+          <label style={{ display: "grid", gap: 6 }}>ID cedolino precedente<input required value={previousPayslipId} onChange={e => setPreviousPayslipId(e.target.value)} style={fieldStyle} /></label>
+          <label style={{ display: "grid", gap: 6 }}>ID cedolino successivo<input required value={currentPayslipId} onChange={e => setCurrentPayslipId(e.target.value)} style={fieldStyle} /></label>
+          <button type="submit" disabled={leaveBusy || !previousPayslipId || !currentPayslipId} style={{ ...buttonStyle, opacity: leaveBusy || !previousPayslipId || !currentPayslipId ? 0.6 : 1 }}>{leaveBusy ? "Confronto…" : "Confronta saldi confermati"}</button>
+        </form>
+        {leaveError && <p role="alert" style={{ color: "#b42318" }}>{leaveError}</p>}
+        {leaveComparison && <div><h4>Esito controllo saldi: {leaveComparison.status}</h4><ul>{leaveComparison.categories.map(item => <li key={item.category}><strong>{item.category}</strong>: {item.status}{item.expectedResidual !== null && <> — residuo atteso {item.expectedResidual} {item.unit === "hours" ? "ore" : "giorni"}, dichiarato {item.declaredResidual}, differenza {item.difference}</>}</li>)}</ul><p style={{ color: "#596579" }}>{leaveComparison.warning}</p></div>}
+      </div>
       {result && <div style={{ marginTop: 20, borderTop: "1px solid #e5e7eb", paddingTop: 16 }}>
         <h3 style={{ marginTop: 0 }}>Esito acquisizione</h3>
         <p>Documento: <strong>{result.document?.original_filename}</strong></p>
