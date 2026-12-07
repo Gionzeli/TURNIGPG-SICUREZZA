@@ -60,7 +60,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   const pool = new pg.Pool({ connectionString: config.databaseUrl });
   try {
     const processed = await processDocumentDeletions({ pool, ...config });
-    process.stdout.write(`Operazioni di cancellazione elaborate: ${processed}\\n`);
+    process.stdout.write(`Operazioni di cancellazione elaborate: ${processed}\n`);
   } finally {
     await pool.end();
   }
