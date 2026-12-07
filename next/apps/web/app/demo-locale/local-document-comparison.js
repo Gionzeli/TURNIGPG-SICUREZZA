@@ -1,0 +1,59 @@
+function decimalHours(value) {
+  const raw = String(value ?? "").trim().replace(/\s/g, "");
+  if (!/^\d+(?:[,.]\d{1,5})?$/.test(raw)) return null;
+  const parsed = Number(raw.replace(",", "."));
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
+function shiftDurationHours(shift) {
+  const matchStart = /^(\d{2}):(\d{2})$/.exec(String(shift.start ?? ""));
+  const matchEnd = /^(\d{2}):(\d{2})$/.exec(String(shift.end ?? ""));
+  if (!matchStart || !matchEnd) return null;
+  const start = Number(matchStart[1]) * 60 + Number(matchStart[2]);
+  let end = Number(matchEnd[1]) * 60 + Number(matchEnd[2]);
+  if (end <= start) end += 24 * 60;
+  return end - start;
+}
+
+export function compareConfirmedShiftHours(shiftRows, payrollRows, toleranceHours = 0.02) {
+  const shifts = shiftRows.filter(row => row?.type === "shift" && row.confirmed);
+  const payroll = payrollRows.filter(row => row?.type === "payroll" && row.confirmed);
+  if (!shifts.length) return { status: "incomplete", reason: "Nessun turno confermato." };
+  if (shifts.some(row => !/^\d{4}-\d{2}-\d{2}$/.test(row.date ?? "") ||
+      (!row.restDay && (!Array.isArray(row.shifts) || !row.shifts.length)))) {
+    return { status: "incomplete", reason: "Completa date e orari di tutti i turni prima del confronto." };
+  }
+  let scheduledMinutes = 0;
+  for (const row of shifts) {
+    for (const shift of row.shifts ?? []) {
+      const duration = shiftDurationHours(shift);
+      if (duration === null || duration <= 0 || duration > 24 * 60) {
+        return { status: "incomplete", reason: "Uno o più orari turno non sono validi." };
+      }
+      scheduledMinutes += duration;
+    }
+  }
+  const ordinaryRows = payroll.filter(row => row.fieldKey === "paid_ordinary_hours");
+  const overtimeRows = payroll.filter(row => row.fieldKey === "paid_overtime_hours");
+  if (ordinaryRows.length !== 1 || overtimeRows.length !== 1) {
+    return {
+      status: "incomplete",
+      reason: "Per confrontare il totale servono le ore ordinarie e straordinarie del cedolino, entrambe confermate e non ambigue."
+    };
+  }
+  const ordinary = decimalHours(ordinaryRows[0].value);
+  const overtime = decimalHours(overtimeRows[0].value);
+  if (ordinary === null || overtime === null) {
+    return { status: "incomplete", reason: "Formato delle ore del cedolino non riconosciuto: verifica il valore." };
+  }
+  const scheduledHours = scheduledMinutes / 60;
+  const paidHours = ordinary + overtime;
+  const differenceHours = scheduledHours - paidHours;
+  return {
+    status: Math.abs(differenceHours) <= toleranceHours ? "aligned" : "difference",
+    scheduledHours: Number(scheduledHours.toFixed(2)),
+    paidHours: Number(paidHours.toFixed(2)),
+    differenceHours: Number(differenceHours.toFixed(2)),
+    toleranceHours
+  };
+}
