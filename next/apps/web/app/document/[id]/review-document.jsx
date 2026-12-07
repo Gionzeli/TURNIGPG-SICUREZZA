@@ -11,6 +11,8 @@ const labels = {
   night_pay: "Notturno",
   sunday_pay: "Domenicale",
   holiday_pay: "Festivo",
+  rest_not_taken_pay: "Riposi non goduti (voce retributiva)",
+  worked_rest_pay: "Riposi lavorati (voce retributiva)",
   leave_hours: "Ferie",
   permit_hours: "Permessi / ROL",
   taxable_social_security: "Imponibile previdenziale",
