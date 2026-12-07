@@ -25,7 +25,7 @@ function monthFrom(lines){
  return null;
 }
 const NUMBER=/(?:^|[^\p{L}\p{N}])([0-9]{1,3}(?:[. ][0-9]{3})*(?:,[0-9]{1,2}|\.[0-9]{1,2})|[0-9]+(?:,[0-9]{1,2}|\.[0-9]{1,2})?)(?=\s*(?:h|ore)?(?:\b|$))/giu;
-const LABELS=/(?:totale\s+ore\s+lavorate|ore\s+totali\s+lavorate|totale\s+ore|ore\s+notturne|lavoro\s+notturno|notturne\s+ore|ore\s+domenicali|lavoro\s+domenicale|domenicali\s+ore|ore\s+festive|lavoro\s+festivo|festive\s+ore|ore\s+ordinarie|ore\s+straordinarie|ore\s+supplementari|ore\s+di\s+riposo\s+lavorato|ore\s+riposo\s+lavorato|riposo\s+lavorato\s*[:=]|riposo\s+non\s+goduto|ore\s+mensili|ore\s+contrattuali|orario\s+mensile|importo\s+base|competenze|trattenute|netto\s+busta)/ig;
+const LABELS=/(?:totale\s+ore\s+lavorate|ore\s+totali\s+lavorate|totale\s+ore|ore\s+notturne|lavoro\s+notturno|notturne\s+ore|ore\s+domenicali|lavoro\s+domenicale|domenicali\s+ore|ore\s+festive|lavoro\s+festivo|festive\s+ore|ore\s+ordinarie|ore\s+straordinarie|ore\s+supplementari|ore\s+di\s+riposo\s+lavorato|ore\s+riposo\s+lavorato|riposo\s+lavorato\s*[:=]|ore\s+di\s+permesso\s+lavorato|ore\s+permesso\s+lavorato|permesso\s+lavorato\s*[:=]|riposo\s+non\s+goduto|ore\s+mensili|ore\s+contrattuali|orario\s+mensile|importo\s+base|competenze|trattenute|netto\s+busta)/ig;
 function labeledHours(lines,aliases){
  const hits=[];
  for(const line of lines){
