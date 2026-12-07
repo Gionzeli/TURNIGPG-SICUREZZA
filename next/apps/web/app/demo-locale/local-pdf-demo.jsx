@@ -48,13 +48,6 @@ export default function LocalPdfDemo() {
     setNotice("");
     setCandidates([]);
     if (!file) return;
-    if (fileName) {
-      setConfirmedArchive(previous => ({
-        ...previous,
-        [documentType]: appendConfirmedRows(previous[documentType] ?? [], candidates)
-      }));
-    }
-
     const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
     if (!isPdf) {
       setError("Seleziona un file PDF.");
@@ -161,6 +154,12 @@ export default function LocalPdfDemo() {
           }
         }
 
+        if (fileName) {
+          setConfirmedArchive(previous => ({
+            ...previous,
+            [documentType]: appendConfirmedRows(previous[documentType] ?? [], candidates)
+          }));
+        }
         setPages(extracted);
         setFileName(file.name);
         const metadata = extractLocalDocumentMetadata(extracted, documentType);
