@@ -60,7 +60,7 @@ function isoDate(line, fallbackYear, period) {
 
 export function findShiftCandidates(pages, { periodYear = null } = {}) {
   const candidates = [];
-  const periodRange = rosterPeriodRange(pages);
+  const globalPeriod = parsePeriodRange(pages.map(page => String(page.text ?? "")).join("\\n"));
   for (const page of pages) {
     const text = String(page.text ?? "");
     const period = parsePeriodRange(text) ?? globalPeriod;
