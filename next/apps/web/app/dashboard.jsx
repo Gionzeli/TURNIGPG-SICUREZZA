@@ -71,6 +71,21 @@ export default function Dashboard() {
     }
   }
 
+  async function logoutAll() {
+    if (!window.confirm("Vuoi chiudere tutte le sessioni attive su tutti i dispositivi?")) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/auth/logout-all", { method: "POST" });
+      if (!response.ok) throw new Error("Non è stato possibile revocare tutte le sessioni.");
+      setUser(null);
+    } catch (err) {
+      setError(err.message || "Errore durante la revoca delle sessioni.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (checking) return <p role="status">Verifica della sessione…</p>;
 
   if (!user) {
@@ -104,9 +119,14 @@ export default function Dashboard() {
     <>
       <section style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 18 }}>
         <p style={{ margin: 0, color: "#344054" }}>Accesso effettuato come <strong>{user.displayName || user.email}</strong></p>
-        <button type="button" onClick={logout} disabled={busy} style={{ ...buttonStyle, background: "#475467" }}>
-          {busy ? "Attendi…" : "Esci"}
-        </button>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <button type="button" onClick={logoutAll} disabled={busy} style={{ ...buttonStyle, background: "#8a3030" }}>
+            Chiudi tutte le sessioni
+          </button>
+          <button type="button" onClick={logout} disabled={busy} style={{ ...buttonStyle, background: "#475467" }}>
+            {busy ? "Attendi…" : "Esci"}
+          </button>
+        </div>
       </section>
       {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
       <UploadForm />
