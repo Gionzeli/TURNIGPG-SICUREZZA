@@ -49,3 +49,12 @@ test("recognizes separate statutory and named deduction lines", () => {
   }
   assert.equal(rows.find(row => row.fieldKey === "employee_social_security").candidateValue, "135,20");
 });
+
+test("recognizes separately printed paid night and rest-work quantities", () => {
+  const rows = findPayrollLineCandidates([{ pageNumber: 3, text: [
+    "Ore notturne retribuite 16,00",
+    "Ore riposo lavorate retribuite 4,00"
+  ].join("\\n") }]);
+  assert.equal(rows.find(row => row.fieldKey === "paid_night_hours")?.candidateValue, "16,00");
+  assert.equal(rows.find(row => row.fieldKey === "paid_worked_rest_hours")?.candidateValue, "4,00");
+});
