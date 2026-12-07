@@ -167,6 +167,17 @@ test("separa riposi lavorati e permessi lavorati dal totale delle ore", () => {
  assert.deepEqual(result.differences, [{ category:"worked", shiftsHours:16, payrollHours:12, delta:4 }]);
 });
 
+test("segnala che ordinarie e straordinarie non sono confrontate senza regole contrattuali", () => {
+ const result = verifyPayrollAgainstShifts({
+  employee:"ZELANO GIANFRANCO",
+  payroll:{ employee:"ZELANO GIANFRANCO", month:"2026-09", hours:{ ordinary:94.25, overtime:40.5 } },
+  shifts:[{ date:"2026-09-06", type:"turno", start_time:"06:00", end_time:"14:00", post:"Sede A" }]
+ });
+ assert.equal(result.status, "review");
+ assert.ok(result.issues.some(x => /regole contrattuali verificate/.test(x)));
+ assert.deepEqual(result.differences, []);
+});
+
 test("estrae separatamente anche le ore di permesso lavorato", () => {
  const result = extractPayrollComparison("Ore di permesso lavorato: 4,00");
  assert.equal(result.hours.worked_permission, 4);
