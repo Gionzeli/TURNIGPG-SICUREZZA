@@ -24,8 +24,20 @@ function hoursToMinutes(value) {
   return Math.round(hours * 60);
 }
 
+function reviewedHours(payrollRows, fieldKey) {
+  const rows = payrollRows.filter(row => row.field_key === fieldKey &&
+    ["confirmed", "corrected"].includes(row.verification_status));
+  if (rows.length !== 1) return { status: rows.length > 1 ? "ambiguous" : "not_found", minutes: null };
+  const minutes = hoursToMinutes(candidateValue(rows[0]));
+  return minutes === null ? { status: "invalid_value", minutes: null } : { status: "confirmed", minutes };
+}
+
 export function compareConfirmedShiftAndPayroll(shiftEntries, payrollRows) {
   const totals = calculateShiftTotals(shiftEntries);
+  const ordinary = reviewedHours(payrollRows, "paid_ordinary_hours");
+  const overtime = reviewedHours(payrollRows, "paid_overtime_hours");
+  const hasTotal = payrollRows.some(row => row.field_key === "paid_hours_total" &&
+    ["confirmed", "corrected"].includes(row.verification_status));
   const comparisons = Object.entries(COMPARABLES).map(([fieldKey, [label, expected]]) => {
     const rows = payrollRows.filter(row => row.field_key === fieldKey &&
       ["confirmed", "corrected"].includes(row.verification_status));
@@ -45,10 +57,25 @@ export function compareConfirmedShiftAndPayroll(shiftEntries, payrollRows) {
       workedMinutes, paidMinutes, differenceMinutes, candidateId: rows[0].id
     };
   });
+  const payrollHoursBreakdown = {
+    ordinary: { status: ordinary.status, minutes: ordinary.minutes },
+    overtime: { status: overtime.status, minutes: overtime.minutes }
+  };
+  if (!hasTotal && ordinary.minutes !== null && overtime.minutes !== null) {
+    const paidMinutes = ordinary.minutes + overtime.minutes;
+    const workedMinutes = totals.totalMinutes;
+    comparisons.unshift({
+      fieldKey: "paid_ordinary_plus_overtime_hours",
+      label: "Ore ordinarie + straordinarie retribuite",
+      status: workedMinutes === paidMinutes ? "matched" : "mismatch",
+      workedMinutes, paidMinutes, differenceMinutes: workedMinutes - paidMinutes
+    });
+  }
   return {
     method: "deterministic-confirmed-data-only",
     rosterTotals: totals,
+    payrollHoursBreakdown,
     comparisons,
-    warning: "Confronto di quantità, non di importi o maggiorazioni. Le ore straordinarie non sono dedotte automaticamente: richiedono orario contrattuale e regole applicabili. Le ore festive includono solo festività nazionali riconosciute dal calendario."
+    warning: "Il dettaglio ordinario/straordinario del cedolino viene mostrato separatamente. La somma viene confrontata con le ore dei turni solo quando entrambi i valori sono confermati e manca un totale retribuito autonomo. La classificazione delle ore straordinarie richiede soglie e regole CCNL verificate; non viene dedotta automaticamente. Le ore festive includono solo festività nazionali riconosciute dal calendario."
   };
 }
