@@ -37,19 +37,19 @@ function findPositionedRateiCandidates(page) {
     const columns = [];
     for (let index = 0; index < line.items.length; index += 1) {
       const current = line.items[index];
-      const currentText = current.text.trim().toUpperCase().replace(/\\s+/g, " ");
-      let match = currentText.match(/^(FERIE|PERMESSI|ROL\\.?)\\s*(A\\.P\\.|MAT\\.|GOD\\.|RES\\.?)$/);
+      const currentText = current.text.trim().toUpperCase().replace(/\s+/g, " ");
+      let match = currentText.match(/^(FERIE|PERMESSI|ROL\.?)\s*(A\.P\.|MAT\.|GOD\.|RES\.?)$/);
       if (match) {
-        columns.push({ category: match[1].replace(/\\.$/, ""), movement: match[2], center: Number(current.x) + Number(current.width ?? 0) / 2 });
+        columns.push({ category: match[1].replace(/\.$/, ""), movement: match[2], center: Number(current.x) + Number(current.width ?? 0) / 2 });
         continue;
       }
-      match = currentText.match(/^(FERIE|PERMESSI|ROL\\.?)$/);
+      match = currentText.match(/^(FERIE|PERMESSI|ROL\.?)$/);
       if (!match) continue;
       const suffix = line.items[index + 1];
       const suffixText = suffix?.text?.trim().toUpperCase();
-      if (!suffix || !/^(?:A\\.P\\.|MAT\\.|GOD\\.|RES\\.?)$/.test(suffixText)) continue;
+      if (!suffix || !/^(?:A\.P\.|MAT\.|GOD\.|RES\.?)$/.test(suffixText)) continue;
       columns.push({
-        category: match[1].replace(/\\.$/, ""),
+        category: match[1].replace(/\.$/, ""),
         movement: suffixText,
         center: (Number(current.x) + Number(suffix.x) + Number(suffix.width ?? 0)) / 2
       });
@@ -64,7 +64,7 @@ function findPositionedRateiCandidates(page) {
     Math.abs(line.y - header.line.y) >= 5 && Math.abs(line.y - header.line.y) <= 28)
     .map(line => ({
       line,
-      values: line.items.filter(item => /^\\d{1,3}(?:[,.]\\d{1,5})$/.test(item.text.trim()))
+      values: line.items.filter(item => /^\d{1,3}(?:[,.]\d{1,5})$/.test(item.text.trim()))
     }))
     .filter(item => item.values.length >= 3)
     .sort((a, b) => b.values.length - a.values.length || Math.abs(a.line.y - header.line.y) - Math.abs(b.line.y - header.line.y));
