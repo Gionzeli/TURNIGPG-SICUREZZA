@@ -31,7 +31,7 @@ export default function LocalPdfDemo() {
     if (fileName) {
       setConfirmedArchive(previous => ({
         ...previous,
-        [documentType]: candidates.filter(row => row.confirmed)
+        [documentType]: [...previous[documentType], ...candidates.filter(row => row.confirmed)]
       }));
     }
 
@@ -144,7 +144,13 @@ export default function LocalPdfDemo() {
         setPages(extracted);
         setFileName(file.name);
         const metadata = extractLocalDocumentMetadata(extracted, documentType);
-        setCandidates(extractLocalCandidates(extracted, documentType, Number(periodYear) || null).map((row, id) => ({ ...row, ...metadata, id, confirmed: false })));
+        setCandidates(extractLocalCandidates(extracted, documentType, Number(periodYear) || null).map((row, id) => ({
+          ...row,
+          ...metadata,
+          periodKey: row.type === "shift" && row.date ? row.date.slice(0, 7) : metadata.periodKey,
+          id,
+          confirmed: false
+        })));
         const recognizedCount = extracted.filter(page => page.source === "ocr-locale").length;
         if (recognizedCount) {
           setNotice("OCR locale completato su " + recognizedCount + " pagina/e. Controlla ogni dato prima di confermarlo.");
@@ -209,12 +215,20 @@ export default function LocalPdfDemo() {
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12, marginBottom: 14 }}>
         <label style={{ display: "grid", gap: 6 }}>Tipo documento
-          <select value={documentType} onChange={event => { const nextType = event.target.value; setConfirmedArchive(previous => ({ ...previous, [documentType]: candidates.filter(row => row.confirmed) })); setDocumentType(nextType); const metadata = extractLocalDocumentMetadata(pages, nextType); setCandidates(extractLocalCandidates(pages, nextType, Number(periodYear) || null).map((row, id) => ({ ...row, ...metadata, id, confirmed: false }))); }} disabled={busy} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }}>
+          <select value={documentType} onChange={event => { const nextType = event.target.value; setConfirmedArchive(previous => ({ ...previous, [documentType]: candidates.filter(row => row.confirmed) })); setDocumentType(nextType); const metadata = extractLocalDocumentMetadata(pages, nextType); setCandidates(extractLocalCandidates(pages, nextType, Number(periodYear) || null).map((row, id) => ({
+          ...row, ...metadata,
+          periodKey: row.type === "shift" && row.date ? row.date.slice(0, 7) : metadata.periodKey,
+          id, confirmed: false
+        }))); }} disabled={busy} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }}>
             <option value="payslip">Cedolino</option><option value="shift_roster">Turni / ordine di servizio</option>
           </select>
         </label>
         <label style={{ display: "grid", gap: 6 }}>Anno di riferimento
-          <input type="number" min="2000" max="2100" value={periodYear} onChange={event => { const nextYear = event.target.value; setPeriodYear(nextYear); const metadata = extractLocalDocumentMetadata(pages, documentType); setCandidates(extractLocalCandidates(pages, documentType, Number(nextYear) || null).map((row, id) => ({ ...row, ...metadata, id, confirmed: false }))); }} disabled={busy} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }} />
+          <input type="number" min="2000" max="2100" value={periodYear} onChange={event => { const nextYear = event.target.value; setPeriodYear(nextYear); const metadata = extractLocalDocumentMetadata(pages, documentType); setCandidates(extractLocalCandidates(pages, documentType, Number(nextYear) || null).map((row, id) => ({
+            ...row, ...metadata,
+            periodKey: row.type === "shift" && row.date ? row.date.slice(0, 7) : metadata.periodKey,
+            id, confirmed: false
+          }))); }} disabled={busy} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }} />
         </label>
       </div>
       <label style={{ display: "grid", gap: 8, marginBottom: 14 }}>
