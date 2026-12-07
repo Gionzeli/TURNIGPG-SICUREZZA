@@ -27,6 +27,7 @@ test("extracts ordinary and overtime paid hours from the Securpol payroll summar
   ], "payslip");
   assert.equal(rows.find(row => row.fieldKey === "paid_ordinary_hours").value, "94,25");
   assert.equal(rows.find(row => row.fieldKey === "paid_overtime_hours").value, "40,50");
+  assert.equal(rows.filter(row => row.fieldKey === "paid_overtime_hours").length, 1);
 });
 
 test("does not choose between multiple possible net amounts", () => {
