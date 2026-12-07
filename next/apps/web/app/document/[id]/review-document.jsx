@@ -49,6 +49,8 @@ const labels = {
   other_withholdings_total: "Totale trattenute (dato riepilogativo)",
   other_withholding_line: "Altre trattenute (da dettagliare)",
   paid_hours_total: "Ore totali retribuite",
+  paid_ordinary_hours: "Ore ordinarie retribuite",
+  paid_overtime_hours: "Ore straordinarie retribuite",
   paid_night_hours: "Ore notturne retribuite",
   paid_sunday_hours: "Ore domenicali retribuite",
   paid_holiday_hours: "Ore festive retribuite",
