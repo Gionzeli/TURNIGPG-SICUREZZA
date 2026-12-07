@@ -110,7 +110,7 @@ export function findPayrollLineCandidates(pages) {
           ? quantityBeforeOre
           : [...line.matchAll(new RegExp(MONEY.source, "g"))].map(match => match[0]);
         let uniqueAmounts = [...new Set(amounts)];
-        if (fieldKey === "employee_social_security" && /contributo\\s+ivs/i.test(line) && uniqueAmounts.length > 1) {
+        if (fieldKey === "employee_social_security" && /contributo\s+ivs/i.test(line) && uniqueAmounts.length > 1) {
           uniqueAmounts = [uniqueAmounts[uniqueAmounts.length - 1]];
         }
         candidates.push({
