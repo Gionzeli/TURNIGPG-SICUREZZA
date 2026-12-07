@@ -252,16 +252,23 @@ export function createDocumentsRouter({ pool, config }) {
       const aiConsent = req.body.aiConsent === "true";
       if (aiConsent) {
         try {
-          const escapeRegExp = value => String(value).replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
-          const redact = value => String(value ?? "").trim() ? new RegExp(escapeRegExp(value), "gi") : null;
-          const namePattern = redact(employeeName);
-          const companyPattern = redact(companyName);
+          const redactText = (source, identifier) => {
+            const needle = String(identifier ?? "").trim();
+            if (!needle) return source;
+            let output = source;
+            let lower = output.toLocaleLowerCase("it");
+            const target = needle.toLocaleLowerCase("it");
+            let index = lower.indexOf(target);
+            while (index >= 0) {
+              output = output.slice(0, index) + "[IDENTIFICATIVO OSCURATO]" + output.slice(index + needle.length);
+              lower = output.toLocaleLowerCase("it");
+              index = lower.indexOf(target, index + "[IDENTIFICATIVO OSCURATO]".length);
+            }
+            return output;
+          };
           const minimizedPages = pages.map(page => ({
             ...page,
-            text: [namePattern, companyPattern].filter(Boolean).reduce(
-              (text, pattern) => text.replace(pattern, "[IDENTIFICATIVO OSCURATO]"),
-              String(page.text ?? "")
-            )
+            text: redactText(redactText(String(page.text ?? ""), employeeName), companyName)
           }));
           aiCandidates = await extractCandidatesWithAI(minimizedPages, { apiKey: config.openaiApiKey, model: config.openaiModel });
         } catch (error) { aiWarning = error.message; }
