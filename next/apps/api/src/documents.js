@@ -499,8 +499,13 @@ export function createDocumentsRouter({ pool, config }) {
         shifts: candidate.value.shifts.map(({ start, end }) => ({ start, end })),
         restDay: candidate.value.restDay === true
       })));
+      const attendancePageNumbers = new Set(attendanceCandidates.map(candidate => candidate.pageNumber));
       const applicableAiCandidates = aiCandidates.filter(candidate => {
         if (documentType === "payslip") {
+          // The first Securpol page is a presence summary (HH,MM with explicit hm),
+          // not the payroll statistics table whose quantities are decimal hours.
+          if (attendancePageNumbers.has(candidate.pageNumber) &&
+              ["paid_ordinary_hours", "paid_overtime_hours"].includes(candidate.fieldKey)) return false;
           return candidate.fieldKey !== "shift_entry" &&
             !localPayrollKeys.has(`${candidate.fieldKey}:${candidate.pageNumber}`) &&
             !localLeaveKeys.has(`${candidate.fieldKey}:${candidate.pageNumber}`);
