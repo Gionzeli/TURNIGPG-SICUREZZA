@@ -1,5 +1,5 @@
 const SCALE = 100000n;
-const CATEGORIES = ["vacation", "rol", "ex_holidays", "bank_hours"];
+const CATEGORIES = ["vacation", "permits", "rol", "ex_holidays", "bank_hours"];
 
 function parseQuantity(value) {
   if (typeof value !== "string" && typeof value !== "number") return null;
