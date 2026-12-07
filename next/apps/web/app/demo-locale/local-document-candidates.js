@@ -12,6 +12,7 @@ const PAYROLL_LABELS = [
   ["worked_rest_pay", /riposo\s+lavorat[oi]/i],
   ["regional_additional_tax", /addizionale\s+regionale/i],
   ["municipal_additional_tax", /addizionale\s+comunale/i],
+  ["municipal_advance_tax", /acconto\s+addiz(?:ionale|\.)\s+comunale/i],
   ["employee_social_security", /contributi?\s+(?:inps|previdenzial[ei])|inps\s+lavorator[ei]/i],
   ["irpef_withholding", /irpef\s+(?:trattenut[ae]|netta)|ritenute?\s+irpef/i],
   ["fifth_assignment", /cessione\s+(?:del\s+)?quinto/i],
@@ -69,7 +70,7 @@ export function extractLocalCandidates(pages, documentType, periodYear = null) {
     const lines = pageText.split(/\n+/).map(line => line.trim()).filter(Boolean);
 
     if (documentType === "payslip") {
-      const headerIndex = lines.findIndex(line => /paga\\s+base.*scatti|scatti.*paga\\s+base/i.test(line));
+      const headerIndex = lines.findIndex(line => /paga\s+base.*scatti|scatti.*paga\s+base/i.test(line));
       if (headerIndex >= 0) {
         for (const candidateLine of lines.slice(headerIndex + 1, headerIndex + 5)) {
           const values = [...candidateLine.matchAll(new RegExp(MONEY.source, "g"))].map(match => match[0]);
