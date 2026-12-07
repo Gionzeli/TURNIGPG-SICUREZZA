@@ -250,7 +250,7 @@ export function createDocumentsRouter({ pool, config }) {
       }
 
       const aiConsent = req.body.aiConsent === "true";
-      if (aiConsent) {
+      if (aiConsent && documentType !== "other") {
         try {
           const redactText = (source, identifier) => {
             const needle = String(identifier ?? "").trim();
