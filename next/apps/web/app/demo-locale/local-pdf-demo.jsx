@@ -8,7 +8,7 @@ import { extractLocalDocumentMetadata } from "./local-document-metadata";
 const MAX_BYTES = 15 * 1024 * 1024;
 const MAX_PAGES = 6;
 
-export default function appendConfirmedRows(existing = [], incoming = []) {
+function appendConfirmedRows(existing = [], incoming = []) {
   const rows = [...existing];
   const seen = new Set(rows.map(row => JSON.stringify([
     row.sourceFile, row.type, row.employeeKey, row.periodKey, row.date,
@@ -27,7 +27,7 @@ export default function appendConfirmedRows(existing = [], incoming = []) {
   return rows;
 }
 
-function LocalPdfDemo() {
+export default function LocalPdfDemo() {
   const [busy, setBusy] = useState(false);
   const [pages, setPages] = useState([]);
   const [fileName, setFileName] = useState("");
