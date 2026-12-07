@@ -90,3 +90,16 @@ test("reads Zucchetti ordinary and overtime hours when labels and values are on 
   assert.equal(rows.find(row => row.fieldKey === "paid_overtime_hours")?.candidateValue, "40,50");
   assert.equal(rows.filter(row => ["paid_ordinary_hours", "paid_overtime_hours"].includes(row.fieldKey)).every(row => !row.ambiguous), true);
 });
+
+
+test("extracts Zucchetti overtime quantity before ORE, not the rate or euro amount", () => {
+  const rows = findPayrollLineCandidates([{
+    pageNumber: 2,
+    text: "* Z40030 Straordinario 30% 11,67295 40,50000 ORE 472,75"
+  }]);
+  const overtimeHours = rows.find(row => row.fieldKey === "paid_overtime_hours");
+  assert.ok(overtimeHours);
+  assert.equal(overtimeHours.candidateValue, "40,50000");
+  assert.deepEqual(overtimeHours.alternatives, ["40,50000"]);
+  assert.equal(overtimeHours.ambiguous, false);
+});
