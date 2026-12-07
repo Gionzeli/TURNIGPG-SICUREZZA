@@ -152,3 +152,37 @@ test("recognizes G4 abbreviated payroll rows and sums only explicitly percentage
   assert.equal(rows.find(row => row.fieldKey === "municipal_additional_tax")?.candidateValue, "10,74");
   assert.equal(rows.find(row => row.fieldKey === "irpef_withholding")?.candidateValue, "47,09");
 });
+
+
+test("extracts G4 totals printed on the row below their labels without confusing total IRPEF with total deductions", () => {
+  const rows = findPayrollLineCandidates([{
+    pageNumber: 2,
+    text: [
+      "CONTRIBUTO IVS 2.234,00 9,19000% 205,31",
+      "TOTALE CONTRIBUTI SOCIALI",
+      "1.593,38 1.593,00 155,48 2,78 158,26",
+      "TOTALE TRATTENUTE IRPEF T.S.",
+      "12,70",
+      "TOTALE TRATTENUTE IRPEF",
+      "1.183,93 272,30 225,21 47,09",
+      "TOTALE TRATTENUTE",
+      "12,81 0,88 0,54 37,01 268,75",
+      "NETTO BUSTA ATTUALE",
+      "0,54 1.382,00",
+      "9117 RATA ADDIZ.REGIONALE A.P. 26,27",
+      "9119 RATA ADD.COMUNALE A.P. 10,74",
+      "TRATT. SINDACALE 0,88"
+    ].join("\n")
+  }]);
+  const value = key => rows.find(row => row.fieldKey === key)?.candidateValue;
+  assert.equal(value("employee_social_security"), "205,31");
+  assert.equal(value("social_security_contributions"), "158,26");
+  assert.equal(value("substitute_tax_withholding"), "12,70");
+  assert.equal(value("irpef_withholding"), "47,09");
+  assert.equal(value("other_withholdings_total"), "268,75");
+  assert.equal(value("net_pay"), "1.382,00");
+  assert.equal(value("regional_additional_tax"), "26,27");
+  assert.equal(value("municipal_additional_tax"), "10,74");
+  assert.equal(value("union_dues"), "0,88");
+  assert.equal(rows.filter(row => row.fieldKey === "other_withholdings_total").length, 1);
+});
