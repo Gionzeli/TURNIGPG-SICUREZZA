@@ -123,6 +123,13 @@ export function extractLocalCandidates(pages, documentType, periodYear = null) {
           const quantity = isHours || fieldKey === "overtime_pay" || fieldKey === "worked_rest_pay"
             ? [...quantitySource.matchAll(/(\d{1,3}(?:[. ]\d{3})*[, .]\d{2,5})\s*ORE\b/gi)].map(m => m[1].replace(/ /g, ""))
             : [];
+          if (isHours) {
+            const explicitLabel = fieldKey === "paid_ordinary_hours"
+              ? /ore\\s+ordinarie(?:\\s+(?:retribuite|pagate))?\\s*[:=]?\\s*(\\d{1,3}(?:[.,]\\d{1,5})?)/i
+              : /ore\\s+straordinarie(?:\\s+(?:retribuite|pagate))?\\s*[:=]?\\s*(\\d{1,3}(?:[.,]\\d{1,5})?)/i;
+            const labeledHours = explicitLabel.exec(line)?.[1];
+            if (labeledHours) quantity.splice(0, quantity.length, labeledHours);
+          }
           if ((isHours || fieldKey === "overtime_pay" || fieldKey === "worked_rest_pay") && quantity.length === 0) {
             const labelPattern = fieldKey === "paid_ordinary_hours"
               ? /ore\s+ordinarie(?:\s+(?:retribuite|pagate))?\s*[:=]?\s*(\d{1,3}(?:[.,]\d{1,5})?)/i
