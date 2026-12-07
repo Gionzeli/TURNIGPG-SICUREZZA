@@ -16,7 +16,10 @@ async function makePdf(lines) {
     pdf.on("end", resolve);
     pdf.on("error", reject);
   });
-  for (const line of lines) pdf.fontSize(12).text(line);
+  for (const line of lines) {
+    pdf.fontSize(12).text(line);
+    pdf.moveDown(0.5);
+  }
   pdf.end();
   await finished;
   return Buffer.concat(chunks);
