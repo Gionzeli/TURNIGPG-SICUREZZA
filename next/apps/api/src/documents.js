@@ -265,7 +265,7 @@ export function createDocumentsRouter({ pool, config }) {
         pool.query(`SELECT id, field_key, field_value, verification_status FROM extracted_values
           WHERE document_id = $1 AND verification_status IN ('confirmed','corrected')
             AND field_key = ANY($2::text[])`, [payslip.id, [
-              "paid_hours_total","paid_night_hours","paid_sunday_hours","paid_holiday_hours","paid_worked_rest_hours"
+              "paid_hours_total","paid_ordinary_hours","paid_overtime_hours","paid_night_hours","paid_sunday_hours","paid_holiday_hours","paid_worked_rest_hours"
             ]])
       ]);
       if (!shiftRows.rowCount) return res.status(422).json({ error: "Conferma prima le righe turno del documento" });
