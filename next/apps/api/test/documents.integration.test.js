@@ -244,6 +244,12 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
       JSON.stringify({ date: "2026-09-07", shifts: [{ start: "08:00", end: "10:00" }] })
     ]
   );
+  // Discard any automatically extracted duplicate hour candidates from the
+  // upload fixture so this route test isolates the explicitly reviewed values.
+  await pool.query(
+    "UPDATE extracted_values SET verification_status = 'rejected' WHERE document_id = $1 AND field_key = ANY($2::text[])",
+    [documentId, ["paid_ordinary_hours", "paid_overtime_hours"]]
+  );
   await pool.query(
     `INSERT INTO extracted_values
        (document_id, field_key, field_value, page_number, source_excerpt, verification_status)
