@@ -4,6 +4,7 @@ import { writeAuditEvent } from "./audit-log.js";
 
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 8;
+const MAX_TRACKED_IPS = 10_000;
 const attempts = new Map();
 const DUMMY_PASSWORD_HASH = await hashPassword("dummy-credential-check-never-valid");
 
@@ -11,6 +12,13 @@ function limited(ip) {
   const now = Date.now();
   const entry = attempts.get(ip);
   if (!entry || entry.until <= now) {
+    if (attempts.size >= MAX_TRACKED_IPS) {
+      for (const [trackedIp, tracked] of attempts) {
+        if (tracked.until <= now) attempts.delete(trackedIp);
+      }
+      // Bound memory even if an attacker rotates source IPs during the window.
+      if (attempts.size >= MAX_TRACKED_IPS) attempts.delete(attempts.keys().next().value);
+    }
     attempts.set(ip, { count: 1, until: now + WINDOW_MS });
     return false;
   }
