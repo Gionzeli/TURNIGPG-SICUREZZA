@@ -197,3 +197,12 @@ test("pairs G4 P.B.T.C. with seniority steps from the following value row", () =
   assert.equal(rows.find(row => row.fieldKey === "seniority_steps")?.candidateValue, "15,00");
   assert.equal(rows.filter(row => row.fieldKey === "seniority_steps").length, 1);
 });
+
+
+test("recognizes Securpol Netto del mese", () => {
+  const rows = findPayrollLineCandidates([{
+    pageNumber: 3,
+    text: "NETTO DEL MESE 1.643,00 €"
+  }]);
+  assert.equal(rows.find(row => row.fieldKey === "net_pay")?.candidateValue, "1.643,00");
+});
