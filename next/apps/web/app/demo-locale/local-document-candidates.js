@@ -144,7 +144,7 @@ export function extractLocalCandidates(pages, documentType, periodYear = null) {
           const amounts = isHours
             ? quantity
             : (fieldKey === "overtime_pay" || fieldKey === "worked_rest_pay")
-              ? (line.match(new RegExp("\\bORE\\b\s+(" + MONEY.source + ")", "i")) || []).slice(1)
+              ? (line.match(new RegExp("\\bORE\\b\\s+(" + MONEY.source + ")", "i")) || []).slice(1)
               : [...line.matchAll(new RegExp(MONEY.source, "g"))].map(m => m[0]);
           const unique = [...new Set(amounts)];
           const explicitHoursKey = fieldKey === "overtime_pay"
