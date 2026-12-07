@@ -38,7 +38,11 @@ Il form web presenta una casella non preselezionata. Solo se l'operatore la spun
 
 Configurare sul server API (mai nel frontend): `OPENAI_API_KEY` e `OPENAI_MODEL` con un modello abilitato all'account e che supporti JSON mode. Il codice non contiene chiavi. Le risposte AI vengono filtrate per campo ammesso, pagina ed estratto riscontrabile nel testo della pagina; i candidati sono sempre `pending` e non alimentano calcoli automatici. L'oscuramento nominale è una minimizzazione, non garantisce anonimizzazione: il testo può contenere altri dati personali. Eseguire `npm test` in `next/apps/api`.
 
-## Confronto turni/cedolino (API iniziale)\n\nÈ disponibile `POST /api/documents/compare` (sessione autenticata e same-origin), con `shiftDocumentId` e `payslipDocumentId`. Rifiuta documenti di account diversi, tipo errato, dipendente/azienda/anno non coincidenti e richiede righe turno confermate. Confronta solo quantità cedolino già confermate: totale, notturne, domenicali, festive nazionali e ore lavorate nel riposo esplicitamente marcato. Se il cedolino non riporta la quantità, la categoria resta `not_found`; non si deduce. Il risultato è una API backend: la schermata web per selezionare i due PDF e visualizzare il prospetto non è ancora collegata.\n\n## Stato implementazione
+## Confronto turni/cedolino (API iniziale)
+
+È disponibile `POST /api/documents/compare` (sessione autenticata e same-origin), con `shiftDocumentId` e `payslipDocumentId`. Rifiuta documenti di account diversi, tipo errato, dipendente/azienda/anno non coincidenti e richiede righe turno confermate. Confronta solo quantità cedolino già confermate: totale, notturne, domenicali, festive nazionali e ore lavorate nel riposo esplicitamente marcato. Se il cedolino non riporta la quantità, la categoria resta `not_found`; non si deduce. La pagina web contiene ora il pannello per confrontare gli ID dei due documenti e mostrare le discrepanze. Dopo upload, gli ID vengono precompilati; le righe devono essere confermate nella pagina di verifica.
+
+## Stato implementazione
 
 Disponibili in sviluppo:
 - caricamento PDF fino a 15 MB tramite API server-side;
@@ -78,6 +82,6 @@ Non ancora pronto per l'uso con documenti retributivi reali o per la pubblicazio
 - il lettore non trascrive ancora in modo completo e speculare tutte le voci del cedolino, inclusi INPS, IRPEF, addizionali, cessione del quinto e altre trattenute; la regola del totale residuale “altre trattenute” è specificata ma non implementata;
 - il lettore ferie/permessi e la riconciliazione dei saldi non sono ancora completati;
 - non sono ancora implementate le tabelle suggerimenti/problemi e il flusso di assistenza/supporto al servizio;
-- non sono pronti confronto cedolino/turni, regole CCNL versionate, report finali, backup e gestione completa della conservazione.
+- il confronto è una prima riconciliazione quantitativa, non il verificatore completo: mancano profili orario individuale/CCNL per classificare straordinario e maggiorazioni, confronto economico completo, report esportabili e backup;
 
 La vecchia PWA resta isolata e invariata nella branch `main`.
