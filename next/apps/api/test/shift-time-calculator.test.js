@@ -121,3 +121,20 @@ test("splits an overnight shift across calendar days for Sunday and holiday tota
   assert.equal(result.holidayHours, 6);
   assert.equal(result.days.length, 2);
 });
+
+
+test("attributes worked-rest hours only to the explicitly declared rest calendar date across midnight", () => {
+  const result = calculateShiftTotals([
+    { date: "2026-12-05", restDay: true, shifts: [{ start: "22:00", end: "06:00" }] }
+  ]);
+  assert.equal(result.totalHours, 8);
+  assert.equal(result.restDayCount, 1);
+  assert.equal(result.restDayHours, 2);
+  assert.equal(result.workedRestDayHours, 2);
+  assert.deepEqual(result.days.map(day => ({
+    date: day.date, isRestDay: day.isRestDay, workedRestDayMinutes: day.workedRestDayMinutes
+  })), [
+    { date: "2026-12-05", isRestDay: true, workedRestDayMinutes: 120 },
+    { date: "2026-12-06", isRestDay: false, workedRestDayMinutes: 0 }
+  ]);
+});
