@@ -5,8 +5,8 @@ import { config } from "./config.js";
 
 const STORAGE_KEY_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.pdf$/i;
 
-export async function processDocumentDeletions({ pool, storageDir, backupDir = null, backupStorageDir = null, storage = null, storageProvider = "local", supabaseUrl, supabaseServiceRoleKey, supabaseStorageBucket, limit = 25 }) {
-  const pdfStorage = storage ?? createPdfStorage({ storageProvider, storageDir, backupStorageDir: backupStorageDir ?? backupDir, supabaseUrl, supabaseServiceRoleKey, supabaseStorageBucket });
+export async function processDocumentDeletions({ pool, storageDir, backupDir = null, backupStorageDir = null, storage = null, limit = 25 }) {
+  const pdfStorage = storage ?? createPdfStorage({ storageDir, backupStorageDir: backupStorageDir ?? backupDir });
   let processed = 0;
   for (let index = 0; index < limit; index += 1) {
     const client = await pool.connect();
@@ -41,10 +41,7 @@ export async function processDocumentDeletions({ pool, storageDir, backupDir = n
         processed += 1;
         continue;
       }
-      await client.query(
-        "DELETE FROM source_documents WHERE id = $1 AND status = 'deleting'",
-        [job.document_id]
-      );
+      await client.query("DELETE FROM source_documents WHERE id = $1 AND status = 'deleting'", [job.document_id]);
       await client.query("DELETE FROM document_deletion_jobs WHERE id = $1", [job.id]);
       await client.query("COMMIT");
       processed += 1;
