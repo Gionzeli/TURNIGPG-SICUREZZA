@@ -176,6 +176,46 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   assert.equal(reviewAudit.rows[0].event_type, "candidate.reviewed");
   assert.deepEqual(reviewAudit.rows[0].metadata, { verificationStatus: "confirmed" });
 
+  // Exercise the real attendance-comparison API: pending values must never
+  // be treated as paid hours until the operator confirms them.
+  const attendanceRows = await pool.query(
+    `INSERT INTO extracted_values
+       (document_id, field_key, field_value, page_number, source_excerpt, verification_status)
+     VALUES
+       ($1, 'attendance_summary', $2::jsonb, 1, 'Ore ordinarie 1,00 · ST 0,30', 'confirmed'),
+       ($1, 'paid_ordinary_hours', $3::jsonb, 1, 'Ore ordinarie retribuite 1,00', 'confirmed'),
+       ($1, 'paid_overtime_hours', $4::jsonb, 1, 'Ore straordinarie retribuite 0,50', 'pending')
+     RETURNING id, field_key`,
+    [
+      documentId,
+      JSON.stringify({ ordinaryMinutes: 60, overtimeMinutes: 30, codeTotals: [{ code: "ST", minutes: 30 }] }),
+      JSON.stringify({ candidate: "1,00" }),
+      JSON.stringify({ candidate: "0,50" })
+    ]
+  );
+  const pendingOvertime = await request(app)
+    .post("/api/documents/compare-attendance")
+    .set("Cookie", "turni_session=" + sessionToken)
+    .set("Origin", "http://localhost:3000")
+    .send({ documentId });
+  assert.equal(pendingOvertime.status, 200, JSON.stringify(pendingOvertime.body));
+  assert.equal(pendingOvertime.body.report.comparisons.find(item => item.fieldKey === "paid_ordinary_hours").status, "matched");
+  assert.equal(pendingOvertime.body.report.comparisons.find(item => item.fieldKey === "paid_overtime_hours").status, "not_found");
+
+  const overtimeCandidate = attendanceRows.rows.find(row => row.field_key === "paid_overtime_hours");
+  await pool.query(
+    "UPDATE extracted_values SET verification_status = 'confirmed' WHERE id = $1 AND document_id = $2",
+    [overtimeCandidate.id, documentId]
+  );
+  const confirmedOvertime = await request(app)
+    .post("/api/documents/compare-attendance")
+    .set("Cookie", "turni_session=" + sessionToken)
+    .set("Origin", "http://localhost:3000")
+    .send({ documentId });
+  assert.equal(confirmedOvertime.status, 200, JSON.stringify(confirmedOvertime.body));
+  assert.equal(confirmedOvertime.body.report.status, "matched");
+  assert.equal(confirmedOvertime.body.report.comparisons.find(item => item.fieldKey === "paid_overtime_hours").differenceMinutes, 0);
+
   const otherReview = await request(app)
     .patch("/api/documents/" + documentId + "/candidates/" + candidateId)
     .set("Cookie", "turni_session=" + otherToken)
