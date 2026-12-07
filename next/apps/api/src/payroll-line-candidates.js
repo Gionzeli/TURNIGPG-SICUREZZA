@@ -14,13 +14,14 @@ const LABELS = [
   ["leave_hours", /ferie\s+(?:godute|residue|maturate)|ore\s+ferie/i],
   ["permit_hours", /permess(?:i|o)\s+(?:godut[oi]|residu[oi]|maturat[oi])|rol\b/i],
   ["taxable_social_security", /imponibile\s+(?:previdenziale|inps)/i],
-  ["employee_social_security", /inps.{0,35}(?:dipendente|lavoratore|c\/dip)|(?:dipendente|lavoratore|c\/dip).{0,35}inps/i],
+  ["employee_social_security", /inps.{0,35}(?:dipendente|lavoratore|c\/dip)|(?:dipendente|lavoratore|c\/dip).{0,35}inps|contributo\s+ivs/i],
   ["employer_social_security", /inps.{0,35}(?:azienda|datore|c\/az)|(?:azienda|datore|c\/az).{0,35}inps/i],
-  ["social_security_contributions", /contributi\s+(?:previdenziali|inps)/i],
+  ["social_security_contributions", /contributi\s+(?:previdenziali|inps|sociali)/i],
   ["taxable_tax", /imponibile\s+fiscale/i],
   ["irpef_gross", /irpef\s+lorda/i],
   ["irpef_net", /irpef\s+netta/i],
-  ["irpef_withholding", /(?:ritenut[ae]|trattenut[ae])\s+irpef|irpef\s+a\s+debito|trattenute\s+irpef/i],
+  ["substitute_tax_withholding", /imposta\s+sostitutiva|trattenute\s+irpef\s+t\.?s\.?|irpef\s+t\.?s\.?/i],
+  ["irpef_withholding", /(?:ritenut[ae]|trattenut[ae])\s+irpef(?!\s+t\.?s\.?)|irpef\s+a\s+debito/i],
   ["tax_deductions", /detrazion(?:e|i)\s+(?:lavoro|imposta|fiscali)|totale\s+detrazion/i],
   ["integrative_treatment", /trattamento\s+integrativo|bonus\s+irpef/i],
   ["regional_additional_tax", /addizionale\s+regionale|addiz\.\s*reg(?:ionale)?\.?/i],
@@ -29,8 +30,8 @@ const LABELS = [
   ["tfr", /\bt\.?f\.?r\.?\b|trattamento\s+di\s+fine\s+rapporto/i],
   ["fifth_assignment", /cessione\s+(?:del\s+)?quinto|quinto\s+cedibile/i],
   ["garnishment", /pignoramento|trattenuta\s+giudiziaria/i],
-  ["union_dues", /quota\s+sindacale|trattenuta\s+sindacale/i],
-  ["other_withholdings_total", /totale\s+trattenute|trattenute\s+totali/i],
+  ["union_dues", /quota\s+sindacale|trattenuta\s+sindacale|tratt\.\s*sindacale/i],
+  ["other_withholdings_total", /totale\s+trattenute(?!\s+irpef)|trattenute\s+totali/i],
   ["other_withholding_line", /altre\s+trattenute/i],
   ["paid_ordinary_hours", /ore\s+ordinarie(?:\s+(?:retribuite|pagate))?/i],
   ["paid_overtime_hours", /ore\s+straordinarie(?:\s+(?:retribuite|pagate))?/i],
@@ -108,7 +109,10 @@ export function findPayrollLineCandidates(pages) {
         const amounts = isPaidHours && quantityBeforeOre.length
           ? quantityBeforeOre
           : [...line.matchAll(new RegExp(MONEY.source, "g"))].map(match => match[0]);
-        const uniqueAmounts = [...new Set(amounts)];
+        let uniqueAmounts = [...new Set(amounts)];
+        if (fieldKey === "employee_social_security" && /contributo\\s+ivs/i.test(line) && uniqueAmounts.length > 1) {
+          uniqueAmounts = [uniqueAmounts[uniqueAmounts.length - 1]];
+        }
         candidates.push({
           fieldKey,
           pageNumber: page.pageNumber,
