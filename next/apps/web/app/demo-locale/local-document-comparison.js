@@ -21,6 +21,23 @@ export function compareConfirmedShiftHours(shiftRows, payrollRows, toleranceHour
   const relevantPayroll = payrollRows.filter(row => row?.type === "payroll" &&
     ["paid_ordinary_hours", "paid_overtime_hours"].includes(row.fieldKey));
   if (!allShifts.length) return { status: "incomplete", reason: "Nessun turno caricato." };
+  const allPayroll = payrollRows.filter(row => row?.type === "payroll");
+  if (!allPayroll.length) return { status: "incomplete", reason: "Carica e conferma anche il cedolino." };
+  const shiftEmployees = [...new Set(allShifts.map(row => row.employeeKey).filter(Boolean))];
+  const payrollEmployees = [...new Set(allPayroll.map(row => row.employeeKey).filter(Boolean))];
+  const shiftPeriods = [...new Set(allShifts.map(row => row.periodKey).filter(Boolean))];
+  const payrollPeriods = [...new Set(allPayroll.map(row => row.periodKey).filter(Boolean))];
+  if (shiftEmployees.length !== 1 || payrollEmployees.length !== 1 ||
+      shiftPeriods.length !== 1 || payrollPeriods.length !== 1) {
+    return { status: "incomplete", reason: "Non riesco a verificare con certezza dipendente e mese su entrambi i documenti: controlla i dati identificativi prima del confronto." };
+  }
+  if (shiftEmployees[0] !== payrollEmployees[0]) {
+    return { status: "mismatch", reason: "I documenti risultano intestati a dipendenti diversi: confronto bloccato." };
+  }
+  if (shiftPeriods[0] !== payrollPeriods[0]) {
+    return { status: "mismatch", reason: "Il periodo dei turni non coincide con il mese del cedolino: confronto bloccato." };
+  }
+
   if (shifts.length !== allShifts.length) {
     return { status: "incomplete", reason: "Conferma tutte le righe turno prima del confronto." };
   }
