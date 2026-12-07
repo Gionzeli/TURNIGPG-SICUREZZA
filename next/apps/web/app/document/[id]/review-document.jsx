@@ -189,6 +189,7 @@ export default function ReviewDocument({ id }) {
       <p><a href="/">← Torna al caricamento</a></p>
       <h1>Verifica documento</h1>
       <p><strong>{data.document.original_filename}</strong></p>
+      <p><a href={"/api/documents/" + encodeURIComponent(id) + "/pdf"} download style={{ color: "#174f86", fontWeight: 700 }}>Scarica copia del PDF originale</a></p>
       <p>{data.document.employee_name || "Dipendente non indicato"} · {data.document.company_name || "Azienda non indicata"} · {data.document.period_month || "—"}/{data.document.period_year || "—"}</p>
       <section style={{ background: "#f6f8fa", borderRadius: 10, padding: 14, margin: "14px 0" }}>
         <strong>Controllo preliminare dell'identità nel testo PDF</strong>
