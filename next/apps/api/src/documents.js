@@ -461,7 +461,7 @@ export function createDocumentsRouter({ pool, config }) {
           `INSERT INTO extracted_values
              (document_id, field_key, field_value, page_number, source_excerpt, confidence, verification_status)
            VALUES ($1, $2, $3::jsonb, $4, $5, $6, 'pending')`,
-          [document.id, candidate.fieldKey, JSON.stringify(candidate.candidateValue),
+          [document.id, candidate.fieldKey, JSON.stringify({ ...candidate.candidateValue, ambiguous: candidate.ambiguous, extractionSource: candidate.extractionSource }),
             candidate.pageNumber, candidate.sourceExcerpt, candidate.ocrConfidence]
         );
       }
