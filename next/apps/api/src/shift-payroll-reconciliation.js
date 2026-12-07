@@ -17,8 +17,8 @@ function candidateValue(row) {
 
 function hoursToMinutes(value) {
   if (typeof value !== "string" && typeof value !== "number") return null;
-  const raw = String(value).trim().replace(/\\s|h$/gi, "").replace(",", ".");
-  if (!/^\\d+(?:\\.\\d{1,4})?$/.test(raw)) return null;
+  const raw = String(value).trim().replace(/\s|h$/gi, "").replace(",", ".");
+  if (!/^\d+(?:\.\d{1,4})?$/.test(raw)) return null;
   const hours = Number(raw);
   if (!Number.isFinite(hours) || hours < 0 || hours > 1000) return null;
   return Math.round(hours * 60);
