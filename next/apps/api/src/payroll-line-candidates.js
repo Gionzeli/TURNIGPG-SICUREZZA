@@ -113,10 +113,22 @@ export function findPayrollLineCandidates(pages) {
         if (fieldKey === "employee_social_security" && /contributo\s+ivs/i.test(line) && uniqueAmounts.length > 1) {
           uniqueAmounts = [uniqueAmounts[uniqueAmounts.length - 1]];
         }
+        let sourceExcerpt = line.slice(0, 500);
+        const pairedTrailingFields = new Set([
+          "net_pay", "social_security_contributions", "irpef_withholding",
+          "substitute_tax_withholding", "other_withholdings_total"
+        ]);
+        if (pairedTrailingFields.has(fieldKey) && uniqueAmounts.length === 0 && lines[index + 1]) {
+          const nextAmounts = [...lines[index + 1].matchAll(new RegExp(MONEY.source, "g"))].map(match => match[0]);
+          if (nextAmounts.length) {
+            uniqueAmounts = [nextAmounts[nextAmounts.length - 1]];
+            sourceExcerpt = (line + " | " + lines[index + 1]).slice(0, 500);
+          }
+        }
         candidates.push({
           fieldKey,
           pageNumber: page.pageNumber,
-          sourceExcerpt: line.slice(0, 500),
+          sourceExcerpt,
           candidateValue: uniqueAmounts.length === 1 ? uniqueAmounts[0] : null,
           alternatives: uniqueAmounts,
           ambiguous: uniqueAmounts.length !== 1,
