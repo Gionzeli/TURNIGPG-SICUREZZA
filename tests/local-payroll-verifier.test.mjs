@@ -166,3 +166,8 @@ test("separa riposi lavorati e permessi lavorati dal totale delle ore", () => {
  assert.equal(result.totals.worked_permission, 4);
  assert.deepEqual(result.differences, [{ category:"worked", shiftsHours:16, payrollHours:12, delta:4 }]);
 });
+
+test("estrae separatamente anche le ore di permesso lavorato", () => {
+ const result = extractPayrollComparison("Ore di permesso lavorato: 4,00");
+ assert.equal(result.hours.worked_permission, 4);
+});
