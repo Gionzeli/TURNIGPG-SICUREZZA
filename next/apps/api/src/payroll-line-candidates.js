@@ -32,6 +32,8 @@ const LABELS = [
   ["union_dues", /quota\s+sindacale|trattenuta\s+sindacale/i],
   ["other_withholdings_total", /totale\s+trattenute|trattenute\s+totali/i],
   ["other_withholding_line", /altre\s+trattenute/i],
+  ["paid_ordinary_hours", /ore\s+ordinarie(?:\s+(?:retribuite|pagate))?/i],
+  ["paid_overtime_hours", /ore\s+straordinarie(?:\s+(?:retribuite|pagate))?/i],
   ["paid_hours_total", /ore\s+(?:ordinarie\s+)?retribuite|totale\s+ore\s+retribuite/i],
   ["paid_night_hours", /ore\s+notturne\s+(?:retribuite|pagate)/i],
   ["paid_sunday_hours", /ore\s+domenicali\s+(?:retribuite|pagate)/i],
