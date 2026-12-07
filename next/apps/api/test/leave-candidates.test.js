@@ -69,3 +69,16 @@ test("reads Zucchetti ratei table columns without confusing prior-year residual 
   ]);
   assert.ok(rows.every(row => row.ambiguous === false));
 });
+
+
+test("reads separate permessi balances from a Zucchetti ratei table", () => {
+  const rows = findLeaveCandidates([{
+    pageNumber: 3,
+    text: "Permessi A.P. Residuo AP Maturato Goduto Saldo\n12,00000 8,00000 2,00000 18,00000 ORE"
+  }]);
+  assert.deepEqual(rows.map(row => [row.fieldKey, row.candidateValue, row.unit]), [
+    ["permits_accrued", "8,00000", "hours"],
+    ["permits_used", "2,00000", "hours"],
+    ["permits_residual", "18,00000", "hours"]
+  ]);
+});
