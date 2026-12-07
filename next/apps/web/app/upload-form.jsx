@@ -58,7 +58,7 @@ export default function UploadForm() {
       return;
     }
     if (!storageConsent) {
-      setError("Per procedere devi autorizzare il caricamento del PDF sul server privato. Senza consenso il documento non viene inviato.");
+      setError("Per procedere autorizzi il trasferimento del PDF alla tua installazione Turni GPG, dove viene archiviato sul disco locale. Non viene conservato in un archivio cloud. Usa questa funzione solo con un server o computer sotto il tuo controllo.");
       return;
     }
     if (documentType === "payslip" && (!periodYear || !periodMonth)) {
@@ -166,11 +166,11 @@ export default function UploadForm() {
         </div>
         <label style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
           <input type="checkbox" required checked={storageConsent} onChange={e => setStorageConsent(e.target.checked)} />
-          <span>Autorizzo, per questo documento, il caricamento del PDF originale e dei dati estratti sul server privato associato al mio account, per archivio e analisi. Se non seleziono questa casella, il documento non viene inviato. Il consenso all’eventuale AI cloud è separato.</span>
+          <span>Autorizzo, per questo documento, il trasferimento del PDF originale alla mia installazione di Turni GPG per archivio sul disco locale del server. Il PDF non viene archiviato in servizi cloud. Il consenso all’analisi AI online è separato e facoltativo.</span>
         </label>
         <label style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
           <input type="checkbox" checked={aiConsent} onChange={e => setAiConsent(e.target.checked)} />
-          <span>Acconsento, per questo documento, a inviare al servizio AI cloud configurato il testo estratto dal PDF (non il file originale). Il sistema oscura il nome del dipendente e dell’azienda inseriti, ma altri dati personali o identificativi presenti nel testo potrebbero non essere riconosciuti e rimossi. I risultati restano da verificare. Se non seleziono, il testo non viene inviato all’AI cloud.</span>
+          <span>Acconsento, per questo documento, a inviare al servizio AI online configurato soltanto il testo estratto (mai il PDF originale). Prima dell’invio vengono oscurati nome e azienda inseriti e alcuni identificativi comuni, come codice fiscale, IBAN, email e numeri di telefono. Potrebbero restare altri dati personali nel testo. I risultati vanno verificati. Se non seleziono, nessun testo viene inviato all’AI.</span>
         </label>
         <label style={{ display: "grid", gap: 6 }}>
           File PDF (massimo 15 MB)
