@@ -21,6 +21,14 @@ test("takes Zucchetti overtime quantity from the ORE column, not the euro amount
   assert.equal(rows.find(row => row.fieldKey === "paid_overtime_hours").value, "40,50000");
 });
 
+test("extracts ordinary and overtime paid hours from the Securpol payroll summary", () => {
+  const rows = extractLocalCandidates([
+    { pageNumber: 2, text: "Ore ordinarie 94,25 Ore straordinarie 40,50" }
+  ], "payslip");
+  assert.equal(rows.find(row => row.fieldKey === "paid_ordinary_hours").value, "94,25");
+  assert.equal(rows.find(row => row.fieldKey === "paid_overtime_hours").value, "40,50");
+});
+
 test("does not choose between multiple possible net amounts", () => {
   const rows = extractLocalCandidates([
     { pageNumber: 3, text: "Netto da pagare 1.200,00 1.350,00 euro" }
