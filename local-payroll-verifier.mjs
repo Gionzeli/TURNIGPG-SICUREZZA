@@ -89,6 +89,9 @@ export function verifyPayrollAgainstShifts({ employee, payroll, shifts, toleranc
     byPost: Object.fromEntries(Object.entries(byPost).map(([key, value]) => [key, round2(value / 60)]))
   };
   const expected = payroll.hours && typeof payroll.hours === "object" ? payroll.hours : {};
+  if (expected.ordinary !== undefined || expected.overtime !== undefined) {
+    issues.push("Ore ordinarie e straordinarie rilevate sul cedolino, ma non confrontate automaticamente: la classificazione richiede regole contrattuali verificate.");
+  }
   const differences = [];
   for (const [key, actual] of [["worked", totals.worked], ["worked_rest", totals.worked_rest], ["worked_permission", totals.worked_permission], ["night", totals.night], ["sunday", totals.sunday], ["holiday", totals.holiday]]) {
     if (actual === null) continue;
