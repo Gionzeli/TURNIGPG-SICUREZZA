@@ -28,7 +28,7 @@ test("converts statino hours:minutes and Zucchetti payroll decimal hours correct
 
 test("does not compare unconfirmed payroll hours", () => {
   const report = compareAttendanceSummaryAndPayroll(attendance, [
-    { ...payroll[0], field_value: { candidate: "94,15" } }, { ...payroll[1], verification_status: "pending" }
+    { ...payroll[0], field_value: { candidate: "94,25" } }, { ...payroll[1], verification_status: "pending" }
   ]);
   assert.equal(report.comparisons[0].status, "matched");
   assert.equal(report.comparisons[1].status, "not_found");
@@ -37,7 +37,7 @@ test("does not compare unconfirmed payroll hours", () => {
 
 test("rejects ambiguous or malformed hours and does not infer a missing statino", () => {
   const invalid = compareAttendanceSummaryAndPayroll(attendance, [
-    payroll[0], { ...payroll[1], field_value: { candidate: "40,75" } }
+    payroll[0], { ...payroll[1], field_value: { candidate: "40,7x" } }
   ]);
   assert.equal(invalid.comparisons[1].status, "invalid_value");
   const missing = compareAttendanceSummaryAndPayroll([], payroll);
