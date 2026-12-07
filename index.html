@@ -1416,7 +1416,7 @@ if(!X.onb&&!X.pin)startOnb();
   const result=byId("payrollCheckResult"),button=byId("runPayrollCheck");
   try{
    const employee=byId("checkEmployee").value.trim(),payrollEmployee=byId("checkPayrollEmployee").value.trim(),selectedMonth=month.value;
-   if(!employee||!payrollEmployee||!/^\\d{4}-(0[1-9]|1[0-2])$/.test(selectedMonth)){result.textContent="Inserisci dipendente e mese validi.";return}
+   if(!employee||!payrollEmployee||!/^\d{4}-(0[1-9]|1[0-2])$/.test(selectedMonth)){result.textContent="Inserisci dipendente e mese validi.";return}
    const hours={};for(const [field,key] of [["checkWorked","worked"],["checkOrdinary","ordinary"],["checkOvertime","overtime"],["checkWorkedRest","worked_rest"],["checkWorkedPermission","worked_permission"],["checkNight","night"],["checkSunday","sunday"],["checkHoliday","holiday"]]){const v=parseHours(byId(field).value);if(v!==null)hours[key]=v}
    if(!Object.keys(hours).length){result.textContent="Inserisci almeno una categoria di ore del cedolino.";return}
    button.disabled=true;result.textContent="Calcolo in corso…";
