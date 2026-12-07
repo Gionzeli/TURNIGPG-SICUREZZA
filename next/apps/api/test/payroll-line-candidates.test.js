@@ -70,13 +70,12 @@ test("recognizes separately printed paid night and rest-work quantities", () => 
 });
 
 
-test("recognizes ordinary and overtime quantities printed in the payroll summary", () => {
+test("does not classify Securpol statino HH/MM quantities as decimal payroll hours", () => {
   const rows = findPayrollLineCandidates([{
-    pageNumber: 3,
-    text: "Ore ordinarie 94,15hm\nOre straordinarie 40,30hm"
+    pageNumber: 1,
+    text: "GIORNO ORE ORDINARIE STRAORDINARIE GIUSTIFICATIVI TIMBRATURE\nOre ordinarie 94,15hm\nST STRAORDINARIO 40,30hm"
   }]);
-  assert.equal(rows.find(row => row.fieldKey === "paid_ordinary_hours")?.candidateValue, "94,15");
-  assert.equal(rows.find(row => row.fieldKey === "paid_overtime_hours")?.candidateValue, "40,30");
+  assert.equal(rows.some(row => ["paid_ordinary_hours", "paid_overtime_hours"].includes(row.fieldKey)), false);
 });
 
 test("reads Zucchetti ordinary and overtime hours when labels and values are on adjacent rows", () => {
