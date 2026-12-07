@@ -107,7 +107,7 @@ export default function LocalPdfDemo() {
                 const context = canvas.getContext("2d", { willReadFrequently: true });
                 await page.render({ canvasContext: context, canvas, viewport }).promise;
                 const result = await worker.recognize(canvas);
-                const recognized = String(result.data?.text ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\\n").trim();
+                const recognized = String(result.data?.text ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim();
                 if (recognized.length > candidate.text.length) {
                   candidate.text = recognized;
                   candidate.source = "ocr-locale";
@@ -265,7 +265,7 @@ export default function LocalPdfDemo() {
           </div>
           {pages.map(page => (
             <details key={page.pageNumber} open>
-              <summary style={{ cursor: "pointer", fontWeight: 700 }}>Pagina {page.pageNumber} — {page.text.length} caratteri</summary>
+              <summary style={{ cursor: "pointer", fontWeight: 700 }}>Pagina {page.pageNumber} — {page.text.length} caratteri{page.source === "ocr-locale" ? " · OCR locale" : ""}</summary>
               <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", background: "#f8fafc", border: "1px solid #e5e7eb", borderRadius: 8, padding: 12, fontSize: 13, lineHeight: 1.5, maxHeight: 420, overflow: "auto" }}>
                 {page.text || "Nessun testo selezionabile rilevato in questa pagina."}
               </pre>
