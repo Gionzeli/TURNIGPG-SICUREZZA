@@ -118,7 +118,8 @@ export function createDocumentsRouter({ pool, config }) {
         .replace(/[\\r\\n\\0-\\x1f\\x7f"]/g, "_").slice(0, 180) || "documento.pdf";
       res.setHeader("Content-Type", "application/pdf");
       res.setHeader("Content-Length", String(pdf.length));
-      res.setHeader("Content-Disposition", `attachment; filename="documento.pdf"; filename*=UTF-8''${encodeURIComponent(safeName)}`);
+      const fallbackName = safeName.replace(/[^\x20-\x7e]/g, "_");
+      res.setHeader("Content-Disposition", "attachment; filename=\"" + fallbackName + "\"; filename*=UTF-8\'\'" + encodeURIComponent(safeName));
       res.setHeader("Cache-Control", "private, no-store");
       return res.status(200).send(pdf);
     } catch (error) { next(error); }
