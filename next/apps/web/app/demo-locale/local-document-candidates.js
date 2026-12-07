@@ -22,7 +22,7 @@ const PAYROLL_LABELS = [
 ];
 const MONEY = /(?:\\d{1,3}(?:[. ]\\d{3})+|\\d+)[,.]\\d{2,5}/g;
 const DATE = /\\b(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{2,4}))?\\b/;
-const CLOCKS = /\\b([01]?\\d|2[0-3])[:.]([0-5]\\d)(?:\\s*(?:-|–|—|a|alle)\\s*|\\s+)([01]?\\d|2[0-3])[:.]([0-5]\\d)\\b/gi;
+const CLOCKS = /\\b([01]?\\d|2[0-3])[:.]([0-5]\\d)(?:\\s*(?:-|–|—|a|alle)\\s*|\\s+)([01]?\\d|2[0-3])[:.]([0-5]\\d)\\b/gi;\nconst WEEKDAY_ROW = /^\\s*(\\d{1,2})\\s+(lun(?:edì|edi)?|mar(?:tedì|tedi)?|mer(?:coledì|coledi)?|gio(?:vedì|vedi)?|ven(?:erdì|erdi)?|sab(?:ato)?|dom(?:enica)?)\\b/i;\nconst WEEKDAY_INDEX = { lun: 1, mar: 2, mer: 3, gio: 4, ven: 5, sab: 6, dom: 0 };\nconst PERIOD = /\\b(?:dal|periodo\\s+dal)\\s+(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4})\\s+(?:al|fino\\s+al)\\s+(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4})\\b/i;
 
 function validIsoDate(year, month, day) {
   const d = new Date(Date.UTC(year, month - 1, day));
