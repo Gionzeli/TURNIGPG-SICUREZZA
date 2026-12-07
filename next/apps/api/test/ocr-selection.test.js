@@ -18,5 +18,5 @@ test("OCR is skipped when the page already contains a substantial text layer", (
       "Ore ordinarie 160,00",
       "Ore straordinarie 12,00",
       "Totale competenze e trattenute"
-    ].join("\\n")), false);
+    ].join("\n")), false);
 });
