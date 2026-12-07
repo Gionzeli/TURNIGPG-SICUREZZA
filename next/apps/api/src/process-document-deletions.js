@@ -5,7 +5,7 @@ import { config } from "./config.js";
 
 const STORAGE_KEY_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.pdf$/i;
 
-export async function processDocumentDeletions({ pool, storageDir, backupDir = null, storage = null, storageProvider = "local", supabaseUrl, supabaseServiceRoleKey, supabaseStorageBucket, limit = 25 }) {\n  const pdfStorage = storage ?? createPdfStorage({ storageProvider, storageDir, backupStorageDir: backupDir, supabaseUrl, supabaseServiceRoleKey, supabaseStorageBucket });
+export async function processDocumentDeletions({ pool, storageDir, backupDir = null, backupStorageDir = null, storage = null, storageProvider = "local", supabaseUrl, supabaseServiceRoleKey, supabaseStorageBucket, limit = 25 }) {\n  const pdfStorage = storage ?? createPdfStorage({ storageProvider, storageDir, backupStorageDir: backupStorageDir ?? backupDir, supabaseUrl, supabaseServiceRoleKey, supabaseStorageBucket });
   let processed = 0;
   for (let index = 0; index < limit; index += 1) {
     const client = await pool.connect();
