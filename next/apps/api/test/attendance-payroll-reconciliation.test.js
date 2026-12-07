@@ -27,7 +27,7 @@ test("compares Securpol statino hours using hours,minutes notation rather than d
 
 test("does not compare unconfirmed payroll hours", () => {
   const report = compareAttendanceSummaryAndPayroll(attendance, [
-    payroll[0], { ...payroll[1], verification_status: "pending" }
+    { ...payroll[0], field_value: { candidate: "94,15" } }, { ...payroll[1], verification_status: "pending" }
   ]);
   assert.equal(report.comparisons[0].status, "matched");
   assert.equal(report.comparisons[1].status, "not_found");
