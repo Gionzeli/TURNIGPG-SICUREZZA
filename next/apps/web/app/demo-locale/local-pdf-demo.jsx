@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { extractLocalCandidates, groupLocalCandidates } from "./local-document-candidates";
 import { compareConfirmedShiftHours } from "./local-document-comparison";
+import { extractLocalDocumentMetadata } from "./local-document-metadata";
 
 const MAX_BYTES = 15 * 1024 * 1024;
 const MAX_PAGES = 6;
@@ -142,7 +143,8 @@ export default function LocalPdfDemo() {
 
         setPages(extracted);
         setFileName(file.name);
-        setCandidates(extractLocalCandidates(extracted, documentType, Number(periodYear) || null).map((row, id) => ({ ...row, id, confirmed: false })));
+        const metadata = extractLocalDocumentMetadata(extracted, documentType);
+        setCandidates(extractLocalCandidates(extracted, documentType, Number(periodYear) || null).map((row, id) => ({ ...row, ...metadata, id, confirmed: false })));
         const recognizedCount = extracted.filter(page => page.source === "ocr-locale").length;
         if (recognizedCount) {
           setNotice("OCR locale completato su " + recognizedCount + " pagina/e. Controlla ogni dato prima di confermarlo.");
@@ -207,12 +209,12 @@ export default function LocalPdfDemo() {
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12, marginBottom: 14 }}>
         <label style={{ display: "grid", gap: 6 }}>Tipo documento
-          <select value={documentType} onChange={event => { const nextType = event.target.value; setConfirmedArchive(previous => ({ ...previous, [documentType]: candidates.filter(row => row.confirmed) })); setDocumentType(nextType); setCandidates(extractLocalCandidates(pages, nextType, Number(periodYear) || null).map((row, id) => ({ ...row, id, confirmed: false }))); }} disabled={busy} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }}>
+          <select value={documentType} onChange={event => { const nextType = event.target.value; setConfirmedArchive(previous => ({ ...previous, [documentType]: candidates.filter(row => row.confirmed) })); setDocumentType(nextType); const metadata = extractLocalDocumentMetadata(pages, nextType); setCandidates(extractLocalCandidates(pages, nextType, Number(periodYear) || null).map((row, id) => ({ ...row, ...metadata, id, confirmed: false }))); }} disabled={busy} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }}>
             <option value="payslip">Cedolino</option><option value="shift_roster">Turni / ordine di servizio</option>
           </select>
         </label>
         <label style={{ display: "grid", gap: 6 }}>Anno di riferimento
-          <input type="number" min="2000" max="2100" value={periodYear} onChange={event => { const nextYear = event.target.value; setPeriodYear(nextYear); setCandidates(extractLocalCandidates(pages, documentType, Number(nextYear) || null).map((row, id) => ({ ...row, id, confirmed: false }))); }} disabled={busy} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }} />
+          <input type="number" min="2000" max="2100" value={periodYear} onChange={event => { const nextYear = event.target.value; setPeriodYear(nextYear); const metadata = extractLocalDocumentMetadata(pages, documentType); setCandidates(extractLocalCandidates(pages, documentType, Number(nextYear) || null).map((row, id) => ({ ...row, ...metadata, id, confirmed: false }))); }} disabled={busy} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }} />
         </label>
       </div>
       <label style={{ display: "grid", gap: 8, marginBottom: 14 }}>
@@ -278,7 +280,7 @@ export default function LocalPdfDemo() {
       {(comparisonShifts.length > 0 || comparisonPayroll.length > 0) && (
         <section aria-live="polite" style={{ marginTop: 18, border: "1px solid #d5dce5", borderRadius: 10, padding: 14 }}>
           <h3 style={{ marginTop: 0 }}>Confronto ore turni / cedolino</h3>
-          {comparison.status === "incomplete" ? (
+          {comparison.status === "incomplete" || comparison.status === "mismatch" ? (
             <p style={{ marginBottom: 0, color: "#7a4b00" }}>{comparison.reason}</p>
           ) : (
             <>
