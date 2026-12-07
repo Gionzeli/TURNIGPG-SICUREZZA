@@ -32,6 +32,12 @@ printf '%s' '{"email":"utente@example.it","displayName":"Operatore","password":"
 
 Per uso reale, non inserire la password direttamente nella cronologia della shell o in script/versionamento: fornire lo standard input da un canale protetto e limitare l'accesso alla macchina amministrativa. Il comando crea un account attivo, normalizza l'email, applica hash scrypt e rifiuta email duplicate. Non è un pannello amministrativo e non sostituisce un processo di onboarding sicuro.
 
+## Estrazione AI cloud con consenso per documento
+
+Il form web presenta una casella non preselezionata. Solo se l'operatore la spunta, il backend invia al provider configurato il testo estratto, dopo aver sostituito le occorrenze del nome dipendente e dell'azienda inseriti con un segnaposto. Il PDF originale non viene inviato alla API AI. Senza consenso la chiamata cloud non parte. Se il provider non è configurato o risponde con errore, l'upload continua con estrazione locale e mostra un avviso.
+
+Configurare sul server API (mai nel frontend): `OPENAI_API_KEY` e `OPENAI_MODEL` con un modello abilitato all'account e che supporti JSON mode. Il codice non contiene chiavi. Le risposte AI vengono filtrate per campo ammesso, pagina ed estratto riscontrabile nel testo della pagina; i candidati sono sempre `pending` e non alimentano calcoli automatici. L'oscuramento nominale è una minimizzazione, non garantisce anonimizzazione: il testo può contenere altri dati personali. Eseguire `npm test` in `next/apps/api`.
+
 ## Stato implementazione
 
 Disponibili in sviluppo:
