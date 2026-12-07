@@ -13,6 +13,7 @@ import { writeAuditEvent } from "./audit-log.js";
 import { calculateShiftTotals } from "./shift-time-calculator.js";
 import { buildPayrollWithholdingSummary } from "./payroll-withholding-reconciliation.js";
 import { extractCandidatesWithAI } from "./ai-document-extractor.js";
+import { redactAiText } from "./ai-text-redaction.js";
 import { compareConfirmedShiftAndPayroll } from "./shift-payroll-reconciliation.js";
 import { reconcileLeaveBalances } from "./leave-balance-reconciliation.js";
 import { compareAttendanceSummaryAndPayroll } from "./attendance-payroll-reconciliation.js";
@@ -407,23 +408,11 @@ export function createDocumentsRouter({ pool, config }) {
       const aiConsent = req.body.aiConsent === "true";
       if (aiConsent && documentType !== "other") {
         try {
-          const redactText = (source, identifier) => {
-            const needle = String(identifier ?? "").trim();
-            if (!needle) return source;
-            let output = source;
-            let lower = output.toLocaleLowerCase("it");
-            const target = needle.toLocaleLowerCase("it");
-            let index = lower.indexOf(target);
-            while (index >= 0) {
-              output = output.slice(0, index) + "[IDENTIFICATIVO OSCURATO]" + output.slice(index + needle.length);
-              lower = output.toLocaleLowerCase("it");
-              index = lower.indexOf(target, index + "[IDENTIFICATIVO OSCURATO]".length);
-            }
-            return output;
-          };
+          // Only extracted text is sent; the original PDF stays in local storage.
+          // Remove user-entered identity plus common tax/payment/contact identifiers.
           const minimizedPages = pages.map(page => ({
             ...page,
-            text: redactText(redactText(String(page.text ?? ""), employeeName), companyName)
+            text: redactAiText(String(page.text ?? ""), [employeeName, companyName])
           }));
           aiCandidates = await extractCandidatesWithAI(minimizedPages, { apiKey: config.openaiApiKey, model: config.openaiModel });
         } catch (error) { aiWarning = error.message; }
