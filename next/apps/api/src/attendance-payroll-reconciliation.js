@@ -43,25 +43,35 @@ export function compareAttendanceSummaryAndPayroll(attendanceRows, payrollRows) 
     };
   }
   const summary = rows[0].field_value;
+  const overtimeFromCodes = Array.isArray(summary?.codeTotals)
+    ? summary.codeTotals.filter(item => item.code === "ST" && Number.isInteger(item.minutes) && item.minutes >= 0)
+    : [];
+  const overtimeMinutes = Number.isInteger(summary?.overtimeMinutes) && summary.overtimeMinutes >= 0
+    ? summary.overtimeMinutes
+    : overtimeFromCodes.length === 1 ? overtimeFromCodes[0].minutes : null;
   if (!summary || summary.ambiguous === true ||
       !Number.isInteger(summary.ordinaryMinutes) || summary.ordinaryMinutes < 0 ||
-      !Number.isInteger(summary.overtimeMinutes) || summary.overtimeMinutes < 0) {
+      (summary.overtimeMinutes !== undefined && summary.overtimeMinutes !== null &&
+        (!Number.isInteger(summary.overtimeMinutes) || summary.overtimeMinutes < 0)) ||
+      overtimeFromCodes.length > 1) {
     return {
       method: "deterministic-confirmed-data-only",
       status: "attendance_incomplete",
       comparisons: [],
-      warning: "Il riepilogo statino non contiene quantità ordinarie e straordinarie valide e confermate."
+      warning: "Il riepilogo statino non contiene quantità ordinarie valide oppure presenta più totali straordinario ST."
     };
   }
   const comparisons = [
-    result("paid_ordinary_hours", "Ore ordinarie (formato ore,minuti)", summary.ordinaryMinutes, payrollRows),
-    result("paid_overtime_hours", "Ore straordinarie (formato ore,minuti)", summary.overtimeMinutes, payrollRows)
+    result("paid_ordinary_hours", "Ore ordinarie (formato ore,minuti)", summary.ordinaryMinutes, payrollRows)
   ];
+  if (overtimeMinutes !== null) {
+    comparisons.push(result("paid_overtime_hours", "Ore straordinarie (formato ore,minuti)", overtimeMinutes, payrollRows));
+  }
   return {
     method: "deterministic-confirmed-data-only",
     status: comparisons.some(item => item.status === "mismatch") ? "differences_found" :
       comparisons.every(item => item.status === "matched") ? "matched" : "partially_reconciled",
     comparisons,
-    warning: "Confronto delle quantità stampate in formato ore,minuti. Non applica arrotondamenti, maggiorazioni o regole CCNL; valori mancanti o non confermati restano non confrontati."
+    warning: "Ore ordinarie e totale causale ST confrontati solo se stampati e confermati, in formato ore,minuti. Non applica arrotondamenti, maggiorazioni o regole CCNL; valori mancanti o non confermati restano non confrontati."
   };
 }
