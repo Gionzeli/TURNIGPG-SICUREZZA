@@ -100,10 +100,14 @@ export function findPayrollLineCandidates(pages) {
         });
         // Zucchetti labels this pay item "Straordinario", while its quantity
         // is the numeric column immediately before ORE (not the euro amount).
-        if (fieldKey === "overtime_pay" && quantityBeforeOre.length === 1 &&
-            !candidates.some(item => item.fieldKey === "paid_overtime_hours" && item.pageNumber === page.pageNumber)) {
+        const explicitPaidQuantityKey = fieldKey === "overtime_pay"
+          ? "paid_overtime_hours"
+          : fieldKey === "worked_rest_pay" ? "paid_worked_rest_hours" : null;
+        if (explicitPaidQuantityKey && quantityBeforeOre.length === 1 &&
+            !candidates.some(item => item.fieldKey === explicitPaidQuantityKey && item.pageNumber === page.pageNumber &&
+              item.sourceExcerpt === line.slice(0, 500))) {
           candidates.push({
-            fieldKey: "paid_overtime_hours",
+            fieldKey: explicitPaidQuantityKey,
             pageNumber: page.pageNumber,
             sourceExcerpt: line.slice(0, 500),
             candidateValue: quantityBeforeOre[0],
