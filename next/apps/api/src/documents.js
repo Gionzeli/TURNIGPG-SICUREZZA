@@ -409,7 +409,29 @@ export function createDocumentsRouter({ pool, config }) {
       const shiftCandidates = documentType === "shift_roster"
         ? findShiftCandidates(pages, { periodYear: year })
         : [];
-      const applicableAiCandidates = aiCandidates.filter(c => documentType === "payslip" ? c.fieldKey !== "shift_entry" : documentType === "shift_roster" ? c.fieldKey === "shift_entry" : false);
+      const localPayrollKeys = new Set(payrollCandidates.map(candidate => `${candidate.fieldKey}:${candidate.pageNumber}`));
+      const localShiftKeys = new Set(shiftCandidates.map(candidate => JSON.stringify({
+        pageNumber: candidate.pageNumber,
+        date: candidate.value.date,
+        shifts: candidate.value.shifts.map(({ start, end }) => ({ start, end })),
+        restDay: candidate.value.restDay === true
+      })));
+      const applicableAiCandidates = aiCandidates.filter(candidate => {
+        if (documentType === "payslip") {
+          return candidate.fieldKey !== "shift_entry" &&
+            !localPayrollKeys.has(`${candidate.fieldKey}:${candidate.pageNumber}`);
+        }
+        if (documentType === "shift_roster" && candidate.fieldKey === "shift_entry") {
+          const key = JSON.stringify({
+            pageNumber: candidate.pageNumber,
+            date: candidate.candidateValue.date,
+            shifts: candidate.candidateValue.shifts.map(({ start, end }) => ({ start, end })),
+            restDay: candidate.candidateValue.restDay === true
+          });
+          return !localShiftKeys.has(key);
+        }
+        return false;
+      });
       for (const candidate of payrollCandidates) {
         await client.query(
           `INSERT INTO extracted_values
