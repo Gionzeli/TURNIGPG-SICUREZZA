@@ -38,7 +38,7 @@ Il form web presenta una casella non preselezionata. Solo se l'operatore la spun
 
 Configurare sul server API (mai nel frontend): `OPENAI_API_KEY` e `OPENAI_MODEL` con un modello abilitato all'account e che supporti JSON mode. Il codice non contiene chiavi. Le risposte AI vengono filtrate per campo ammesso, pagina ed estratto riscontrabile nel testo della pagina; i candidati sono sempre `pending` e non alimentano calcoli automatici. L'oscuramento nominale è una minimizzazione, non garantisce anonimizzazione: il testo può contenere altri dati personali. Eseguire `npm test` in `next/apps/api`.
 
-## Stato implementazione
+## Confronto turni/cedolino (API iniziale)\n\nÈ disponibile `POST /api/documents/compare` (sessione autenticata e same-origin), con `shiftDocumentId` e `payslipDocumentId`. Rifiuta documenti di account diversi, tipo errato, dipendente/azienda/anno non coincidenti e richiede righe turno confermate. Confronta solo quantità cedolino già confermate: totale, notturne, domenicali, festive nazionali e ore lavorate nel riposo esplicitamente marcato. Se il cedolino non riporta la quantità, la categoria resta `not_found`; non si deduce. Il risultato è una API backend: la schermata web per selezionare i due PDF e visualizzare il prospetto non è ancora collegata.\n\n## Stato implementazione
 
 Disponibili in sviluppo:
 - caricamento PDF fino a 15 MB tramite API server-side;
