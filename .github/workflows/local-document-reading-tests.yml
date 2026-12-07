@@ -3,6 +3,8 @@ name: Local document reading tests
 on:
   pull_request:
     paths:
+      - "index.html"
+      - "local-reader.js"
       - "local-payroll-comparison.mjs"
       - "local-payroll-verifier.mjs"
       - "local-payroll-contract.js"
