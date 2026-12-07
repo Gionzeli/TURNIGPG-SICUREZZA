@@ -33,8 +33,7 @@ function findRateiTableCandidates(pages) {
           !/(?:saldo|resid|\\bres\\b)/i.test(header)) continue;
       for (let rowIndex = headerIndex; rowIndex <= Math.min(lines.length - 1, headerIndex + 4); rowIndex += 1) {
         const row = lines[rowIndex];
-        const layout = layouts.find(item => item.label.test(row)) ||
-          (rowIndex === headerIndex ? layouts.find(item => item.label.test(header)) : null);
+        const layout = layouts.find(item => item.label.test(row)) || layouts.find(item => item.label.test(header);
         if (!layout) continue;
         const values = [...row.matchAll(new RegExp(NUMBER.source, "g"))].map(match => match[0]);
         const hasOpeningBalance = /a\\.?\\s*p\\.?|residuo\\s+ap/i.test(header);
