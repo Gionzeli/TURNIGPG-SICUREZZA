@@ -15,7 +15,7 @@ test("OCR is also selected for sparse native text that may omit scanned tables",
     "PERIODO DI RIFERIMENTO SETTEMBRE 2026",
     "RIEPILOGO PRESENZE E GIUSTIFICATIVI",
     "TABELLA ORE E TIMBRATURE NON SELEZIONABILE"
-  ].join("\\n")), true);
+  ].join("\n")), true);
 });
 
 test("OCR is skipped when the page already contains a substantial text layer", () => {
