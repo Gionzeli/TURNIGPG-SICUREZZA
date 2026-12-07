@@ -72,7 +72,7 @@ export function findAttendanceCandidates(pages) {
     const codeTotals = [];
     for (const line of summaryLines) {
       const match = line.match(/\b([A-Z]{2,4})\s+([A-ZÀ-Ü][A-ZÀ-Ü\s'.-]{1,30}?)\s+(\d{1,3},\d{2})\s*hm\b/i);
-      if (match) codeTotals.push({
+      if (match && match[1].toUpperCase() !== "ORE") codeTotals.push({
         code: match[1].toUpperCase(),
         description: match[2].trim(),
         minutes: parseHm(match[3]),
