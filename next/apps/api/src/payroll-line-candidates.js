@@ -81,7 +81,12 @@ export function findPayrollLineCandidates(pages) {
         if (fieldKey === "social_security_contributions" && hasSpecificInps) continue;
         if ((fieldKey === "paid_ordinary_hours" || fieldKey === "paid_overtime_hours") &&
             pairedHours.length && !new RegExp(MONEY.source, "g").test(line)) continue;
-        const amounts = [...line.matchAll(new RegExp(MONEY.source, "g"))].map(match => match[0]);
+        const quantityBeforeOre = [...line.matchAll(/(\\d{1,3}(?:[. ]\\d{3})*[, .]\\d{2,5})\\s*ORE\\b/gi)]
+          .map(match => match[1].replace(/ /g, ""));
+        const isPaidHours = fieldKey === "paid_ordinary_hours" || fieldKey === "paid_overtime_hours";
+        const amounts = isPaidHours && quantityBeforeOre.length
+          ? quantityBeforeOre
+          : [...line.matchAll(new RegExp(MONEY.source, "g"))].map(match => match[0]);
         const uniqueAmounts = [...new Set(amounts)];
         candidates.push({
           fieldKey,
@@ -93,6 +98,21 @@ export function findPayrollLineCandidates(pages) {
           extractionSource: page.source ?? "pdf-text",
           ocrConfidence: page.ocrConfidence ?? null
         });
+        // Zucchetti labels this pay item "Straordinario", while its quantity
+        // is the numeric column immediately before ORE (not the euro amount).
+        if (fieldKey === "overtime_pay" && quantityBeforeOre.length === 1 &&
+            !candidates.some(item => item.fieldKey === "paid_overtime_hours" && item.pageNumber === page.pageNumber)) {
+          candidates.push({
+            fieldKey: "paid_overtime_hours",
+            pageNumber: page.pageNumber,
+            sourceExcerpt: line.slice(0, 500),
+            candidateValue: quantityBeforeOre[0],
+            alternatives: quantityBeforeOre,
+            ambiguous: false,
+            extractionSource: page.source ?? "pdf-text",
+            ocrConfidence: page.ocrConfidence ?? null
+          });
+        }
       }
     }
     for (const pair of pairedHours) {
