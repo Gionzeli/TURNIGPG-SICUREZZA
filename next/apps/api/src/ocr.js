@@ -26,9 +26,9 @@ export async function recognizePdfPages(pdf, pages, { language = "ita+eng", scal
         await page.render({ canvas, canvasContext: context, viewport }).promise;
         const image = canvas.toBuffer("image/png");
         const { data } = await worker.recognize(image);
-        const ocrText = String(data.text ?? "").replace(/[ \\t]+/g, " ").replace(/\\n{2,}/g, "\\n").trim();
+        const ocrText = String(data.text ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim();
         const nativeText = String(result.text ?? "").trim();
-        // Prefer a materially fuller OCR reading, but never replace a longer native text layer.
+        // Prefer a materially fuller OCR reading, but never replace a longer native text.
         if (ocrText.length > nativeText.length) {
           result.text = ocrText;
           result.source = nativeText ? "pdf-text+ocr" : "ocr";
