@@ -75,7 +75,11 @@ export function extractLocalCandidates(pages, documentType, periodYear = null) {
           const quantity = isHours || fieldKey === "overtime_pay" || fieldKey === "worked_rest_pay"
             ? [...line.matchAll(/(\d{1,3}(?:[. ]\d{3})*[, .]\d{2,5})\s*ORE\b/gi)].map(m => m[1].replace(/ /g, ""))
             : [];
-          const amounts = quantity.length ? quantity : [...line.matchAll(new RegExp(MONEY.source, "g"))].map(m => m[0]);
+          const amounts = isHours
+            ? quantity
+            : (fieldKey === "overtime_pay" || fieldKey === "worked_rest_pay")
+              ? (line.match(new RegExp("ORE\\\\s+(" + MONEY.source + ")", "i")) || []).slice(1)
+              : [...line.matchAll(new RegExp(MONEY.source, "g"))].map(m => m[0]);
           const unique = [...new Set(amounts)];
           results.push({
             type: "payroll", fieldKey, pageNumber: page.pageNumber,
