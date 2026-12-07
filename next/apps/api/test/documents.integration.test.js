@@ -41,6 +41,7 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
 
   let documentId;
   let otherDocumentId;
+  let shiftDocumentId;
   let otherUserId;
   const user = await pool.query(
     "INSERT INTO app_users (email, password_hash, display_name) VALUES ($1, $2, $3) RETURNING id",
@@ -66,6 +67,7 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
     if (documentId) await pool.query("DELETE FROM document_deletion_jobs WHERE document_id = $1", [documentId]);
     if (documentId) await pool.query("DELETE FROM source_documents WHERE id = $1", [documentId]);
     if (otherDocumentId) await pool.query("DELETE FROM source_documents WHERE id = $1", [otherDocumentId]);
+    if (shiftDocumentId) await pool.query("DELETE FROM source_documents WHERE id = $1", [shiftDocumentId]);
     await pool.query("DELETE FROM employees WHERE owner_user_id = $1 OR owner_user_id = $2", [userId, otherUserId]);
     await pool.query("DELETE FROM companies WHERE owner_user_id = $1 OR owner_user_id = $2", [userId, otherUserId]);
     await pool.query("DELETE FROM audit_events WHERE actor_user_id = $1 OR actor_user_id = $2", [userId, otherUserId]);
@@ -215,6 +217,73 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   assert.equal(confirmedOvertime.status, 200, JSON.stringify(confirmedOvertime.body));
   assert.equal(confirmedOvertime.body.report.status, "matched");
   assert.equal(confirmedOvertime.body.report.comparisons.find(item => item.fieldKey === "paid_overtime_hours").differenceMinutes, 0);
+
+  // Exercise the real shift-roster/payroll comparison route with explicit
+  // rest-day data. Pending roster rows must be excluded until reviewed.
+  const shiftDocument = await pool.query(
+    `INSERT INTO source_documents
+       (owner_user_id, employee_id, company_id, document_type, period_year, period_month,
+        original_filename, storage_key, sha256, status)
+     SELECT owner_user_id, employee_id, company_id, 'shift_roster', 2026, 9,
+            'turni-integrazione.pdf', gen_random_uuid()::text || '.pdf', repeat('0', 64), 'uploaded'
+     FROM source_documents WHERE id = $1
+     RETURNING id`,
+    [documentId]
+  );
+  shiftDocumentId = shiftDocument.rows[0].id;
+  const shiftValues = await pool.query(
+    `INSERT INTO extracted_values
+       (document_id, field_key, field_value, page_number, source_excerpt, verification_status)
+     VALUES
+       ($1, 'shift_entry', $2::jsonb, 1, 'Domenica 06/09/2026 RIPOSO 08:00-10:00', 'confirmed'),
+       ($1, 'shift_entry', $3::jsonb, 1, 'Lunedì 07/09/2026 08:00-10:00', 'pending')
+     RETURNING id, verification_status`,
+    [
+      shiftDocumentId,
+      JSON.stringify({ date: "2026-09-06", restDay: true, shifts: [{ start: "08:00", end: "10:00" }] }),
+      JSON.stringify({ date: "2026-09-07", shifts: [{ start: "08:00", end: "10:00" }] })
+    ]
+  );
+  await pool.query(
+    `INSERT INTO extracted_values
+       (document_id, field_key, field_value, page_number, source_excerpt, verification_status)
+     VALUES
+       ($1, 'paid_hours_total', $2::jsonb, 1, 'Ore totali 2,00', 'confirmed'),
+       ($1, 'paid_night_hours', $3::jsonb, 1, 'Ore notturne 0,00', 'confirmed'),
+       ($1, 'paid_sunday_hours', $4::jsonb, 1, 'Ore domenicali 2,00', 'confirmed'),
+       ($1, 'paid_holiday_hours', $5::jsonb, 1, 'Ore festive 0,00', 'confirmed'),
+       ($1, 'paid_worked_rest_hours', $6::jsonb, 1, 'Riposo lavorato 2,00', 'confirmed')`,
+    [
+      documentId,
+      JSON.stringify({ candidate: "2,00" }),
+      JSON.stringify({ candidate: "0,00" }),
+      JSON.stringify({ candidate: "2,00" }),
+      JSON.stringify({ candidate: "0,00" }),
+      JSON.stringify({ candidate: "2,00" })
+    ]
+  );
+  const pendingShiftCompare = await request(app)
+    .post("/api/documents/compare")
+    .set("Cookie", "turni_session=" + sessionToken)
+    .set("Origin", "http://localhost:3000")
+    .send({ shiftDocumentId, payslipDocumentId: documentId });
+  assert.equal(pendingShiftCompare.status, 200, JSON.stringify(pendingShiftCompare.body));
+  assert.equal(pendingShiftCompare.body.report.comparisons.find(item => item.fieldKey === "paid_hours_total").status, "matched");
+  assert.equal(pendingShiftCompare.body.report.comparisons.find(item => item.fieldKey === "paid_worked_rest_hours").status, "matched");
+  const pendingShift = shiftValues.rows.find(row => row.verification_status === "pending");
+  await pool.query(
+    "UPDATE extracted_values SET verification_status = 'confirmed' WHERE id = $1 AND document_id = $2",
+    [pendingShift.id, shiftDocumentId]
+  );
+  const confirmedShiftCompare = await request(app)
+    .post("/api/documents/compare")
+    .set("Cookie", "turni_session=" + sessionToken)
+    .set("Origin", "http://localhost:3000")
+    .send({ shiftDocumentId, payslipDocumentId: documentId });
+  assert.equal(confirmedShiftCompare.status, 200, JSON.stringify(confirmedShiftCompare.body));
+  assert.equal(confirmedShiftCompare.body.report.comparisons.find(item => item.fieldKey === "paid_hours_total").status, "mismatch");
+  assert.equal(confirmedShiftCompare.body.report.comparisons.find(item => item.fieldKey === "paid_hours_total").differenceMinutes, 120);
+  assert.equal(confirmedShiftCompare.body.report.comparisons.find(item => item.fieldKey === "paid_worked_rest_hours").status, "matched");
 
   const otherReview = await request(app)
     .patch("/api/documents/" + documentId + "/candidates/" + candidateId)
