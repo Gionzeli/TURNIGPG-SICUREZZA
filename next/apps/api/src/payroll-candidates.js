@@ -6,6 +6,7 @@ const LABELS = [
   ["base_pay", /paga\s+base|retribuzione\s+base|minimo\s+tabellare/i],
   ["seniority_steps", /scatti\s+di\s+anzianit[aà]|numero\s+scatti/i],
   ["overtime_pay", /straordinari(?:o|a|e)?/i],
+  ["paid_ordinary_hours", /ore\\s+ordinarie/i],
   // In Zucchetti la quantità è quella immediatamente precedente a "ORE";
   // l'importo della competenza è un altro numero sulla stessa riga.
   ["paid_overtime_hours", /straordinari(?:o|a|e)?/i],
