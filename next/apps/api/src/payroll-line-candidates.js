@@ -1,7 +1,7 @@
 const MONEY = /(?:\d{1,3}(?:[. ]\d{3})+|\d+)[,.]\d{2,5}(?!\s*%)/g;
 
 const LABELS = [
-  ["net_pay", /netto\s+(?:in\s+)?busta|netto\s+da\s+pagare|netto\s+del\s+cedolino/i],
+  ["net_pay", /netto\s+(?:in\s+)?busta|netto\s+da\s+pagare|netto\s+del\s+(?:cedolino|mese)/i],
   // "Minimale" da solo non identifica con certezza la paga base contrattuale.
   ["base_pay", /paga\s+base|retribuzione\s+base|minimo\s+tabellare/i],
   ["seniority_steps", /scatti\s+di\s+anzianit[aà]|numero\s+scatti|\bscatti\b/i],
