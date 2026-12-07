@@ -26,7 +26,7 @@ Questa directory ospita la riscrittura dell'applicazione. La PWA storica, il dep
 Il frontend Next.js inoltra le richieste `/api/*` al backend Express tramite rewrite same-origin. In locale il valore predefinito è `http://localhost:4000`; in un ambiente separato impostare `API_ORIGIN` nell'ambiente del processo Next.js. Il backend deve consentire l'origine del browser in `WEB_ORIGIN`. La chiave AI `OPENAI_API_KEY` e il modello `OPENAI_MODEL` vanno configurati esclusivamente nell'ambiente backend, mai nelle variabili `NEXT_PUBLIC_*`.
 
 Per lo sviluppo locale:
-1. Copiare `.env.example` in `.env` e impostare almeno `DATABASE_URL`, `API_TOKEN` con un segreto casuale lungo e `STORAGE_DIR`.
+1. Copiare `.env.example` in `.env` e impostare almeno `DATABASE_URL`, `API_TOKEN` con un segreto casuale lungo, `STORAGE_DIR` e `BACKUP_STORAGE_DIR` (directory o volume distinto).
 2. Avviare PostgreSQL con `docker compose -f infra/docker-compose.yml up -d`.
 3. Applicare lo schema base e poi tutte le migrazioni in ordine:
    ```sh
@@ -57,7 +57,7 @@ Configurare sul server API (mai nel frontend): `OPENAI_API_KEY` e `OPENAI_MODEL`
 
 ## Archivio privato PDF
 
-La dashboard carica l'elenco degli ultimi 100 documenti dell'account tramite `GET /api/documents`. La query filtra sempre per proprietario e non espone documenti in cancellazione. Ogni voce apre la schermata di consultazione/verifica del documento. Dalla scheda è disponibile `GET /api/documents/:id/pdf`, che restituisce la copia PDF originale come download autenticato, solo al proprietario, senza URL pubblico e con cache disabilitata. Il test di integrazione verifica sia il download del proprietario sia il blocco per un altro account. L'archivio non costituisce ancora una funzione di backup esterno o di esportazione massiva.
+La dashboard carica l'elenco degli ultimi 100 documenti dell'account tramite `GET /api/documents`. La query filtra sempre per proprietario e non espone documenti in cancellazione. Ogni voce apre la schermata di consultazione/verifica del documento. Dalla scheda è disponibile `GET /api/documents/:id/pdf`, che restituisce il PDF originale autenticato al solo proprietario, senza URL pubblico e con cache disabilitata. Il backend scrive una seconda copia identica in `BACKUP_STORAGE_DIR`, ne verifica l'hash SHA-256 e, se il primario manca, tenta il ripristino/download dalla copia secondaria verificandone l'hash. Il worker di cancellazione rimuove entrambe le copie. Configurare il backup su un volume distinto (idealmente altro disco/host o storage object privato): la directory predefinita separata sullo stesso host protegge da alcuni errori di file, ma non da perdita del server/disco e non è un backup off-site.
 
 ## Confronto turni/cedolino (API iniziale)
 
@@ -73,7 +73,7 @@ Per gli ordini di servizio G4, le righe con giorno e abbreviazione italiana (ad 
 
 Disponibili in sviluppo:
 - caricamento PDF fino a 15 MB tramite API server-side;
-- archiviazione privata del file e SHA-256;
+- archiviazione privata del file e SHA-256, con seconda copia verificata in `BACKUP_STORAGE_DIR` e cancellazione coordinata delle due copie;
 - estrazione testo per pagina con coordinate e riordino visivo delle righe;
 - OCR sulle pagine senza testo selezionabile, senza sovrascrivere testo nativo breve;
 - candidati lessicali per campi paga, saldi ferie/permessi e righe turno, sempre in stato da verificare;
