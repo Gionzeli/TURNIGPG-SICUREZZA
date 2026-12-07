@@ -54,7 +54,7 @@ test("distinguishes paid rest work from non-taken rest pay lines", () => {
   const rows = findPayrollLineCandidates([{ pageNumber: 1, text: [
     "RIPOSI NON GODUTI 40% 2,00000 GG 167,29",
     "RIPOSO LAVORATO 4,00 ORE 32,50"
-  ].join("\\n") }]);
+  ].join("\n") }]);
   assert.equal(rows.find(row => row.fieldKey === "rest_not_taken_pay")?.ambiguous, true);
   assert.deepEqual(rows.find(row => row.fieldKey === "rest_not_taken_pay")?.alternatives, ["2,00000", "167,29"]);
   assert.equal(rows.find(row => row.fieldKey === "worked_rest_pay")?.ambiguous, true);
