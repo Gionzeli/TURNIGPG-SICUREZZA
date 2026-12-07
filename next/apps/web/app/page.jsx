@@ -9,6 +9,11 @@ export default function Home() {
         <p style={{ color: "#596579", lineHeight: 1.6 }}>
           Acquisizione controllata di buste paga e turni. Ogni dato estratto resta da verificare prima di qualsiasi confronto o calcolo.
         </p>
+        <p style={{ marginTop: 14 }}>
+          <a href="/demo-locale" style={{ color: "#174a7e", fontWeight: 700 }}>
+            Apri la prova locale PDF (il documento resta nel browser)
+          </a>
+        </p>
       </header>
       <Dashboard />
       <footer style={{ marginTop: 22, color: "#697586", fontSize: 13, lineHeight: 1.5 }}>
