@@ -35,3 +35,16 @@ test("rejects impossible calendar dates in AI shift candidates", async () => {
   const result = await extractCandidatesWithAI([page], { apiKey: "test", model: "mock-model", fetchImpl });
   assert.equal(result.length, 0);
 });
+
+
+test("instructs AI that Zucchetti payslip hours are decimal, not hours:minutes", async () => {
+  const page = { pageNumber: 1, text: "Ore straordinarie 40,50" };
+  let systemPrompt = "";
+  const fetchImpl = async (_url, options) => {
+    systemPrompt = JSON.parse(options.body).messages[0].content;
+    return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ items: [] }) } }] }) };
+  };
+  await extractCandidatesWithAI([page], { apiKey: "test", model: "mock-model", fetchImpl });
+  assert.match(systemPrompt, /40,50 = 40 ore e 30 minuti/);
+  assert.match(systemPrompt, /NON interpretarle come ore:minuti/);
+});
