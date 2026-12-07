@@ -9,6 +9,7 @@ export default function UploadForm() {
   const [periodYear, setPeriodYear] = useState("");
   const [periodMonth, setPeriodMonth] = useState("");
   const [file, setFile] = useState(null);
+  const [storageConsent, setStorageConsent] = useState(false);
   const [aiConsent, setAiConsent] = useState(false);
   const [shiftDocumentId, setShiftDocumentId] = useState("");
   const [payslipDocumentId, setPayslipDocumentId] = useState("");
@@ -26,6 +27,8 @@ export default function UploadForm() {
 
   function handleFileChange(event) {
     const selected = event.target.files?.[0] ?? null;
+    setStorageConsent(false);
+    setAiConsent(false);
     setError("");
     setResult(null);
     if (!selected) {
@@ -52,6 +55,10 @@ export default function UploadForm() {
     event.preventDefault();
     if (!file) {
       setError("Seleziona prima un PDF.");
+      return;
+    }
+    if (!storageConsent) {
+      setError("Per procedere devi autorizzare il caricamento del PDF sul server privato. Senza consenso il documento non viene inviato.");
       return;
     }
     if (documentType === "payslip" && (!periodYear || !periodMonth)) {
@@ -158,6 +165,10 @@ export default function UploadForm() {
           </label>
         </div>
         <label style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+          <input type="checkbox" required checked={storageConsent} onChange={e => setStorageConsent(e.target.checked)} />
+          <span>Autorizzo, per questo documento, il caricamento del PDF originale e dei dati estratti sul server privato associato al mio account, per archivio e analisi. Se non seleziono questa casella, il documento non viene inviato. Il consenso all’eventuale AI cloud è separato.</span>
+        </label>
+        <label style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
           <input type="checkbox" checked={aiConsent} onChange={e => setAiConsent(e.target.checked)} />
           <span>Acconsento, per questo documento, a inviare al servizio AI cloud configurato il testo estratto dal PDF (non il file originale). Il sistema oscura il nome del dipendente e dell’azienda inseriti, ma altri dati personali o identificativi presenti nel testo potrebbero non essere riconosciuti e rimossi. I risultati restano da verificare. Se non seleziono, il testo non viene inviato all’AI cloud.</span>
         </label>
@@ -166,7 +177,7 @@ export default function UploadForm() {
           <input type="file" accept="application/pdf,.pdf" required onChange={handleFileChange} />
           <small style={{ color: "#596579" }}>PDF fino a 15 MB. Il controllo viene eseguito anche dal server.</small>
         </label>
-        <button disabled={busy || !file} type="submit" style={{ ...buttonStyle, opacity: busy || !file ? 0.6 : 1 }}>
+        <button disabled={busy || !file || !storageConsent} type="submit" style={{ ...buttonStyle, opacity: busy || !file || !storageConsent ? 0.6 : 1 }}>
           {busy ? "Analisi in corso…" : "Carica e analizza"}
         </button>
       </form>
