@@ -91,11 +91,13 @@ test("G4 payroll layout: sums only percentage-coded overtime and keeps Sunday-on
   const rows = findPayrollLineCandidates([page]);
   const value = key => rows.find(row => row.fieldKey === key)?.candidateValue;
   assert.equal(value("paid_overtime_hours"), "13,00");
-  const sunday = rows.find(row => row.fieldKey === "sunday_pay");
-  assert.ok(sunday);
-  assert.equal(sunday.candidateValue, null);
-  assert.equal(sunday.ambiguous, true);
-  assert.deepEqual(sunday.alternatives, ["32,00", "1,12407", "35,97"]);
+  const sunday = rows.filter(row => row.fieldKey === "sunday_pay");
+  assert.equal(sunday.length, 2);
+  assert.ok(sunday.every(row => row.candidateValue === null && row.ambiguous));
+  assert.deepEqual(sunday.map(row => row.alternatives), [
+    ["4,00", "11,24072", "44,96"],
+    ["32,00", "1,12407", "35,97"]
+  ]);
   assert.equal(value("regional_additional_tax"), "26,27");
   assert.equal(value("municipal_additional_tax"), "10,74");
   assert.equal(value("irpef_withholding"), "47,09");
