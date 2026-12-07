@@ -16,6 +16,10 @@ export default function DocumentArchive() {
   const [currentId, setCurrentId] = useState("");
   const [comparison, setComparison] = useState(null);
   const [comparing, setComparing] = useState(false);
+  const [shiftId, setShiftId] = useState("");
+  const [payrollId, setPayrollId] = useState("");
+  const [shiftComparison, setShiftComparison] = useState(null);
+  const [shiftComparing, setShiftComparing] = useState(false);
 
   const refresh = useCallback(async () => {
     setBusy(true);
@@ -35,6 +39,26 @@ export default function DocumentArchive() {
   useEffect(() => { refresh(); }, [refresh]);
 
   const payslips = documents.filter(doc => doc.document_type === "payslip");
+
+  async function compareShiftPayroll() {
+    setShiftComparing(true);
+    setError("");
+    setShiftComparison(null);
+    try {
+      const response = await fetch("/api/documents/compare", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shiftDocumentId: shiftId, payslipDocumentId: payrollId })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Confronto turni e cedolino non riuscito");
+      setShiftComparison(data.report);
+    } catch (err) {
+      setError(err.message || "Errore durante il confronto");
+    } finally {
+      setShiftComparing(false);
+    }
+  }
 
   async function compareLeaveBalances() {
     setComparing(true);
@@ -64,6 +88,30 @@ export default function DocumentArchive() {
       </div>
       {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
       {!error && !busy && documents.length === 0 && <p>Nessun PDF archiviato.</p>}
+      <section style={{ borderTop: "1px solid #e5e7eb", marginTop: 18, paddingTop: 16 }}>
+        <h3 style={{ marginTop: 0 }}>Confronta turni e cedolino</h3>
+        <p style={{ color: "#596579" }}>Seleziona i PDF dello stesso dipendente, azienda e periodo. Il confronto usa solo righe turno e quantità retributive già confermate o corrette.</p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 10 }}>
+          <label style={{ display: "grid", gap: 5 }}>PDF turni
+            <select value={shiftId} onChange={event => setShiftId(event.target.value)} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }}>
+              <option value="">Seleziona…</option>
+              {documents.filter(doc => doc.document_type === "shift_roster").map(doc => <option key={doc.id} value={doc.id}>{doc.period_month || "—"}/{doc.period_year || "—"} · {doc.employee_name || "Dipendente"} · {doc.original_filename}</option>)}
+            </select>
+          </label>
+          <label style={{ display: "grid", gap: 5 }}>Cedolino
+            <select value={payrollId} onChange={event => setPayrollId(event.target.value)} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }}>
+              <option value="">Seleziona…</option>
+              {payslips.map(doc => <option key={doc.id} value={doc.id}>{doc.period_month || "—"}/{doc.period_year || "—"} · {doc.employee_name || "Dipendente"} · {doc.original_filename}</option>)}
+            </select>
+          </label>
+        </div>
+        <button type="button" disabled={shiftComparing || !shiftId || !payrollId} onClick={compareShiftPayroll} style={{ ...styles.button, marginTop: 10, background: "#173b66", color: "white" }}>{shiftComparing ? "Confronto…" : "Confronta ore confermate"}</button>
+        {shiftComparison && <div style={{ marginTop: 12 }}>
+          <strong>Ore turni: {shiftComparison.rosterTotals.totalHours} · notturne: {shiftComparison.rosterTotals.nightHours} · domenicali: {shiftComparison.rosterTotals.sundayHours} · festive: {shiftComparison.rosterTotals.holidayHours} · riposi lavorati: {shiftComparison.rosterTotals.workedRestDayHours}</strong>
+          <ul>{(shiftComparison.comparisons || []).map(item => <li key={item.fieldKey}><strong>{item.label}</strong>: {({ matched: "coincide", mismatch: "differenza", not_found: "dato non confermato", ambiguous: "dato ambiguo", invalid_value: "valore non valido" })[item.status] || item.status}{item.paidMinutes !== null && item.paidMinutes !== undefined ? ` — turni ${item.workedMinutes / 60} h, cedolino ${item.paidMinutes / 60} h, differenza ${item.differenceMinutes / 60} h` : ""}</li>)}</ul>
+          <small style={{ color: "#697586" }}>{shiftComparison.warning}</small>
+        </div>}
+      </section>
       <section style={{ borderTop: "1px solid #e5e7eb", marginTop: 18, paddingTop: 16 }}>
         <h3 style={{ marginTop: 0 }}>Confronta ferie e permessi tra due cedolini</h3>
         <p style={{ color: "#596579" }}>Seleziona due mesi consecutivi dello stesso dipendente e della stessa azienda. Sono utilizzati solo valori confermati o corretti.</p>
