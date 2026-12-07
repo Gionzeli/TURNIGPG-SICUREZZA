@@ -53,50 +53,18 @@ test("rejects primary and backup paths resolving to same directory", async () =>
   }
 });
 
-
-test("Supabase provider uploads, downloads and deletes through private server credentials", async () => {
-  const originalFetch = globalThis.fetch;
-  const requests = [];
-  let savedPdf = null;
-  globalThis.fetch = async (url, init) => {
-    requests.push({ url: String(url), init });
-    if (init.method === "POST") {
-      savedPdf = Buffer.from(init.body);
-      return new Response(null, { status: 200 });
-    }
-    if (init.method === "GET") return new Response(savedPdf, { status: 200 });
-    if (init.method === "DELETE") return new Response(null, { status: 200 });
-    throw new Error("Metodo inatteso");
-  };
+test("API storage provider reads and deletes PDFs only from local disk", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "turni-pdf-provider-"));
+  const primary = path.join(root, "primary");
+  const backup = path.join(root, "backup");
   try {
-    const storage = createPdfStorage({
-      storageProvider: "supabase",
-      supabaseUrl: "https://example-project.supabase.co/",
-      supabaseServiceRoleKey: "server-only-secret",
-      supabaseStorageBucket: "private-pdfs"
-    });
-    const pdf = Buffer.from("%PDF-1.7\\ncloud test");
+    const storage = createPdfStorage({ storageDir: primary, backupStorageDir: backup });
+    const pdf = Buffer.from("%PDF-1.7\\nlocal test");
     const stored = await storage.store(pdf);
     assert.deepEqual(await storage.read(stored.storageKey), pdf);
-    await stored.remove();
     await storage.remove(stored.storageKey);
-    assert.equal(requests.length, 4);
-    assert.ok(requests[0].url.includes("/storage/v1/object/private-pdfs/"));
-    assert.ok(requests[1].url.includes("/storage/v1/object/authenticated/private-pdfs/"));
-    assert.equal(requests[0].init.headers.apikey, "server-only-secret");
-    assert.equal(requests[1].init.headers.Authorization, "Bearer server-only-secret");
-    assert.deepEqual(JSON.parse(requests[2].init.body), { prefixes: [stored.storageKey] });
-    assert.equal(requests[0].url.includes("server-only-secret"), false);
+    await assert.rejects(storage.read(stored.storageKey), { code: "ENOENT" });
   } finally {
-    globalThis.fetch = originalFetch;
+    await rm(root, { recursive: true, force: true });
   }
-});
-
-test("Supabase provider refuses incomplete or insecure configuration", () => {
-  assert.throws(() => createPdfStorage({
-    storageProvider: "supabase",
-    supabaseUrl: "http://example-project.supabase.co",
-    supabaseServiceRoleKey: "secret",
-    supabaseStorageBucket: "private-pdfs"
-  }), /Configurazione Supabase Storage incompleta/);
 });
