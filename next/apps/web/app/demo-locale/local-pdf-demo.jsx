@@ -105,6 +105,23 @@ export default function LocalPdfDemo() {
     }
   }
 
+  function downloadConfirmedData() {
+    const confirmed = candidates.filter(row => row.confirmed);
+    const payload = {
+      sourceFile: fileName,
+      documentType,
+      exportedAt: new Date().toISOString(),
+      records: confirmed
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = (fileName.replace(/\.pdf$/i, "") || "documento") + "-dati-confermati.json";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   function clearDocument() {
     setPages([]);
     setFileName("");
@@ -145,8 +162,11 @@ export default function LocalPdfDemo() {
           <h3 style={{ marginTop: 0 }}>Dati individuati automaticamente</h3>
           <p style={{ color: "#596579", fontSize: 13 }}>Controlla e correggi i valori. Nessun dato viene confermato automaticamente. I dati restano in questa scheda del browser.</p>
           <p style={{ fontWeight: 700 }}>Confermati: {candidates.filter(row => row.confirmed).length} / {candidates.length}</p>
-          <button type="button" onClick={() => setCandidates(rows => rows.map(row => ({ ...row, confirmed: true })))} style={{ padding: "8px 12px", border: "1px solid #176b43", borderRadius: 8, background: "#edf8f1", color: "#175c37", marginBottom: 12 }}>
+          <button type="button" onClick={() => setCandidates(rows => rows.map(row => row.ambiguous ? row : ({ ...row, confirmed: true })))} style={{ padding: "8px 12px", border: "1px solid #176b43", borderRadius: 8, background: "#edf8f1", color: "#175c37", marginBottom: 12 }}>
             Conferma tutti i dati visibili
+          </button>
+          <button type="button" disabled={!candidates.some(row => row.confirmed)} onClick={downloadConfirmedData} style={{ padding: "8px 12px", border: "1px solid #cbd2dc", borderRadius: 8, background: "white", margin: "0 0 12px 8px" }}>
+            Esporta dati confermati (JSON)
           </button>
           {Object.entries(candidateGroups).map(([group, rows]) => (
             <div key={group} style={{ marginBottom: 14 }}>
@@ -177,7 +197,7 @@ export default function LocalPdfDemo() {
                       </>
                     )}
                     <label style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10, fontWeight: 700 }}>
-                      <input type="checkbox" checked={row.confirmed} onChange={event => setCandidates(items => items.map(item => item.id === row.id ? { ...item, confirmed: event.target.checked } : item))} />
+                      <input type="checkbox" checked={row.confirmed} disabled={row.type === "shift" ? (!row.date || (!row.restDay && row.shifts.length === 0)) : !String(row.value ?? "").trim()} onChange={event => setCandidates(items => items.map(item => item.id === row.id ? { ...item, confirmed: event.target.checked } : item))} />
                       Dato controllato e confermato
                     </label>
                     <small style={{ display: "block", color: row.ambiguous ? "#9a3412" : "#596579", marginTop: 5 }}>Pagina {row.pageNumber} · {row.ambiguous ? "Richiede correzione" : "Candidato estratto"}</small>
