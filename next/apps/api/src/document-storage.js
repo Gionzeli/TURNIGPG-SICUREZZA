@@ -103,6 +103,12 @@ export function createPdfStorage(settings) {
     }
     return response;
   };
+  const removeRemote = async (key) => {
+    const url = baseUrl + "/storage/v1/object/" + encodeURIComponent(bucket);
+    await request(url, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: [key] }) }).catch(error => {
+      if (error.code !== "ENOENT") throw error;
+    });
+  };
   return {
     store: async (buffer) => {
       if (!validatePdf(buffer)) throw new Error("Il file non è un PDF valido");
@@ -112,16 +118,9 @@ export function createPdfStorage(settings) {
       await request(objectUrl(storageKey), { method: "POST", headers: {
         "Content-Type": "application/pdf", "x-upsert": "false", "Cache-Control": "no-store"
       }, body: buffer });
-      return { id, storageKey, sha256, remove: () => request(objectUrl(storageKey), { method: "DELETE" }).then(() => {}).catch(error => {
-        if (error.code !== "ENOENT") throw error;
-      }) };
+      return { id, storageKey, sha256, remove: () => removeRemote(storageKey) };
     },
     read: async (key) => Buffer.from(await (await request(baseUrl + "/storage/v1/object/authenticated/" + encodeURIComponent(bucket) + "/" + encodeURIComponent(key), { method: "GET" })).arrayBuffer()),
-    remove: async (key) => {
-      const url = baseUrl + "/storage/v1/object/" + encodeURIComponent(bucket);
-      await request(url, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: [key] }) }).catch(error => {
-        if (error.code !== "ENOENT") throw error;
-      });
-    }
+    remove: removeRemote
   };
 }
