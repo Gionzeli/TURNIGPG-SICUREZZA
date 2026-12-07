@@ -13,15 +13,18 @@ test("validates page and source excerpt and returns only literal payroll facts",
     assert.equal(body.messages[1].content.includes("Netto da pagare"), true);
     return { ok:true, json:async()=>({choices:[{message:{content:JSON.stringify({items:[
       {kind:"payroll",fieldKey:"net_pay",pageNumber:1,value:"1.200,00",sourceExcerpt:"Netto da pagare 1.200,00 euro"},
+      {kind:"payroll",fieldKey:"vacation_accrued",pageNumber:1,value:"10,00",unit:"hours",sourceExcerpt:"Ferie maturate 10,00 ore"},
       {kind:"payroll",fieldKey:"base_pay",pageNumber:99,value:"999",sourceExcerpt:"Paga base 999"},
       {kind:"payroll",fieldKey:"net_pay",pageNumber:1,value:"9.999",sourceExcerpt:"dato inventato"}
     ]})}}]}) };
   };
   const result = await extractCandidatesWithAI([page],{apiKey:"test",model:"mock-model",fetchImpl});
-  assert.equal(result.length,1);
+  assert.equal(result.length,2);
   assert.equal(result[0].fieldKey,"net_pay");
   assert.equal(result[0].extractionSource,"ai-cloud-text");
   assert.equal(result[0].ocrConfidence,null);
+  assert.equal(result[1].fieldKey,"vacation_accrued");
+  assert.equal(result[1].unit,"hours");
 });
 
 test("rejects impossible calendar dates in AI shift candidates", async () => {
