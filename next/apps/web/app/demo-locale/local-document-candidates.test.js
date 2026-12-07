@@ -67,7 +67,7 @@ test("converts Securpol statino HH,MMhm into decimal hours without treating minu
     { pageNumber: 1, text: [
       "GIORNO ORE GIUSTIFICATIVI TIMBRATURE",
       "Ore ordinarie 94,15hm FE FERIE 79,45hm ST STRAORDINARIO 40,30hm"
-    ].join("\\n") }
+    ].join("\n") }
   ], "payslip");
   assert.equal(rows.find(row => row.fieldKey === "attendance_ordinary_hours").value, "94.25");
   assert.equal(rows.find(row => row.fieldKey === "attendance_overtime_hours").value, "40.50");
@@ -77,7 +77,7 @@ test("converts Securpol statino HH,MMhm into decimal hours without treating minu
 
 test("extracts Securpol total earnings, deductions and net pay from labeled totals", () => {
   const rows = extractLocalCandidates([
-    { pageNumber: 3, text: "TOTALE COMPETENZE 2.234,43\\nTOTALE TRATTENUTE 592,00\\nNETTO DEL MESE 1.643,00 €" }
+    { pageNumber: 3, text: "TOTALE COMPETENZE 2.234,43\nTOTALE TRATTENUTE 592,00\nNETTO DEL MESE 1.643,00 €" }
   ], "payslip");
   assert.equal(rows.find(row => row.fieldKey === "gross_total").value, "2.234,43");
   assert.equal(rows.find(row => row.fieldKey === "withholdings_total").value, "592,00");
@@ -86,7 +86,7 @@ test("extracts Securpol total earnings, deductions and net pay from labeled tota
 
 test("extracts Securpol base pay and seniority from the labeled two-column header", () => {
   const rows = extractLocalCandidates([
-    { pageNumber: 2, text: "Paga base Scatti\\n1.468,88000 84,52000\\nTOTALE 1.553,40000" }
+    { pageNumber: 2, text: "Paga base Scatti\n1.468,88000 84,52000\nTOTALE 1.553,40000" }
   ], "payslip");
   assert.equal(rows.find(row => row.fieldKey === "base_pay").value, "1.468,88000");
   assert.equal(rows.find(row => row.fieldKey === "seniority_steps").value, "84,52000");
@@ -98,7 +98,7 @@ test("separates regional and municipal tax residuals from installments", () => {
       "Addizionale regionale 2025 PUGLIA Residuo 67,49 33,75",
       "Addizionale comunale 2025 SANNICANDRO DI BAR Residuo 27,08 13,54",
       "Acconto addiz. comunale 2026 SANNICANDRO DI BAR Residuo 13,50 6,76"
-    ].join("\\n") }
+    ].join("\n") }
   ], "payslip");
   assert.equal(rows.find(row => row.fieldKey === "regional_additional_tax_residual").value, "67,49");
   assert.equal(rows.find(row => row.fieldKey === "regional_additional_tax_installment").value, "33,75");
