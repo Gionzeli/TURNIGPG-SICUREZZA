@@ -6,6 +6,9 @@ const LABELS = [
   ["base_pay", /paga\s+base|retribuzione\s+base|minimo\s+tabellare/i],
   ["seniority_steps", /scatti\s+di\s+anzianit[aà]|numero\s+scatti/i],
   ["overtime_pay", /straordinari(?:o|a|e)?/i],
+  // In Zucchetti la quantità è quella immediatamente precedente a "ORE";
+  // l'importo della competenza è un altro numero sulla stessa riga.
+  ["paid_overtime_hours", /straordinari(?:o|a|e)?/i],
   ["night_pay", /notturn(?:o|a|i|e)/i],
   ["sunday_pay", /domenical(?:e|i)/i],
   ["holiday_pay", /festiv(?:o|a|i|e)/i],
@@ -42,7 +45,15 @@ export function findPayrollCandidates(pages) {
       const match = labelPattern.exec(text);
       if (!match) continue;
       const excerpt = excerptAround(text, match.index, match[0].length);
-      const amounts = [...excerpt.matchAll(new RegExp(MONEY.source, "g"))].map(item => item[0]);
+      const lineStart = text.lastIndexOf("\n", match.index) + 1;
+      const lineEnd = text.indexOf("\n", match.index);
+      const sourceLine = text.slice(lineStart, lineEnd < 0 ? text.length : lineEnd);
+      const paidHours = fieldKey === "paid_overtime_hours"
+        ? [...sourceLine.matchAll(/(\d{1,3}(?:[. ]\d{3})*[, .]\d{2,5})\s*ORE\b/gi)].map(item => item[1].replace(/ /g, ""))
+        : [];
+      const amounts = fieldKey === "paid_overtime_hours"
+        ? paidHours
+        : [...excerpt.matchAll(new RegExp(MONEY.source, "g"))].map(item => item[0]);
       const uniqueAmounts = [...new Set(amounts)];
       candidates.push({
         fieldKey,
