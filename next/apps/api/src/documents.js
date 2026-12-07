@@ -410,6 +410,7 @@ export function createDocumentsRouter({ pool, config }) {
         ? findShiftCandidates(pages, { periodYear: year })
         : [];
       const localPayrollKeys = new Set(payrollCandidates.map(candidate => `${candidate.fieldKey}:${candidate.pageNumber}`));
+      const localLeaveKeys = new Set(leaveCandidates.map(candidate => `${candidate.fieldKey}:${candidate.pageNumber}`));
       const localShiftKeys = new Set(shiftCandidates.map(candidate => JSON.stringify({
         pageNumber: candidate.pageNumber,
         date: candidate.value.date,
@@ -419,7 +420,8 @@ export function createDocumentsRouter({ pool, config }) {
       const applicableAiCandidates = aiCandidates.filter(candidate => {
         if (documentType === "payslip") {
           return candidate.fieldKey !== "shift_entry" &&
-            !localPayrollKeys.has(`${candidate.fieldKey}:${candidate.pageNumber}`);
+            !localPayrollKeys.has(`${candidate.fieldKey}:${candidate.pageNumber}`) &&
+            !localLeaveKeys.has(`${candidate.fieldKey}:${candidate.pageNumber}`);
         }
         if (documentType === "shift_roster" && candidate.fieldKey === "shift_entry") {
           const key = JSON.stringify({
@@ -475,7 +477,9 @@ export function createDocumentsRouter({ pool, config }) {
       }
       for (const candidate of applicableAiCandidates) {
         const value = candidate.fieldKey === "shift_entry" ? candidate.candidateValue : {
-          candidate: candidate.candidateValue, alternatives: [], ambiguous: false, extractionSource: candidate.extractionSource
+          candidate: candidate.candidateValue, alternatives: [], ambiguous: false,
+          extractionSource: candidate.extractionSource,
+          ...(candidate.unit ? { unit: candidate.unit } : {})
         };
         await client.query(
           `INSERT INTO extracted_values (document_id, field_key, field_value, page_number, source_excerpt, confidence, verification_status)
@@ -527,7 +531,7 @@ export function createDocumentsRouter({ pool, config }) {
             sourceExcerpt: candidate.sourceExcerpt,
             extractionSource: candidate.extractionSource
           })),
-          ...applicableAiCandidates.map(candidate => ({ fieldKey: candidate.fieldKey, pageNumber: candidate.pageNumber, value: candidate.candidateValue, ambiguous: false, sourceExcerpt: candidate.sourceExcerpt, extractionSource: candidate.extractionSource })),
+          ...applicableAiCandidates.map(candidate => ({ fieldKey: candidate.fieldKey, pageNumber: candidate.pageNumber, value: candidate.candidateValue, unit: candidate.unit, ambiguous: false, sourceExcerpt: candidate.sourceExcerpt, extractionSource: candidate.extractionSource })),
           ...shiftCandidates.map(candidate => ({
             fieldKey: "shift_entry",
             pageNumber: candidate.pageNumber,
