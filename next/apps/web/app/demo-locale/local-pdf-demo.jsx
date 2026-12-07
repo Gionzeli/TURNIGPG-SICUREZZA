@@ -38,6 +38,7 @@ export default function LocalPdfDemo() {
   const [candidates, setCandidates] = useState([]);
   const [confirmedArchive, setConfirmedArchive] = useState({ payslip: [], shift_roster: [] });
   const [ocrProgress, setOcrProgress] = useState("");
+  const [selectedPayrollPeriod, setSelectedPayrollPeriod] = useState("");
 
   async function readPdf(event) {
     const file = event.target.files?.[0];
@@ -219,10 +220,15 @@ export default function LocalPdfDemo() {
     ...confirmedArchive.shift_roster,
     ...(documentType === "shift_roster" ? candidates : [])
   ];
-  const comparisonPayroll = [
+  const allPayrollRows = [
     ...confirmedArchive.payslip,
     ...(documentType === "payslip" ? candidates : [])
   ];
+  const payrollPeriods = [...new Set(allPayrollRows.map(row => row.periodKey).filter(Boolean))].sort();
+  const effectivePayrollPeriod = payrollPeriods.includes(selectedPayrollPeriod)
+    ? selectedPayrollPeriod
+    : payrollPeriods.at(-1) ?? "";
+  const comparisonPayroll = allPayrollRows.filter(row => row.periodKey === effectivePayrollPeriod);
   const comparison = compareConfirmedShiftHours(comparisonShifts, comparisonPayroll);
 
   return (
@@ -324,6 +330,14 @@ export default function LocalPdfDemo() {
       {(comparisonShifts.length > 0 || comparisonPayroll.length > 0) && (
         <section aria-live="polite" style={{ marginTop: 18, border: "1px solid #d5dce5", borderRadius: 10, padding: 14 }}>
           <h3 style={{ marginTop: 0 }}>Confronto ore turni / cedolino</h3>
+          {payrollPeriods.length > 1 && (
+            <label style={{ display: "grid", gap: 6, maxWidth: 260, marginBottom: 12 }}>
+              Mese del cedolino da confrontare
+              <select value={effectivePayrollPeriod} onChange={event => setSelectedPayrollPeriod(event.target.value)} style={{ padding: 9, border: "1px solid #cbd2dc", borderRadius: 8 }}>
+                {payrollPeriods.map(period => <option key={period} value={period}>{period}</option>)}
+              </select>
+            </label>
+          )}
           {comparison.status === "incomplete" || comparison.status === "mismatch" ? (
             <p style={{ marginBottom: 0, color: "#7a4b00" }}>{comparison.reason}</p>
           ) : (
