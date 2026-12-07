@@ -87,7 +87,7 @@ export default function LocalPdfDemo() {
         }
         setPages(extracted);
         setFileName(file.name);
-        setCandidates(extractLocalCandidates(extracted, documentType, Number(periodYear) || null));
+        setCandidates(extractLocalCandidates(extracted, documentType, Number(periodYear) || null).map((row, id) => ({ ...row, id, confirmed: false })));
         if (extracted.every(page => !page.text)) {
           setNotice("Il PDF non contiene testo selezionabile: questa demo non esegue ancora OCR sulle scansioni.");
         } else if (extracted.some(page => !page.text)) {
@@ -143,7 +143,11 @@ export default function LocalPdfDemo() {
       {candidates.length > 0 && (
         <section style={{ marginTop: 18, borderTop: "1px solid #e5e7eb", paddingTop: 16 }}>
           <h3 style={{ marginTop: 0 }}>Dati individuati automaticamente</h3>
-          <p style={{ color: "#596579", fontSize: 13 }}>Sono candidati da controllare, non dati confermati. Le righe originali restano visibili qui sotto.</p>
+          <p style={{ color: "#596579", fontSize: 13 }}>Controlla e correggi i valori. Nessun dato viene confermato automaticamente. I dati restano in questa scheda del browser.</p>
+          <p style={{ fontWeight: 700 }}>Confermati: {candidates.filter(row => row.confirmed).length} / {candidates.length}</p>
+          <button type="button" onClick={() => setCandidates(rows => rows.map(row => ({ ...row, confirmed: true })))} style={{ padding: "8px 12px", border: "1px solid #176b43", borderRadius: 8, background: "#edf8f1", color: "#175c37", marginBottom: 12 }}>
+            Conferma tutti i dati visibili
+          </button>
           {Object.entries(candidateGroups).map(([group, rows]) => (
             <div key={group} style={{ marginBottom: 14 }}>
               <h4 style={{ marginBottom: 8 }}>{group === "turni" ? "Righe turno" : "Voci cedolino"} ({rows.length})</h4>
@@ -151,11 +155,32 @@ export default function LocalPdfDemo() {
                 {rows.map((row, index) => (
                   <article key={group + index} style={{ border: "1px solid #e5e7eb", borderRadius: 8, padding: 10, background: "#fbfcfe" }}>
                     {row.type === "shift" ? (
-                      <><strong>{row.date || "Data da verificare"} — {row.restDay ? "Riposo indicato" : "Turno"}</strong><div>{row.shifts.map(s => s.start + "–" + s.end).join(" / ") || "Nessun orario"}</div></>
+                      <>
+                        <strong>{row.restDay ? "Riposo indicato" : "Turno"}</strong>
+                        <label style={{ display: "grid", gap: 4, marginTop: 8 }}>Data
+                          <input type="date" value={row.date || ""} onChange={event => setCandidates(items => items.map(item => item.id === row.id ? { ...item, date: event.target.value || null, ambiguous: !event.target.value } : item))} style={{ padding: 8, border: "1px solid #cbd2dc", borderRadius: 7 }} />
+                        </label>
+                        {row.shifts.map((shift, shiftIndex) => (
+                          <div key={shiftIndex} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+                            <label>Inizio <input type="time" value={shift.start} onChange={event => setCandidates(items => items.map(item => item.id === row.id ? { ...item, shifts: item.shifts.map((s, i) => i === shiftIndex ? { ...s, start: event.target.value } : s) } : item))} /></label>
+                            <label>Fine <input type="time" value={shift.end} onChange={event => setCandidates(items => items.map(item => item.id === row.id ? { ...item, shifts: item.shifts.map((s, i) => i === shiftIndex ? { ...s, end: event.target.value } : s) } : item))} /></label>
+                          </div>
+                        ))}
+                      </>
                     ) : (
-                      <><strong>{row.fieldKey.replaceAll("_", " ")}</strong><div>{row.value ?? "Importo/quantità ambigua"}{row.alternatives.length > 1 ? " · alternative: " + row.alternatives.join(", ") : ""}</div></>
+                      <>
+                        <strong>{row.fieldKey.replaceAll("_", " ")}</strong>
+                        <label style={{ display: "grid", gap: 4, marginTop: 8 }}>Valore rilevato / corretto
+                          <input value={row.value ?? ""} placeholder="Inserisci il valore corretto" onChange={event => setCandidates(items => items.map(item => item.id === row.id ? { ...item, value: event.target.value, ambiguous: !event.target.value.trim() } : item))} style={{ padding: 8, border: "1px solid #cbd2dc", borderRadius: 7 }} />
+                        </label>
+                        {row.alternatives.length > 1 && <small>Alternative rilevate: {row.alternatives.join(", ")}</small>}
+                      </>
                     )}
-                    <small style={{ display: "block", color: row.ambiguous ? "#9a3412" : "#596579", marginTop: 5 }}>Pagina {row.pageNumber} · {row.ambiguous ? "Da verificare" : "Candidato da confermare"}</small>
+                    <label style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10, fontWeight: 700 }}>
+                      <input type="checkbox" checked={row.confirmed} onChange={event => setCandidates(items => items.map(item => item.id === row.id ? { ...item, confirmed: event.target.checked } : item))} />
+                      Dato controllato e confermato
+                    </label>
+                    <small style={{ display: "block", color: row.ambiguous ? "#9a3412" : "#596579", marginTop: 5 }}>Pagina {row.pageNumber} · {row.ambiguous ? "Richiede correzione" : "Candidato estratto"}</small>
                     <small style={{ display: "block", color: "#697586", marginTop: 4 }}>{row.sourceExcerpt}</small>
                   </article>
                 ))}
