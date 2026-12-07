@@ -94,7 +94,8 @@ export function findPayrollLineCandidates(pages) {
         break;
       }
     }
-    for (const line of lines) {
+    for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
+      const line = lines[lineIndex];
       const matched = LABELS.filter(([key, pattern]) =>
         !(isAttendancePage && ["paid_ordinary_hours", "paid_overtime_hours"].includes(key)) && pattern.test(line)
       );
@@ -120,11 +121,11 @@ export function findPayrollLineCandidates(pages) {
           "net_pay", "social_security_contributions", "irpef_withholding",
           "substitute_tax_withholding", "other_withholdings_total"
         ]);
-        if (pairedTrailingFields.has(fieldKey) && uniqueAmounts.length === 0 && lines[index + 1]) {
-          const nextAmounts = [...lines[index + 1].matchAll(new RegExp(MONEY.source, "g"))].map(match => match[0]);
+        if (pairedTrailingFields.has(fieldKey) && uniqueAmounts.length === 0 && lines[lineIndex + 1]) {
+          const nextAmounts = [...lines[lineIndex + 1].matchAll(new RegExp(MONEY.source, "g"))].map(match => match[0]);
           if (nextAmounts.length) {
             uniqueAmounts = [nextAmounts[nextAmounts.length - 1]];
-            sourceExcerpt = (line + " | " + lines[index + 1]).slice(0, 500);
+            sourceExcerpt = (line + " | " + lines[lineIndex + 1]).slice(0, 500);
           }
         }
         candidates.push({
