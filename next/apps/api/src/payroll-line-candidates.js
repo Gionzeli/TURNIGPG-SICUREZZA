@@ -81,7 +81,7 @@ export function findPayrollLineCandidates(pages) {
         if (fieldKey === "social_security_contributions" && hasSpecificInps) continue;
         if ((fieldKey === "paid_ordinary_hours" || fieldKey === "paid_overtime_hours") &&
             pairedHours.length && !new RegExp(MONEY.source, "g").test(line)) continue;
-        const quantityBeforeOre = [...line.matchAll(/(\\d{1,3}(?:[. ]\\d{3})*[, .]\\d{2,5})\\s*ORE\\b/gi)]
+        const quantityBeforeOre = [...line.matchAll(/(\d{1,3}(?:[. ]\d{3})*[, .]\d{2,5})\s*ORE\b/gi)]
           .map(match => match[1].replace(/ /g, ""));
         const isPaidHours = fieldKey === "paid_ordinary_hours" || fieldKey === "paid_overtime_hours";
         const amounts = isPaidHours && quantityBeforeOre.length
