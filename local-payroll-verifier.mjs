@@ -1,5 +1,6 @@
 // Motore deterministico per il confronto cedolino/turni.
 // Non deduce valori mancanti: confronta esclusivamente ore esplicitamente riconosciute.
+// Ordinarie e straordinarie restano solo valori dichiarati sul cedolino: la loro classificazione dai turni richiede regole CCNL validate.
 const WORK_TYPES = new Set(["turno", "turno_riposo", "permesso_lavorato"]);
 const validMonth = value => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(value || ""));
 const validDate = value => {
