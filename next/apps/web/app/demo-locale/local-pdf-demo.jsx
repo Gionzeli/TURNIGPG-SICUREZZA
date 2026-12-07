@@ -87,7 +87,10 @@ export default function LocalPdfDemo() {
           }
         }
 
-        const pagesNeedingOcr = extracted.filter(page => page.text.length < 100);
+        const pagesNeedingOcr = extracted.filter(page => {
+          const lines = page.text.split(/\r?\n/).filter(Boolean);
+          return page.text.length < 100 || (page.text.length < 160 && lines.length < 5);
+        });
         if (pagesNeedingOcr.length) {
           setNotice("Avvio OCR italiano direttamente nel browser. Il PDF non viene caricato.");
           setOcrProgress("Preparazione OCR locale…");
