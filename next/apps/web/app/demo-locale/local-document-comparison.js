@@ -12,7 +12,28 @@ function shiftDurationHours(shift) {
   const start = Number(matchStart[1]) * 60 + Number(matchStart[2]);
   let end = Number(matchEnd[1]) * 60 + Number(matchEnd[2]);
   if (end <= start) end += 24 * 60;
-  return end - start;
+  if (end - start >= 24 * 60) return null;
+  return { start, end };
+}
+
+function monthWindow(periodKey) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(periodKey ?? "")) return null;
+  const [year, month] = periodKey.split("-").map(Number);
+  const start = Date.UTC(year, month - 1, 1);
+  const end = Date.UTC(year, month, 1);
+  return { start, end };
+}
+
+function clippedShiftMinutes(date, shift, window) {
+  const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date ?? "");
+  if (!parts) return null;
+  const [year, month, day] = parts.slice(1).map(Number);
+  const midnight = Date.UTC(year, month - 1, day);
+  const interval = shiftDurationHours(shift);
+  if (!interval) return null;
+  const start = midnight + interval.start * 60000;
+  const end = midnight + interval.end * 60000;
+  return Math.max(0, Math.min(end, window.end) - Math.max(start, window.start)) / 60000;
 }
 
 export function compareConfirmedShiftHours(shiftRows, payrollRows, toleranceHours = 0.02) {
@@ -45,14 +66,24 @@ export function compareConfirmedShiftHours(shiftRows, payrollRows, toleranceHour
       (!row.restDay && (!Array.isArray(row.shifts) || !row.shifts.length)))) {
     return { status: "incomplete", reason: "Completa date e orari di tutti i turni prima del confronto." };
   }
+  const window = monthWindow(shiftPeriods[0]);
+  if (!window) return { status: "incomplete", reason: "Mese dei turni non valido." };
   let scheduledMinutes = 0;
   for (const row of shifts) {
+    const intervals = [];
     for (const shift of row.shifts ?? []) {
       const duration = shiftDurationHours(shift);
-      if (duration === null || duration <= 0 || duration > 24 * 60) {
-        return { status: "incomplete", reason: "Uno o più orari turno non sono validi." };
+      if (!duration) return { status: "incomplete", reason: "Uno o più orari turno non sono validi." };
+      intervals.push(duration);
+      const minutes = clippedShiftMinutes(row.date, shift, window);
+      if (minutes === null) return { status: "incomplete", reason: "Una data o un orario turno non è valido." };
+      scheduledMinutes += minutes;
+    }
+    intervals.sort((x, y) => x.start - y.start);
+    for (let index = 1; index < intervals.length; index += 1) {
+      if (intervals[index].start < intervals[index - 1].end) {
+        return { status: "incomplete", reason: "Sono presenti turni sovrapposti nello stesso giorno: correggili prima del confronto." };
       }
-      scheduledMinutes += duration;
     }
   }
   const ordinaryRows = relevantPayroll.filter(row => row.fieldKey === "paid_ordinary_hours");
