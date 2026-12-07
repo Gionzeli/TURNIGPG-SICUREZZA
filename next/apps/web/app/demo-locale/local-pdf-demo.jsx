@@ -142,12 +142,12 @@ export default function LocalPdfDemo() {
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12, marginBottom: 14 }}>
         <label style={{ display: "grid", gap: 6 }}>Tipo documento
-          <select value={documentType} onChange={event => setDocumentType(event.target.value)} disabled={busy} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }}>
+          <select value={documentType} onChange={event => { const nextType = event.target.value; setDocumentType(nextType); setCandidates(extractLocalCandidates(pages, nextType, Number(periodYear) || null).map((row, id) => ({ ...row, id, confirmed: false }))); }} disabled={busy} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }}>
             <option value="payslip">Cedolino</option><option value="shift_roster">Turni / ordine di servizio</option>
           </select>
         </label>
         <label style={{ display: "grid", gap: 6 }}>Anno di riferimento
-          <input type="number" min="2000" max="2100" value={periodYear} onChange={event => setPeriodYear(event.target.value)} disabled={busy} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }} />
+          <input type="number" min="2000" max="2100" value={periodYear} onChange={event => { const nextYear = event.target.value; setPeriodYear(nextYear); setCandidates(extractLocalCandidates(pages, documentType, Number(nextYear) || null).map((row, id) => ({ ...row, id, confirmed: false }))); }} disabled={busy} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }} />
         </label>
       </div>
       <label style={{ display: "grid", gap: 8, marginBottom: 14 }}>
@@ -197,7 +197,7 @@ export default function LocalPdfDemo() {
                       </>
                     )}
                     <label style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10, fontWeight: 700 }}>
-                      <input type="checkbox" checked={row.confirmed} disabled={row.type === "shift" ? (!row.date || (!row.restDay && row.shifts.length === 0)) : !String(row.value ?? "").trim()} onChange={event => setCandidates(items => items.map(item => item.id === row.id ? { ...item, confirmed: event.target.checked } : item))} />
+                      <input type="checkbox" checked={row.confirmed} disabled={row.type === "shift" ? (!row.date || (!row.restDay && (row.shifts.length === 0 || row.shifts.some(shift => !shift.start || !shift.end)))) : !String(row.value ?? "").trim()} onChange={event => setCandidates(items => items.map(item => item.id === row.id ? { ...item, confirmed: event.target.checked } : item))} />
                       Dato controllato e confermato
                     </label>
                     <small style={{ display: "block", color: row.ambiguous ? "#9a3412" : "#596579", marginTop: 5 }}>Pagina {row.pageNumber} · {row.ambiguous ? "Richiede correzione" : "Candidato estratto"}</small>
