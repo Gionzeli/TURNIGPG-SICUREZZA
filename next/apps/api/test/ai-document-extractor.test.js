@@ -7,7 +7,7 @@ test("requires configured cloud credentials/model", async () => {
 });
 
 test("validates page and source excerpt and returns only literal payroll facts", async () => {
-  const page = { pageNumber: 1, text: "Netto da pagare 1.200,00 euro\nPaga base 1.468,88" };
+  const page = { pageNumber: 1, text: "Netto da pagare 1.200,00 euro\nPaga base 1.468,88\nFerie maturate 10,00 ore" };
   const fetchImpl = async (_url, options) => {
     const body = JSON.parse(options.body);
     assert.equal(body.messages[1].content.includes("Netto da pagare"), true);
