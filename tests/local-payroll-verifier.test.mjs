@@ -15,7 +15,7 @@ test("calcola turni spezzati, notturni e domenicali nel solo mese richiesto", ()
   shifts
  });
  assert.equal(result.status, "matched");
- assert.deepEqual(result.totals, { worked:16, night:8, sunday:10, holiday:null, byPost:{ "Sede A":8, "Sede B":8 } });
+ assert.deepEqual(result.totals, { worked:16, worked_rest:0, worked_permission:0, night:8, sunday:10, holiday:null, byPost:{ "Sede A":8, "Sede B":8 } });
 });
 
 test("blocca il confronto tra dipendenti diversi", () => {
@@ -114,4 +114,71 @@ test("non confonde la diagnostica Zucchetti con ore lavorate", () => {
  assert.deepEqual(result.hours, {});
  assert.equal(result.employee, null);
  assert.equal(result.month, null);
+});
+
+
+test("estrae separatamente ore ordinarie, straordinarie e riposo lavorato solo con etichette esplicite", () => {
+ const result = extractPayrollComparison([
+  "Ore ordinarie: 94,25",
+  "Ore straordinarie: 40,50",
+  "Ore di riposo lavorato: 8,00",
+  "Riposo non goduto: 174,00 €"
+ ].join("\n"));
+ assert.deepEqual(result.hours, { ordinary:94.25, overtime:40.5, worked_rest:8 });
+ assert.match(result.evidence.ordinary, /Ore ordinarie/);
+});
+
+test("non inventa la ripartizione ordinaria o straordinaria da un totale unico", () => {
+ const result = extractPayrollComparison("Totale ore lavorate: 168,00");
+ assert.deepEqual(result.hours, { worked:168 });
+});
+
+test("ripartisce un turno notturno a cavallo del mese tra i due cedolini", () => {
+ const crossMonth = [{ date:"2026-09-30", type:"turno", start_time:"22:00", end_time:"02:00", post:"Sede C" }];
+ const september = verifyPayrollAgainstShifts({
+  employee:"ZELANO GIANFRANCO",
+  payroll:{ employee:"ZELANO GIANFRANCO", month:"2026-09", hours:{ worked:2, night:2 } },
+  shifts:crossMonth
+ });
+ const october = verifyPayrollAgainstShifts({
+  employee:"ZELANO GIANFRANCO",
+  payroll:{ employee:"ZELANO GIANFRANCO", month:"2026-10", hours:{ worked:2, night:2 } },
+  shifts:crossMonth
+ });
+ assert.equal(september.totals.worked, 2);
+ assert.equal(september.totals.night, 2);
+ assert.equal(october.totals.worked, 2);
+ assert.equal(october.totals.night, 2);
+});
+
+test("separa riposi lavorati e permessi lavorati dal totale delle ore", () => {
+ const result = verifyPayrollAgainstShifts({
+  employee:"ZELANO GIANFRANCO",
+  payroll:{ employee:"ZELANO GIANFRANCO", month:"2026-09", hours:{ worked:12, worked_rest:8, worked_permission:4 } },
+  shifts:[
+   { date:"2026-09-03", type:"turno", start_time:"06:00", end_time:"10:00", post:"Sede A" },
+   { date:"2026-09-04", type:"turno_riposo", start_time:"06:00", end_time:"14:00", post:"Sede A" },
+   { date:"2026-09-05", type:"permesso_lavorato", start_time:"08:00", end_time:"12:00", post:"Sede B" }
+  ]
+ });
+ assert.equal(result.totals.worked, 16);
+ assert.equal(result.totals.worked_rest, 8);
+ assert.equal(result.totals.worked_permission, 4);
+ assert.deepEqual(result.differences, [{ category:"worked", shiftsHours:16, payrollHours:12, delta:4 }]);
+});
+
+test("segnala che ordinarie e straordinarie non sono confrontate senza regole contrattuali", () => {
+ const result = verifyPayrollAgainstShifts({
+  employee:"ZELANO GIANFRANCO",
+  payroll:{ employee:"ZELANO GIANFRANCO", month:"2026-09", hours:{ ordinary:94.25, overtime:40.5 } },
+  shifts:[{ date:"2026-09-06", type:"turno", start_time:"06:00", end_time:"14:00", post:"Sede A" }]
+ });
+ assert.equal(result.status, "review");
+ assert.ok(result.issues.some(x => /regole contrattuali verificate/.test(x)));
+ assert.deepEqual(result.differences, []);
+});
+
+test("estrae separatamente anche le ore di permesso lavorato", () => {
+ const result = extractPayrollComparison("Ore di permesso lavorato: 4,00");
+ assert.equal(result.hours.worked_permission, 4);
 });

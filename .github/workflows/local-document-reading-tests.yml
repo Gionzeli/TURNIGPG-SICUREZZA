@@ -1,0 +1,47 @@
+name: Local document reading tests
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "local-reader.js"
+      - "local-payroll-comparison.mjs"
+      - "local-payroll-verifier.mjs"
+      - "local-payroll-contract.js"
+      - "local-shift-contract.js"
+      - "tests/local-payroll-verifier.test.mjs"
+      - ".github/workflows/local-document-reading-tests.yml"
+  push:
+    branches:
+      - main
+      - pwa-reading-improvements
+    paths:
+      - "index.html"
+      - "local-reader.js"
+      - "local-payroll-comparison.mjs"
+      - "local-payroll-verifier.mjs"
+      - "local-payroll-contract.js"
+      - "local-shift-contract.js"
+      - "tests/local-payroll-verifier.test.mjs"
+      - ".github/workflows/local-document-reading-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  parser-and-comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check local-payroll-comparison.mjs
+          node --check local-payroll-verifier.mjs
+      - name: Run payroll and shift comparison tests
+        run: node --test tests/local-payroll-verifier.test.mjs
