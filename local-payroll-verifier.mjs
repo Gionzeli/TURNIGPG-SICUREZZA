@@ -70,8 +70,8 @@ export function verifyPayrollAgainstShifts({ employee, payroll, shifts, toleranc
       const date = new Date(dayStart);
       if (date.getUTCDay() === 0) sundayMinutes += (segmentEnd - cursor) / 60000;
       if (shift.is_holiday === true) { holidayCoverage = true; holidayMinutes += (segmentEnd - cursor) / 60000; }
-      const earlyNightEnd = dayStart + 6 * 60000;
-      const lateNightStart = dayStart + 22 * 60000;
+      const earlyNightEnd = dayStart + 6 * 60 * 60000;
+      const lateNightStart = dayStart + 22 * 60 * 60000;
       nightMinutes += Math.max(0, Math.min(segmentEnd, earlyNightEnd) - cursor) / 60000;
       nightMinutes += Math.max(0, segmentEnd - Math.max(cursor, lateNightStart)) / 60000;
       cursor = segmentEnd;
