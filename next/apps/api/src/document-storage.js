@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, writeFile, unlink } from "node:fs/promises";
+import { mkdir, writeFile, unlink, readFile } from "node:fs/promises";
 import path from "node:path";
 
 const PDF_SIGNATURE = Buffer.from("%PDF-");
@@ -9,18 +9,39 @@ export function validatePdf(buffer) {
     buffer.subarray(0, 5).equals(PDF_SIGNATURE);
 }
 
-export async function storePdf(buffer, storageDir) {
+export async function storePdf(buffer, storageDir, backupDir = null) {
   if (!validatePdf(buffer)) throw new Error("Il file non è un PDF valido");
-  await mkdir(storageDir, { recursive: true, mode: 0o700 });
+  const primaryRoot = path.resolve(storageDir);
+  const backupRoot = backupDir ? path.resolve(backupDir) : null;
+  if (backupRoot && backupRoot === primaryRoot) {
+    throw new Error("La directory di backup deve essere distinta dallo storage principale");
+  }
+  await mkdir(primaryRoot, { recursive: true, mode: 0o700 });
+  if (backupRoot) await mkdir(backupRoot, { recursive: true, mode: 0o700 });
   const id = randomUUID();
   const storageKey = `${id}.pdf`;
-  const target = path.join(storageDir, storageKey);
-  await writeFile(target, buffer, { flag: "wx", mode: 0o600 });
+  const target = path.join(primaryRoot, storageKey);
+  const backupTarget = backupRoot ? path.join(backupRoot, storageKey) : null;
   const sha256 = createHash("sha256").update(buffer).digest("hex");
+  try {
+    await writeFile(target, buffer, { flag: "wx", mode: 0o600 });
+    if (backupTarget) {
+      await writeFile(backupTarget, buffer, { flag: "wx", mode: 0o600 });
+      const backupBytes = await readFile(backupTarget);
+      const backupHash = createHash("sha256").update(backupBytes).digest("hex");
+      if (backupHash !== sha256) throw new Error("Verifica integrità copia di backup fallita");
+    }
+  } catch (error) {
+    await unlink(target).catch(() => {});
+    if (backupTarget) await unlink(backupTarget).catch(() => {});
+    throw error;
+  }
   return {
     id,
     storageKey,
     sha256,
-    remove: () => unlink(target).catch(() => {})
+    remove: async () => {
+      await Promise.all([unlink(target).catch(() => {}), backupTarget ? unlink(backupTarget).catch(() => {}) : Promise.resolve()]);
+    }
   };
 }
