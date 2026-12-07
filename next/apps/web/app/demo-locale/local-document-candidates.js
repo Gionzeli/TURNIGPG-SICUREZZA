@@ -67,6 +67,25 @@ export function extractLocalCandidates(pages, documentType, periodYear = null) {
   for (const page of pages) {
     const pageText = String(page.text ?? "");
     const lines = pageText.split(/\n+/).map(line => line.trim()).filter(Boolean);
+
+    if (documentType === "payslip") {
+      const headerIndex = lines.findIndex(line => /paga\\s+base.*scatti|scatti.*paga\\s+base/i.test(line));
+      if (headerIndex >= 0) {
+        for (const candidateLine of lines.slice(headerIndex + 1, headerIndex + 5)) {
+          const values = [...candidateLine.matchAll(new RegExp(MONEY.source, "g"))].map(match => match[0]);
+          if (values.length >= 2) {
+            for (const [fieldKey, value] of [["base_pay", values[0]], ["seniority_steps", values[1]]]) {
+              results.push({
+                type: "payroll", fieldKey, pageNumber: page.pageNumber,
+                value, alternatives: [value], ambiguous: false,
+                sourceExcerpt: candidateLine.slice(0, 400)
+              });
+            }
+            break;
+          }
+        }
+      }
+    }
     if (documentType === "payslip") {
       const attendancePage = /\bGIORNO\b/i.test(pageText) && /GIUSTIFICATIVI|TIMBRATURE/i.test(pageText);
       if (attendancePage) {
@@ -105,6 +124,16 @@ export function extractLocalCandidates(pages, documentType, periodYear = null) {
               ? (line.match(new RegExp("ORE\\s+(" + MONEY.source + ")", "i")) || []).slice(1)
               : [...line.matchAll(new RegExp(MONEY.source, "g"))].map(m => m[0]);
           const unique = [...new Set(amounts)];
+          if (!unique.length) continue;
+          if (["regional_additional_tax", "municipal_additional_tax", "municipal_advance_tax"].includes(fieldKey) && /residuo/i.test(line) && unique.length >= 2) {
+            for (const [suffix, value] of [["residual", unique[0]], ["installment", unique[1]]]) {
+              results.push({
+                type: "payroll", fieldKey: fieldKey + "_" + suffix, pageNumber: page.pageNumber,
+                sourceExcerpt: line.slice(0, 400), value, alternatives: [value], ambiguous: false
+              });
+            }
+            continue;
+          }
           results.push({
             type: "payroll", fieldKey, pageNumber: page.pageNumber,
             sourceExcerpt: line.slice(0, 400),
