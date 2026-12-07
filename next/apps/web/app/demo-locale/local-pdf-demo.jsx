@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { extractLocalCandidates, groupLocalCandidates } from "./local-document-candidates";
+import { compareConfirmedShiftHours } from "./local-document-comparison";
 
 const MAX_BYTES = 15 * 1024 * 1024;
 const MAX_PAGES = 6;
@@ -15,6 +16,7 @@ export default function LocalPdfDemo() {
   const [documentType, setDocumentType] = useState("payslip");
   const [periodYear, setPeriodYear] = useState(String(new Date().getFullYear()));
   const [candidates, setCandidates] = useState([]);
+  const [confirmedArchive, setConfirmedArchive] = useState({ payslip: [], shift_roster: [] });
   const [ocrProgress, setOcrProgress] = useState("");
 
   async function readPdf(event) {
@@ -25,6 +27,12 @@ export default function LocalPdfDemo() {
     setNotice("");
     setCandidates([]);
     if (!file) return;
+    if (fileName) {
+      setConfirmedArchive(previous => ({
+        ...previous,
+        [documentType]: candidates.filter(row => row.confirmed)
+      }));
+    }
 
     const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
     if (!isPdf) {
@@ -179,6 +187,15 @@ export default function LocalPdfDemo() {
   }
 
   const candidateGroups = groupLocalCandidates(candidates);
+  const comparisonShifts = [
+    ...confirmedArchive.shift_roster,
+    ...(documentType === "shift_roster" ? candidates : [])
+  ];
+  const comparisonPayroll = [
+    ...confirmedArchive.payslip,
+    ...(documentType === "payslip" ? candidates : [])
+  ];
+  const comparison = compareConfirmedShiftHours(comparisonShifts, comparisonPayroll);
 
   return (
     <section style={{ background: "white", border: "1px solid #dfe3e8", borderRadius: 14, padding: 22 }}>
@@ -190,7 +207,7 @@ export default function LocalPdfDemo() {
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12, marginBottom: 14 }}>
         <label style={{ display: "grid", gap: 6 }}>Tipo documento
-          <select value={documentType} onChange={event => { const nextType = event.target.value; setDocumentType(nextType); setCandidates(extractLocalCandidates(pages, nextType, Number(periodYear) || null).map((row, id) => ({ ...row, id, confirmed: false }))); }} disabled={busy} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }}>
+          <select value={documentType} onChange={event => { const nextType = event.target.value; setConfirmedArchive(previous => ({ ...previous, [documentType]: candidates.filter(row => row.confirmed) })); setDocumentType(nextType); setCandidates(extractLocalCandidates(pages, nextType, Number(periodYear) || null).map((row, id) => ({ ...row, id, confirmed: false }))); }} disabled={busy} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }}>
             <option value="payslip">Cedolino</option><option value="shift_roster">Turni / ordine di servizio</option>
           </select>
         </label>
@@ -256,6 +273,25 @@ export default function LocalPdfDemo() {
               </div>
             </div>
           ))}
+        </section>
+      )}
+      {(comparisonShifts.length > 0 || comparisonPayroll.length > 0) && (
+        <section aria-live="polite" style={{ marginTop: 18, border: "1px solid #d5dce5", borderRadius: 10, padding: 14 }}>
+          <h3 style={{ marginTop: 0 }}>Confronto ore turni / cedolino</h3>
+          {comparison.status === "incomplete" ? (
+            <p style={{ marginBottom: 0, color: "#7a4b00" }}>{comparison.reason}</p>
+          ) : (
+            <>
+              <p>Ore dai turni confermati: <strong>{comparison.scheduledHours.toFixed(2)}</strong></p>
+              <p>Ore ordinarie + straordinarie dichiarate nel cedolino: <strong>{comparison.paidHours.toFixed(2)}</strong></p>
+              <p style={{ marginBottom: 0, fontWeight: 700, color: comparison.status === "aligned" ? "#176b43" : "#b42318" }}>
+                {comparison.status === "aligned"
+                  ? "Totale ore allineato entro la tolleranza di 0,02 ore."
+                  : "Differenza rilevata: " + (comparison.differenceHours > 0 ? "+" : "") + comparison.differenceHours.toFixed(2) + " ore (turni meno cedolino)."}
+              </p>
+              <small>È un confronto del totale: non assegna automaticamente le ore a notte, domenica, festività o straordinario.</small>
+            </>
+          )}
         </section>
       )}
       {pages.length > 0 && (
