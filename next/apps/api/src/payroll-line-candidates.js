@@ -60,7 +60,9 @@ export function findPayrollLineCandidates(pages) {
     // quantities on the following statistical row. Bind only the two
     // decimal quantities in that adjacent row.
     for (let index = 0; index < lines.length; index += 1) {
-      if (!isAttendancePage && /paga\s+base/i.test(lines[index]) && /\bscatti\b/i.test(lines[index])) {
+      if (!isAttendancePage &&
+          ((/paga\s+base/i.test(lines[index]) && /\bscatti\b/i.test(lines[index])) ||
+           (/P\.B\.T\.C\./i.test(lines[index]) && /scatti\s+anz/i.test(lines[index])))) {
         for (let next = index + 1; next <= Math.min(lines.length - 1, index + 2); next += 1) {
           const amounts = [...lines[next].matchAll(new RegExp(MONEY.source, "g"))].map(match => match[0]);
           const uniqueAmounts = [...new Set(amounts)];
