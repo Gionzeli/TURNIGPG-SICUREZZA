@@ -79,7 +79,7 @@ export function reconcileLeaveBalances({ previousPeriod, currentPeriod, previous
   return {
     status: categories.some(item => item.status === "mismatch" || item.status === "usage_exceeds_available")
       ? "differences_found"
-      : categories.every(item => item.status === "matched") ? "matched" : "incomplete",
+      : categories.some(item => item.status === "matched") ? "partially_reconciled" : "incomplete",
     previousPeriod, currentPeriod, categories,
     warning: "Confronto aritmetico dei soli saldi confermati su due cedolini consecutivi; non interpreta regole CCNL né corregge i documenti."
   };
