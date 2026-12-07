@@ -114,6 +114,7 @@ export function extractLocalCandidates(pages, documentType, periodYear = null) {
       for (const line of lines) {
         for (const [fieldKey, pattern] of PAYROLL_LABELS) {
           if (attendancePage && ["paid_ordinary_hours", "paid_overtime_hours"].includes(fieldKey)) continue;
+          if (fieldKey === "overtime_pay" && /ore\s+straordinarie/i.test(line)) continue;
           if (!pattern.test(line)) continue;
           const isHours = fieldKey.startsWith("paid_") && fieldKey.endsWith("_hours");
           const quantitySource = fieldKey === "overtime_pay" || fieldKey === "worked_rest_pay"
