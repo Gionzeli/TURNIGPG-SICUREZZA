@@ -4,11 +4,11 @@ const LABELS = [
   ["net_pay", /netto\s+(?:in\s+)?busta|netto\s+da\s+pagare|netto\s+del\s+cedolino/i],
   // "Minimale" da solo non identifica con certezza la paga base contrattuale.
   ["base_pay", /paga\s+base|retribuzione\s+base|minimo\s+tabellare/i],
-  ["seniority_steps", /scatti\s+di\s+anzianit[aà]|numero\s+scatti/i],
-  ["overtime_pay", /straordinari(?:o|a|e)?/i],
-  ["night_pay", /notturn(?:o|a|i|e)/i],
-  ["sunday_pay", /domenical(?:e|i)/i],
-  ["holiday_pay", /festiv(?:o|a|i|e)/i],
+  ["seniority_steps", /scatti\s+di\s+anzianit[aà]|numero\s+scatti|\bscatti\b/i],
+  ["overtime_pay", /straordinari(?:o|a|e)?|straord\./i],
+  ["night_pay", /notturn(?:o|a|i|e)|nott\./i],
+  ["sunday_pay", /domenical(?:e|i)|domen\./i],
+  ["holiday_pay", /festiv(?:o|a|i|e)|fest\./i],
   ["rest_not_taken_pay", /(?:riposo|riposi)\s+non\s+godut[oi]/i],
   ["worked_rest_pay", /(?:^|[\s*])(?:riposo|riposi)\s+lavorat[oi]\s+(?:\d|[€])/i],
   ["leave_hours", /ferie\s+(?:godute|residue|maturate)|ore\s+ferie/i],
@@ -20,11 +20,11 @@ const LABELS = [
   ["taxable_tax", /imponibile\s+fiscale/i],
   ["irpef_gross", /irpef\s+lorda/i],
   ["irpef_net", /irpef\s+netta/i],
-  ["irpef_withholding", /(?:ritenuta|trattenuta)\s+irpef|irpef\s+a\s+debito/i],
+  ["irpef_withholding", /(?:ritenut[ae]|trattenut[ae])\s+irpef|irpef\s+a\s+debito|trattenute\s+irpef/i],
   ["tax_deductions", /detrazion(?:e|i)\s+(?:lavoro|imposta|fiscali)|totale\s+detrazion/i],
   ["integrative_treatment", /trattamento\s+integrativo|bonus\s+irpef/i],
-  ["regional_additional_tax", /addizionale\s+regionale/i],
-  ["municipal_additional_tax", /addizionale\s+comunale/i],
+  ["regional_additional_tax", /addizionale\s+regionale|addiz\.\s*reg(?:ionale)?\.?/i],
+  ["municipal_additional_tax", /addizionale\s+comunale|add(?:iz)?\.\s*com(?:unale)?\.?/i],
   ["provincial_additional_tax", /addizionale\s+provinciale/i],
   ["tfr", /\bt\.?f\.?r\.?\b|trattamento\s+di\s+fine\s+rapporto/i],
   ["fifth_assignment", /cessione\s+(?:del\s+)?quinto|quinto\s+cedibile/i],
@@ -52,10 +52,29 @@ export function findPayrollLineCandidates(pages) {
     const isAttendancePage = /\bGIORNO\b/i.test(pageText) && /(?:GIUSTIFICATIVI|TIMBRATURE)/i.test(pageText);
     const lines = pageText.split(/\n+/).map(line => line.trim()).filter(Boolean);
     const pairedHours = [];
+    const pairedPay = [];
+    const g4OvertimeRows = [];
+    const hasOreGiorniColumn = /ORE\s*\/\s*GIORNI/i.test(pageText);
     // Zucchetti may print both hour labels on one header row and their
     // quantities on the following statistical row. Bind only the two
     // decimal quantities in that adjacent row.
     for (let index = 0; index < lines.length; index += 1) {
+      if (!isAttendancePage && /paga\s+base/i.test(lines[index]) && /\bscatti\b/i.test(lines[index])) {
+        for (let next = index + 1; next <= Math.min(lines.length - 1, index + 2); next += 1) {
+          const amounts = [...lines[next].matchAll(new RegExp(MONEY.source, "g"))].map(match => match[0]);
+          const uniqueAmounts = [...new Set(amounts)];
+          if (uniqueAmounts.length === 2) {
+            pairedPay.push({ pageNumber: page.pageNumber, sourceExcerpt: (lines[index] + " | " + lines[next]).slice(0, 500),
+              basePay: uniqueAmounts[0], seniority: uniqueAmounts[1], extractionSource: page.source ?? "pdf-text",
+              ocrConfidence: page.ocrConfidence ?? null });
+            break;
+          }
+        }
+      }
+      if (!isAttendancePage && hasOreGiorniColumn && /(?:straordinari(?:o|a|e)?|straord\.)/i.test(lines[index])) {
+        const quantity = lines[index].match(/\b\d{1,2}%\s*(\d{1,3},\d{2})\b/i);
+        if (quantity) g4OvertimeRows.push({ line: lines[index], quantity: quantity[1] });
+      }
       if (isAttendancePage || !/ore\s+ordinarie/i.test(lines[index]) || !/ore\s+straordinarie/i.test(lines[index])) continue;
       for (let next = index + 1; next <= Math.min(lines.length - 1, index + 2); next += 1) {
         const amounts = [...lines[next].matchAll(new RegExp(MONEY.source, "g"))].map(match => match[0]);
@@ -118,6 +137,26 @@ export function findPayrollLineCandidates(pages) {
           });
         }
       }
+    }
+    for (const pair of pairedPay) {
+      for (const [fieldKey, candidateValue] of [["base_pay", pair.basePay], ["seniority_steps", pair.seniority]]) {
+        candidates.push({ fieldKey, pageNumber: pair.pageNumber, sourceExcerpt: pair.sourceExcerpt,
+          candidateValue, alternatives: [candidateValue], ambiguous: false,
+          extractionSource: pair.extractionSource, ocrConfidence: pair.ocrConfidence });
+      }
+    }
+    if (g4OvertimeRows.length) {
+      const totalMinutes = g4OvertimeRows.reduce((sum, item) => {
+        const [hours, minutes] = item.quantity.split(",").map(Number);
+        return sum + hours * 60 + minutes;
+      }, 0);
+      const total = String(Math.floor(totalMinutes / 60)) + "," + String(totalMinutes % 60).padStart(2, "0");
+      candidates.push({
+        fieldKey: "paid_overtime_hours", pageNumber: page.pageNumber,
+        sourceExcerpt: g4OvertimeRows.map(item => item.line).join(" | ").slice(0, 1000),
+        candidateValue: total, alternatives: [total], ambiguous: false,
+        extractionSource: page.source ?? "pdf-text", ocrConfidence: page.ocrConfidence ?? null
+      });
     }
     for (const pair of pairedHours) {
       for (const [fieldKey, candidateValue] of [
