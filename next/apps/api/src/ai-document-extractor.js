@@ -5,11 +5,11 @@ const ALLOWED_PAYROLL = new Set([
 ]);
 
 function normalize(value) {
-  return String(value ?? "").normalize("NFKC").replace(/\\s+/g, " ").trim().toLowerCase();
+  return String(value ?? "").normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
 }
 
 function validIsoDate(value) {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value ?? "")) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? "")) return false;
   const [y, m, d] = value.split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));
   return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
@@ -23,7 +23,7 @@ function responseText(payload) {
       if (part?.type === "output_text" && typeof part.text === "string") chunks.push(part.text);
     }
   }
-  if (chunks.length) return chunks.join("\\n");
+  if (chunks.length) return chunks.join("\n");
   const content = payload?.choices?.[0]?.message?.content;
   if (typeof content === "string") return content;
   throw new Error("Risposta AI priva di testo strutturato");
@@ -37,7 +37,7 @@ export async function extractCandidatesWithAI(pages, { apiKey, model, fetchImpl 
   const usable = [];
   let budget = MAX_TEXT_CHARS;
   for (const page of pages) {
-    const marker = `[PAGINA ${page.pageNumber}]\\n`;
+    const marker = `[PAGINA ${page.pageNumber}]\n`;
     const source = String(page.text ?? "").slice(0, 12_000);
     if (!source.trim() || budget < marker.length + 20) continue;
     const available = Math.max(0, budget - marker.length - 2);
@@ -47,7 +47,7 @@ export async function extractCandidatesWithAI(pages, { apiKey, model, fetchImpl 
     budget -= marker.length + text.length + 2;
   }
   if (!usable.length) throw new Error("Nessun testo PDF da inviare al servizio AI; serve OCR prima");
-  const joined = usable.map(p => `[PAGINA ${p.pageNumber}]\\n${p.text}`).join("\\n\\n");
+  const joined = usable.map(p => `[PAGINA ${p.pageNumber}]\n${p.text}`).join("\n\n");
 
   const resp = await fetchImpl("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -86,8 +86,8 @@ export async function extractCandidatesWithAI(pages, { apiKey, model, fetchImpl 
       if (!validIsoDate(value.date) || (value.restDay !== undefined && typeof value.restDay !== "boolean") ||
           !Array.isArray(value.shifts) || value.shifts.length > 4 ||
           !value.shifts.every(shift => shift && typeof shift === "object" &&
-            /^([01]\\d|2[0-3]):[0-5]\\d$/.test(shift.start) &&
-            /^([01]\\d|2[0-3]):[0-5]\\d$/.test(shift.end))) continue;
+            /^([01]\d|2[0-3]):[0-5]\d$/.test(shift.start) &&
+            /^([01]\d|2[0-3]):[0-5]\d$/.test(shift.end))) continue;
       valid.push({
         fieldKey: "shift_entry", pageNumber: item.pageNumber, candidateValue: value,
         alternatives: [], ambiguous: false, sourceExcerpt, extractionSource: "ai-cloud-text",
