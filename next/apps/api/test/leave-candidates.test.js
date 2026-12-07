@@ -60,7 +60,7 @@ test("reads Zucchetti ratei table columns without confusing prior-year residual 
     text: [
       "Ferie A.P. Residuo AP Maturato Goduto Saldo",
       "34,25000 17,25000 13,00000 38,50000 GG."
-    ].join("\\n")
+    ].join("\n")
   }]);
   assert.deepEqual(rows.map(row => [row.fieldKey, row.candidateValue, row.unit]), [
     ["vacation_accrued", "17,25000", "days"],
