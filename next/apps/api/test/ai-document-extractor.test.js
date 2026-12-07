@@ -23,3 +23,12 @@ test("validates page and source excerpt and returns only literal payroll facts",
   assert.equal(result[0].extractionSource,"ai-cloud-text");
   assert.equal(result[0].ocrConfidence,null);
 });
+
+test("rejects impossible calendar dates in AI shift candidates", async () => {
+  const page = { pageNumber: 2, text: "Turno del 31 febbraio 2026 22:00-06:00" };
+  const fetchImpl = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ items: [
+    { kind: "shift", fieldKey: "shift_entry", pageNumber: 2, value: { date: "2026-02-31", shifts: [{ start: "22:00", end: "06:00" }] }, sourceExcerpt: "Turno del 31 febbraio 2026 22:00-06:00" }
+  ] }) } }] }) });
+  const result = await extractCandidatesWithAI([page], { apiKey: "test", model: "mock-model", fetchImpl });
+  assert.equal(result.length, 0);
+});
