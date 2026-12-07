@@ -49,6 +49,24 @@ export function createDocumentsRouter({ pool, config }) {
     limits: { fileSize: config.maxUploadBytes, files: 1 }
   });
 
+  router.get("/", requireUser(pool), async (req, res, next) => {
+    try {
+      const result = await pool.query(
+        `SELECT d.id, d.document_type, d.period_year, d.period_month,
+                d.original_filename, d.status, d.created_at,
+                e.full_name AS employee_name, c.name AS company_name
+         FROM source_documents d
+         LEFT JOIN employees e ON e.id = d.employee_id
+         LEFT JOIN companies c ON c.id = d.company_id
+         WHERE d.owner_user_id = $1 AND d.status <> 'deleting'
+         ORDER BY d.period_year DESC NULLS LAST, d.period_month DESC NULLS LAST, d.created_at DESC
+         LIMIT 100`,
+        [req.user.id]
+      );
+      return res.json({ documents: result.rows });
+    } catch (error) { next(error); }
+  });
+
   router.get("/:id", requireUser(pool), async (req, res, next) => {
     try {
       if (!/^[0-9a-f-]{36}$/i.test(req.params.id)) {
