@@ -24,8 +24,44 @@ export default function UploadForm() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
 
+  function handleFileChange(event) {
+    const selected = event.target.files?.[0] ?? null;
+    setError("");
+    setResult(null);
+    if (!selected) {
+      setFile(null);
+      return;
+    }
+    const isPdf = selected.type === "application/pdf" || selected.name.toLowerCase().endsWith(".pdf");
+    if (!isPdf) {
+      setFile(null);
+      event.target.value = "";
+      setError("Seleziona un file PDF.");
+      return;
+    }
+    if (selected.size > 15 * 1024 * 1024) {
+      setFile(null);
+      event.target.value = "";
+      setError("Il PDF supera il limite di 15 MB.");
+      return;
+    }
+    setFile(selected);
+  }
+
   async function submit(event) {
     event.preventDefault();
+    if (!file) {
+      setError("Seleziona prima un PDF.");
+      return;
+    }
+    if (documentType === "payslip" && (!periodYear || !periodMonth)) {
+      setError("Per il cedolino indica anno e mese.");
+      return;
+    }
+    if (documentType !== "other" && (!employeeName.trim() || !companyName.trim() || !periodYear)) {
+      setError("Indica dipendente, azienda e anno del documento.");
+      return;
+    }
     setBusy(true);
     setError("");
     setResult(null);
@@ -127,7 +163,8 @@ export default function UploadForm() {
         </label>
         <label style={{ display: "grid", gap: 6 }}>
           File PDF (massimo 15 MB)
-          <input type="file" accept="application/pdf,.pdf" required onChange={e => setFile(e.target.files?.[0] ?? null)} />
+          <input type="file" accept="application/pdf,.pdf" required onChange={handleFileChange} />
+          <small style={{ color: "#596579" }}>PDF fino a 15 MB. Il controllo viene eseguito anche dal server.</small>
         </label>
         <button disabled={busy || !file} type="submit" style={{ ...buttonStyle, opacity: busy || !file ? 0.6 : 1 }}>
           {busy ? "Analisi in corso…" : "Carica e analizza"}
