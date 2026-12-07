@@ -34,6 +34,28 @@ export default function DocumentArchive() {
 
   useEffect(() => { refresh(); }, [refresh]);
 
+  const payslips = documents.filter(doc => doc.document_type === "payslip");
+
+  async function compareLeaveBalances() {
+    setComparing(true);
+    setError("");
+    setComparison(null);
+    try {
+      const response = await fetch("/api/documents/compare-leave-balances", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ previousDocumentId: previousId, currentDocumentId: currentId })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Confronto saldi non riuscito");
+      setComparison(data.report);
+    } catch (err) {
+      setError(err.message || "Errore durante il confronto");
+    } finally {
+      setComparing(false);
+    }
+  }
+
   return (
     <section style={styles.panel}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
