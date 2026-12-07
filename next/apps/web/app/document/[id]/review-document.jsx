@@ -68,6 +68,8 @@ export default function ReviewDocument({ id }) {
   const [notice, setNotice] = useState("");
   const [shiftTotals, setShiftTotals] = useState(null);
   const [calculatingShifts, setCalculatingShifts] = useState(false);
+  const [attendanceComparison, setAttendanceComparison] = useState(null);
+  const [comparingAttendance, setComparingAttendance] = useState(false);
 
   async function load() {
     setError("");
@@ -137,6 +139,27 @@ export default function ReviewDocument({ id }) {
     }
   }
 
+  async function compareAttendance() {
+    setComparingAttendance(true);
+    setError("");
+    setNotice("");
+    setAttendanceComparison(null);
+    try {
+      const response = await fetch("/api/documents/compare-attendance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ documentId: id })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Confronto statino non riuscito");
+      setAttendanceComparison(result.report);
+    } catch (err) {
+      setError(err.message || "Errore durante il confronto statino/cedolino");
+    } finally {
+      setComparingAttendance(false);
+    }
+  }
+
   async function calculateShifts() {
     setCalculatingShifts(true);
     setError("");
@@ -180,6 +203,19 @@ export default function ReviewDocument({ id }) {
       <p style={{ color: "#596579" }}>Ogni valore va confrontato con la prova riportata. Conferma solo ciò che corrisponde al PDF originale.</p>
       {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
       {notice && <p role="status" style={{ color: "#18794e" }}>{notice}</p>}
+      {data.document.document_type === "payslip" && data.candidates?.some(candidate => candidate.field_key === "attendance_summary") && <section style={{ border: "1px solid #dfe3e8", borderRadius: 12, padding: 16, margin: "16px 0" }}>
+        <h2 style={{ marginTop: 0 }}>Verifica statino presenze e cedolino</h2>
+        <p>Confronta le ore ordinarie e straordinarie riepilogate nello statino con le quantità stampate nel cedolino. Conferma prima i due dati del cedolino e il riepilogo dello statino.</p>
+        <button disabled={comparingAttendance} onClick={compareAttendance} style={buttonStyle}>{comparingAttendance ? "Confronto…" : "Confronta ore statino / cedolino"}</button>
+        {attendanceComparison && <div style={{ marginTop: 12 }}>
+          <strong>{({ matched: "Quantità coincidenti", differences_found: "Differenze rilevate", partially_reconciled: "Confronto parziale", attendance_not_confirmed: "Riepilogo statino da confermare", attendance_incomplete: "Riepilogo statino incompleto" })[attendanceComparison.status] || attendanceComparison.status}</strong>
+          {(attendanceComparison.comparisons || []).map(item => <p key={item.fieldKey} style={{ margin: "8px 0" }}>
+            <strong>{item.label}:</strong> {({ matched: "coincide", mismatch: "differenza", not_found: "dato cedolino non confermato", invalid_value: "formato non valido", ambiguous: "più valori confermati" })[item.status] || item.status}
+            {item.attendanceMinutes != null && item.payrollMinutes != null ? " · statino " + formatMinutes(item.attendanceMinutes) + " · cedolino " + formatMinutes(item.payrollMinutes) + " · scarto " + (item.differenceMinutes > 0 ? "+" : "") + formatMinutes(Math.abs(item.differenceMinutes)) : ""}
+          </p>)}
+          <small>{attendanceComparison.warning}</small>
+        </div>}
+      </section>}
       {data.document.document_type === "shift_roster" && <section style={{ border: "1px solid #dfe3e8", borderRadius: 12, padding: 16, margin: "16px 0" }}>
         <h2 style={{ marginTop: 0 }}>Riepilogo turni confermati</h2>
         <button disabled={calculatingShifts} onClick={calculateShifts} style={buttonStyle}>{calculatingShifts ? "Calcolo…" : "Calcola ore dei turni confermati"}</button>
