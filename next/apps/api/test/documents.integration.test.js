@@ -133,6 +133,7 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
     .get("/api/documents/" + documentId + "/pdf")
     .set("Cookie", "turni_session=" + sessionToken);
   assert.equal(recoveredPdf.status, 200, "se il primario manca, il download deve recuperare la copia secondaria");
+  assert.deepEqual(await readFile(path.join(storageDir, storageKey)), pdf, "il download deve ripristinare il file primario dal backup verificato");
   assert.equal(recoveredPdf.body.subarray(0, 5).toString(), "%PDF-");
 
   const otherPdf = await request(app)
