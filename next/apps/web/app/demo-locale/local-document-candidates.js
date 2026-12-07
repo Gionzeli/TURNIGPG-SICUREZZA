@@ -120,7 +120,7 @@ export function extractLocalCandidates(pages, documentType, periodYear = null) {
             ? line.slice(pattern.exec(line)?.index ?? 0)
             : line;
           const quantity = isHours || fieldKey === "overtime_pay" || fieldKey === "worked_rest_pay"
-            ? [...quantitySource.matchAll(/(\\d{1,3}(?:[. ]\\d{3})*[, .]\\d{2,5})\\s*ORE\\b/gi)].map(m => m[1].replace(/ /g, ""))
+            ? [...quantitySource.matchAll(/(\d{1,3}(?:[. ]\d{3})*[, .]\d{2,5})\s*ORE\b/gi)].map(m => m[1].replace(/ /g, ""))
             : [];
           if (isHours && quantity.length === 0) {
             const labelPattern = fieldKey === "paid_ordinary_hours"
