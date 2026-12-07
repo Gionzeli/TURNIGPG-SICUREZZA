@@ -4,7 +4,7 @@ import express from "express";
 import PDFDocument from "pdfkit";
 import request from "supertest";
 import pg from "pg";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, unlink, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { createDocumentsRouter } from "../src/documents.js";
@@ -33,7 +33,8 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   const config = {
     webOrigin: "http://localhost:3000",
     maxUploadBytes: 15 * 1024 * 1024,
-    storageDir
+    storageDir,
+    backupStorageDir: path.join(storageDir, "backup-volume")
   };
   app.use(express.json());
   app.use("/api/documents", createDocumentsRouter({ pool, config }));
@@ -123,6 +124,16 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   assert.match(originalPdf.headers["content-type"], /application\/pdf/);
   assert.equal(originalPdf.headers["content-disposition"].includes("cedolino-test.pdf"), true);
   assert.equal(originalPdf.body.subarray(0, 5).toString(), "%PDF-");
+  const storedFile = await pool.query("SELECT storage_key FROM source_documents WHERE id = $1", [documentId]);
+  const storageKey = storedFile.rows[0].storage_key;
+  const backupBytes = await readFile(path.join(config.backupStorageDir, storageKey));
+  assert.deepEqual(backupBytes, pdf, "la seconda copia deve essere byte-identica");
+  await unlink(path.join(storageDir, storageKey));
+  const recoveredPdf = await request(app)
+    .get("/api/documents/" + documentId + "/pdf")
+    .set("Cookie", "turni_session=" + sessionToken);
+  assert.equal(recoveredPdf.status, 200, "se il primario manca, il download deve recuperare la copia secondaria");
+  assert.equal(recoveredPdf.body.subarray(0, 5).toString(), "%PDF-");
 
   const otherPdf = await request(app)
     .get("/api/documents/" + documentId + "/pdf")
