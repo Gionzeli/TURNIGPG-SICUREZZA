@@ -17,7 +17,7 @@ test("takes Zucchetti overtime quantity from the ORE column, not the euro amount
   const rows = extractLocalCandidates([
     { pageNumber: 2, text: "* Z40030 Straordinario 30% 11,67295 40,50000 ORE 472,75" }
   ], "payslip");
-  assert.equal(rows.find(row => row.fieldKey === "overtime_pay").value, "40,50000");
+  assert.equal(rows.find(row => row.fieldKey === "overtime_pay").value, "472,75");
   assert.equal(rows.find(row => row.fieldKey === "paid_overtime_hours").value, "40,50000");
 });
 
