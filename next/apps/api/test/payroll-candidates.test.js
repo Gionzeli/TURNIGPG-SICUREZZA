@@ -61,7 +61,7 @@ test("recognizes municipal/regional tax, fifth assignment and explicitly paid ho
     "Addizionale regionale 67,49\\nAddizionale comunale 27,08\\nCessione del quinto 120,00\\nOre notturne retribuite 16,00"
   }]);
   assert.deepEqual(result.map(row => row.fieldKey).sort(), [
-    "fifth_assignment", "municipal_additional_tax", "paid_night_hours", "regional_additional_tax"
+    "fifth_assignment", "municipal_additional_tax", "night_pay", "paid_night_hours", "regional_additional_tax"
   ]);
   assert.ok(result.every(row => row.pageNumber === 3));
 });
