@@ -18,6 +18,6 @@ export function redactAiText(source, identifiers = []) {
   output = output.replace(/\b[A-Z]{6}\d{2}[A-EHLMPR-T][0-9]{2}[A-Z][0-9]{2}[A-Z][0-9]{3}[A-Z]\b/gi, "[CODICE FISCALE OSCURATO]");
   output = output.replace(/\bIT\d{2}[A-Z](?:\s?[0-9A-Z]){20,27}\b/gi, "[IBAN OSCURATO]");
   output = output.replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[EMAIL OSCURATA]");
-  output = output.replace(/(?<!\d)(?:\+39[ .-]?)?(?:\d[ .-]?){8,12}(?!\d)/g, "[NUMERO TELEFONICO OSCURATO]");
+  output = output.replace(/\b(?:\+39[ .-]?)?3\d{2}[ .-]?\d{6,7}\b/g, "[NUMERO TELEFONICO OSCURATO]");
   return output;
 }
