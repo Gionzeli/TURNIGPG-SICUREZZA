@@ -5,6 +5,7 @@ import { storePdf, validatePdf } from "./document-storage.js";
 import { extractPdfText } from "./pdf-extractor.js";
 import { findPayrollLineCandidates } from "./payroll-line-candidates.js";
 import { findLeaveCandidates } from "./leave-candidates.js";
+import { findAttendanceCandidates } from "./attendance-candidates.js";
 import { findShiftCandidates } from "./shift-candidates.js";
 import { writeAuditEvent } from "./audit-log.js";
 import { calculateShiftTotals } from "./shift-time-calculator.js";
@@ -406,6 +407,7 @@ export function createDocumentsRouter({ pool, config }) {
       }
       const payrollCandidates = documentType === "payslip" ? findPayrollLineCandidates(pages) : [];
       const leaveCandidates = documentType === "payslip" ? findLeaveCandidates(pages) : [];
+      const attendanceCandidates = documentType === "payslip" ? findAttendanceCandidates(pages) : [];
       const shiftCandidates = documentType === "shift_roster"
         ? findShiftCandidates(pages, { periodYear: year })
         : [];
@@ -452,6 +454,15 @@ export function createDocumentsRouter({ pool, config }) {
             candidate.sourceExcerpt,
             candidate.ocrConfidence
           ]
+        );
+      }
+      for (const candidate of attendanceCandidates) {
+        await client.query(
+          `INSERT INTO extracted_values
+             (document_id, field_key, field_value, page_number, source_excerpt, confidence, verification_status)
+           VALUES ($1, $2, $3::jsonb, $4, $5, $6, 'pending')`,
+          [document.id, candidate.fieldKey, JSON.stringify(candidate.candidateValue),
+            candidate.pageNumber, candidate.sourceExcerpt, candidate.ocrConfidence]
         );
       }
       for (const candidate of leaveCandidates) {
@@ -531,6 +542,11 @@ export function createDocumentsRouter({ pool, config }) {
             sourceExcerpt: candidate.sourceExcerpt,
             extractionSource: candidate.extractionSource
           })),
+          ...attendanceCandidates.map(candidate => ({
+            fieldKey: candidate.fieldKey, pageNumber: candidate.pageNumber, value: candidate.candidateValue,
+            ambiguous: candidate.ambiguous, sourceExcerpt: candidate.sourceExcerpt,
+            extractionSource: candidate.extractionSource
+          })),
           ...applicableAiCandidates.map(candidate => ({ fieldKey: candidate.fieldKey, pageNumber: candidate.pageNumber, value: candidate.candidateValue, unit: candidate.unit, ambiguous: false, sourceExcerpt: candidate.sourceExcerpt, extractionSource: candidate.extractionSource })),
           ...shiftCandidates.map(candidate => ({
             fieldKey: "shift_entry",
@@ -549,6 +565,7 @@ export function createDocumentsRouter({ pool, config }) {
           ocrPages: pages.filter(page => page.source === "ocr").map(page => page.pageNumber),
           payrollCandidates: payrollCandidates.length,
           leaveCandidates: leaveCandidates.length,
+          attendanceCandidates: attendanceCandidates.length,
           shiftCandidates: shiftCandidates.length,
           aiRequested: aiConsent,
           aiCandidates: applicableAiCandidates.length,
