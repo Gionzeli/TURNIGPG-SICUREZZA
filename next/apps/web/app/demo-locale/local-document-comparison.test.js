@@ -89,3 +89,17 @@ test("blocks overlapping split shifts instead of double-counting hours", () => {
   }];
   assert.equal(compareConfirmedShiftHours(shifts, payroll).status, "incomplete");
 });
+
+test("compares only the payroll month when weekly rosters from adjacent months are archived", () => {
+  const shifts = [
+    { type: "shift", employeeKey: "TEST USER", periodKey: "2026-10", date: "2026-10-31", confirmed: true, shifts: [{ start: "08:00", end: "16:00" }] },
+    { type: "shift", employeeKey: "TEST USER", periodKey: "2026-11", date: "2026-11-01", confirmed: true, shifts: [{ start: "08:00", end: "16:00" }] }
+  ];
+  const paid = [
+    { type: "payroll", employeeKey: "TEST USER", periodKey: "2026-11", fieldKey: "paid_ordinary_hours", value: "8,00", confirmed: true },
+    { type: "payroll", employeeKey: "TEST USER", periodKey: "2026-11", fieldKey: "paid_overtime_hours", value: "0,00", confirmed: true }
+  ];
+  const result = compareConfirmedShiftHours(shifts, paid);
+  assert.equal(result.status, "aligned");
+  assert.equal(result.scheduledHours, 8);
+});
