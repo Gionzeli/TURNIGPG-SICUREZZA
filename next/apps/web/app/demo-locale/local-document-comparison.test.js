@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { compareConfirmedShiftHours } from "./local-document-comparison.js";
+
+const payroll = [
+  { type: "payroll", fieldKey: "paid_ordinary_hours", value: "94,25000", confirmed: true },
+  { type: "payroll", fieldKey: "paid_overtime_hours", value: "40,50000", confirmed: true }
+];
+
+test("compares confirmed split and overnight shifts with explicit payroll hours", () => {
+  const shifts = [
+    { type: "shift", date: "2026-11-17", confirmed: true, shifts: [{ start: "06:00", end: "10:00" }, { start: "18:00", end: "22:00" }] },
+    { type: "shift", date: "2026-11-18", confirmed: true, shifts: [{ start: "22:00", end: "06:00" }] }
+  ];
+  const result = compareConfirmedShiftHours(shifts, payroll);
+  assert.equal(result.status, "difference");
+  assert.equal(result.scheduledHours, 16);
+  assert.equal(result.paidHours, 134.75);
+  assert.equal(result.differenceHours, -118.75);
+});
+
+test("does not compare when ordinary or overtime hours are missing", () => {
+  const shifts = [{ type: "shift", date: "2026-11-17", confirmed: true, shifts: [{ start: "08:00", end: "16:00" }] }];
+  const result = compareConfirmedShiftHours(shifts, payroll.slice(0, 1));
+  assert.equal(result.status, "incomplete");
+});
+
+test("does not compare unconfirmed records", () => {
+  const shifts = [{ type: "shift", date: "2026-11-17", confirmed: false, shifts: [{ start: "08:00", end: "16:00" }] }];
+  assert.equal(compareConfirmedShiftHours(shifts, payroll).status, "incomplete");
+});
+
+test("handles decimal comma payroll hours and exact tolerance", () => {
+  const shifts = [{ type: "shift", date: "2026-11-17", confirmed: true, shifts: [{ start: "08:00", end: "16:00" }] }];
+  const paid = [
+    { type: "payroll", fieldKey: "paid_ordinary_hours", value: "8,00000", confirmed: true },
+    { type: "payroll", fieldKey: "paid_overtime_hours", value: "0,00000", confirmed: true }
+  ];
+  assert.equal(compareConfirmedShiftHours(shifts, paid).status, "aligned");
+});
