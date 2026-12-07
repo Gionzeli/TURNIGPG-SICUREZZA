@@ -475,6 +475,10 @@ details summary{padding:3px 0;font-weight:650}
 <div><label for="checkEmployee">Dipendente nell’app</label><input id="checkEmployee" maxlength="100" placeholder="Nome e cognome"><label for="checkPayrollEmployee">Dipendente sul cedolino</label><input id="checkPayrollEmployee" maxlength="100" placeholder="Come stampato sul cedolino"></div>
 <div><label for="checkMonth">Mese cedolino</label><input id="checkMonth" type="month"></div>
 <div><label for="checkWorked">Ore totali cedolino</label><input id="checkWorked" inputmode="decimal" placeholder="es. 168"></div>
+<div><label for="checkOrdinary">Ore ordinarie</label><input id="checkOrdinary" inputmode="decimal" placeholder="se indicate"></div>
+<div><label for="checkOvertime">Ore straordinarie</label><input id="checkOvertime" inputmode="decimal" placeholder="se indicate"></div>
+<div><label for="checkWorkedRest">Ore di riposo lavorato</label><input id="checkWorkedRest" inputmode="decimal" placeholder="se indicate"></div>
+<div><label for="checkWorkedPermission">Ore di permesso lavorato</label><input id="checkWorkedPermission" inputmode="decimal" placeholder="se indicate"></div>
 <div><label for="checkNight">Ore notturne cedolino</label><input id="checkNight" inputmode="decimal" placeholder="se indicate"></div>
 <div><label for="checkSunday">Ore domenicali cedolino</label><input id="checkSunday" inputmode="decimal" placeholder="se indicate"></div>
 <div><label for="checkHoliday">Ore festive cedolino</label><input id="checkHoliday" inputmode="decimal" placeholder="se indicate"></div>
@@ -1080,7 +1084,7 @@ async function aiImport(kind,f,st){
     const set=(id,value)=>{const el=document.getElementById(id);if(el&&value!==null&&value!==undefined&&value!=="")el.value=String(value)};
     if(merged.employee)set("checkPayrollEmployee",merged.employee);
     if(merged.month)set("checkMonth",merged.month);
-    const fieldMap={worked:"checkWorked",night:"checkNight",sunday:"checkSunday",holiday:"checkHoliday"};
+    const fieldMap={worked:"checkWorked",ordinary:"checkOrdinary",overtime:"checkOvertime",worked_rest:"checkWorkedRest",worked_permission:"checkWorkedPermission",night:"checkNight",sunday:"checkSunday",holiday:"checkHoliday"};
     for(const [key,id] of Object.entries(fieldMap))if(Object.prototype.hasOwnProperty.call(merged.hours,key))set(id,String(merged.hours[key]).replace(".",","));
     const note=document.getElementById("payrollAutoRead");
     if(note){
@@ -1413,14 +1417,14 @@ if(!X.onb&&!X.pin)startOnb();
   try{
    const employee=byId("checkEmployee").value.trim(),payrollEmployee=byId("checkPayrollEmployee").value.trim(),selectedMonth=month.value;
    if(!employee||!payrollEmployee||!/^\\d{4}-(0[1-9]|1[0-2])$/.test(selectedMonth)){result.textContent="Inserisci dipendente e mese validi.";return}
-   const hours={};for(const [field,key] of [["checkWorked","worked"],["checkNight","night"],["checkSunday","sunday"],["checkHoliday","holiday"]]){const v=parseHours(byId(field).value);if(v!==null)hours[key]=v}
+   const hours={};for(const [field,key] of [["checkWorked","worked"],["checkOrdinary","ordinary"],["checkOvertime","overtime"],["checkWorkedRest","worked_rest"],["checkWorkedPermission","worked_permission"],["checkNight","night"],["checkSunday","sunday"],["checkHoliday","holiday"]]){const v=parseHours(byId(field).value);if(v!==null)hours[key]=v}
    if(!Object.keys(hours).length){result.textContent="Inserisci almeno una categoria di ore del cedolino.";return}
    button.disabled=true;result.textContent="Calcolo in corso…";
    const {verifyPayrollAgainstShifts}=await import("./local-payroll-verifier.mjs");
-   const shifts=(S.shifts||[]).filter(s=>String(s.date||"").startsWith(selectedMonth)).map(s=>({...s,post:s.post||"Postazione non indicata"}));
+   const shifts=(S.shifts||[]).map(s=>({...s,post:s.post||"Postazione non indicata"}));
    const report=verifyPayrollAgainstShifts({employee,payroll:{employee:payrollEmployee,month:selectedMonth,hours},shifts});
    lastReport=report;
-   const labels={worked:"Ore totali",night:"Ore notturne",sunday:"Ore domenicali",holiday:"Ore festive"};
+   const labels={worked:"Ore totali",ordinary:"Ore ordinarie",overtime:"Ore straordinarie",worked_rest:"Riposo lavorato",worked_permission:"Permesso lavorato",night:"Ore notturne",sunday:"Ore domenicali",holiday:"Ore festive"};
    const rows=(report.totals?Object.entries(labels).map(([key,label])=>({label,actual:report.totals[key],expected:hours[key],delta:hours[key]===undefined?null:Math.round((report.totals[key]-hours[key])*100)/100})):[]);
    const status=report.status==="blocked"?"CONFRONTO BLOCCATO":report.status==="matched"?"NESSUNA DIFFERENZA RILEVATA":"DA VERIFICARE";
    result.innerHTML="<b>"+status+"</b>"+(report.issues||[]).map(x=>"<p>"+String(x).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</p>").join("")+(rows.length?"<div>"+rows.map(r=>"<p>"+r.label+": turni "+(r.actual===null?"non rilevate":r.actual+" h")+(r.expected===undefined?"":", cedolino "+r.expected+" h, differenza "+(r.delta>0?"+":"")+r.delta+" h")+"</p>").join("")+"</div>":"")+(report.totals?"<p><b>Ore per postazione</b></p>"+Object.entries(report.totals.byPost).map(([p,h])=>"<p>"+p.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+": "+h+" h</p>").join(""):"");
