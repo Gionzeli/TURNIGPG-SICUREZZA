@@ -276,8 +276,20 @@ export default function LocalPdfDemo() {
       <p style={{ color: "#475467", lineHeight: 1.55 }}>
         Il testo PDF e l’OCR italiano vengono elaborati direttamente nel browser. Il documento non viene caricato
         su un server. Al primo OCR il dispositivo scarica il motore e il modello linguistico; i dati estratti
-        restano in questa scheda e non vengono salvati automaticamente quando la chiudi.
+        restano nella scheda. I PDF originali selezionati vengono conservati nell'archivio privato del browser su questo dispositivo. Non vengono caricati online.
       </p>
+      <section style={{ border: "1px solid #d5dce5", borderRadius: 10, padding: 14, marginBottom: 16 }}>
+        <h3 style={{ marginTop: 0 }}>Archivio PDF originali su questo dispositivo</h3>
+        <p style={{ color: "#596579", fontSize: 13 }}>I documenti restano nel browser anche dopo la chiusura della scheda. Se cancelli i dati del sito o cambi dispositivo, l'archivio può andare perso.</p>
+        {archiveError && <p role="alert" style={{ color: "#b42318" }}>{archiveError}</p>}
+        {savedPdfs.length === 0 ? <p>Nessun PDF archiviato.</p> : savedPdfs.map(item => (
+          <div key={item.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: "8px 0", borderTop: "1px solid #edf0f3" }}>
+            <span style={{ flex: "1 1 220px" }}>{item.name} · {item.documentType === "payslip" ? "Cedolino" : "Turni"} · {(item.size / 1024 / 1024).toFixed(2)} MB</span>
+            <button type="button" onClick={() => downloadOriginalPdf(item.id)}>Scarica originale</button>
+            <button type="button" onClick={() => removeOriginalPdf(item.id)}>Elimina</button>
+          </div>
+        ))}
+      </section>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12, marginBottom: 14 }}>
         <label style={{ display: "grid", gap: 6 }}>Tipo documento
           <select value={documentType} onChange={event => { const nextType = event.target.value; setConfirmedArchive(previous => ({ ...previous, [documentType]: appendConfirmedRows(previous[documentType] ?? [], candidates) })); setDocumentType(nextType); const metadata = extractLocalDocumentMetadata(pages, nextType); setCandidates(extractLocalCandidates(pages, nextType, Number(periodYear) || null).map((row, id) => ({
