@@ -122,12 +122,14 @@ export function extractLocalCandidates(pages, documentType, periodYear = null) {
           const quantity = isHours || fieldKey === "overtime_pay" || fieldKey === "worked_rest_pay"
             ? [...quantitySource.matchAll(/(\d{1,3}(?:[. ]\d{3})*[, .]\d{2,5})\s*ORE\b/gi)].map(m => m[1].replace(/ /g, ""))
             : [];
-          if (isHours && quantity.length === 0) {
+          if ((isHours || fieldKey === "overtime_pay" || fieldKey === "worked_rest_pay") && quantity.length === 0) {
             const labelPattern = fieldKey === "paid_ordinary_hours"
               ? /ore\s+ordinarie(?:\s+(?:retribuite|pagate))?\s*[:=]?\s*(\d{1,3}(?:[.,]\d{1,5})?)/i
-              : fieldKey === "paid_overtime_hours"
+              : fieldKey === "paid_overtime_hours" || fieldKey === "overtime_pay"
                 ? /ore\s+straordinarie(?:\s+(?:retribuite|pagate))?\s*[:=]?\s*(\d{1,3}(?:[.,]\d{1,5})?)/i
-                : null;
+                : fieldKey === "worked_rest_pay"
+                  ? /ore\s+(?:di\s+)?riposo\s+lavorat[oi]\s*[:=]?\s*(\d{1,3}(?:[.,]\d{1,5})?)/i
+                  : null;
             const labeledQuantity = labelPattern ? labelPattern.exec(line)?.[1] : null;
             if (labeledQuantity) quantity.push(labeledQuantity);
           }
@@ -137,7 +139,19 @@ export function extractLocalCandidates(pages, documentType, periodYear = null) {
               ? (line.match(new RegExp("ORE\\s+(" + MONEY.source + ")", "i")) || []).slice(1)
               : [...line.matchAll(new RegExp(MONEY.source, "g"))].map(m => m[0]);
           const unique = [...new Set(amounts)];
-          if (!unique.length) continue;
+          const explicitHoursKey = fieldKey === "overtime_pay"
+            ? "paid_overtime_hours"
+            : fieldKey === "worked_rest_pay" ? "paid_worked_rest_hours" : null;
+          if (!unique.length) {
+            if (explicitHoursKey && quantity.length === 1) {
+              results.push({
+                type: "payroll", fieldKey: explicitHoursKey, pageNumber: page.pageNumber,
+                sourceExcerpt: line.slice(0, 400), value: quantity[0],
+                alternatives: quantity, ambiguous: false
+              });
+            }
+            continue;
+          }
           if (["regional_additional_tax", "municipal_additional_tax", "municipal_advance_tax"].includes(fieldKey) && /residuo/i.test(line) && unique.length >= 2) {
             for (const [suffix, value] of [["residual", unique[0]], ["installment", unique[1]]]) {
               results.push({
