@@ -65,7 +65,7 @@ La dashboard carica l'elenco degli ultimi 100 documenti dell'account tramite `GE
 
 ## Verifica statino Securpol e quantità cedolino
 
-Il primo foglio presenze Zucchetti/Securpol viene letto separatamente dal cedolino: conserva le righe giornaliere, le causali esplicite (ad esempio ferie e straordinario) e il riepilogo delle ore ordinarie/straordinarie. È disponibile un confronto dedicato che usa solo il riepilogo statino e le quantità ordinarie/straordinarie del cedolino dopo conferma manuale. Per queste due quantità il formato stampato `HH,MM` è interpretato come ore e minuti, non come numero decimale; il confronto non corregge automaticamente gli scarti.
+Il primo foglio presenze Zucchetti/Securpol viene letto separatamente dal cedolino: conserva le righe giornaliere, le causali esplicite (ad esempio ferie e straordinario) e il riepilogo delle ore ordinarie/straordinarie. È disponibile un confronto dedicato che usa solo il riepilogo statino e le quantità ordinarie/straordinarie del cedolino dopo conferma manuale. Per lo statino il formato `HH,MM` con etichetta `hm` è interpretato come ore e minuti; per le quantità del cedolino Zucchetti `HH,DD` è interpretato come ore decimali (ad esempio `40,50` = 40 ore e 30 minuti). Il confronto converte entrambi in minuti prima di calcolare lo scarto.
 
 Per gli ordini di servizio G4, le righe con giorno e abbreviazione italiana (ad esempio `16 lun`) possono essere associate alle date solo quando il PDF riporta un intervallo settimanale e il giorno della settimana coincide. Gli orari consecutivi separati da spazi vengono riconosciuti come inizio/fine turno. Un giorno senza turno non viene trasformato automaticamente in riposo: serve la dicitura esplicita, ad esempio "RIPOSO SEMPLICE".
 
