@@ -245,11 +245,20 @@ export default function LocalPdfDemo() {
           </select>
         </label>
         <label style={{ display: "grid", gap: 6 }}>Anno di riferimento
-          <input type="number" min="2000" max="2100" value={periodYear} onChange={event => { const nextYear = event.target.value; setPeriodYear(nextYear); const metadata = extractLocalDocumentMetadata(pages, documentType); setCandidates(extractLocalCandidates(pages, documentType, Number(nextYear) || null).map((row, id) => ({
-            ...row, ...metadata,
-            periodKey: row.type === "shift" && row.date ? row.date.slice(0, 7) : metadata.periodKey,
-            id, confirmed: false
-          }))); }} disabled={busy} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }} />
+          <input type="number" min="2000" max="2100" value={periodYear} onChange={event => { const nextYear = event.target.value; setPeriodYear(nextYear); const metadata = extractLocalDocumentMetadata(pages, documentType); setCandidates(previous => extractLocalCandidates(pages, documentType, Number(nextYear) || null).map((row, id) => {
+            const prior = previous.find(item => item.id === id);
+            const unchanged = prior && prior.fieldKey === row.fieldKey &&
+              prior.sourceExcerpt === row.sourceExcerpt && prior.date === row.date &&
+              JSON.stringify(prior.shifts ?? []) === JSON.stringify(row.shifts ?? []) &&
+              String(prior.value ?? "") === String(row.value ?? "");
+            return {
+              ...row, ...metadata,
+              periodKey: row.type === "shift" && row.date ? row.date.slice(0, 7) : metadata.periodKey,
+              sourceFile: fileName,
+              id,
+              confirmed: Boolean(unchanged && prior.confirmed)
+            };
+          })); }} disabled={busy} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }} />
         </label>
       </div>
       <label style={{ display: "grid", gap: 8, marginBottom: 14 }}>
