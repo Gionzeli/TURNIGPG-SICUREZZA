@@ -150,3 +150,19 @@ test("ripartisce un turno notturno a cavallo del mese tra i due cedolini", () =>
  assert.equal(october.totals.worked, 2);
  assert.equal(october.totals.night, 2);
 });
+
+test("separa riposi lavorati e permessi lavorati dal totale delle ore", () => {
+ const result = verifyPayrollAgainstShifts({
+  employee:"ZELANO GIANFRANCO",
+  payroll:{ employee:"ZELANO GIANFRANCO", month:"2026-09", hours:{ worked:12, worked_rest:8, worked_permission:4 } },
+  shifts:[
+   { date:"2026-09-03", type:"turno", start_time:"06:00", end_time:"10:00", post:"Sede A" },
+   { date:"2026-09-04", type:"turno_riposo", start_time:"06:00", end_time:"14:00", post:"Sede A" },
+   { date:"2026-09-05", type:"permesso_lavorato", start_time:"08:00", end_time:"12:00", post:"Sede B" }
+  ]
+ });
+ assert.equal(result.totals.worked, 16);
+ assert.equal(result.totals.worked_rest, 8);
+ assert.equal(result.totals.worked_permission, 4);
+ assert.deepEqual(result.differences, [{ category:"worked", shiftsHours:16, payrollHours:12, delta:4 }]);
+});
