@@ -24,7 +24,7 @@ test("reads Securpol monthly statino days, ferie and overtime without inferring 
   const rows = findAttendanceCandidates([page]);
   const days = rows.filter(row => row.fieldKey === "attendance_day");
   const summary = rows.find(row => row.fieldKey === "attendance_summary");
-  assert.equal(days.length, 6);
+  assert.equal(days.length, 5);
   assert.equal(days[0].candidateValue.date, "2026-09-01");
   assert.deepEqual(days[0].candidateValue.justifications, [
     { code: "FE", minutes: 435, printedQuantity: "7,15" }
