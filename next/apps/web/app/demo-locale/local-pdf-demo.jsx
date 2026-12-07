@@ -75,7 +75,7 @@ export default function LocalPdfDemo() {
               previousY = item.y;
             }
             if (row.length) lines.push(row.join(" "));
-            extracted.push({ pageNumber, text: lines.join("\n").replace(/[ \\t]+/g, " ").trim() });
+            extracted.push({ pageNumber, text: lines.join("\n").replace(/[ \t]+/g, " ").trim() });
           } finally {
             page.cleanup();
           }
