@@ -16,6 +16,85 @@ const LEAVE_LABELS = [
   ["bank_hours_residual", /banca\s+ore.{0,35}(?:residu[iae]|disponibil[ei])|(?:residu[iae]|disponibil[ei]).{0,35}banca\s+ore/i]
 ];
 
+function findPositionedRateiCandidates(page) {
+  const items = (page.items ?? []).filter(item =>
+    typeof item.text === "string" && item.text.trim() &&
+    Number.isFinite(Number(item.x)) && Number.isFinite(Number(item.y))
+  );
+  if (!items.length) return [];
+  const sorted = [...items].sort((a, b) => Number(b.y) - Number(a.y) || Number(a.x) - Number(b.x));
+  const lines = [];
+  for (const item of sorted) {
+    let line = lines.find(candidate => Math.abs(candidate.y - Number(item.y)) <= 3);
+    if (!line) {
+      line = { y: Number(item.y), items: [] };
+      lines.push(line);
+    }
+    line.items.push(item);
+  }
+  for (const line of lines) line.items.sort((a, b) => Number(a.x) - Number(b.x));
+  const header = lines.map(line => {
+    const columns = [];
+    for (let index = 0; index < line.items.length; index += 1) {
+      const current = line.items[index];
+      const currentText = current.text.trim().toUpperCase().replace(/\\s+/g, " ");
+      let match = currentText.match(/^(FERIE|PERMESSI|ROL\\.?)\\s*(A\\.P\\.|MAT\\.|GOD\\.|RES\\.?)$/);
+      if (match) {
+        columns.push({ category: match[1].replace(/\\.$/, ""), movement: match[2], center: Number(current.x) + Number(current.width ?? 0) / 2 });
+        continue;
+      }
+      match = currentText.match(/^(FERIE|PERMESSI|ROL\\.?)$/);
+      if (!match) continue;
+      const suffix = line.items[index + 1];
+      const suffixText = suffix?.text?.trim().toUpperCase();
+      if (!suffix || !/^(?:A\\.P\\.|MAT\\.|GOD\\.|RES\\.?)$/.test(suffixText)) continue;
+      columns.push({
+        category: match[1].replace(/\\.$/, ""),
+        movement: suffixText,
+        center: (Number(current.x) + Number(suffix.x) + Number(suffix.width ?? 0)) / 2
+      });
+      index += 1;
+    }
+    return { line, columns };
+  }).find(item => item.columns.length >= 6 &&
+    item.columns.some(column => column.category === "FERIE") &&
+    item.columns.some(column => column.category === "PERMESSI"));
+  if (!header) return [];
+  const valueLines = lines.filter(line => line !== header.line &&
+    Math.abs(line.y - header.line.y) >= 5 && Math.abs(line.y - header.line.y) <= 28)
+    .map(line => ({
+      line,
+      values: line.items.filter(item => /^\\d{1,3}(?:[,.]\\d{1,5})$/.test(item.text.trim()))
+    }))
+    .filter(item => item.values.length >= 3)
+    .sort((a, b) => b.values.length - a.values.length || Math.abs(a.line.y - header.line.y) - Math.abs(b.line.y - header.line.y));
+  const valueLine = valueLines[0];
+  if (!valueLine) return [];
+  const fieldKeys = {
+    "FERIE:MAT.": "vacation_accrued", "FERIE:GOD.": "vacation_used", "FERIE:RES.": "vacation_residual",
+    "PERMESSI:MAT.": "permits_accrued", "PERMESSI:GOD.": "permits_used", "PERMESSI:RES.": "permits_residual",
+    "ROL:MAT.": "rol_accrued", "ROL:GOD.": "rol_used", "ROL:RES.": "rol_residual"
+  };
+  const output = [];
+  for (const value of valueLine.values) {
+    const center = Number(value.x) + Number(value.width ?? 0) / 2;
+    const nearest = header.columns.map(column => ({ column, distance: Math.abs(column.center - center) }))
+      .sort((a, b) => a.distance - b.distance)[0];
+    if (!nearest || nearest.distance > 26) continue;
+    const fieldKey = fieldKeys[nearest.column.category + ":" + nearest.column.movement];
+    if (!fieldKey) continue;
+    output.push({
+      fieldKey, pageNumber: page.pageNumber,
+      sourceExcerpt: (header.line.items.map(item => item.text).join(" ") + " | " +
+        valueLine.line.items.map(item => item.text).join(" ")).slice(0, 500),
+      candidateValue: value.text.trim(), alternatives: [value.text.trim()],
+      unit: "unknown", ambiguous: false,
+      extractionSource: page.source ?? "pdf-text", ocrConfidence: page.ocrConfidence ?? null
+    });
+  }
+  return output;
+}
+
 function findRateiTableCandidates(pages) {
   const layouts = [
     { label: /^ferie\b/i, keys: ["vacation_accrued", "vacation_used", "vacation_residual"] },
@@ -31,6 +110,9 @@ function findRateiTableCandidates(pages) {
       const header = lines[headerIndex];
       if (!/(?:maturat|\bmat\b)/i.test(header) || !/(?:godut|\bgod\b)/i.test(header) ||
           !/(?:saldo|resid|\bres\b)/i.test(header)) continue;
+      const categoriesInHeader = ["ferie", "permessi", "rol", "ex\\s*festivit", "banca\\s+ore"]
+        .filter(pattern => new RegExp(pattern, "i").test(header)).length;
+      if (categoriesInHeader > 1) continue;
       const headerLayout = layouts.find(item => item.label.test(header));
       for (let rowIndex = headerIndex; rowIndex <= Math.min(lines.length - 1, headerIndex + 4); rowIndex += 1) {
         const row = lines[rowIndex];
@@ -90,7 +172,12 @@ export function findLeaveCandidates(pages) {
       }
     }
   }
-  const rateiCandidates = findRateiTableCandidates(pages);
+  const positionedRatei = pages.flatMap(findPositionedRateiCandidates);
+  const positionedPages = new Set(positionedRatei.map(candidate => candidate.pageNumber));
+  const rateiCandidates = [
+    ...positionedRatei,
+    ...findRateiTableCandidates(pages.filter(page => !positionedPages.has(page.pageNumber)))
+  ];
   const rateiKeys = new Set(rateiCandidates.map(candidate => `${candidate.pageNumber}:${candidate.fieldKey}`));
   return [
     ...candidates.filter(candidate => !rateiKeys.has(`${candidate.pageNumber}:${candidate.fieldKey}`)),
