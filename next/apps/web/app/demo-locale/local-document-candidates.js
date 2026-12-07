@@ -1,5 +1,7 @@
 const PAYROLL_LABELS = [
-  ["net_pay", /netto\s+(?:in\s+)?busta|netto\s+da\s+pagare/i],
+  ["net_pay", /netto\s+(?:in\s+)?busta|netto\s+da\s+pagare|netto\s+del\s+mese/i],
+  ["gross_total", /totale\s+competenze/i],
+  ["withholdings_total", /totale\s+trattenute/i],
   ["base_pay", /paga\s+base|retribuzione\s+base|minimo\s+tabellare/i],
   ["seniority_steps", /scatti\s+di\s+anzianit[aà]|\bscatti\b/i],
   ["overtime_pay", /straordinari(?:o|a|e)?|straord\./i],
@@ -67,6 +69,28 @@ export function extractLocalCandidates(pages, documentType, periodYear = null) {
     const lines = pageText.split(/\n+/).map(line => line.trim()).filter(Boolean);
     if (documentType === "payslip") {
       const attendancePage = /\bGIORNO\b/i.test(pageText) && /GIUSTIFICATIVI|TIMBRATURE/i.test(pageText);
+      if (attendancePage) {
+        const attendanceLabels = [
+          ["attendance_ordinary_hours", /ore\s+ordinarie\s+(\d{1,3})[,.](\d{2})\s*hm/i],
+          ["attendance_overtime_hours", /straordinario\s+(\d{1,3})[,.](\d{2})\s*hm/i],
+          ["attendance_leave_hours", /ferie\s+(\d{1,3})[,.](\d{2})\s*hm/i],
+          ["attendance_permit_hours", /permess[io]\s+(\d{1,3})[,.](\d{2})\s*hm/i]
+        ];
+        for (const [fieldKey, pattern] of attendanceLabels) {
+          const match = pattern.exec(pageText);
+          if (!match) continue;
+          const hours = Number(match[1]);
+          const minutes = Number(match[2]);
+          if (minutes >= 60) continue;
+          const decimal = hours + minutes / 60;
+          results.push({
+            type: "payroll", fieldKey, pageNumber: page.pageNumber,
+            value: decimal.toFixed(2), originalValue: match[0],
+            unit: "decimal_hours", sourceExcerpt: match[0],
+            alternatives: [decimal.toFixed(2)], ambiguous: false
+          });
+        }
+      }
       for (const line of lines) {
         for (const [fieldKey, pattern] of PAYROLL_LABELS) {
           if (attendancePage && ["paid_ordinary_hours", "paid_overtime_hours"].includes(fieldKey)) continue;
