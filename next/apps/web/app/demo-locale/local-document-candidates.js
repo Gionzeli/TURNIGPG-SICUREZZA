@@ -143,7 +143,10 @@ export function extractLocalCandidates(pages, documentType, periodYear = null) {
             ? "paid_overtime_hours"
             : fieldKey === "worked_rest_pay" ? "paid_worked_rest_hours" : null;
           if (!unique.length) {
-            if (explicitHoursKey && quantity.length === 1) {
+            // "Ore straordinarie 40,50" is handled by the dedicated paid_overtime_hours
+            // label below. Emitting it here as well would create duplicate rows and
+            // make the monthly comparison reject an otherwise valid confirmation.
+            if (explicitHoursKey && explicitHoursKey !== "paid_overtime_hours" && quantity.length === 1) {
               results.push({
                 type: "payroll", fieldKey: explicitHoursKey, pageNumber: page.pageNumber,
                 sourceExcerpt: line.slice(0, 400), value: quantity[0],
