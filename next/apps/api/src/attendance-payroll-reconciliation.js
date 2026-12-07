@@ -1,7 +1,11 @@
-function parseHmQuantity(value) {
-  const match = String(value ?? "").trim().match(/^(\d{1,3})[,:](\d{2})$/);
-  if (!match || Number(match[2]) > 59) return null;
-  return Number(match[1]) * 60 + Number(match[2]);
+function parsePayrollDecimalHours(value) {
+  // Le quantità del cedolino Zucchetti sono ore decimali (es. 40,50 = 40,5 h),
+  // mentre lo statino presenze espone ore:minuti nel campo "hm".
+  const raw = String(value ?? "").trim().replace(",", ".");
+  if (!/^\d{1,3}(?:\.\d{1,4})?$/.test(raw)) return null;
+  const hours = Number(raw);
+  if (!Number.isFinite(hours) || hours < 0 || hours > 1000) return null;
+  return Math.round(hours * 60);
 }
 
 function fieldValue(row) {
@@ -18,7 +22,7 @@ function result(fieldKey, label, actualMinutes, rows) {
     fieldKey, label, status: eligible.length > 1 ? "ambiguous" : "not_found",
     attendanceMinutes: actualMinutes, payrollMinutes: null, differenceMinutes: null
   };
-  const payrollMinutes = parseHmQuantity(fieldValue(eligible[0]));
+  const payrollMinutes = parsePayrollDecimalHours(fieldValue(eligible[0]));
   if (payrollMinutes === null) return {
     fieldKey, label, status: "invalid_value", attendanceMinutes: actualMinutes,
     payrollMinutes: null, differenceMinutes: null, candidateId: eligible[0].id
@@ -72,6 +76,6 @@ export function compareAttendanceSummaryAndPayroll(attendanceRows, payrollRows) 
     status: comparisons.some(item => item.status === "mismatch") ? "differences_found" :
       comparisons.every(item => item.status === "matched") ? "matched" : "partially_reconciled",
     comparisons,
-    warning: "Ore ordinarie e totale causale ST confrontati solo se stampati e confermati, in formato ore,minuti. Non applica arrotondamenti, maggiorazioni o regole CCNL; valori mancanti o non confermati restano non confrontati."
+    warning: "Lo statino usa ore:minuti (hm); le quantità del cedolino sono interpretate come ore decimali (es. 40,50 = 40 ore e 30 minuti). Confronta solo valori stampati e confermati. Non applica maggiorazioni o regole CCNL; valori mancanti o non confermati restano non confrontati."
   };
 }
