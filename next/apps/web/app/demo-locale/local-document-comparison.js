@@ -16,9 +16,14 @@ function shiftDurationHours(shift) {
 }
 
 export function compareConfirmedShiftHours(shiftRows, payrollRows, toleranceHours = 0.02) {
-  const shifts = shiftRows.filter(row => row?.type === "shift" && row.confirmed);
-  const payroll = payrollRows.filter(row => row?.type === "payroll" && row.confirmed);
-  if (!shifts.length) return { status: "incomplete", reason: "Nessun turno confermato." };
+  const allShifts = shiftRows.filter(row => row?.type === "shift");
+  const shifts = allShifts.filter(row => row.confirmed);
+  const relevantPayroll = payrollRows.filter(row => row?.type === "payroll" &&
+    ["paid_ordinary_hours", "paid_overtime_hours"].includes(row.fieldKey));
+  if (!allShifts.length) return { status: "incomplete", reason: "Nessun turno caricato." };
+  if (shifts.length !== allShifts.length) {
+    return { status: "incomplete", reason: "Conferma tutte le righe turno prima del confronto." };
+  }
   if (shifts.some(row => !/^\d{4}-\d{2}-\d{2}$/.test(row.date ?? "") ||
       (!row.restDay && (!Array.isArray(row.shifts) || !row.shifts.length)))) {
     return { status: "incomplete", reason: "Completa date e orari di tutti i turni prima del confronto." };
@@ -33,9 +38,10 @@ export function compareConfirmedShiftHours(shiftRows, payrollRows, toleranceHour
       scheduledMinutes += duration;
     }
   }
-  const ordinaryRows = payroll.filter(row => row.fieldKey === "paid_ordinary_hours");
-  const overtimeRows = payroll.filter(row => row.fieldKey === "paid_overtime_hours");
-  if (ordinaryRows.length !== 1 || overtimeRows.length !== 1) {
+  const ordinaryRows = relevantPayroll.filter(row => row.fieldKey === "paid_ordinary_hours");
+  const overtimeRows = relevantPayroll.filter(row => row.fieldKey === "paid_overtime_hours");
+  if (ordinaryRows.length !== 1 || overtimeRows.length !== 1 ||
+      !ordinaryRows[0].confirmed || !overtimeRows[0].confirmed) {
     return {
       status: "incomplete",
       reason: "Per confrontare il totale servono le ore ordinarie e straordinarie del cedolino, entrambe confermate e non ambigue."
