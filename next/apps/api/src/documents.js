@@ -13,6 +13,7 @@ import { buildPayrollWithholdingSummary } from "./payroll-withholding-reconcilia
 import { extractCandidatesWithAI } from "./ai-document-extractor.js";
 import { compareConfirmedShiftAndPayroll } from "./shift-payroll-reconciliation.js";
 import { reconcileLeaveBalances } from "./leave-balance-reconciliation.js";
+import { compareAttendanceSummaryAndPayroll } from "./attendance-payroll-reconciliation.js";
 
 export function createDocumentsRouter({ pool, config }) {
   const router = Router();
@@ -22,6 +23,26 @@ export function createDocumentsRouter({ pool, config }) {
     if (!origin || !allowedOrigins.includes(origin)) return res.status(403).json({ error: "Origine non autorizzata" });
     next();
   };
+  router.post("/compare-attendance", requireUser(pool), requireSameOrigin, async (req, res, next) => {
+    try {
+      const { documentId } = req.body ?? {};
+      if (!/^[0-9a-f-]{36}$/i.test(documentId ?? "")) return res.status(400).json({ error: "Indica un cedolino valido" });
+      const document = await pool.query(
+        "SELECT id FROM source_documents WHERE id = $1 AND owner_user_id = $2 AND document_type = 'payslip' AND status <> 'deleting'",
+        [documentId, req.user.id]
+      );
+      if (!document.rowCount) return res.status(404).json({ error: "Cedolino non disponibile per questo account" });
+      const rows = await pool.query(
+        "SELECT id, field_key, field_value, verification_status FROM extracted_values WHERE document_id = $1 AND field_key = ANY($2::text[])",
+        [documentId, ["attendance_summary", "paid_ordinary_hours", "paid_overtime_hours"]]
+      );
+      const attendanceRows = rows.rows.filter(row => row.field_key === "attendance_summary");
+      const payrollRows = rows.rows.filter(row => row.field_key !== "attendance_summary");
+      const report = compareAttendanceSummaryAndPayroll(attendanceRows, payrollRows);
+      return res.json({ documentId, report });
+    } catch (error) { next(error); }
+  });
+
   router.post("/compare-leave-balances", requireUser(pool), requireSameOrigin, async (req, res, next) => {
     try {
       const { previousDocumentId, currentDocumentId } = req.body ?? {};
