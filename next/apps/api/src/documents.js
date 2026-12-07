@@ -114,11 +114,13 @@ export function createDocumentsRouter({ pool, config }) {
         if (error.code === "ENOENT") return res.status(404).json({ error: "Copia PDF non trovata nello storage" });
         throw error;
       }
-      const safeName = path.basename(String(originalFilename || "documento.pdf"))
-        .replace(/[\\r\\n\\0-\\x1f\\x7f"]/g, "_").slice(0, 180) || "documento.pdf";
+      const safeName = Array.from(path.basename(String(originalFilename || "documento.pdf")), character => {
+        const code = character.charCodeAt(0);
+        return code < 32 || code === 127 || character === "\"" ? "_" : character;
+      }).join("").slice(0, 180) || "documento.pdf";
       res.setHeader("Content-Type", "application/pdf");
       res.setHeader("Content-Length", String(pdf.length));
-      const fallbackName = safeName.replace(/[^\x20-\x7e]/g, "_");
+      const fallbackName = Array.from(safeName, character => character.charCodeAt(0) < 32 || character.charCodeAt(0) > 126 ? "_" : character).join("");
       res.setHeader("Content-Disposition", "attachment; filename=\"" + fallbackName + "\"; filename*=UTF-8\'\'" + encodeURIComponent(safeName));
       res.setHeader("Cache-Control", "private, no-store");
       return res.status(200).send(pdf);
