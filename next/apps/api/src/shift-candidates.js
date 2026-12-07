@@ -2,7 +2,7 @@ const DATE_PATTERNS = [
   /\b(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?\b/,
   /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/
 ];
-const TIME_RANGE = /\b([01]?\d|2[0-3])[:.]([0-5]\d)\s*(?:-|–|—|a|alle)\s*([01]?\d|2[0-3])[:.]([0-5]\d)\b/gi;
+const TIME_RANGE = /\b([01]?\d|2[0-3])[:.]([0-5]\d)\s*(?:-|–|—|a|alle|\s+)\s*([01]?\d|2[0-3])[:.]([0-5]\d)\b/gi;
 const WEEKDAYS = {
   lun: 1, mar: 2, mer: 3, gio: 4, ven: 5, sab: 6, dom: 0
 };
