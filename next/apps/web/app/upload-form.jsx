@@ -189,6 +189,7 @@ export default function UploadForm() {
         {comparison && <div>
           <h4>Esito confronto deterministico</h4>
           <p>Ore turni complessive: {comparison.rosterTotals.totalHours} · notturne: {comparison.rosterTotals.nightHours} · domenicali: {comparison.rosterTotals.sundayHours} · festive: {comparison.rosterTotals.holidayHours} · riposi lavorati: {comparison.rosterTotals.workedRestDayHours}</p>
+          {comparison.payrollHoursBreakdown && <p>Quantità cedolino confermate: ordinarie {comparison.payrollHoursBreakdown.ordinary.minutes === null ? "non disponibili" : comparison.payrollHoursBreakdown.ordinary.minutes / 60 + " h"} · straordinarie {comparison.payrollHoursBreakdown.overtime.minutes === null ? "non disponibili" : comparison.payrollHoursBreakdown.overtime.minutes / 60 + " h"}</p>}
           <ul>{comparison.comparisons.map(item => <li key={item.fieldKey}>
             <strong>{item.label}</strong>: {item.status === "matched" ? "coincide" : item.status === "mismatch" ? "differenza" : item.status}
             {item.paidMinutes !== null && <> — turni {item.workedMinutes / 60} h, cedolino {item.paidMinutes / 60} h, differenza {item.differenceMinutes / 60} h</>}
