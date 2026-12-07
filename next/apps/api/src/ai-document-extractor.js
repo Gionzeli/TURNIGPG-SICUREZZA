@@ -2,7 +2,7 @@ const MAX_TEXT_CHARS = 48_000;
 const ALLOWED_PAYROLL = new Set([
   "base_pay", "seniority_steps", "net_pay", "overtime_pay", "night_pay", "sunday_pay",
   "paid_hours_total", "paid_night_hours", "paid_sunday_hours", "paid_holiday_hours", "paid_worked_rest_hours",
-  "vacation_accrued", "vacation_used", "vacation_residual", "rol_accrued", "rol_used", "rol_residual",
+  "vacation_accrued", "vacation_used", "vacation_residual", "permits_accrued", "permits_used", "permits_residual", "rol_accrued", "rol_used", "rol_residual",
   "ex_holidays_accrued", "ex_holidays_used", "ex_holidays_residual", "bank_hours_residual",
   "employee_social_security", "irpef_withholding", "regional_additional_tax", "municipal_additional_tax", "provincial_additional_tax",
   "fifth_assignment", "garnishment", "union_dues", "other_withholdings_total",
