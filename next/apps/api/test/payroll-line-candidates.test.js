@@ -73,7 +73,7 @@ test("recognizes separately printed paid night and rest-work quantities", () => 
 test("recognizes ordinary and overtime quantities printed in the payroll summary", () => {
   const rows = findPayrollLineCandidates([{
     pageNumber: 3,
-    text: "Ore ordinarie 94,15hm\\nOre straordinarie 40,30hm"
+    text: "Ore ordinarie 94,15hm\nOre straordinarie 40,30hm"
   }]);
   assert.equal(rows.find(row => row.fieldKey === "paid_ordinary_hours")?.candidateValue, "94,15");
   assert.equal(rows.find(row => row.fieldKey === "paid_overtime_hours")?.candidateValue, "40,30");
