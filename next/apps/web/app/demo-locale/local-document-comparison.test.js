@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { compareConfirmedShiftHours } from "./local-document-comparison.js";
 
 const payroll = [
-  { type: "payroll", fieldKey: "paid_ordinary_hours", value: "94,25000", confirmed: true },
-  { type: "payroll", fieldKey: "paid_overtime_hours", value: "40,50000", confirmed: true }
+  { type: "payroll", employeeKey: "TEST USER", periodKey: "2026-11", fieldKey: "paid_ordinary_hours", value: "94,25000", confirmed: true },
+  { type: "payroll", employeeKey: "TEST USER", periodKey: "2026-11", fieldKey: "paid_overtime_hours", value: "40,50000", confirmed: true }
 ];
 
 test("compares confirmed split and overnight shifts with explicit payroll hours", () => {
   const shifts = [
-    { type: "shift", date: "2026-11-17", confirmed: true, shifts: [{ start: "06:00", end: "10:00" }, { start: "18:00", end: "22:00" }] },
-    { type: "shift", date: "2026-11-18", confirmed: true, shifts: [{ start: "22:00", end: "06:00" }] }
+    { type: "shift", employeeKey: "TEST USER", periodKey: "2026-11", date: "2026-11-17", confirmed: true, shifts: [{ start: "06:00", end: "10:00" }, { start: "18:00", end: "22:00" }] },
+    { type: "shift", employeeKey: "TEST USER", periodKey: "2026-11", date: "2026-11-18", confirmed: true, shifts: [{ start: "22:00", end: "06:00" }] }
   ];
   const result = compareConfirmedShiftHours(shifts, payroll);
   assert.equal(result.status, "difference");
@@ -20,32 +20,49 @@ test("compares confirmed split and overnight shifts with explicit payroll hours"
 });
 
 test("does not compare when ordinary or overtime hours are missing", () => {
-  const shifts = [{ type: "shift", date: "2026-11-17", confirmed: true, shifts: [{ start: "08:00", end: "16:00" }] }];
+  const shifts = [{ type: "shift", employeeKey: "TEST USER", periodKey: "2026-11", date: "2026-11-17", confirmed: true, shifts: [{ start: "08:00", end: "16:00" }] }];
   const result = compareConfirmedShiftHours(shifts, payroll.slice(0, 1));
   assert.equal(result.status, "incomplete");
 });
 
 test("does not compare unconfirmed records", () => {
-  const shifts = [{ type: "shift", date: "2026-11-17", confirmed: false, shifts: [{ start: "08:00", end: "16:00" }] }];
+  const shifts = [{ type: "shift", employeeKey: "TEST USER", periodKey: "2026-11", date: "2026-11-17", confirmed: false, shifts: [{ start: "08:00", end: "16:00" }] }];
   assert.equal(compareConfirmedShiftHours(shifts, payroll).status, "incomplete");
 });
 
 test("handles decimal comma payroll hours and exact tolerance", () => {
-  const shifts = [{ type: "shift", date: "2026-11-17", confirmed: true, shifts: [{ start: "08:00", end: "16:00" }] }];
+  const shifts = [{ type: "shift", employeeKey: "TEST USER", periodKey: "2026-11", date: "2026-11-17", confirmed: true, shifts: [{ start: "08:00", end: "16:00" }] }];
   const paid = [
-    { type: "payroll", fieldKey: "paid_ordinary_hours", value: "8,00000", confirmed: true },
-    { type: "payroll", fieldKey: "paid_overtime_hours", value: "0,00000", confirmed: true }
+    { type: "payroll", employeeKey: "TEST USER", periodKey: "2026-11", fieldKey: "paid_ordinary_hours", value: "8,00000", confirmed: true },
+    { type: "payroll", employeeKey: "TEST USER", periodKey: "2026-11", fieldKey: "paid_overtime_hours", value: "0,00000", confirmed: true }
   ];
   assert.equal(compareConfirmedShiftHours(shifts, paid).status, "aligned");
 });
 
 test("refuses partial confirmation of shift rows and payroll hours", () => {
   const shifts = [
-    { type: "shift", date: "2026-11-17", confirmed: true, shifts: [{ start: "08:00", end: "12:00" }] },
-    { type: "shift", date: "2026-11-18", confirmed: false, shifts: [{ start: "08:00", end: "12:00" }] }
+    { type: "shift", employeeKey: "TEST USER", periodKey: "2026-11", date: "2026-11-17", confirmed: true, shifts: [{ start: "08:00", end: "12:00" }] },
+    { type: "shift", employeeKey: "TEST USER", periodKey: "2026-11", date: "2026-11-18", confirmed: false, shifts: [{ start: "08:00", end: "12:00" }] }
   ];
   assert.equal(compareConfirmedShiftHours(shifts, payroll).status, "incomplete");
   const completeShifts = shifts.map(row => ({ ...row, confirmed: true }));
   const unconfirmedPayroll = payroll.map(row => ({ ...row, confirmed: false }));
   assert.equal(compareConfirmedShiftHours(completeShifts, unconfirmedPayroll).status, "incomplete");
+});
+
+test("blocks comparison when employee identities differ", () => {
+  const shifts = [{ type: "shift", employeeKey: "PERSON A", periodKey: "2026-11", date: "2026-11-17", confirmed: true, shifts: [{ start: "08:00", end: "16:00" }] }];
+  const payslip = payroll.map(row => ({ ...row, employeeKey: "PERSON B" }));
+  assert.equal(compareConfirmedShiftHours(shifts, payslip).status, "mismatch");
+});
+
+test("blocks comparison when payroll month differs from shift month", () => {
+  const shifts = [{ type: "shift", employeeKey: "TEST USER", periodKey: "2026-11", date: "2026-11-17", confirmed: true, shifts: [{ start: "08:00", end: "16:00" }] }];
+  const payslip = payroll.map(row => ({ ...row, periodKey: "2026-09" }));
+  assert.equal(compareConfirmedShiftHours(shifts, payslip).status, "mismatch");
+});
+
+test("requires verifiable employee and month metadata", () => {
+  const shifts = [{ type: "shift", date: "2026-11-17", confirmed: true, shifts: [{ start: "08:00", end: "16:00" }] }];
+  assert.equal(compareConfirmedShiftHours(shifts, payroll).status, "incomplete");
 });
