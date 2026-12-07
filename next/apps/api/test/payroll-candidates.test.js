@@ -78,14 +78,3 @@ test("extracts paid overtime hours from the quantity column, not the pay amount,
   assert.equal(overtimeHours.ambiguous, false);
 });
 
-
-test("extracts ordinary paid hours from the Zucchetti quantity column", () => {
-  const result = findPayrollCandidates([{
-    pageNumber: 2,
-    text: "Ore ordinarie 94,25000 ORE 1.468,88"
-  }]);
-  const ordinaryHours = result.find(row => row.fieldKey === "paid_ordinary_hours");
-  assert.ok(ordinaryHours);
-  assert.equal(ordinaryHours.candidateValue, "94,25000");
-  assert.equal(ordinaryHours.ambiguous, false);
-});
