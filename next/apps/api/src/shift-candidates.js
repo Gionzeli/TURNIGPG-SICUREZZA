@@ -2,34 +2,6 @@ const DATE_PATTERNS = [
   /\b(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?\b/,
   /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/
 ];
-const ITALIAN_WEEKDAYS = { lun: 1, mar: 2, mer: 3, gio: 4, ven: 5, sab: 6, dom: 0 };
-
-function rosterPeriodRange(pages) {
-  const text = pages.map(page => String(page.text ?? "")).join("\n");
-  const match = text.match(/\bDAL\s+(\d{1,2})[/. -](\d{1,2})[/. -](\d{4})\s+AL\s+(\d{1,2})[/. -](\d{1,2})[/. -](\d{4})\b/i);
-  if (!match) return null;
-  const [, d1, m1, y1, d2, m2, y2] = match;
-  const start = new Date(Date.UTC(Number(y1), Number(m1) - 1, Number(d1)));
-  const end = new Date(Date.UTC(Number(y2), Number(m2) - 1, Number(d2)));
-  if (start.getUTCFullYear() !== Number(y1) || start.getUTCMonth() !== Number(m1) - 1 || start.getUTCDate() !== Number(d1) ||
-      end.getUTCFullYear() !== Number(y2) || end.getUTCMonth() !== Number(m2) - 1 || end.getUTCDate() !== Number(d2) ||
-      end < start || (end - start) / 86400000 > 31) return null;
-  return { start, end };
-}
-
-function dateFromRosterDay(line, range) {
-  if (!range) return null;
-  const match = line.match(/^\s*(\d{1,2})\s+(lun|mar|mer|gio|ven|sab|dom)\b/i);
-  if (!match) return null;
-  const day = Number(match[1]);
-  const weekday = ITALIAN_WEEKDAYS[match[2].toLowerCase()];
-  const matches = [];
-  for (let cursor = new Date(range.start); cursor <= range.end; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
-    if (cursor.getUTCDate() === day && cursor.getUTCDay() === weekday) matches.push(cursor.toISOString().slice(0, 10));
-  }
-  return matches.length === 1 ? matches[0] : null;
-}
-
 const TIME_RANGE = /\b([01]?\d|2[0-3])[:.]([0-5]\d)\s*(?:-|–|—|a|alle|\s+)\s*([01]?\d|2[0-3])[:.]([0-5]\d)\b/gi;
 const WEEKDAYS = {
   lun: 1, mar: 2, mer: 3, gio: 4, ven: 5, sab: 6, dom: 0
