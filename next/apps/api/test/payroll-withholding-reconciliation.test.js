@@ -96,3 +96,20 @@ test("prefers specific INPS and IRPEF deductions over generic duplicate labels",
   assert.equal(result.residual, "284,80");
   assert.deepEqual(result.countedIds, ["inps-specific", "irpef-specific"]);
 });
+
+
+test("reconciles G4 totals with social contributions, both IRPEF taxes and addizionali separately", () => {
+  const result = buildPayrollWithholdingSummary([
+    { id: "total", field_key: "other_withholdings_total", field_value: "268,75", verification_status: "confirmed" },
+    { id: "social", field_key: "social_security_contributions", field_value: "158,26", verification_status: "confirmed" },
+    { id: "irpef", field_key: "irpef_withholding", field_value: "47,09", verification_status: "confirmed" },
+    { id: "substitute", field_key: "substitute_tax_withholding", field_value: "12,70", verification_status: "confirmed" },
+    { id: "regional", field_key: "regional_additional_tax", field_value: "26,27", verification_status: "confirmed" },
+    { id: "municipal", field_key: "municipal_additional_tax", field_value: "10,74", verification_status: "confirmed" },
+    { id: "union", field_key: "union_dues", field_value: "0,88", verification_status: "confirmed" }
+  ]);
+  assert.equal(result.status, "reconciled");
+  assert.equal(result.total, "268,75");
+  assert.equal(result.itemizedTotal, "255,94");
+  assert.equal(result.residual, "12,81");
+});
