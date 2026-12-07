@@ -1,5 +1,5 @@
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
-import { recognizePdfPages } from "./ocr.js";
+import { recognizePdfPages, shouldRunOcrOnPage } from "./ocr.js";
 
 export async function extractPdfText(buffer, { ocrEnabled = true, ocrLanguage = "ita+eng", ocrRecognizer = recognizePdfPages } = {}) {
   const task = pdfjs.getDocument({
@@ -47,7 +47,7 @@ export async function extractPdfText(buffer, { ocrEnabled = true, ocrLanguage = 
       });
       page.cleanup();
     }
-    if (ocrEnabled) {
+    if (ocrEnabled && pages.some(page => shouldRunOcrOnPage(page.text))) {
       try {
         await ocrRecognizer(pdf, pages, { language: ocrLanguage });
       } catch (error) {
