@@ -46,6 +46,27 @@ export default function UploadForm() {
     }
   }
 
+  async function compareDocuments(event) {
+    event.preventDefault();
+    setComparisonBusy(true);
+    setComparisonError("");
+    setComparison(null);
+    try {
+      const response = await fetch("/api/documents/compare", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ shiftDocumentId, payslipDocumentId })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Confronto non riuscito");
+      setComparison(data.report);
+    } catch (err) {
+      setComparisonError(err.message || "Errore durante il confronto");
+    } finally {
+      setComparisonBusy(false);
+    }
+  }
+
   return (
     <section style={{ background: "white", border: "1px solid #dfe3e8", borderRadius: 14, padding: 22 }}>
       <h2 style={{ marginTop: 0 }}>Carica un PDF</h2>
