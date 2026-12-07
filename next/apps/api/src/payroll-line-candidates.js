@@ -48,13 +48,15 @@ function excerptAround(text, index, length) {
 export function findPayrollLineCandidates(pages) {
   const candidates = [];
   for (const page of pages) {
-    const lines = String(page.text ?? "").split(/\n+/).map(line => line.trim()).filter(Boolean);
+    const pageText = String(page.text ?? "");
+    const isAttendancePage = /\bGIORNO\b/i.test(pageText) && /(?:GIUSTIFICATIVI|TIMBRATURE)/i.test(pageText);
+    const lines = pageText.split(/\n+/).map(line => line.trim()).filter(Boolean);
     const pairedHours = [];
     // Zucchetti may print both hour labels on one header row and their
     // quantities on the following statistical row. Bind only the two
     // decimal quantities in that adjacent row.
     for (let index = 0; index < lines.length; index += 1) {
-      if (!/ore\s+ordinarie/i.test(lines[index]) || !/ore\s+straordinarie/i.test(lines[index])) continue;
+      if (isAttendancePage || !/ore\s+ordinarie/i.test(lines[index]) || !/ore\s+straordinarie/i.test(lines[index])) continue;
       for (let next = index + 1; next <= Math.min(lines.length - 1, index + 2); next += 1) {
         const amounts = [...lines[next].matchAll(new RegExp(MONEY.source, "g"))].map(match => match[0]);
         const uniqueAmounts = [...new Set(amounts)];
@@ -71,7 +73,9 @@ export function findPayrollLineCandidates(pages) {
       }
     }
     for (const line of lines) {
-      const matched = LABELS.filter(([, pattern]) => pattern.test(line));
+      const matched = LABELS.filter(([key, pattern]) =>
+        !(isAttendancePage && ["paid_ordinary_hours", "paid_overtime_hours"].includes(key)) && pattern.test(line)
+      );
       const hasSpecificInps = matched.some(([key]) => key === "employee_social_security" || key === "employer_social_security");
       for (const [fieldKey] of matched) {
         if (fieldKey === "social_security_contributions" && hasSpecificInps) continue;
