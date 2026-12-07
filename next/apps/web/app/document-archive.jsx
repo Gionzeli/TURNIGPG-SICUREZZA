@@ -12,6 +12,10 @@ export default function DocumentArchive() {
   const [documents, setDocuments] = useState([]);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
+  const [previousId, setPreviousId] = useState("");
+  const [currentId, setCurrentId] = useState("");
+  const [comparison, setComparison] = useState(null);
+  const [comparing, setComparing] = useState(false);
 
   const refresh = useCallback(async () => {
     setBusy(true);
@@ -38,6 +42,36 @@ export default function DocumentArchive() {
       </div>
       {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
       {!error && !busy && documents.length === 0 && <p>Nessun PDF archiviato.</p>}
+      <section style={{ borderTop: "1px solid #e5e7eb", marginTop: 18, paddingTop: 16 }}>
+        <h3 style={{ marginTop: 0 }}>Confronta ferie e permessi tra due cedolini</h3>
+        <p style={{ color: "#596579" }}>Seleziona due mesi consecutivi dello stesso dipendente e della stessa azienda. Sono utilizzati solo valori confermati o corretti.</p>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 10 }}>
+          <label style={{ display: "grid", gap: 5 }}>Cedolino precedente
+            <select value={previousId} onChange={event => setPreviousId(event.target.value)} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }}>
+              <option value="">Seleziona…</option>
+              {payslips.map(doc => <option key={doc.id} value={doc.id}>{doc.period_month || "—"}/{doc.period_year || "—"} · {doc.employee_name || "Dipendente"} · {doc.original_filename}</option>)}
+            </select>
+          </label>
+          <label style={{ display: "grid", gap: 5 }}>Cedolino successivo
+            <select value={currentId} onChange={event => setCurrentId(event.target.value)} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }}>
+              <option value="">Seleziona…</option>
+              {payslips.map(doc => <option key={doc.id} value={doc.id}>{doc.period_month || "—"}/{doc.period_year || "—"} · {doc.employee_name || "Dipendente"} · {doc.original_filename}</option>)}
+            </select>
+          </label>
+        </div>
+        <button type="button" disabled={comparing || !previousId || !currentId || previousId === currentId} onClick={compareLeaveBalances} style={{ ...styles.button, marginTop: 10, background: "#173b66", color: "white" }}>{comparing ? "Confronto…" : "Confronta saldi"}</button>
+        {comparison && <div style={{ marginTop: 14 }}>
+          <strong>Esito: {({ differences_found: "Differenze rilevate", partially_reconciled: "Confronto parziale", incomplete: "Dati insufficienti" })[comparison.status] || comparison.status}</strong>
+          <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
+            {(comparison.categories || []).map(item => <article key={item.category} style={{ border: "1px solid #dfe3e8", borderRadius: 8, padding: 10 }}>
+              <strong>{{ vacation: "Ferie", rol: "ROL", ex_holidays: "Ex festività", bank_hours: "Banca ore" }[item.category] || item.category}</strong>
+              <span> · {({ matched: "coincide", mismatch: "differenza", usage_exceeds_available: "utilizzo superiore al disponibile", incomplete: "dati incompleti", unit_mismatch: "unità diverse", invalid_quantity: "valore non valido", period_not_consecutive: "mesi non consecutivi" })[item.status] || item.status}</span>
+              {item.expectedResidual != null && <p style={{ margin: "5px 0 0" }}>Residuo atteso: {item.expectedResidual} {item.unit === "hours" ? "ore" : item.unit === "days" ? "giorni" : ""} · residuo indicato: {item.declaredResidual} · differenza: {item.difference}</p>}
+            </article>)}
+          </div>
+          <small style={{ color: "#697586" }}>{comparison.warning}</small>
+        </div>}
+      </section>
       {documents.length > 0 && <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
         {documents.map(doc => <article key={doc.id} style={{ borderTop: "1px solid #e5e7eb", paddingTop: 12 }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
