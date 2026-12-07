@@ -77,7 +77,7 @@ Disponibili in sviluppo:
 - estrazione testo per pagina con coordinate e riordino visivo delle righe;
 - OCR sulle pagine senza testo selezionabile, senza sovrascrivere testo nativo breve;
 - candidati lessicali per campi paga, saldi ferie/permessi e righe turno, sempre in stato da verificare;
-- lettura iniziale della tabella ratei Zucchetti per ferie, permessi, ROL ed ex festività, distinguendo maturato, goduto e saldo e conservando l’unità stampata;
+- lettura iniziale delle tabelle ratei Zucchetti: Securpol usa le intestazioni e l’unità stampata; il layout G4 a colonne multiple usa le coordinate PDF per associare maturato, goduto e residuo. Se il cedolino non stampa l’unità, resta esplicitamente `unknown` e non viene inventata;
 - lettura iniziale del primo foglio presenze Securpol: giorni, ore ordinarie, straordinario e causali esplicite (ad esempio FE e ST), senza dedurre riposi dai giorni vuoti;
 - estrazione assistita AI di saldi ferie/permessi quando il testo lo consente, con unità esplicita o stato da verificare;
 - calcolo deterministico di durata turni, turni spezzati e minuti notturni 22:00-06:00, disponibile solo sulle righe turno confermate/corrette dall'operatore; distribuisce le ore dei turni notturni sui giorni civili corretti, calcolando separatamente minuti domenicali/festivi, e marca il lavoro nei riposi solo se la data è stata esplicitamente dichiarata come riposo nel dato turno; segnala sovrapposizioni anche tra turni che attraversano la mezzanotte;
@@ -94,6 +94,7 @@ Disponibili in sviluppo:
 - dipendenti e aziende con proprietario account e vincoli relazionali che impediscono associazioni tra utenti;
 - test dedicati per autenticazione, provisioning e ricerca testuale dell'identità;
 - importi estratti con precisione originale fino a cinque decimali, senza arrotondamento automatico;
+- profili iniziali di estrazione cedolino Securpol e G4: ore ordinarie/straordinarie, P.B.T.C. e scatti G4, voci straordinarie abbreviate, contributi sociali, IRPEF ordinaria e sostitutiva, addizionali, totale trattenute e netto quando le righe/colonne sono riconoscibili; ogni candidato resta da confermare;
 - test automatici API con PostgreSQL temporaneo, test web e build Next.js.
 
 Elaborare la coda di cancellazione con database e storage configurati: `cd next/apps/api && npm run documents:delete:process`. Il worker è progettato per essere rilanciato: un file già assente viene considerato cancellato, mentre errori diversi da `ENOENT` restano registrati nella coda per retry.
