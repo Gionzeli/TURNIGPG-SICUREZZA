@@ -414,7 +414,7 @@ export function createDocumentsRouter({ pool, config }) {
             ...page,
             text: redactAiText(String(page.text ?? ""), [employeeName, companyName])
           }));
-          aiCandidates = await extractCandidatesWithAI(minimizedPages, { apiKey: config.openaiApiKey, model: config.openaiModel });
+          aiCandidates = await extractCandidatesWithAI(minimizedPages, { apiKey: config.openaiApiKey, model: config.openaiModel, fetchImpl: config.aiFetchImpl ?? fetch });
         } catch (error) { aiWarning = error.message; }
       }
       stored = await pdfStorage.store(req.file.buffer);
