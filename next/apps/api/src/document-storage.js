@@ -60,7 +60,7 @@ export function createPdfStorage(settings) {
     return {
       store: (buffer) => storePdf(buffer, settings.storageDir, settings.backupStorageDir),
       read: async (key) => {
-        if (!/^[0-9a-f-]{36}\\.pdf$/i.test(key ?? "")) throw Object.assign(new Error("Chiave storage non valida"), { code: "INVALID_STORAGE_KEY" });
+        if (!/^[0-9a-f-]{36}\.pdf$/i.test(key ?? "")) throw Object.assign(new Error("Chiave storage non valida"), { code: "INVALID_STORAGE_KEY" });
         try { return await readFile(path.join(settings.storageDir, key)); }
         catch (error) {
           if (error.code !== "ENOENT" || !settings.backupStorageDir) throw error;
@@ -73,7 +73,7 @@ export function createPdfStorage(settings) {
         }
       },
       remove: async (key) => {
-        if (!/^[0-9a-f-]{36}\\.pdf$/i.test(key ?? "")) throw Object.assign(new Error("Chiave storage non valida"), { code: "INVALID_STORAGE_KEY" });
+        if (!/^[0-9a-f-]{36}\.pdf$/i.test(key ?? "")) throw Object.assign(new Error("Chiave storage non valida"), { code: "INVALID_STORAGE_KEY" });
         const results = await Promise.all([settings.storageDir, settings.backupStorageDir].filter(Boolean).map(root => unlink(path.join(root, key)).catch(error => {
           if (error.code !== "ENOENT") throw error;
         })));
@@ -82,14 +82,14 @@ export function createPdfStorage(settings) {
     };
   }
   if (provider !== "supabase") throw new Error("STORAGE_PROVIDER deve essere local oppure supabase");
-  const baseUrl = String(settings.supabaseUrl ?? "").replace(/\\/$/, "");
+  const baseUrl = String(settings.supabaseUrl ?? "").replace(/\/$/, "");
   const serviceKey = settings.supabaseServiceRoleKey;
   const bucket = settings.supabaseStorageBucket;
-  if (!/^https:\\/\\//i.test(baseUrl) || !serviceKey || !bucket || /[^a-zA-Z0-9._-]/.test(bucket)) {
+  if (!baseUrl.startsWith("https://") || !serviceKey || !bucket || /[^a-zA-Z0-9._-]/.test(bucket)) {
     throw new Error("Configurazione Supabase Storage incompleta: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY e SUPABASE_STORAGE_BUCKET sono obbligatori");
   }
   const objectUrl = (key) => {
-    if (!/^[0-9a-f-]{36}\\.pdf$/i.test(key ?? "")) throw Object.assign(new Error("Chiave storage non valida"), { code: "INVALID_STORAGE_KEY" });
+    if (!/^[0-9a-f-]{36}\.pdf$/i.test(key ?? "")) throw Object.assign(new Error("Chiave storage non valida"), { code: "INVALID_STORAGE_KEY" });
     return baseUrl + "/storage/v1/object/" + encodeURIComponent(bucket) + "/" + encodeURIComponent(key);
   };
   const request = async (url, init) => {
