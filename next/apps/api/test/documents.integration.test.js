@@ -30,16 +30,22 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
   const storageDir = await mkdtemp(path.join(os.tmpdir(), "turni-gpg-test-"));
   const app = express();
+  const aiRequests = [];
   const config = {
     webOrigin: "http://localhost:3000",
     maxUploadBytes: 15 * 1024 * 1024,
     storageDir,
-    backupStorageDir: path.join(storageDir, "backup-volume")
+    backupStorageDir: path.join(storageDir, "backup-volume"),
+    aiFetchImpl: async (_url, options) => {
+      aiRequests.push(JSON.parse(options.body));
+      return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ items: [] }) } }] }) };
+    }
   };
   app.use(express.json());
   app.use("/api/documents", createDocumentsRouter({ pool, config }));
 
   let documentId;
+  let aiDocumentId;
   let otherDocumentId;
   let shiftDocumentId;
   let otherUserId;
@@ -66,6 +72,7 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   t.after(async () => {
     if (documentId) await pool.query("DELETE FROM document_deletion_jobs WHERE document_id = $1", [documentId]);
     if (documentId) await pool.query("DELETE FROM source_documents WHERE id = $1", [documentId]);
+    if (aiDocumentId) await pool.query("DELETE FROM source_documents WHERE id = $1", [aiDocumentId]);
     if (otherDocumentId) await pool.query("DELETE FROM source_documents WHERE id = $1", [otherDocumentId]);
     if (shiftDocumentId) await pool.query("DELETE FROM source_documents WHERE id = $1", [shiftDocumentId]);
     await pool.query("DELETE FROM employees WHERE owner_user_id = $1 OR owner_user_id = $2", [userId, otherUserId]);
@@ -95,6 +102,38 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   assert.equal(uploaded.body.candidates[0].fieldKey, "base_pay");
   assert.equal(uploaded.body.candidates[0].value, "1.468,88");
   assert.equal(uploaded.body.candidates[0].pageNumber, 1);
+  assert.equal(aiRequests.length, 0, "senza consenso AI non deve partire alcuna richiesta esterna");
+
+  const aiPdf = await makePdf(
+    "DIPENDENTE TEST INTEGRAZIONE AZIENDA TEST INTEGRAZIONE\\n" +
+    "Codice fiscale RSSMRA80A01H501U\\n" +
+    "IBAN IT60X0542811101000000123456\\n" +
+    "Paga base 1.468,88"
+  );
+  const aiUpload = await request(app)
+    .post("/api/documents")
+    .set("Cookie", "turni_session=" + sessionToken)
+    .set("Origin", "http://localhost:3000")
+    .field("documentType", "payslip")
+    .field("employeeName", "DIPENDENTE TEST INTEGRAZIONE")
+    .field("companyName", "AZIENDA TEST INTEGRAZIONE")
+    .field("periodYear", "2026")
+    .field("periodMonth", "9")
+    .field("aiConsent", "true")
+    .attach("document", aiPdf, { filename: "cedolino-ai-consenso.pdf", contentType: "application/pdf" });
+  assert.equal(aiUpload.status, 201, JSON.stringify(aiUpload.body));
+  aiDocumentId = aiUpload.body.document.id;
+  assert.equal(aiRequests.length, 1, "con consenso deve partire una sola richiesta AI");
+  const sentText = aiRequests[0].messages[1].content.replace(/\\s+/g, " ").toUpperCase();
+  assert.equal(sentText.includes("DIPENDENTE TEST INTEGRAZIONE"), false);
+  assert.equal(sentText.includes("AZIENDA TEST INTEGRAZIONE"), false);
+  assert.equal(sentText.replace(/\\s+/g, "").includes("RSSMRA80A01H501U"), false);
+  assert.equal(sentText.replace(/\\s+/g, "").includes("IT60X0542811101000000123456"), false);
+  const aiStoredPdf = await request(app)
+    .get("/api/documents/" + aiDocumentId + "/pdf")
+    .set("Cookie", "turni_session=" + sessionToken);
+  assert.equal(aiStoredPdf.status, 200);
+  assert.deepEqual(aiStoredPdf.body, aiPdf, "il PDF originale deve restare identico nello storage locale");
 
   const uploadAudit = await pool.query(
     "SELECT event_type, entity_type, entity_id, metadata FROM audit_events WHERE actor_user_id = $1 AND entity_id = $2",
