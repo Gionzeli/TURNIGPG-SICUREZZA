@@ -252,14 +252,18 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
        ($1, 'paid_night_hours', $3::jsonb, 1, 'Ore notturne 0,00', 'confirmed'),
        ($1, 'paid_sunday_hours', $4::jsonb, 1, 'Ore domenicali 2,00', 'confirmed'),
        ($1, 'paid_holiday_hours', $5::jsonb, 1, 'Ore festive 0,00', 'confirmed'),
-       ($1, 'paid_worked_rest_hours', $6::jsonb, 1, 'Riposo lavorato 2,00', 'confirmed')`,
+       ($1, 'paid_worked_rest_hours', $6::jsonb, 1, 'Riposo lavorato 2,00', 'confirmed'),
+       ($1, 'paid_ordinary_hours', $7::jsonb, 1, 'Ore ordinarie 1,50', 'confirmed'),
+       ($1, 'paid_overtime_hours', $8::jsonb, 1, 'Ore straordinarie 0,50', 'confirmed')`,
     [
       documentId,
       JSON.stringify({ candidate: "2,00" }),
       JSON.stringify({ candidate: "0,00" }),
       JSON.stringify({ candidate: "2,00" }),
       JSON.stringify({ candidate: "0,00" }),
-      JSON.stringify({ candidate: "2,00" })
+      JSON.stringify({ candidate: "2,00" }),
+      JSON.stringify({ candidate: "1,50" }),
+      JSON.stringify({ candidate: "0,50" })
     ]
   );
   const pendingShiftCompare = await request(app)
@@ -270,6 +274,10 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   assert.equal(pendingShiftCompare.status, 200, JSON.stringify(pendingShiftCompare.body));
   assert.equal(pendingShiftCompare.body.report.comparisons.find(item => item.fieldKey === "paid_hours_total").status, "matched");
   assert.equal(pendingShiftCompare.body.report.comparisons.find(item => item.fieldKey === "paid_worked_rest_hours").status, "matched");
+  assert.deepEqual(pendingShiftCompare.body.report.payrollHoursBreakdown, {
+    ordinary: { status: "confirmed", minutes: 90 },
+    overtime: { status: "confirmed", minutes: 30 }
+  });
   const pendingShift = shiftValues.rows.find(row => row.verification_status === "pending");
   await pool.query(
     "UPDATE extracted_values SET verification_status = 'confirmed' WHERE id = $1 AND document_id = $2",
