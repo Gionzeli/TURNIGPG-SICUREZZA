@@ -125,8 +125,8 @@ export function extractLocalCandidates(pages, documentType, periodYear = null) {
             : [];
           if (isHours) {
             const explicitLabel = fieldKey === "paid_ordinary_hours"
-              ? /ore\\s+ordinarie(?:\\s+(?:retribuite|pagate))?\\s*[:=]?\\s*(\\d{1,3}(?:[.,]\\d{1,5})?)/i
-              : /ore\\s+straordinarie(?:\\s+(?:retribuite|pagate))?\\s*[:=]?\\s*(\\d{1,3}(?:[.,]\\d{1,5})?)/i;
+              ? /ore\s+ordinarie(?:\s+(?:retribuite|pagate))?\s*[:=]?\s*(\d{1,3}(?:[.,]\d{1,5})?)/i
+              : /ore\s+straordinarie(?:\s+(?:retribuite|pagate))?\s*[:=]?\s*(\d{1,3}(?:[.,]\d{1,5})?)/i;
             const labeledHours = explicitLabel.exec(line)?.[1];
             if (labeledHours) quantity.splice(0, quantity.length, labeledHours);
           }
@@ -144,7 +144,7 @@ export function extractLocalCandidates(pages, documentType, periodYear = null) {
           const amounts = isHours
             ? quantity
             : (fieldKey === "overtime_pay" || fieldKey === "worked_rest_pay")
-              ? (line.match(new RegExp("\\bORE\\b\\s+(" + MONEY.source + ")", "i")) || []).slice(1)
+              ? (line.match(new RegExp("\\bORE\\b\s+(" + MONEY.source + ")", "i")) || []).slice(1)
               : [...line.matchAll(new RegExp(MONEY.source, "g"))].map(m => m[0]);
           const unique = [...new Set(amounts)];
           const explicitHoursKey = fieldKey === "overtime_pay"
