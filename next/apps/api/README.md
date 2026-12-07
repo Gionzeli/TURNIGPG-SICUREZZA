@@ -44,3 +44,7 @@ Le righe dei turni e i campi retributivi vengono conservati come valori estratti
 ## Identità e periodo obbligatori
 
 Per caricare un cedolino o un PDF turni, il client deve inviare anche `employeeName` e `companyName`. Il backend normalizza gli spazi e associa i documenti a identità distinte; per i cedolini richiede anno e mese, per i turni almeno l'anno. Questi metadati sono dichiarati dall'operatore e non sono ancora verificati automaticamente rispetto al testo del PDF. Prima del confronto occorre controllare che dipendente, azienda e periodo coincidano. Il parser non deve unire documenti solo perché hanno lo stesso mese o la stessa azienda.
+
+## Analisi AI facoltativa
+
+L'estrazione AI è attivata soltanto quando l'utente seleziona il consenso specifico per quel documento. L'originale PDF non viene inviato al provider AI: il backend estrae prima il testo, oscura il nome e l'azienda inseriti e alcuni identificativi comuni (codice fiscale, IBAN, email e telefono), quindi invia il solo testo al modello configurato con `OPENAI_API_KEY` e `OPENAI_MODEL`. La redazione non garantisce di rimuovere ogni dato personale: il consenso deve essere informato e separato. Senza consenso il testo non viene inviato all'AI; restano disponibili estrazione locale/OCR e candidati prodotti dai parser tradizionali. I risultati AI sono supplementari, non vengono confermati automaticamente e non effettuano calcoli retributivi.
