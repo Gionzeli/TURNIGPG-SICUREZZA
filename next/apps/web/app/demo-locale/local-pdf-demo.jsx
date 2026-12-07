@@ -8,7 +8,26 @@ import { extractLocalDocumentMetadata } from "./local-document-metadata";
 const MAX_BYTES = 15 * 1024 * 1024;
 const MAX_PAGES = 6;
 
-export default function LocalPdfDemo() {
+export default function appendConfirmedRows(existing = [], incoming = []) {
+  const rows = [...existing];
+  const seen = new Set(rows.map(row => JSON.stringify([
+    row.sourceFile, row.type, row.employeeKey, row.periodKey, row.date,
+    row.fieldKey, row.value, row.shifts
+  ])));
+  for (const row of incoming.filter(item => item.confirmed)) {
+    const key = JSON.stringify([
+      row.sourceFile, row.type, row.employeeKey, row.periodKey, row.date,
+      row.fieldKey, row.value, row.shifts
+    ]);
+    if (!seen.has(key)) {
+      rows.push(row);
+      seen.add(key);
+    }
+  }
+  return rows;
+}
+
+function LocalPdfDemo() {
   const [busy, setBusy] = useState(false);
   const [pages, setPages] = useState([]);
   const [fileName, setFileName] = useState("");
@@ -31,7 +50,7 @@ export default function LocalPdfDemo() {
     if (fileName) {
       setConfirmedArchive(previous => ({
         ...previous,
-        [documentType]: [...previous[documentType], ...candidates.filter(row => row.confirmed)]
+        [documentType]: appendConfirmedRows(previous[documentType] ?? [], candidates)
       }));
     }
 
@@ -215,7 +234,7 @@ export default function LocalPdfDemo() {
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12, marginBottom: 14 }}>
         <label style={{ display: "grid", gap: 6 }}>Tipo documento
-          <select value={documentType} onChange={event => { const nextType = event.target.value; setConfirmedArchive(previous => ({ ...previous, [documentType]: candidates.filter(row => row.confirmed) })); setDocumentType(nextType); const metadata = extractLocalDocumentMetadata(pages, nextType); setCandidates(extractLocalCandidates(pages, nextType, Number(periodYear) || null).map((row, id) => ({
+          <select value={documentType} onChange={event => { const nextType = event.target.value; setConfirmedArchive(previous => ({ ...previous, [documentType]: appendConfirmedRows(previous[documentType] ?? [], candidates) })); setDocumentType(nextType); const metadata = extractLocalDocumentMetadata(pages, nextType); setCandidates(extractLocalCandidates(pages, nextType, Number(periodYear) || null).map((row, id) => ({
           ...row, ...metadata,
           periodKey: row.type === "shift" && row.date ? row.date.slice(0, 7) : metadata.periodKey,
           id, confirmed: false
