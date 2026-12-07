@@ -11,6 +11,7 @@ import { calculateShiftTotals } from "./shift-time-calculator.js";
 import { buildPayrollWithholdingSummary } from "./payroll-withholding-reconciliation.js";
 import { extractCandidatesWithAI } from "./ai-document-extractor.js";
 import { compareConfirmedShiftAndPayroll } from "./shift-payroll-reconciliation.js";
+import { reconcileLeaveBalances } from "./leave-balance-reconciliation.js";
 
 export function createDocumentsRouter({ pool, config }) {
   const router = Router();
@@ -20,6 +21,29 @@ export function createDocumentsRouter({ pool, config }) {
     if (!origin || !allowedOrigins.includes(origin)) return res.status(403).json({ error: "Origine non autorizzata" });
     next();
   };
+  router.post("/compare-leave-balances", requireUser(pool), requireSameOrigin, async (req, res, next) => {
+    try {
+      const { previousDocumentId, currentDocumentId } = req.body ?? {};
+      const validId = value => /^[0-9a-f-]{36}$/i.test(value ?? "");
+      if (!validId(previousDocumentId) || !validId(currentDocumentId) || previousDocumentId === currentDocumentId) return res.status(400).json({ error: "Indica due cedolini validi e distinti" });
+      const docs = await pool.query("SELECT id, employee_id, company_id, document_type, period_year, period_month FROM source_documents WHERE id = ANY($1::uuid[]) AND owner_user_id = $2 AND status <> $3", [[previousDocumentId, currentDocumentId], req.user.id, "deleting"]);
+      if (docs.rowCount !== 2) return res.status(404).json({ error: "Uno dei cedolini non è disponibile per questo account" });
+      const previous = docs.rows.find(doc => doc.id === previousDocumentId);
+      const current = docs.rows.find(doc => doc.id === currentDocumentId);
+      if (!previous || !current || previous.document_type !== "payslip" || current.document_type !== "payslip") return res.status(422).json({ error: "Seleziona due cedolini" });
+      if (!previous.employee_id || previous.employee_id !== current.employee_id || !previous.company_id || previous.company_id !== current.company_id) return res.status(422).json({ error: "Dipendente o azienda non coincidono" });
+      const period = doc => doc.period_year && doc.period_month ? String(doc.period_year).padStart(4, "0") + "-" + String(doc.period_month).padStart(2, "0") : null;
+      const previousPeriod = period(previous);
+      const currentPeriod = period(current);
+      if (!previousPeriod || !currentPeriod) return res.status(422).json({ error: "Mese e anno mancanti" });
+      const query = "SELECT field_key, field_value, verification_status FROM extracted_values WHERE document_id = $1 AND verification_status IN ($2,$3)";
+      const [oldRows, newRows] = await Promise.all([pool.query(query, [previous.id, "confirmed", "corrected"]), pool.query(query, [current.id, "confirmed", "corrected"])]);
+      const keys = { vacation_accrued:["vacation","accrued"], vacation_used:["vacation","used"], vacation_residual:["vacation","residual"], rol_accrued:["rol","accrued"], rol_used:["rol","used"], rol_residual:["rol","residual"], ex_holidays_accrued:["ex_holidays","accrued"], ex_holidays_used:["ex_holidays","used"], ex_holidays_residual:["ex_holidays","residual"], bank_hours_residual:["bank_hours","residual"] };
+      const balances = rows => { const result = {}; for (const row of rows) { const key = keys[row.field_key]; if (!key) continue; const [category, movement] = key; const raw = row.field_value; const value = raw && typeof raw === "object" && !Array.isArray(raw) && "candidate" in raw ? raw.candidate : raw; const unit = raw && typeof raw === "object" && !Array.isArray(raw) ? raw.unit : null; result[category] ??= {}; result[category][movement] = { value, unit, confirmed: true }; } return result; };
+      const report = reconcileLeaveBalances({ previousPeriod, currentPeriod, previousBalances: balances(oldRows.rows), currentBalances: balances(newRows.rows) });
+      return res.json({ previousDocumentId, currentDocumentId, report });
+    } catch (error) { next(error); }
+  });
   const upload = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: config.maxUploadBytes, files: 1 }
