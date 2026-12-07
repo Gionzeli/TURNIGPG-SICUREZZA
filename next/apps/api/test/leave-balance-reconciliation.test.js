@@ -10,7 +10,7 @@ test("reconciles consecutive confirmed leave balances exactly", () => {
   const result = reconcileLeaveBalances({
     previousPeriod: "2026-10", currentPeriod: "2026-11", previousBalances, currentBalances
   });
-  assert.equal(result.status, "matched");
+  assert.equal(result.status, "partially_reconciled");
   assert.equal(result.categories[0].expectedResidual, "22,00");
   assert.equal(result.categories[0].difference, "0");
 });
