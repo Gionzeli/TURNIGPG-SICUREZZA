@@ -123,7 +123,7 @@ export default function UploadForm() {
         </div>
         <label style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
           <input type="checkbox" checked={aiConsent} onChange={e => setAiConsent(e.target.checked)} />
-          <span>Acconsento, per questo documento, a inviare al servizio AI cloud configurato solo il testo estratto dal PDF (non il file originale) per riconoscere i dati. I risultati restano da verificare. Se non seleziono, l’analisi resta locale.</span>
+          <span>Acconsento, per questo documento, a inviare al servizio AI cloud configurato il testo estratto dal PDF (non il file originale). Il sistema oscura il nome del dipendente e dell’azienda inseriti, ma altri dati personali o identificativi presenti nel testo potrebbero non essere riconosciuti e rimossi. I risultati restano da verificare. Se non seleziono, il testo non viene inviato all’AI cloud.</span>
         </label>
         <label style={{ display: "grid", gap: 6 }}>
           File PDF (massimo 15 MB)
