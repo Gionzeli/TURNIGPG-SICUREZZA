@@ -38,6 +38,10 @@ Il form web presenta una casella non preselezionata. Solo se l'operatore la spun
 
 Configurare sul server API (mai nel frontend): `OPENAI_API_KEY` e `OPENAI_MODEL` con un modello abilitato all'account e che supporti JSON mode. Il codice non contiene chiavi. Le risposte AI vengono filtrate per campo ammesso, pagina ed estratto riscontrabile nel testo della pagina; i candidati sono sempre `pending` e non alimentano calcoli automatici. L'oscuramento nominale è una minimizzazione, non garantisce anonimizzazione: il testo può contenere altri dati personali. Eseguire `npm test` in `next/apps/api`.
 
+## Archivio privato PDF
+
+La dashboard carica l'elenco degli ultimi 100 documenti dell'account tramite `GET /api/documents`. La query filtra sempre per proprietario e non espone documenti in cancellazione. Ogni voce apre la schermata di consultazione/verifica del documento; il PDF originale resta nello storage privato server-side, non in un URL pubblico. L'archivio non costituisce ancora una funzione di backup esterno o di esportazione massiva.
+
 ## Confronto turni/cedolino (API iniziale)
 
 È disponibile `POST /api/documents/compare` (sessione autenticata e same-origin), con `shiftDocumentId` e `payslipDocumentId`. Rifiuta documenti di account diversi, tipo errato, dipendente/azienda/anno non coincidenti e richiede righe turno confermate. Confronta solo quantità cedolino già confermate: totale, notturne, domenicali, festive nazionali e ore lavorate nel riposo esplicitamente marcato. Se il cedolino non riporta la quantità, la categoria resta `not_found`; non si deduce. La pagina web contiene ora il pannello per confrontare gli ID dei due documenti e mostrare le discrepanze. Dopo upload, gli ID vengono precompilati; le righe devono essere confermate nella pagina di verifica.
