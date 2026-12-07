@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import UploadForm from "./upload-form";
+import DocumentArchive from "./document-archive";
 
 const fieldStyle = {
   width: "100%", boxSizing: "border-box", padding: "11px 12px",
@@ -109,6 +110,7 @@ export default function Dashboard() {
       </section>
       {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
       <UploadForm />
+      <DocumentArchive />
     </>
   );
 }
