@@ -46,6 +46,12 @@ La dashboard carica l'elenco degli ultimi 100 documenti dell'account tramite `GE
 
 È disponibile `POST /api/documents/compare` (sessione autenticata e same-origin), con `shiftDocumentId` e `payslipDocumentId`. Rifiuta documenti di account diversi, tipo errato, dipendente/azienda/anno non coincidenti e richiede righe turno confermate. Confronta solo quantità cedolino già confermate: totale, notturne, domenicali, festive nazionali e ore lavorate nel riposo esplicitamente marcato. Se il cedolino non riporta la quantità, la categoria resta `not_found`; non si deduce. La pagina web contiene ora il pannello per confrontare gli ID dei due documenti e mostrare le discrepanze. Dopo upload, gli ID vengono precompilati; le righe devono essere confermate nella pagina di verifica.
 
+## Verifica statino Securpol e quantità cedolino
+
+Il primo foglio presenze Zucchetti/Securpol viene letto separatamente dal cedolino: conserva le righe giornaliere, le causali esplicite (ad esempio ferie e straordinario) e il riepilogo delle ore ordinarie/straordinarie. È disponibile un confronto dedicato che usa solo il riepilogo statino e le quantità ordinarie/straordinarie del cedolino dopo conferma manuale. Per queste due quantità il formato stampato `HH,MM` è interpretato come ore e minuti, non come numero decimale; il confronto non corregge automaticamente gli scarti.
+
+Per gli ordini di servizio G4, le righe con giorno e abbreviazione italiana (ad esempio `16 lun`) possono essere associate alle date solo quando il PDF riporta un intervallo settimanale e il giorno della settimana coincide. Gli orari consecutivi separati da spazi vengono riconosciuti come inizio/fine turno. Un giorno senza turno non viene trasformato automaticamente in riposo: serve la dicitura esplicita, ad esempio "RIPOSO SEMPLICE".
+
 ## Stato implementazione
 
 Disponibili in sviluppo:
