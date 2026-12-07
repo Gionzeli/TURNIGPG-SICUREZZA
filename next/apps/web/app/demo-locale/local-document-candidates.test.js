@@ -61,3 +61,25 @@ test("does not invent a year for a day/month shift without a reference year", ()
   assert.equal(rows[0].date, null);
   assert.equal(rows[0].ambiguous, true);
 });
+
+test("converts Securpol statino HH,MMhm into decimal hours without treating minutes as decimals", () => {
+  const rows = extractLocalCandidates([
+    { pageNumber: 1, text: [
+      "GIORNO ORE GIUSTIFICATIVI TIMBRATURE",
+      "Ore ordinarie 94,15hm FE FERIE 79,45hm ST STRAORDINARIO 40,30hm"
+    ].join("\\n") }
+  ], "payslip");
+  assert.equal(rows.find(row => row.fieldKey === "attendance_ordinary_hours").value, "94.25");
+  assert.equal(rows.find(row => row.fieldKey === "attendance_overtime_hours").value, "40.50");
+  assert.equal(rows.find(row => row.fieldKey === "attendance_leave_hours").value, "79.75");
+  assert.equal(rows.find(row => row.fieldKey === "attendance_ordinary_hours").originalValue, "Ore ordinarie 94,15hm");
+});
+
+test("extracts Securpol total earnings, deductions and net pay from labeled totals", () => {
+  const rows = extractLocalCandidates([
+    { pageNumber: 3, text: "TOTALE COMPETENZE 2.234,43\\nTOTALE TRATTENUTE 592,00\\nNETTO DEL MESE 1.643,00 €" }
+  ], "payslip");
+  assert.equal(rows.find(row => row.fieldKey === "gross_total").value, "2.234,43");
+  assert.equal(rows.find(row => row.fieldKey === "withholdings_total").value, "592,00");
+  assert.equal(rows.find(row => row.fieldKey === "net_pay").value, "1.643,00");
+});
