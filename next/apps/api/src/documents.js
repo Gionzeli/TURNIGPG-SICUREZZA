@@ -9,6 +9,7 @@ import { findShiftCandidates } from "./shift-candidates.js";
 import { writeAuditEvent } from "./audit-log.js";
 import { calculateShiftTotals } from "./shift-time-calculator.js";
 import { buildPayrollWithholdingSummary } from "./payroll-withholding-reconciliation.js";
+import { extractCandidatesWithAI } from "./ai-document-extractor.js";
 
 export function createDocumentsRouter({ pool, config }) {
   const router = Router();
@@ -240,12 +241,19 @@ export function createDocumentsRouter({ pool, config }) {
 
       let pages = [];
       let extractionError = null;
+      let aiWarning = null;
+      let aiCandidates = [];
       try {
         pages = await extractPdfText(req.file.buffer);
       } catch (error) {
         extractionError = "PDF non leggibile dal motore testo; è necessaria una verifica/OCR";
       }
 
+      const aiConsent = req.body.aiConsent === "true";
+      if (aiConsent) {
+        try { aiCandidates = await extractCandidatesWithAI(pages, { apiKey: config.openaiApiKey, model: config.openaiModel }); }
+        catch (error) { aiWarning = error.message; }
+      }
       stored = await storePdf(req.file.buffer, config.storageDir);
       client = await pool.connect();
       await client.query("BEGIN");
@@ -291,6 +299,7 @@ export function createDocumentsRouter({ pool, config }) {
       const shiftCandidates = documentType === "shift_roster"
         ? findShiftCandidates(pages, { periodYear: year })
         : [];
+      const applicableAiCandidates = aiCandidates.filter(c => documentType === "payslip" ? c.fieldKey !== "shift_entry" : documentType === "shift_roster" ? c.fieldKey === "shift_entry" : false);
       for (const candidate of payrollCandidates) {
         await client.query(
           `INSERT INTO extracted_values
@@ -330,6 +339,16 @@ export function createDocumentsRouter({ pool, config }) {
             candidate.sourceExcerpt,
             candidate.ocrConfidence
           ]
+        );
+      }
+      for (const candidate of applicableAiCandidates) {
+        const value = candidate.fieldKey === "shift_entry" ? candidate.candidateValue : {
+          candidate: candidate.candidateValue, alternatives: [], ambiguous: false, extractionSource: candidate.extractionSource
+        };
+        await client.query(
+          `INSERT INTO extracted_values (document_id, field_key, field_value, page_number, source_excerpt, confidence, verification_status)
+           VALUES ($1, $2, $3::jsonb, $4, $5, NULL, 'pending')`,
+          [document.id, candidate.fieldKey, JSON.stringify(value), candidate.pageNumber, candidate.sourceExcerpt]
         );
       }
       for (const candidate of shiftCandidates) {
@@ -376,6 +395,7 @@ export function createDocumentsRouter({ pool, config }) {
             sourceExcerpt: candidate.sourceExcerpt,
             extractionSource: candidate.extractionSource
           })),
+          ...applicableAiCandidates.map(candidate => ({ fieldKey: candidate.fieldKey, pageNumber: candidate.pageNumber, value: candidate.candidateValue, ambiguous: false, sourceExcerpt: candidate.sourceExcerpt, extractionSource: candidate.extractionSource })),
           ...shiftCandidates.map(candidate => ({
             fieldKey: "shift_entry",
             pageNumber: candidate.pageNumber,
@@ -394,7 +414,9 @@ export function createDocumentsRouter({ pool, config }) {
           payrollCandidates: payrollCandidates.length,
           leaveCandidates: leaveCandidates.length,
           shiftCandidates: shiftCandidates.length,
-          warning: extractionError || pages.find(page => page.ocrError)?.ocrError || null
+          aiRequested: aiConsent,
+          aiCandidates: applicableAiCandidates.length,
+          warning: [extractionError, pages.find(page => page.ocrError)?.ocrError, aiWarning].filter(Boolean).join(" · ") || null
         }
       });
     } catch (error) {
