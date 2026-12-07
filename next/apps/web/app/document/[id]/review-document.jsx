@@ -43,6 +43,11 @@ const labels = {
   union_dues: "Quota sindacale",
   other_withholdings_total: "Totale trattenute (dato riepilogativo)",
   other_withholding_line: "Altre trattenute (da dettagliare)",
+  paid_hours_total: "Ore totali retribuite",
+  paid_night_hours: "Ore notturne retribuite",
+  paid_sunday_hours: "Ore domenicali retribuite",
+  paid_holiday_hours: "Ore festive retribuite",
+  paid_worked_rest_hours: "Ore di riposo lavorato retribuite",
   shift_entry: "Turno"
 };
 
