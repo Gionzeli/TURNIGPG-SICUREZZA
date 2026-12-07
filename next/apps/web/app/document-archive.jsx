@@ -134,7 +134,7 @@ export default function DocumentArchive() {
           <strong>Esito: {({ differences_found: "Differenze rilevate", partially_reconciled: "Confronto parziale", incomplete: "Dati insufficienti" })[comparison.status] || comparison.status}</strong>
           <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
             {(comparison.categories || []).map(item => <article key={item.category} style={{ border: "1px solid #dfe3e8", borderRadius: 8, padding: 10 }}>
-              <strong>{{ vacation: "Ferie", rol: "ROL", ex_holidays: "Ex festività", bank_hours: "Banca ore" }[item.category] || item.category}</strong>
+              <strong>{{ vacation: "Ferie", permits: "Permessi", rol: "ROL", ex_holidays: "Ex festività", bank_hours: "Banca ore" }[item.category] || item.category}</strong>
               <span> · {({ matched: "coincide", mismatch: "differenza", usage_exceeds_available: "utilizzo superiore al disponibile", incomplete: "dati incompleti", unit_mismatch: "unità diverse", invalid_quantity: "valore non valido", period_not_consecutive: "mesi non consecutivi" })[item.status] || item.status}</span>
               {item.expectedResidual != null && <p style={{ margin: "5px 0 0" }}>Residuo atteso: {item.expectedResidual} {item.unit === "hours" ? "ore" : item.unit === "days" ? "giorni" : ""} · residuo indicato: {item.declaredResidual} · differenza: {item.difference}</p>}
             </article>)}
