@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { readFile } from "node:fs/promises";
+import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import multer from "multer";
@@ -109,12 +109,14 @@ export function createDocumentsRouter({ pool, config }) {
         return res.status(404).json({ error: "PDF non disponibile" });
       }
       let pdf;
+      let recoveredFromBackup = false;
       try {
         pdf = await readFile(path.join(config.storageDir, storageKey));
       } catch (error) {
         if (error.code !== "ENOENT") throw error;
         try {
           pdf = await readFile(path.join(config.backupStorageDir, storageKey));
+          recoveredFromBackup = true;
         } catch (backupError) {
           if (backupError.code === "ENOENT") return res.status(404).json({ error: "Copia PDF non trovata nello storage primario né nel backup" });
           throw backupError;
@@ -123,6 +125,15 @@ export function createDocumentsRouter({ pool, config }) {
       const actualSha256 = createHash("sha256").update(pdf).digest("hex");
       if (actualSha256 !== result.rows[0].sha256) {
         return res.status(503).json({ error: "Copia PDF presente ma verifica integrità non riuscita" });
+      }
+      // Restore a missing primary copy only after validating the backup hash.
+      if (recoveredFromBackup) {
+        try {
+          await mkdir(config.storageDir, { recursive: true, mode: 0o700 });
+          await writeFile(path.join(config.storageDir, storageKey), pdf, { flag: "wx", mode: 0o600 });
+        } catch (restoreError) {
+          if (restoreError.code !== "EEXIST") req.log?.warn?.({ code: restoreError.code }, "Ripristino copia PDF primaria non riuscito");
+        }
       }
       const safeName = Array.from(path.basename(String(originalFilename || "documento.pdf")), character => {
         const code = character.charCodeAt(0);
