@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { extractLocalCandidates, groupLocalCandidates } from "./local-document-candidates";
 
 const MAX_BYTES = 15 * 1024 * 1024;
 const MAX_PAGES = 6;
@@ -11,6 +12,9 @@ export default function LocalPdfDemo() {
   const [fileName, setFileName] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [documentType, setDocumentType] = useState("payslip");
+  const [periodYear, setPeriodYear] = useState(String(new Date().getFullYear()));
+  const [candidates, setCandidates] = useState([]);
 
   async function readPdf(event) {
     const file = event.target.files?.[0];
@@ -18,6 +22,7 @@ export default function LocalPdfDemo() {
     setFileName("");
     setError("");
     setNotice("");
+    setCandidates([]);
     if (!file) return;
 
     const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
@@ -82,6 +87,7 @@ export default function LocalPdfDemo() {
         }
         setPages(extracted);
         setFileName(file.name);
+        setCandidates(extractLocalCandidates(extracted, documentType, Number(periodYear) || null));
         if (extracted.every(page => !page.text)) {
           setNotice("Il PDF non contiene testo selezionabile: questa demo non esegue ancora OCR sulle scansioni.");
         } else if (extracted.some(page => !page.text)) {
@@ -104,7 +110,10 @@ export default function LocalPdfDemo() {
     setFileName("");
     setError("");
     setNotice("");
+    setCandidates([]);
   }
+
+  const candidateGroups = groupLocalCandidates(candidates);
 
   return (
     <section style={{ background: "white", border: "1px solid #dfe3e8", borderRadius: 14, padding: 22 }}>
@@ -114,6 +123,16 @@ export default function LocalPdfDemo() {
         archiviato o inviato a servizi AI. Per ora non esegue OCR sulle pagine scannerizzate e non salva i dati
         quando chiudi o aggiorni la pagina.
       </p>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12, marginBottom: 14 }}>
+        <label style={{ display: "grid", gap: 6 }}>Tipo documento
+          <select value={documentType} onChange={event => setDocumentType(event.target.value)} disabled={busy} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }}>
+            <option value="payslip">Cedolino</option><option value="shift_roster">Turni / ordine di servizio</option>
+          </select>
+        </label>
+        <label style={{ display: "grid", gap: 6 }}>Anno di riferimento
+          <input type="number" min="2000" max="2100" value={periodYear} onChange={event => setPeriodYear(event.target.value)} disabled={busy} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }} />
+        </label>
+      </div>
       <label style={{ display: "grid", gap: 8, marginBottom: 14 }}>
         Scegli un PDF (massimo 15 MB e 6 pagine)
         <input type="file" accept="application/pdf,.pdf" onChange={readPdf} disabled={busy} />
@@ -121,6 +140,30 @@ export default function LocalPdfDemo() {
       {busy && <p role="status">Lettura locale in corso…</p>}
       {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
       {notice && <p role="status" style={{ color: "#175c37", lineHeight: 1.5 }}>{notice}</p>}
+      {candidates.length > 0 && (
+        <section style={{ marginTop: 18, borderTop: "1px solid #e5e7eb", paddingTop: 16 }}>
+          <h3 style={{ marginTop: 0 }}>Dati individuati automaticamente</h3>
+          <p style={{ color: "#596579", fontSize: 13 }}>Sono candidati da controllare, non dati confermati. Le righe originali restano visibili qui sotto.</p>
+          {Object.entries(candidateGroups).map(([group, rows]) => (
+            <div key={group} style={{ marginBottom: 14 }}>
+              <h4 style={{ marginBottom: 8 }}>{group === "turni" ? "Righe turno" : "Voci cedolino"} ({rows.length})</h4>
+              <div style={{ display: "grid", gap: 8 }}>
+                {rows.map((row, index) => (
+                  <article key={group + index} style={{ border: "1px solid #e5e7eb", borderRadius: 8, padding: 10, background: "#fbfcfe" }}>
+                    {row.type === "shift" ? (
+                      <><strong>{row.date || "Data da verificare"} — {row.restDay ? "Riposo indicato" : "Turno"}</strong><div>{row.shifts.map(s => s.start + "–" + s.end).join(" / ") || "Nessun orario"}</div></>
+                    ) : (
+                      <><strong>{row.fieldKey.replaceAll("_", " ")}</strong><div>{row.value ?? "Importo/quantità ambigua"}{row.alternatives.length > 1 ? " · alternative: " + row.alternatives.join(", ") : ""}</div></>
+                    )}
+                    <small style={{ display: "block", color: row.ambiguous ? "#9a3412" : "#596579", marginTop: 5 }}>Pagina {row.pageNumber} · {row.ambiguous ? "Da verificare" : "Candidato da confermare"}</small>
+                    <small style={{ display: "block", color: "#697586", marginTop: 4 }}>{row.sourceExcerpt}</small>
+                  </article>
+                ))}
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
       {pages.length > 0 && (
         <div style={{ display: "grid", gap: 12 }}>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
