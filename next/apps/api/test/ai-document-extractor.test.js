@@ -13,7 +13,11 @@ test("validates page and source excerpt and returns only literal payroll facts",
     assert.equal(body.messages[1].content.includes("Netto da pagare"), true);
     return { ok:true, json:async()=>({choices:[{message:{content:JSON.stringify({items:[
       {kind:"payroll",fieldKey:"net_pay",pageNumber:1,value:"1.200,00",sourceExcerpt:"Netto da pagare 1.200,00 euro"},
-      {kind:"payroll",fieldKey:"vacation_accrued",pageNumber:1,value:"10,00",unit:"hours",sourceExcerpt:"Ferie maturate 10,00 ore"},\n      {kind:"payroll",fieldKey:"employer_social_security",pageNumber:1,value:"300,00",sourceExcerpt:"INPS azienda 300,00"},\n      {kind:"payroll",fieldKey:"irpef_gross",pageNumber:1,value:"180,00",sourceExcerpt:"IRPEF lorda 180,00"},\n      {kind:"payroll",fieldKey:"integrative_treatment",pageNumber:1,value:"100,00",sourceExcerpt:"Trattamento integrativo 100,00"},\n      {kind:"payroll",fieldKey:"tfr",pageNumber:1,value:"90,00",sourceExcerpt:"TFR 90,00"},
+      {kind:"payroll",fieldKey:"vacation_accrued",pageNumber:1,value:"10,00",unit:"hours",sourceExcerpt:"Ferie maturate 10,00 ore"},
+      {kind:"payroll",fieldKey:"employer_social_security",pageNumber:1,value:"300,00",sourceExcerpt:"INPS azienda 300,00"},
+      {kind:"payroll",fieldKey:"irpef_gross",pageNumber:1,value:"180,00",sourceExcerpt:"IRPEF lorda 180,00"},
+      {kind:"payroll",fieldKey:"integrative_treatment",pageNumber:1,value:"100,00",sourceExcerpt:"Trattamento integrativo 100,00"},
+      {kind:"payroll",fieldKey:"tfr",pageNumber:1,value:"90,00",sourceExcerpt:"TFR 90,00"},
       {kind:"payroll",fieldKey:"base_pay",pageNumber:99,value:"999",sourceExcerpt:"Paga base 999"},
       {kind:"payroll",fieldKey:"net_pay",pageNumber:1,value:"9.999",sourceExcerpt:"dato inventato"}
     ]})}}]}) };
@@ -24,7 +28,8 @@ test("validates page and source excerpt and returns only literal payroll facts",
   assert.equal(result[0].extractionSource,"ai-cloud-text");
   assert.equal(result[0].ocrConfidence,null);
   assert.equal(result[1].fieldKey,"vacation_accrued");
-  assert.equal(result[1].unit,"hours");\n  assert.deepEqual(result.slice(2).map(item => item.fieldKey), ["employer_social_security", "irpef_gross", "integrative_treatment", "tfr"]);
+  assert.equal(result[1].unit,"hours");
+  assert.deepEqual(result.slice(2).map(item => item.fieldKey), ["employer_social_security", "irpef_gross", "integrative_treatment", "tfr"]);
 });
 
 test("rejects impossible calendar dates in AI shift candidates", async () => {
