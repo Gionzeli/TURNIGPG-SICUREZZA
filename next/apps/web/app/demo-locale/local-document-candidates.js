@@ -84,6 +84,16 @@ export function extractLocalCandidates(pages, documentType, periodYear = null) {
             alternatives: unique,
             ambiguous: unique.length !== 1
           });
+          const explicitHoursKey = fieldKey === "overtime_pay"
+            ? "paid_overtime_hours"
+            : fieldKey === "worked_rest_pay" ? "paid_worked_rest_hours" : null;
+          if (explicitHoursKey && quantity.length === 1) {
+            results.push({
+              type: "payroll", fieldKey: explicitHoursKey, pageNumber: page.pageNumber,
+              sourceExcerpt: line.slice(0, 400), value: quantity[0],
+              alternatives: quantity, ambiguous: false
+            });
+          }
         }
       }
     } else if (documentType === "shift_roster") {
