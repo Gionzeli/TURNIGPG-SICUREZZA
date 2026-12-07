@@ -57,7 +57,7 @@ Configurare sul server API (mai nel frontend): `OPENAI_API_KEY` e `OPENAI_MODEL`
 
 ## Archivio privato PDF
 
-La dashboard carica l'elenco degli ultimi 100 documenti dell'account tramite `GET /api/documents`. La query filtra sempre per proprietario e non espone documenti in cancellazione. Ogni voce apre la schermata di consultazione/verifica del documento; il PDF originale resta nello storage privato server-side, non in un URL pubblico. L'archivio non costituisce ancora una funzione di backup esterno o di esportazione massiva.
+La dashboard carica l'elenco degli ultimi 100 documenti dell'account tramite `GET /api/documents`. La query filtra sempre per proprietario e non espone documenti in cancellazione. Ogni voce apre la schermata di consultazione/verifica del documento. Dalla scheda è disponibile `GET /api/documents/:id/pdf`, che restituisce la copia PDF originale come download autenticato, solo al proprietario, senza URL pubblico e con cache disabilitata. Il test di integrazione verifica sia il download del proprietario sia il blocco per un altro account. L'archivio non costituisce ancora una funzione di backup esterno o di esportazione massiva.
 
 ## Confronto turni/cedolino (API iniziale)
 
