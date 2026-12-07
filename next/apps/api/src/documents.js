@@ -10,6 +10,7 @@ import { writeAuditEvent } from "./audit-log.js";
 import { calculateShiftTotals } from "./shift-time-calculator.js";
 import { buildPayrollWithholdingSummary } from "./payroll-withholding-reconciliation.js";
 import { extractCandidatesWithAI } from "./ai-document-extractor.js";
+import { compareConfirmedShiftAndPayroll } from "./shift-payroll-reconciliation.js";
 
 export function createDocumentsRouter({ pool, config }) {
   const router = Router();
@@ -99,6 +100,54 @@ export function createDocumentsRouter({ pool, config }) {
         totals,
         warning: "Calcolo delle durate e delle ore notturne 22:00-06:00. Evidenzia il lavoro nei riposi solo se la giornata è stata esplicitamente marcata restDay=true; non deduce il riposo dalla domenica. Non applica ancora maggiorazioni CCNL o arrotondamenti di paga."
       });
+    } catch (error) {
+      if (/Data turno|Orario|Turni sovrapposti|durata nulla|Elenco turni|Intervalli turno|Indicatore riposo/.test(error.message)) {
+        return res.status(422).json({ error: error.message });
+      }
+      next(error);
+    }
+  });
+
+  router.post("/compare", requireUser(pool), requireSameOrigin, async (req, res, next) => {
+    try {
+      const { shiftDocumentId, payslipDocumentId } = req.body ?? {};
+      const uuidPattern = /^[0-9a-f-]{36}$/i;
+      if (!uuidPattern.test(shiftDocumentId ?? "") || !uuidPattern.test(payslipDocumentId ?? "") ||
+          shiftDocumentId === payslipDocumentId) {
+        return res.status(400).json({ error: "Indica due identificativi documento validi e distinti" });
+      }
+      const docs = await pool.query(
+        `SELECT id, employee_id, company_id, document_type, period_year, period_month
+         FROM source_documents
+         WHERE id = ANY($1::uuid[]) AND owner_user_id = $2 AND status <> 'deleting'`,
+        [[shiftDocumentId, payslipDocumentId], req.user.id]
+      );
+      if (docs.rowCount !== 2) return res.status(404).json({ error: "Uno dei documenti non è disponibile per questo account" });
+      const roster = docs.rows.find(doc => doc.id === shiftDocumentId);
+      const payslip = docs.rows.find(doc => doc.id === payslipDocumentId);
+      if (!roster || !payslip || roster.document_type !== "shift_roster" || payslip.document_type !== "payslip") {
+        return res.status(422).json({ error: "Seleziona un PDF turni e un cedolino" });
+      }
+      if (!roster.employee_id || roster.employee_id !== payslip.employee_id ||
+          !roster.company_id || roster.company_id !== payslip.company_id ||
+          roster.period_year !== payslip.period_year ||
+          (roster.period_month && roster.period_month !== payslip.period_month)) {
+        return res.status(422).json({ error: "Dipendente, azienda o periodo non coincidono: confronto bloccato" });
+      }
+      const [shiftRows, payrollRows] = await Promise.all([
+        pool.query(`SELECT field_value FROM extracted_values
+          WHERE document_id = $1 AND field_key = 'shift_entry'
+            AND verification_status IN ('confirmed','corrected')
+          ORDER BY page_number, created_at`, [roster.id]),
+        pool.query(`SELECT id, field_key, field_value, verification_status FROM extracted_values
+          WHERE document_id = $1 AND verification_status IN ('confirmed','corrected')
+            AND field_key = ANY($2::text[])`, [payslip.id, [
+              "paid_hours_total","paid_night_hours","paid_sunday_hours","paid_holiday_hours","paid_worked_rest_hours"
+            ]])
+      ]);
+      if (!shiftRows.rowCount) return res.status(422).json({ error: "Conferma prima le righe turno del documento" });
+      const report = compareConfirmedShiftAndPayroll(shiftRows.rows.map(row => row.field_value), payrollRows.rows);
+      return res.json({ rosterDocumentId: roster.id, payslipDocumentId: payslip.id, report });
     } catch (error) {
       if (/Data turno|Orario|Turni sovrapposti|durata nulla|Elenco turni|Intervalli turno|Indicatore riposo/.test(error.message)) {
         return res.status(422).json({ error: error.message });
