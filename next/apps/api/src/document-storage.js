@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, writeFile, unlink, readFile } from "node:fs/promises";
+import { mkdir, writeFile, unlink, readFile, realpath } from "node:fs/promises";
 import path from "node:path";
 
 const PDF_SIGNATURE = Buffer.from("%PDF-");
@@ -17,7 +17,13 @@ export async function storePdf(buffer, storageDir, backupDir = null) {
     throw new Error("La directory di backup deve essere distinta dallo storage principale");
   }
   await mkdir(primaryRoot, { recursive: true, mode: 0o700 });
-  if (backupRoot) await mkdir(backupRoot, { recursive: true, mode: 0o700 });
+  if (backupRoot) {
+    await mkdir(backupRoot, { recursive: true, mode: 0o700 });
+    const [primaryReal, backupReal] = await Promise.all([realpath(primaryRoot), realpath(backupRoot)]);
+    if (primaryReal === backupReal) {
+      throw new Error("Storage principale e backup risolvono alla stessa directory");
+    }
+  }
   const id = randomUUID();
   const storageKey = `${id}.pdf`;
   const target = path.join(primaryRoot, storageKey);
