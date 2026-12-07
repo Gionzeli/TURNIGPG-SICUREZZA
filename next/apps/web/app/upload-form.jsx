@@ -9,7 +9,7 @@ export default function UploadForm() {
   const [periodYear, setPeriodYear] = useState("");
   const [periodMonth, setPeriodMonth] = useState("");
   const [file, setFile] = useState(null);
-  const [aiConsent, setAiConsent] = useState(false);
+  const [aiConsent, setAiConsent] = useState(false);\n  const [shiftDocumentId, setShiftDocumentId] = useState("");\n  const [payslipDocumentId, setPayslipDocumentId] = useState("");\n  const [comparison, setComparison] = useState(null);\n  const [comparisonBusy, setComparisonBusy] = useState(false);\n  const [comparisonError, setComparisonError] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -31,7 +31,7 @@ export default function UploadForm() {
       const response = await fetch("/api/documents", { method: "POST", body: form });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Caricamento non riuscito");
-      setResult(data);
+      setResult(data);\n      if (documentType === "shift_roster") setShiftDocumentId(data.document.id);\n      if (documentType === "payslip") setPayslipDocumentId(data.document.id);
     } catch (err) {
       setError(err.message || "Errore durante il caricamento");
     } finally {
@@ -86,10 +86,35 @@ export default function UploadForm() {
           {busy ? "Analisi in corso…" : "Carica e analizza"}
         </button>
       </form>
-      {error && <p role="alert" style={{ color: "#b42318", marginBottom: 0 }}>{error}</p>}
+      {error && <p role="alert" style={{ color: "#b42318", marginBottom: 0 }}>{error}</p>}\n      <div style={{ marginTop: 22, borderTop: "1px solid #e5e7eb", paddingTop: 18 }}>
+        <h3 style={{ marginTop: 0 }}>Verifica turni ↔ cedolino</h3>
+        <p style={{ color: "#596579" }}>Carica entrambi i PDF in questo flusso: gli ID vengono compilati automaticamente. Prima del confronto, conferma le righe turno e le quantità cedolino nella schermata di verifica.</p>
+        <form onSubmit={compareDocuments} style={{ display: "grid", gap: 12 }}>
+          <label style={{ display: "grid", gap: 6 }}>ID PDF turni
+            <input required value={shiftDocumentId} onChange={e => setShiftDocumentId(e.target.value)} style={fieldStyle} />
+          </label>
+          <label style={{ display: "grid", gap: 6 }}>ID cedolino
+            <input required value={payslipDocumentId} onChange={e => setPayslipDocumentId(e.target.value)} style={fieldStyle} />
+          </label>
+          <button type="submit" disabled={comparisonBusy || !shiftDocumentId || !payslipDocumentId} style={{ ...buttonStyle, opacity: comparisonBusy || !shiftDocumentId || !payslipDocumentId ? 0.6 : 1 }}>
+            {comparisonBusy ? "Confronto…" : "Confronta quantità confermate"}
+          </button>
+        </form>
+        {comparisonError && <p role="alert" style={{ color: "#b42318" }}>{comparisonError}</p>}
+        {comparison && <div>
+          <h4>Esito confronto deterministico</h4>
+          <p>Ore turni complessive: {comparison.rosterTotals.totalHours} · notturne: {comparison.rosterTotals.nightHours} · domenicali: {comparison.rosterTotals.sundayHours} · festive: {comparison.rosterTotals.holidayHours} · riposi lavorati: {comparison.rosterTotals.workedRestDayHours}</p>
+          <ul>{comparison.comparisons.map(item => <li key={item.fieldKey}>
+            <strong>{item.label}</strong>: {item.status === "matched" ? "coincide" : item.status === "mismatch" ? "differenza" : item.status}
+            {item.paidMinutes !== null && <> — turni {item.workedMinutes / 60} h, cedolino {item.paidMinutes / 60} h, differenza {item.differenceMinutes / 60} h</>}
+          </li>)}</ul>
+          <p style={{ color: "#596579" }}>{comparison.warning}</p>
+        </div>}
+      </div>
+
       {result && <div style={{ marginTop: 20, borderTop: "1px solid #e5e7eb", paddingTop: 16 }}>
         <h3 style={{ marginTop: 0 }}>Esito acquisizione</h3>
-        <p>Documento: <strong>{result.document?.original_filename}</strong></p>
+        <p>Documento: <strong>{result.document?.original_filename}</strong></p>\n        <p style={{ fontSize: 12, color: "#596579", overflowWrap: "anywhere" }}>ID documento: {result.document?.id}</p>
         <p>Pagine lette: {result.extraction?.pagesRead ?? 0} · Con testo: {result.extraction?.pagesWithText ?? 0}</p>
         <p>Candidati voci cedolino: {result.extraction?.payrollCandidates ?? 0} · Saldi ferie/permessi: {result.extraction?.leaveCandidates ?? 0} · Righe turno: {result.extraction?.shiftCandidates ?? 0}</p>
         {result.extraction?.warning && <p style={{ color: "#9a6700" }}>Avviso: {result.extraction.warning}</p>}
