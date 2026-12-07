@@ -52,3 +52,20 @@ test("preserves source page and extraction metadata", () => {
   assert.equal(rows[0].extractionSource, "ocr");
   assert.equal(rows[0].ocrConfidence, 0.94);
 });
+
+
+test("reads Zucchetti ratei table columns without confusing prior-year residual with monthly accrual", () => {
+  const rows = findLeaveCandidates([{
+    pageNumber: 3,
+    text: [
+      "Ferie A.P. Residuo AP Maturato Goduto Saldo",
+      "34,25000 17,25000 13,00000 38,50000 GG."
+    ].join("\\n")
+  }]);
+  assert.deepEqual(rows.map(row => [row.fieldKey, row.candidateValue, row.unit]), [
+    ["vacation_accrued", "17,25000", "days"],
+    ["vacation_used", "13,00000", "days"],
+    ["vacation_residual", "38,50000", "days"]
+  ]);
+  assert.ok(rows.every(row => row.ambiguous === false));
+});
