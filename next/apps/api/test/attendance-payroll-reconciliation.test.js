@@ -13,16 +13,16 @@ const payroll = [
   { id: "overtime", field_key: "paid_overtime_hours", field_value: { candidate: "40,50" }, verification_status: "confirmed" }
 ];
 
-test("compares Securpol statino hours using hours,minutes notation rather than decimal hours", () => {
+test("converts statino hours:minutes and Zucchetti payroll decimal hours correctly", () => {
   const report = compareAttendanceSummaryAndPayroll(attendance, payroll);
-  assert.equal(report.status, "differences_found");
+  assert.equal(report.status, "matched");
   assert.deepEqual(report.comparisons.map(item => ({
     fieldKey: item.fieldKey, attendanceMinutes: item.attendanceMinutes,
     payrollMinutes: item.payrollMinutes, differenceMinutes: item.differenceMinutes,
     status: item.status
   })), [
-    { fieldKey: "paid_ordinary_hours", attendanceMinutes: 5655, payrollMinutes: 5665, differenceMinutes: -10, status: "mismatch" },
-    { fieldKey: "paid_overtime_hours", attendanceMinutes: 2430, payrollMinutes: 2450, differenceMinutes: -20, status: "mismatch" }
+    { fieldKey: "paid_ordinary_hours", attendanceMinutes: 5655, payrollMinutes: 5655, differenceMinutes: 0, status: "matched" },
+    { fieldKey: "paid_overtime_hours", attendanceMinutes: 2430, payrollMinutes: 2430, differenceMinutes: 0, status: "matched" }
   ]);
 });
 
@@ -60,7 +60,24 @@ test("connects the real Securpol statino summary format to the deterministic com
     { field_key: "attendance_summary", field_value: extracted.candidateValue, verification_status: "confirmed" }
   ], payroll);
   assert.deepEqual(report.comparisons.map(item => [item.fieldKey, item.attendanceMinutes, item.payrollMinutes, item.status]), [
-    ["paid_ordinary_hours", 5655, 5665, "mismatch"],
-    ["paid_overtime_hours", 2430, 2450, "mismatch"]
+    ["paid_ordinary_hours", 5655, 5655, "matched"],
+    ["paid_overtime_hours", 2430, 2430, "matched"]
   ]);
+});
+
+
+test("detects the requested 42-hour versus 40.50-decimal-hour overtime difference", () => {
+  const report = compareAttendanceSummaryAndPayroll([{
+    field_key: "attendance_summary",
+    field_value: { ordinaryMinutes: 0, codeTotals: [{ code: "ST", minutes: 42 * 60 }] },
+    verification_status: "confirmed"
+  }], [{
+    field_key: "paid_overtime_hours",
+    field_value: { candidate: "40,50" },
+    verification_status: "confirmed"
+  }]);
+  assert.equal(report.comparisons[1].attendanceMinutes, 2520);
+  assert.equal(report.comparisons[1].payrollMinutes, 2430);
+  assert.equal(report.comparisons[1].differenceMinutes, 90);
+  assert.equal(report.comparisons[1].status, "mismatch");
 });
