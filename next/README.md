@@ -21,6 +21,23 @@ Questa directory ospita la riscrittura dell'applicazione. La PWA storica, il dep
 6. Nessun documento paga viene inviato a servizi AI esterni senza consenso esplicito.
 7. La vecchia PWA rimane recuperabile dalla branch `main`; questa branch è dedicata alla nuova architettura.
 
+## Collegamento frontend/backend e avvio locale
+
+Il frontend Next.js inoltra le richieste `/api/*` al backend Express tramite rewrite same-origin. In locale il valore predefinito è `http://localhost:4000`; in un ambiente separato impostare `API_ORIGIN` nell'ambiente del processo Next.js. Il backend deve consentire l'origine del browser in `WEB_ORIGIN`. La chiave AI `OPENAI_API_KEY` e il modello `OPENAI_MODEL` vanno configurati esclusivamente nell'ambiente backend, mai nelle variabili `NEXT_PUBLIC_*`.
+
+Per lo sviluppo locale:
+1. Copiare `.env.example` in `.env` e impostare almeno `DATABASE_URL`, `API_TOKEN` con un segreto casuale lungo e `STORAGE_DIR`.
+2. Avviare PostgreSQL con `docker compose -f infra/docker-compose.yml up -d`.
+3. Applicare lo schema base e poi tutte le migrazioni in ordine:
+   ```sh
+   psql "$DATABASE_URL" -f infra/schema.sql
+   for migration in infra/migrations/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"; done
+   ```
+4. Da `next/`, installare le dipendenze con `npm install`; avviare API e web in due terminali con `npm run dev:api` e `npm run dev:web`.
+5. Verificare `http://localhost:4000/health`; l'interfaccia web è su `http://localhost:3000`.
+
+Queste istruzioni avviano un ambiente di sviluppo, non configurano un servizio pubblico né un backup. Usare credenziali e password diverse da quelle d'esempio; non esporre PostgreSQL o lo storage privato su Internet.
+
 ## Provisioning account (operatore amministrativo)
 
 Non esiste registrazione pubblica. Con database configurato e migrazioni applicate, creare un account passando il JSON a stdin, mai la password come argomento:
