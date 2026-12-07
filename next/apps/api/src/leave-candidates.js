@@ -18,44 +18,49 @@ const LEAVE_LABELS = [
 
 function findRateiTableCandidates(pages) {
   const layouts = [
-    { label: /\bferie\b/i, keys: ["vacation_accrued", "vacation_used", "vacation_residual"] },
-    { label: /\bpermess[io]\b/i, keys: ["permits_accrued", "permits_used", "permits_residual"] },
-    { label: /\brol\b/i, keys: ["rol_accrued", "rol_used", "rol_residual"] },
-    { label: /ex\s*festivit[aà]/i, keys: ["ex_holidays_accrued", "ex_holidays_used", "ex_holidays_residual"] }
+    { label: /^ferie\\b/i, keys: ["vacation_accrued", "vacation_used", "vacation_residual"] },
+    { label: /^permess[io]\\b/i, keys: ["permits_accrued", "permits_used", "permits_residual"] },
+    { label: /^rol\\b/i, keys: ["rol_accrued", "rol_used", "rol_residual"] },
+    { label: /^ex\\s*festivit[aà]/i, keys: ["ex_holidays_accrued", "ex_holidays_used", "ex_holidays_residual"] }
   ];
   const result = [];
+  const seen = new Set();
   for (const page of pages) {
-    const lines = String(page.text ?? "").split(/\n+/).map(line => line.trim()).filter(Boolean);
-    for (let index = 0; index < lines.length; index += 1) {
-      const header = lines[index];
-      if (!/(?:maturat|\bmat\b)/i.test(header) || !/(?:godut|\bgod\b)/i.test(header) ||
-          !/(?:saldo|resid|\bres\b)/i.test(header)) continue;
-      const layout = layouts.find(item => item.label.test(header));
-      if (!layout) continue;
-      const valueLine = lines.slice(index + 1, index + 4).find(line =>
-        [...line.matchAll(new RegExp(NUMBER.source, "g"))].length >= 3
-      );
-      if (!valueLine) continue;
-      const values = [...valueLine.matchAll(new RegExp(NUMBER.source, "g"))].map(match => match[0]);
-      const hasOpeningBalance = /a\.?\s*p\.?|residuo\s+ap/i.test(header);
-      const needed = hasOpeningBalance ? 4 : 3;
-      if (values.length < needed) continue;
-      const offset = values.length - needed;
-      const selected = values.slice(offset + (hasOpeningBalance ? 1 : 0), offset + needed);
-      const combined = header + " " + valueLine;
-      const unit = /\bGG\b/i.test(combined) ? "days" : /\b(?:ore|h)\b/i.test(combined) ? "hours" : "unknown";
-      for (let fieldIndex = 0; fieldIndex < layout.keys.length; fieldIndex += 1) {
-        result.push({
-          fieldKey: layout.keys[fieldIndex],
-          pageNumber: page.pageNumber,
-          sourceExcerpt: (header + " " + valueLine).slice(0, 500),
-          candidateValue: selected[fieldIndex],
-          alternatives: [selected[fieldIndex]],
-          unit,
-          ambiguous: false,
-          extractionSource: page.source ?? "pdf-text",
-          ocrConfidence: page.ocrConfidence ?? null
-        });
+    const lines = String(page.text ?? "").split(/\\n+/).map(line => line.trim()).filter(Boolean);
+    for (let headerIndex = 0; headerIndex < lines.length; headerIndex += 1) {
+      const header = lines[headerIndex];
+      if (!/(?:maturat|\\bmat\\b)/i.test(header) || !/(?:godut|\\bgod\\b)/i.test(header) ||
+          !/(?:saldo|resid|\\bres\\b)/i.test(header)) continue;
+      for (let rowIndex = headerIndex; rowIndex <= Math.min(lines.length - 1, headerIndex + 4); rowIndex += 1) {
+        const row = lines[rowIndex];
+        const layout = layouts.find(item => item.label.test(row)) ||
+          (rowIndex === headerIndex ? layouts.find(item => item.label.test(header)) : null);
+        if (!layout) continue;
+        const values = [...row.matchAll(new RegExp(NUMBER.source, "g"))].map(match => match[0]);
+        const hasOpeningBalance = /a\\.?\\s*p\\.?|residuo\\s+ap/i.test(header);
+        const needed = hasOpeningBalance ? 4 : 3;
+        if (values.length < needed) continue;
+        const offset = values.length - needed;
+        const selected = values.slice(offset + (hasOpeningBalance ? 1 : 0), offset + needed);
+        if (selected.length !== 3) continue;
+        const combined = header + " " + row;
+        const unit = /\\bGG\\b/i.test(combined) ? "days" : /\\b(?:ore|h)\\b/i.test(combined) ? "hours" : "unknown";
+        for (let fieldIndex = 0; fieldIndex < layout.keys.length; fieldIndex += 1) {
+          const key = `${page.pageNumber}:${layout.keys[fieldIndex]}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          result.push({
+            fieldKey: layout.keys[fieldIndex],
+            pageNumber: page.pageNumber,
+            sourceExcerpt: (header + " " + row).slice(0, 500),
+            candidateValue: selected[fieldIndex],
+            alternatives: [selected[fieldIndex]],
+            unit,
+            ambiguous: false,
+            extractionSource: page.source ?? "pdf-text",
+            ocrConfidence: page.ocrConfidence ?? null
+          });
+        }
       }
     }
   }
