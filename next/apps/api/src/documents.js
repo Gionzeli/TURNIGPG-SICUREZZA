@@ -643,7 +643,7 @@ export function createDocumentsRouter({ pool, config }) {
           }))
         ],
         extraction: {
-          method: pages.some(page => page.source === "ocr") ? "pdfjs+ocr" : "pdfjs-text",
+          method: pages.some(page => String(page.source ?? "").includes("ocr")) ? "pdfjs+ocr" : "pdfjs-text",
           pagesRead: pages.length,
           pagesWithText: pages.filter(page => page.text.length > 0).length,
           needsOcr: pages.length === 0 || pages.some(page => !page.text.length),
