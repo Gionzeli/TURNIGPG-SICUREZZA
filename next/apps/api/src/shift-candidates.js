@@ -2,7 +2,7 @@ const DATE_PATTERNS = [
   /\b(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?\b/,
   /\b(\d{4})-(\d{1,2})-(\d{1,2})\b/
 ];
-const TIME_RANGE = /\b([01]?\d|2[0-3])[:.]([0-5]\d)\s*(?:-|–|—|a|alle|\s+)\s*([01]?\d|2[0-3])[:.]([0-5]\d)\b/gi;
+const TIME_RANGE = /\b([01]?\d|2[0-3])[:.]([0-5]\d)(?:\s*(?:-|–|—|a|alle)\s*|\s+)([01]?\d|2[0-3])[:.]([0-5]\d)\b/gi;
 const WEEKDAYS = {
   lun: 1, mar: 2, mer: 3, gio: 4, ven: 5, sab: 6, dom: 0
 };
@@ -60,11 +60,11 @@ function isoDate(line, fallbackYear, period) {
 
 export function findShiftCandidates(pages, { periodYear = null } = {}) {
   const candidates = [];
-  const globalPeriod = parsePeriodRange(pages.map(page => String(page.text ?? "")).join("\\n"));
+  const globalPeriod = parsePeriodRange(pages.map(page => String(page.text ?? "")).join("\n"));
   for (const page of pages) {
     const text = String(page.text ?? "");
     const period = parsePeriodRange(text) ?? globalPeriod;
-    const lines = text.split(/\n|(?<=\s{2,})/).map(x => x.trim()).filter(Boolean);
+    const lines = text.split(/\n+/).map(x => x.trim()).filter(Boolean);
     for (const line of lines) {
       const ranges = [...line.matchAll(new RegExp(TIME_RANGE.source, "gi"))];
       const parsedDate = isoDate(line, periodYear, period);
