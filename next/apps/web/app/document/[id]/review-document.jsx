@@ -284,7 +284,13 @@ export default function ReviewDocument({ id }) {
       </section>
       <h2>Pagine estratte</h2>
       {(data.pages || []).map(page => <details key={page.page_number} style={{ marginBottom: 10 }}>
-        <summary>Pagina {page.page_number} · {page.extraction_source}</summary>
+        <summary>Pagina {page.page_number} · {page.extraction_source} · {page.extracted_text?.trim() ? "testo presente" : "testo assente"}</summary>
+        <p style={{ color: "#596579", fontSize: 13, margin: "8px 0" }}>
+          {page.ocr_confidence !== null && page.ocr_confidence !== undefined
+            ? "Affidabilità OCR registrata: " + (Number(page.ocr_confidence) <= 1 ? Math.round(Number(page.ocr_confidence) * 100) : Math.round(Number(page.ocr_confidence))) + "%"
+            : "Affidabilità OCR: non disponibile"}
+        </p>
+        {!page.extracted_text?.trim() && <p role="alert" style={{ color: "#b42318" }}>Questa pagina non ha prodotto testo: verifica direttamente il PDF originale.</p>}
         <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", background: "#f6f8fa", padding: 12 }}>{page.extracted_text}</pre>
       </details>)}
       <p style={{ color: "#596579", fontSize: 13 }}>La verifica manuale non equivale ancora a un calcolo retributivo o a un confronto automatico.</p>
