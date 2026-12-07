@@ -123,7 +123,7 @@ test("estrae separatamente ore ordinarie, straordinarie e riposo lavorato solo c
   "Ore straordinarie: 40,50",
   "Ore di riposo lavorato: 8,00",
   "Riposo non goduto: 174,00 €"
- ].join("\\n"));
+ ].join("\n"));
  assert.deepEqual(result.hours, { ordinary:94.25, overtime:40.5, worked_rest:8 });
  assert.match(result.evidence.ordinary, /Ore ordinarie/);
 });
