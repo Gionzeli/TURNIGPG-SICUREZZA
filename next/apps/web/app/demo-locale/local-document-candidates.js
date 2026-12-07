@@ -116,8 +116,11 @@ export function extractLocalCandidates(pages, documentType, periodYear = null) {
           if (attendancePage && ["paid_ordinary_hours", "paid_overtime_hours"].includes(fieldKey)) continue;
           if (!pattern.test(line)) continue;
           const isHours = fieldKey.startsWith("paid_") && fieldKey.endsWith("_hours");
+          const quantitySource = fieldKey === "overtime_pay" || fieldKey === "worked_rest_pay"
+            ? line.slice(pattern.exec(line)?.index ?? 0)
+            : line;
           const quantity = isHours || fieldKey === "overtime_pay" || fieldKey === "worked_rest_pay"
-            ? [...line.matchAll(/(\d{1,3}(?:[. ]\d{3})*[, .]\d{2,5})\s*ORE\b/gi)].map(m => m[1].replace(/ /g, ""))
+            ? [...quantitySource.matchAll(/(\\d{1,3}(?:[. ]\\d{3})*[, .]\\d{2,5})\\s*ORE\\b/gi)].map(m => m[1].replace(/ /g, ""))
             : [];
           if (isHours && quantity.length === 0) {
             const labelPattern = fieldKey === "paid_ordinary_hours"
