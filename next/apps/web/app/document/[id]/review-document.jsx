@@ -53,7 +53,9 @@ const labels = {
   paid_sunday_hours: "Ore domenicali retribuite",
   paid_holiday_hours: "Ore festive retribuite",
   paid_worked_rest_hours: "Ore di riposo lavorato retribuite",
-  shift_entry: "Turno"
+  shift_entry: "Turno",
+  attendance_day: "Presenza giornaliera (statino)",
+  attendance_summary: "Riepilogo mensile statino presenze"
 };
 
 export default function ReviewDocument({ id }) {
@@ -102,7 +104,7 @@ export default function ReviewDocument({ id }) {
     try {
       const body = { verificationStatus };
       if (verificationStatus === "corrected") {
-        if (candidate.field_key === "shift_entry") {
+        if (["shift_entry", "attendance_day", "attendance_summary"].includes(candidate.field_key)) {
           try {
             const parsed = JSON.parse(enteredValue);
             if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
@@ -110,7 +112,7 @@ export default function ReviewDocument({ id }) {
             }
             body.fieldValue = parsed;
           } catch {
-            setError("Per correggere un turno, inserisci un oggetto JSON valido con data e intervalli turno.");
+            setError("Per correggere questo dato strutturato, inserisci un oggetto JSON valido mantenendo data, orari e causali.");
             setBusy("");
             return;
           }
@@ -224,6 +226,8 @@ export default function ReviewDocument({ id }) {
               Valore estratto / corretto
               <input value={values[candidate.id] ?? ""} onChange={event => setValues(old => ({ ...old, [candidate.id]: event.target.value }))} style={inputStyle} />
             </label>
+            {candidate.field_key === "attendance_day" && <p>Data: {field.date || "da verificare"} · Ordinarie: {formatMinutes(field.ordinaryMinutes)} · Straordinario: {formatMinutes(field.overtimeMinutes)} · Causali: {(field.justifications || []).map(item => item.code + " " + formatMinutes(item.minutes)).join(", ") || "nessuna rilevata"} · {field.restDay ? "Riposo esplicitamente indicato" : "nessun riposo esplicito"}</p>}
+            {candidate.field_key === "attendance_summary" && <p>Totale ordinarie: {formatMinutes(field.ordinaryMinutes)} · {(field.codeTotals || []).map(item => item.code + " " + item.description + " " + formatMinutes(item.minutes)).join(" · ")}</p>}
             {field?.unit && <p>Unità rilevata: {field.unit === "hours" ? "ore" : field.unit === "days" ? "giorni" : "da verificare"}</p>}
             {field?.extractionSource && <small>Fonte lettura: {field.extractionSource}{candidate.confidence != null ? " · confidenza OCR: " + candidate.confidence : ""}</small>}
             {ambiguous && <p style={{ color: "#9a6700" }}>Estrazione ambigua: confronta le alternative con il documento.</p>}
@@ -247,6 +251,11 @@ export default function ReviewDocument({ id }) {
       <p style={{ color: "#596579", fontSize: 13 }}>La verifica manuale non equivale ancora a un calcolo retributivo o a un confronto automatico.</p>
     </main>
   );
+}
+
+function formatMinutes(value) {
+  if (value === null || value === undefined) return "—";
+  return Math.floor(value / 60) + "h " + String(value % 60).padStart(2, "0") + "m";
 }
 
 const inputStyle = { width: "100%", boxSizing: "border-box", padding: "10px 12px", border: "1px solid #cbd2dc", borderRadius: 8, font: "inherit" };
