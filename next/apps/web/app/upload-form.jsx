@@ -44,6 +44,7 @@ export default function UploadForm() {
       setResult(data);
       if (documentType === "shift_roster") setShiftDocumentId(data.document.id);
       if (documentType === "payslip") setPayslipDocumentId(data.document.id);
+      if (documentType === "payslip") setCurrentPayslipId(data.document.id);
     } catch (err) {
       setError(err.message || "Errore durante il caricamento");
     } finally {
