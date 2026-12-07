@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { deleteLocalPdf, getLocalPdf, listLocalPdfs, saveLocalPdf } from "./local-pdf-archive";
 import { extractLocalCandidates, groupLocalCandidates } from "./local-document-candidates";
 import { compareConfirmedShiftHours } from "./local-document-comparison";
 import { extractLocalDocumentMetadata } from "./local-document-metadata";
@@ -39,6 +40,43 @@ export default function LocalPdfDemo() {
   const [confirmedArchive, setConfirmedArchive] = useState({ payslip: [], shift_roster: [] });
   const [ocrProgress, setOcrProgress] = useState("");
   const [selectedPayrollPeriod, setSelectedPayrollPeriod] = useState("");
+  const [savedPdfs, setSavedPdfs] = useState([]);
+  const [archiveError, setArchiveError] = useState("");
+
+  async function refreshPdfArchive() {
+    try {
+      setSavedPdfs(await listLocalPdfs());
+      setArchiveError("");
+    } catch (archiveErr) {
+      setArchiveError(archiveErr?.message || "Archivio PDF locale non disponibile.");
+    }
+  }
+
+  useEffect(() => { refreshPdfArchive(); }, []);
+
+  async function downloadOriginalPdf(id) {
+    try {
+      const record = await getLocalPdf(id);
+      if (!record?.blob) throw new Error("PDF originale non trovato nell'archivio.");
+      const url = URL.createObjectURL(record.blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = record.name || "documento.pdf";
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (archiveErr) {
+      setArchiveError(archiveErr?.message || "Impossibile scaricare il PDF.");
+    }
+  }
+
+  async function removeOriginalPdf(id) {
+    try {
+      await deleteLocalPdf(id);
+      await refreshPdfArchive();
+    } catch (archiveErr) {
+      setArchiveError(archiveErr?.message || "Impossibile eliminare il PDF.");
+    }
+  }
 
   async function readPdf(event) {
     const file = event.target.files?.[0];
@@ -154,6 +192,8 @@ export default function LocalPdfDemo() {
           }
         }
 
+        await saveLocalPdf({ name: file.name, documentType, blob: file, size: file.size });
+        await refreshPdfArchive();
         if (fileName) {
           setConfirmedArchive(previous => ({
             ...previous,
