@@ -246,7 +246,7 @@ export function createDocumentsRouter({ pool, config }) {
         const result = await client.query(
           `UPDATE extracted_values
            SET verification_status = $3,
-               field_value = CASE WHEN $4::jsonb IS NULL THEN field_value ELSE $4::jsonb END
+               field_value = CASE WHEN $4::jsonb IS NULL THEN field_value WHEN field_key = ANY(ARRAY['vacation_accrued','vacation_used','vacation_residual','rol_accrued','rol_used','rol_residual','ex_holidays_accrued','ex_holidays_used','ex_holidays_residual','bank_hours_residual']::text[]) THEN jsonb_build_object('candidate', $4::jsonb #>> '{}', 'unit', COALESCE(field_value->>'unit', 'unknown'), 'ambiguous', false) ELSE $4::jsonb END
            WHERE id = $1 AND document_id = $2
              AND EXISTS (SELECT 1 FROM source_documents d WHERE d.id = extracted_values.document_id AND d.owner_user_id = $5)
            RETURNING id, field_key, field_value, page_number, source_excerpt, verification_status`,
