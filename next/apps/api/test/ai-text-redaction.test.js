@@ -26,7 +26,7 @@ test("does not mistake long payroll amounts for phone numbers", () => {
 
 test("redacts OCR-spaced Italian tax codes and labeled VAT numbers", () => {
   const result = redactAiText("Codice fiscale: R S S M R A 8 0 A 0 1 H 5 0 1 U · P.IVA 123 456 78901");
-  assert.doesNotMatch(result, /R\\s*S\\s*S\\s*M\\s*R\\s*A|123\\s*456\\s*78901/i);
+  assert.doesNotMatch(result.replace(/\s+/g, ""), /RSSMRA80A01H501U|12345678901/i);
   assert.match(result, /CODICE FISCALE OSCURATO/);
   assert.match(result, /PARTITA IVA OSCURATA/);
 });
