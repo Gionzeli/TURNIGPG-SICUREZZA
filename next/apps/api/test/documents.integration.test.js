@@ -116,6 +116,19 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   assert.notEqual(otherUpload.body.document.employee_id, uploaded.body.document.employee_id);
   assert.notEqual(otherUpload.body.document.company_id, uploaded.body.document.company_id);
 
+  const originalPdf = await request(app)
+    .get("/api/documents/" + documentId + "/pdf")
+    .set("Cookie", "turni_session=" + sessionToken);
+  assert.equal(originalPdf.status, 200);
+  assert.match(originalPdf.headers["content-type"], /application\\/pdf/);
+  assert.equal(originalPdf.headers["content-disposition"].includes("cedolino-test.pdf"), true);
+  assert.equal(originalPdf.body.subarray(0, 5).toString(), "%PDF-");
+
+  const otherPdf = await request(app)
+    .get("/api/documents/" + documentId + "/pdf")
+    .set("Cookie", "turni_session=" + otherToken);
+  assert.equal(otherPdf.status, 404, "un altro account non deve poter scaricare il PDF");
+
   const details = await request(app)
     .get("/api/documents/" + documentId)
     .set("Cookie", "turni_session=" + sessionToken);
