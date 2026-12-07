@@ -83,3 +83,27 @@ test("extracts Securpol total earnings, deductions and net pay from labeled tota
   assert.equal(rows.find(row => row.fieldKey === "withholdings_total").value, "592,00");
   assert.equal(rows.find(row => row.fieldKey === "net_pay").value, "1.643,00");
 });
+
+test("extracts Securpol base pay and seniority from the labeled two-column header", () => {
+  const rows = extractLocalCandidates([
+    { pageNumber: 2, text: "Paga base Scatti\\n1.468,88000 84,52000\\nTOTALE 1.553,40000" }
+  ], "payslip");
+  assert.equal(rows.find(row => row.fieldKey === "base_pay").value, "1.468,88000");
+  assert.equal(rows.find(row => row.fieldKey === "seniority_steps").value, "84,52000");
+});
+
+test("separates regional and municipal tax residuals from installments", () => {
+  const rows = extractLocalCandidates([
+    { pageNumber: 2, text: [
+      "Addizionale regionale 2025 PUGLIA Residuo 67,49 33,75",
+      "Addizionale comunale 2025 SANNICANDRO DI BAR Residuo 27,08 13,54",
+      "Acconto addiz. comunale 2026 SANNICANDRO DI BAR Residuo 13,50 6,76"
+    ].join("\\n") }
+  ], "payslip");
+  assert.equal(rows.find(row => row.fieldKey === "regional_additional_tax_residual").value, "67,49");
+  assert.equal(rows.find(row => row.fieldKey === "regional_additional_tax_installment").value, "33,75");
+  assert.equal(rows.find(row => row.fieldKey === "municipal_additional_tax_residual").value, "27,08");
+  assert.equal(rows.find(row => row.fieldKey === "municipal_additional_tax_installment").value, "13,54");
+  assert.equal(rows.find(row => row.fieldKey === "municipal_advance_tax_residual").value, "13,50");
+  assert.equal(rows.find(row => row.fieldKey === "municipal_advance_tax_installment").value, "6,76");
+});
