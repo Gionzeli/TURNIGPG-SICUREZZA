@@ -120,7 +120,7 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
     .get("/api/documents/" + documentId + "/pdf")
     .set("Cookie", "turni_session=" + sessionToken);
   assert.equal(originalPdf.status, 200);
-  assert.match(originalPdf.headers["content-type"], /application\\/pdf/);
+  assert.match(originalPdf.headers["content-type"], /application\/pdf/);
   assert.equal(originalPdf.headers["content-disposition"].includes("cedolino-test.pdf"), true);
   assert.equal(originalPdf.body.subarray(0, 5).toString(), "%PDF-");
 
