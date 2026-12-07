@@ -10,7 +10,7 @@ const LABELS = [
   ["sunday_pay", /domenical(?:e|i)/i],
   ["holiday_pay", /festiv(?:o|a|i|e)/i],
   ["rest_not_taken_pay", /riposi?\s+non\s+godut[oi]/i],
-  ["worked_rest_pay", /riposi?\s+lavorat[oi]/i],
+  ["worked_rest_pay", /(?:^|[\s*])riposi?\s+lavorat[oi]\s+(?:\d|[€])/i],
   ["leave_hours", /ferie\s+(?:godute|residue|maturate)|ore\s+ferie/i],
   ["permit_hours", /permess(?:i|o)\s+(?:godut[oi]|residu[oi]|maturat[oi])|rol\b/i],
   ["taxable_social_security", /imponibile\s+(?:previdenziale|inps)/i],
