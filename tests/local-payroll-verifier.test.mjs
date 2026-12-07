@@ -132,3 +132,21 @@ test("non inventa la ripartizione ordinaria o straordinaria da un totale unico",
  const result = extractPayrollComparison("Totale ore lavorate: 168,00");
  assert.deepEqual(result.hours, { worked:168 });
 });
+
+test("ripartisce un turno notturno a cavallo del mese tra i due cedolini", () => {
+ const crossMonth = [{ date:"2026-09-30", type:"turno", start_time:"22:00", end_time:"02:00", post:"Sede C" }];
+ const september = verifyPayrollAgainstShifts({
+  employee:"ZELANO GIANFRANCO",
+  payroll:{ employee:"ZELANO GIANFRANCO", month:"2026-09", hours:{ worked:2, night:2 } },
+  shifts:crossMonth
+ });
+ const october = verifyPayrollAgainstShifts({
+  employee:"ZELANO GIANFRANCO",
+  payroll:{ employee:"ZELANO GIANFRANCO", month:"2026-10", hours:{ worked:2, night:2 } },
+  shifts:crossMonth
+ });
+ assert.equal(september.totals.worked, 2);
+ assert.equal(september.totals.night, 2);
+ assert.equal(october.totals.worked, 2);
+ assert.equal(october.totals.night, 2);
+});
