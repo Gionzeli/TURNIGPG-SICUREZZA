@@ -8,12 +8,18 @@
 4. Applicare lo schema con `psql "postgresql://turni:change-me@localhost:5432/turni_gpg" -f infra/schema.sql`. Per un database già esistente, applicare in ordine le migrazioni in `infra/migrations`.
 5. Da `next`, eseguire `npm install`; avviare API e web in due terminali con `npm run dev:api` e `npm run dev:web`.
 
+## Archiviazione e privacy
+
+L'archiviazione dei PDF è esclusivamente locale sul disco del server che esegue l'API: `STORAGE_DIR` contiene gli originali e `BACKUP_STORAGE_DIR` la copia di sicurezza. Entrambe le directory sono create con permessi restrittivi; i file sono creati con permessi privati. Il download verifica SHA-256 prima di restituire il documento e, se manca la copia principale, prova a ripristinarla dal backup locale.
+
+Non è previsto alcun provider di archiviazione cloud: il codice non carica PDF su Supabase o altri servizi remoti. Il backup deve rimanere su un volume/disco controllato dal gestore dell'installazione. Se il server locale viene spento o il disco si guasta, l'app non può accedere ai documenti finché il server o il backup non vengono ripristinati.
+
 ## Endpoint
 
 - `GET /health`: controllo di disponibilità.
 - `POST /api/documents`: caricamento PDF autenticato con Bearer token; campi multipart `document`, `documentType` (`payslip`, `shift_roster`, `other`), `employeeName`, `companyName`, `periodYear`, `periodMonth`.
 
-Limiti iniziali: un PDF per richiesta, massimo 15 MB. Lo storage è selezionabile con `STORAGE_PROVIDER`: `local` usa `STORAGE_DIR` e la copia `BACKUP_STORAGE_DIR`; `supabase` usa un bucket Supabase Storage privato. In entrambi i casi il database conserva la chiave di archiviazione e SHA-256, e il download verifica l'integrità prima di restituire il PDF. Non esiste ancora un'interfaccia di autenticazione utenti: il token è solo un meccanismo provvisorio per sviluppo locale e non deve essere distribuito nel browser né usato come autenticazione di produzione.
+Limiti iniziali: un PDF per richiesta, massimo 15 MB. Il database conserva la chiave del file e SHA-256, non il contenuto PDF. Non esiste ancora un'interfaccia di autenticazione utenti: il token è un meccanismo provvisorio per sviluppo locale e non deve essere distribuito nel browser né usato come autenticazione di produzione.
 
 ## Verifiche
 
@@ -38,4 +44,3 @@ Le righe dei turni e i campi retributivi vengono conservati come valori estratti
 ## Identità e periodo obbligatori
 
 Per caricare un cedolino o un PDF turni, il client deve inviare anche `employeeName` e `companyName`. Il backend normalizza gli spazi e associa i documenti a identità distinte; per i cedolini richiede anno e mese, per i turni almeno l'anno. Questi metadati sono dichiarati dall'operatore e non sono ancora verificati automaticamente rispetto al testo del PDF. Prima del confronto occorre controllare che dipendente, azienda e periodo coincidano. Il parser non deve unire documenti solo perché hanno lo stesso mese o la stessa azienda.
-\n## Storage cloud privato (opzionale)\n\nPer attivare Supabase Storage, creare un bucket **privato** (non pubblico) e impostare nell'ambiente del solo backend `STORAGE_PROVIDER=supabase`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` e `SUPABASE_STORAGE_BUCKET`. La chiave `service_role` è un segreto server: non inserirla mai in `apps/web`, nel repository o in variabili `NEXT_PUBLIC_*`. Il backend effettua upload, download autenticato e cancellazione tramite API Storage; l'autorizzazione dell'utente viene verificata prima di ogni accesso al documento nel database. Il worker `npm run documents:delete:process` usa lo stesso provider. La modalità `local` resta quella predefinita per sviluppo. La configurazione cloud non è attiva finché non vengono forniti URL, chiave e nome bucket reali.\n
