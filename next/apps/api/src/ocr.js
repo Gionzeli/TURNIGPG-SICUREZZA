@@ -13,11 +13,13 @@ export async function recognizePdfPages(pdf, pages, { language = "ita+eng", scal
   const targets = pages.filter(page => shouldRunOcrOnPage(page.text));
   if (!targets.length) return pages;
 
-  const worker = await createWorker(language);
+  let worker;
   try {
+    worker = await createWorker(language);
     for (const result of targets) {
-      const page = await pdf.getPage(result.pageNumber);
+      let page;
       try {
+        page = await pdf.getPage(result.pageNumber);
         const viewport = page.getViewport({ scale });
         const width = Math.ceil(viewport.width);
         const height = Math.ceil(viewport.height);
@@ -28,7 +30,6 @@ export async function recognizePdfPages(pdf, pages, { language = "ita+eng", scal
         const { data } = await worker.recognize(image);
         const ocrText = String(data.text ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim();
         const nativeText = String(result.text ?? "").trim();
-        // Prefer a materially fuller OCR reading, but never replace a longer native text.
         if (ocrText.length > nativeText.length) {
           result.text = ocrText;
           result.source = nativeText ? "pdf-text+ocr" : "ocr";
@@ -37,12 +38,14 @@ export async function recognizePdfPages(pdf, pages, { language = "ita+eng", scal
           result.source = "pdf-text";
         }
         result.ocrAttempted = true;
+      } catch (error) {
+        result.ocrError = "OCR pagina " + result.pageNumber + " non riuscito: " + error.message;
       } finally {
-        page.cleanup();
+        page?.cleanup();
       }
     }
   } finally {
-    await worker.terminate();
+    await worker?.terminate();
   }
   return pages;
 }
