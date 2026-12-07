@@ -61,7 +61,7 @@ export function extractPayrollComparison(input){
   holiday:["ore festive","lavoro festivo","festive ore"],
   ordinary:["ore ordinarie","lavoro ordinario","ore ordinarie lavorate"],
   overtime:["ore straordinarie","lavoro straordinario","ore supplementari"],
-  worked_rest:["ore di riposo lavorato","ore riposo lavorato","riposo lavorato"]
+  worked_rest:["ore di riposo lavorato","ore riposo lavorato","riposo lavorato"],\n  worked_permission:["ore di permesso lavorato","ore permesso lavorato","permesso lavorato"]
  };
  for(const [key,aliases] of Object.entries(specs)){
   const hit=labeledHours(lines,aliases);
