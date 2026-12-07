@@ -44,3 +44,20 @@ test("rejects non-consecutive periods and unit mismatches", () => {
   });
   assert.equal(result.categories[0].status, "unit_mismatch");
 });
+
+
+test("reconciles permits independently from vacation and ROL", () => {
+  const result = reconcileLeaveBalances({
+    previousPeriod: "2026-10",
+    currentPeriod: "2026-11",
+    previousBalances: { permits: { residual: confirmed("12", "hours") } },
+    currentBalances: { permits: {
+      accrued: confirmed("8", "hours"),
+      used: confirmed("2", "hours"),
+      residual: confirmed("18", "hours")
+    } }
+  });
+  const permits = result.categories.find(item => item.category === "permits");
+  assert.equal(permits.status, "matched");
+  assert.equal(permits.expectedResidual, "18");
+});
