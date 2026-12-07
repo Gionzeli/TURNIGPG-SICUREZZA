@@ -116,3 +116,39 @@ test("extracts worked-rest hours before ORE separately from the payment amount",
   assert.deepEqual(workedRestHours.alternatives, ["4,00"]);
   assert.equal(workedRestHours.ambiguous, false);
 });
+
+
+test("pairs Zucchetti base salary and seniority values printed below their shared header", () => {
+  const rows = findPayrollLineCandidates([{
+    pageNumber: 2,
+    text: ["Paga base Scatti", "1.468,88000 84,52000"].join("\n")
+  }]);
+  assert.equal(rows.filter(row => row.fieldKey === "base_pay").length, 1);
+  assert.equal(rows.find(row => row.fieldKey === "base_pay").candidateValue, "1.468,88000");
+  assert.equal(rows.filter(row => row.fieldKey === "seniority_steps").length, 1);
+  assert.equal(rows.find(row => row.fieldKey === "seniority_steps").candidateValue, "84,52000");
+});
+
+test("recognizes G4 abbreviated payroll rows and sums only explicitly percentage-coded overtime quantities", () => {
+  const rows = findPayrollLineCandidates([{
+    pageNumber: 2,
+    text: [
+      "CODICE DESCRIZIONE VOCE ORE/GIORNI BASE COMPETENZE TRATTENUTE DATI STATISTICI",
+      "8016 STRAOR. DOMEN./FEST. 50% 4,00 11,24072 44,96",
+      "8034 LAV.DOMEN. solo magg. 15% 32,00 1,12407 35,97",
+      "8019 LAV. STRAORD. NOTT.35% 8,00 10,11665 80,93",
+      "8025 LAVORO STRAORD. 25% 1,00 9,36727 9,37",
+      "9117 RATA ADDIZ.REGIONALE A.P. 26,27",
+      "9119 RATA ADD.COMUNALE A.P. 10,74",
+      "TOTALE TRATTENUTE IRPEF 47,09"
+    ].join("\n")
+  }]);
+  const overtime = rows.filter(row => row.fieldKey === "paid_overtime_hours");
+  assert.equal(overtime.length, 1);
+  assert.equal(overtime[0].candidateValue, "13,00");
+  assert.ok(rows.some(row => row.fieldKey === "night_pay"));
+  assert.ok(rows.some(row => row.fieldKey === "sunday_pay"));
+  assert.equal(rows.find(row => row.fieldKey === "regional_additional_tax")?.candidateValue, "26,27");
+  assert.equal(rows.find(row => row.fieldKey === "municipal_additional_tax")?.candidateValue, "10,74");
+  assert.equal(rows.find(row => row.fieldKey === "irpef_withholding")?.candidateValue, "47,09");
+});
