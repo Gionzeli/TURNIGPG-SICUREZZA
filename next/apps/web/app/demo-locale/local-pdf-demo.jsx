@@ -15,6 +15,7 @@ export default function LocalPdfDemo() {
   const [documentType, setDocumentType] = useState("payslip");
   const [periodYear, setPeriodYear] = useState(String(new Date().getFullYear()));
   const [candidates, setCandidates] = useState([]);
+  const [ocrProgress, setOcrProgress] = useState("");
 
   async function readPdf(event) {
     const file = event.target.files?.[0];
@@ -80,18 +81,62 @@ export default function LocalPdfDemo() {
               previousY = item.y;
             }
             if (row.length) lines.push(row.join(" "));
-            extracted.push({ pageNumber, text: lines.join("\n").replace(/[ \t]+/g, " ").trim() });
+            extracted.push({ pageNumber, text: lines.join("\n").replace(/[ \\t]+/g, " ").trim(), source: "pdf-text" });
           } finally {
             page.cleanup();
           }
         }
+
+        const pagesNeedingOcr = extracted.filter(page => page.text.length < 100);
+        if (pagesNeedingOcr.length) {
+          setNotice("Avvio OCR italiano direttamente nel browser. Il PDF non viene caricato.");
+          setOcrProgress("Preparazione OCR locale…");
+          let worker;
+          try {
+            const { createWorker } = await import("tesseract.js");
+            worker = await createWorker("ita+eng");
+            for (const candidate of pagesNeedingOcr) {
+              setOcrProgress("OCR locale pagina " + candidate.pageNumber + " di " + pdf.numPages + "…");
+              let page;
+              try {
+                page = await pdf.getPage(candidate.pageNumber);
+                const viewport = page.getViewport({ scale: 2 });
+                const canvas = document.createElement("canvas");
+                canvas.width = Math.ceil(viewport.width);
+                canvas.height = Math.ceil(viewport.height);
+                const context = canvas.getContext("2d", { willReadFrequently: true });
+                await page.render({ canvasContext: context, canvas, viewport }).promise;
+                const result = await worker.recognize(canvas);
+                const recognized = String(result.data?.text ?? "").replace(/[ \\t]+/g, " ").replace(/\\n{2,}/g, "\\n").trim();
+                if (recognized.length > candidate.text.length) {
+                  candidate.text = recognized;
+                  candidate.source = "ocr-locale";
+                  candidate.ocrConfidence = Number.isFinite(result.data?.confidence) ? result.data.confidence / 100 : null;
+                }
+                canvas.width = 0;
+                canvas.height = 0;
+              } catch (ocrError) {
+                candidate.ocrError = ocrError?.message || "OCR non riuscito";
+              } finally {
+                page?.cleanup();
+              }
+            }
+          } catch (ocrError) {
+            for (const candidate of pagesNeedingOcr) candidate.ocrError = ocrError?.message || "Motore OCR non disponibile";
+          } finally {
+            await worker?.terminate();
+            setOcrProgress("");
+          }
+        }
+
         setPages(extracted);
         setFileName(file.name);
         setCandidates(extractLocalCandidates(extracted, documentType, Number(periodYear) || null).map((row, id) => ({ ...row, id, confirmed: false })));
-        if (extracted.every(page => !page.text)) {
-          setNotice("Il PDF non contiene testo selezionabile: questa demo non esegue ancora OCR sulle scansioni.");
-        } else if (extracted.some(page => !page.text)) {
-          setNotice("Alcune pagine non contengono testo selezionabile. Le scansioni richiedono ancora OCR.");
+        const recognizedCount = extracted.filter(page => page.source === "ocr-locale").length;
+        if (recognizedCount) {
+          setNotice("OCR locale completato su " + recognizedCount + " pagina/e. Controlla ogni dato prima di confermarlo.");
+        } else if (pagesNeedingOcr.length) {
+          setNotice("OCR non riuscito su alcune pagine: verifica il testo o usa un PDF più nitido. Il documento è rimasto nel browser.");
         } else {
           setNotice("Lettura del testo completata nel browser. Nessun caricamento del documento.");
         }
@@ -136,9 +181,9 @@ export default function LocalPdfDemo() {
     <section style={{ background: "white", border: "1px solid #dfe3e8", borderRadius: 14, padding: 22 }}>
       <h2 style={{ marginTop: 0 }}>Prova locale — PDF nel browser</h2>
       <p style={{ color: "#475467", lineHeight: 1.55 }}>
-        Questa pagina legge il testo selezionabile direttamente sul dispositivo. Il PDF non viene caricato,
-        archiviato o inviato a servizi AI. Per ora non esegue OCR sulle pagine scannerizzate e non salva i dati
-        quando chiudi o aggiorni la pagina.
+        Il testo PDF e l’OCR italiano vengono elaborati direttamente nel browser. Il documento non viene caricato
+        su un server. Al primo OCR il dispositivo scarica il motore e il modello linguistico; i dati estratti
+        restano in questa scheda e non vengono salvati automaticamente quando la chiudi.
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12, marginBottom: 14 }}>
         <label style={{ display: "grid", gap: 6 }}>Tipo documento
@@ -155,6 +200,7 @@ export default function LocalPdfDemo() {
         <input type="file" accept="application/pdf,.pdf" onChange={readPdf} disabled={busy} />
       </label>
       {busy && <p role="status">Lettura locale in corso…</p>}
+      {ocrProgress && <p role="status">{ocrProgress}</p>}
       {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
       {notice && <p role="status" style={{ color: "#175c37", lineHeight: 1.5 }}>{notice}</p>}
       {candidates.length > 0 && (
