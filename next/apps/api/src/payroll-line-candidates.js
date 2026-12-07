@@ -146,7 +146,10 @@ export function findPayrollLineCandidates(pages) {
         const matchingSummary = explicitPaidQuantityKey === "paid_overtime_hours"
           ? pairedHours.find(pair => pair.pageNumber === page.pageNumber)
           : null;
-        const decimalValue = value => Number(String(value ?? "").replace(/[.]/g, "").replace(",", "."));
+        const decimalValue = value => {
+          const raw = String(value ?? "").trim();
+          return Number(raw.includes(",") ? raw.replace(/[.]/g, "").replace(",", ".") : raw);
+        };
         const duplicatesSummary = matchingSummary && quantityBeforeOre.length === 1 &&
           Number.isFinite(decimalValue(matchingSummary.overtime)) &&
           decimalValue(matchingSummary.overtime) === decimalValue(quantityBeforeOre[0]);
