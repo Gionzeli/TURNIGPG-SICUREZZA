@@ -29,7 +29,12 @@ const LABELS = [
   ["garnishment", /pignoramento|trattenuta\s+giudiziaria/i],
   ["union_dues", /quota\s+sindacale|trattenuta\s+sindacale/i],
   ["other_withholdings_total", /totale\s+trattenute|trattenute\s+totali/i],
-  ["other_withholding_line", /altre\s+trattenute/i]
+  ["other_withholding_line", /altre\s+trattenute/i],
+  ["paid_hours_total", /ore\s+(?:ordinarie\s+)?retribuite|totale\s+ore\s+retribuite/i],
+  ["paid_night_hours", /ore\s+notturne\s+(?:retribuite|pagate)/i],
+  ["paid_sunday_hours", /ore\s+domenicali\s+(?:retribuite|pagate)/i],
+  ["paid_holiday_hours", /ore\s+festive\s+(?:retribuite|pagate)/i],
+  ["paid_worked_rest_hours", /ore\s+riposo\s+(?:lavorato|lavorate)\s+(?:retribuite|pagate)/i]
 ];
 
 function excerptAround(text, index, length) {
