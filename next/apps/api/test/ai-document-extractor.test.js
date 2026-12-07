@@ -1,0 +1,25 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { extractCandidatesWithAI } from "../src/ai-document-extractor.js";
+
+test("requires configured cloud credentials/model", async () => {
+  await assert.rejects(() => extractCandidatesWithAI([{pageNumber:1,text:"Netto 1.200,00"}], { apiKey:"", model:"" }), /non configurato/);
+});
+
+test("validates page and source excerpt and returns only literal payroll facts", async () => {
+  const page = { pageNumber: 1, text: "Netto da pagare 1.200,00 euro\nPaga base 1.468,88" };
+  const fetchImpl = async (_url, options) => {
+    const body = JSON.parse(options.body);
+    assert.equal(body.messages[1].content.includes("Netto da pagare"), true);
+    return { ok:true, json:async()=>({choices:[{message:{content:JSON.stringify({items:[
+      {kind:"payroll",fieldKey:"net_pay",pageNumber:1,value:"1.200,00",sourceExcerpt:"Netto da pagare 1.200,00 euro"},
+      {kind:"payroll",fieldKey:"base_pay",pageNumber:99,value:"999",sourceExcerpt:"Paga base 999"},
+      {kind:"payroll",fieldKey:"net_pay",pageNumber:1,value:"9.999",sourceExcerpt:"dato inventato"}
+    ]})}}]}) };
+  };
+  const result = await extractCandidatesWithAI([page],{apiKey:"test",model:"mock-model",fetchImpl});
+  assert.equal(result.length,1);
+  assert.equal(result[0].fieldKey,"net_pay");
+  assert.equal(result[0].extractionSource,"ai-cloud-text");
+  assert.equal(result[0].ocrConfidence,null);
+});
