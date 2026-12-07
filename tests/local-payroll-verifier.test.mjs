@@ -115,3 +115,20 @@ test("non confonde la diagnostica Zucchetti con ore lavorate", () => {
  assert.equal(result.employee, null);
  assert.equal(result.month, null);
 });
+
+
+test("estrae separatamente ore ordinarie, straordinarie e riposo lavorato solo con etichette esplicite", () => {
+ const result = extractPayrollComparison([
+  "Ore ordinarie: 94,25",
+  "Ore straordinarie: 40,50",
+  "Ore di riposo lavorato: 8,00",
+  "Riposo non goduto: 174,00 €"
+ ].join("\\n"));
+ assert.deepEqual(result.hours, { ordinary:94.25, overtime:40.5, worked_rest:8 });
+ assert.match(result.evidence.ordinary, /Ore ordinarie/);
+});
+
+test("non inventa la ripartizione ordinaria o straordinaria da un totale unico", () => {
+ const result = extractPayrollComparison("Totale ore lavorate: 168,00");
+ assert.deepEqual(result.hours, { worked:168 });
+});
