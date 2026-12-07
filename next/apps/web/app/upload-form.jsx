@@ -9,7 +9,12 @@ export default function UploadForm() {
   const [periodYear, setPeriodYear] = useState("");
   const [periodMonth, setPeriodMonth] = useState("");
   const [file, setFile] = useState(null);
-  const [aiConsent, setAiConsent] = useState(false);\n  const [shiftDocumentId, setShiftDocumentId] = useState("");\n  const [payslipDocumentId, setPayslipDocumentId] = useState("");\n  const [comparison, setComparison] = useState(null);\n  const [comparisonBusy, setComparisonBusy] = useState(false);\n  const [comparisonError, setComparisonError] = useState("");
+  const [aiConsent, setAiConsent] = useState(false);
+  const [shiftDocumentId, setShiftDocumentId] = useState("");
+  const [payslipDocumentId, setPayslipDocumentId] = useState("");
+  const [comparison, setComparison] = useState(null);
+  const [comparisonBusy, setComparisonBusy] = useState(false);
+  const [comparisonError, setComparisonError] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -31,7 +36,9 @@ export default function UploadForm() {
       const response = await fetch("/api/documents", { method: "POST", body: form });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Caricamento non riuscito");
-      setResult(data);\n      if (documentType === "shift_roster") setShiftDocumentId(data.document.id);\n      if (documentType === "payslip") setPayslipDocumentId(data.document.id);
+      setResult(data);
+      if (documentType === "shift_roster") setShiftDocumentId(data.document.id);
+      if (documentType === "payslip") setPayslipDocumentId(data.document.id);
     } catch (err) {
       setError(err.message || "Errore durante il caricamento");
     } finally {
@@ -86,7 +93,8 @@ export default function UploadForm() {
           {busy ? "Analisi in corso…" : "Carica e analizza"}
         </button>
       </form>
-      {error && <p role="alert" style={{ color: "#b42318", marginBottom: 0 }}>{error}</p>}\n      <div style={{ marginTop: 22, borderTop: "1px solid #e5e7eb", paddingTop: 18 }}>
+      {error && <p role="alert" style={{ color: "#b42318", marginBottom: 0 }}>{error}</p>}
+      <div style={{ marginTop: 22, borderTop: "1px solid #e5e7eb", paddingTop: 18 }}>
         <h3 style={{ marginTop: 0 }}>Verifica turni ↔ cedolino</h3>
         <p style={{ color: "#596579" }}>Carica entrambi i PDF in questo flusso: gli ID vengono compilati automaticamente. Prima del confronto, conferma le righe turno e le quantità cedolino nella schermata di verifica.</p>
         <form onSubmit={compareDocuments} style={{ display: "grid", gap: 12 }}>
@@ -114,7 +122,8 @@ export default function UploadForm() {
 
       {result && <div style={{ marginTop: 20, borderTop: "1px solid #e5e7eb", paddingTop: 16 }}>
         <h3 style={{ marginTop: 0 }}>Esito acquisizione</h3>
-        <p>Documento: <strong>{result.document?.original_filename}</strong></p>\n        <p style={{ fontSize: 12, color: "#596579", overflowWrap: "anywhere" }}>ID documento: {result.document?.id}</p>
+        <p>Documento: <strong>{result.document?.original_filename}</strong></p>
+        <p style={{ fontSize: 12, color: "#596579", overflowWrap: "anywhere" }}>ID documento: {result.document?.id}</p>
         <p>Pagine lette: {result.extraction?.pagesRead ?? 0} · Con testo: {result.extraction?.pagesWithText ?? 0}</p>
         <p>Candidati voci cedolino: {result.extraction?.payrollCandidates ?? 0} · Saldi ferie/permessi: {result.extraction?.leaveCandidates ?? 0} · Righe turno: {result.extraction?.shiftCandidates ?? 0}</p>
         {result.extraction?.warning && <p style={{ color: "#9a6700" }}>Avviso: {result.extraction.warning}</p>}
