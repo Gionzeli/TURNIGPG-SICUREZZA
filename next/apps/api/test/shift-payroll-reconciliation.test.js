@@ -9,7 +9,7 @@ test("compares only reviewed paid hours and flags deterministic discrepancies", 
     ["paid_night_hours", "8"],
     ["paid_sunday_hours", "0"],
     ["paid_holiday_hours", "0"],
-    ["paid_worked_rest_hours", "8"]
+    ["paid_worked_rest_hours", "2"]
   ].map(([field_key, candidate]) => ({
     id: field_key, field_key, field_value: { candidate }, verification_status: "confirmed"
   }));
