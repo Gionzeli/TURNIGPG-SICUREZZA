@@ -104,7 +104,7 @@ export function createDocumentsRouter({ pool, config }) {
       if (!result.rowCount) return res.status(404).json({ error: "PDF non disponibile per questo account" });
       const { storage_key: storageKey, original_filename: originalFilename } = result.rows[0];
       // Storage keys are generated UUID filenames; never trust a database path as a filesystem path.
-      if (!/^[0-9a-f-]{36}\\.pdf$/i.test(storageKey)) {
+      if (!/^[0-9a-f-]{36}\.pdf$/i.test(storageKey)) {
         return res.status(404).json({ error: "PDF non disponibile" });
       }
       let pdf;
