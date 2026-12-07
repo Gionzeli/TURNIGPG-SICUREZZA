@@ -113,6 +113,10 @@ export function findPayrollLineCandidates(pages) {
           ? quantityBeforeOre
           : [...line.matchAll(new RegExp(MONEY.source, "g"))].map(match => match[0]);
         let uniqueAmounts = [...new Set(amounts)];
+        if (["regional_additional_tax", "municipal_additional_tax", "provincial_additional_tax"].includes(fieldKey)) {
+          const residual = line.match(/\bResiduo\b\s*((?:\d{1,3}(?:[. ]\d{3})+|\d+)[,.]\d{2,5})/i);
+          if (residual) uniqueAmounts = [residual[1]];
+        }
         if (fieldKey === "employee_social_security" && /contributo\s+ivs/i.test(line) && uniqueAmounts.length > 1) {
           uniqueAmounts = [uniqueAmounts[uniqueAmounts.length - 1]];
         }
