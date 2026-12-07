@@ -63,7 +63,7 @@ export default function LocalPdfDemo() {
       link.href = url;
       link.download = record.name || "documento.pdf";
       link.click();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (archiveErr) {
       setArchiveError(archiveErr?.message || "Impossibile scaricare il PDF.");
     }
@@ -192,8 +192,15 @@ export default function LocalPdfDemo() {
           }
         }
 
-        await saveLocalPdf({ name: file.name, documentType, blob: file, size: file.size });
+        let archiveSaveError = "";
+        try {
+          await saveLocalPdf({ name: file.name, documentType, blob: file, size: file.size });
+        } catch (archiveErr) {
+          // A full or unavailable local archive must not block reading the selected PDF.
+          archiveSaveError = archiveErr?.message || "PDF letto, ma non è stato possibile conservarne la copia locale.";
+        }
         await refreshPdfArchive();
+        if (archiveSaveError) setArchiveError(archiveSaveError);
         if (fileName) {
           setConfirmedArchive(previous => ({
             ...previous,
