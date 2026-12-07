@@ -103,3 +103,16 @@ test("extracts Zucchetti overtime quantity before ORE, not the rate or euro amou
   assert.deepEqual(overtimeHours.alternatives, ["40,50000"]);
   assert.equal(overtimeHours.ambiguous, false);
 });
+
+
+test("extracts worked-rest hours before ORE separately from the payment amount", () => {
+  const rows = findPayrollLineCandidates([{
+    pageNumber: 2,
+    text: "RIPOSO LAVORATO 4,00 ORE 32,50"
+  }]);
+  const workedRestHours = rows.find(row => row.fieldKey === "paid_worked_rest_hours");
+  assert.ok(workedRestHours);
+  assert.equal(workedRestHours.candidateValue, "4,00");
+  assert.deepEqual(workedRestHours.alternatives, ["4,00"]);
+  assert.equal(workedRestHours.ambiguous, false);
+});
