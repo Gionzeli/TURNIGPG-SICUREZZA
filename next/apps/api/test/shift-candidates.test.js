@@ -77,3 +77,31 @@ test("does not resolve a G4 row when its printed weekday conflicts with the peri
   assert.equal(rows[0].ambiguous, true);
   assert.equal(rows[0].value.dateWarning, "giorno_settimana_non_coincidente");
 });
+
+test("parses the actual G4 weekly order layout with spaced clock columns and overnight services", () => {
+  const page = {
+    pageNumber: 1,
+    text: [
+      "AZIENDA: G4 VIGILANZA S.P.A.",
+      "PROGRAMMA ORDINE DI SERVIZIO DAL 16/11/2026 AL 22/11/2026",
+      "Giorno Dalle Alle Posto di servizio Note Ore",
+      "16 lun   08:00 16:00    POLICLINICO - GINECOLOGIA OSTETRICIA 8,00",
+      "17 mar 06:00 14:00      POLICLINICO - PADIGLIONE OCULISTICO 8,00",
+      "18 mer 14:00 22:00      POLICLINICO - PSICHIATRIA 8,00",
+      "19 gio   22:00 06:00    POLICLINICO - NEUROPSICHIATRIA INFANTILE 8,00",
+      "20 ven 22:00 06:00      POLICLINICO - PS CAMERA CALDA 8,00",
+      "21 sab 22:00 06:00      POLICLINICO - PS CAMERA CALDA 8,00",
+      "22 dom                  RIPOSO SEMPLICE",
+      "Totale ore servizi 48,00"
+    ].join("\n")
+  };
+  const rows = findShiftCandidates([page], { periodYear: 2026 });
+  assert.equal(rows.length, 7);
+  assert.deepEqual(rows.slice(0, 6).map(row => row.value.shifts[0].durationMinutes), [480, 480, 480, 480, 480, 480]);
+  assert.equal(rows[3].value.date, "2026-11-19");
+  assert.equal(rows[3].value.shifts[0].start, "22:00");
+  assert.equal(rows[3].value.shifts[0].end, "06:00");
+  assert.equal(rows[6].value.restDay, true);
+  assert.equal(rows[6].value.shifts.length, 0);
+  assert.equal(rows.every(row => row.ambiguous === false), true);
+});
