@@ -65,3 +65,15 @@ test("recognizes municipal/regional tax, fifth assignment and explicitly paid ho
   ]);
   assert.ok(result.every(row => row.pageNumber === 3));
 });
+
+
+test("extracts paid overtime hours from the quantity column, not the pay amount, in Zucchetti rows", () => {
+  const result = findPayrollCandidates([{
+    pageNumber: 2,
+    text: "* Z40030 Straordinario 30% 11,67295 40,50000 ORE 472,75"
+  }]);
+  const overtimeHours = result.find(row => row.fieldKey === "paid_overtime_hours");
+  assert.ok(overtimeHours);
+  assert.equal(overtimeHours.candidateValue, "40,50000");
+  assert.equal(overtimeHours.ambiguous, false);
+});
