@@ -9,6 +9,7 @@ export default function UploadForm() {
   const [periodYear, setPeriodYear] = useState("");
   const [periodMonth, setPeriodMonth] = useState("");
   const [file, setFile] = useState(null);
+  const [aiConsent, setAiConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -24,6 +25,7 @@ export default function UploadForm() {
       form.append("documentType", documentType);
       form.append("employeeName", employeeName);
       form.append("companyName", companyName);
+      form.append("aiConsent", String(aiConsent));
       if (periodYear) form.append("periodYear", periodYear);
       if (periodMonth) form.append("periodMonth", periodMonth);
       const response = await fetch("/api/documents", { method: "POST", body: form });
@@ -72,6 +74,10 @@ export default function UploadForm() {
             <input type="number" min="1" max="12" required={documentType === "payslip"} value={periodMonth} onChange={e => setPeriodMonth(e.target.value)} style={fieldStyle} />
           </label>
         </div>
+        <label style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+          <input type="checkbox" checked={aiConsent} onChange={e => setAiConsent(e.target.checked)} />
+          <span>Acconsento, per questo documento, a inviare al servizio AI cloud configurato solo il testo estratto dal PDF (non il file originale) per riconoscere i dati. I risultati restano da verificare. Se non seleziono, l’analisi resta locale.</span>
+        </label>
         <label style={{ display: "grid", gap: 6 }}>
           File PDF (massimo 15 MB)
           <input type="file" accept="application/pdf,.pdf" required onChange={e => setFile(e.target.files?.[0] ?? null)} />
