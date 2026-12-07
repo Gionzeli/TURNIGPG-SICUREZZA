@@ -186,3 +186,14 @@ test("extracts G4 totals printed on the row below their labels without confusing
   assert.equal(value("union_dues"), "0,88");
   assert.equal(rows.filter(row => row.fieldKey === "other_withholdings_total").length, 1);
 });
+
+
+test("pairs G4 P.B.T.C. with seniority steps from the following value row", () => {
+  const rows = findPayrollLineCandidates([{
+    pageNumber: 2,
+    text: ["P.B.T.C. SCATTI ANZ", "1.281,43 15,00"].join("\n")
+  }]);
+  assert.equal(rows.find(row => row.fieldKey === "base_pay")?.candidateValue, "1.281,43");
+  assert.equal(rows.find(row => row.fieldKey === "seniority_steps")?.candidateValue, "15,00");
+  assert.equal(rows.filter(row => row.fieldKey === "seniority_steps").length, 1);
+});
