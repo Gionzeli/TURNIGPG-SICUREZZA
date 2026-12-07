@@ -30,7 +30,7 @@ test("PDF extraction invokes OCR for sparse selectable text and stores its resul
       calls += 1;
       assert.equal(options.language, "ita+eng");
       assert.equal(targets.length, 1);
-      targets[0].text += "\\nOre straordinarie 40,50";
+      targets[0].text += "\nOre straordinarie 40,50";
       targets[0].source = "pdf-text+ocr";
       targets[0].ocrConfidence = 0.94;
       targets[0].ocrAttempted = true;
