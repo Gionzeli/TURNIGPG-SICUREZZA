@@ -211,7 +211,7 @@ export default function ReviewDocument({ id }) {
           <strong>{({ matched: "Quantità coincidenti", differences_found: "Differenze rilevate", partially_reconciled: "Confronto parziale", attendance_not_confirmed: "Riepilogo statino da confermare", attendance_incomplete: "Riepilogo statino incompleto" })[attendanceComparison.status] || attendanceComparison.status}</strong>
           {(attendanceComparison.comparisons || []).map(item => <p key={item.fieldKey} style={{ margin: "8px 0" }}>
             <strong>{item.label}:</strong> {({ matched: "coincide", mismatch: "differenza", not_found: "dato cedolino non confermato", invalid_value: "formato non valido", ambiguous: "più valori confermati" })[item.status] || item.status}
-            {item.attendanceMinutes != null && item.payrollMinutes != null ? " · statino " + formatMinutes(item.attendanceMinutes) + " · cedolino " + formatMinutes(item.payrollMinutes) + " · scarto " + (item.differenceMinutes > 0 ? "+" : "") + formatMinutes(Math.abs(item.differenceMinutes)) : ""}
+            {item.attendanceMinutes != null && item.payrollMinutes != null ? " · statino " + formatMinutes(item.attendanceMinutes) + " · cedolino " + formatMinutes(item.payrollMinutes) + " · scarto " + (item.differenceMinutes > 0 ? "+" : item.differenceMinutes < 0 ? "−" : "") + formatMinutes(Math.abs(item.differenceMinutes)) : ""}
           </p>)}
           <small>{attendanceComparison.warning}</small>
         </div>}
