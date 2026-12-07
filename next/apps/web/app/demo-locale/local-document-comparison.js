@@ -70,21 +70,26 @@ export function compareConfirmedShiftHours(shiftRows, payrollRows, toleranceHour
   const window = monthWindow(payrollPeriod);
   if (!window) return { status: "incomplete", reason: "Mese dei turni non valido." };
   let scheduledMinutes = 0;
+  const absoluteIntervals = [];
   for (const row of shifts) {
-    const intervals = [];
+    const [year, month, day] = row.date.split("-").map(Number);
+    const midnight = Date.UTC(year, month - 1, day);
     for (const shift of row.shifts ?? []) {
       const duration = shiftDurationHours(shift);
       if (!duration) return { status: "incomplete", reason: "Uno o più orari turno non sono validi." };
-      intervals.push(duration);
       const minutes = clippedShiftMinutes(row.date, shift, window);
       if (minutes === null) return { status: "incomplete", reason: "Una data o un orario turno non è valido." };
       scheduledMinutes += minutes;
+      absoluteIntervals.push({
+        start: midnight + duration.start * 60000,
+        end: midnight + duration.end * 60000
+      });
     }
-    intervals.sort((x, y) => x.start - y.start);
-    for (let index = 1; index < intervals.length; index += 1) {
-      if (intervals[index].start < intervals[index - 1].end) {
-        return { status: "incomplete", reason: "Sono presenti turni sovrapposti nello stesso giorno: correggili prima del confronto." };
-      }
+  }
+  absoluteIntervals.sort((a, b) => a.start - b.start);
+  for (let index = 1; index < absoluteIntervals.length; index += 1) {
+    if (absoluteIntervals[index].start < absoluteIntervals[index - 1].end) {
+      return { status: "incomplete", reason: "Sono presenti turni duplicati o sovrapposti, anche tra PDF diversi: correggili prima del confronto." };
     }
   }
   const ordinaryRows = relevantPayroll.filter(row => row.fieldKey === "paid_ordinary_hours");
