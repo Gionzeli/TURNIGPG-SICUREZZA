@@ -41,3 +41,14 @@ test("rejects using the same directory for primary and backup", async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("rejects primary and backup paths resolving to same directory", async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "turni-pdf-alias-"));
+  const alias = path.join(root, "alias");
+  try {
+    await (await import("node:fs/promises")).symlink(root, alias, "dir");
+    await assert.rejects(storePdf(Buffer.from("%PDF-1.7"), root, alias), /risolvono alla stessa directory/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
