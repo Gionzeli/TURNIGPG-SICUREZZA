@@ -38,3 +38,14 @@ test("handles decimal comma payroll hours and exact tolerance", () => {
   ];
   assert.equal(compareConfirmedShiftHours(shifts, paid).status, "aligned");
 });
+
+test("refuses partial confirmation of shift rows and payroll hours", () => {
+  const shifts = [
+    { type: "shift", date: "2026-11-17", confirmed: true, shifts: [{ start: "08:00", end: "12:00" }] },
+    { type: "shift", date: "2026-11-18", confirmed: false, shifts: [{ start: "08:00", end: "12:00" }] }
+  ];
+  assert.equal(compareConfirmedShiftHours(shifts, payroll).status, "incomplete");
+  const completeShifts = shifts.map(row => ({ ...row, confirmed: true }));
+  const unconfirmedPayroll = payroll.map(row => ({ ...row, confirmed: false }));
+  assert.equal(compareConfirmedShiftHours(completeShifts, unconfirmedPayroll).status, "incomplete");
+});
