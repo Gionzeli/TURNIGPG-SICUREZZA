@@ -3,6 +3,7 @@ const KNOWN_WITHHOLDING_KEYS = new Set([
   "employee_social_security",
   "social_security_contributions",
   "irpef_withholding",
+  "substitute_tax_withholding",
   "irpef_net",
   "regional_additional_tax",
   "municipal_additional_tax",
