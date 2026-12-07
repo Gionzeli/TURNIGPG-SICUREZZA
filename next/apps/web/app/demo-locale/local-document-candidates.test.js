@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { extractLocalCandidates } from "./local-document-candidates.js";
+
+test("extracts a single payroll amount with page evidence", () => {
+  const rows = extractLocalCandidates([
+    { pageNumber: 2, text: "Paga base 1.468,88 euro\nAddizionale regionale 67,49" }
+  ], "payslip");
+  assert.deepEqual(rows.map(row => [row.fieldKey, row.value]), [
+    ["base_pay", "1.468,88"],
+    ["regional_additional_tax", "67,49"]
+  ]);
+  assert.equal(rows.every(row => row.pageNumber === 2 && !row.ambiguous), true);
+});
+
+test("takes Zucchetti overtime quantity from the ORE column, not the euro amount", () => {
+  const rows = extractLocalCandidates([
+    { pageNumber: 2, text: "* Z40030 Straordinario 30% 11,67295 40,50000 ORE 472,75" }
+  ], "payslip");
+  assert.equal(rows.find(row => row.fieldKey === "overtime_pay").value, "40,50000");
+});
+
+test("does not choose between multiple possible net amounts", () => {
+  const rows = extractLocalCandidates([
+    { pageNumber: 3, text: "Netto da pagare 1.200,00 1.350,00 euro" }
+  ], "payslip");
+  const candidate = rows.find(row => row.fieldKey === "net_pay");
+  assert.equal(candidate.value, null);
+  assert.equal(candidate.ambiguous, true);
+});
+
+test("extracts dated split and overnight shifts", () => {
+  const rows = extractLocalCandidates([
+    { pageNumber: 1, text: "17/11/2026 06:00-10:00 18:00-22:00\n18/11/2026 22:00-06:00" }
+  ], "shift_roster");
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].date, "2026-11-17");
+  assert.deepEqual(rows[0].shifts.map(x => x.start + "-" + x.end), ["06:00-10:00", "18:00-22:00"]);
+  assert.equal(rows[1].shifts[0].end, "06:00");
+});
+
+test("resolves G4 day-number rows only against a printed period and matching weekday", () => {
+  const rows = extractLocalCandidates([
+    { pageNumber: 1, text: [
+      "PROGRAMMA ORDINE DI SERVIZIO DAL 16/11/2026 AL 22/11/2026",
+      "16 lun 08:00 16:00 POLICLINICO",
+      "17 mar 06:00 14:00 POLICLINICO",
+      "22 dom RIPOSO SEMPLICE"
+    ].join("\n") }
+  ], "shift_roster", 2026);
+  assert.deepEqual(rows.map(row => row.date), ["2026-11-16", "2026-11-17", "2026-11-22"]);
+  assert.equal(rows[2].restDay, true);
+  assert.equal(rows.every(row => !row.ambiguous), true);
+});
+
+test("does not invent a year for a day/month shift without a reference year", () => {
+  const rows = extractLocalCandidates([
+    { pageNumber: 1, text: "17/11 06:00-14:00" }
+  ], "shift_roster");
+  assert.equal(rows[0].date, null);
+  assert.equal(rows[0].ambiguous, true);
+});
