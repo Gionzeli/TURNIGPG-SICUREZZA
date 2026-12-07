@@ -1425,7 +1425,7 @@ if(!X.onb&&!X.pin)startOnb();
    const report=verifyPayrollAgainstShifts({employee,payroll:{employee:payrollEmployee,month:selectedMonth,hours},shifts});
    lastReport=report;
    const labels={worked:"Ore totali",ordinary:"Ore ordinarie",overtime:"Ore straordinarie",worked_rest:"Riposo lavorato",worked_permission:"Permesso lavorato",night:"Ore notturne",sunday:"Ore domenicali",holiday:"Ore festive"};
-   const rows=(report.totals?Object.entries(labels).map(([key,label])=>({label,actual:report.totals[key],expected:hours[key],delta:hours[key]===undefined?null:Math.round((report.totals[key]-hours[key])*100)/100})):[]);
+   const rows=(report.totals?Object.entries(labels).filter(([key])=>typeof report.totals[key]==="number").map(([key,label])=>({label,actual:report.totals[key],expected:hours[key],delta:hours[key]===undefined?null:Math.round((report.totals[key]-hours[key])*100)/100})):[]);
    const status=report.status==="blocked"?"CONFRONTO BLOCCATO":report.status==="matched"?"NESSUNA DIFFERENZA RILEVATA":"DA VERIFICARE";
    result.innerHTML="<b>"+status+"</b>"+(report.issues||[]).map(x=>"<p>"+String(x).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+"</p>").join("")+(rows.length?"<div>"+rows.map(r=>"<p>"+r.label+": turni "+(r.actual===null?"non rilevate":r.actual+" h")+(r.expected===undefined?"":", cedolino "+r.expected+" h, differenza "+(r.delta>0?"+":"")+r.delta+" h")+"</p>").join("")+"</div>":"")+(report.totals?"<p><b>Ore per postazione</b></p>"+Object.entries(report.totals.byPost).map(([p,h])=>"<p>"+p.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))+": "+h+" h</p>").join(""):"");
    byId("printPayrollCheck").disabled=!report.totals;
