@@ -81,8 +81,8 @@ test("Supabase provider uploads, downloads and deletes through private server cr
     await stored.remove();
     await storage.remove(stored.storageKey);
     assert.equal(requests.length, 4);
-    assert.match(requests[0].url, /\\/storage\\/v1\\/object\\/private-pdfs\\//);
-    assert.match(requests[1].url, /\\/storage\\/v1\\/object\\/authenticated\\/private-pdfs\\//);
+    assert.ok(requests[0].url.includes("/storage/v1/object/private-pdfs/"));
+    assert.ok(requests[1].url.includes("/storage/v1/object/authenticated/private-pdfs/"));
     assert.equal(requests[0].init.headers.apikey, "server-only-secret");
     assert.equal(requests[1].init.headers.Authorization, "Bearer server-only-secret");
     assert.deepEqual(JSON.parse(requests[2].init.body), { prefixes: [stored.storageKey] });
