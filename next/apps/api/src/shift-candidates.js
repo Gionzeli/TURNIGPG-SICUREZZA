@@ -63,7 +63,7 @@ export function findShiftCandidates(pages, { periodYear = null } = {}) {
   const periodRange = rosterPeriodRange(pages);
   for (const page of pages) {
     const text = String(page.text ?? "");
-    const period = parsePeriodRange(text);
+    const period = parsePeriodRange(text) ?? globalPeriod;
     const lines = text.split(/\n|(?<=\s{2,})/).map(x => x.trim()).filter(Boolean);
     for (const line of lines) {
       const ranges = [...line.matchAll(new RegExp(TIME_RANGE.source, "gi"))];
