@@ -167,6 +167,7 @@ export default function LocalPdfDemo() {
           ...row,
           ...metadata,
           periodKey: row.type === "shift" && row.date ? row.date.slice(0, 7) : metadata.periodKey,
+          sourceFile: file.name,
           id,
           confirmed: false
         })));
@@ -237,6 +238,7 @@ export default function LocalPdfDemo() {
           <select value={documentType} onChange={event => { const nextType = event.target.value; setConfirmedArchive(previous => ({ ...previous, [documentType]: appendConfirmedRows(previous[documentType] ?? [], candidates) })); setDocumentType(nextType); const metadata = extractLocalDocumentMetadata(pages, nextType); setCandidates(extractLocalCandidates(pages, nextType, Number(periodYear) || null).map((row, id) => ({
           ...row, ...metadata,
           periodKey: row.type === "shift" && row.date ? row.date.slice(0, 7) : metadata.periodKey,
+          sourceFile: fileName,
           id, confirmed: false
         }))); }} disabled={busy} style={{ padding: 10, border: "1px solid #cbd2dc", borderRadius: 8 }}>
             <option value="payslip">Cedolino</option><option value="shift_roster">Turni / ordine di servizio</option>
