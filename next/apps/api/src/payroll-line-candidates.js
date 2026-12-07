@@ -5,7 +5,7 @@ const LABELS = [
   // "Minimale" da solo non identifica con certezza la paga base contrattuale.
   ["base_pay", /paga\s+base|retribuzione\s+base|minimo\s+tabellare/i],
   ["seniority_steps", /scatti\s+di\s+anzianit[aà]|numero\s+scatti|\bscatti\b/i],
-  ["overtime_pay", /straordinari(?:o|a|e)?|straord\./i],
+  ["overtime_pay", /straordinari(?:o|a|e)?|straord\.|straor\./i],
   ["night_pay", /notturn(?:o|a|i|e)|nott\./i],
   ["sunday_pay", /domenical(?:e|i)|domen\./i],
   ["holiday_pay", /festiv(?:o|a|i|e)|fest\./i],
@@ -71,7 +71,7 @@ export function findPayrollLineCandidates(pages) {
           }
         }
       }
-      if (!isAttendancePage && hasOreGiorniColumn && /(?:straordinari(?:o|a|e)?|straord\.)/i.test(lines[index])) {
+      if (!isAttendancePage && hasOreGiorniColumn && /(?:straordinari(?:o|a|e)?|straord\.|straor\.)/i.test(lines[index])) {
         const quantity = lines[index].match(/\b\d{1,2}%\s*(\d{1,3},\d{2})\b/i);
         if (quantity) g4OvertimeRows.push({ line: lines[index], quantity: quantity[1] });
       }
