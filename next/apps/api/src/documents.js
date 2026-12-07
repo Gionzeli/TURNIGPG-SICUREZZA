@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import multer from "multer";
 import { requireUser } from "./auth-security.js";
@@ -97,7 +98,7 @@ export function createDocumentsRouter({ pool, config }) {
         return res.status(400).json({ error: "Identificativo documento non valido" });
       }
       const result = await pool.query(
-        `SELECT storage_key, original_filename FROM source_documents
+        `SELECT storage_key, original_filename, sha256 FROM source_documents
          WHERE id = $1 AND owner_user_id = $2 AND status <> 'deleting'`,
         [req.params.id, req.user.id]
       );
@@ -111,8 +112,17 @@ export function createDocumentsRouter({ pool, config }) {
       try {
         pdf = await readFile(path.join(config.storageDir, storageKey));
       } catch (error) {
-        if (error.code === "ENOENT") return res.status(404).json({ error: "Copia PDF non trovata nello storage" });
-        throw error;
+        if (error.code !== "ENOENT") throw error;
+        try {
+          pdf = await readFile(path.join(config.backupStorageDir, storageKey));
+        } catch (backupError) {
+          if (backupError.code === "ENOENT") return res.status(404).json({ error: "Copia PDF non trovata nello storage primario né nel backup" });
+          throw backupError;
+        }
+      }
+      const actualSha256 = createHash("sha256").update(pdf).digest("hex");
+      if (actualSha256 !== result.rows[0].sha256) {
+        return res.status(503).json({ error: "Copia PDF presente ma verifica integrità non riuscita" });
       }
       const safeName = Array.from(path.basename(String(originalFilename || "documento.pdf")), character => {
         const code = character.charCodeAt(0);
@@ -424,7 +434,7 @@ export function createDocumentsRouter({ pool, config }) {
           aiCandidates = await extractCandidatesWithAI(minimizedPages, { apiKey: config.openaiApiKey, model: config.openaiModel });
         } catch (error) { aiWarning = error.message; }
       }
-      stored = await storePdf(req.file.buffer, config.storageDir);
+      stored = await storePdf(req.file.buffer, config.storageDir, config.backupStorageDir);
       client = await pool.connect();
       await client.query("BEGIN");
       const status = pages.some(page => page.text.length > 0) ? "uploaded" : "review";
