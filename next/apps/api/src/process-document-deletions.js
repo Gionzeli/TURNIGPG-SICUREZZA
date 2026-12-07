@@ -1,12 +1,11 @@
 import "dotenv/config";
 import pg from "pg";
-import { unlink } from "node:fs/promises";
-import path from "node:path";
+import { createPdfStorage } from "./document-storage.js";
 import { config } from "./config.js";
 
 const STORAGE_KEY_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.pdf$/i;
 
-export async function processDocumentDeletions({ pool, storageDir, backupDir = null, limit = 25 }) {
+export async function processDocumentDeletions({ pool, storageDir, backupDir = null, storage = null, storageProvider = "local", supabaseUrl, supabaseServiceRoleKey, supabaseStorageBucket, limit = 25 }) {\n  const pdfStorage = storage ?? createPdfStorage({ storageProvider, storageDir, backupStorageDir: backupDir, supabaseUrl, supabaseServiceRoleKey, supabaseStorageBucket });
   let processed = 0;
   for (let index = 0; index < limit; index += 1) {
     const client = await pool.connect();
@@ -31,13 +30,7 @@ export async function processDocumentDeletions({ pool, storageDir, backupDir = n
         continue;
       }
       let storageError = null;
-      for (const root of [storageDir, backupDir].filter(Boolean)) {
-        try {
-          await unlink(path.join(root, job.storage_key));
-        } catch (error) {
-          if (error.code !== "ENOENT") storageError = error;
-        }
-      }
+      try { await pdfStorage.remove(job.storage_key); } catch (error) { storageError = error; }
       if (storageError) {
         await client.query(
           "UPDATE document_deletion_jobs SET attempts = attempts + 1, last_error_code = $2, updated_at = now() WHERE id = $1",
@@ -68,7 +61,7 @@ if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1]}`).
   if (!config.databaseUrl) throw new Error("DATABASE_URL non configurato");
   const pool = new pg.Pool({ connectionString: config.databaseUrl });
   try {
-    const processed = await processDocumentDeletions({ pool, storageDir: config.storageDir, backupDir: config.backupStorageDir });
+    const processed = await processDocumentDeletions({ pool, ...config });
     process.stdout.write(`Operazioni di cancellazione elaborate: ${processed}\\n`);
   } finally {
     await pool.end();
