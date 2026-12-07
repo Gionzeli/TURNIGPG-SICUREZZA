@@ -78,3 +78,16 @@ test("recognizes ordinary and overtime quantities printed in the payroll summary
   assert.equal(rows.find(row => row.fieldKey === "paid_ordinary_hours")?.candidateValue, "94,15");
   assert.equal(rows.find(row => row.fieldKey === "paid_overtime_hours")?.candidateValue, "40,30");
 });
+
+test("reads Zucchetti ordinary and overtime hours when labels and values are on adjacent rows", () => {
+  const rows = findPayrollLineCandidates([{
+    pageNumber: 3,
+    text: [
+      "Settimane Giorni Ore ordinarie Ore straordinarie Detrazioni CNEL HV17",
+      "4 26 26 13 94,25 40,50 30"
+    ].join("\n")
+  }]);
+  assert.equal(rows.find(row => row.fieldKey === "paid_ordinary_hours")?.candidateValue, "94,25");
+  assert.equal(rows.find(row => row.fieldKey === "paid_overtime_hours")?.candidateValue, "40,50");
+  assert.equal(rows.filter(row => ["paid_ordinary_hours", "paid_overtime_hours"].includes(row.fieldKey)).every(row => !row.ambiguous), true);
+});
