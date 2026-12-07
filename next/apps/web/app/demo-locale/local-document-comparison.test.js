@@ -66,3 +66,26 @@ test("requires verifiable employee and month metadata", () => {
   const shifts = [{ type: "shift", date: "2026-11-17", confirmed: true, shifts: [{ start: "08:00", end: "16:00" }] }];
   assert.equal(compareConfirmedShiftHours(shifts, payroll).status, "incomplete");
 });
+
+test("clips an overnight shift at the end of the payroll month", () => {
+  const shifts = [{
+    type: "shift", employeeKey: "TEST USER", periodKey: "2026-11",
+    date: "2026-11-30", confirmed: true, shifts: [{ start: "22:00", end: "06:00" }]
+  }];
+  const paid = [
+    { type: "payroll", employeeKey: "TEST USER", periodKey: "2026-11", fieldKey: "paid_ordinary_hours", value: "2,00", confirmed: true },
+    { type: "payroll", employeeKey: "TEST USER", periodKey: "2026-11", fieldKey: "paid_overtime_hours", value: "0,00", confirmed: true }
+  ];
+  const result = compareConfirmedShiftHours(shifts, paid);
+  assert.equal(result.status, "aligned");
+  assert.equal(result.scheduledHours, 2);
+});
+
+test("blocks overlapping split shifts instead of double-counting hours", () => {
+  const shifts = [{
+    type: "shift", employeeKey: "TEST USER", periodKey: "2026-11",
+    date: "2026-11-17", confirmed: true,
+    shifts: [{ start: "08:00", end: "13:00" }, { start: "12:00", end: "16:00" }]
+  }];
+  assert.equal(compareConfirmedShiftHours(shifts, payroll).status, "incomplete");
+});
