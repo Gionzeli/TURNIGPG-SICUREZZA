@@ -82,3 +82,19 @@ test("reads separate permessi balances from a Zucchetti ratei table", () => {
     ["permits_residual", "18,00000", "hours"]
   ]);
 });
+
+
+test("reads the Securpol Zucchetti ratei layout when the column header is separate from the Ferie row", () => {
+  const rows = findLeaveCandidates([{
+    pageNumber: 3,
+    text: [
+      "Residuo AP Maturato Goduto Saldo",
+      "Ferie 34,25000 17,25000 13,00000 38,50000 GG."
+    ].join("\n")
+  }]);
+  assert.deepEqual(rows.map(row => [row.fieldKey, row.candidateValue, row.unit]), [
+    ["vacation_accrued", "17,25000", "days"],
+    ["vacation_used", "13,00000", "days"],
+    ["vacation_residual", "38,50000", "days"]
+  ]);
+});
