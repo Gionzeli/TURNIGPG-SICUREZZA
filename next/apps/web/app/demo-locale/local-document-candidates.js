@@ -1,48 +1,79 @@
 const PAYROLL_LABELS = [
-  ["net_pay", /netto\\s+(?:in\\s+)?busta|netto\\s+da\\s+pagare/i],
-  ["base_pay", /paga\\s+base|retribuzione\\s+base|minimo\\s+tabellare/i],
-  ["seniority_steps", /scatti\\s+di\\s+anzianit[aà]|\\bscatti\\b/i],
-  ["overtime_pay", /straordinari(?:o|a|e)?|straord\\./i],
+  ["net_pay", /netto\s+(?:in\s+)?busta|netto\s+da\s+pagare/i],
+  ["base_pay", /paga\s+base|retribuzione\s+base|minimo\s+tabellare/i],
+  ["seniority_steps", /scatti\s+di\s+anzianit[aà]|\bscatti\b/i],
+  ["overtime_pay", /straordinari(?:o|a|e)?|straord\./i],
   ["night_pay", /notturn(?:o|a|i|e)/i],
   ["sunday_pay", /domenical(?:e|i)/i],
   ["holiday_pay", /festiv(?:o|a|i|e)/i],
-  ["rest_not_taken_pay", /riposo\\s+non\\s+godut[oi]/i],
-  ["worked_rest_pay", /riposo\\s+lavorat[oi]/i],
-  ["regional_additional_tax", /addizionale\\s+regionale/i],
-  ["municipal_additional_tax", /addizionale\\s+comunale/i],
-  ["employee_social_security", /contributi?\\s+(?:inps|previdenzial[ei])|inps\\s+lavorator[ei]/i],
-  ["irpef_withholding", /irpef\\s+(?:trattenut[ae]|netta)|ritenute?\\s+irpef/i],
-  ["fifth_assignment", /cessione\\s+(?:del\\s+)?quinto/i],
+  ["rest_not_taken_pay", /riposo\s+non\s+godut[oi]/i],
+  ["worked_rest_pay", /riposo\s+lavorat[oi]/i],
+  ["regional_additional_tax", /addizionale\s+regionale/i],
+  ["municipal_additional_tax", /addizionale\s+comunale/i],
+  ["employee_social_security", /contributi?\s+(?:inps|previdenzial[ei])|inps\s+lavorator[ei]/i],
+  ["irpef_withholding", /irpef\s+(?:trattenut[ae]|netta)|ritenute?\s+irpef/i],
+  ["fifth_assignment", /cessione\s+(?:del\s+)?quinto/i],
   ["garnishment", /pignoramento/i],
-  ["paid_ordinary_hours", /ore\\s+ordinarie(?:\\s+(?:retribuite|pagate))?/i],
-  ["paid_overtime_hours", /ore\\s+straordinarie(?:\\s+(?:retribuite|pagate))?/i],
-  ["paid_night_hours", /ore\\s+notturne\\s+(?:retribuite|pagate)/i],
-  ["paid_sunday_hours", /ore\\s+domenicali\\s+(?:retribuite|pagate)/i],
-  ["paid_holiday_hours", /ore\\s+festive\\s+(?:retribuite|pagate)/i]
+  ["paid_ordinary_hours", /ore\s+ordinarie(?:\s+(?:retribuite|pagate))?/i],
+  ["paid_overtime_hours", /ore\s+straordinarie(?:\s+(?:retribuite|pagate))?/i],
+  ["paid_night_hours", /ore\s+notturne\s+(?:retribuite|pagate)/i],
+  ["paid_sunday_hours", /ore\s+domenicali\s+(?:retribuite|pagate)/i],
+  ["paid_holiday_hours", /ore\s+festive\s+(?:retribuite|pagate)/i]
 ];
-const MONEY = /(?:\\d{1,3}(?:[. ]\\d{3})+|\\d+)[,.]\\d{2,5}/g;
-const DATE = /\\b(\\d{1,2})[/.-](\\d{1,2})(?:[/.-](\\d{2,4}))?\\b/;
-const CLOCKS = /\\b([01]?\\d|2[0-3])[:.]([0-5]\\d)(?:\\s*(?:-|–|—|a|alle)\\s*|\\s+)([01]?\\d|2[0-3])[:.]([0-5]\\d)\\b/gi;\nconst WEEKDAY_ROW = /^\\s*(\\d{1,2})\\s+(lun(?:edì|edi)?|mar(?:tedì|tedi)?|mer(?:coledì|coledi)?|gio(?:vedì|vedi)?|ven(?:erdì|erdi)?|sab(?:ato)?|dom(?:enica)?)\\b/i;\nconst WEEKDAY_INDEX = { lun: 1, mar: 2, mer: 3, gio: 4, ven: 5, sab: 6, dom: 0 };\nconst PERIOD = /\\b(?:dal|periodo\\s+dal)\\s+(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4})\\s+(?:al|fino\\s+al)\\s+(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{4})\\b/i;
+const MONEY = /(?:\d{1,3}(?:[. ]\d{3})+|\d+)[,.]\d{2,5}/g;
+const DATE = /\b(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?\b/;
+const CLOCKS = /\b([01]?\d|2[0-3])[:.]([0-5]\d)(?:\s*(?:-|–|—|a|alle)\s*|\s+)([01]?\d|2[0-3])[:.]([0-5]\d)\b/gi;
+const WEEKDAY_ROW = /^\s*(\d{1,2})\s+(lun(?:edì|edi)?|mar(?:tedì|tedi)?|mer(?:coledì|coledi)?|gio(?:vedì|vedi)?|ven(?:erdì|erdi)?|sab(?:ato)?|dom(?:enica)?)\b/i;
+const WEEKDAY_INDEX = { lun: 1, mar: 2, mer: 3, gio: 4, ven: 5, sab: 6, dom: 0 };
+const PERIOD = /\b(?:dal|periodo\s+dal)\s+(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\s+(?:al|fino\s+al)\s+(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b/i;
 
 function validIsoDate(year, month, day) {
   const d = new Date(Date.UTC(year, month - 1, day));
   return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day;
 }
 
+function printedPeriod(pages) {
+  const text = pages.map(page => String(page.text ?? "")).join("\n");
+  const match = PERIOD.exec(text);
+  if (!match) return null;
+  const start = new Date(Date.UTC(Number(match[3]), Number(match[2]) - 1, Number(match[1])));
+  const end = new Date(Date.UTC(Number(match[6]), Number(match[5]) - 1, Number(match[4])));
+  if (!validIsoDate(Number(match[3]), Number(match[2]), Number(match[1])) ||
+      !validIsoDate(Number(match[6]), Number(match[5]), Number(match[4])) ||
+      end < start || (end - start) / 86400000 > 45) return null;
+  return { start, end };
+}
+
+function resolveWeekdayRow(line, period) {
+  if (!period) return null;
+  const match = WEEKDAY_ROW.exec(line);
+  if (!match) return null;
+  const day = Number(match[1]);
+  const weekday = WEEKDAY_INDEX[match[2].slice(0, 3).toLocaleLowerCase("it")];
+  const matches = [];
+  for (let cursor = new Date(period.start); cursor <= period.end; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
+    if (cursor.getUTCDate() === day && cursor.getUTCDay() === weekday) {
+      matches.push(cursor.toISOString().slice(0, 10));
+    }
+  }
+  return matches.length === 1 ? matches[0] : null;
+}
+
 export function extractLocalCandidates(pages, documentType, periodYear = null) {
   const results = [];
+  const period = printedPeriod(pages);
   for (const page of pages) {
-    const lines = String(page.text ?? "").split(/\\n+/).map(line => line.trim()).filter(Boolean);
+    const pageText = String(page.text ?? "");
+    const lines = pageText.split(/\n+/).map(line => line.trim()).filter(Boolean);
     if (documentType === "payslip") {
-      const attendancePage = /\\bGIORNO\\b/i.test(page.text) && /GIUSTIFICATIVI|TIMBRATURE/i.test(page.text);
+      const attendancePage = /\bGIORNO\b/i.test(pageText) && /GIUSTIFICATIVI|TIMBRATURE/i.test(pageText);
       for (const line of lines) {
         for (const [fieldKey, pattern] of PAYROLL_LABELS) {
           if (attendancePage && ["paid_ordinary_hours", "paid_overtime_hours"].includes(fieldKey)) continue;
-          pattern.lastIndex = 0;
           if (!pattern.test(line)) continue;
           const isHours = fieldKey.startsWith("paid_") && fieldKey.endsWith("_hours");
           const quantity = isHours || fieldKey === "overtime_pay" || fieldKey === "worked_rest_pay"
-            ? [...line.matchAll(/(\\d{1,3}(?:[. ]\\d{3})*[, .]\\d{2,5})\\s*ORE\\b/gi)].map(m => m[1].replace(/ /g, ""))
+            ? [...line.matchAll(/(\d{1,3}(?:[. ]\d{3})*[, .]\d{2,5})\s*ORE\b/gi)].map(m => m[1].replace(/ /g, ""))
             : [];
           const amounts = quantity.length ? quantity : [...line.matchAll(new RegExp(MONEY.source, "g"))].map(m => m[0]);
           const unique = [...new Set(amounts)];
@@ -59,7 +90,7 @@ export function extractLocalCandidates(pages, documentType, periodYear = null) {
       for (const line of lines) {
         const dateMatch = DATE.exec(line);
         const ranges = [...line.matchAll(new RegExp(CLOCKS.source, "gi"))];
-        const restDay = /\\b(riposo|giorno libero)\\b/i.test(line);
+        const restDay = /\b(riposo|giorno libero)\b/i.test(line);
         if (!ranges.length && !restDay) continue;
         let date = null;
         if (dateMatch) {
@@ -67,12 +98,14 @@ export function extractLocalCandidates(pages, documentType, periodYear = null) {
           const rawYear = dateMatch[3];
           const year = rawYear ? Number(rawYear.length === 2 ? "20" + rawYear : rawYear) : periodYear;
           if (year && validIsoDate(year, month, day)) {
-            date = `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+            date = String(year).padStart(4, "0") + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0");
           }
+        } else {
+          date = resolveWeekdayRow(line, period);
         }
         const shifts = ranges.map(m => ({
-          start: `${m[1].padStart(2, "0")}:${m[2]}`,
-          end: `${m[3].padStart(2, "0")}:${m[4]}`
+          start: m[1].padStart(2, "0") + ":" + m[2],
+          end: m[3].padStart(2, "0") + ":" + m[4]
         }));
         results.push({
           type: "shift", pageNumber: page.pageNumber, date, shifts, restDay,
