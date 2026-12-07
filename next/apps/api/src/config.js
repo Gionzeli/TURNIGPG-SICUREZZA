@@ -8,5 +8,6 @@ export const config = {
   openaiApiKey: process.env.OPENAI_API_KEY,
   openaiModel: process.env.OPENAI_MODEL,
   storageDir: path.resolve(process.env.STORAGE_DIR ?? "./storage"),
+  backupStorageDir: path.resolve(process.env.BACKUP_STORAGE_DIR ?? "./storage-backup"),
   maxUploadBytes: 15 * 1024 * 1024
 };
