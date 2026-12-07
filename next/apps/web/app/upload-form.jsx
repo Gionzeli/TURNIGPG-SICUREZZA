@@ -213,6 +213,10 @@ export default function UploadForm() {
         <p>Documento: <strong>{result.document?.original_filename}</strong></p>
         <p style={{ fontSize: 12, color: "#596579", overflowWrap: "anywhere" }}>ID documento: {result.document?.id}</p>
         <p>Pagine lette: {result.extraction?.pagesRead ?? 0} · Con testo: {result.extraction?.pagesWithText ?? 0}</p>
+        {result.extraction?.needsOcr && <p role="alert" style={{ color: "#b42318", background: "#fff4f2", border: "1px solid #f3b4ad", borderRadius: 8, padding: 10 }}>
+          Lettura incompleta: una o più pagine non contengono testo sufficiente. Controlla il PDF originale e verifica manualmente tutte le pagine prima di confermare i dati.
+        </p>}
+        {result.extraction?.ocrPages?.length > 0 && <p style={{ color: "#596579" }}>Pagine elaborate anche con OCR: {result.extraction.ocrPages.join(", ")}</p>}
         <p>Candidati voci cedolino: {result.extraction?.payrollCandidates ?? 0} · Saldi ferie/permessi: {result.extraction?.leaveCandidates ?? 0} · Presenze statino: {result.extraction?.attendanceCandidates ?? 0} · Righe turno: {result.extraction?.shiftCandidates ?? 0}</p>
         {result.extraction?.warning && <p style={{ color: "#9a6700" }}>Avviso: {result.extraction.warning}</p>}
         <p style={{ color: "#596579" }}>I dati sono in attesa di verifica: non usarli ancora per calcolare la retribuzione.</p>
