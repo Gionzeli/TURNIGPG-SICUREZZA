@@ -18,28 +18,64 @@ fileInput.addEventListener("change", () => {
   status.textContent = selectedFile ? `Pronto: ${selectedFile.name}` : "Seleziona un documento.";
 });
 
+async function getLocalModelAsset(modelName) {
+  const modelUrl = new URL(`models/${modelName}.tar`, import.meta.env.BASE_URL, window.location.origin).href;
+  const cacheKey = new Request(modelUrl);
+  let response = null;
+
+  try {
+    const cache = await caches.open("turnigpg-ocr-models-v1");
+    response = await cache.match(cacheKey);
+    if (!response) {
+      status.textContent = `Scaricamento modello ${modelName} (una tantum)…`;
+      response = await fetch(modelUrl, { cache: "no-cache" });
+      if (!response.ok) throw new Error(`Modello ${modelName}: HTTP ${response.status}`);
+      await cache.put(cacheKey, response.clone()).catch(() => {});
+    }
+  } catch (cacheOrFetchError) {
+    if (response?.ok) {
+      // Cache Storage may be disabled in private browsing; keep the fetched response.
+    } else {
+      response = await fetch(modelUrl);
+      if (!response.ok) {
+        throw new Error(`Impossibile scaricare il modello locale ${modelName} (HTTP ${response.status}). Controlla rete e riprova.`);
+      }
+    }
+  }
+
+  return URL.createObjectURL(await response.blob());
+}
+
 async function getEngine() {
   if (!enginePromise) {
-    // Load the large OCR engine only after the user starts recognition.
-    // This keeps the initial page bundle lighter on mobile connections.
-    enginePromise = import("@paddleocr/paddleocr-js")
-      .then(({ PaddleOCR }) => PaddleOCR.create({
-        // Explicit tiny names select the 49-language PP-OCRv6_tiny pair,
-        // including Italian. Use a package-owned worker to keep OCR off UI thread.
-        textDetectionModelName: "PP-OCRv6_tiny_det",
-        textRecognitionModelName: "PP-OCRv6_tiny_rec",
-        worker: true,
-        ortOptions: {
-          backend: "wasm",
-          wasmPaths: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.3/dist/",
-          numThreads: 1,
-          simd: true
-        }
-      }))
-      .catch((error) => {
-        enginePromise = null;
-        throw error;
-      });
+    enginePromise = (async () => {
+      const [detAssetUrl, recAssetUrl] = await Promise.all([
+        getLocalModelAsset("PP-OCRv6_tiny_det"),
+        getLocalModelAsset("PP-OCRv6_tiny_rec")
+      ]);
+      try {
+        const { PaddleOCR } = await import("@paddleocr/paddleocr-js");
+        return await PaddleOCR.create({
+          textDetectionModelName: "PP-OCRv6_tiny_det",
+          textDetectionModelAsset: { url: detAssetUrl },
+          textRecognitionModelName: "PP-OCRv6_tiny_rec",
+          textRecognitionModelAsset: { url: recAssetUrl },
+          worker: true,
+          ortOptions: {
+            backend: "wasm",
+            wasmPaths: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.3/dist/",
+            numThreads: 1,
+            simd: true
+          }
+        });
+      } finally {
+        URL.revokeObjectURL(detAssetUrl);
+        URL.revokeObjectURL(recAssetUrl);
+      }
+    })().catch((error) => {
+      enginePromise = null;
+      throw error;
+    });
   }
   return enginePromise;
 }
@@ -85,7 +121,7 @@ async function runOcr() {
       throw new Error("Formato non supportato: scegli un PDF o un'immagine.");
     }
 
-    status.textContent = "Caricamento motore OCR e modelli multilingue…";
+    status.textContent = "Avvio motore OCR locale e modelli…";
     const engine = await getEngine();
     const recognized = [];
     let completedPages = 0;
@@ -113,7 +149,6 @@ async function runOcr() {
         });
         completedPages += 1;
       } catch (error) {
-        // A damaged or unusually complex page must not discard other pages.
         recognized.push({
           page: index + 1,
           status: "errore",
