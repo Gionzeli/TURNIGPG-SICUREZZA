@@ -1,4 +1,12 @@
-export const viewport = {\n  width: "device-width",\n  initialScale: 1,\n  maximumScale: 5,\n  viewportFit: "cover",\n  themeColor: "#f5f6f8"\n};\n\nexport const metadata = {
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: "cover",
+  themeColor: "#f5f6f8"
+};
+
+export const metadata = {
   title: "Turni GPG",
   description: "Gestione verificabile di turni e buste paga"
 };
