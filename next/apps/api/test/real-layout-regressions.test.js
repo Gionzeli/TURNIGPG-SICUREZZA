@@ -130,3 +130,60 @@ test("G4 weekly roster layout: resolves all six overnight/day shifts and explici
   assert.equal(rows[6].value.restDay, true);
   assert.equal(rows[6].value.shifts.length, 0);
 });
+
+
+test("Securpol real first-page statino transcription: validates month, daily HH,MM rows and summary totals", () => {
+  const page = {
+    pageNumber: 1,
+    text: [
+      "SECURPOL SPA",
+      "PERIODO DI RIFERIMENTO Settembre 2026",
+      "GIORNO ORE GIUSTIFICATIVI TIMBRATURE",
+      "MA 1 FE 7,15",
+      "ME 2",
+      "GI 3",
+      "VE 4 FE 7,15",
+      "SA 5 FE 7,15",
+      "DO 6 FE 7,15",
+      "LU 7 FE 7,15",
+      "MA 8 FE 7,15",
+      "ME 9 FE 7,15",
+      "GI 10",
+      "VE 11",
+      "SA 12 FE 7,15",
+      "DO 13 FE 7,15",
+      "LU 14 FE 7,15",
+      "MA 15 FE 7,15",
+      "ME 16 7,15 0,45 ST 0,45",
+      "GI 17 7,15 4,45 ST 4,45",
+      "VE 18 7,15 1,30 ST 1,30",
+      "SA 19",
+      "DO 20 7,15 0,45 ST 0,45",
+      "LU 21 7,15 4,45 ST 4,45",
+      "MA 22 7,15 0,45 ST 0,45",
+      "ME 23 7,15 0,45 ST 0,45",
+      "GI 24 7,15 4,45 ST 4,45",
+      "VE 25 7,15 4,45 ST 4,45",
+      "SA 26 7,15 2,45 ST 2,45",
+      "DO 27",
+      "LU 28 7,15 4,45 ST 4,45",
+      "MA 29 7,15 4,45 ST 4,45",
+      "ME 30 7,15 4,45 ST 4,45",
+      "Ore ordinarie 94,15hm",
+      "FE FERIE 79,45hm",
+      "ST STRAORDINARIO 40,30hm"
+    ].join("\\n")
+  };
+  const rows = findAttendanceCandidates([page]);
+  const summary = rows.find(row => row.fieldKey === "attendance_summary");
+  const day16 = rows.find(row => row.fieldKey === "attendance_day" && row.candidateValue.date === "2026-09-16");
+  const day19 = rows.find(row => row.fieldKey === "attendance_day" && row.candidateValue.date === "2026-09-19");
+  assert.equal(summary.candidateValue.ordinaryMinutes, 5655);
+  assert.deepEqual(summary.candidateValue.codeTotals.map(item => [item.code, item.minutes]), [
+    ["FE", 4785], ["ST", 2430]
+  ]);
+  assert.equal(day16.candidateValue.ordinaryMinutes, 435);
+  assert.equal(day16.candidateValue.overtimeMinutes, 45);
+  assert.equal(day19, undefined);
+  assert.equal(rows.every(row => row.ambiguous === false), true);
+});
