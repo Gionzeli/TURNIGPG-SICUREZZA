@@ -40,17 +40,6 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - name: Apply database schema
-        run: |
-          node --input-type=module -e '
-            import pg from "pg";
-            import { readFile } from "node:fs/promises";
-            const pool = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
-            await pool.query(await readFile("../../infra/schema.sql", "utf8"));
-            await pool.query(await readFile("../../infra/migrations/004_user_ownership.sql", "utf8"));
-            await pool.query(await readFile("../../infra/migrations/005_account_scoped_entities.sql", "utf8"));
-            await pool.query(await readFile("../../infra/migrations/006_audit_events.sql", "utf8"));
-            await pool.query(await readFile("../../infra/migrations/007_document_deletion_queue.sql", "utf8"));
-            await pool.end();
-          '
+      - name: Apply database schema and migrations
+        run: npm run db:init
       - run: npm test
