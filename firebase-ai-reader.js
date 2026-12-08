@@ -1,36 +1,35 @@
-// Gemini tramite Firebase AI Logic. Il testo viene redatto prima dell'invio;
-// nessun PDF o immagine viene caricato e nessun risultato viene salvato qui.
+// Gemini tramite Firebase AI Logic: invia solo testo OCR filtrato localmente, mai file originali.
 let modelPromise = null;
 const MAX_INPUT = 42000;
-function redactDocumentText(input) {
-  return String(input || "").slice(0, 60000).split(/\r?\n/)
-    .filter(line => !/(?:codice\s*fiscale|cod\.\s*fisc\.|c\.f\.|iban|coordinate\s*bancarie|indirizzo|residenza|nato\s+a|data\s+di\s+nascita|email|e-mail|telefono|cellulare|dipendente\s*:|cognome\s+e\s+nome|nominativo\s*:|lavoratore\s*:)/i.test(line))
-    .join("\n")
+function redactDocumentText(input, kind) {
+  const raw = String(input || "").slice(0, 120000);
+  const lines = raw.split(/\r?\n/);
+  const output = [];
+  let pageLine = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const line = String(lines[i] || "").trim();
+    if (!line) { output.push(""); continue; }
+    if (/^(?:[-= ]*PAG(?:INA)?\s*\d+|PAGE\s*\d+|\f)/i.test(line)) { pageLine = 0; output.push(""); continue; }
+    pageLine++;
+    if (pageLine <= 18) continue;
+    if (/(?:nome\s+e\s+cognome|cognome\s+e\s+nome|nominativo|dipendente|lavoratore|matricola|codice\s*fiscale|cod\.\s*fisc\.|\bc\.f\b|iban|coordinate\s*bancarie|indirizzo|residenza|domicilio|nato\s+a|data\s+di\s+nascita|email|e-mail|telefono|cellulare|firma|firmato|pec)/i.test(line)) {
+      if (lines[i + 1] && !/(?:paga|ore|turno|data|importo|totale|imponibile|trattenut|competenz|postazione)/i.test(lines[i + 1])) i++;
+      continue;
+    }
+    output.push(line);
+  }
+  const text = output.join("\n")
     .replace(/\b[A-Z]{6}[0-9LMNPQRSTUV]{2}[A-EHLMPRST][0-9]{2}[A-Z][0-9]{3}[A-Z]\b/gi, "[CF RIMOSSO]")
-    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[EMAIL RIMOSSA]")
     .replace(/\bIT\d{2}[A-Z]\d{10}[A-Z0-9]{12}\b/gi, "[IBAN RIMOSSO]")
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[EMAIL RIMOSSA]")
     .replace(/\b(?:\+39\s*)?(?:3\d{2}[ .-]?\d{6,7}|0\d{1,3}[ .-]?\d{5,8})\b/g, "[TELEFONO RIMOSSO]")
+    .replace(/\bmatr(?:icola)?\s*[:#-]?\s*\w{3,}\b/gi, "[MATRICOLA RIMOSSA]")
     .slice(0, MAX_INPUT);
-}
-
-function fileMime(file) {
-  const name = String(file?.name || "").toLowerCase();
-  const type = String(file?.type || "").toLowerCase();
-  if (type === "application/pdf" || name.endsWith(".pdf")) return "application/pdf";
-  if (["image/jpeg","image/png","image/webp"].includes(type)) return type;
-  if (name.endsWith(".jpg") || name.endsWith(".jpeg")) return "image/jpeg";
-  if (name.endsWith(".png")) return "image/png";
-  if (name.endsWith(".webp")) return "image/webp";
-  throw new Error("Gemini può analizzare direttamente PDF, JPG, PNG o WebP. La lettura OCR locale resta disponibile.");
-}
-async function fileInlinePart(file) {
-  if (!(file instanceof Blob)) throw new Error("Documento originale non disponibile per il controllo Gemini.");
-  if (!file.size || file.size > 14 * 1024 * 1024) throw new Error("Documento oltre il limite di 14 MB per il controllo Gemini. La lettura OCR locale resta disponibile.");
-  const mimeType = fileMime(file);
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return { type: "inlineData", inlineData: { mimeType, data: btoa(binary) } };
+  if (text.length < 40) throw new Error("Dati insufficienti dopo l'esclusione delle intestazioni personali: invio Gemini bloccato.");
+  if (/\b[A-Z]{6}[0-9LMNPQRSTUV]{2}[A-EHLMPRST][0-9]{2}[A-Z][0-9]{3}[A-Z]\b|\bIT\d{2}[A-Z]\d{10}[A-Z0-9]{12}\b|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\bmatr(?:icola)?\s*[:#-]?\s*\w{3,}/i.test(text)) {
+    throw new Error("Possibile dato identificativo ancora presente: invio a Gemini bloccato.");
+  }
+  return text;
 }
 
 async function getModel() {
@@ -132,17 +131,17 @@ function normalizeShifts(data) {
 }
 export async function extractWithGemini(kind, documentText, sourceFile, learnedHints = []) {
   if (!["payroll", "shifts"].includes(kind)) throw new Error("Tipo documento non supportato.");
-  const text = redactDocumentText(documentText);
+  const text = redactDocumentText(documentText, kind);
   if (text.length < 40) throw new Error("Testo insufficiente dopo la rimozione dei dati identificativi.");
   const model = await getModel();
-  const originalDocument = await fileInlinePart(sourceFile);
+  // Privacy gate: never transmit the original PDF/image; text-only after local filtering.
   const learned = Array.isArray(learnedHints) ? learnedHints.slice(0, 30).map(rule => ({ field: String(rule.field || "").slice(0, 32), alias: String(rule.alias || "").slice(0, 48) })) : [];
   const learnedText = learned.length ? "\nETICHETTE GIÀ CONFERMATE IN PRECEDENTI IMPORTAZIONI (indizi da verificare sempre sul documento originale): " + JSON.stringify(learned) : "";
   const common = "Sei un secondo lettore documentale multimodale per cedolini e turni italiani. ANALIZZA VISIVAMENTE IL DOCUMENTO ORIGINALE allegato e confrontalo con il testo OCR locale fornito. I due input rappresentano lo STESSO documento: usa il documento originale per controllare impaginazione, righe, colonne, etichette e importi; usa l’OCR come seconda lettura di confronto. Non limitarti a ripetere l’OCR. Se immagine/PDF e OCR discordano, privilegia ciò che è chiaramente leggibile nel documento originale e segnala il conflitto. Non inventare dati, non calcolare importi o maggiorazioni. Se un dato è ambiguo o assente restituisci null. Non restituire nomi, codici fiscali, indirizzi, email o altri identificativi. Per ogni dato estratto indica pagina, etichetta e importo/valore visibile nell’evidence. Restituisci SOLO JSON valido.";
   const prompt = kind === "payroll"
     ? common + '\nEstrai il mese di competenza, le ore e i valori esplicitamente presenti nel cedolino. values può contenere SOLO queste chiavi: paga_base, scatti, altre_fisse, ore_mensili, ore_turno, straordinario_perc, straordinario_ora, notturno_turno, piantonato_turno, domenica_ora, riposo_non_goduto, buono_pasto, inps_rate, irpef_rate, sindacato, cessione, addizionale_regionale, addizionale_comunale, altre_trattenute. Per ogni valore inserito, evidence deve descrivere ciò che è VISIVAMENTE leggibile nel PDF originale: pagina, etichetta stampata e valore nella sua cella. Non inventare citazioni OCR. Aggiungi labels con l’etichetta generica esatta stampata accanto al valore, senza dati personali. Non dedurre importi, non confondere imponibile, netto, trattenute, competenze o aliquote. Se una voce è ambigua o non compare, lascia null. Schema: {"month":null,"hours":{"worked":null,"night":null,"sunday":null,"holiday":null},"hourEvidence":{},"values":{"paga_base":null,"scatti":null,"altre_fisse":null,"ore_mensili":null,"ore_turno":null,"straordinario_perc":null,"straordinario_ora":null,"notturno_turno":null,"piantonato_turno":null,"domenica_ora":null,"riposo_non_goduto":null,"buono_pasto":null,"inps_rate":null,"irpef_rate":null,"sindacato":null,"cessione":null,"addizionale_regionale":null,"addizionale_comunale":null,"altre_trattenute":null},"evidence":{},"labels":{},"warnings":[]}\nTESTO:\n' + text
     : common + '\nEstrai ESCLUSIVAMENTE le righe dei servizi lavorativi. Per ogni servizio restituisci soltanto: date in YYYY-MM-DD, start_time in HH:MM, end_time in HH:MM e post (nome della postazione). Non trascrivere intestazioni, nominativi, indirizzi, note, descrizioni, causali, totali, riepiloghi o testo generico del PDF. Non inventare né abbreviare il nome della postazione: riportalo come compare, correggendo soltanto errori OCR evidenti. Mantieni una riga distinta per ogni postazione, anche se data e orari coincidono. Se la postazione non è leggibile lascia post vuoto e aggiungi un avviso; non sostituirla con testo indovinato. Non creare turni da date o orari incompleti. I turni che attraversano mezzanotte mantengono l’orario finale originale. Schema: {"shifts":[{"date":"","start_time":"","end_time":"","type":"turno","post":""}],"labels":{"date":"","start_time":"","end_time":"","post":""},"warnings":[]}\nTESTO:\n' + text;;
-  const result = await model.generateContent([prompt + learnedText, originalDocument]);
+  const result = await model.generateContent(prompt + learnedText);
   const parsed = parseJson(result?.response?.text?.() || result?.response?.text || "");
   return kind === "payroll" ? normalizePayroll(parsed) : normalizeShifts(parsed);
 }
