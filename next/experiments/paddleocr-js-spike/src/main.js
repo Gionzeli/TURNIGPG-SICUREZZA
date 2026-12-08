@@ -8,6 +8,7 @@ const fileInput = document.querySelector("#file");
 const runButton = document.querySelector("#run");
 const status = document.querySelector("#status");
 const output = document.querySelector("#output");
+const MAX_FILE_BYTES = 30 * 1024 * 1024;
 let selectedFile = null;
 let enginePromise = null;
 
@@ -21,8 +22,8 @@ fileInput.addEventListener("change", () => {
 async function getEngine() {
   if (!enginePromise) {
     enginePromise = PaddleOCR.create({
-      lang: "it",
-      ocrVersion: "PP-OCRv6",
+      // Explicit tiny model names select the multilingual 49-language model,
+      // including Italian. The lang option is not used for explicit model names.
       textDetectionModelName: "PP-OCRv6_tiny_det",
       textRecognitionModelName: "PP-OCRv6_tiny_rec",
       ortOptions: { backend: "wasm", numThreads: 1, simd: true }
@@ -41,6 +42,7 @@ async function renderPdfPage(pdf, pageNumber, scale = 1.6) {
   canvas.width = Math.ceil(viewport.width);
   canvas.height = Math.ceil(viewport.height);
   const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) throw new Error("Canvas non disponibile in questo browser.");
   await page.render({ canvasContext: context, viewport }).promise;
   return canvas;
 }
@@ -49,24 +51,33 @@ async function runOcr() {
   if (!selectedFile) return;
   runButton.disabled = true;
   output.textContent = "";
+  const pageImages = [];
+  let pdfDocument = null;
   try {
-    status.textContent = "Caricamento motore OCR e modello italiano…";
-    const engine = await getEngine();
+    if (selectedFile.size > MAX_FILE_BYTES) {
+      throw new Error("Per questa prova il documento deve essere inferiore a 30 MB.");
+    }
+
     const isPdf = selectedFile.type === "application/pdf" || selectedFile.name.toLowerCase().endsWith(".pdf");
-    const pageImages = [];
     if (isPdf) {
       status.textContent = "Apertura PDF nel browser…";
       const bytes = await selectedFile.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
-      if (pdf.numPages > 6) throw new Error("Per questa prova sono consentite al massimo 6 pagine.");
-      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
-        status.textContent = `Preparazione pagina ${pageNumber}/${pdf.numPages}…`;
-        pageImages.push(await renderPdfPage(pdf, pageNumber));
+      pdfDocument = await pdfjsLib.getDocument({ data: bytes }).promise;
+      if (pdfDocument.numPages > 6) {
+        throw new Error("Per questa prova sono consentite al massimo 6 pagine.");
       }
-    } else {
+      for (let pageNumber = 1; pageNumber <= pdfDocument.numPages; pageNumber += 1) {
+        status.textContent = `Preparazione pagina ${pageNumber}/${pdfDocument.numPages}…`;
+        pageImages.push(await renderPdfPage(pdfDocument, pageNumber));
+      }
+    } else if (selectedFile.type.startsWith("image/")) {
       pageImages.push(selectedFile);
+    } else {
+      throw new Error("Formato non supportato: scegli un PDF o un'immagine.");
     }
 
+    status.textContent = "Caricamento motore OCR e modello italiano…";
+    const engine = await getEngine();
     const recognized = [];
     for (let index = 0; index < pageImages.length; index += 1) {
       status.textContent = `Riconoscimento OCR pagina ${index + 1}/${pageImages.length}…`;
@@ -83,6 +94,13 @@ async function runOcr() {
   } catch (error) {
     status.textContent = `Errore nella prova: ${error?.message ?? String(error)}`;
   } finally {
+    if (pdfDocument) await pdfDocument.destroy().catch(() => {});
+    for (const canvas of pageImages) {
+      if (canvas instanceof HTMLCanvasElement) {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+    }
     runButton.disabled = !selectedFile;
   }
 }
