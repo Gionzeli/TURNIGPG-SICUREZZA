@@ -8,6 +8,7 @@ const runButton = document.querySelector("#run");
 const status = document.querySelector("#status");
 const output = document.querySelector("#output");
 const copyButton = document.querySelector("#copy");
+const downloadButton = document.querySelector("#download");
 const MAX_FILE_BYTES = 30 * 1024 * 1024;
 let selectedFile = null;
 let enginePromise = null;
@@ -17,6 +18,7 @@ fileInput.addEventListener("change", () => {
   runButton.disabled = !selectedFile;
   output.textContent = "";
   copyButton.disabled = true;
+  downloadButton.disabled = true;
   status.textContent = selectedFile ? `Pronto: ${selectedFile.name}` : "Seleziona un documento.";
 });
 
@@ -160,6 +162,7 @@ async function runOcr() {
     }
     output.textContent = JSON.stringify(recognized, null, 2);
     copyButton.disabled = !output.textContent;
+    downloadButton.disabled = !output.textContent;
     status.textContent = `Completato: ${completedPages}/${pageImages.length} pagine elaborate. Controlla il testo: questa prova non salva né conferma dati.`;
   } catch (error) {
     status.textContent = `Errore nella prova: ${error?.message ?? String(error)}`;
@@ -207,3 +210,25 @@ async function copyExtractedText() {
 }
 
 copyButton.addEventListener("click", copyExtractedText);
+
+
+function downloadExtractedText() {
+  const textToSave = output.textContent.trim();
+  if (!textToSave) {
+    status.textContent = "Non c'è ancora testo da salvare. Esegui prima il riconoscimento.";
+    return;
+  }
+  const baseName = (selectedFile?.name ?? "risultato-ocr").replace(/\\.[^.]+$/, "").replace(/[^a-z0-9_-]+/gi, "-");
+  const blob = new Blob([textToSave], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${baseName || "risultato-ocr"}-testo-estratto.txt`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  status.textContent = "File TXT scaricato. Ora allegalo a questa chat con il pulsante +.";
+}
+
+downloadButton.addEventListener("click", downloadExtractedText);
