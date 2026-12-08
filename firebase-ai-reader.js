@@ -11,7 +11,7 @@ function redactDocumentText(input, kind) {
     if (!line) { output.push(""); continue; }
     if (/^(?:[-= ]*PAG(?:INA)?\s*\d+|PAGE\s*\d+|\f)/i.test(line)) { pageLine = 0; output.push(""); continue; }
     pageLine++;
-    if (pageLine <= 18) continue;
+    if (pageLine <= 3) continue;
     if (/(?:nome\s+e\s+cognome|cognome\s+e\s+nome|nominativo|dipendente|lavoratore|matricola|codice\s*fiscale|cod\.\s*fisc\.|\bc\.f\b|iban|coordinate\s*bancarie|indirizzo|residenza|domicilio|nato\s+a|data\s+di\s+nascita|email|e-mail|telefono|cellulare|firma|firmato|pec)/i.test(line)) {
       if (lines[i + 1] && !/(?:paga|ore|turno|data|importo|totale|imponibile|trattenut|competenz|postazione)/i.test(lines[i + 1])) i++;
       continue;
