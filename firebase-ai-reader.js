@@ -30,7 +30,7 @@ async function fileInlinePart(file) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   let binary = "";
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return { inlineData: { mimeType, data: btoa(binary) } };
+  return { type: "inlineData", inlineData: { mimeType, data: btoa(binary) } };
 }
 
 async function getModel() {
