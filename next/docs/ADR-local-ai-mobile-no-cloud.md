@@ -20,7 +20,7 @@ Integrare un modello linguistico eseguito sul dispositivo, senza API AI a pagame
 
 ### Decisione sul modello
 - Gemma 3 1B IT int4 (circa 529 MB nel tutorial Google) resta solo un candidato di ricerca: non va collegato al runtime Web finché non esiste una build Web ufficialmente compatibile e verificata.
-- Non adottare automaticamente Gemma 4 E2B: la dimensione di circa 2,58 GB lo rende un'opzione troppo pesante come scelta predefinita.
+- Non adottare automaticamente Gemma 4 E2B: la build browser considerata nella diagnostica pesa circa 2,34 GB decimali (2,18 GiB), quindi è troppo pesante come download predefinito su telefoni.
 - Prima di selezionare un modello, confrontare i modelli effettivamente presenti nella raccolta LiteRT-LM Web, le licenze, la dimensione reale e i requisiti hardware.
 - Non riproporre Qwen, PaddleOCR o il precedente stack OCR contestato.
 
@@ -40,7 +40,7 @@ Integrare un modello linguistico eseguito sul dispositivo, senza API AI a pagame
 - Non è stato aggiunto al progetto e non sostituisce la decisione di tenere disattivato il vecchio OCR. Prima serve una prova isolata, con asset fissati/versionati e test sui documenti Securpol/G4.
 
 ## Limite documenti fotografati/scansionati
-Gemma 3 1B è un modello testuale: non legge direttamente le immagini delle pagine. Per i PDF scansionati o le foto serve un componente OCR/visione separato, da valutare senza riattivare alla cieca il vecchio stack che ha dato problemi. Finché questo componente non è verificato, l'app deve dichiarare quando il PDF non contiene testo leggibile e non inventare campi.
+Gemma 4 E2B è un modello testuale: non legge direttamente le immagini delle pagine. Per i PDF scansionati o le foto serve un componente OCR/visione separato, da valutare senza riattivare alla cieca il vecchio stack che ha dato problemi. Finché questo componente non è verificato, l'app deve dichiarare quando il PDF non contiene testo leggibile e non inventare campi.
 
 ## Compatibilità e condizioni di attivazione
 - Rilevare WebGPU, memoria disponibile, spazio libero e versione runtime prima di proporre il download.
