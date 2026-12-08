@@ -685,7 +685,7 @@ function parsePayslip(text,fields,customAliases){
   };
   if(out.paga_base===undefined){
    for(const row of fixedRows){
-    if(!/\\bminimale\\b/i.test(row.map(cell=>cell.text).join(" ")))continue;
+    if(!/\bminimale\b/i.test(row.map(cell=>cell.text).join(" ")))continue;
     const value=uniqueAmountOnRow(row);
     if(value!==null){out.paga_base=value;out.details.paga_base={matchedAlias:"Paga base / MINIMALE",source:row.map(cell=>cell.text).join(" | "),value,method:"profilo Zucchetti Securpol: importo univoco della riga MINIMALE"};}
     break;
