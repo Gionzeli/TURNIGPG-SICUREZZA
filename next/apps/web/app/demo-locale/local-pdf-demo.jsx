@@ -68,7 +68,7 @@ export default function LocalPdfDemo() {
       const restored = { payslip: [], shift_roster: [] };
       for (const record of records) {
         if (restored[record.documentType]) {
-          restored[record.documentType] = appendConfirmedRows(restored[record.documentType], record.rows || []);
+          restored[record.documentType] = appendConfirmedRows(restored[record.documentType], (record.rows || []).map(row => ({ ...row, documentKey: record.documentKey })));
         }
       }
       setConfirmedArchive(restored);
@@ -282,9 +282,13 @@ export default function LocalPdfDemo() {
     if (!documentKey || !confirmed.length) return;
     try {
       await saveConfirmedDocument({ documentKey, documentType, sourceFile: fileName, rows: confirmed });
+      const taggedRows = confirmed.map(row => ({ ...row, documentKey }));
       setConfirmedArchive(previous => ({
         ...previous,
-        [documentType]: appendConfirmedRows(previous[documentType] ?? [], confirmed)
+        [documentType]: [
+          ...(previous[documentType] ?? []).filter(row => row.documentKey !== documentKey),
+          ...taggedRows
+        ]
       }));
       setConfirmedSaveNotice("Dati confermati salvati su questo dispositivo.");
     } catch (err) {
