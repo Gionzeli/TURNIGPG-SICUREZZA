@@ -22,10 +22,11 @@ fileInput.addEventListener("change", () => {
 async function getEngine() {
   if (!enginePromise) {
     enginePromise = PaddleOCR.create({
-      // Explicit tiny model names select the multilingual 49-language model,
-      // including Italian. The lang option is not used for explicit model names.
+      // Explicit tiny names select the 49-language PP-OCRv6_tiny pair,
+      // including Italian. Use a package-owned worker to keep OCR off UI thread.
       textDetectionModelName: "PP-OCRv6_tiny_det",
       textRecognitionModelName: "PP-OCRv6_tiny_rec",
+      worker: true,
       ortOptions: { backend: "wasm", numThreads: 1, simd: true }
     }).catch((error) => {
       enginePromise = null;
@@ -76,11 +77,11 @@ async function runOcr() {
       throw new Error("Formato non supportato: scegli un PDF o un'immagine.");
     }
 
-    status.textContent = "Caricamento motore OCR e modello italiano…";
+    status.textContent = "Caricamento motore OCR e modelli multilingue…";
     const engine = await getEngine();
     const recognized = [];
     for (let index = 0; index < pageImages.length; index += 1) {
-      status.textContent = `Riconoscimento OCR pagina ${index + 1}/${pageImages.length}…`;
+      status.textContent = `Riconoscimento pagina ${index + 1}/${pageImages.length}…`;
       const [result] = await engine.predict(pageImages[index]);
       const lines = (result?.items ?? []).map((item) => ({
         text: item.text,
