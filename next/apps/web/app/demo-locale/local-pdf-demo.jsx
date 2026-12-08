@@ -282,7 +282,9 @@ export default function LocalPdfDemo() {
     if (!documentKey || !confirmed.length) return;
     try {
       await saveConfirmedDocument({ documentKey, documentType, sourceFile: fileName, rows: confirmed });
-      setConfirmedArchive(previous => ({\n        ...previous,\n        [documentType]: appendConfirmedRows(previous[documentType] ?? [], confirmed)
+      setConfirmedArchive(previous => ({
+        ...previous,
+        [documentType]: appendConfirmedRows(previous[documentType] ?? [], confirmed)
       }));
       setConfirmedSaveNotice("Dati confermati salvati su questo dispositivo.");
     } catch (err) {
