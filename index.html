@@ -1016,7 +1016,7 @@ async function aiImport(kind,f,st){
   }
   documentText=await readDocumentText(f,st,kind);
   lastGeminiDocumentResult=null;lastGeminiFailure="";
-  if((kind==="p"||kind==="t")&&confirm("CONTROLLO AI ONLINE (facoltativo)\\n\\nVuoi inviare a Google Gemini, tramite Firebase AI Logic, il testo OCR del documento? Prima dell'invio vengono rimossi i principali identificativi (codice fiscale, nome, email, telefono e IBAN), ma la redazione potrebbe non eliminare ogni dato personale. Google elabora il testo secondo i termini del servizio. Il PDF e le immagini non vengono caricati. Se scegli Annulla, continua soltanto la lettura locale.")){
+  if((kind==="p"||kind==="t")&&confirm("CONTROLLO AI ONLINE (facoltativo)\\n\\nVuoi inviare a Google Gemini, tramite Firebase AI Logic, il testo OCR del documento? Prima dell'invio vengono rimossi i principali identificativi (codice fiscale, nome, email, telefono e IBAN), ma la redazione potrebbe non eliminare ogni dato personale. Google elabora il testo secondo i propri termini; nel livello gratuito i contenuti possono essere usati per migliorare i prodotti Google. Non inviare dati senza consenso informato. Il PDF e le immagini non vengono caricati. Se scegli Annulla, continua soltanto la lettura locale.")){
    try{
     st.textContent="Gemini controlla il testo OCR redatto…";
     const aiModule=await import("./firebase-ai-reader.js?v=1");
