@@ -37,6 +37,6 @@ app.use((error, _req, res, _next) => {
   return res.status(500).json({ error: "Errore interno del server" });
 });
 
-app.listen(config.port, () => {
-  console.log(`Turni GPG API listening on :${config.port}`);
+app.listen(config.port, config.host, () => {
+  console.log(`Turni GPG API listening on ${config.host}:${config.port}`);
 });
