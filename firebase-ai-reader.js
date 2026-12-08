@@ -12,6 +12,27 @@ function redactDocumentText(input) {
     .replace(/\b(?:\+39\s*)?(?:3\d{2}[ .-]?\d{6,7}|0\d{1,3}[ .-]?\d{5,8})\b/g, "[TELEFONO RIMOSSO]")
     .slice(0, MAX_INPUT);
 }
+
+function fileMime(file) {
+  const name = String(file?.name || "").toLowerCase();
+  const type = String(file?.type || "").toLowerCase();
+  if (type === "application/pdf" || name.endsWith(".pdf")) return "application/pdf";
+  if (["image/jpeg","image/png","image/webp"].includes(type)) return type;
+  if (name.endsWith(".jpg") || name.endsWith(".jpeg")) return "image/jpeg";
+  if (name.endsWith(".png")) return "image/png";
+  if (name.endsWith(".webp")) return "image/webp";
+  throw new Error("Gemini può analizzare direttamente PDF, JPG, PNG o WebP. La lettura OCR locale resta disponibile.");
+}
+async function fileInlinePart(file) {
+  if (!(file instanceof Blob)) throw new Error("Documento originale non disponibile per il controllo Gemini.");
+  if (!file.size || file.size > 20 * 1024 * 1024) throw new Error("Documento oltre il limite di 20 MB per il controllo Gemini. La lettura OCR locale resta disponibile.");
+  const mimeType = fileMime(file);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return { inlineData: { mimeType, data: btoa(binary) } };
+}
+
 async function getModel() {
   if (modelPromise) return modelPromise;
   modelPromise = (async () => {
@@ -100,16 +121,17 @@ function normalizeShifts(data) {
   }
   return { shifts, warnings: Array.isArray(data?.warnings) ? data.warnings.map(x => String(x).slice(0, 180)).slice(0, 10) : [] };
 }
-export async function extractWithGemini(kind, documentText) {
+export async function extractWithGemini(kind, documentText, sourceFile) {
   if (!["payroll", "shifts"].includes(kind)) throw new Error("Tipo documento non supportato.");
   const text = redactDocumentText(documentText);
   if (text.length < 40) throw new Error("Testo insufficiente dopo la rimozione dei dati identificativi.");
   const model = await getModel();
-  const common = "Sei un estrattore documentale per cedolini e turni italiani. Il testo può contenere errori OCR. Non inventare dati, non calcolare importi o maggiorazioni. Usa solo dati espliciti. Se un dato è ambiguo o assente restituisci null. Non restituire nomi, codici fiscali, indirizzi, email o altri identificativi. Restituisci SOLO JSON valido.";
+  const originalDocument = await fileInlinePart(sourceFile);
+  const common = "Sei un secondo lettore documentale multimodale per cedolini e turni italiani. ANALIZZA VISIVAMENTE IL DOCUMENTO ORIGINALE allegato e confrontalo con il testo OCR locale fornito. I due input rappresentano lo STESSO documento: usa il documento originale per controllare impaginazione, righe, colonne, etichette e importi; usa l’OCR come seconda lettura di confronto. Non limitarti a ripetere l’OCR. Se immagine/PDF e OCR discordano, privilegia ciò che è chiaramente leggibile nel documento originale e segnala il conflitto. Non inventare dati, non calcolare importi o maggiorazioni. Se un dato è ambiguo o assente restituisci null. Non restituire nomi, codici fiscali, indirizzi, email o altri identificativi. Per ogni dato estratto indica pagina, etichetta e importo/valore visibile nell’evidence. Restituisci SOLO JSON valido.";
   const prompt = kind === "payroll"
     ? common + '\nEstrai il mese di competenza, le ore e i valori esplicitamente presenti nel cedolino. values può contenere SOLO queste chiavi: paga_base, scatti, altre_fisse, ore_mensili, ore_turno, straordinario_perc, straordinario_ora, notturno_turno, piantonato_turno, domenica_ora, riposo_non_goduto, buono_pasto, inps_rate, irpef_rate, sindacato, cessione, addizionale_regionale, addizionale_comunale, altre_trattenute. Per ogni valore inserito, evidence deve contenere una breve citazione della riga OCR che lo dimostra. Non dedurre importi, non confondere imponibile, netto, trattenute, competenze o aliquote. Se una voce è ambigua o non compare, lascia null. Schema: {"month":null,"hours":{"worked":null,"night":null,"sunday":null,"holiday":null},"hourEvidence":{},"values":{"paga_base":null,"scatti":null,"altre_fisse":null,"ore_mensili":null,"ore_turno":null,"straordinario_perc":null,"straordinario_ora":null,"notturno_turno":null,"piantonato_turno":null,"domenica_ora":null,"riposo_non_goduto":null,"buono_pasto":null,"inps_rate":null,"irpef_rate":null,"sindacato":null,"cessione":null,"addizionale_regionale":null,"addizionale_comunale":null,"altre_trattenute":null},"evidence":{},"warnings":[]}\nTESTO:\n' + text
     : common + '\nEstrai ESCLUSIVAMENTE le righe dei servizi lavorativi. Per ogni servizio restituisci soltanto: date in YYYY-MM-DD, start_time in HH:MM, end_time in HH:MM e post (nome della postazione). Non trascrivere intestazioni, nominativi, indirizzi, note, descrizioni, causali, totali, riepiloghi o testo generico del PDF. Non inventare né abbreviare il nome della postazione: riportalo come compare, correggendo soltanto errori OCR evidenti. Mantieni una riga distinta per ogni postazione, anche se data e orari coincidono. Se la postazione non è leggibile lascia post vuoto e aggiungi un avviso; non sostituirla con testo indovinato. Non creare turni da date o orari incompleti. I turni che attraversano mezzanotte mantengono l’orario finale originale. Schema: {"shifts":[{"date":"","start_time":"","end_time":"","type":"turno","post":""}],"warnings":[]}\nTESTO:\n' + text;;
-  const result = await model.generateContent(prompt);
+  const result = await model.generateContent([prompt, originalDocument]);
   const parsed = parseJson(result?.response?.text?.() || result?.response?.text || "");
   return kind === "payroll" ? normalizePayroll(parsed) : normalizeShifts(parsed);
 }
