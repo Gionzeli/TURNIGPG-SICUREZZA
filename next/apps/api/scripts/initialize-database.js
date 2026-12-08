@@ -1,7 +1,9 @@
 import pg from "pg";
+import dotenv from "dotenv";
 import { readFile } from "node:fs/promises";
 
-const databaseUrl = process.env.DATABASE_URL;
+dotenv.config({ path: new URL("../../../.env", import.meta.url) });
+const databaseUrl = process.env.DATABASE_URL ?? process.env.TEST_DATABASE_URL;
 if (!databaseUrl) throw new Error("DATABASE_URL non configurato");
 
 const sqlFiles = [
