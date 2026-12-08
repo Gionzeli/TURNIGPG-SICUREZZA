@@ -142,16 +142,16 @@ export async function extractWithGemini(kind, documentText, redactedPages, learn
     ? common + '\nEstrai il mese di competenza, le ore e i valori esplicitamente presenti nel cedolino. values può contenere SOLO queste chiavi: paga_base, scatti, altre_fisse, ore_mensili, ore_turno, straordinario_perc, straordinario_ora, notturno_turno, piantonato_turno, domenica_ora, riposo_non_goduto, buono_pasto, inps_rate, irpef_rate, sindacato, cessione, addizionale_regionale, addizionale_comunale, altre_trattenute. Per ogni valore inserito, evidence deve descrivere ciò che è VISIVAMENTE leggibile nella copia visiva oscurata: pagina, etichetta stampata e valore nella sua cella. Non inventare citazioni OCR. Aggiungi labels con l’etichetta generica esatta stampata accanto al valore, senza dati personali. Non dedurre importi, non confondere imponibile, netto, trattenute, competenze o aliquote. Se una voce è ambigua o non compare, lascia null. Schema: {"month":null,"hours":{"worked":null,"night":null,"sunday":null,"holiday":null},"hourEvidence":{},"values":{"paga_base":null,"scatti":null,"altre_fisse":null,"ore_mensili":null,"ore_turno":null,"straordinario_perc":null,"straordinario_ora":null,"notturno_turno":null,"piantonato_turno":null,"domenica_ora":null,"riposo_non_goduto":null,"buono_pasto":null,"inps_rate":null,"irpef_rate":null,"sindacato":null,"cessione":null,"addizionale_regionale":null,"addizionale_comunale":null,"altre_trattenute":null},"evidence":{},"labels":{},"warnings":[]}\nTESTO:\n' + text
     : common + '\nEstrai ESCLUSIVAMENTE le righe dei servizi lavorativi. Per ogni servizio restituisci soltanto: date in YYYY-MM-DD, start_time in HH:MM, end_time in HH:MM e post (nome della postazione). Non trascrivere intestazioni, nominativi, indirizzi, note, descrizioni, causali, totali, riepiloghi o testo generico del PDF. Non inventare né abbreviare il nome della postazione: riportalo come compare, correggendo soltanto errori OCR evidenti. Mantieni una riga distinta per ogni postazione, anche se data e orari coincidono. Se la postazione non è leggibile lascia post vuoto e aggiungi un avviso; non sostituirla con testo indovinato. Non creare turni da date o orari incompleti. I turni che attraversano mezzanotte mantengono l’orario finale originale. Schema: {"shifts":[{"date":"","start_time":"","end_time":"","type":"turno","post":""}],"labels":{"date":"","start_time":"","end_time":"","post":""},"warnings":[]}\nTESTO:\n' + text;;
   if (!Array.isArray(redactedPages) || !redactedPages.length || redactedPages.length > 6) throw new Error("Copia visiva oscurata non disponibile: invio Gemini bloccato.");
-  const parts = [{ text: prompt + learnedText }];
+  const parts = [prompt + learnedText];
   let totalBytes = 0;
   for (const blob of redactedPages) {
-    if (!(blob instanceof Blob) || blob.type !== "image/png" || !blob.size || blob.size > 7 * 1024 * 1024) throw new Error("Pagina visiva non valida o troppo grande.");
+    if (!(blob instanceof Blob) || blob.type !== "image/png" || !blob.size || blob.size > 4 * 1024 * 1024) throw new Error("Pagina visiva non valida o troppo grande.");
     const bytes = new Uint8Array(await blob.arrayBuffer());
     totalBytes += bytes.byteLength;
-    if (totalBytes > 16 * 1024 * 1024) throw new Error("Copia oscurata troppo grande per l'invio.");
+    if (totalBytes > 12 * 1024 * 1024) throw new Error("Copia oscurata troppo grande per l'invio.");
     let binary = "";
     for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    parts.push({ inlineData: { mimeType: "image/png", data: btoa(binary) } });
+    parts.push({ type: "inlineData", inlineData: { mimeType: "image/png", data: btoa(binary) } });
   }
   const result = await model.generateContent(parts);
   const parsed = parseJson(result?.response?.text?.() || result?.response?.text || "");
