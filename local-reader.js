@@ -38,13 +38,13 @@ async function loadPaddleOCR(onProgress){
  if(!window.LocalPaddleOCR) await import("./vendor/paddle/paddleocr.bundle.js");
  if(!_paddleCtor){
   _paddleCtor=Promise.resolve(window.LocalPaddleOCR||null).then(m=>{
-   if(!m||typeof m.createOffline!=="function")throw new Error("Wrapper PaddleOCR offline non installato.");
+   if(!m||typeof m.createOffline!=="function")throw new Error("Motore OCR locale non disponibile.");
    return m;
   }).catch(e=>{_paddleCtor=null;throw e});
  }
  const PaddleOCR=await _paddleCtor;
  if(!_paddleInstance){
-  onProgress?.({phase:"paddle",detail:"Caricamento modello PaddleOCR di controllo sul dispositivo…"});
+  onProgress?.({phase:"paddle",detail:"Preparazione del riconoscimento del testo…"});
   _paddleInstance=PaddleOCR.createOffline({lang:"it",ocrVersion:"PP-OCRv6",backend:"wasm"})
    .catch(e=>{_paddleInstance=null;throw e});
  }
@@ -175,7 +175,7 @@ async function ocrPayslipImages(images,onProgress,options={}){
   const results=await ocr.predict(images[i]),result=results?.[0],text=rowsFromPaddle(result?.items,options?.withGeometry===true);
   if(text)pages.push("PAGINA "+(i+1)+":\n"+text);
  }
- if(!pages.length)throw new Error("PaddleOCR locale non ha restituito testo.");
+ if(!pages.length)throw new Error("Il riconoscimento del testo non ha restituito risultati.");
  return pages.join("\n\n").slice(0,60000);
 }
 
@@ -184,7 +184,7 @@ async function ocrDocumentImages(images,onProgress,options={}){
  const pages=[],warnings=[];
  let paddle;
  try{paddle=await loadPaddleOCR(onProgress)}
- catch(error){return{text:"",warnings:["PaddleOCR locale non disponibile: "+String(error?.message||error).replace(/[<>]/g,"").slice(0,160)]}}
+ catch(error){return{text:"",warnings:["OCR locale non disponibile: "+String(error?.message||error).replace(/[<>]/g,"").slice(0,160)]}}
  for(let i=0;i<images.length;i++){
   const rawPageIndex=Number(options.pageNumbers?.[i]);
   const pageNumber=Number.isInteger(rawPageIndex)&&rawPageIndex>=0?rawPageIndex+1:i+1;
@@ -193,8 +193,8 @@ async function ocrDocumentImages(images,onProgress,options={}){
    const result=(await paddle.predict(images[i]))?.[0];
    const pageText=rowsFromPaddle(result?.items,options.withGeometry===true);
    if(pageText.trim())pages.push("PAGINA "+pageNumber+":\n"+pageText);
-   else warnings.push("Pagina "+pageNumber+": PaddleOCR non ha riconosciuto testo sufficiente.");
-  }catch(error){warnings.push("Pagina "+pageNumber+": lettura PaddleOCR non riuscita ("+String(error?.message||error).replace(/[<>]/g,"").slice(0,150)+").")}
+   else warnings.push("Pagina "+pageNumber+": Il riconoscimento non ha trovato testo sufficiente.");
+  }catch(error){warnings.push("Pagina "+pageNumber+": lettura OCR non riuscita ("+String(error?.message||error).replace(/[<>]/g,"").slice(0,150)+").")}
  }
  return{text:pages.join("\n\n").slice(0,60000),warnings};
 }
