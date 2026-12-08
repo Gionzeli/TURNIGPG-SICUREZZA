@@ -1,7 +1,7 @@
 [
   {
-    "v": "3.354",
+    "v": "3.355",
     "d": "2026-12-08",
-    "t": "Pulizia tecnica: rimosso Qwen e le sue dipendenze dal caricamento e dalla build. Rimangono PDF.js e un solo motore OCR locale; Gemini resta facoltativo e richiede consenso. Aggiornate le informazioni su dati, privacy e pubblicazione."
+    "t": "Pulizia tecnica: rimossi i vecchi moduli Qwen e il confronto cedolino/turni non più previsto; eliminata la pagina OCR sperimentale dalla pubblicazione. Conservato il motore OCR locale necessario ai PDF scannerizzati e mantenute lettura documenti, turni, busta paga e archivio documenti."
   }
 ]
