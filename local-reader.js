@@ -1112,8 +1112,8 @@ async function redactPageImage(blob){
  for(const r of rects){const x=Math.max(0,Math.floor(r.x)-pad),y=Math.max(0,Math.floor(r.y)-pad),w=Math.min(canvas.width-x,Math.ceil(r.w)+pad*2),h=Math.min(canvas.height-y,Math.ceil(r.h)+pad*2);if(w>0&&h>0)ctx.fillRect(x,y,w,h);}
  const safeBlob=await new Promise((resolve,reject)=>canvas.toBlob(v=>v?resolve(v):reject(new Error("Impossibile appiattire la copia oscurata.")),"image/png"));
  if(!safeBlob?.size)throw new Error("Copia oscurata vuota.");
- const check=(await PaddleOCR.predict(safeBlob))?.[0],checkText=(check?.items||[]).map(x=>String(x?.text||"")).join(" ");
- if(sensitive.test(checkText)||direct.test(checkText))throw new Error("La verifica OCR ha ancora rilevato possibili dati personali.");
+ const check=(await PaddleOCR.predict(safeBlob))?.[0],checkText=rowsFromPaddle(check?.items,false);
+ if(checkText.length<20||sensitive.test(checkText)||direct.test(checkText))throw new Error("La verifica OCR ha ancora rilevato dati personali o testo insufficiente.");
  const checkBitmap=await createImageBitmap(safeBlob),verifyCanvas=document.createElement("canvas");
  verifyCanvas.width=checkBitmap.width;verifyCanvas.height=checkBitmap.height;const vctx=verifyCanvas.getContext("2d",{alpha:false});
  vctx.drawImage(checkBitmap,0,0);checkBitmap.close?.();const remaining=await detector.detect(verifyCanvas);
