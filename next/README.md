@@ -26,12 +26,15 @@ Questa directory ospita la riscrittura dell'applicazione. La PWA storica, il dep
 Il frontend Next.js inoltra le richieste `/api/*` al backend Express tramite rewrite same-origin. In locale il valore predefinito è `http://localhost:4000`; in un ambiente separato impostare `API_ORIGIN` nell'ambiente del processo Next.js. Il backend deve consentire l'origine del browser in `WEB_ORIGIN`. La chiave AI `OPENAI_API_KEY` e il modello `OPENAI_MODEL` vanno configurati esclusivamente nell'ambiente backend, mai nelle variabili `NEXT_PUBLIC_*`.
 
 Per lo sviluppo locale:
-1. Copiare `.env.example` in `.env` e impostare almeno `DATABASE_URL`, `API_TOKEN` con un segreto casuale lungo, `STORAGE_DIR` e `BACKUP_STORAGE_DIR` (directory o volume distinto).
+1. Copiare `next/.env.example` in `next/.env`. La configurazione di esempio usa la password PostgreSQL locale del Docker Compose; prima di un uso reale sostituirla. Non serve alcun `API_TOKEN`: l'accesso usa account e sessioni cookie HttpOnly.
 2. Avviare PostgreSQL con `docker compose -f infra/docker-compose.yml up -d`.
-3. Applicare lo schema base e poi tutte le migrazioni in ordine:
+3. Applicare lo schema e le migrazioni previste dalla CI:
    ```sh
-   psql "$DATABASE_URL" -f infra/schema.sql
-   for migration in infra/migrations/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"; done
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f infra/schema.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f infra/migrations/004_user_ownership.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f infra/migrations/005_account_scoped_entities.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f infra/migrations/006_audit_events.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f infra/migrations/007_document_deletion_queue.sql
    ```
 4. Da `next/`, installare le dipendenze con `npm install`; avviare API e web in due terminali con `npm run dev:api` e `npm run dev:web`.
 5. Verificare `http://localhost:4000/health`; l'interfaccia web è su `http://localhost:3000`.
@@ -43,11 +46,11 @@ Queste istruzioni avviano un ambiente di sviluppo, non configurano un servizio p
 Non esiste registrazione pubblica. Con database configurato e migrazioni applicate, creare un account passando il JSON a stdin, mai la password come argomento:
 
 ```sh
-cd next/apps/api
+cd next
 printf '%s' '{"email":"utente@example.it","displayName":"Operatore","password":"SostituireConUnaPasswordLunga"}' | npm run account:create
 ```
 
-Per uso reale, non inserire la password direttamente nella cronologia della shell o in script/versionamento: fornire lo standard input da un canale protetto e limitare l'accesso alla macchina amministrativa. Il comando crea un account attivo, normalizza l'email, applica hash scrypt e rifiuta email duplicate. Non è un pannello amministrativo e non sostituisce un processo di onboarding sicuro.
+Per uso reale, non inserire la password direttamente nella cronologia della shell o in script/versionamento: fornire lo standard input da un canale protetto e limitare l'accesso alla macchina amministrativa. Il comando crea un account attivo, normalizza l'email, applica hash scrypt e rifiuta email duplicate. Il comando usa la configurazione `next/.env` caricata dalla directory `next`. Non è un pannello amministrativo e non sostituisce un processo di onboarding sicuro.
 
 ## Estrazione AI cloud con consenso per documento
 
