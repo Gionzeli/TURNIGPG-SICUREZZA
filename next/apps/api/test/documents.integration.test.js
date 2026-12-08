@@ -36,6 +36,8 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
     maxUploadBytes: 15 * 1024 * 1024,
     storageDir,
     backupStorageDir: path.join(storageDir, "backup-volume"),
+    openaiApiKey: "test-key",
+    openaiModel: "mock-model",
     aiFetchImpl: async (_url, options) => {
       aiRequests.push(JSON.parse(options.body));
       return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ items: [] }) } }] }) };
