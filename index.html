@@ -1054,6 +1054,12 @@ async function aiImport(kind,f,st){
     return;
    }
   }
+if(kind==="p"&&lastDocumentWarnings.some(w=>w.startsWith("DISCORDANZA "))){
+  showDiag("DISCORDANZE OCR / GEMINI — CEDOLINO\n\n"+lastDocumentWarnings.filter(w=>w.startsWith("DISCORDANZA ")).join("\n")+"\n\nNessun dato importato: correggere prima le voci discordanti.");
+  st.textContent="Lettura sospesa: OCR e Gemini non concordano su alcuni importi. Nessun dato è stato salvato.";
+  if(aiBadge){aiBadge.textContent="Verifica necessaria";aiBadge.className="tg w"}
+  return;
+ }
 if(kind==="p"){
   // Nessuna associazione automatica di etichette candidate: prima si mostrano
   // soltanto i valori numerici effettivamente riconosciuti dal cedolino.
