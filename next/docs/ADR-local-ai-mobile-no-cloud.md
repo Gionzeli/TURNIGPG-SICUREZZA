@@ -52,10 +52,11 @@ Gemma 3 1B è un modello testuale: non legge direttamente le immagini delle pagi
 - Nessuna modifica alla PWA pubblicata finché build, test automatici e prove reali non sono superati.
 
 ## Stato
-Runtime e modello definitivi NON ancora selezionati. Il vecchio endpoint AI cloud, la relativa interfaccia di consenso e il codice di estrazione cloud sono stati rimossi dal ramo locale. Non dichiarare l'AI pronta e non attivare un nuovo flusso AI prima di avere superato i criteri di accettazione. La PWA pubblicata resta invariata.
+Runtime e modello definitivi NON ancora selezionati. Il vecchio endpoint AI cloud, la relativa interfaccia di consenso e il codice di estrazione cloud sono stati rimossi dal ramo locale. È stato rimosso anche il vecchio fallback OCR Tesseract dal lettore PWA e dal lettore API, insieme alle dipendenze dedicate: il lettore estrae solo testo PDF selezionabile e segnala le pagine senza testo; non avvia più OCR legacy. Non dichiarare l'AI pronta e non attivare un nuovo flusso AI prima di avere superato i criteri di accettazione. La PWA pubblicata resta invariata.
 
 ## Fonti tecniche
 - LiteRT-LM Web API e modelli supportati: https://developers.google.com/edge/litert-lm/js
+- LiteRT browser requirements (Chrome 113+, Safari 17.4+, WebGPU): https://developers.google.com/edge/litert/overview
 - LiteRT-LM overview e stato SDK: https://developers.google.com/edge/litert-lm/overview
 - MediaPipe LLM Inference maintenance-only: https://developers.google.com/edge/mediapipe/solutions/genai/llm_inference
 - MediaPipe Web sample e prerequisiti WebGPU: https://github.com/google-ai-edge/mediapipe-samples/blob/main/examples/llm_inference/js/README.md
