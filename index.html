@@ -1417,7 +1417,7 @@ if(!X.onb&&!X.pin)startOnb();
    if(!Object.keys(hours).length){result.textContent="Inserisci almeno una categoria di ore del cedolino.";return}
    button.disabled=true;result.textContent="Calcolo in corso…";
    const {verifyPayrollAgainstShifts}=await import("./local-payroll-verifier.mjs");
-   const shifts=(S.shifts||[]).filter(s=>String(s.date||"").startsWith(selectedMonth)).map(s=>({...s,post:s.post||"Postazione non indicata"}));
+   const shifts=(S.shifts||[]).map(s=>({...s,post:s.post||"Postazione non indicata"}));
    const report=verifyPayrollAgainstShifts({employee,payroll:{employee:payrollEmployee,month:selectedMonth,hours},shifts});
    lastReport=report;
    const labels={worked:"Ore totali",night:"Ore notturne",sunday:"Ore domenicali",holiday:"Ore festive"};
