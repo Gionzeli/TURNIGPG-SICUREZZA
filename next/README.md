@@ -29,10 +29,21 @@ Per lo sviluppo locale:
 1. Copiare `next/.env.example` in `next/.env`. La configurazione di esempio usa una password PostgreSQL di sviluppo: prima dell'uso reale sostituire `POSTGRES_PASSWORD` e la password corrispondente in `DATABASE_URL` dentro `next/.env`. Il Compose pubblica PostgreSQL solo su `127.0.0.1`, non sulla rete locale. Non serve alcun `API_TOKEN`: l'accesso usa account e sessioni cookie HttpOnly.
 2. Avviare PostgreSQL con `docker compose -f infra/docker-compose.yml up -d`.
 3. Inizializzare schema e migrazioni con un solo comando:\n   ```sh\n   npm run db:init --workspace @turni/api\n   ```
-4. Da `next/`, installare le dipendenze con `npm install`; avviare API e web in due terminali con `npm run dev:api` e `npm run dev:web`.
+4. Da `next/`, installare le dipendenze con `npm install`; avviare API e web in due terminali con `npm run dev:api` e `npm run dev:web`. L'API resta in ascolto solo su `127.0.0.1`; anche il web è limitato al PC per impostazione predefinita.
 5. Verificare `http://localhost:4000/health`; l'interfaccia web è su `http://localhost:3000`.
 
 Queste istruzioni avviano un ambiente di sviluppo locale. I PDF sono salvati sul PC che esegue l'API; se si usa il sito da un altro dispositivo, il server deve restare acceso e raggiungibile nella rete privata. Non configurano un servizio pubblico né sostituiscono un backup su secondo disco. Usare credenziali e password diverse da quelle d'esempio; non esporre PostgreSQL o lo storage privato su Internet.
+
+### Accesso dal telefono sulla rete privata
+
+Per aprire l'interfaccia dal telefono senza spostare i PDF su un cloud:
+1. Collega PC e telefono alla stessa rete Wi-Fi privata.
+2. Sul PC individua l'indirizzo IPv4 della rete locale (ad esempio con `ipconfig` su Windows).
+3. In `next/.env`, imposta `WEB_ORIGIN=http://INDIRIZZO-PC:3000` (puoi mantenere anche `http://localhost:3000`, separando più origini con una virgola).
+4. Avvia il web con `npm run dev:web:lan` dalla directory `next` e lascia l'API su `npm run dev:api`.
+5. Dal telefono apri `http://INDIRIZZO-PC:3000`. Se il firewall chiede conferma, consenti la porta 3000 soltanto sulle reti private.
+
+Il server web è l'unico componente esposto alla rete privata; API e PostgreSQL restano raggiungibili solo dal PC. Non configurare port forwarding sul router e non usare reti Wi-Fi pubbliche. Il PC deve rimanere acceso per accedere ai documenti; gli originali restano nel suo archivio locale.
 
 ## Provisioning account (operatore amministrativo)
 
