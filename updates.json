@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.362",
+    "d": "2026-12-08",
+    "t": "Corretto un errore JavaScript che impediva l'avvio dell'app. Riallineati versione applicazione, Service Worker e bootstrap OCR."
+  },
+  {
     "v": "3.361",
     "d": "2026-12-08",
     "t": "Turni più chiari: postazioni in evidenza. La lettura Securpol e G4 estrae solo data, orari e postazione; ogni servizio resta separato. Le postazioni sono evidenziate e il giorno della settimana è mostrato per esteso."
