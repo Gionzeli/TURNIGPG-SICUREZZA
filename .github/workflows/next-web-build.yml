@@ -2,12 +2,12 @@ name: Next web build
 
 on:
   push:
-    branches: [next-architecture]
+    branches: [next-architecture, next-architecture-clean]
     paths:
       - "next/**"
       - ".github/workflows/next-web-build.yml"
   pull_request:
-    branches: [next-architecture]
+    branches: [main]
     paths:
       - "next/**"
       - ".github/workflows/next-web-build.yml"
