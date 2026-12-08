@@ -1,9 +1,8 @@
 [
   {
     "v": "3.361",
-    "date": "2026-12-08",
-    "title": "Turni più chiari: postazioni in evidenza",
-    "text": "La lettura dei turni Securpol e G4 estrae solo data, orari e postazione. Ogni servizio resta separato; le postazioni mancanti possono essere completate dall’AI senza duplicare la stessa riga. Giorno della settimana visualizzato per esteso."
+    "d": "2026-12-08",
+    "t": "Turni più chiari: postazioni in evidenza. La lettura Securpol e G4 estrae solo data, orari e postazione; ogni servizio resta separato. Le postazioni sono evidenziate e il giorno della settimana è mostrato per esteso."
   },
   {
     "v": "3.360",
