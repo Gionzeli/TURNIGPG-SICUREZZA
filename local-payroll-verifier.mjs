@@ -65,9 +65,10 @@ export function verifyPayrollAgainstShifts({ employee, payroll, shifts, toleranc
         holidayCoverage = true;
         holidayMinutes += (segmentEnd - segmentStart) / 60000;
       }
-      const nightStart = dayStart + 22 * 60000;
-      const nightEnd = dayStart + 86400000 + 6 * 60000;
-      nightMinutes += Math.max(0, Math.min(clippedEnd, nightEnd) - Math.max(clippedStart, nightStart)) / 60000;
+      const nightEarlyEnd = dayStart + 6 * 60000;
+      const nightLateStart = dayStart + 22 * 60000;
+      nightMinutes += Math.max(0, Math.min(clippedEnd, nightEarlyEnd) - Math.max(clippedStart, dayStart)) / 60000;
+      nightMinutes += Math.max(0, Math.min(clippedEnd, dayStart + 86400000) - Math.max(clippedStart, nightLateStart)) / 60000;
     }
     const post = String(shift.post || "Postazione non indicata").trim().slice(0, 120);
     byPost[post] = (byPost[post] || 0) + clippedMinutes;
