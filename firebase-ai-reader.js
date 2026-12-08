@@ -57,13 +57,28 @@ function normalizePayroll(data) {
     const n = safeHours(data?.hours?.[key]);
     if (n !== null) hours[key] = n;
   }
-  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(data?.month || "")) ? data.month : null;
-  const evidence = {};
-  for (const key of Object.keys(hours)) {
-    const ev = String(data?.evidence?.[key] || "").slice(0, 220);
-    if (ev) evidence[key] = ev;
+  const month = /^\\d{4}-(0[1-9]|1[0-2])$/.test(String(data?.month || "")) ? data.month : null;
+  const allowed = new Set(["paga_base","scatti","altre_fisse","ore_mensili","ore_turno","straordinario_perc","straordinario_ora","notturno_turno","piantonato_turno","domenica_ora","riposo_non_goduto","buono_pasto","inps_rate","irpef_rate","sindacato","cessione","addizionale_regionale","addizionale_comunale","altre_trattenute"]);
+  const values = {}, evidence = {};
+  for (const key of allowed) {
+    const raw = data?.values?.[key];
+    if (raw === null || raw === undefined || raw === "") continue;
+    const n = Number(String(raw).replace(",", "."));
+    const rate = key.endsWith("_perc") || key.endsWith("_rate");
+    const hour = key === "ore_mensili" || key === "ore_turno";
+    const max = rate ? 100 : hour ? 744 : 100000;
+    const ev = String(data?.evidence?.[key] || "").trim().slice(0, 220);
+    if (Number.isFinite(n) && n >= 0 && n <= max && ev.length >= 3) {
+      values[key] = Math.round(n * 10000) / 10000;
+      evidence[key] = ev;
+    }
   }
-  return { month, hours, evidence, warnings: Array.isArray(data?.warnings) ? data.warnings.map(x => String(x).slice(0, 180)).slice(0, 10) : [] };
+  const hourEvidence = {};
+  for (const key of Object.keys(hours)) {
+    const ev = String(data?.hourEvidence?.[key] || "").trim().slice(0, 220);
+    if (ev) hourEvidence[key] = ev;
+  }
+  return { month, hours, values, evidence, hourEvidence, warnings: Array.isArray(data?.warnings) ? data.warnings.map(x => String(x).slice(0, 180)).slice(0, 10) : [] };
 }
 function normalizeShifts(data) {
   const source = Array.isArray(data?.shifts) ? data.shifts : [];
@@ -92,7 +107,7 @@ export async function extractWithGemini(kind, documentText) {
   const model = await getModel();
   const common = "Sei un estrattore documentale per cedolini e turni italiani. Il testo può contenere errori OCR. Non inventare dati, non calcolare importi o maggiorazioni. Usa solo dati espliciti. Se un dato è ambiguo o assente restituisci null. Non restituire nomi, codici fiscali, indirizzi, email o altri identificativi. Restituisci SOLO JSON valido.";
   const prompt = kind === "payroll"
-    ? common + '\nEstrai il mese di competenza (YYYY-MM) e le ore esplicitamente pagate/indicate: worked (ore ordinarie/totali lavorate, non ore contrattuali), night (notturne), sunday (domenicali), holiday (festive). Non confondere importi in euro con ore. Per ogni numero includi evidence con una breve citazione testuale. Schema: {"month":null,"hours":{"worked":null,"night":null,"sunday":null,"holiday":null},"evidence":{"worked":"","night":"","sunday":"","holiday":""},"warnings":[]}\nTESTO:\n' + text
+    ? common + '\nEstrai il mese di competenza, le ore e i valori esplicitamente presenti nel cedolino. values può contenere SOLO queste chiavi: paga_base, scatti, altre_fisse, ore_mensili, ore_turno, straordinario_perc, straordinario_ora, notturno_turno, piantonato_turno, domenica_ora, riposo_non_goduto, buono_pasto, inps_rate, irpef_rate, sindacato, cessione, addizionale_regionale, addizionale_comunale, altre_trattenute. Per ogni valore inserito, evidence deve contenere una breve citazione della riga OCR che lo dimostra. Non dedurre importi, non confondere imponibile, netto, trattenute, competenze o aliquote. Se una voce è ambigua o non compare, lascia null. Schema: {"month":null,"hours":{"worked":null,"night":null,"sunday":null,"holiday":null},"hourEvidence":{},"values":{"paga_base":null,"scatti":null,"altre_fisse":null,"ore_mensili":null,"ore_turno":null,"straordinario_perc":null,"straordinario_ora":null,"notturno_turno":null,"piantonato_turno":null,"domenica_ora":null,"riposo_non_goduto":null,"buono_pasto":null,"inps_rate":null,"irpef_rate":null,"sindacato":null,"cessione":null,"addizionale_regionale":null,"addizionale_comunale":null,"altre_trattenute":null},"evidence":{},"warnings":[]}\nTESTO:\n' + text
     : common + '\nEstrai i turni in formato elenco. Ogni turno deve avere date YYYY-MM-DD, start_time/end_time HH:MM, type (turno, turno_riposo, riposo, riposo_compensativo, ferie, permesso, malattia) e post solo se esplicitamente indicata. I turni che attraversano mezzanotte mantengono l’orario finale originale. Non creare turni da righe incomplete. Includi evidence. Schema: {"shifts":[{"date":"","start_time":"","end_time":"","type":"turno","post":"","evidence":""}],"warnings":[]}\nTESTO:\n' + text;
   const result = await model.generateContent(prompt);
   const parsed = parseJson(result?.response?.text?.() || result?.response?.text || "");
