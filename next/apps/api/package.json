@@ -9,7 +9,7 @@
     "account:create": "node --env-file=../../.env src/provision-account.js",
     "test": "node --test",
     "documents:delete:process": "node --env-file=../../.env src/process-document-deletions.js",
-    "db:init": "node --env-file=../../.env scripts/initialize-database.js"
+    "db:init": "node scripts/initialize-database.js"
   },
   "dependencies": {
     "@napi-rs/canvas": "^0.1.68",
