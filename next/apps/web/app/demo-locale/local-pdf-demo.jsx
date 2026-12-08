@@ -6,6 +6,7 @@ import { extractLocalCandidates, groupLocalCandidates } from "./local-document-c
 import { compareConfirmedShiftHours } from "./local-document-comparison";
 import { extractLocalDocumentMetadata } from "./local-document-metadata";
 import { listConfirmedDocuments, saveConfirmedDocument } from "./local-confirmed-archive";
+import { inspectLocalAiEnvironment, formatBytes, LOCAL_AI_MODEL } from "./local-ai-readiness";
 
 const MAX_BYTES = 15 * 1024 * 1024;
 const MAX_PAGES = 6;
@@ -47,6 +48,8 @@ export default function LocalPdfDemo() {
   const [documentKey, setDocumentKey] = useState("");
   const [confirmedSaveNotice, setConfirmedSaveNotice] = useState("");
   const [backupNotice, setBackupNotice] = useState("");
+  const [aiEnvironment, setAiEnvironment] = useState(null);
+  const [aiCheckBusy, setAiCheckBusy] = useState(false);
 
   async function refreshPdfArchive() {
     try {
@@ -74,6 +77,24 @@ export default function LocalPdfDemo() {
       setConfirmedArchive(restored);
     }).catch(err => setArchiveError(err?.message || "Impossibile recuperare i dati confermati."));
   }, []);
+
+  async function checkLocalAiEnvironment() {
+    setAiCheckBusy(true);
+    try {
+      setAiEnvironment(await inspectLocalAiEnvironment());
+    } catch {
+      setAiEnvironment({
+        secureContext: false,
+        webGpuAvailable: false,
+        storage: null,
+        storageError: true,
+        modelBytes: LOCAL_AI_MODEL.approximateBytes,
+        canAttemptBrowserModel: false
+      });
+    } finally {
+      setAiCheckBusy(false);
+    }
+  }
 
   async function protectLocalArchive() {
     const result = await requestLocalPersistence();
@@ -390,6 +411,28 @@ export default function LocalPdfDemo() {
             <button type="button" onClick={() => removeOriginalPdf(item.id)}>Elimina</button>
           </div>
         ))}
+      </section>
+      <section aria-live="polite" style={{ margin: "16px 0", border: "1px solid #d5dce5", borderRadius: 10, padding: 14 }}>
+        <h3 style={{ marginTop: 0 }}>Compatibilità AI locale</h3>
+        <p style={{ color: "#596579", lineHeight: 1.5 }}>
+          Verifica solo le capacità del browser. Non scarica modelli e non invia PDF o dati. Il modello browser attualmente valutato ({LOCAL_AI_MODEL.name}) richiede circa 2,3 GB di download.
+        </p>
+        <button type="button" onClick={checkLocalAiEnvironment} disabled={aiCheckBusy} style={{ padding: "8px 12px", border: "1px solid #cbd2dc", borderRadius: 8, background: "white" }}>
+          {aiCheckBusy ? "Controllo in corso…" : "Verifica questo dispositivo"}
+        </button>
+        {aiEnvironment && (
+          <div style={{ display: "grid", gap: 6, marginTop: 12, fontSize: 14 }}>
+            <div>Connessione sicura del browser: <strong>{aiEnvironment.secureContext ? "sì" : "no"}</strong></div>
+            <div>WebGPU: <strong>{aiEnvironment.webGpuAvailable ? "disponibile" : "non disponibile"}</strong></div>
+            <div>Spazio browser stimato: <strong>{aiEnvironment.storage ? formatBytes(aiEnvironment.storage.quotaBytes) + " totali · " + formatBytes(aiEnvironment.storage.usageBytes) + " usati" : "non rilevabile"}</strong></div>
+            <p style={{ margin: "4px 0 0", color: aiEnvironment.canAttemptBrowserModel ? "#175c37" : "#9a3412" }}>
+              {aiEnvironment.canAttemptBrowserModel
+                ? "Il browser ha i requisiti minimi per tentare un modello WebGPU. Questo NON conferma memoria sufficiente né compatibilità del modello sul telefono."
+                : "Questo browser non ha i requisiti minimi per il modello WebGPU valutato. Nessun download è stato avviato."}
+            </p>
+            <small style={{ color: "#596579" }}>La verifica non prova ancora l'esecuzione AI reale. Il modello è voluminoso e la prova su Android/iPhone resta necessaria.</small>
+          </div>
+        )}
       </section>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12, marginBottom: 14 }}>
         <label style={{ display: "grid", gap: 6 }}>Tipo documento
