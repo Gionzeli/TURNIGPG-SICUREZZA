@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.365",
+    "d": "2026-12-08",
+    "t": "Apprendimento verificato OCR/Gemini: le etichette lette sul documento originale vengono memorizzate solo dopo conferma dell’importazione. Le regole generiche confermate vengono riutilizzate nelle letture successive, anche senza Gemini. Nessun PDF, dato personale o importo viene appreso."
+  },
+  {
     "v": "3.364",
     "d": "2026-12-08",
     "t": "Doppia lettura facoltativa: Gemini analizza il documento originale insieme all’OCR locale. I due risultati vengono confrontati; le discordane sono segnalate e non sovrascritte. Allineate app, Service Worker e lettore."
