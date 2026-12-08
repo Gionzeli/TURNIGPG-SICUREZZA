@@ -521,7 +521,7 @@ details summary{padding:3px 0;font-weight:650}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.359",ADMIN_WA="393923801549";
+const APP_VER="3.360",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo lavorato","tg w"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","permesso_lavorato"];
@@ -988,10 +988,10 @@ async function aiImport(kind,f,st){
   if(!window.LocalDocAI)throw{code:"lib"};
   documentText=await readDocumentText(f,st,kind);
   lastGeminiDocumentResult=null;lastGeminiFailure="";
-  if((kind==="p"||kind==="t")&&confirm("CONTROLLO AI ONLINE (facoltativo)\\n\\nVuoi inviare a Google Gemini, tramite Firebase AI Logic, il testo OCR del documento? Prima dell'invio vengono rimossi i principali identificativi (codice fiscale, nome, email, telefono e IBAN), ma la redazione potrebbe non eliminare ogni dato personale. Google elabora il testo secondo i propri termini; nel livello gratuito i contenuti possono essere usati per migliorare i prodotti Google. Non inviare dati senza consenso informato. Il PDF e le immagini non vengono caricati. Se scegli Annulla, continua soltanto la lettura locale.")){
+  if((kind==="p"||kind==="t")&&confirm("CONTROLLO AI ONLINE FACOLTATIVO\\n\\nVuoi inviare a Google Gemini tramite Firebase AI Logic SOLO il testo OCR? Il PDF e le immagini restano sul dispositivo. Prima dell'invio l'app rimuove alcuni identificativi, ma potrebbero restare dati personali o lavorativi. Il testo viene trasmesso a Google e trattato secondo le condizioni del servizio e le impostazioni del progetto: non è possibile garantire che Google non lo conservi. L'app non archivia il testo OCR né la risposta Gemini in Firebase. Invia solo se sei autorizzato e accetti questo trattamento. Se scegli Annulla, continua la lettura locale senza AI.")){
    try{
     st.textContent="Gemini controlla il testo OCR redatto…";
-    const aiModule=await import("./firebase-ai-reader.js?v=1");
+    const aiModule=await import("./firebase-ai-reader.js?v=2");
     lastGeminiDocumentResult=await Promise.race([
      aiModule.extractWithGemini(kind==="p"?"payroll":"shifts",documentText),
      new Promise((_,reject)=>setTimeout(()=>reject(new Error("Gemini non ha risposto entro 35 secondi; continuo con la lettura locale.")),35000))
@@ -1005,6 +1005,20 @@ async function aiImport(kind,f,st){
   if(lastDocumentWarnings.length||lastDocumentDiagnostics)showDiag([lastDocumentDiagnostics?"DIAGNOSTICA PDF — pagine rilevate: "+lastDocumentDiagnostics.pageCount+"; pagine elaborate: "+lastDocumentDiagnostics.processedPages+"; pagine con testo PDF.js: "+(lastDocumentDiagnostics.pagesWithText.join(", ")||"nessuna")+"; pagine inviate a PaddleOCR: "+(lastDocumentDiagnostics.pagesSentToOCR.join(", ")||"nessuna")+". Caratteri estratti per pagina: "+(lastDocumentDiagnostics.textCharactersByPage.map(x=>"p."+x.page+"="+x.characters).join(", ")||"nessuno")+".":"",lastDocumentWarnings.length?"AVVISI DI LETTURA PER PAGINA —\n"+lastDocumentWarnings.map(x=>"• "+x).join("\n"):"","La lettura OCR avviene sul dispositivo. Il controllo Gemini è facoltativo e parte solo dopo il tuo consenso."].filter(Boolean).join("\n\n"));
   fase="riconoscimento locale dei dati";st.textContent="Analisi del documento sul dispositivo…";
   let o=kind==="p"?window.LocalDocAI.parseDocument("payroll",documentText,FIELDS,S.profile?.payroll_aliases):window.LocalDocAI.parseDocument("shifts",documentText);
+  // Gemini completa esclusivamente i campi non riconosciuti dal parser locale.
+  // Evidenza OCR obbligatoria; valori mostrati nell'anteprima e mai salvati in automatico.
+  if(kind==="p"&&o&&typeof o==="object"&&lastGeminiDocumentResult?.values){
+   const details={...(o.details||{})};
+   for(const [key,value] of Object.entries(lastGeminiDocumentResult.values)){
+    const missing=o[key]===null||o[key]===undefined||o[key]==="";
+    const evidence=String(lastGeminiDocumentResult.evidence?.[key]||"").trim();
+    if(missing&&Number.isFinite(Number(value))&&evidence.length>=3){
+     o[key]=Number(value);
+     details[key]={...(details[key]||{}),source:"Gemini · "+evidence.slice(0,180)};
+    }
+   }
+   o.details=details;
+  }
   if(kind==="t"){
    const geminiTurns=Array.isArray(lastGeminiDocumentResult?.shifts)?lastGeminiDocumentResult.shifts:[];
    const combined=[...(Array.isArray(o)?o:[]),...geminiTurns],seen=new Set();
@@ -1301,7 +1315,7 @@ if(!X.onb&&!X.pin)startOnb();
 <!-- Bootstrap OCR caricato solo quando si apre un documento, dal lettore locale. -->
 <script type="module" src="local-reader.js?v=2.4.50"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.359").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.360").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
