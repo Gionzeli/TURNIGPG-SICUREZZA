@@ -12,8 +12,6 @@ import { findShiftCandidates } from "./shift-candidates.js";
 import { writeAuditEvent } from "./audit-log.js";
 import { calculateShiftTotals } from "./shift-time-calculator.js";
 import { buildPayrollWithholdingSummary } from "./payroll-withholding-reconciliation.js";
-import { extractCandidatesWithAI } from "./ai-document-extractor.js";
-import { redactAiText } from "./ai-text-redaction.js";
 import { compareConfirmedShiftAndPayroll } from "./shift-payroll-reconciliation.js";
 import { reconcileLeaveBalances } from "./leave-balance-reconciliation.js";
 import { compareAttendanceSummaryAndPayroll } from "./attendance-payroll-reconciliation.js";
@@ -397,26 +395,12 @@ export function createDocumentsRouter({ pool, config }) {
 
       let pages = [];
       let extractionError = null;
-      let aiWarning = null;
-      let aiCandidates = [];
       try {
         pages = await extractPdfText(req.file.buffer);
       } catch (error) {
         extractionError = "PDF non leggibile dal motore testo; è necessaria una verifica/OCR";
       }
 
-      const aiConsent = req.body.aiConsent === "true";
-      if (aiConsent && documentType !== "other") {
-        try {
-          // Only extracted text is sent; the original PDF stays in local storage.
-          // Remove user-entered identity plus common tax/payment/contact identifiers.
-          const minimizedPages = pages.map(page => ({
-            ...page,
-            text: redactAiText(String(page.text ?? ""), [employeeName, companyName])
-          }));
-          aiCandidates = await extractCandidatesWithAI(minimizedPages, { apiKey: config.openaiApiKey, model: config.openaiModel, fetchImpl: config.aiFetchImpl ?? fetch });
-        } catch (error) { aiWarning = error.message; }
-      }
       stored = await pdfStorage.store(req.file.buffer);
       client = await pool.connect();
       await client.query("BEGIN");
@@ -472,27 +456,6 @@ export function createDocumentsRouter({ pool, config }) {
         restDay: candidate.value.restDay === true
       })));
       const attendancePageNumbers = new Set(attendanceCandidates.map(candidate => candidate.pageNumber));
-      const applicableAiCandidates = aiCandidates.filter(candidate => {
-        if (documentType === "payslip") {
-          // The first Securpol page is a presence summary (HH,MM with explicit hm),
-          // not the payroll statistics table whose quantities are decimal hours.
-          if (attendancePageNumbers.has(candidate.pageNumber) &&
-              ["paid_ordinary_hours", "paid_overtime_hours"].includes(candidate.fieldKey)) return false;
-          return candidate.fieldKey !== "shift_entry" &&
-            !localPayrollKeys.has(`${candidate.fieldKey}:${candidate.pageNumber}`) &&
-            !localLeaveKeys.has(`${candidate.fieldKey}:${candidate.pageNumber}`);
-        }
-        if (documentType === "shift_roster" && candidate.fieldKey === "shift_entry") {
-          const key = JSON.stringify({
-            pageNumber: candidate.pageNumber,
-            date: candidate.candidateValue.date,
-            shifts: candidate.candidateValue.shifts.map(({ start, end }) => ({ start, end })),
-            restDay: candidate.candidateValue.restDay === true
-          });
-          return !localShiftKeys.has(key);
-        }
-        return false;
-      });
       for (const candidate of payrollCandidates) {
         await client.query(
           `INSERT INTO extracted_values
@@ -541,18 +504,6 @@ export function createDocumentsRouter({ pool, config }) {
             candidate.sourceExcerpt,
             candidate.ocrConfidence
           ]
-        );
-      }
-      for (const candidate of applicableAiCandidates) {
-        const value = candidate.fieldKey === "shift_entry" ? candidate.candidateValue : {
-          candidate: candidate.candidateValue, alternatives: [], ambiguous: false,
-          extractionSource: candidate.extractionSource,
-          ...(candidate.unit ? { unit: candidate.unit } : {})
-        };
-        await client.query(
-          `INSERT INTO extracted_values (document_id, field_key, field_value, page_number, source_excerpt, confidence, verification_status)
-           VALUES ($1, $2, $3::jsonb, $4, $5, NULL, 'pending')`,
-          [document.id, candidate.fieldKey, JSON.stringify(value), candidate.pageNumber, candidate.sourceExcerpt]
         );
       }
       for (const candidate of shiftCandidates) {
@@ -604,7 +555,6 @@ export function createDocumentsRouter({ pool, config }) {
             ambiguous: candidate.ambiguous, sourceExcerpt: candidate.sourceExcerpt,
             extractionSource: candidate.extractionSource
           })),
-          ...applicableAiCandidates.map(candidate => ({ fieldKey: candidate.fieldKey, pageNumber: candidate.pageNumber, value: candidate.candidateValue, unit: candidate.unit, ambiguous: false, sourceExcerpt: candidate.sourceExcerpt, extractionSource: candidate.extractionSource })),
           ...shiftCandidates.map(candidate => ({
             fieldKey: "shift_entry",
             pageNumber: candidate.pageNumber,
@@ -624,9 +574,7 @@ export function createDocumentsRouter({ pool, config }) {
           leaveCandidates: leaveCandidates.length,
           attendanceCandidates: attendanceCandidates.length,
           shiftCandidates: shiftCandidates.length,
-          aiRequested: aiConsent,
-          aiCandidates: applicableAiCandidates.length,
-          warning: [extractionError, pages.find(page => page.ocrError)?.ocrError, aiWarning].filter(Boolean).join(" · ") || null
+          warning: [extractionError, pages.find(page => page.ocrError)?.ocrError].filter(Boolean).join(" · ") || null
         }
       });
     } catch (error) {
