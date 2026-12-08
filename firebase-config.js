@@ -2,6 +2,7 @@
 // L'integrazione resta disattivata finché autenticazione e regole Firestore non sono pronte.
 window.TURNI_FIREBASE_CONFIG = {
   enabled: true,
+  appCheckSiteKey: "6LeqlUIuAAAAALkin9wC3xA8UVhMNw-xYB_YDz0u",
   firebaseConfig: {
     apiKey: "AIzaSyBjKrteq43vs9PGLQWXjwsqSxp0EUCytLc",
     authDomain: "turnigpg-sicurezza.firebaseapp.com",
