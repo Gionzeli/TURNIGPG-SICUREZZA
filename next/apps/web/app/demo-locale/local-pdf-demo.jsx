@@ -47,6 +47,7 @@ export default function LocalPdfDemo() {
   const [storageNotice, setStorageNotice] = useState("");
   const [documentKey, setDocumentKey] = useState("");
   const [confirmedSaveNotice, setConfirmedSaveNotice] = useState("");
+  const [backupNotice, setBackupNotice] = useState("");
 
   async function refreshPdfArchive() {
     try {
@@ -81,6 +82,74 @@ export default function LocalPdfDemo() {
       ? "Il browser ha concesso la protezione dell'archivio dai normali processi automatici di pulizia."
       : "Il browser non ha concesso la protezione oppure non supporta questa funzione. Esporta regolarmente una copia di sicurezza.");
     await refreshStorageInfo();
+  }
+
+  async function exportConfirmedBackup() {
+    try {
+      const records = await listConfirmedDocuments();
+      const payload = {
+        format: "turnigpg-confirmed-backup",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        records
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "turnigpg-backup-dati-confermati.json";
+      link.click();
+      URL.revokeObjectURL(url);
+      setBackupNotice("Backup dei dati confermati esportato. Conservalo in un luogo sicuro.");
+    } catch (backupError) {
+      setBackupNotice(backupError?.message || "Esportazione del backup non riuscita.");
+    }
+  }
+
+  async function importConfirmedBackup(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > 5 * 1024 * 1024) throw new Error("Il file di backup supera il limite di 5 MB.");
+      const payload = JSON.parse(await file.text());
+      if (payload?.format !== "turnigpg-confirmed-backup" || payload?.version !== 1 || !Array.isArray(payload.records)) {
+        throw new Error("Formato del backup non riconosciuto.");
+      }
+      let imported = 0;
+      for (const record of payload.records) {
+        if (!record || typeof record.documentKey !== "string" ||
+            !["payslip", "shift_roster"].includes(record.documentType) ||
+            !Array.isArray(record.rows) ||
+            !record.rows.every(row => row && typeof row === "object" && row.confirmed === true)) {
+          continue;
+        }
+        await saveConfirmedDocument({
+          documentKey: record.documentKey,
+          documentType: record.documentType,
+          sourceFile: typeof record.sourceFile === "string" ? record.sourceFile : "Backup importato",
+          rows: record.rows
+        });
+        imported += 1;
+      }
+      const records = await listConfirmedDocuments();
+      const restored = { payslip: [], shift_roster: [] };
+      for (const record of records) {
+        if (restored[record.documentType]) {
+          restored[record.documentType] = appendConfirmedRows(
+            restored[record.documentType],
+            (record.rows || []).map(row => ({ ...row, documentKey: record.documentKey }))
+          );
+        }
+      }
+      setConfirmedArchive(restored);
+      setBackupNotice(imported
+        ? "Ripristinati " + imported + " documenti di dati confermati su questo dispositivo."
+        : "Il backup non conteneva documenti validi da ripristinare.");
+    } catch (backupError) {
+      setBackupNotice(backupError?.message || "Importazione del backup non riuscita.");
+    } finally {
+      event.target.value = "";
+    }
   }
 
   function formatStorageBytes(value) {
@@ -351,6 +420,14 @@ export default function LocalPdfDemo() {
         <h3 style={{ marginTop: 0 }}>Archivio PDF originali su questo dispositivo</h3>
         <p style={{ color: "#596579", fontSize: 13 }}>I documenti restano sul dispositivo nel browser. Su iPhone/iPad e Android lo spazio può essere limitato e il sistema può eliminare dati del sito: non è un backup garantito. Esporta periodicamente i PDF importanti.</p>
         {storageInfo?.supported && <p style={{ color: "#596579", fontSize: 13 }}>Spazio browser utilizzato: {formatStorageBytes(storageInfo.usage)} · quota indicativa: {formatStorageBytes(storageInfo.quota)} · protezione persistente: {storageInfo.persisted === null ? "non verificabile" : storageInfo.persisted ? "concessa" : "non concessa"}.</p>}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "10px 0" }}>
+          <button type="button" onClick={exportConfirmedBackup} style={{ padding: "8px 12px", border: "1px solid #cbd2dc", borderRadius: 8, background: "white" }}>Esporta backup dati confermati</button>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 12px", border: "1px solid #cbd2dc", borderRadius: 8, background: "white", cursor: "pointer" }}>
+            Ripristina backup JSON
+            <input type="file" accept="application/json,.json" onChange={importConfirmedBackup} style={{ maxWidth: 150 }} />
+          </label>
+        </div>
+        {backupNotice && <p role="status" style={{ color: "#175c37", fontSize: 13 }}>{backupNotice}</p>}
         <button type="button" onClick={protectLocalArchive} style={{ padding: "8px 12px", border: "1px solid #cbd2dc", borderRadius: 8, background: "white" }}>Richiedi al browser di proteggere l'archivio</button>
         {storageNotice && <p role="status" style={{ color: "#596579", fontSize: 13 }}>{storageNotice}</p>}
         {archiveError && <p role="alert" style={{ color: "#b42318" }}>{archiveError}</p>}
