@@ -52,7 +52,7 @@ Gemma 3 1B è un modello testuale: non legge direttamente le immagini delle pagi
 - Nessuna modifica alla PWA pubblicata finché build, test automatici e prove reali non sono superati.
 
 ## Stato
-Runtime e modello definitivi NON ancora selezionati. Non dichiarare l'AI pronta e non attivare il flusso AI in produzione prima di avere superato i criteri di accettazione. La PWA pubblicata resta invariata.
+Runtime e modello definitivi NON ancora selezionati. Il vecchio endpoint AI cloud, la relativa interfaccia di consenso e il codice di estrazione cloud sono stati rimossi dal ramo locale. Non dichiarare l'AI pronta e non attivare un nuovo flusso AI prima di avere superato i criteri di accettazione. La PWA pubblicata resta invariata.
 
 ## Fonti tecniche
 - LiteRT-LM Web API e modelli supportati: https://developers.google.com/edge/litert-lm/js
