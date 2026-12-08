@@ -23,8 +23,8 @@ async function getModel() {
     ]);
     const appName = "turni-gemini-ai";
     const app = getApps().find(x => x.name === appName) || initializeApp(cfg.firebaseConfig, appName);
-    // App Check è obbligatorio se è stato attivato nel progetto.
-    // La chiave reCAPTCHA v3 viene impostata in firebase-config.js.
+    // AI Logic richiede App Check quando il progetto lo impone.
+    if (!cfg.appCheckSiteKey) throw new Error("Manca la chiave del sito reCAPTCHA v3 di Firebase App Check. Configurala in firebase-config.js prima di usare Gemini.");
     if (cfg.appCheckSiteKey) {
       const { initializeAppCheck, ReCaptchaV3Provider } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js");
       try { initializeAppCheck(app, { provider: new ReCaptchaV3Provider(cfg.appCheckSiteKey), isTokenAutoRefreshEnabled: true }); } catch (e) {
@@ -33,7 +33,7 @@ async function getModel() {
     }
     const ai = getAI(app, { backend: new GoogleAIBackend() });
     return getGenerativeModel(ai, {
-      model: cfg.aiModel || "gemini-2.5-flash",
+      model: cfg.aiModel || "gemini-4-hydrogen",
       generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 7000 }
     });
   })().catch(error => { modelPromise = null; throw error; });
