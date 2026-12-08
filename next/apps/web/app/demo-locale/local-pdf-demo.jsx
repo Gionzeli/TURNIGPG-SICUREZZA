@@ -522,6 +522,28 @@ export default function LocalPdfDemo() {
       {ocrProgress && <p role="status">{ocrProgress}</p>}
       {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
       {notice && <p role="status" style={{ color: "#175c37", lineHeight: 1.5 }}>{notice}</p>}
+      {pages.length > 0 && (
+        <section style={{ border: "1px solid #d5dce5", borderRadius: 10, padding: 14, marginTop: 16 }}>
+          <h3 style={{ marginTop: 0 }}>AI facoltativa — solo testo minimizzato</h3>
+          <p style={{ color: "#596579", fontSize: 13, lineHeight: 1.5 }}>
+            È disattivata per impostazione predefinita. Se la attivi, il browser invia al servizio AI soltanto il testo estratto, dopo aver oscurato il nome e l’azienda indicati e alcuni identificativi riconoscibili. Il PDF originale resta su questo dispositivo. L’oscuramento non garantisce l’anonimato: il testo potrebbe contenere altri dati personali.
+          </p>
+          <label style={{ display: "grid", gap: 5, marginBottom: 8 }}>Nome e cognome da oscurare
+            <input value={aiEmployeeName} onChange={event => setAiEmployeeName(event.target.value)} autoComplete="off" placeholder="Nome presente nel documento" style={{ padding: 9, border: "1px solid #cbd2dc", borderRadius: 7 }} />
+          </label>
+          <label style={{ display: "grid", gap: 5, marginBottom: 10 }}>Azienda da oscurare
+            <input value={aiCompanyName} onChange={event => setAiCompanyName(event.target.value)} autoComplete="off" placeholder="Nome azienda presente nel documento" style={{ padding: 9, border: "1px solid #cbd2dc", borderRadius: 7 }} />
+          </label>
+          <label style={{ display: "flex", gap: 8, alignItems: "flex-start", lineHeight: 1.45, fontSize: 13 }}>
+            <input type="checkbox" checked={aiConsent} onChange={event => setAiConsent(event.target.checked)} />
+            Acconsento per questo documento all’invio del solo testo estratto e minimizzato al servizio AI esterno per individuare dati di turni e cedolino. So che la minimizzazione non garantisce l’anonimato.
+          </label>
+          <button type="button" onClick={runOptionalAiExtraction} disabled={!aiConsent || !aiEmployeeName.trim() || !aiCompanyName.trim() || aiBusy || !pages.length} style={{ marginTop: 10, padding: "9px 13px", border: "1px solid #315b91", borderRadius: 8, background: aiConsent ? "#eef4fb" : "#f7f8fa" }}>
+            {aiBusy ? "Analisi AI in corso…" : "Analizza il testo con AI (facoltativo)"}
+          </button>
+          {aiNotice && <p role="status" style={{ color: "#596579", fontSize: 13 }}>{aiNotice}</p>}
+        </section>
+      )}
       {candidates.length > 0 && (
         <section style={{ marginTop: 18, borderTop: "1px solid #e5e7eb", paddingTop: 16 }}>
           <h3 style={{ marginTop: 0 }}>Dati individuati automaticamente</h3>
@@ -567,7 +589,7 @@ export default function LocalPdfDemo() {
                       Dato controllato e confermato
                     </label>
                     <small style={{ display: "block", color: row.ambiguous ? "#9a3412" : "#596579", marginTop: 5 }}>Pagina {row.pageNumber} · {row.ambiguous ? "Richiede correzione" : "Candidato estratto"}</small>
-                    <small style={{ display: "block", color: "#697586", marginTop: 4 }}>{row.sourceExcerpt}</small>
+                    <small style={{ display: "block", color: "#697586", marginTop: 4 }}>{row.extractionSource === "ai-cloud-text" ? "Suggerimento AI · " : ""}{row.sourceExcerpt}</small>
                   </article>
                 ))}
               </div>
