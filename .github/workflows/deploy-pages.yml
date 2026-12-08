@@ -44,6 +44,8 @@ jobs:
           npm run build
           mkdir -p dist/models dist/ort .model-tmp
           cp node_modules/onnxruntime-web/dist/*.wasm dist/ort/
+          cp node_modules/onnxruntime-web/dist/*.mjs dist/ort/
+          cp node_modules/onnxruntime-web/dist/*.js dist/ort/
           for model in PP-OCRv6_tiny_det PP-OCRv6_tiny_rec; do
             repo="${model}_onnx"
             mkdir -p ".model-tmp/${model}"
