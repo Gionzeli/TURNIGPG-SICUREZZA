@@ -677,7 +677,7 @@ function parsePayslip(text,fields,customAliases){
   // Fallback Zucchetti Securpol: nel PDF di questo layout il valore
   // contrattuale compare sulla riga MINIMALE e gli scatti sulla riga P.A.T. Inail.
   // Associa solo quando ciascuna riga contiene un unico importo monetario valido.
-  const securpolMoney=/^\\s*[€]?\\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\\s][0-9OIl]{3})+|[0-9OIl]+)[,.][0-9OIl]{2,5}\\s*[€]?\\s*$/;
+  const securpolMoney=/^\s*[€]?\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\s][0-9OIl]{3})+|[0-9OIl]+)[,.][0-9OIl]{2,5}\s*[€]?\s*$/;
   const uniqueAmountOnRow=row=>{
    const found=row.filter(cell=>Number.isFinite(cell.x)&&securpolMoney.test(cell.text));
    const values=[...new Map(found.map(cell=>[italianNumber(cell.text),cell])).entries()].filter(([value])=>value!==null&&value>0);
