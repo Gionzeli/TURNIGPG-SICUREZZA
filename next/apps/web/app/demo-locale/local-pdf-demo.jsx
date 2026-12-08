@@ -99,7 +99,7 @@ export default function LocalPdfDemo() {
       link.href = url;
       link.download = "turnigpg-backup-dati-confermati.json";
       link.click();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       setBackupNotice("Backup dei dati confermati esportato. Conservalo in un luogo sicuro.");
     } catch (backupError) {
       setBackupNotice(backupError?.message || "Esportazione del backup non riuscita.");
@@ -112,14 +112,14 @@ export default function LocalPdfDemo() {
     try {
       if (file.size > 5 * 1024 * 1024) throw new Error("Il file di backup supera il limite di 5 MB.");
       const payload = JSON.parse(await file.text());
-      if (payload?.format !== "turnigpg-confirmed-backup" || payload?.version !== 1 || !Array.isArray(payload.records)) {
+      if (payload?.format !== "turnigpg-confirmed-backup" || payload?.version !== 1 || !Array.isArray(payload.records) || payload.records.length > 2000) {
         throw new Error("Formato del backup non riconosciuto.");
       }
       let imported = 0;
       for (const record of payload.records) {
         if (!record || typeof record.documentKey !== "string" ||
             !["payslip", "shift_roster"].includes(record.documentType) ||
-            !Array.isArray(record.rows) ||
+            !Array.isArray(record.rows) || record.rows.length > 10000 ||
             !record.rows.every(row => row && typeof row === "object" && row.confirmed === true)) {
           continue;
         }
