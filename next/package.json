@@ -10,6 +10,9 @@
     "dev:api": "npm run dev --workspace @turni/api",
     "build:web": "npm run build --workspace @turni/web",
     "test:api": "npm test --workspace @turni/api",
-    "account:create": "npm run account:create --workspace @turni/api"
+    "account:create": "npm run account:create --workspace @turni/api",
+    "dev:web:lan": "npm run dev:lan --workspace @turni/web",
+    "start:web": "npm run start --workspace @turni/web",
+    "start:web:lan": "npm run start:lan --workspace @turni/web"
   }
 }
