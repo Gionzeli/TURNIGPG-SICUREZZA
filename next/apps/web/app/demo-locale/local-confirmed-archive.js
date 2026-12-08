@@ -71,7 +71,9 @@ async function runStore(mode, action) {
 }
 
 export function saveConfirmedDocument({ documentKey, documentType, sourceFile, rows }) {
-  if (!documentKey || !Array.isArray(rows)) {
+  if (!documentKey || typeof documentKey !== "string" ||
+      !["payslip", "shift_roster"].includes(documentType) ||
+      !Array.isArray(rows) || !rows.every(row => row && typeof row === "object" && row.confirmed === true)) {
     return Promise.reject(new Error("Dati confermati incompleti."));
   }
   return runStore("readwrite", store => store.put({
