@@ -31,7 +31,7 @@ Al primo avvio il browser deve scaricare codice, runtime WASM e modelli OCR. I m
 - [x] Build Vite completata nel primo workflow (run 47983631780); la build sul branch ripulito è passata (run 47983821687).
 - [x] Limite di dimensione e numero pagine, validazione tipo file, pulizia canvas e rilascio PDF inseriti.
 - [x] Inferenza spostata nel worker SDK.
-- [ ] Esecuzione reale del motore nel browser e download modelli.
+- [ ] Esecuzione reale del motore nel browser e download modelli (Playwright headless; CI fissata su Ubuntu 24.04 per compatibilità browser).
 - [ ] Riconoscimento scansioni Securpol e G4, confrontato con testi attesi.
 - [ ] Verifica separata su Android Chrome e iPhone Safari.
 - [ ] Verifica CORS, cache e riapertura offline.
