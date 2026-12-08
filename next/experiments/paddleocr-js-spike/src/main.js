@@ -88,18 +88,43 @@ async function runOcr() {
     status.textContent = "Caricamento motore OCR e modelli multilingue…";
     const engine = await getEngine();
     const recognized = [];
+    let completedPages = 0;
     for (let index = 0; index < pageImages.length; index += 1) {
       status.textContent = `Riconoscimento pagina ${index + 1}/${pageImages.length}…`;
-      const [result] = await engine.predict(pageImages[index]);
-      const lines = (result?.items ?? []).map((item) => ({
-        text: item.text,
-        confidence: item.score,
-        box: item.poly
-      }));
-      recognized.push({ page: index + 1, lines });
+      try {
+        const [result] = await engine.predict(pageImages[index]);
+        const lines = (result?.items ?? []).map((item) => ({
+          text: item.text,
+          confidence: item.score,
+          box: item.poly
+        }));
+        const confidenceValues = lines
+          .map((line) => line.confidence)
+          .filter((value) => Number.isFinite(value));
+        const averageConfidence = confidenceValues.length
+          ? confidenceValues.reduce((sum, value) => sum + value, 0) / confidenceValues.length
+          : null;
+        recognized.push({
+          page: index + 1,
+          status: "ok",
+          lineCount: lines.length,
+          averageConfidence,
+          lines
+        });
+        completedPages += 1;
+      } catch (error) {
+        // A damaged or unusually complex page must not discard other pages.
+        recognized.push({
+          page: index + 1,
+          status: "errore",
+          error: error?.message ?? String(error),
+          lineCount: 0,
+          lines: []
+        });
+      }
     }
     output.textContent = JSON.stringify(recognized, null, 2);
-    status.textContent = "Completato. Controlla il testo: questa prova non salva né conferma dati.";
+    status.textContent = `Completato: ${completedPages}/${pageImages.length} pagine elaborate. Controlla il testo: questa prova non salva né conferma dati.`;
   } catch (error) {
     status.textContent = `Errore nella prova: ${error?.message ?? String(error)}`;
   } finally {
