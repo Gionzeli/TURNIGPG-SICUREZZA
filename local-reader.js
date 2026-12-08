@@ -457,7 +457,6 @@ function extractZucchettiPayrollItems(text){
 }
 
 function parsePayslip(text,fields,customAliases){
- if(ocrLearningAvailable)void ocrLearning.learnFromDocument("payroll",text).catch(()=>{});
  const g4PayrollSignature=/G4\s+VIGILANZA\s+S\.?\s*P\.?\s*A\.?/i.test(String(text||""))&&(/MESE\s+RETRIBUITO/i.test(String(text||""))||/DESCRIZIONE\s+VOCE/i.test(String(text||"")));
  if(ocrLearningAvailable&&ocrLearning.applyEnabled){
   text=ocrLearning.applyAliases(text,"payroll");
@@ -855,7 +854,6 @@ function parseAttendanceMarkers(text){
 }
 
 function parseTurns(text){
- if(ocrLearningAvailable)void ocrLearning.learnFromDocument("turns",text).catch(()=>{});
  // Turni: nessuna etichetta appresa può trasformare note/flag in campi calendario.
  const out=[],seen=new Set(),dateRe=/\b(?:\d{1,2}[/. -]\d{1,2}[/. -](?:\d{2}|\d{4})|\d{4}-\d{2}-\d{2})\b/g;
  // Modello Securpol V5: le righe servizio senza data ereditano il giorno precedente.
@@ -1045,7 +1043,6 @@ function parseTurns(text){
  return out;
 }
 function parseTraining(text){
- if(ocrLearningAvailable)void ocrLearning.learnFromDocument("training",text).catch(()=>{});
  if(ocrLearningAvailable&&ocrLearning.applyEnabled)text=ocrLearning.applyAliases(text,"training");
  const lines=String(text||"").split(/\r?\n/).map(x=>x.replace(/^RIGA \d+:\s*/i,"").replace(/^Riga \d+:\s*/i,"").trim()).filter(Boolean);
  const dateLines=lines.map(x=>({line:x,date:fullDate(x)})).filter(x=>x.date);
@@ -1075,6 +1072,7 @@ window.LocalDocAI={
   list:kind=>ocrLearningAvailable?ocrLearning.list(kind):[],
   addAlias:input=>ocrLearningAvailable?ocrLearning.addAlias(input):Promise.reject(new Error("Archivio apprendimento non disponibile")),
   learnFromDocument:(kind,text)=>ocrLearningAvailable?ocrLearning.learnFromDocument(kind,text):Promise.resolve(0),
+  recordConfirmedAliases:(kind,aliases)=>ocrLearningAvailable?ocrLearning.recordConfirmedAliases(kind,aliases):Promise.resolve(0),
   removeAlias:id=>ocrLearningAvailable?ocrLearning.removeAlias(id):Promise.reject(new Error("Archivio apprendimento non disponibile")),
   clear:()=>ocrLearningAvailable?ocrLearning.clear():Promise.reject(new Error("Archivio apprendimento non disponibile")),
   setApplyEnabled:value=>ocrLearningAvailable&&ocrLearning.setApplyEnabled(value),
@@ -1087,7 +1085,7 @@ function mountLocalLearningUI(){
  const panel=document.createElement("details");panel.id="ocrLearningPanel";panel.className="upc";panel.style.marginTop="10px";
  const summary=document.createElement("summary");summary.textContent="Apprendimento automatico locale";panel.append(summary);
  const intro=document.createElement("p");intro.className="hint";
- intro.textContent="Attivo automaticamente durante la lettura di cedolini, turni e attestati. Impara soltanto etichette generiche compatibili con categorie note; non salva PDF, immagini, testo OCR, nomi, date, importi o codici personali. Le regole vengono applicate alle letture successive.";
+ intro.textContent="Memorizza soltanto etichette generiche confermate dopo un’importazione. Non salva PDF, immagini, testo OCR, nomi, date, importi o codici personali. Le etichette confermate aiutano le letture successive anche senza Gemini.";
  panel.append(intro);
  const status=document.createElement("p");status.className="hint";status.setAttribute("role","status");panel.append(status);
  const rules=document.createElement("div");panel.append(rules);
@@ -1096,7 +1094,7 @@ function mountLocalLearningUI(){
   if(!ocrLearningAvailable){status.textContent="Archivio locale non disponibile: apprendimento disattivato.";return}
   const all=ocrLearning.list();
   status.textContent="Apprendimento automatico attivo · "+all.length+" etichette generiche memorizzate su questo dispositivo.";
-  if(!all.length){const empty=document.createElement("p");empty.className="hint";empty.textContent="Le etichette sicure verranno apprese automaticamente dalle prossime letture.";rules.append(empty);return}
+  if(!all.length){const empty=document.createElement("p");empty.className="hint";empty.textContent="Nessuna etichetta confermata ancora. Le regole verranno aggiunte solo dopo una lettura assistita confermata.";rules.append(empty);return}
   for(const rule of all.slice(-30)){const row=document.createElement("p");row.className="hint";row.textContent=rule.alias+" → "+rule.field;rules.append(row)}
  };
  const clear=document.createElement("button");clear.type="button";clear.textContent="Cancella regole apprese";clear.className="ic";
