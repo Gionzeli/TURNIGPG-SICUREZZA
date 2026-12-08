@@ -28,7 +28,8 @@ const TARGETS = Object.freeze({
     riposo_compensativo: "riposo compensativo",
     ferie: "ferie",
     permesso: "permesso",
-    malattia: "malattia"
+    malattia: "malattia",
+    date: "data", start_time: "inizio", end_time: "fine", post: "postazione"
   }),
   training: Object.freeze({
     title: "corso",
@@ -73,7 +74,11 @@ const GENERIC_ALIAS_WORDS = Object.freeze({
     riposo_compensativo: "riposo compensativo recupero",
     ferie: "ferie",
     permesso: "permesso permessi",
-    malattia: "malattia assenza"
+    malattia: "malattia assenza",
+    date: "data giorno date giornata",
+    start_time: "inizio dalle da ora partenza",
+    end_time: "fine alle a termine",
+    post: "postazione posto servizio sede obiettivo presidio reparto"
   }),
   training: Object.freeze({
     title: "corso corsi formazione formativo formativa attestato attestati abilitazione aggiornamento",
@@ -380,6 +385,22 @@ export function createLocalLearning(options = {}) {
     return learned;
   }
 
+  async function recordConfirmedAliases(kind, aliases) {
+    await ready;
+    assertOpen();
+    if (!Object.prototype.hasOwnProperty.call(GENERIC_ALIAS_WORDS, kind)) return 0;
+    const entries = aliases && typeof aliases === "object" ? Object.entries(aliases) : [];
+    let saved = 0;
+    for (const [field, alias] of entries.slice(0, 20)) {
+      if (typeof alias !== "string" || !sanitizeAlias(kind, field, alias)) continue;
+      try {
+        const result = await addAlias({ kind, field, alias });
+        if (!result.duplicate) saved++;
+      } catch { /* ignora una singola etichetta non valida */ }
+    }
+    return saved;
+  }
+
   async function addAlias({ kind, field, alias }) {
     await ready;
     assertOpen();
@@ -542,6 +563,7 @@ export function createLocalLearning(options = {}) {
     list,
     addAlias,
     learnFromDocument,
+    recordConfirmedAliases,
     removeAlias,
     clear,
     applyAliases,
