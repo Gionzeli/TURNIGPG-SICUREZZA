@@ -962,6 +962,7 @@ const cleanPost=p=>String(p||"").replace(/\bVIGILANZA\s+FISSA\b/gi,"").replace(/
 let aiKind="";
 $("aip").onclick=()=>{aiKind="p";$("aif").click()};$("ait").onclick=()=>{aiKind="t";$("aif").click()};
 let lastQwenDocumentResult=null,lastQwenComparisonResult=null,lastQwenFailure="";
+let lastGeminiDocumentResult=null,lastGeminiFailure="";
 let lastDocumentWarnings=[],lastDocumentDiagnostics=null;
 async function readDocumentText(f,st,kind){
  lastQwenDocumentResult=null;lastQwenComparisonResult=null;lastQwenFailure="";lastDocumentWarnings=[];lastDocumentDiagnostics=null;
@@ -1014,6 +1015,18 @@ async function aiImport(kind,f,st){
    }
   }
   documentText=await readDocumentText(f,st,kind);
+  lastGeminiDocumentResult=null;lastGeminiFailure="";
+  if((kind==="p"||kind==="t")&&confirm("CONTROLLO AI ONLINE (facoltativo)\\n\\nVuoi inviare a Google Gemini, tramite Firebase AI Logic, il testo OCR del documento? Prima dell'invio vengono rimossi i principali identificativi (codice fiscale, nome, email, telefono e IBAN), ma la redazione potrebbe non eliminare ogni dato personale. Google elabora il testo secondo i termini del servizio. Il PDF e le immagini non vengono caricati. Se scegli Annulla, continua soltanto la lettura locale.")){
+   try{
+    st.textContent="Gemini controlla il testo OCR redatto…";
+    const aiModule=await import("./firebase-ai-reader.js?v=1");
+    lastGeminiDocumentResult=await aiModule.extractWithGemini(kind==="p"?"payroll":"shifts",documentText);
+   }catch(error){
+    lastGeminiFailure=String(error?.message||error||"errore AI").replace(/[<>]/g,"").slice(0,240);
+    lastDocumentWarnings.push("Gemini non disponibile: "+lastGeminiFailure);
+    console.warn("Firebase AI Logic: estrazione non completata",error);
+   }
+  }
   if(kind==="p"||kind==="t"){
    const qwen=await (window.LocalQwenReady||Promise.resolve(null));
    if(qwen?.available()){
@@ -1065,6 +1078,7 @@ async function aiImport(kind,f,st){
     const {extractPayrollComparison}=await import("./local-payroll-comparison.mjs");
     const extracted=extractPayrollComparison(documentText);
     const qwenRead=lastQwenComparisonResult;
+    const geminiRead=lastGeminiDocumentResult;
     const merged={...extracted,hours:{...extracted.hours},warnings:[...(extracted.warnings||[])]};
     if(qwenRead){
      if(!merged.employee&&qwenRead.employee)merged.employee=qwenRead.employee;
@@ -1077,6 +1091,15 @@ async function aiImport(kind,f,st){
      }
      merged.warnings.push(...(qwenRead.warnings||[]));
     }
+    if(geminiRead){
+     if(!merged.month&&geminiRead.month)merged.month=geminiRead.month;
+     else if(merged.month&&geminiRead.month&&merged.month!==geminiRead.month)merged.warnings.push("Discordanza mese tra parser locale e Gemini: campo da verificare.");
+     for(const [key,value] of Object.entries(geminiRead.hours||{})){
+      if(!Object.prototype.hasOwnProperty.call(merged.hours,key)){merged.hours[key]=value;merged.evidence=merged.evidence||{};merged.evidence[key]="Gemini: "+String(geminiRead.evidence?.[key]||"prova non disponibile");}
+      else if(Math.abs(Number(merged.hours[key])-Number(value))>0.01)merged.warnings.push("Discordanza ore "+key+" tra parser locale e Gemini: mantenuto il dato locale, verificare il cedolino.");
+     }
+     merged.warnings.push(...(geminiRead.warnings||[]));
+    }
     const set=(id,value)=>{const el=document.getElementById(id);if(el&&value!==null&&value!==undefined&&value!=="")el.value=String(value)};
     if(merged.employee)set("checkPayrollEmployee",merged.employee);
     if(merged.month)set("checkMonth",merged.month);
@@ -1085,7 +1108,7 @@ async function aiImport(kind,f,st){
     const note=document.getElementById("payrollAutoRead");
     if(note){
      const count=Object.keys(merged.hours).length;
-     note.textContent="Lettura cedolino: "+(merged.employee?"dipendente riconosciuto":"dipendente da verificare")+" · "+(merged.month?"mese riconosciuto":"mese da verificare")+" · "+count+" categorie ore verificate. "+(lastQwenComparisonResult?"Controllo AI Qwen eseguito; ":"")+"Controlla i campi e conferma i dati prima del confronto. "+(merged.warnings||[]).join(" ");
+     note.textContent="Lettura cedolino: "+(merged.employee?"dipendente riconosciuto":"dipendente da verificare")+" · "+(merged.month?"mese riconosciuto":"mese da verificare")+" · "+count+" categorie ore verificate. "+(lastQwenComparisonResult?"Controllo Qwen; ":"")+(geminiRead?"Controllo Gemini eseguito; ":"")+"Controlla i campi e conferma i dati prima del confronto. "+(merged.warnings||[]).join(" ");
     }
    }catch(error){console.warn("Estrazione dati confronto cedolino non disponibile",error)}
   }
@@ -1103,7 +1126,8 @@ async function aiImport(kind,f,st){
    for(const [key,item] of Object.entries(verified))if((o[key]===null||o[key]===undefined||o[key]==="")&&Number.isFinite(item?.value)){o[key]=item.value;o.details=o.details||{};o.details[key]={source:"Qwen · "+item.evidence};}
   }else{
    const aiTurns=Array.isArray(lastQwenDocumentResult)?lastQwenDocumentResult:[];
-   const combined=[...(Array.isArray(o)?o:[]),...(Array.isArray(aiTurns)?aiTurns:[])],seen=new Set();
+   const geminiTurns=Array.isArray(lastGeminiDocumentResult?.shifts)?lastGeminiDocumentResult.shifts:[];
+   const combined=[...(Array.isArray(o)?o:[]),...aiTurns,...geminiTurns],seen=new Set();
    o=combined.filter(x=>{const key=[x.date,x.type,x.start_time,x.end_time,String(x.post||"").toLowerCase().replace(/\s+/g," ").trim()].join("|");if(seen.has(key))return false;seen.add(key);return true});
    if(!o.length)throw{code:"no_turns"};
   }
