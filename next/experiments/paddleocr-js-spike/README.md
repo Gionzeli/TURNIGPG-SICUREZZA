@@ -32,6 +32,8 @@ Al primo avvio il browser deve scaricare codice, runtime WASM e modelli OCR. I m
 - [x] Limite di dimensione e numero pagine, validazione tipo file, pulizia canvas e rilascio PDF inseriti.
 - [x] Inferenza spostata nel worker SDK.
 - [x] Inferenza reale nel browser su immagine sintetica e PDF sintetico (Playwright headless; run 47988286610, 2 test superati).
+- [x] Gestione isolata degli errori per pagina: se una pagina fallisce, le altre vengono comunque elaborate e il risultato segnala pagina, righe riconosciute e confidenza media quando disponibile (commit f5fd55d).
+- [ ] Nuovo workflow CI dopo la gestione degli errori per pagina.
 - [ ] Riconoscimento con PaddleOCR dei PDF reali Securpol e G4, confrontato con testi attesi. I campioni sono stati controllati separatamente con OCR locale di confronto, ma non ancora con questo SDK.
 - [ ] Verifica separata su Android Chrome e iPhone Safari.
 - [ ] Verifica CORS, cache e riapertura offline.
