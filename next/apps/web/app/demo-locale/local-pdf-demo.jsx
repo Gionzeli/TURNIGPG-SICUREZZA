@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { deleteLocalPdf, getLocalPdf, listLocalPdfs, saveLocalPdf } from "./local-pdf-archive";
+import { deleteLocalPdf, getLocalPdf, getLocalStorageInfo, listLocalPdfs, requestLocalPersistence, saveLocalPdf } from "./local-pdf-archive";
 import { extractLocalCandidates, groupLocalCandidates } from "./local-document-candidates";
 import { compareConfirmedShiftHours } from "./local-document-comparison";
 import { extractLocalDocumentMetadata } from "./local-document-metadata";
@@ -42,6 +42,8 @@ export default function LocalPdfDemo() {
   const [selectedPayrollPeriod, setSelectedPayrollPeriod] = useState("");
   const [savedPdfs, setSavedPdfs] = useState([]);
   const [archiveError, setArchiveError] = useState("");
+  const [storageInfo, setStorageInfo] = useState(null);
+  const [storageNotice, setStorageNotice] = useState("");
 
   async function refreshPdfArchive() {
     try {
@@ -52,7 +54,28 @@ export default function LocalPdfDemo() {
     }
   }
 
-  useEffect(() => { refreshPdfArchive(); }, []);
+  async function refreshStorageInfo() {
+    setStorageInfo(await getLocalStorageInfo());
+  }
+
+  useEffect(() => {
+    refreshPdfArchive();
+    refreshStorageInfo();
+  }, []);
+
+  async function protectLocalArchive() {
+    const result = await requestLocalPersistence();
+    setStorageNotice(result.persisted
+      ? "Il browser ha concesso la protezione dell'archivio dai normali processi automatici di pulizia."
+      : "Il browser non ha concesso la protezione oppure non supporta questa funzione. Esporta regolarmente una copia di sicurezza.");
+    await refreshStorageInfo();
+  }
+
+  function formatStorageBytes(value) {
+    if (!Number.isFinite(value)) return "non disponibile";
+    if (value < 1024 * 1024) return Math.round(value / 1024) + " KB";
+    return (value / 1024 / 1024).toFixed(1) + " MB";
+  }
 
   async function downloadOriginalPdf(id) {
     try {
@@ -287,7 +310,10 @@ export default function LocalPdfDemo() {
       </p>
       <section style={{ border: "1px solid #d5dce5", borderRadius: 10, padding: 14, marginBottom: 16 }}>
         <h3 style={{ marginTop: 0 }}>Archivio PDF originali su questo dispositivo</h3>
-        <p style={{ color: "#596579", fontSize: 13 }}>I documenti restano nel browser anche dopo la chiusura della scheda. Se cancelli i dati del sito o cambi dispositivo, l'archivio può andare perso.</p>
+        <p style={{ color: "#596579", fontSize: 13 }}>I documenti restano sul dispositivo nel browser. Su iPhone/iPad e Android lo spazio può essere limitato e il sistema può eliminare dati del sito: non è un backup garantito. Esporta periodicamente i PDF importanti.</p>
+        {storageInfo?.supported && <p style={{ color: "#596579", fontSize: 13 }}>Spazio browser utilizzato: {formatStorageBytes(storageInfo.usage)} · quota indicativa: {formatStorageBytes(storageInfo.quota)} · protezione persistente: {storageInfo.persisted === null ? "non verificabile" : storageInfo.persisted ? "concessa" : "non concessa"}.</p>}
+        <button type="button" onClick={protectLocalArchive} style={{ padding: "8px 12px", border: "1px solid #cbd2dc", borderRadius: 8, background: "white" }}>Richiedi al browser di proteggere l'archivio</button>
+        {storageNotice && <p role="status" style={{ color: "#596579", fontSize: 13 }}>{storageNotice}</p>}
         {archiveError && <p role="alert" style={{ color: "#b42318" }}>{archiveError}</p>}
         {savedPdfs.length === 0 ? <p>Nessun PDF archiviato.</p> : savedPdfs.map(item => (
           <div key={item.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: "8px 0", borderTop: "1px solid #edf0f3" }}>
