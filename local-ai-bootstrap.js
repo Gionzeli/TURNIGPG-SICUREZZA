@@ -1,4 +1,4 @@
-const EXPECTED_SW_VERSION="turnigpg-tg-v3.371";
+const EXPECTED_SW_VERSION="turnigpg-tg-v3.372";
 const REQUIRED_ROLES=["pdfjs-browser","pdfjs-worker","paddle-runtime","paddle-det-model","paddle-rec-model","paddle-wasm"];
 const MULTI_FILE_ROLES=new Set(["paddle-wasm"]);
 const EXPECTED_ENTRYPOINTS={"pdfjs-browser":"vendor/pdfjs/pdf.min.js","pdfjs-worker":"vendor/pdfjs/pdf.worker.min.js","paddle-runtime":"vendor/paddle/paddleocr.bundle.js","paddle-det-model":"vendor/paddle/models/PP-OCRv6_small_det.tar","paddle-rec-model":"vendor/paddle/models/PP-OCRv6_small_rec.tar"};
@@ -113,7 +113,9 @@ async function bootstrapLocalAI(){
  if(!response.ok)throw new Error("Manifest OCR locale non disponibile.");
  const manifest=await response.json();
  if(manifest?.schemaVersion!==1||manifest.enabled!==true||manifest.mode!=="bundled-offline"||!Array.isArray(manifest.assets)||!Array.isArray(manifest.requiredRoles)||manifest.requiredRoles.length!==REQUIRED_ROLES.length||manifest.requiredRoles.some((x,i)=>x!==REQUIRED_ROLES[i]))throw new Error("Manifest OCR locale non valido.");
- if(!(await ensureLocalAIServiceWorkerController()))throw new Error("Service Worker OCR offline non verificato. "+(window.LocalAIServiceWorkerReason||"Controllare registrazione e attivazione del worker."));
+ // Il Service Worker accelera la cache offline, ma non deve bloccare la lettura.
+ // Ogni asset viene scaricato same-origin e verificato sotto con SHA-256:
+ // se il worker non si aggiorna sul dispositivo, la lettura online continua in sicurezza.
  // In PWA standalone (notably iOS Home Screen), controllerchange can lag behind
  // registration.active. Trust only the version handshake with the active worker;
  // independently SHA-256-verify every fetched asset below if cache attestation is absent.
