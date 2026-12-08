@@ -35,6 +35,16 @@ jobs:
           node tools/build-local-ai-assets.mjs
           node tools/verify-local-ai-assets.mjs
           rm -rf .build
+
+      - name: Build isolated browser OCR page
+        run: |
+          set -euo pipefail
+          cd next/experiments/paddleocr-js-spike
+          npm install --no-audit --no-fund
+          npm run build
+          mkdir -p ../../../ocr-prova
+          cp -R dist/. ../../../ocr-prova/
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
