@@ -5,9 +5,10 @@ services:
     environment:
       POSTGRES_DB: turni_gpg
       POSTGRES_USER: turni
-      POSTGRES_PASSWORD: change-me-local-only
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-local-only}
+    # PostgreSQL is reachable only from this computer, never from the LAN/Internet.
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - turni_pgdata:/var/lib/postgresql/data
 volumes:
