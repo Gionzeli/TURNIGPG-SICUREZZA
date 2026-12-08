@@ -693,7 +693,7 @@ function parsePayslip(text,fields,customAliases){
   }
   if(out.scatti===undefined){
    for(const row of fixedRows){
-    if(!/\\bp\\.?\\s*a\\.?\\s*t\\.?\\s*.*inail\\b/i.test(row.map(cell=>cell.text).join(" ")))continue;
+    if(!/\bp\.?\s*a\.?\s*t\.?\s*.*inail\b/i.test(row.map(cell=>cell.text).join(" ")))continue;
     const value=uniqueAmountOnRow(row);
     if(value!==null){out.scatti=value;out.details.scatti={matchedAlias:"Scatti / P.A.T. Inail",source:row.map(cell=>cell.text).join(" | "),value,method:"profilo Zucchetti Securpol: importo univoco della riga P.A.T. Inail"};}
     break;
