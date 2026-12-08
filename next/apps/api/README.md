@@ -2,8 +2,8 @@
 
 ## Avvio locale
 
-1. Copiare `apps/api/.env.example` in `apps/api/.env`; il valore `DATABASE_URL` è già allineato alla password di sviluppo nel file Docker Compose. Prima di un uso reale, sostituire la password d'esempio.
-2. Copiare `apps/web/.env.example` in `apps/web/.env.local` e verificare `API_BASE_URL=http://localhost:4000`.
+1. Copiare `next/.env.example` in `next/.env`; il valore `DATABASE_URL` è allineato alla password di sviluppo nel file Docker Compose. Prima di un uso reale, sostituire la password d'esempio.
+2. Copiare `next/apps/web/.env.example` in `next/apps/web/.env.local` e verificare `API_BASE_URL=http://localhost:4000`.
 3. Avviare PostgreSQL con `docker compose -f infra/docker-compose.yml up -d` dalla directory `next`.
 4. Applicare lo schema con `psql "postgresql://turni:change-me-local-only@localhost:5432/turni_gpg" -f infra/schema.sql`; per un database già esistente, applicare in ordine le migrazioni in `infra/migrations`.
 5. Da `next`, eseguire `npm install`; avviare API e web in due terminali con `npm run dev:api` e `npm run dev:web`.
@@ -21,7 +21,7 @@ Non è previsto alcun provider di archiviazione cloud: il codice non carica PDF 
 - `POST /api/documents`: caricamento PDF con sessione utente valida; campi multipart `document`, `documentType` (`payslip`, `shift_roster`, `other`), `employeeName`, `companyName`, `periodYear`, `periodMonth`, `aiConsent`.
 - `GET /api/documents`, `GET /api/documents/:id`, `PATCH /api/documents/:id/candidates/:candidateId`: archivio e revisione riservati al proprietario.
 
-Limiti iniziali: un PDF per richiesta, massimo 15 MB. Il database conserva la chiave del file e SHA-256, non il contenuto PDF. Gli account non si registrano pubblicamente: un amministratore li crea con `npm run account:create` dalla directory `next/apps/api`, fornendo il JSON tramite stdin. Le sessioni sono conservate nel database e il cookie è HttpOnly, SameSite=Lax e con scadenza.
+Limiti iniziali: un PDF per richiesta, massimo 15 MB. I PDF sono locali rispetto al computer/server che esegue l'API, non automaticamente sul telefono dell'operatore. Per un archivio realmente sul dispositivo, API, database e cartelle devono girare sul dispositivo o su un PC controllato dall'utente. Il database conserva la chiave del file e SHA-256, non il contenuto PDF. Gli account non si registrano pubblicamente: un amministratore li crea con `npm run account:create` dalla directory `next`, con `npm run account:create`, fornendo il JSON tramite stdin. Le sessioni sono conservate nel database e il cookie è HttpOnly, SameSite=Lax e con scadenza.
 
 ## Verifiche
 
