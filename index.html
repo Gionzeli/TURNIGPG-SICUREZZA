@@ -988,16 +988,16 @@ async function aiImport(kind,f,st){
   if(!window.LocalDocAI)throw{code:"lib"};
   documentText=await readDocumentText(f,st,kind);
   lastGeminiDocumentResult=null;lastGeminiFailure="";
-  if((kind==="p"||kind==="t")&&confirm("DOPPIA LETTURA OCR + GEMINI FACOLTATIVA\n\nSe autorizzi, l’app crea sul dispositivo una copia visiva rasterizzata del documento: oscura intestazioni anagrafiche, identificativi, recapiti, righe firma e aree QR/barcode rilevate; rimuove i metadati convertendo le pagine in PNG. A Gemini vengono inviate soltanto queste immagini oscurate e il testo OCR filtrato, mai il PDF o la foto originali. Se il browser non supporta la verifica QR/barcode, se OCR o oscuramento non sono verificabili, oppure se restano identificativi, l’invio viene bloccato. Il filtro automatico non può garantire il riconoscimento di ogni dato personale: controlla la copia protetta prima di autorizzare. Google tratta i dati inviati secondo le condizioni del servizio e le impostazioni del progetto. Invia solo se sei autorizzato e accetti. Se scegli Annulla, continua la lettura locale senza AI.)){
+  if((kind==="p"||kind==="t")&&confirm("DOPPIA LETTURA OCR + GEMINI FACOLTATIVA\n\nSe autorizzi, l’app crea sul dispositivo una copia visiva rasterizzata del documento: oscura intestazioni anagrafiche, identificativi, recapiti, righe firma e aree QR/barcode rilevate; rimuove i metadati convertendo le pagine in PNG. A Gemini vengono inviate soltanto queste immagini oscurate e il testo OCR filtrato, mai il PDF o la foto originali. Se il browser non supporta la verifica QR/barcode, se OCR o oscuramento non sono verificabili, oppure se restano identificativi, l’invio viene bloccato. Il filtro automatico non può garantire il riconoscimento di ogni dato personale; invia solo se sei autorizzato a condividere il documento. Google tratta i dati inviati secondo le condizioni del servizio e le impostazioni del progetto. Invia solo se sei autorizzato e accetti. Se scegli Annulla, continua la lettura locale senza AI.)){
    try{
     st.textContent="Creazione e verifica della copia visiva oscurata…";
     const redactionModule=await import("./document-redaction.js?v=3.368");
     const protectedCopy=await redactionModule.prepareGeminiVisualCopy(f,st);
-    if(!protectedCopy?.redactionVerified||!protectedCopy?.metadataRemoved||!protectedCopy?.pages?.length)throw new Error("Copia protetta non verificata: invio Gemini bloccato.");
+    if(!protectedCopy?.redactionVerified||!protectedCopy?.metadataRemoved||!protectedCopy?.pages?.length&&protectedCopy?.ocrText?.length>=40)throw new Error("Copia protetta non verificata: invio Gemini bloccato.");
     const aiModule=await import("./firebase-ai-reader.js?v=3.368");
     st.textContent="Gemini analizza le pagine oscurate e confronta l’OCR…";
     lastGeminiDocumentResult=await Promise.race([
-     aiModule.extractWithGemini(kind==="p"?"payroll":"shifts",documentText,protectedCopy.pages,window.LocalDocAI.learning?.list(kind==="p"?"payroll":"turns")||[]),
+     aiModule.extractWithGemini(kind==="p"?"payroll":"shifts",protectedCopy.ocrText,protectedCopy.pages,window.LocalDocAI.learning?.list(kind==="p"?"payroll":"turns")||[]),
      new Promise((_,reject)=>setTimeout(()=>reject(new Error("Gemini non ha risposto entro 35 secondi; continuo con la lettura locale.")),35000))
     ]);
    }catch(error){
