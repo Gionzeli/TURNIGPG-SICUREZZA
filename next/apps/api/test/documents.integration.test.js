@@ -107,9 +107,9 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   assert.equal(aiRequests.length, 0, "senza consenso AI non deve partire alcuna richiesta esterna");
 
   const aiPdf = await makePdf(
-    "DIPENDENTE TEST INTEGRAZIONE AZIENDA TEST INTEGRAZIONE\\n" +
-    "Codice fiscale RSSMRA80A01H501U\\n" +
-    "IBAN IT60X0542811101000000123456\\n" +
+    "DIPENDENTE TEST INTEGRAZIONE AZIENDA TEST INTEGRAZIONE\n" +
+    "Codice fiscale RSSMRA80A01H501U\n" +
+    "IBAN IT60X0542811101000000123456\n" +
     "Paga base 1.468,88"
   );
   const aiUpload = await request(app)
@@ -126,11 +126,11 @@ integrationTest("uploads a PDF, stores evidence, and allows manual verification"
   assert.equal(aiUpload.status, 201, JSON.stringify(aiUpload.body));
   aiDocumentId = aiUpload.body.document.id;
   assert.equal(aiRequests.length, 1, "con consenso deve partire una sola richiesta AI");
-  const sentText = aiRequests[0].messages[1].content.replace(/\\s+/g, " ").toUpperCase();
+  const sentText = aiRequests[0].messages[1].content.replace(/\s+/g, " ").toUpperCase();
   assert.equal(sentText.includes("DIPENDENTE TEST INTEGRAZIONE"), false);
   assert.equal(sentText.includes("AZIENDA TEST INTEGRAZIONE"), false);
-  assert.equal(sentText.replace(/\\s+/g, "").includes("RSSMRA80A01H501U"), false);
-  assert.equal(sentText.replace(/\\s+/g, "").includes("IT60X0542811101000000123456"), false);
+  assert.equal(sentText.replace(/\s+/g, "").includes("RSSMRA80A01H501U"), false);
+  assert.equal(sentText.replace(/\s+/g, "").includes("IT60X0542811101000000123456"), false);
   const aiStoredPdf = await request(app)
     .get("/api/documents/" + aiDocumentId + "/pdf")
     .set("Cookie", "turni_session=" + sessionToken);
