@@ -2,10 +2,10 @@
 
 ## Avvio locale
 
-1. Dalla directory `next`, copiare `.env.example` in `.env` e impostare un valore casuale lungo per `API_TOKEN`.
-2. Copiare `apps/web/.env.example` in `apps/web/.env.local` e inserire lo stesso `API_TOKEN`.
+1. Copiare `apps/api/.env.example` in `apps/api/.env`; il valore `DATABASE_URL` è già allineato alla password di sviluppo nel file Docker Compose. Prima di un uso reale, sostituire la password d'esempio.
+2. Copiare `apps/web/.env.example` in `apps/web/.env.local` e verificare `API_BASE_URL=http://localhost:4000`.
 3. Avviare PostgreSQL con `docker compose -f infra/docker-compose.yml up -d` dalla directory `next`.
-4. Applicare lo schema con `psql "postgresql://turni:change-me@localhost:5432/turni_gpg" -f infra/schema.sql`. Per un database già esistente, applicare in ordine le migrazioni in `infra/migrations`.
+4. Applicare lo schema con `psql "postgresql://turni:change-me-local-only@localhost:5432/turni_gpg" -f infra/schema.sql`; per un database già esistente, applicare in ordine le migrazioni in `infra/migrations`.
 5. Da `next`, eseguire `npm install`; avviare API e web in due terminali con `npm run dev:api` e `npm run dev:web`.
 
 ## Archiviazione e privacy
@@ -17,9 +17,11 @@ Non è previsto alcun provider di archiviazione cloud: il codice non carica PDF 
 ## Endpoint
 
 - `GET /health`: controllo di disponibilità.
-- `POST /api/documents`: caricamento PDF autenticato con Bearer token; campi multipart `document`, `documentType` (`payslip`, `shift_roster`, `other`), `employeeName`, `companyName`, `periodYear`, `periodMonth`.
+- `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/auth/logout-all`: accesso con sessione cookie HttpOnly.
+- `POST /api/documents`: caricamento PDF con sessione utente valida; campi multipart `document`, `documentType` (`payslip`, `shift_roster`, `other`), `employeeName`, `companyName`, `periodYear`, `periodMonth`, `aiConsent`.
+- `GET /api/documents`, `GET /api/documents/:id`, `PATCH /api/documents/:id/candidates/:candidateId`: archivio e revisione riservati al proprietario.
 
-Limiti iniziali: un PDF per richiesta, massimo 15 MB. Il database conserva la chiave del file e SHA-256, non il contenuto PDF. Non esiste ancora un'interfaccia di autenticazione utenti: il token è un meccanismo provvisorio per sviluppo locale e non deve essere distribuito nel browser né usato come autenticazione di produzione.
+Limiti iniziali: un PDF per richiesta, massimo 15 MB. Il database conserva la chiave del file e SHA-256, non il contenuto PDF. Gli account non si registrano pubblicamente: un amministratore li crea con `npm run account:create` dalla directory `next/apps/api`, fornendo il JSON tramite stdin. Le sessioni sono conservate nel database e il cookie è HttpOnly, SameSite=Lax e con scadenza.
 
 ## Verifiche
 
