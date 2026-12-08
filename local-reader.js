@@ -1118,7 +1118,7 @@ async function redactPageImage(blob){
  verifyCanvas.width=checkBitmap.width;verifyCanvas.height=checkBitmap.height;const vctx=verifyCanvas.getContext("2d",{alpha:false});
  vctx.drawImage(checkBitmap,0,0);checkBitmap.close?.();const remaining=await detector.detect(verifyCanvas);
  verifyCanvas.width=1;verifyCanvas.height=1;if(remaining?.length)throw new Error("La verifica ha rilevato ancora un QR o barcode.");
- canvas.width=1;canvas.height=1;return{blob:safeBlob,mimeType:"image/png",verified:true,redactedRegions:rects.length};
+ canvas.width=1;canvas.height=1;return{blob:safeBlob,mimeType:"image/png",verified:true,redactedRegions:rects.length,text:checkText};
 }
 
 window.LocalDocAI={
