@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.360",
+    "d": "2026-12-08",
+    "t": "Gemini supporta anche l'estrazione assistita dei campi del cedolino e integra solo i valori mancanti con evidenza OCR. Invio online facoltativo del solo testo, previo consenso; PDF e immagini restano sul dispositivo."
+  },
+  {
     "v": "3.355",
     "d": "2026-12-08",
     "t": "Pulizia tecnica: rimossi i vecchi moduli Qwen e il confronto cedolino/turni non più previsto; eliminata la pagina OCR sperimentale dalla pubblicazione. Conservato il motore OCR locale necessario ai PDF scannerizzati e mantenute lettura documenti, turni, busta paga e archivio documenti."
