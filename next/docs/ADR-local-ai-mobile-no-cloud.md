@@ -32,6 +32,13 @@ Integrare un modello linguistico eseguito sul dispositivo, senza API AI a pagame
 5. Le regole deterministiche esistenti calcolano e confrontano ore, notti, straordinari, domeniche e importi.
 6. Nessun dato viene confermato o salvato senza revisione dell'utente; archivio e backup restano locali.
 
+## Nuovo candidato OCR browser individuato (non ancora adottato)
+- Il progetto ufficiale PaddleOCR pubblica `@paddleocr/paddleocr-js` (0.4.2), un SDK browser che esegue inferenza lato client con ONNX Runtime Web e OpenCV.js; la documentazione ufficiale descrive PP-OCRv5 e la lingua italiana.
+- La documentazione SDK segnala responsabilità lato hosting per WASM multithread/WebGPU e worker; l'uso single-thread WASM evita di dipendere da COOP/COEP, ma può essere più lento.
+- La documentazione community più recente descrive PP-OCRv6 small (circa 31,2 MB) e tiny (circa 6,3 MB), ma non è ancora una conferma sufficiente per inserirlo in produzione.
+- È un candidato diverso dal vecchio bundle Paddle installato manualmente: il SDK gestisce runtime e risorse, ma vanno verificati URL/CORS dei modelli, caching offline, memoria e iPhone Safari.
+- Non è stato aggiunto al progetto e non sostituisce la decisione di tenere disattivato il vecchio OCR. Prima serve una prova isolata, con asset fissati/versionati e test sui documenti Securpol/G4.
+
 ## Limite documenti fotografati/scansionati
 Gemma 3 1B è un modello testuale: non legge direttamente le immagini delle pagine. Per i PDF scansionati o le foto serve un componente OCR/visione separato, da valutare senza riattivare alla cieca il vecchio stack che ha dato problemi. Finché questo componente non è verificato, l'app deve dichiarare quando il PDF non contiene testo leggibile e non inventare campi.
 
@@ -59,6 +66,8 @@ Gemma 3 1B è un modello testuale: non legge direttamente le immagini delle pagi
 - LiteRT browser requirements (Chrome 113+, Safari 17.4+, WebGPU): https://developers.google.com/edge/litert/overview
 - LiteRT-LM overview e stato SDK: https://developers.google.com/edge/litert-lm/overview
 - Gemma 4 E2B modello e dettagli: https://developers.google.com/edge/litert-lm/models/gemma-4
+- PaddleOCR.js browser SDK ufficiale: https://www.paddleocr.ai/latest/en/version3.x/inference_deployment/cross_platform/browser.html
+- PaddleOCR PP-OCRv5 lingue supportate (incluso italiano): https://www.paddleocr.ai/latest/en/version3.x/pipeline_usage/OCR.html
 - MediaPipe LLM Inference maintenance-only: https://developers.google.com/edge/mediapipe/solutions/genai/llm_inference
 - MediaPipe Web sample e prerequisiti WebGPU: https://github.com/google-ai-edge/mediapipe-samples/blob/main/examples/llm_inference/js/README.md
 - Gemma 3 1B su mobile e web: https://developers.googleblog.com/gemma-3-on-mobile-and-web-with-google-ai-edge/
