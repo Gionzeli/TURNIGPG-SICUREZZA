@@ -19,7 +19,7 @@ fileInput.addEventListener("change", () => {
 });
 
 async function getLocalModelAsset(modelName) {
-  const modelUrl = new URL(`models/${modelName}.tar`, import.meta.env.BASE_URL, window.location.origin).href;
+  const modelUrl = new URL(`${import.meta.env.BASE_URL}models/${modelName}.tar`, window.location.origin).href;
   const cacheKey = new Request(modelUrl);
   let response = null;
 
@@ -32,10 +32,8 @@ async function getLocalModelAsset(modelName) {
       if (!response.ok) throw new Error(`Modello ${modelName}: HTTP ${response.status}`);
       await cache.put(cacheKey, response.clone()).catch(() => {});
     }
-  } catch (cacheOrFetchError) {
-    if (response?.ok) {
-      // Cache Storage may be disabled in private browsing; keep the fetched response.
-    } else {
+  } catch {
+    if (!response?.ok) {
       response = await fetch(modelUrl);
       if (!response.ok) {
         throw new Error(`Impossibile scaricare il modello locale ${modelName} (HTTP ${response.status}). Controlla rete e riprova.`);
