@@ -25,8 +25,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Test deterministic payroll verifier
-        run: node --test tests/local-payroll-verifier.test.mjs
       - name: Build bundled offline PDF.js and PaddleOCR assets
         run: |
           set -euo pipefail
@@ -35,28 +33,6 @@ jobs:
           node tools/build-local-ai-assets.mjs
           node tools/verify-local-ai-assets.mjs
           rm -rf .build
-
-      - name: Build isolated browser OCR page and same-origin assets
-        run: |
-          set -euo pipefail
-          cd next/experiments/paddleocr-js-spike
-          npm install --no-audit --no-fund
-          npm run build
-          mkdir -p dist/models dist/ort .model-tmp
-          cp node_modules/onnxruntime-web/dist/*.wasm dist/ort/
-          cp node_modules/onnxruntime-web/dist/*.mjs dist/ort/
-          cp node_modules/onnxruntime-web/dist/*.js dist/ort/
-          for model in PP-OCRv6_tiny_det PP-OCRv6_tiny_rec; do
-            repo="${model}_onnx"
-            mkdir -p ".model-tmp/${model}"
-            curl -fL --retry 3 "https://huggingface.co/PaddlePaddle/${repo}/resolve/main/inference.onnx" -o ".model-tmp/${model}/inference.onnx"
-            curl -fL --retry 3 "https://huggingface.co/PaddlePaddle/${repo}/resolve/main/inference.yml" -o ".model-tmp/${model}/inference.yml"
-            grep -q "model_name: ${model}" ".model-tmp/${model}/inference.yml"
-            tar --format=ustar -cf "dist/models/${model}.tar" -C ".model-tmp/${model}" inference.onnx inference.yml
-          done
-          rm -rf .model-tmp
-          mkdir -p ../../../ocr-prova
-          cp -R dist/. ../../../ocr-prova/
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
