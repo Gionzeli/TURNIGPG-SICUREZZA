@@ -1077,7 +1077,7 @@ async function redactPageImage(blob){
  if(!supported.includes("qr_code")||!supported.some(x=>x!=="qr_code"))throw new Error("Rilevamento QR/barcode incompleto: invio Gemini bloccato.");
  const detector=new window.BarcodeDetector({formats:supported}),codes=await detector.detect(canvas),rects=[
   {x:0,y:0,w:canvas.width,h:Math.ceil(canvas.height*.16)},
-  {x:0,y:Math.floor(canvas.height*.88),w:canvas.width,h:Math.ceil(canvas.height*.12)}
+  {x:0,y:Math.floor(canvas.height*.92),w:canvas.width,h:Math.ceil(canvas.height*.08)}
  ];
  for(const code of codes||[]){const b=code.boundingBox;if(b)rects.push({x:b.x,y:b.y,w:b.width,h:b.height});}
  const result=(await PaddleOCR.predict(blob))?.[0],items=(result?.items||[]).filter(x=>String(x?.text||"").trim()).map(x=>{
@@ -1102,9 +1102,11 @@ async function redactPageImage(blob){
    if(/^\s*(?:nome|cognome|nominativo|matricola|codice\s*fiscale|cod\.?\s*fisc\.?|iban|indirizzo|residenza|domicilio|telefono|cellulare|email|pec|firma)\s*[:#-]?\s*$/i.test(line)&&rows[i+1])markRow(rows[i+1]);
   }
  }
- for(const row of rows)if(row.y0<canvas.height*.34){
-  const line=row.items.map(x=>x.text).join(" ").trim();
-  if(/^[A-ZÀ-Ü][A-ZÀ-Ü'’-]{1,}(?:\s+[A-ZÀ-Ü][A-ZÀ-Ü'’-]{1,}){1,3}$/.test(line))markRow(row);
+ for(const row of rows)if(row.y0<canvas.height*.38){
+  const line=row.items.map(x=>x.text).join(" ").trim(),words=line.split(/\s+/);
+  const upperName=/^[A-ZÀ-Ü][A-ZÀ-Ü'’-]{1,}(?:\s+[A-ZÀ-Ü][A-ZÀ-Ü'’-]{1,}){1,3}$/.test(line);
+  const titleName=words.length>=2&&words.length<=4&&words.every(w=>/^[A-ZÀ-Ü][a-zà-ü'’-]{1,}$/.test(w))&&!/^(?:G4|Securpol|Vigilanza|Privata|Servizi|Sicurezza|Security|CCNL|Periodo|Competenze|Cedolino|Mese|Importi|Totale|Data|Lavoro|Paga|Base|Ore|Orario|Contratto|Inps|Irpef)$/i.test(words[0]);
+  if(upperName||titleName)markRow(row);
  }
  const pad=Math.max(5,Math.round(canvas.width*.004));ctx.fillStyle="#000";
  for(const r of rects){const x=Math.max(0,Math.floor(r.x)-pad),y=Math.max(0,Math.floor(r.y)-pad),w=Math.min(canvas.width-x,Math.ceil(r.w)+pad*2),h=Math.min(canvas.height-y,Math.ceil(r.h)+pad*2);if(w>0&&h>0)ctx.fillRect(x,y,w,h);}
