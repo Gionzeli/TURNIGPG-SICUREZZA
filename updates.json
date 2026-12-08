@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.370",
+    "d": "2026-12-08",
+    "t": "Privacy rafforzata nella lettura: prima viene creata e verificata la copia raster oscurata; il lettore OCR di contenuto lavora sulle sole pagine protette e Gemini riceve le stesse immagini più il testo OCR protetto. L'originale resta sul dispositivo. Archivio HV17 condiviso come riferimento da Gemini e OCR."
+  },
+  {
     "v": "3.369",
     "d": "2026-12-08",
     "t": "Archivio di apprendimento HV17 per G4 e Securpol: Gemini consulta schemi e regole generiche di lettura; OCR espone lo stesso archivio come riferimento e apprende solo da correzioni confermate. Perimetro limitato a GPG, servizi di sicurezza e portierato; nessun dato personale o importo individuale nei riferimenti."
