@@ -6,21 +6,21 @@ function makeOnePagePdf() {
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 300] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
-    `<< /Length ${stream.length} >>\\nstream\\n${stream}\\nendstream`,
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
   ];
-  let pdf = "%PDF-1.4\\n";
+  let pdf = "%PDF-1.4\n";
   const offsets = [0];
   for (let i = 0; i < objects.length; i += 1) {
     offsets.push(pdf.length);
-    pdf += `${i + 1} 0 obj\\n${objects[i]}\\nendobj\\n`;
+    pdf += `${i + 1} 0 obj\n${objects[i]}\nendobj\n`;
   }
   const xrefOffset = pdf.length;
-  pdf += `xref\\n0 ${objects.length + 1}\\n0000000000 65535 f \\n`;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
   for (const offset of offsets.slice(1)) {
-    pdf += `${String(offset).padStart(10, "0")} 00000 n \\n`;
+    pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
   }
-  pdf += `trailer\\n<< /Size ${objects.length + 1} /Root 1 0 R >>\\nstartxref\\n${xrefOffset}\\n%%EOF`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
   return Buffer.from(pdf, "ascii");
 }
 
@@ -37,7 +37,7 @@ async function expectBrowserToRecognize(page, upload) {
     await expect(page.locator("#run")).toBeEnabled({ timeout: 30_000 });
   } catch {
     throw new Error("Pulsante OCR rimasto disabilitato. Stato: " +
-      await page.locator("#status").textContent() + "\\n" + browserErrors.join("\\n"));
+      await page.locator("#status").textContent() + "\n" + browserErrors.join("\n"));
   }
   await page.locator("#run").click();
   await expect(page.locator("#status")).toContainText("Completato", { timeout: 280_000 });
