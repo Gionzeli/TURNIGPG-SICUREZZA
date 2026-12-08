@@ -25,7 +25,7 @@ function fileMime(file) {
 }
 async function fileInlinePart(file) {
   if (!(file instanceof Blob)) throw new Error("Documento originale non disponibile per il controllo Gemini.");
-  if (!file.size || file.size > 20 * 1024 * 1024) throw new Error("Documento oltre il limite di 20 MB per il controllo Gemini. La lettura OCR locale resta disponibile.");
+  if (!file.size || file.size > 14 * 1024 * 1024) throw new Error("Documento oltre il limite di 14 MB per il controllo Gemini. La lettura OCR locale resta disponibile.");
   const mimeType = fileMime(file);
   const bytes = new Uint8Array(await file.arrayBuffer());
   let binary = "";
