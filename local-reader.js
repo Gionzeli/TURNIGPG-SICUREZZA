@@ -82,7 +82,7 @@ function rowsFromPaddle(items,withGeometry=false){
  rows.sort((a,b)=>a.anchor-b.anchor);
  const labelRules=[
   {re:/\b(?:paga\s*base|minimo\s*tabellare|minimo\s*contrattuale|retribuzione\s*base|retribuzione\s*tabellare|stipendio\s*base|minimo\s*ccnl)\b/i,name:"Paga base"},
-  {re:/\bscatti(?:\s+(?:di\s+)?anzianita)?\b/i,name:"Scatti"}
+  {re:/\bscatti(?:\s+(?:(?:di\s+)?anz(?:ianita)?))?\b/i,name:"Scatti"}
  ];
  const otherLabelRe=/\b(?:paga\s*base|minimo\s*tabellare|minimo\s*contrattuale|retribuzione\s*base|retribuzione\s*tabellare|stipendio\s*base|minimo\s*ccnl|scatti|superminimo|elemento\s+distinto|indennita|ore\s+mensili|ore\s+contrattuali|straordinario|notturno|piantonamento|domenicale|buono\s+pasto|aliquota|trattenute)\b/i;
  const amountRe=/^\s*[€]?\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\s][0-9OIl]{3})+|[0-9OIl]+)[,.][0-9OIl]{2,5}\s*[€]?\s*$/;
@@ -471,7 +471,7 @@ function parsePayslip(text,fields,customAliases){
  // resta distinta perché può includere altre componenti fisse.
  if(g4PayrollSignature){
   aliases.paga_base=[...new Set([...(aliases.paga_base||[]),"P.B.T.C.","P B T C","PBTC","paga base tabellare conglobata"])];
-  aliases.scatti=[...new Set([...(aliases.scatti||[]),"Scatti anzianità","Scatti anzianita"])];
+  aliases.scatti=[...new Set([...(aliases.scatti||[]),"Scatti anzianità","Scatti anzianita","Scatti anz","Scatti di anz"])];
  }
  // Schemi di riferimento: variante a celle adiacenti e variante a colonne.
  for(const layout of ZUCCHETTI_PAYROLL_LAYOUTS)for(const [key,names] of Object.entries(layout.labels||{}))aliases[key]=[...new Set([...(aliases[key]||[]),...names])];
@@ -497,7 +497,7 @@ function parsePayslip(text,fields,customAliases){
  parseLeaveTableColumns(text,out);
  const cellRows=String(text||"").split(/\r?\n/).map((line,index)=>({line:line.trim(),index,cells:String(line).replace(/^\s*RIGA\s*\d+\s*:\s*/i,"").split("|").map(x=>x.trim()).filter(Boolean)})).filter(x=>x.line);
  const amountCell=s=>/^\s*[€]?\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\s][0-9OIl]{3})+|[0-9OIl]+)[,.][0-9OIl]{2,5}\s*[€]?\s*$/.test(String(s||""));
- const headerPositions=row=>{const found={},cells=row.cells;for(let i=0;i<cells.length;i++){const one=norm(cells[i]),two=norm(cells[i]+" "+(cells[i+1]||""));if(found.paga_base===undefined&&(/\bpaga\s+base\b/.test(one)||/\bpaga\s+base\b/.test(two)))found.paga_base=i;if(found.scatti===undefined&&/\bscatti(?:\s+(?:di\s+)?anzianita)?\b/.test(one))found.scatti=i}return found};
+ const headerPositions=row=>{const found={},cells=row.cells;for(let i=0;i<cells.length;i++){const one=norm(cells[i]),two=norm(cells[i]+" "+(cells[i+1]||""));if(found.paga_base===undefined&&(/\bpaga\s+base\b/.test(one)||/\bpaga\s+base\b/.test(two)))found.paga_base=i;if(found.scatti===undefined&&/\bscatti(?:\s+(?:(?:di\s+)?anz(?:ianita)?))?\b/.test(one))found.scatti=i}return found};
  // Prima modalità tabellare: etichetta e importo sono celle adiacenti
  // sulla stessa riga OCR. Se entrambe le intestazioni precedono tutti gli
  // importi, si tratta di una riga-intestazione: usa la logica per righe sotto.
@@ -505,7 +505,7 @@ function parsePayslip(text,fields,customAliases){
   const one=norm(cells[i]||""),two=norm((cells[i]||"")+" "+(cells[i+1]||""));
   if(/\bpaga\s+base\b/.test(one))return {key:"paga_base",end:i};
   if(/\bpaga\s+base\b/.test(two))return {key:"paga_base",end:i+1};
-  if(/\bscatti(?:\s+(?:di\s+)?anzianita)?\b/.test(one))return {key:"scatti",end:i};
+  if(/\bscatti(?:\s+(?:(?:di\s+)?anz(?:ianita)?))?\b/.test(one))return {key:"scatti",end:i};
   return null;
  };
  for(const row of cellRows){
@@ -539,7 +539,7 @@ function parsePayslip(text,fields,customAliases){
   for(let j=0;j<cells.length;j++){
    const one=norm(cells[j].text),two=norm(cells[j].text+" "+(cells[j+1]?.text||""));
    if(out.paga_base===undefined&&(/\bpaga\s+base\b/.test(one)||/\bpaga\s+base\b/.test(two))&&Number.isFinite(cells[j].x))headers.push({key:"paga_base",x:cells[j].x});
-   if(out.scatti===undefined&&(/\bscatti(?:\s+(?:di\s+)?anzianita)?\b/.test(one)||/\bscatti(?:\s+(?:di\s+)?anzianita)?\b/.test(two))&&Number.isFinite(cells[j].x))headers.push({key:"scatti",x:cells[j].x});
+   if(out.scatti===undefined&&(/\bscatti(?:\s+(?:(?:di\s+)?anz(?:ianita)?))?\b/.test(one)||/\bscatti(?:\s+(?:(?:di\s+)?anz(?:ianita)?))?\b/.test(two))&&Number.isFinite(cells[j].x))headers.push({key:"scatti",x:cells[j].x});
   }
   // Cedolini con la sola colonna Paga base: associa l'importo tramite
   // coordinate OCR senza richiedere che sia presente anche la colonna Scatti.
