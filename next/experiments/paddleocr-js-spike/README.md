@@ -31,8 +31,8 @@ Al primo avvio il browser deve scaricare codice, runtime WASM e modelli OCR. I m
 - [x] Build Vite completata nel primo workflow (run 47983631780); la build sul branch ripulito è passata (run 47983821687).
 - [x] Limite di dimensione e numero pagine, validazione tipo file, pulizia canvas e rilascio PDF inseriti.
 - [x] Inferenza spostata nel worker SDK.
-- [ ] Esecuzione reale del motore nel browser e download modelli (Playwright headless; CI fissata su Ubuntu 24.04 per compatibilità browser).
-- [ ] Riconoscimento scansioni Securpol e G4, confrontato con testi attesi.
+- [x] Inferenza reale nel browser su immagine sintetica e PDF sintetico (Playwright headless; run 47988286610, 2 test superati).
+- [ ] Riconoscimento con PaddleOCR dei PDF reali Securpol e G4, confrontato con testi attesi. I campioni sono stati controllati separatamente con OCR locale di confronto, ma non ancora con questo SDK.
 - [ ] Verifica separata su Android Chrome e iPhone Safari.
 - [ ] Verifica CORS, cache e riapertura offline.
 
@@ -41,3 +41,11 @@ Solo dopo esito positivo si valuta una proposta d'integrazione con test e approv
 ## Riferimenti SDK
 - Guida browser: https://www.paddleocr.ai/latest/en/version3.x/inference_deployment/cross_platform/browser.html
 - README del pacchetto ufficiale: https://github.com/PaddlePaddle/PaddleOCR/tree/main/paddleocr-js/packages/core
+
+
+## Dimensioni build (run 47988286610)
+- Bundle iniziale principale: circa 368 KB.
+- Chunk del motore OCR: circa 10,5 MB, caricato solo quando si avvia il riconoscimento.
+- Runtime WASM: circa 29,5 MB; il download effettivo dipende dal browser e dalla cache.
+
+Il caricamento differito riduce il peso iniziale, ma non rende leggero il download necessario per la prima esecuzione OCR. Prima dell'integrazione vanno misurati memoria, tempi e stabilità su telefoni reali.
