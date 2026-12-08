@@ -53,3 +53,12 @@ test("instructs AI that Zucchetti payslip hours are decimal, not hours:minutes",
   assert.match(systemPrompt, /40,50 = 40 ore e 30 minuti/);
   assert.match(systemPrompt, /NON interpretarle come ore:minuti/);
 });
+
+test("rejects AI shift entries with neither hours nor an explicit rest day", async () => {
+  const page = { pageNumber: 1, text: "Riga turno senza orari" };
+  const fetchImpl = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ items: [
+    { kind: "shift", fieldKey: "shift_entry", pageNumber: 1, value: { date: "2026-11-16", shifts: [] }, sourceExcerpt: "Riga turno senza orari" }
+  ] }) } }] }) });
+  const result = await extractCandidatesWithAI([page], { apiKey: "test", model: "mock-model", fetchImpl });
+  assert.equal(result.length, 0);
+});
