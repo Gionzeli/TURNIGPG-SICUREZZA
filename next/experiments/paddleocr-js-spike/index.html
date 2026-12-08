@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#172033" />
+  <title>Prova OCR locale - Turni GPG</title>
+</head>
+<body>
+  <main>
+    <h1>Prova OCR locale (ambiente separato)</h1>
+    <p>I documenti vengono elaborati nel browser. Questa pagina di prova non invia PDF o immagini a un server.</p>
+    <p><strong>Nota:</strong> il primo avvio scarica il motore e il modello OCR da fonti esterne. Il testo riconosciuto resta in questa pagina.</p>
+    <label>Seleziona un PDF scansionato o una foto
+      <input id="file" type="file" accept="application/pdf,image/*" />
+    </label>
+    <button id="run" disabled>Avvia riconoscimento</button>
+    <p id="status" role="status">Seleziona un documento.</p>
+    <pre id="output" aria-live="polite"></pre>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
