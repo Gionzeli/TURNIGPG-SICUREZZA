@@ -36,13 +36,14 @@ jobs:
           node tools/verify-local-ai-assets.mjs
           rm -rf .build
 
-      - name: Build isolated browser OCR page and same-origin model archives
+      - name: Build isolated browser OCR page and same-origin assets
         run: |
           set -euo pipefail
           cd next/experiments/paddleocr-js-spike
           npm install --no-audit --no-fund
           npm run build
-          mkdir -p dist/models .model-tmp
+          mkdir -p dist/models dist/ort .model-tmp
+          cp node_modules/onnxruntime-web/dist/*.wasm dist/ort/
           for model in PP-OCRv6_tiny_det PP-OCRv6_tiny_rec; do
             repo="${model}_onnx"
             mkdir -p ".model-tmp/${model}"
