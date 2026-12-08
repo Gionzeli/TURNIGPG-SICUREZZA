@@ -988,12 +988,12 @@ async function aiImport(kind,f,st){
   if(!window.LocalDocAI)throw{code:"lib"};
   documentText=await readDocumentText(f,st,kind);
   lastGeminiDocumentResult=null;lastGeminiFailure="";
-  if((kind==="p"||kind==="t")&&confirm("CONTROLLO AI ONLINE FACOLTATIVO\\n\\nVuoi inviare a Google Gemini tramite Firebase AI Logic SOLO il testo OCR? Il PDF e le immagini restano sul dispositivo. Prima dell'invio l'app rimuove alcuni identificativi, ma potrebbero restare dati personali o lavorativi. Il testo viene trasmesso a Google e trattato secondo le condizioni del servizio e le impostazioni del progetto: non è possibile garantire che Google non lo conservi. L'app non archivia il testo OCR né la risposta Gemini in Firebase. Invia solo se sei autorizzato e accetti questo trattamento. Se scegli Annulla, continua la lettura locale senza AI.")){
+  if((kind==="p"||kind==="t")&&confirm("DOPPIA LETTURA OCR + GEMINI FACOLTATIVA\\n\\nVuoi inviare a Google Gemini tramite Firebase AI Logic IL DOCUMENTO ORIGINALE (PDF o immagine) E IL TESTO OCR estratto sul dispositivo? Gemini analizzerà visivamente lo stesso documento e confronterà righe, etichette, colonne e importi con l'OCR. Il documento e il testo saranno trasmessi a Google per questa analisi: possono contenere dati personali e lavorativi e Google li tratta secondo le condizioni del servizio e le impostazioni del progetto; non possiamo garantire che non vengano conservati. L'app non archivia il documento, il testo OCR né la risposta Gemini in Firebase. Invia solo se sei autorizzato e accetti. Se scegli Annulla, continua la lettura locale senza AI.")){
    try{
-    st.textContent="Gemini controlla il testo OCR redatto…";
+    st.textContent="Gemini analizza il documento originale e confronta la lettura OCR…";
     const aiModule=await import("./firebase-ai-reader.js?v=3");
     lastGeminiDocumentResult=await Promise.race([
-     aiModule.extractWithGemini(kind==="p"?"payroll":"shifts",documentText),
+     aiModule.extractWithGemini(kind==="p"?"payroll":"shifts",documentText,f),
      new Promise((_,reject)=>setTimeout(()=>reject(new Error("Gemini non ha risposto entro 35 secondi; continuo con la lettura locale.")),35000))
     ]);
    }catch(error){
@@ -1005,16 +1005,25 @@ async function aiImport(kind,f,st){
   if(lastDocumentWarnings.length||lastDocumentDiagnostics)showDiag([lastDocumentDiagnostics?"DIAGNOSTICA PDF — pagine rilevate: "+lastDocumentDiagnostics.pageCount+"; pagine elaborate: "+lastDocumentDiagnostics.processedPages+"; pagine con testo PDF.js: "+(lastDocumentDiagnostics.pagesWithText.join(", ")||"nessuna")+"; pagine inviate a PaddleOCR: "+(lastDocumentDiagnostics.pagesSentToOCR.join(", ")||"nessuna")+". Caratteri estratti per pagina: "+(lastDocumentDiagnostics.textCharactersByPage.map(x=>"p."+x.page+"="+x.characters).join(", ")||"nessuno")+".":"",lastDocumentWarnings.length?"AVVISI DI LETTURA PER PAGINA —\n"+lastDocumentWarnings.map(x=>"• "+x).join("\n"):"","La lettura OCR avviene sul dispositivo. Il controllo Gemini è facoltativo e parte solo dopo il tuo consenso."].filter(Boolean).join("\n\n"));
   fase="riconoscimento locale dei dati";st.textContent="Analisi del documento sul dispositivo…";
   let o=kind==="p"?window.LocalDocAI.parseDocument("payroll",documentText,FIELDS,S.profile?.payroll_aliases):window.LocalDocAI.parseDocument("shifts",documentText);
-  // Gemini completa esclusivamente i campi non riconosciuti dal parser locale.
+  // Gemini legge lo stesso file originale dell’OCR e completa soltanto i campi mancanti; le discordane vengono segnalate, mai sovrascritte.
   // Evidenza OCR obbligatoria; valori mostrati nell'anteprima e mai salvati in automatico.
   if(kind==="p"&&o&&typeof o==="object"&&lastGeminiDocumentResult?.values){
    const details={...(o.details||{})};
    for(const [key,value] of Object.entries(lastGeminiDocumentResult.values)){
     const missing=o[key]===null||o[key]===undefined||o[key]==="";
     const evidence=String(lastGeminiDocumentResult.evidence?.[key]||"").trim();
-    if(missing&&Number.isFinite(Number(value))&&evidence.length>=3){
+    if(!Number.isFinite(Number(value))||evidence.length<3)continue;
+    if(missing){
      o[key]=Number(value);
-     details[key]={...(details[key]||{}),source:"Gemini · "+evidence.slice(0,180)};
+     details[key]={...(details[key]||{}),source:"Gemini · documento originale + OCR · "+evidence.slice(0,150)};
+    }else{
+     const local=Number(o[key]),remote=Number(value),tolerance=(key==="ore_mensili"||key==="ore_turno")?0.05:0.02;
+     if(Number.isFinite(local)&&Math.abs(local-remote)>tolerance){
+      lastDocumentWarnings.push("DISCORDANZA "+key+": OCR "+local+" / Gemini "+remote+" — "+evidence.slice(0,120));
+      details[key]={...(details[key]||{}),source:"Discordanza OCR/Gemini: verifica richiesta"};
+     }else{
+      details[key]={...(details[key]||{}),source:"Confermato da OCR + Gemini sul documento originale"};
+     }
     }
    }
    o.details=details;
@@ -1031,6 +1040,19 @@ async function aiImport(kind,f,st){
    }
    o=merged;
    if(!o.length)throw{code:"no_turns"};
+   const shiftConflicts=[];
+   const localShiftRows=window.LocalDocAI.parseDocument("shifts",documentText);
+   for(const local of (Array.isArray(localShiftRows)?localShiftRows:[])){
+    const samePost=geminiTurns.find(g=>g.date===local.date&&String(g.post||"").trim().toLowerCase()===String(local.post||"").trim().toLowerCase());
+    if(samePost&&(samePost.start_time!==local.start_time||samePost.end_time!==local.end_time))
+     shiftConflicts.push(local.date+" "+(local.post||"postazione")+" — OCR "+local.start_time+"-"+local.end_time+" / Gemini "+samePost.start_time+"-"+samePost.end_time);
+   }
+   if(shiftConflicts.length){
+    showDiag("DISCORDANZE OCR / GEMINI — TURNI\n\n"+shiftConflicts.join("\n")+"\n\nNessun turno importato: correggere prima le righe discordanti.");
+    st.textContent="Lettura sospesa: OCR e Gemini non concordano su alcuni orari. Nessun turno è stato salvato.";
+    if(aiBadge){aiBadge.textContent="Verifica necessaria";aiBadge.className="tg w"}
+    return;
+   }
   }
 if(kind==="p"){
   // Nessuna associazione automatica di etichette candidate: prima si mostrano
