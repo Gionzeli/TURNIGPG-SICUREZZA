@@ -1,19 +1,28 @@
 # Decisione tecnica: AI locale per Turni GPG
 
-## Obiettivo
-Integrare un modello linguistico eseguito sul dispositivo, senza API a pagamento, senza chiavi segrete e senza inviare PDF o testo a servizi AI esterni. Gli originali e i dati confermati restano nell'archivio locale già esistente.
+## Obiettivo e vincoli
+Integrare un modello linguistico eseguito sul dispositivo, senza API AI a pagamento, senza server da gestire e senza inviare PDF o testo a servizi AI esterni. Gli originali e i dati confermati restano nell'archivio locale già esistente. La PWA deve restare utilizzabile anche quando l'AI non è supportata.
 
-## Modello candidato
-- Google Gemma 3 1B IT, variante quantizzata int4.
-- Riferimento ufficiale Google: circa 529 MB per la variante int4 illustrata nel tutorial; la build effettiva può avere dimensioni diverse.
-- Modello multilingue instruction-tuned, da valutare sui documenti italiani reali.
-- Non si ripropongono Qwen, PaddleOCR o il precedente stack OCR contestato.
+## Esito della verifica dei runtime (8 dicembre 2026)
 
-## Runtime: scelta da validare
-La PWA richiede un runtime browser, non una libreria esclusivamente nativa:
-- Valutare prima MediaPipe LLM Inference per Web, verificando la disponibilità effettiva della build web e la compatibilità con il modello Gemma 3 1B.
-- Valutare WebLLM/WebGPU come alternativa solo se il modello Gemma scelto è effettivamente disponibile in formato MLC compatibile.
-- LiteRT-LM/MediaPipe nativo è un percorso distinto: può essere usato in app Android/iOS native, ma non va considerato automaticamente integrabile nella PWA GitHub Pages.
+### MediaPipe LLM Inference Web
+- Google dichiara l'API LLM Inference in modalità maintenance-only e raccomanda LiteRT-LM per i nuovi progetti.
+- L'esempio web ufficiale richiede WebGPU e cita Chrome su macOS/Windows come browser di esempio.
+- Non è quindi la base scelta per una nuova integrazione.
+
+### LiteRT-LM Web
+- È il percorso attuale di Google per LLM in JavaScript/Web, ma la guida lo marca ancora Early Preview.
+- Richiede WebGPU nel browser.
+- La raccolta ufficiale dei modelli Web documenta Gemma 4 E2B/E4B e modelli più grandi; non documenta Gemma 3 1B IT come modello Web supportato.
+- Gemma 4 E2B è indicato a circa 2,58 GB: troppo oneroso da imporre come download predefinito su telefoni con memoria o spazio limitati.
+- La compatibilità iOS Safari va verificata sulla versione esatta del pacchetto e del dispositivo. Un problema JSPI segnalato per Safari/WebKit è stato chiuso dagli sviluppatori come corretto in LiteRT-LM 0.14.0; non basta però questa correzione per certificare la PWA su tutti gli iPhone.
+- L'API consente in linea di principio di caricare un modello da URL, Blob o File; questo permette di progettare un download iniziale e una cache locale, ma persistenza e funzionamento offline vanno provati nel browser reale.
+
+### Decisione sul modello
+- Gemma 3 1B IT int4 (circa 529 MB nel tutorial Google) resta solo un candidato di ricerca: non va collegato al runtime Web finché non esiste una build Web ufficialmente compatibile e verificata.
+- Non adottare automaticamente Gemma 4 E2B: la dimensione di circa 2,58 GB lo rende un'opzione troppo pesante come scelta predefinita.
+- Prima di selezionare un modello, confrontare i modelli effettivamente presenti nella raccolta LiteRT-LM Web, le licenze, la dimensione reale e i requisiti hardware.
+- Non riproporre Qwen, PaddleOCR o il precedente stack OCR contestato.
 
 ## Flusso applicativo previsto
 1. Il browser legge il PDF localmente con il parser già presente.
@@ -23,28 +32,32 @@ La PWA richiede un runtime browser, non una libreria esclusivamente nativa:
 5. Le regole deterministiche esistenti calcolano e confrontano ore, notti, straordinari, domeniche e importi.
 6. Nessun dato viene confermato o salvato senza revisione dell'utente; archivio e backup restano locali.
 
+## Limite documenti fotografati/scansionati
+Gemma 3 1B è un modello testuale: non legge direttamente le immagini delle pagine. Per i PDF scansionati o le foto serve un componente OCR/visione separato, da valutare senza riattivare alla cieca il vecchio stack che ha dato problemi. Finché questo componente non è verificato, l'app deve dichiarare quando il PDF non contiene testo leggibile e non inventare campi.
+
 ## Compatibilità e condizioni di attivazione
-- Rilevare il supporto runtime/WebGPU e la memoria disponibile prima di proporre il download.
+- Rilevare WebGPU, memoria disponibile, spazio libero e versione runtime prima di proporre il download.
 - Primo download del modello solo su Wi-Fi, mostrando dimensione e spazio richiesto.
 - Conservare il modello nella cache persistente del browser quando supportato; mostrare lo stato del modello.
 - Se runtime o memoria non sono sufficienti, disattivare l'AI locale senza bloccare lettura PDF, archivio e controlli deterministici.
-- Verificare separatamente Android Chrome e iOS Safari; il supporto dichiarato di una piattaforma non equivale a compatibilità garantita su ogni dispositivo.
-- Evitare dipendenze da header COOP/COEP non configurabili su GitHub Pages. Se il runtime li richiede, non procedere senza soluzione compatibile con hosting statico.
+- Verificare separatamente Android Chrome e iOS Safari su dispositivi reali; il supporto teorico WebGPU non equivale a compatibilità garantita su ogni dispositivo.
+- Evitare dipendenze da header COOP/COEP non configurabili su GitHub Pages. Se il runtime scelto li richiede, non procedere senza soluzione compatibile con hosting statico.
 - Durante l'inferenza, nessuna richiesta di rete deve contenere testo del documento o dati personali. Le sole richieste ammesse sono il download iniziale del runtime/modello e gli aggiornamenti esplicitamente autorizzati.
 
 ## Criteri di accettazione
-- Download modello una tantum, poi esecuzione offline verificata.
+- Modello scaricato una volta, poi inferenza offline verificata dopo riavvio del browser e modalità aereo.
 - Test con campioni Securpol e G4, senza confrontare documenti appartenenti a lavoratori diversi.
 - Ogni campo AI deve includere pagina e breve estratto di origine; campi ambigui restano non confermati.
-- Verifica di qualità, memoria, tempi e batteria su dispositivi reali Android e iPhone.
+- Verifica di qualità, memoria, tempi, batteria e persistenza su dispositivi reali Android e iPhone.
 - Nessuna modifica alla PWA pubblicata finché build, test automatici e prove reali non sono superati.
 
-## Limiti noti
-Un modello da circa mezzo gigabyte non è adatto a tutti i telefoni. Un modello da 1B parametri può essere meno affidabile dei servizi AI più grandi; perciò l'AI propone estrazioni, ma non decide paghe o calcoli. La compatibilità iOS/Android della PWA deve essere misurata, non presunta.
+## Stato
+Runtime e modello definitivi NON ancora selezionati. Non dichiarare l'AI pronta e non attivare il flusso AI in produzione prima di avere superato i criteri di accettazione. La PWA pubblicata resta invariata.
 
 ## Fonti tecniche
-- Google Gemma 3 1B su mobile e web: https://developers.googleblog.com/gemma-3-on-mobile-and-web-with-google-ai-edge/
-- Google LiteRT GenAI: https://developers.google.com/edge/litert/genai/overview
-- Google MediaPipe LLM Inference: https://ai.google.dev/edge/mediapipe/solutions/genai/llm_inference
-- WebLLM FAQ/browser support: https://webllm.io/docs/faq/
-- Modello LiteRT Gemma 3 1B IT: https://huggingface.co/litert-community/Gemma3-1B-IT
+- LiteRT-LM Web API e modelli supportati: https://developers.google.com/edge/litert-lm/js
+- LiteRT-LM overview e stato SDK: https://developers.google.com/edge/litert-lm/overview
+- MediaPipe LLM Inference maintenance-only: https://developers.google.com/edge/mediapipe/solutions/genai/llm_inference
+- MediaPipe Web sample e prerequisiti WebGPU: https://github.com/google-ai-edge/mediapipe-samples/blob/main/examples/llm_inference/js/README.md
+- Gemma 3 1B su mobile e web: https://developers.googleblog.com/gemma-3-on-mobile-and-web-with-google-ai-edge/
+- LiteRT-LM Safari JSPI compatibility issue (closed as fixed in 0.14.0): https://github.com/google-ai-edge/LiteRT-LM/issues/2616
