@@ -1,52 +1,31 @@
-# API — sviluppo iniziale
+# API — prototipo di sviluppo, non rilascio mobile
 
-## Avvio locale
+Questa API è un prototipo server separato dalla PWA pubblicata. Richiede un computer con Node.js, PostgreSQL e Docker; **non soddisfa il requisito di usare Turni GPG direttamente dal telefono senza computer** e non va presentata come soluzione pronta per l'utente.
 
-1. Copiare `next/.env.example` in `next/.env`; il valore `DATABASE_URL` è allineato alla password di sviluppo nel file Docker Compose. Prima di un uso reale, sostituire la password d'esempio.
-2. Copiare `next/apps/web/.env.example` in `next/apps/web/.env.local` e verificare `API_BASE_URL=http://localhost:4000`.
-3. Avviare PostgreSQL con `docker compose -f infra/docker-compose.yml up -d` dalla directory `next`.
-4. Applicare lo schema con `psql "postgresql://turni:change-me-local-only@localhost:5432/turni_gpg" -f infra/schema.sql`; per un database già esistente, applicare in ordine le migrazioni in `infra/migrations`.
-5. Da `next`, eseguire `npm install`; avviare API e web in due terminali con `npm run dev:api` e `npm run dev:web`.
+## Avvio del prototipo
 
-## Archiviazione e privacy
+1. Configurare `next/.env` e `apps/web/.env.local` usando i rispettivi file `.env.example`.
+2. Avviare PostgreSQL con Docker Compose e applicare schema/migrazioni.
+3. Eseguire `npm install` dalla directory `next`.
+4. Avviare API e web con `npm run dev:api` e `npm run dev:web`.
 
-L'archiviazione dei PDF è esclusivamente locale sul disco del server che esegue l'API: `STORAGE_DIR` contiene gli originali e `BACKUP_STORAGE_DIR` la copia di sicurezza. Entrambe le directory sono create con permessi restrittivi; i file sono creati con permessi privati. Il download verifica SHA-256 prima di restituire il documento e, se manca la copia principale, prova a ripristinarla dal backup locale.
+Queste istruzioni servono soltanto allo sviluppo e non sono una procedura che l'utente deve eseguire.
 
-Non è previsto alcun provider di archiviazione cloud: il codice non carica PDF su Supabase o altri servizi remoti. Il backup deve rimanere su un volume/disco controllato dal gestore dell'installazione. Se il server locale viene spento o il disco si guasta, l'app non può accedere ai documenti finché il server o il backup non vengono ripristinati.
+## Dove finiscono i documenti
 
-## Endpoint
+I PDF caricati tramite questa API vengono conservati sul disco del computer/server che esegue il backend, non sul telefono. PostgreSQL conserva i metadati e i riferimenti ai file. Non è un archivio cloud, ma resta comunque un trasferimento dal telefono al server locale: **non usare questa API per il flusso solo-dispositivo richiesto**.
 
-- `GET /health`: controllo di disponibilità.
-- `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/auth/logout-all`: accesso con sessione cookie HttpOnly.
-- `POST /api/documents`: caricamento PDF con sessione utente valida; campi multipart `document`, `documentType` (`payslip`, `shift_roster`, `other`), `employeeName`, `companyName`, `periodYear`, `periodMonth`, `aiConsent`.
-- `GET /api/documents`, `GET /api/documents/:id`, `PATCH /api/documents/:id/candidates/:candidateId`: archivio e revisione riservati al proprietario.
+## Estrazione attualmente disponibile
 
-Limiti iniziali: un PDF per richiesta, massimo 15 MB. I PDF sono locali rispetto al computer/server che esegue l'API, non automaticamente sul telefono dell'operatore. Per un archivio realmente sul dispositivo, API, database e cartelle devono girare sul dispositivo o su un PC controllato dall'utente. Il database conserva la chiave del file e SHA-256, non il contenuto PDF. Gli account non si registrano pubblicamente: un amministratore li crea con `npm run account:create` dalla directory `next`, con `npm run account:create`, fornendo il JSON tramite stdin. Le sessioni sono conservate nel database e il cookie è HttpOnly, SameSite=Lax e con scadenza.
+- PDF.js estrae il testo nativo selezionabile, pagina per pagina.
+- Non è presente un motore OCR attivo: scansioni e fotografie senza testo selezionabile non sono supportate.
+- I candidati sono generati da parser tradizionali e regole esplicite; non è attiva alcuna AI esterna né un modello AI locale.
+- I valori restano da verificare e confermare dall'utente. I calcoli e i confronti devono essere eseguiti da funzioni deterministiche sui soli dati confermati.
 
-## Verifiche
+## Limiti
 
-`npm test` esegue i test unitari e, quando è configurato `TEST_DATABASE_URL`, il test d'integrazione con PostgreSQL che carica un PDF sintetico, salva le prove e verifica la conferma manuale. La CI esegue entrambi con un database temporaneo. Non è ancora una prova su cedolini o turni reali.
+I test automatici verificano parser, API e migrazioni su dati sintetici o estratti redatti. Non certificano il funzionamento end-to-end su Android/iPhone e non rendono questa API un servizio utilizzabile senza computer.
 
-## Estrazione testo PDF
+## Direzione approvata per il prodotto
 
-Dopo il caricamento l'API prova a estrarre il testo nativo con PDF.js. Riordina gli elementi per posizione visiva (dall'alto in basso e da sinistra a destra) e conserva per ogni pagina testo ed elementi con coordinate. L'OCR viene usato sulle pagine prive di testo selezionabile: il testo nativo, anche se breve, non viene sovrascritto da un risultato OCR potenzialmente meno affidabile. Una scansione con pochi caratteri nativi residui può quindi richiedere un miglioramento dedicato; non viene inventato testo.
-
-## OCR e candidati busta paga
-
-Per le pagine senza testo selezionabile, il motore prova OCR in italiano e inglese. I risultati indicano la pagina e la provenienza (testo PDF oppure OCR), con confidenza OCR quando disponibile. I dati riconosciuti non vengono confermati automaticamente.
-
-Per i documenti classificati come busta paga, un primo parser individua etichette retributive note e registra possibili importi vicini come candidati in stato `pending`. Se trova più importi nel contesto, non ne sceglie uno: salva le alternative e marca il candidato come ambiguo. È un primo filtro lessicale, non un parser completo per i layout Zucchetti/Securpol/G4 e non sostituisce la verifica sul documento originale.
-
-## Turni e revisione manuale
-
-Per i PDF dei turni, il parser produce righe candidate con data, uno o più intervalli orari (anche turni spezzati), durata e riferimento alla pagina. Se l'anno non è presente e non è stato fornito come periodo del documento, la data resta non confermata: non viene dedotta dall'orario o dalla data corrente. I turni che attraversano la mezzanotte calcolano la durata sul giorno successivo.
-
-Le righe dei turni e i campi retributivi vengono conservati come valori estratti in stato `pending`. La consultazione protetta è disponibile con `GET /api/documents/:id`. La revisione può confermare, correggere o rifiutare un candidato con `PATCH /api/documents/:id/candidates/:candidateId`, inviando `verificationStatus` e, per una correzione, `fieldValue`. La conferma umana resta necessaria prima di usare i dati nei conteggi.
-
-## Identità e periodo obbligatori
-
-Per caricare un cedolino o un PDF turni, il client deve inviare anche `employeeName` e `companyName`. Il backend normalizza gli spazi e associa i documenti a identità distinte; per i cedolini richiede anno e mese, per i turni almeno l'anno. Questi metadati sono dichiarati dall'operatore e non sono ancora verificati automaticamente rispetto al testo del PDF. Prima del confronto occorre controllare che dipendente, azienda e periodo coincidano. Il parser non deve unire documenti solo perché hanno lo stesso mese o la stessa azienda.
-
-## Analisi AI facoltativa
-
-L'estrazione AI è attivata soltanto quando l'utente seleziona il consenso specifico per quel documento. L'originale PDF non viene inviato al provider AI: il backend estrae prima il testo, oscura il nome e l'azienda inseriti e alcuni identificativi comuni (codice fiscale, IBAN, email e telefono), quindi invia il solo testo al modello configurato con `OPENAI_API_KEY` e `OPENAI_MODEL`. La redazione non garantisce di rimuovere ogni dato personale: il consenso deve essere informato e separato. Senza consenso il testo non viene inviato all'AI; restano disponibili estrazione locale/OCR e candidati prodotti dai parser tradizionali. I risultati AI sono supplementari, non vengono confermati automaticamente e non effettuano calcoli retributivi.
+La versione destinata all'uso quotidiano deve essere una PWA statica su HTTPS, utilizzabile da Android e iPhone/iPad senza PC, senza server applicativo, senza archivio cloud e senza invio di PDF o testo documentale. PDF originali e dati confermati devono restare nel browser del dispositivo. L'AI potrà essere attivata soltanto in locale quando runtime, modello, OCR e compatibilità mobile saranno verificati. Fino ad allora, l'app deve dichiarare i limiti e non inventare dati.
