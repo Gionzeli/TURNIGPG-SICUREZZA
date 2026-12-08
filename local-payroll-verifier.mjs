@@ -1,5 +1,5 @@
 // Motore deterministico per il confronto cedolino/turni.
-// Non deduce valori mancanti: confronta esclusivamente ore esplicitamente riconosciute.
+// Le ore a cavallo della mezzanotte e del mese vengono attribuite al giorno effettivo.
 const WORK_TYPES = new Set(["turno", "turno_riposo", "permesso_lavorato"]);
 const validMonth = value => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(value || ""));
 const validDate = value => {
@@ -29,38 +29,50 @@ export function verifyPayrollAgainstShifts({ employee, payroll, shifts, toleranc
   if (!validMonth(payroll.month)) {
     return { status: "blocked", issues: ["Mese del cedolino non valido o non riconosciuto."], totals: null, differences: [] };
   }
-  const monthShifts = shifts.filter(item => String(item?.date || "").startsWith(payroll.month));
-  if (!monthShifts.length) {
-    return { status: "review", issues: ["Nessun turno trovato nel mese del cedolino."], totals: null, differences: [] };
-  }
+  const [year, month] = payroll.month.split("-").map(Number);
+  const monthStart = Date.UTC(year, month - 1, 1);
+  const monthEnd = Date.UTC(year, month, 1);
   let workedMinutes = 0, nightMinutes = 0, sundayMinutes = 0, holidayMinutes = 0, holidayCoverage = false;
   const byPost = {};
-  for (const shift of monthShifts) {
-    if (!validDate(shift.date)) { issues.push("Turno con data non valida escluso."); continue; }
+  let usableShifts = 0;
+  for (const shift of shifts) {
+    if (!validDate(shift?.date)) { issues.push("Turno con data non valida escluso."); continue; }
     if (!WORK_TYPES.has(shift.type)) continue;
     const start = minutes(shift.start_time), end = minutes(shift.end_time);
     if (start === null || end === null || start === end) {
       issues.push("Orario incompleto o non valido il " + shift.date + ".");
       continue;
     }
-    const duration = (end > start ? end - start : end + 1440 - start);
-    if (duration > 24 * 60) { issues.push("Durata non valida il " + shift.date + "."); continue; }
-    workedMinutes += duration;
-    const startAbsolute = start, endAbsolute = start + duration;
-    for (let day = Math.floor(startAbsolute / 1440); day <= Math.floor((endAbsolute - 1) / 1440); day++) {
-      const segmentStart = Math.max(startAbsolute, day * 1440);
-      const segmentEnd = Math.min(endAbsolute, (day + 1) * 1440);
-      const date = new Date(shift.date + "T00:00:00Z");
-      date.setUTCDate(date.getUTCDate() + day);
-      if (date.getUTCDay() === 0) sundayMinutes += segmentEnd - segmentStart;
-      if (shift.is_holiday === true) { holidayCoverage = true; holidayMinutes += segmentEnd - segmentStart; }
-      const windowStart = day * 1440 + 22 * 60;
-      const windowEnd = (day + 1) * 1440 + 6 * 60;
-      nightMinutes += Math.max(0, Math.min(endAbsolute, windowEnd) - Math.max(startAbsolute, windowStart));
+    const duration = end > start ? end - start : end + 1440 - start;
+    if (duration > 1440) { issues.push("Durata non valida il " + shift.date + "."); continue; }
+    const shiftStart = Date.parse(shift.date + "T00:00:00Z") + start * 60000;
+    const shiftEnd = shiftStart + duration * 60000;
+    const clippedStart = Math.max(shiftStart, monthStart);
+    const clippedEnd = Math.min(shiftEnd, monthEnd);
+    if (clippedEnd <= clippedStart) continue;
+    usableShifts++;
+    const clippedMinutes = (clippedEnd - clippedStart) / 60000;
+    workedMinutes += clippedMinutes;
+    const firstDay = Math.floor(clippedStart / 86400000);
+    const lastDay = Math.floor((clippedEnd - 1) / 86400000);
+    for (let day = firstDay; day <= lastDay; day++) {
+      const dayStart = day * 86400000;
+      const segmentStart = Math.max(clippedStart, dayStart);
+      const segmentEnd = Math.min(clippedEnd, dayStart + 86400000);
+      const date = new Date(dayStart);
+      if (date.getUTCDay() === 0) sundayMinutes += (segmentEnd - segmentStart) / 60000;
+      if (shift.is_holiday === true) {
+        holidayCoverage = true;
+        holidayMinutes += (segmentEnd - segmentStart) / 60000;
+      }
+      const nightStart = dayStart + 22 * 60000;
+      const nightEnd = dayStart + 86400000 + 6 * 60000;
+      nightMinutes += Math.max(0, Math.min(clippedEnd, nightEnd) - Math.max(clippedStart, nightStart)) / 60000;
     }
     const post = String(shift.post || "Postazione non indicata").trim().slice(0, 120);
-    byPost[post] = (byPost[post] || 0) + duration;
+    byPost[post] = (byPost[post] || 0) + clippedMinutes;
   }
+  if (!usableShifts) issues.push("Nessun turno lavorato trovato nel mese del cedolino.");
   const totals = {
     worked: round2(workedMinutes / 60),
     night: round2(nightMinutes / 60),
