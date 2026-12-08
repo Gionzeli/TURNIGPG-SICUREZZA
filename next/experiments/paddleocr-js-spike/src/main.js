@@ -1,4 +1,3 @@
-import { PaddleOCR } from "@paddleocr/paddleocr-js";
 import * as pdfjsLib from "pdfjs-dist";
 import pdfWorker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 
@@ -21,22 +20,26 @@ fileInput.addEventListener("change", () => {
 
 async function getEngine() {
   if (!enginePromise) {
-    enginePromise = PaddleOCR.create({
-      // Explicit tiny names select the 49-language PP-OCRv6_tiny pair,
-      // including Italian. Use a package-owned worker to keep OCR off UI thread.
-      textDetectionModelName: "PP-OCRv6_tiny_det",
-      textRecognitionModelName: "PP-OCRv6_tiny_rec",
-      worker: true,
-      ortOptions: {
-        backend: "wasm",
-        wasmPaths: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.3/dist/",
-        numThreads: 1,
-        simd: true
-      }
-    }).catch((error) => {
-      enginePromise = null;
-      throw error;
-    });
+    // Load the large OCR engine only after the user starts recognition.
+    // This keeps the initial page bundle lighter on mobile connections.
+    enginePromise = import("@paddleocr/paddleocr-js")
+      .then(({ PaddleOCR }) => PaddleOCR.create({
+        // Explicit tiny names select the 49-language PP-OCRv6_tiny pair,
+        // including Italian. Use a package-owned worker to keep OCR off UI thread.
+        textDetectionModelName: "PP-OCRv6_tiny_det",
+        textRecognitionModelName: "PP-OCRv6_tiny_rec",
+        worker: true,
+        ortOptions: {
+          backend: "wasm",
+          wasmPaths: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.3/dist/",
+          numThreads: 1,
+          simd: true
+        }
+      }))
+      .catch((error) => {
+        enginePromise = null;
+        throw error;
+      });
   }
   return enginePromise;
 }
