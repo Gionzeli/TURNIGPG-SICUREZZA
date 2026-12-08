@@ -1113,7 +1113,7 @@ async function redactPageImage(blob){
  const safeBlob=await new Promise((resolve,reject)=>canvas.toBlob(v=>v?resolve(v):reject(new Error("Impossibile appiattire la copia oscurata.")),"image/png"));
  if(!safeBlob?.size)throw new Error("Copia oscurata vuota.");
  const check=(await PaddleOCR.predict(safeBlob))?.[0],checkText=rowsFromPaddle(check?.items,false);
- if(checkText.length<20||sensitive.test(checkText)||direct.test(checkText)||direct.test(checkText.replace(/[\s.-]/g,""))throw new Error("La verifica OCR ha ancora rilevato dati personali o testo insufficiente.");
+ if(checkText.length<20||sensitive.test(checkText)||direct.test(checkText)||direct.test(checkText.replace(/[\s.-]/g,"")))throw new Error("La verifica OCR ha ancora rilevato dati personali o testo insufficiente.");
  const checkBitmap=await createImageBitmap(safeBlob),verifyCanvas=document.createElement("canvas");
  verifyCanvas.width=checkBitmap.width;verifyCanvas.height=checkBitmap.height;const vctx=verifyCanvas.getContext("2d",{alpha:false});
  vctx.drawImage(checkBitmap,0,0);checkBitmap.close?.();const remaining=await detector.detect(verifyCanvas);
