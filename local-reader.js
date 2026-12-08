@@ -11,7 +11,7 @@ let localAIReadyPromise = null;
 async function ensureLocalAIReady() {
  if (window.LocalAIAssets?.ready) return window.LocalAIAssets;
  if (!localAIReadyPromise) {
-  localAIReadyPromise = import("./local-ai-bootstrap.js?v=3.365").then(() => {
+  localAIReadyPromise = import("./local-ai-bootstrap.js?v=3.368").then(() => {
    if (!window.LocalAIAssets?.ready) throw new Error(window.LocalAIAssets?.reason || "Pacchetto AI locale non pronto.");
    return window.LocalAIAssets;
   }).catch(error => { localAIReadyPromise = null; throw error; });
@@ -1064,10 +1064,65 @@ const documentPipeline=createLocalDocumentPipeline({
  parsePayroll:(text,fields,aliases)=>parsePayslip(text,fields,aliases),
  parseShifts:text=>parseTurns(text)
 });
+
+async function redactPageImage(blob){
+ if(!(blob instanceof Blob)||!blob.size)throw new Error("Pagina immagine non valida.");
+ const PaddleOCR=await loadPaddleOCR(),bitmap=await createImageBitmap(blob),canvas=document.createElement("canvas");
+ canvas.width=bitmap.width;canvas.height=bitmap.height;const ctx=canvas.getContext("2d",{alpha:false});
+ if(!ctx){bitmap.close?.();throw new Error("Canvas privacy non disponibile.");}
+ ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0);bitmap.close?.();
+ if(typeof window.BarcodeDetector!=="function")throw new Error("Rilevamento QR/barcode non supportato: invio Gemini bloccato.");
+ let formats=[];try{formats=await window.BarcodeDetector.getSupportedFormats()}catch{}
+ const wanted=["qr_code","code_128","code_39","code_93","codabar","ean_13","ean_8","itf","upc_a","upc_e","pdf417","data_matrix","aztec"],supported=wanted.filter(x=>formats.includes(x));
+ if(!supported.includes("qr_code")||!supported.some(x=>x!=="qr_code"))throw new Error("Rilevamento QR/barcode incompleto: invio Gemini bloccato.");
+ const detector=new window.BarcodeDetector({formats:supported}),codes=await detector.detect(canvas),rects=[
+  {x:0,y:0,w:canvas.width,h:Math.ceil(canvas.height*.16)},
+  {x:0,y:Math.floor(canvas.height*.88),w:canvas.width,h:Math.ceil(canvas.height*.12)}
+ ];
+ for(const code of codes||[]){const b=code.boundingBox;if(b)rects.push({x:b.x,y:b.y,w:b.width,h:b.height});}
+ const result=(await PaddleOCR.predict(blob))?.[0],items=(result?.items||[]).filter(x=>String(x?.text||"").trim()).map(x=>{
+  const pts=(Array.isArray(x.poly)?x.poly:[]).map(p=>Array.isArray(p)?{x:Number(p[0]),y:Number(p[1])}:{x:Number(p?.x),y:Number(p?.y)}).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
+  if(pts.length<3)return null;const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+  return{text:String(x.text).trim(),x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)};
+ }).filter(Boolean);
+ if(!items.length)throw new Error("OCR con coordinate non disponibile: invio Gemini bloccato.");
+ const sensitive=/\b(?:nome(?:\s+e\s+cognome)?|cognome|nominativo|dipendente|lavoratore|matricola|codice\s*fiscale|cod\.?\s*fisc\.?|c\.f\.?|iban|coordinate\s+bancarie|indirizzo|residenza|domicilio|telefono|cellulare|email|e-mail|pec|firma|firmato|nato\s+a|data\s+di\s+nascita)\b/i;
+ const direct=/\b[A-Z]{6}[0-9LMNPQRSTUV]{2}[A-EHLMPRST][0-9]{2}[A-Z][0-9]{3}[A-Z]\b|\bIT\d{2}[A-Z]\d{10}[A-Z0-9]{12}\b|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\b(?:\+39\s*)?(?:3\d{2}[ .-]?\d{6,7}|0\d{1,3}[ .-]?\d{5,8})\b/i;
+ const rows=[];
+ for(const item of items.sort((a,b)=>(a.y0+a.y1)-(b.y0+b.y1)||a.x0-b.x0)){
+  const cy=(item.y0+item.y1)/2;let row=rows.find(r=>Math.abs(r.cy-cy)<=Math.max(5,Math.min(18,(r.y1-r.y0+item.y1-item.y0)*.35)));
+  if(!row){row={cy,y0:item.y0,y1:item.y1,items:[]};rows.push(row);}
+  row.items.push(item);row.y0=Math.min(row.y0,item.y0);row.y1=Math.max(row.y1,item.y1);row.cy=(row.y0+row.y1)/2;
+ }
+ const markRow=row=>{const xs=row.items.map(x=>x.x0),xe=row.items.map(x=>x.x1);rects.push({x:Math.min(...xs),y:row.y0,w:Math.max(...xe)-Math.min(...xs),h:row.y1-row.y0});};
+ for(let i=0;i<rows.length;i++){
+  const row=rows[i],line=row.items.sort((a,b)=>a.x0-b.x0).map(x=>x.text).join(" ");
+  if(sensitive.test(line)||direct.test(line)||/\b(?:via|viale|piazza|corso|strada)\s+[A-ZÀ-Ü]/i.test(line)){
+   markRow(row);
+   if(/^\s*(?:nome|cognome|nominativo|matricola|codice\s*fiscale|cod\.?\s*fisc\.?|iban|indirizzo|residenza|domicilio|telefono|cellulare|email|pec|firma)\s*[:#-]?\s*$/i.test(line)&&rows[i+1])markRow(rows[i+1]);
+  }
+ }
+ for(const row of rows)if(row.y0<canvas.height*.34){
+  const line=row.items.map(x=>x.text).join(" ").trim();
+  if(/^[A-ZÀ-Ü][A-ZÀ-Ü'’-]{1,}(?:\s+[A-ZÀ-Ü][A-ZÀ-Ü'’-]{1,}){1,3}$/.test(line))markRow(row);
+ }
+ const pad=Math.max(5,Math.round(canvas.width*.004));ctx.fillStyle="#000";
+ for(const r of rects){const x=Math.max(0,Math.floor(r.x)-pad),y=Math.max(0,Math.floor(r.y)-pad),w=Math.min(canvas.width-x,Math.ceil(r.w)+pad*2),h=Math.min(canvas.height-y,Math.ceil(r.h)+pad*2);if(w>0&&h>0)ctx.fillRect(x,y,w,h);}
+ const safeBlob=await new Promise((resolve,reject)=>canvas.toBlob(v=>v?resolve(v):reject(new Error("Impossibile appiattire la copia oscurata.")),"image/png"));
+ if(!safeBlob?.size)throw new Error("Copia oscurata vuota.");
+ const check=(await PaddleOCR.predict(safeBlob))?.[0],checkText=(check?.items||[]).map(x=>String(x?.text||"")).join(" ");
+ if(sensitive.test(checkText)||direct.test(checkText))throw new Error("La verifica OCR ha ancora rilevato possibili dati personali.");
+ const checkBitmap=await createImageBitmap(safeBlob),verifyCanvas=document.createElement("canvas");
+ verifyCanvas.width=checkBitmap.width;verifyCanvas.height=checkBitmap.height;const vctx=verifyCanvas.getContext("2d",{alpha:false});
+ vctx.drawImage(checkBitmap,0,0);checkBitmap.close?.();const remaining=await detector.detect(verifyCanvas);
+ verifyCanvas.width=1;verifyCanvas.height=1;if(remaining?.length)throw new Error("La verifica ha rilevato ancora un QR o barcode.");
+ canvas.width=1;canvas.height=1;return{blob:safeBlob,mimeType:"image/png",verified:true,redactedRegions:rects.length};
+}
+
 window.LocalDocAI={
  ensureReady:ensureLocalAIReady,
  parseDocument:(kind,text,fields,aliases)=>documentPipeline.extract(kind,text,fields,aliases),
- ocrImages,ocrPayslipImages,ocrDocumentImages,parsePayslip,findPayrollLabelCandidates,parseTurns,parseTraining,
+ ocrImages,ocrPayslipImages,ocrDocumentImages,redactPageImage,parsePayslip,findPayrollLabelCandidates,parseTurns,parseTraining,
  learning:{
   available:()=>ocrLearningAvailable,
   list:kind=>ocrLearningAvailable?ocrLearning.list(kind):[],
