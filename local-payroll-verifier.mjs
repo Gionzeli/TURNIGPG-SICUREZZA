@@ -65,8 +65,8 @@ export function verifyPayrollAgainstShifts({ employee, payroll, shifts, toleranc
         holidayCoverage = true;
         holidayMinutes += (segmentEnd - segmentStart) / 60000;
       }
-      const nightEarlyEnd = dayStart + 6 * 60000;
-      const nightLateStart = dayStart + 22 * 60000;
+      const nightEarlyEnd = dayStart + 6 * 60 * 60000;
+      const nightLateStart = dayStart + 22 * 60 * 60000;
       nightMinutes += Math.max(0, Math.min(clippedEnd, nightEarlyEnd) - Math.max(clippedStart, dayStart)) / 60000;
       nightMinutes += Math.max(0, Math.min(clippedEnd, dayStart + 86400000) - Math.max(clippedStart, nightLateStart)) / 60000;
     }
