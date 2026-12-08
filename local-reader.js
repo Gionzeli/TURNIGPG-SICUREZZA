@@ -1056,15 +1056,6 @@ window.LocalDocAI={
   normalizeWrittenValue:(type,value)=>ocrLearning.normalizeWrittenValue(type,value)
  }
 };
-window.LocalQwen=null;
-window.LocalQwenReady=import("./local-qwen.js?v=2.4.69").then(({createLocalQwen})=>{
- window.LocalQwen=createLocalQwen();
- return window.LocalQwen;
-}).catch(error=>{
- console.warn("Modulo Qwen non caricato: l’app continua con il parser locale.",error);
- return null;
-});
-
 function mountLocalLearningUI(){
  const anchor=document.getElementById("aistat");
  if(!anchor||document.getElementById("ocrLearningPanel"))return;
