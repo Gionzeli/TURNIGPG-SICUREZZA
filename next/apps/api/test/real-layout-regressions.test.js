@@ -172,7 +172,7 @@ test("Securpol real first-page statino transcription: validates month, daily HH,
       "Ore ordinarie 94,15hm",
       "FE FERIE 79,45hm",
       "ST STRAORDINARIO 40,30hm"
-    ].join("\\n")
+    ].join("\n")
   };
   const rows = findAttendanceCandidates([page]);
   const summary = rows.find(row => row.fieldKey === "attendance_summary");
