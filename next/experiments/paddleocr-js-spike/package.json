@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@paddleocr/paddleocr-js": "0.4.2",
+    "onnxruntime-web": "1.24.3",
     "pdfjs-dist": "4.10.38"
   },
   "devDependencies": {
