@@ -120,6 +120,8 @@ export default function LocalPdfDemo() {
     setError("");
     setNotice("");
     setCandidates([]);
+    setDocumentKey("");
+    setConfirmedSaveNotice("");
     if (!file) return;
     const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
     if (!isPdf) {
@@ -227,7 +229,10 @@ export default function LocalPdfDemo() {
           }
         }
 
-        const nextDocumentKey = typeof crypto !== "undefined" && crypto.randomUUID\n          ? crypto.randomUUID()\n          : "doc-" + Date.now() + "-" + Math.random().toString(36).slice(2);\n        let archiveSaveError = "";
+        const nextDocumentKey = typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : "doc-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+        let archiveSaveError = "";
         try {
           await saveLocalPdf({ name: file.name, documentType, blob: file, size: file.size });
         } catch (archiveErr) {
@@ -244,6 +249,7 @@ export default function LocalPdfDemo() {
         }
         setPages(extracted);
         setFileName(file.name);
+        setDocumentKey(nextDocumentKey);
         const metadata = extractLocalDocumentMetadata(extracted, documentType);
         setCandidates(extractLocalCandidates(extracted, documentType, Number(periodYear) || null).map((row, id) => ({
           ...row,
@@ -271,7 +277,20 @@ export default function LocalPdfDemo() {
     }
   }
 
-  async function saveConfirmedDataLocally() {\n    const confirmed = candidates.filter(row => row.confirmed);\n    if (!documentKey || !confirmed.length) return;\n    try {\n      await saveConfirmedDocument({ documentKey, documentType, sourceFile: fileName, rows: confirmed });\n      setConfirmedArchive(previous => ({\n        ...previous,\n        [documentType]: appendConfirmedRows(previous[documentType] ?? [], confirmed)\n      }));\n      setConfirmedSaveNotice("Dati confermati salvati su questo dispositivo.");\n    } catch (err) {\n      setConfirmedSaveNotice(err?.message || "Salvataggio locale non riuscito.");\n    }\n  }\n\n  function downloadConfirmedData() {
+  async function saveConfirmedDataLocally() {
+    const confirmed = candidates.filter(row => row.confirmed);
+    if (!documentKey || !confirmed.length) return;
+    try {
+      await saveConfirmedDocument({ documentKey, documentType, sourceFile: fileName, rows: confirmed });
+      setConfirmedArchive(previous => ({\n        ...previous,\n        [documentType]: appendConfirmedRows(previous[documentType] ?? [], confirmed)
+      }));
+      setConfirmedSaveNotice("Dati confermati salvati su questo dispositivo.");
+    } catch (err) {
+      setConfirmedSaveNotice(err?.message || "Salvataggio locale non riuscito.");
+    }
+  }
+
+  function downloadConfirmedData() {
     const confirmed = candidates.filter(row => row.confirmed);
     const payload = {
       sourceFile: fileName,
@@ -294,6 +313,8 @@ export default function LocalPdfDemo() {
     setError("");
     setNotice("");
     setCandidates([]);
+    setDocumentKey("");
+    setConfirmedSaveNotice("");
   }
 
   const candidateGroups = groupLocalCandidates(candidates);
@@ -379,7 +400,8 @@ export default function LocalPdfDemo() {
           <button type="button" onClick={() => setCandidates(rows => rows.map(row => row.ambiguous ? row : ({ ...row, confirmed: true })))} style={{ padding: "8px 12px", border: "1px solid #176b43", borderRadius: 8, background: "#edf8f1", color: "#175c37", marginBottom: 12 }}>
             Conferma tutti i dati visibili
           </button>
-          <button type="button" disabled={!documentKey || !candidates.some(row => row.confirmed)} onClick={saveConfirmedDataLocally} style={{ padding: "8px 12px", border: "1px solid #176b43", borderRadius: 8, background: "#edf8f1", color: "#175c37", margin: "0 0 12px 0" }}>Salva dati confermati su questo dispositivo</button>\n          <button type="button" disabled={!candidates.some(row => row.confirmed)} onClick={downloadConfirmedData} style={{ padding: "8px 12px", border: "1px solid #cbd2dc", borderRadius: 8, background: "white", margin: "0 0 12px 8px" }}>
+          <button type="button" disabled={!documentKey || !candidates.some(row => row.confirmed)} onClick={saveConfirmedDataLocally} style={{ padding: "8px 12px", border: "1px solid #176b43", borderRadius: 8, background: "#edf8f1", color: "#175c37", margin: "0 0 12px 0" }}>Salva dati confermati su questo dispositivo</button>
+          <button type="button" disabled={!candidates.some(row => row.confirmed)} onClick={downloadConfirmedData} style={{ padding: "8px 12px", border: "1px solid #cbd2dc", borderRadius: 8, background: "white", margin: "0 0 12px 8px" }}>
             Esporta dati confermati (JSON)
           </button>
           {Object.entries(candidateGroups).map(([group, rows]) => (
