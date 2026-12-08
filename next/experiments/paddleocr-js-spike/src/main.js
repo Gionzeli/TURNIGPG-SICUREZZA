@@ -7,6 +7,7 @@ const fileInput = document.querySelector("#file");
 const runButton = document.querySelector("#run");
 const status = document.querySelector("#status");
 const output = document.querySelector("#output");
+const copyButton = document.querySelector("#copy");
 const MAX_FILE_BYTES = 30 * 1024 * 1024;
 let selectedFile = null;
 let enginePromise = null;
@@ -15,6 +16,7 @@ fileInput.addEventListener("change", () => {
   selectedFile = fileInput.files?.[0] ?? null;
   runButton.disabled = !selectedFile;
   output.textContent = "";
+  copyButton.disabled = true;
   status.textContent = selectedFile ? `Pronto: ${selectedFile.name}` : "Seleziona un documento.";
 });
 
@@ -157,6 +159,7 @@ async function runOcr() {
       }
     }
     output.textContent = JSON.stringify(recognized, null, 2);
+    copyButton.disabled = !output.textContent;
     status.textContent = `Completato: ${completedPages}/${pageImages.length} pagine elaborate. Controlla il testo: questa prova non salva né conferma dati.`;
   } catch (error) {
     status.textContent = `Errore nella prova: ${error?.message ?? String(error)}`;
@@ -173,3 +176,34 @@ async function runOcr() {
 }
 
 runButton.addEventListener("click", runOcr);
+
+
+async function copyExtractedText() {
+  const textToCopy = output.textContent.trim();
+  if (!textToCopy) {
+    status.textContent = "Non c'è ancora testo da copiare. Esegui prima il riconoscimento.";
+    return;
+  }
+  try {
+    if (navigator.clipboard?.writeText && window.isSecureContext) {
+      await navigator.clipboard.writeText(textToCopy);
+    } else {
+      const temporary = document.createElement("textarea");
+      temporary.value = textToCopy;
+      temporary.setAttribute("readonly", "");
+      temporary.style.position = "fixed";
+      temporary.style.opacity = "0";
+      document.body.appendChild(temporary);
+      temporary.select();
+      temporary.setSelectionRange(0, temporary.value.length);
+      const copied = document.execCommand("copy");
+      temporary.remove();
+      if (!copied) throw new Error("Copia non consentita dal browser");
+    }
+    status.textContent = "Testo copiato! Torna in ChatGPT e tieni premuto nel messaggio per incollarlo.";
+  } catch (error) {
+    status.textContent = "Copia non riuscita. Tieni premuto sul testo estratto, seleziona tutto e scegli Copia.";
+  }
+}
+
+copyButton.addEventListener("click", copyExtractedText);
