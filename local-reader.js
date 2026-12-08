@@ -11,7 +11,7 @@ let localAIReadyPromise = null;
 async function ensureLocalAIReady() {
  if (window.LocalAIAssets?.ready) return window.LocalAIAssets;
  if (!localAIReadyPromise) {
-  localAIReadyPromise = import("./local-ai-bootstrap.js?v=3.364").then(() => {
+  localAIReadyPromise = import("./local-ai-bootstrap.js?v=3.365").then(() => {
    if (!window.LocalAIAssets?.ready) throw new Error(window.LocalAIAssets?.reason || "Pacchetto AI locale non pronto.");
    return window.LocalAIAssets;
   }).catch(error => { localAIReadyPromise = null; throw error; });
@@ -854,6 +854,7 @@ function parseAttendanceMarkers(text){
 }
 
 function parseTurns(text){
+ if(ocrLearningAvailable&&ocrLearning.applyEnabled)text=ocrLearning.applyAliases(text,"turns");
  // Turni: nessuna etichetta appresa può trasformare note/flag in campi calendario.
  const out=[],seen=new Set(),dateRe=/\b(?:\d{1,2}[/. -]\d{1,2}[/. -](?:\d{2}|\d{4})|\d{4}-\d{2}-\d{2})\b/g;
  // Modello Securpol V5: le righe servizio senza data ereditano il giorno precedente.
