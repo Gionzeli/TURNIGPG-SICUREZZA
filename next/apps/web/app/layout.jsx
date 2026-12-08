@@ -11,6 +11,7 @@ export const viewport = {
 export const metadata = {
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon.svg" },
+  appleWebApp: { capable: true, title: "Turni GPG", statusBarStyle: "default" },
   title: "Turni GPG",
   description: "Gestione verificabile di turni e buste paga"
 };
