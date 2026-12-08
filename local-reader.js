@@ -1097,7 +1097,7 @@ async function redactPageImage(blob){
  const markRow=row=>{const xs=row.items.map(x=>x.x0),xe=row.items.map(x=>x.x1);rects.push({x:Math.min(...xs),y:row.y0,w:Math.max(...xe)-Math.min(...xs),h:row.y1-row.y0});};
  for(let i=0;i<rows.length;i++){
   const row=rows[i],line=row.items.sort((a,b)=>a.x0-b.x0).map(x=>x.text).join(" ");
-  if(sensitive.test(line)||direct.test(line)||/\b(?:via|viale|piazza|corso|strada)\s+[A-ZÀ-Ü]/i.test(line)){
+  if(sensitive.test(line)||direct.test(line)||direct.test(line.replace(/[\s.-]/g,""))||/\b(?:via|viale|piazza|corso|strada)\s+[A-ZÀ-Ü]/i.test(line)){
    markRow(row);
    if(/^\s*(?:nome|cognome|nominativo|matricola|codice\s*fiscale|cod\.?\s*fisc\.?|iban|indirizzo|residenza|domicilio|telefono|cellulare|email|pec|firma)\s*[:#-]?\s*$/i.test(line)&&rows[i+1])markRow(rows[i+1]);
   }
@@ -1113,7 +1113,7 @@ async function redactPageImage(blob){
  const safeBlob=await new Promise((resolve,reject)=>canvas.toBlob(v=>v?resolve(v):reject(new Error("Impossibile appiattire la copia oscurata.")),"image/png"));
  if(!safeBlob?.size)throw new Error("Copia oscurata vuota.");
  const check=(await PaddleOCR.predict(safeBlob))?.[0],checkText=rowsFromPaddle(check?.items,false);
- if(checkText.length<20||sensitive.test(checkText)||direct.test(checkText))throw new Error("La verifica OCR ha ancora rilevato dati personali o testo insufficiente.");
+ if(checkText.length<20||sensitive.test(checkText)||direct.test(checkText)||direct.test(checkText.replace(/[\s.-]/g,")))throw new Error("La verifica OCR ha ancora rilevato dati personali o testo insufficiente.");
  const checkBitmap=await createImageBitmap(safeBlob),verifyCanvas=document.createElement("canvas");
  verifyCanvas.width=checkBitmap.width;verifyCanvas.height=checkBitmap.height;const vctx=verifyCanvas.getContext("2d",{alpha:false});
  vctx.drawImage(checkBitmap,0,0);checkBitmap.close?.();const remaining=await detector.detect(verifyCanvas);
