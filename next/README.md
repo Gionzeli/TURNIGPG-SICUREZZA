@@ -26,7 +26,7 @@ Questa directory ospita la riscrittura dell'applicazione. La PWA storica, il dep
 Le route server-side Next.js inoltrano le richieste `/api/*` al backend Express usando `API_BASE_URL`; il rewrite di riserva usa `API_ORIGIN`. Entrambi sono impostati a `http://localhost:4000` nell'esempio `apps/web/.env.example`. Il backend deve consentire l'origine del browser in `WEB_ORIGIN`. La chiave AI `OPENAI_API_KEY` e il modello `OPENAI_MODEL` vanno configurati esclusivamente nell'ambiente backend, mai nelle variabili `NEXT_PUBLIC_*`.
 
 Per lo sviluppo locale:
-1. Copiare `next/.env.example` in `next/.env`. La configurazione di esempio usa la password PostgreSQL locale del Docker Compose; prima di un uso reale sostituirla. Non serve alcun `API_TOKEN`: l'accesso usa account e sessioni cookie HttpOnly.
+1. Copiare `next/.env.example` in `next/.env`. La configurazione di esempio usa una password PostgreSQL di sviluppo: prima dell'uso reale sostituire `POSTGRES_PASSWORD` e la password corrispondente in `DATABASE_URL` dentro `next/.env`. Il Compose pubblica PostgreSQL solo su `127.0.0.1`, non sulla rete locale. Non serve alcun `API_TOKEN`: l'accesso usa account e sessioni cookie HttpOnly.
 2. Avviare PostgreSQL con `docker compose -f infra/docker-compose.yml up -d`.
 3. Applicare lo schema e le migrazioni previste dalla CI:
    ```sh
@@ -39,7 +39,7 @@ Per lo sviluppo locale:
 4. Da `next/`, installare le dipendenze con `npm install`; avviare API e web in due terminali con `npm run dev:api` e `npm run dev:web`.
 5. Verificare `http://localhost:4000/health`; l'interfaccia web è su `http://localhost:3000`.
 
-Queste istruzioni avviano un ambiente di sviluppo, non configurano un servizio pubblico né un backup. Usare credenziali e password diverse da quelle d'esempio; non esporre PostgreSQL o lo storage privato su Internet.
+Queste istruzioni avviano un ambiente di sviluppo locale. I PDF sono salvati sul PC che esegue l'API; se si usa il sito da un altro dispositivo, il server deve restare acceso e raggiungibile nella rete privata. Non configurano un servizio pubblico né sostituiscono un backup su secondo disco. Usare credenziali e password diverse da quelle d'esempio; non esporre PostgreSQL o lo storage privato su Internet.
 
 ## Provisioning account (operatore amministrativo)
 
@@ -60,7 +60,7 @@ Configurare sul server API (mai nel frontend): `OPENAI_API_KEY` e `OPENAI_MODEL`
 
 ## Archivio privato PDF
 
-La dashboard carica l'elenco degli ultimi 100 documenti dell'account tramite `GET /api/documents`. La query filtra sempre per proprietario e non espone documenti in cancellazione. Ogni voce apre la schermata di consultazione/verifica del documento. Dalla scheda è disponibile `GET /api/documents/:id/pdf`, che restituisce il PDF originale autenticato al solo proprietario, senza URL pubblico e con cache disabilitata. Il backend scrive una seconda copia identica in `BACKUP_STORAGE_DIR`, ne verifica l'hash SHA-256 e, se il primario manca, tenta il ripristino/download dalla copia secondaria verificandone l'hash. Il worker di cancellazione rimuove entrambe le copie. Configurare il backup su un volume distinto (idealmente altro disco/host o storage object privato): la directory predefinita separata sullo stesso host protegge da alcuni errori di file, ma non da perdita del server/disco e non è un backup off-site.
+La dashboard carica l'elenco degli ultimi 100 documenti dell'account tramite `GET /api/documents`. La query filtra sempre per proprietario e non espone documenti in cancellazione. Ogni voce apre la schermata di consultazione/verifica del documento. Dalla scheda è disponibile `GET /api/documents/:id/pdf`, che restituisce il PDF originale autenticato al solo proprietario, senza URL pubblico e con cache disabilitata. Il backend scrive una seconda copia identica in `BACKUP_STORAGE_DIR`, ne verifica l'hash SHA-256 e, se il primario manca, tenta il ripristino/download dalla copia secondaria verificandone l'hash. Il worker di cancellazione rimuove entrambe le copie. Configurare il backup su un secondo disco fisico locale controllato dall'utente, impostando `BACKUP_STORAGE_DIR` al percorso di quel disco. La directory predefinita separata sullo stesso disco protegge da alcuni errori di file, ma non da guasto o perdita del disco.
 
 ## Confronto turni/cedolino (API iniziale)
 
