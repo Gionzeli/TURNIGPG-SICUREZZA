@@ -97,6 +97,7 @@ export async function extractCandidatesWithAI(pages, { apiKey, model, fetchImpl 
       const value = item.value;
       if (!validIsoDate(value.date) || (value.restDay !== undefined && typeof value.restDay !== "boolean") ||
           !Array.isArray(value.shifts) || value.shifts.length > 4 ||
+          (value.shifts.length === 0 && value.restDay !== true) ||
           !value.shifts.every(shift => shift && typeof shift === "object" &&
             /^([01]\d|2[0-3]):[0-5]\d$/.test(shift.start) &&
             /^([01]\d|2[0-3]):[0-5]\d$/.test(shift.end))) continue;
