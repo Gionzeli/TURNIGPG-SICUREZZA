@@ -7,7 +7,7 @@ Stato: decisione di prodotto da implementare. Questo documento non dichiara comp
 - Nessun computer dell'utente, server domestico, Docker o installazione tecnica.
 - Un'unica PWA statica, pubblicata via HTTPS, utilizzabile su Android e iPhone/iPad.
 - I PDF originali e i dati estratti restano sul dispositivo. Nessun upload automatico e nessun archivio documentale cloud.
-- AI online disattivata per impostazione predefinita. Un'eventuale funzione AI richiede consenso esplicito per ogni operazione, invia soltanto testo estratto e minimizzato e non invia mai il PDF originale. Non promettere anonimizzazione completa.
+- AI online e API AI cloud non sono previste. L'AI, quando disponibile, deve girare esclusivamente sul dispositivo; nessun PDF, testo o dato personale deve essere inviato a servizi esterni.
 - Nessuna chiave segreta/API provider incorporata nel JavaScript pubblico.
 - L'estrazione propone candidati con pagina e testo sorgente; l'utente li verifica. I calcoli e le riconciliazioni sono deterministici.
 - La PWA legacy su main non va modificata fino ad autorizzazione esplicita al rilascio.
@@ -17,7 +17,7 @@ Stato: decisione di prodotto da implementare. Questo documento non dichiara comp
 1. Frontend statico installabile: HTML/CSS/JavaScript e service worker, senza runtime Next.js/Express/PostgreSQL obbligatorio per le funzioni locali.
 2. Archivio locale: IndexedDB per PDF originali, metadati e dati confermati; OPFS solo come ottimizzazione quando disponibile. Usare transazioni, versionamento schema, gestione quota e messaggi chiari in caso di storage pieno/non disponibile.
 3. PDF: PDF.js nel browser, con limiti adattivi per dimensione e pagine; liberare canvas, worker e risorse dopo ogni pagina.
-4. OCR: motore browser locale con caricamento controllato dei modelli; verificare compatibilità worker/WASM e memoria su dispositivi reali. Se OCR non è disponibile, non perdere il PDF e consentire correzione manuale.
+4. OCR: nessun motore OCR è attualmente selezionato o attivo. Il vecchio stack contestato resta rimosso; un nuovo componente potrà essere valutato solo in una prova isolata e senza invio dei documenti. Se OCR non è disponibile, non perdere il PDF e dichiarare che scansioni/foto non sono leggibili.
 5. Confronti: librerie condivise senza dipendenza da API remota; calcolare minuti e importi soltanto da dati confermati e da regole versionate.
 6. Esportazione/backup: esportazione manuale cifrabile dei dati e dei documenti, con ripristino verificato. Non promettere backup automatico cross-device: i documenti locali non si sincronizzano tra dispositivi.
 
@@ -54,4 +54,4 @@ Stato: decisione di prodotto da implementare. Questo documento non dichiara comp
 
 ## Stato attuale noto
 
-La demo locale esistente usa IndexedDB per archiviare PDF nel browser e PDF.js/Tesseract.js per una lettura iniziale limitata (15 MB, massimo 6 pagine). È una demo, non la PWA completa. La nuova architettura nella PR include inoltre API e PostgreSQL sul PC: tale percorso non soddisfa il requisito senza computer e non deve essere presentato come pronto. La compatibilità iOS non è ancora stata verificata su dispositivo reale.
+La demo locale esistente usa IndexedDB per archiviare PDF nel browser e PDF.js per estrarre solo il testo nativo (15 MB, massimo 6 pagine); non ha OCR né AI attiva. È una demo, non la PWA completa. La PR include inoltre API e PostgreSQL sul PC: tale percorso non soddisfa il requisito senza computer e non deve essere presentato come pronto. La compatibilità iOS non è ancora stata verificata su dispositivo reale.
