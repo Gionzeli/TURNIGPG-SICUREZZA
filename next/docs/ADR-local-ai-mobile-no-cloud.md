@@ -14,7 +14,7 @@ Integrare un modello linguistico eseguito sul dispositivo, senza API AI a pagame
 - È il percorso attuale di Google per LLM in JavaScript/Web, ma la guida lo marca ancora Early Preview.
 - Richiede WebGPU nel browser.
 - La raccolta ufficiale dei modelli Web documenta Gemma 4 E2B/E4B e modelli più grandi; non documenta Gemma 3 1B IT come modello Web supportato.
-- Gemma 4 E2B è indicato a circa 2,58 GB: troppo oneroso da imporre come download predefinito su telefoni con memoria o spazio limitati.
+- Il modello browser Gemma 4 E2B pubblicato per LiteRT-LM è indicato a circa 2,34 GB su disco (oltre 2 GB): troppo oneroso da imporre come download predefinito su telefoni con memoria o spazio limitati. I benchmark web pubblicati sono su MacBook Pro M4 Max con memoria elevata e non certificano telefoni.
 - La compatibilità iOS Safari va verificata sulla versione esatta del pacchetto e del dispositivo. Un problema JSPI segnalato per Safari/WebKit è stato chiuso dagli sviluppatori come corretto in LiteRT-LM 0.14.0; non basta però questa correzione per certificare la PWA su tutti gli iPhone.
 - L'API consente in linea di principio di caricare un modello da URL, Blob o File; questo permette di progettare un download iniziale e una cache locale, ma persistenza e funzionamento offline vanno provati nel browser reale.
 
@@ -52,12 +52,13 @@ Gemma 3 1B è un modello testuale: non legge direttamente le immagini delle pagi
 - Nessuna modifica alla PWA pubblicata finché build, test automatici e prove reali non sono superati.
 
 ## Stato
-Runtime e modello definitivi NON ancora selezionati. Il vecchio endpoint AI cloud, la relativa interfaccia di consenso e il codice di estrazione cloud sono stati rimossi dal ramo locale. È stato rimosso anche il vecchio fallback OCR Tesseract dal lettore PWA e dal lettore API, insieme alle dipendenze dedicate: il lettore estrae solo testo PDF selezionabile e segnala le pagine senza testo; non avvia più OCR legacy. Non dichiarare l'AI pronta e non attivare un nuovo flusso AI prima di avere superato i criteri di accettazione. La PWA pubblicata resta invariata.
+È stato aggiunto un controllo locale preliminare del browser (contesto sicuro, WebGPU e stima dello spazio): è solo diagnostica, non scarica modelli e non prova l'inferenza. Runtime e modello definitivi NON ancora selezionati. Il vecchio endpoint AI cloud, la relativa interfaccia di consenso e il codice di estrazione cloud sono stati rimossi dal ramo locale. È stato rimosso anche il vecchio fallback OCR Tesseract dal lettore PWA e dal lettore API, insieme alle dipendenze dedicate: il lettore estrae solo testo PDF selezionabile e segnala le pagine senza testo; non avvia più OCR legacy. Non dichiarare l'AI pronta e non attivare un nuovo flusso AI prima di avere superato i criteri di accettazione. La PWA pubblicata resta invariata.
 
 ## Fonti tecniche
 - LiteRT-LM Web API e modelli supportati: https://developers.google.com/edge/litert-lm/js
 - LiteRT browser requirements (Chrome 113+, Safari 17.4+, WebGPU): https://developers.google.com/edge/litert/overview
 - LiteRT-LM overview e stato SDK: https://developers.google.com/edge/litert-lm/overview
+- Gemma 4 E2B modello e dettagli: https://developers.google.com/edge/litert-lm/models/gemma-4
 - MediaPipe LLM Inference maintenance-only: https://developers.google.com/edge/mediapipe/solutions/genai/llm_inference
 - MediaPipe Web sample e prerequisiti WebGPU: https://github.com/google-ai-edge/mediapipe-samples/blob/main/examples/llm_inference/js/README.md
 - Gemma 3 1B su mobile e web: https://developers.googleblog.com/gemma-3-on-mobile-and-web-with-google-ai-edge/
