@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
-    "start": "next start",
-    "test": "node --test"
+    "start": "next start --hostname 127.0.0.1",
+    "test": "node --test",
+    "dev:lan": "next dev --hostname 0.0.0.0",
+    "start:lan": "next start --hostname 0.0.0.0"
   },
   "dependencies": {
     "next": "^15.1.0",
