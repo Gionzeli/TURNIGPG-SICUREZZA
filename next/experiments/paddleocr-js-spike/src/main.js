@@ -27,7 +27,12 @@ async function getEngine() {
       textDetectionModelName: "PP-OCRv6_tiny_det",
       textRecognitionModelName: "PP-OCRv6_tiny_rec",
       worker: true,
-      ortOptions: { backend: "wasm", numThreads: 1, simd: true }
+      ortOptions: {
+        backend: "wasm",
+        wasmPaths: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.3/dist/",
+        numThreads: 1,
+        simd: true
+      }
     }).catch((error) => {
       enginePromise = null;
       throw error;
