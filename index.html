@@ -521,7 +521,7 @@ details summary{padding:3px 0;font-weight:650}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.369",ADMIN_WA="393923801549";
+const APP_VER="3.370",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo lavorato","tg w"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","permesso_lavorato"];
@@ -842,9 +842,9 @@ else if(d.t){const m=MEMS.find(x=>x.id===d.t);await DB.doc("members/"+d.t).updat
 else if(d.rn){const[id,k]=d.rn.split(":"),m=MEMS.find(x=>x.id===id),b=(m&&m.end&&m.end>today())?m.end:today();await DB.doc("members/"+id).update({end:addM(b,Number(k)),active:true})}else if(d.x){if(!confirmTap(e.target,"Confermi la rimozione?"))return;await DB.doc("members/"+d.x).delete()}}catch(x){snack("Operazione non riuscita")}};
 $("pg_adm").onchange=async e=>{const d=e.target.dataset;if(d.dur)durEnd(d.dur);if(d.s)durEnd(d.s);if(d.n){const du=document.querySelector(`[data-dur="${d.n}"]`);if(du)du.value="c"}try{if(d.ms)await DB.doc("members/"+d.ms).update({start:e.target.value});if(d.me)await DB.doc("members/"+d.me).update({end:e.target.value})}catch(x){snack("Modifica non salvata")}};
 const PWA_DEF="https://gionzeli.github.io/TURNIGPG-SICUREZZA/",pwaUrl=()=>{try{const v=localStorage.getItem("tg_pwa_url");if(v&&/^https:\/\/\S+$/.test(v))return v.replace(/\/+$/,"")}catch(e){}return PWA_DEF},usePwa=()=>true,ilink=()=>pwaUrl();
-$("support_share").onclick=async()=>{const url=ilink();try{if(navigator.share){await navigator.share({title:"Turni GPG/sicurezza",text:"Scopri Turni GPG/sicurezza. Privacy documenti: Gemini riceve solo copie visive rasterizzate e oscurate localmente (dati identificativi, firme e QR/barcode rilevati), più testo OCR filtrato. PDF/foto originali e metadati non vengono inviati. Se i controlli privacy non riescono, l’invio viene bloccato. Gemini è facoltativo.",url});$("support_share_status").textContent="Link condiviso."}else{await navigator.clipboard.writeText(url);$("support_share_status").textContent="Link copiato: puoi incollarlo in WhatsApp o dove preferisci."}}catch(e){if(e&&e.name==="AbortError")return;try{await navigator.clipboard.writeText(url);$("support_share_status").textContent="Menu di condivisione non disponibile: link copiato."}catch(_){$("support_share_status").textContent=url}}};
+$("support_share").onclick=async()=>{const url=ilink();try{if(navigator.share){await navigator.share({title:"Turni GPG/sicurezza",text:"Scopri Turni GPG/sicurezza. Privacy documenti: OCR di contenuto e Gemini ricevono soltanto copie visive rasterizzate e oscurate localmente; un passaggio preliminare individua le aree da coprire. PDF/foto originali e metadati non vengono inviati. Se i controlli privacy non riescono, l’invio viene bloccato. Gemini è facoltativo.",url});$("support_share_status").textContent="Link condiviso."}else{await navigator.clipboard.writeText(url);$("support_share_status").textContent="Link copiato: puoi incollarlo in WhatsApp o dove preferisci."}}catch(e){if(e&&e.name==="AbortError")return;try{await navigator.clipboard.writeText(url);$("support_share_status").textContent="Menu di condivisione non disponibile: link copiato."}catch(_){$("support_share_status").textContent=url}}};
 $("support_copy").onclick=async()=>{try{await navigator.clipboard.writeText(ilink());$("support_share_status").textContent="Link dell’app copiato."}catch(e){$("support_share_status").textContent=ilink()}};
-const INV=()=>"Ciao! Ti invito a usare “Turni GPG/sicurezza”, l’app per registrare i turni e stimare la busta paga.\n\n🔗 "+ilink()+"\n\nCome registrarti:\n1. Apri il link dal telefono.\n2. Tocca “Crea account” e inserisci email e password.\n3. Verifica il tuo indirizzo email.\n4. Accedi e invia la richiesta di accesso: l’amministratore dovrà approvarla e indicare il periodo di collaborazione.\n\nI turni e le buste paga restano sul tuo dispositivo e non vengono condivisi con gli altri collaboratori.\n\n🔒 PRIVACY DOCUMENTI: se autorizzi il controllo AI, il dispositivo crea una copia visiva rasterizzata e oscurata del documento. Vengono coperti i dati identificativi riconosciuti, le intestazioni anagrafiche, le righe firma e i QR/barcode rilevati; i metadati vengono rimossi. A Gemini arrivano solo le pagine PNG protette e il testo OCR filtrato, mai il PDF o la foto originali. Se i controlli QR/barcode o l’oscuramento non sono disponibili o verificabili, l’invio viene bloccato. Il filtro automatico non può garantire di riconoscere ogni dato personale. Gemini è facoltativo.\n\nGianfranco Zelano";
+const INV=()=>"Ciao! Ti invito a usare “Turni GPG/sicurezza”, l’app per registrare i turni e stimare la busta paga.\n\n🔗 "+ilink()+"\n\nCome registrarti:\n1. Apri il link dal telefono.\n2. Tocca “Crea account” e inserisci email e password.\n3. Verifica il tuo indirizzo email.\n4. Accedi e invia la richiesta di accesso: l’amministratore dovrà approvarla e indicare il periodo di collaborazione.\n\nI turni e le buste paga restano sul tuo dispositivo e non vengono condivisi con gli altri collaboratori.\n\n🔒 PRIVACY DOCUMENTI: prima della lettura dei contenuti, il dispositivo crea una copia visiva rasterizzata e oscurata del documento. Un passaggio locale preliminare individua le aree da coprire; OCR di contenuto e Gemini lavorano poi soltanto sulla copia protetta. Vengono coperti i dati identificativi riconosciuti, le intestazioni anagrafiche, le righe firma e i QR/barcode rilevati; i metadati vengono rimossi. Sia il lettore OCR di contenuto sia Gemini lavorano sulla copia visiva oscurata; un passaggio preliminare locale individua le aree da coprire. PDF/foto originali non vengono inviati. Se i controlli QR/barcode o l’oscuramento non sono disponibili o verificabili, l’invio viene bloccato. Il filtro automatico non può garantire di riconoscere ogni dato personale. Gemini è facoltativo.\n\nGianfranco Zelano";
 function invSync(){const t=$("invt").value,e=encodeURIComponent;$("invwa").href="https://wa.me/?text="+e(t);$("invtg").href="https://t.me/share/url?url="+e(ilink())+"&text="+e(t);$("invsm").href="sms:?&body="+e(t);$("invml").href="mailto:?subject="+e("Turni GPG/sicurezza")+"&body="+e(t)}
 function invMode(){const p=usePwa(),em=!STANDALONE&&$("invsel").value==="pwa"&&!pwaUrl();$("invurlw").hidden=STANDALONE||$("invsel").value!=="pwa";$("invh0").textContent=STANDALONE?"Invia questo messaggio per far installare l’app a un collega.":em?"Scrivi sotto l’indirizzo dell’app autonoma. Finché è vuoto viene condiviso il link della versione con accesso e approvazione.":p?"Invia questo messaggio: il collega apre il link e installa l’app, senza registrazione.":"Questa versione richiede l’invito dal menu Condividi della pagina e la tua approvazione, che dai qui sotto."}
 $("invselw").hidden=STANDALONE;$("invsel").value=pwaUrl()?"pwa":"claude";$("invurl").value=pwaUrl();$("invt").value=INV();invSync();invMode();
@@ -988,23 +988,33 @@ async function aiImport(kind,f,st){
   if(!window.LocalDocAI)throw{code:"lib"};
   documentText=await readDocumentText(f,st,kind);
   lastGeminiDocumentResult=null;lastGeminiFailure="";
-  if((kind==="p"||kind==="t")&&confirm("DOPPIA LETTURA OCR + GEMINI FACOLTATIVA\n\nSe autorizzi, l’app crea sul dispositivo una copia visiva rasterizzata del documento: oscura intestazioni anagrafiche, identificativi, recapiti, righe firma e aree QR/barcode rilevate; rimuove i metadati convertendo le pagine in PNG. A Gemini vengono inviate soltanto queste immagini oscurate e il testo OCR filtrato, mai il PDF o la foto originali. Se il browser non supporta la verifica QR/barcode, se OCR o oscuramento non sono verificabili, oppure se restano identificativi, l’invio viene bloccato. Il filtro automatico non può garantire il riconoscimento di ogni dato personale; invia solo se sei autorizzato a condividere il documento. Google tratta i dati inviati secondo le condizioni del servizio e le impostazioni del progetto. Invia solo se sei autorizzato e accetti. Se scegli Annulla, continua la lettura locale senza AI.)){
-   try{
-    st.textContent="Creazione e verifica della copia visiva oscurata…";
-    const redactionModule=await import("./document-redaction.js?v=3.369");
-    const protectedCopy=await redactionModule.prepareGeminiVisualCopy(f,st);
-    if(!protectedCopy?.redactionVerified||!protectedCopy?.metadataRemoved||!protectedCopy?.pages?.length&&protectedCopy?.ocrText?.length>=40)throw new Error("Copia protetta non verificata: invio Gemini bloccato.");
-    const aiModule=await import("./firebase-ai-reader.js?v=3.369");
-    st.textContent="Gemini analizza le pagine oscurate e confronta l’OCR…";
-    lastGeminiDocumentResult=await Promise.race([
-     aiModule.extractWithGemini(kind==="p"?"payroll":"shifts",protectedCopy.ocrText,protectedCopy.pages,window.LocalDocAI.learning?.list(kind==="p"?"payroll":"turns")||[]),
-     new Promise((_,reject)=>setTimeout(()=>reject(new Error("Gemini non ha risposto entro 35 secondi; continuo con la lettura locale.")),35000))
-    ]);
-   }catch(error){
-    lastGeminiFailure=String(error?.message||error||"errore AI").replace(/[<>]/g,"").slice(0,240);
-    lastDocumentWarnings.push("Gemini non disponibile: "+lastGeminiFailure);
-    console.warn("Firebase AI Logic: estrazione non completata",error);
+  const allowGemini=(kind==="p"||kind==="t")&&confirm("DOPPIA LETTURA PROTETTA OCR + GEMINI FACOLTATIVA\n\nPrima della lettura dei contenuti, il dispositivo crea una copia visiva rasterizzata e oscura i dati personali riconosciuti, le intestazioni anagrafiche, le firme e le aree QR/barcode rilevate. Un passaggio locale preliminare individua le aree da coprire; successivamente il lettore OCR di contenuto lavora soltanto sulle pagine protette. Gemini, se autorizzato, riceve le stesse pagine PNG protette e il testo OCR estratto da esse. Il PDF/foto originali non vengono inviati. Se oscuramento, controllo QR/barcode o verifica non sono disponibili, la lettura viene bloccata. Nessun filtro automatico garantisce di riconoscere ogni dato personale. Invia a Gemini solo se sei autorizzato. Se scegli Annulla, continua la lettura locale sulla copia protetta senza AI.");
+  if(kind==="p"||kind==="t"){
+   st.textContent="Creazione e verifica della copia protetta prima della lettura OCR…";
+   const redactionModule=await import("./document-redaction.js?v=3.370");
+   const protectedCopy=await redactionModule.prepareGeminiVisualCopy(f,st);
+   if(!protectedCopy?.redactionVerified||!protectedCopy?.metadataRemoved||!Array.isArray(protectedCopy.pages)||!protectedCopy.pages.length||String(protectedCopy.ocrText||"").length<40)throw new Error("Copia protetta non verificata o incompleta: lettura OCR e invio Gemini bloccati.");
+   st.textContent="PaddleOCR: lettura delle sole pagine oscurate…";
+   const safeOcr=await window.LocalDocAI.ocrDocumentImages(protectedCopy.pages,p=>{if(p.phase==="ocr-page")st.textContent="PaddleOCR protetto: pagina "+p.page+" di "+p.total+"…";else if(p.phase==="paddle-page")st.textContent="PaddleOCR protetto: pagina "+p.page+" di "+p.total+"…";else if(p.detail)st.textContent=p.detail;},{withGeometry:true,pageNumbers:protectedCopy.pages.map((_,i)=>i+1),crossCheck:true});
+   documentText=String(safeOcr?.text||protectedCopy.ocrText||"");
+   if(documentText.length<40)throw new Error("Testo insufficiente dalla copia oscurata: lettura bloccata.");
+   lastDocumentWarnings.push(...(safeOcr?.warnings||[]));
+   if(allowGemini){
+    try{
+     st.textContent="Gemini confronta la copia visiva protetta con OCR…";
+     const aiModule=await import("./firebase-ai-reader.js?v=3.370");
+     lastGeminiDocumentResult=await Promise.race([
+      aiModule.extractWithGemini(kind==="p"?"payroll":"shifts",documentText,protectedCopy.pages,window.LocalDocAI.learning?.list(kind==="p"?"payroll":"turns")||[]),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error("Gemini non ha risposto entro 35 secondi; continuo con OCR locale protetto.")),35000))
+     ]);
+    }catch(error){
+     lastGeminiFailure=String(error?.message||error||"errore AI").replace(/[<>]/g,"").slice(0,240);
+     lastDocumentWarnings.push("Gemini non disponibile: "+lastGeminiFailure);
+     console.warn("Firebase AI Logic: estrazione non completata",error);
+    }
    }
+  }else{
+   documentText=await readDocumentText(f,st,kind);
   }
   if(lastDocumentWarnings.length||lastDocumentDiagnostics)showDiag([lastDocumentDiagnostics?"DIAGNOSTICA PDF — pagine rilevate: "+lastDocumentDiagnostics.pageCount+"; pagine elaborate: "+lastDocumentDiagnostics.processedPages+"; pagine con testo PDF.js: "+(lastDocumentDiagnostics.pagesWithText.join(", ")||"nessuna")+"; pagine inviate a PaddleOCR: "+(lastDocumentDiagnostics.pagesSentToOCR.join(", ")||"nessuna")+". Caratteri estratti per pagina: "+(lastDocumentDiagnostics.textCharactersByPage.map(x=>"p."+x.page+"="+x.characters).join(", ")||"nessuno")+".":"",lastDocumentWarnings.length?"AVVISI DI LETTURA PER PAGINA —\n"+lastDocumentWarnings.map(x=>"• "+x).join("\n"):"","La lettura OCR avviene sul dispositivo. Il controllo Gemini è facoltativo e parte solo dopo il tuo consenso."].filter(Boolean).join("\n\n"));
   fase="riconoscimento locale dei dati";st.textContent="Analisi del documento sul dispositivo…";
@@ -1353,9 +1363,9 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.9"></script>
 <!-- Bootstrap OCR caricato solo quando si apre un documento, dal lettore locale. -->
-<script type="module" src="local-reader.js?v=3.369"></script>
+<script type="module" src="local-reader.js?v=3.370"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.369").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.370").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
