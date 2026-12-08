@@ -1,7 +1,7 @@
 [
   {
-    "v": "3.353",
+    "v": "3.354",
     "d": "2026-12-08",
-    "t": "Interfaccia semplificata: gestione turni più chiara, archivio Documenti ordinato, voci duplicate e istruzioni di pubblicazione superate rimosse. Dati e archivi esistenti conservati."
+    "t": "Pulizia tecnica: rimosso Qwen e le sue dipendenze dal caricamento e dalla build. Rimangono PDF.js e un solo motore OCR locale; Gemini resta facoltativo e richiede consenso. Aggiornate le informazioni su dati, privacy e pubblicazione."
   }
 ]
