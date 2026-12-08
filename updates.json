@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.363",
+    "d": "2026-12-08",
+    "t": "Corretto il controllo aggiornamento del Service Worker OCR: niente attese bloccanti quando il browser non genera updatefound. Riallineate app, worker e bootstrap."
+  },
+  {
     "v": "3.362",
     "d": "2026-12-08",
     "t": "Corretto un errore JavaScript che impediva l'avvio dell'app. Riallineati versione applicazione, Service Worker e bootstrap OCR."
