@@ -61,7 +61,7 @@ async function getEngine() {
           worker: true,
           ortOptions: {
             backend: "wasm",
-            wasmPaths: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.24.3/dist/",
+            wasmPaths: new URL(`${import.meta.env.BASE_URL}ort/`, window.location.origin).href,
             numThreads: 1,
             simd: true
           }
