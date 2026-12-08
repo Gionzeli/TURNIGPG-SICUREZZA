@@ -521,7 +521,7 @@ details summary{padding:3px 0;font-weight:650}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.361",ADMIN_WA="393923801549";
+const APP_VER="3.362",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo lavorato","tg w"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","permesso_lavorato"];
@@ -1021,7 +1021,16 @@ async function aiImport(kind,f,st){
   }
   if(kind==="t"){
    const geminiTurns=Array.isArray(lastGeminiDocumentResult?.shifts)?lastGeminiDocumentResult.shifts:[];
-   const combined=[...(Array.isArray(o)?o:[]),...geminiTurns],merged=[];\n   for(const item of combined){\n    const normPost=String(item.post||"").toLowerCase().replace(/\\s+/g," ").trim();\n    const same=merged.filter(x=>x.date===item.date&&x.type===item.type&&x.start_time===item.start_time&&x.end_time===item.end_time);\n    const match=same.find(x=>!String(x.post||"").trim()||!normPost||String(x.post||"").toLowerCase().replace(/\\s+/g," ").trim()===normPost);\n    if(match){if(!String(match.post||"").trim()&&normPost)match.post=item.post;if(!match.evidence&&item.evidence)match.evidence=item.evidence;}\n    else merged.push({...item});\n   }\n   o=merged;\n   if(!o.length)throw{code:"no_turns"};
+   const combined=[...(Array.isArray(o)?o:[]),...geminiTurns],merged=[];
+   for(const item of combined){
+    const normPost=String(item.post||"").toLowerCase().replace(/\s+/g," ").trim();
+    const same=merged.filter(x=>x.date===item.date&&x.type===item.type&&x.start_time===item.start_time&&x.end_time===item.end_time);
+    const match=same.find(x=>!String(x.post||"").trim()||!normPost||String(x.post||"").toLowerCase().replace(/\s+/g," ").trim()===normPost);
+    if(match){if(!String(match.post||"").trim()&&normPost)match.post=item.post;if(!match.evidence&&item.evidence)match.evidence=item.evidence;}
+    else merged.push({...item});
+   }
+   o=merged;
+   if(!o.length)throw{code:"no_turns"};
   }
 if(kind==="p"){
   // Nessuna associazione automatica di etichette candidate: prima si mostrano
@@ -1313,7 +1322,7 @@ if(!X.onb&&!X.pin)startOnb();
 <!-- Bootstrap OCR caricato solo quando si apre un documento, dal lettore locale. -->
 <script type="module" src="local-reader.js?v=2.4.50"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.361").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.362").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
