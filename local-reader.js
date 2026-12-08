@@ -1,8 +1,10 @@
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.369";
 import { createLocalLearning } from "./local-learning.js";
 import { createLocalDocumentPipeline } from "./local-document-pipeline.js";
 import { ZUCCHETTI_PAYROLL_LAYOUTS, G4_PAYROLL_LAYOUT, SHIFT_SHEET_LAYOUT } from "./local-document-layouts.js";
 
 const ocrLearning = createLocalLearning();
+const OCR_REFERENCE_ARCHIVE = DOCUMENT_LEARNING_ARCHIVE;
 let ocrLearningAvailable = true;
 try { await ocrLearning.ready; } catch { ocrLearningAvailable = false; }
 // I runtime AI vengono inizializzati al primo documento, non durante l'avvio
@@ -1126,6 +1128,7 @@ window.LocalDocAI={
  parseDocument:(kind,text,fields,aliases)=>documentPipeline.extract(kind,text,fields,aliases),
  ocrImages,ocrPayslipImages,ocrDocumentImages,redactPageImage,parsePayslip,findPayrollLabelCandidates,parseTurns,parseTraining,
  learning:{
+  referenceArchive:()=>OCR_REFERENCE_ARCHIVE,
   available:()=>ocrLearningAvailable,
   list:kind=>ocrLearningAvailable?ocrLearning.list(kind):[],
   addAlias:input=>ocrLearningAvailable?ocrLearning.addAlias(input):Promise.reject(new Error("Archivio apprendimento non disponibile")),
