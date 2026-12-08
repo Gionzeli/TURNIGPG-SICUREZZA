@@ -13,8 +13,12 @@ on:
       - ".github/workflows/paddleocr-spike.yml"
 
 jobs:
-  isolated-build:
+  isolated-browser-ocr:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: next/experiments/paddleocr-js-spike
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,6 +27,6 @@ jobs:
           cache: npm
           cache-dependency-path: next/experiments/paddleocr-js-spike/package.json
       - run: npm install
-        working-directory: next/experiments/paddleocr-js-spike
+      - run: npx playwright install --with-deps chromium
       - run: npm run build
-        working-directory: next/experiments/paddleocr-js-spike
+      - run: npm test
