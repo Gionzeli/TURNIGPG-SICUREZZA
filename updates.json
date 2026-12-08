@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.361",
+    "date": "2026-12-08",
+    "title": "Turni più chiari: postazioni in evidenza",
+    "text": "La lettura dei turni Securpol e G4 estrae solo data, orari e postazione. Ogni servizio resta separato; le postazioni mancanti possono essere completate dall’AI senza duplicare la stessa riga. Giorno della settimana visualizzato per esteso."
+  },
+  {
     "v": "3.360",
     "d": "2026-12-08",
     "t": "Gemini supporta anche l'estrazione assistita dei campi del cedolino e integra solo i valori mancanti con evidenza OCR. Invio online facoltativo del solo testo, previo consenso; PDF e immagini restano sul dispositivo."
