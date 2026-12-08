@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.367",
+    "d": "2026-12-08",
+    "t": "Informativa privacy visibile a tutti: avviso nella lettura documenti, testo aggiornato negli inviti e nella condivisione dell’app. Spiega filtro OCR locale, mancato invio di PDF/foto originali e limiti del filtro automatico."
+  },
+  {
     "v": "3.366",
     "d": "2026-12-08",
     "t": "Protezione privacy Gemini: PDF e immagini originali non vengono inviati. Gemini riceve solo testo OCR filtrato localmente; intestazioni personali escluse e invio bloccato se restano identificativi ad alta confidenza."
