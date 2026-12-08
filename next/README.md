@@ -28,14 +28,7 @@ Le route server-side Next.js inoltrano le richieste `/api/*` al backend Express 
 Per lo sviluppo locale:
 1. Copiare `next/.env.example` in `next/.env`. La configurazione di esempio usa una password PostgreSQL di sviluppo: prima dell'uso reale sostituire `POSTGRES_PASSWORD` e la password corrispondente in `DATABASE_URL` dentro `next/.env`. Il Compose pubblica PostgreSQL solo su `127.0.0.1`, non sulla rete locale. Non serve alcun `API_TOKEN`: l'accesso usa account e sessioni cookie HttpOnly.
 2. Avviare PostgreSQL con `docker compose -f infra/docker-compose.yml up -d`.
-3. Applicare lo schema e le migrazioni previste dalla CI:
-   ```sh
-   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f infra/schema.sql
-   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f infra/migrations/004_user_ownership.sql
-   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f infra/migrations/005_account_scoped_entities.sql
-   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f infra/migrations/006_audit_events.sql
-   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f infra/migrations/007_document_deletion_queue.sql
-   ```
+3. Inizializzare schema e migrazioni con un solo comando:\n   ```sh\n   npm run db:init --workspace @turni/api\n   ```
 4. Da `next/`, installare le dipendenze con `npm install`; avviare API e web in due terminali con `npm run dev:api` e `npm run dev:web`.
 5. Verificare `http://localhost:4000/health`; l'interfaccia web è su `http://localhost:3000`.
 
