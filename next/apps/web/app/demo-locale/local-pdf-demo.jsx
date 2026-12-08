@@ -39,7 +39,6 @@ export default function LocalPdfDemo() {
   const [periodYear, setPeriodYear] = useState(String(new Date().getFullYear()));
   const [candidates, setCandidates] = useState([]);
   const [confirmedArchive, setConfirmedArchive] = useState({ payslip: [], shift_roster: [] });
-  const [ocrProgress, setOcrProgress] = useState("");
   const [selectedPayrollPeriod, setSelectedPayrollPeriod] = useState("");
   const [savedPdfs, setSavedPdfs] = useState([]);
   const [archiveError, setArchiveError] = useState("");
@@ -253,50 +252,7 @@ export default function LocalPdfDemo() {
           }
         }
 
-        const pagesNeedingOcr = extracted.filter(page => {
-          const lines = page.text.split(/\r?\n/).filter(Boolean);
-          return page.text.length < 100 || (page.text.length < 160 && lines.length < 5);
-        });
-        if (pagesNeedingOcr.length) {
-          setNotice("Avvio OCR italiano direttamente nel browser. Il PDF non viene caricato.");
-          setOcrProgress("Preparazione OCR locale…");
-          let worker;
-          try {
-            const { createWorker } = await import("tesseract.js");
-            worker = await createWorker("ita+eng");
-            for (const candidate of pagesNeedingOcr) {
-              setOcrProgress("OCR locale pagina " + candidate.pageNumber + " di " + pdf.numPages + "…");
-              let page;
-              try {
-                page = await pdf.getPage(candidate.pageNumber);
-                const viewport = page.getViewport({ scale: 2 });
-                const canvas = document.createElement("canvas");
-                canvas.width = Math.ceil(viewport.width);
-                canvas.height = Math.ceil(viewport.height);
-                const context = canvas.getContext("2d", { willReadFrequently: true });
-                await page.render({ canvasContext: context, canvas, viewport }).promise;
-                const result = await worker.recognize(canvas);
-                const recognized = String(result.data?.text ?? "").replace(/[ \t]+/g, " ").replace(/\n{2,}/g, "\n").trim();
-                if (recognized.length > candidate.text.length) {
-                  candidate.text = recognized;
-                  candidate.source = "ocr-locale";
-                  candidate.ocrConfidence = Number.isFinite(result.data?.confidence) ? result.data.confidence / 100 : null;
-                }
-                canvas.width = 0;
-                canvas.height = 0;
-              } catch (ocrError) {
-                candidate.ocrError = ocrError?.message || "OCR non riuscito";
-              } finally {
-                page?.cleanup();
-              }
-            }
-          } catch (ocrError) {
-            for (const candidate of pagesNeedingOcr) candidate.ocrError = ocrError?.message || "Motore OCR non disponibile";
-          } finally {
-            await worker?.terminate();
-            setOcrProgress("");
-          }
-        }
+        const pagesNeedingOcr = extracted.filter(page => page.text.length < 100);
 
         const nextDocumentKey = typeof crypto !== "undefined" && crypto.randomUUID
           ? crypto.randomUUID()
@@ -328,13 +284,10 @@ export default function LocalPdfDemo() {
           id,
           confirmed: false
         })));
-        const recognizedCount = extracted.filter(page => page.source === "ocr-locale").length;
-        if (recognizedCount) {
-          setNotice("OCR locale completato su " + recognizedCount + " pagina/e. Controlla ogni dato prima di confermarlo.");
-        } else if (pagesNeedingOcr.length) {
-          setNotice("OCR non riuscito su alcune pagine: verifica il testo o usa un PDF più nitido. Il documento è rimasto nel browser.");
+        if (pagesNeedingOcr.length) {
+          setNotice("Alcune pagine non contengono testo selezionabile. I PDF scansionati e le foto non sono ancora supportati: nessun OCR precedente viene avviato e il documento resta sul dispositivo.");
         } else {
-          setNotice("Lettura del testo completata nel browser. Nessun caricamento del documento.");
+          setNotice("Lettura del testo completata nel browser. Il PDF originale e i dati confermati restano sul dispositivo.");
         }
       } finally {
         await pdf.destroy();
@@ -412,8 +365,7 @@ export default function LocalPdfDemo() {
     <section style={{ background: "white", border: "1px solid #dfe3e8", borderRadius: 14, padding: 22 }}>
       <h2 style={{ marginTop: 0 }}>Prova locale — PDF nel browser</h2>
       <p style={{ color: "#475467", lineHeight: 1.55 }}>
-        Il testo PDF e l’OCR italiano vengono elaborati direttamente nel browser. Il documento non viene caricato
-        su un server. Al primo OCR il dispositivo scarica il motore e il modello linguistico; i dati estratti
+        Il testo selezionabile dei PDF viene elaborato direttamente nel browser. I PDF scansionati e le foto richiedono un OCR nuovo, non ancora integrato. Il documento non viene caricato su un server; i dati estratti
         restano nella scheda. I PDF originali selezionati vengono conservati nell'archivio privato del browser su questo dispositivo. Non vengono caricati online.
       </p>
       <section style={{ border: "1px solid #d5dce5", borderRadius: 10, padding: 14, marginBottom: 16 }}>
@@ -472,7 +424,6 @@ export default function LocalPdfDemo() {
         <input type="file" accept="application/pdf,.pdf" onChange={readPdf} disabled={busy} />
       </label>
       {busy && <p role="status">Lettura locale in corso…</p>}
-      {ocrProgress && <p role="status">{ocrProgress}</p>}
       {error && <p role="alert" style={{ color: "#b42318" }}>{error}</p>}
       {notice && <p role="status" style={{ color: "#175c37", lineHeight: 1.5 }}>{notice}</p>}
       {candidates.length > 0 && (
@@ -520,7 +471,7 @@ export default function LocalPdfDemo() {
                       Dato controllato e confermato
                     </label>
                     <small style={{ display: "block", color: row.ambiguous ? "#9a3412" : "#596579", marginTop: 5 }}>Pagina {row.pageNumber} · {row.ambiguous ? "Richiede correzione" : "Candidato estratto"}</small>
-                    <small style={{ display: "block", color: "#697586", marginTop: 4 }}>{row.extractionSource === "ai-cloud-text" ? "Suggerimento AI · " : ""}{row.sourceExcerpt}</small>
+                    <small style={{ display: "block", color: "#697586", marginTop: 4 }}>{row.sourceExcerpt}</small>
                   </article>
                 ))}
               </div>
