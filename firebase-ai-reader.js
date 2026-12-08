@@ -1,4 +1,4 @@
-// Gemini tramite Firebase AI Logic: invia solo testo OCR filtrato localmente, mai file originali.
+// Gemini tramite Firebase AI Logic: riceve solo pagine rasterizzate e oscurate localmente, mai file originali.
 let modelPromise = null;
 const MAX_INPUT = 42000;
 function redactDocumentText(input, kind) {
@@ -129,7 +129,7 @@ function normalizeShifts(data) {
   }
   return { shifts, labels, warnings: Array.isArray(data?.warnings) ? data.warnings.map(x => String(x).slice(0, 180)).slice(0, 10) : [] };
 }
-export async function extractWithGemini(kind, documentText, sourceFile, learnedHints = []) {
+export async function extractWithGemini(kind, documentText, redactedPages, learnedHints = []) {
   if (!["payroll", "shifts"].includes(kind)) throw new Error("Tipo documento non supportato.");
   const text = redactDocumentText(documentText, kind);
   if (text.length < 40) throw new Error("Testo insufficiente dopo la rimozione dei dati identificativi.");
@@ -137,11 +137,23 @@ export async function extractWithGemini(kind, documentText, sourceFile, learnedH
   // Privacy gate: never transmit the original PDF/image; text-only after local filtering.
   const learned = Array.isArray(learnedHints) ? learnedHints.slice(0, 30).map(rule => ({ field: String(rule.field || "").slice(0, 32), alias: String(rule.alias || "").slice(0, 48) })) : [];
   const learnedText = learned.length ? "\nETICHETTE GIÀ CONFERMATE IN PRECEDENTI IMPORTAZIONI (indizi da verificare sempre sul documento originale): " + JSON.stringify(learned) : "";
-  const common = "Sei un secondo lettore documentale multimodale per cedolini e turni italiani. ANALIZZA VISIVAMENTE IL DOCUMENTO ORIGINALE allegato e confrontalo con il testo OCR locale fornito. I due input rappresentano lo STESSO documento: usa il documento originale per controllare impaginazione, righe, colonne, etichette e importi; usa l’OCR come seconda lettura di confronto. Non limitarti a ripetere l’OCR. Se immagine/PDF e OCR discordano, privilegia ciò che è chiaramente leggibile nel documento originale e segnala il conflitto. Non inventare dati, non calcolare importi o maggiorazioni. Se un dato è ambiguo o assente restituisci null. Non restituire nomi, codici fiscali, indirizzi, email o altri identificativi. Per ogni dato estratto indica pagina, etichetta e importo/valore visibile nell’evidence. Restituisci SOLO JSON valido.";
+  const common = "Sei un secondo lettore documentale multimodale per cedolini e turni italiani. ANALIZZA LE PAGINE VISIVE RASTERIZZATE E OSCURATE allegate; non sono i file originali e confrontalo con il testo OCR locale fornito. I due input rappresentano lo STESSO documento: usa il documento originale per controllare impaginazione, righe, colonne, etichette e importi; usa l’OCR come seconda lettura di confronto. Non limitarti a ripetere l’OCR. Se immagine/PDF e OCR discordano, privilegia ciò che è chiaramente leggibile nel documento originale e segnala il conflitto. Non inventare dati, non calcolare importi o maggiorazioni. Se un dato è ambiguo o assente restituisci null. Non restituire nomi, codici fiscali, indirizzi, email o altri identificativi. Per ogni dato estratto indica pagina, etichetta e importo/valore visibile nell’evidence. Restituisci SOLO JSON valido.";
   const prompt = kind === "payroll"
-    ? common + '\nEstrai il mese di competenza, le ore e i valori esplicitamente presenti nel cedolino. values può contenere SOLO queste chiavi: paga_base, scatti, altre_fisse, ore_mensili, ore_turno, straordinario_perc, straordinario_ora, notturno_turno, piantonato_turno, domenica_ora, riposo_non_goduto, buono_pasto, inps_rate, irpef_rate, sindacato, cessione, addizionale_regionale, addizionale_comunale, altre_trattenute. Per ogni valore inserito, evidence deve descrivere ciò che è VISIVAMENTE leggibile nel PDF originale: pagina, etichetta stampata e valore nella sua cella. Non inventare citazioni OCR. Aggiungi labels con l’etichetta generica esatta stampata accanto al valore, senza dati personali. Non dedurre importi, non confondere imponibile, netto, trattenute, competenze o aliquote. Se una voce è ambigua o non compare, lascia null. Schema: {"month":null,"hours":{"worked":null,"night":null,"sunday":null,"holiday":null},"hourEvidence":{},"values":{"paga_base":null,"scatti":null,"altre_fisse":null,"ore_mensili":null,"ore_turno":null,"straordinario_perc":null,"straordinario_ora":null,"notturno_turno":null,"piantonato_turno":null,"domenica_ora":null,"riposo_non_goduto":null,"buono_pasto":null,"inps_rate":null,"irpef_rate":null,"sindacato":null,"cessione":null,"addizionale_regionale":null,"addizionale_comunale":null,"altre_trattenute":null},"evidence":{},"labels":{},"warnings":[]}\nTESTO:\n' + text
+    ? common + '\nEstrai il mese di competenza, le ore e i valori esplicitamente presenti nel cedolino. values può contenere SOLO queste chiavi: paga_base, scatti, altre_fisse, ore_mensili, ore_turno, straordinario_perc, straordinario_ora, notturno_turno, piantonato_turno, domenica_ora, riposo_non_goduto, buono_pasto, inps_rate, irpef_rate, sindacato, cessione, addizionale_regionale, addizionale_comunale, altre_trattenute. Per ogni valore inserito, evidence deve descrivere ciò che è VISIVAMENTE leggibile nel copia visiva oscurata: pagina, etichetta stampata e valore nella sua cella. Non inventare citazioni OCR. Aggiungi labels con l’etichetta generica esatta stampata accanto al valore, senza dati personali. Non dedurre importi, non confondere imponibile, netto, trattenute, competenze o aliquote. Se una voce è ambigua o non compare, lascia null. Schema: {"month":null,"hours":{"worked":null,"night":null,"sunday":null,"holiday":null},"hourEvidence":{},"values":{"paga_base":null,"scatti":null,"altre_fisse":null,"ore_mensili":null,"ore_turno":null,"straordinario_perc":null,"straordinario_ora":null,"notturno_turno":null,"piantonato_turno":null,"domenica_ora":null,"riposo_non_goduto":null,"buono_pasto":null,"inps_rate":null,"irpef_rate":null,"sindacato":null,"cessione":null,"addizionale_regionale":null,"addizionale_comunale":null,"altre_trattenute":null},"evidence":{},"labels":{},"warnings":[]}\nTESTO:\n' + text
     : common + '\nEstrai ESCLUSIVAMENTE le righe dei servizi lavorativi. Per ogni servizio restituisci soltanto: date in YYYY-MM-DD, start_time in HH:MM, end_time in HH:MM e post (nome della postazione). Non trascrivere intestazioni, nominativi, indirizzi, note, descrizioni, causali, totali, riepiloghi o testo generico del PDF. Non inventare né abbreviare il nome della postazione: riportalo come compare, correggendo soltanto errori OCR evidenti. Mantieni una riga distinta per ogni postazione, anche se data e orari coincidono. Se la postazione non è leggibile lascia post vuoto e aggiungi un avviso; non sostituirla con testo indovinato. Non creare turni da date o orari incompleti. I turni che attraversano mezzanotte mantengono l’orario finale originale. Schema: {"shifts":[{"date":"","start_time":"","end_time":"","type":"turno","post":""}],"labels":{"date":"","start_time":"","end_time":"","post":""},"warnings":[]}\nTESTO:\n' + text;;
-  const result = await model.generateContent(prompt + learnedText);
+  if (!Array.isArray(redactedPages) || !redactedPages.length || redactedPages.length > 6) throw new Error("Copia visiva oscurata non disponibile: invio Gemini bloccato.");
+  const parts = [{ text: prompt + learnedText }];
+  let totalBytes = 0;
+  for (const blob of redactedPages) {
+    if (!(blob instanceof Blob) || blob.type !== "image/png" || !blob.size || blob.size > 7 * 1024 * 1024) throw new Error("Pagina visiva non valida o troppo grande.");
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    totalBytes += bytes.byteLength;
+    if (totalBytes > 16 * 1024 * 1024) throw new Error("Copia oscurata troppo grande per l'invio.");
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    parts.push({ inlineData: { mimeType: "image/png", data: btoa(binary) } });
+  }
+  const result = await model.generateContent(parts);
   const parsed = parseJson(result?.response?.text?.() || result?.response?.text || "");
   return kind === "payroll" ? normalizePayroll(parsed) : normalizeShifts(parsed);
 }
