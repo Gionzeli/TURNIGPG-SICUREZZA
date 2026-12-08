@@ -1001,51 +1001,25 @@ async function aiImport(kind,f,st){
   if(aiBadge){aiBadge.textContent="Lettura in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
   if(!window.LocalDocAI)throw{code:"lib"};
-  if(kind==="p"||kind==="t"){
-   const qwen=await (window.LocalQwenReady||Promise.resolve(window.LocalQwen));
-   if(qwen&&!qwen.available()){
-    st.textContent="Attivazione AI Qwen sul dispositivo: richiesta di consenso e preparazione del modello…";
-    try{
-     const ready=await qwen.activate(message=>{st.textContent=message||"Preparazione AI locale…"});
-     if(!ready)lastQwenFailure="Attivazione AI annullata: continuo con OCR e parser locale.";
-    }catch(error){
-     lastQwenFailure="AI Qwen non avviata: "+String(error?.message||error).replace(/[<>]/g,"").slice(0,220);
-     console.warn("Attivazione Qwen non riuscita; continuo con parser locale",error);
-    }
-   }
-  }
+  // Qwen locale è disattivato: la lettura non deve attendere download di modelli aggiuntivi.
   documentText=await readDocumentText(f,st,kind);
   lastGeminiDocumentResult=null;lastGeminiFailure="";
   if((kind==="p"||kind==="t")&&confirm("CONTROLLO AI ONLINE (facoltativo)\\n\\nVuoi inviare a Google Gemini, tramite Firebase AI Logic, il testo OCR del documento? Prima dell'invio vengono rimossi i principali identificativi (codice fiscale, nome, email, telefono e IBAN), ma la redazione potrebbe non eliminare ogni dato personale. Google elabora il testo secondo i propri termini; nel livello gratuito i contenuti possono essere usati per migliorare i prodotti Google. Non inviare dati senza consenso informato. Il PDF e le immagini non vengono caricati. Se scegli Annulla, continua soltanto la lettura locale.")){
    try{
     st.textContent="Gemini controlla il testo OCR redatto…";
     const aiModule=await import("./firebase-ai-reader.js?v=1");
-    lastGeminiDocumentResult=await aiModule.extractWithGemini(kind==="p"?"payroll":"shifts",documentText);
+    lastGeminiDocumentResult=await Promise.race([
+     aiModule.extractWithGemini(kind==="p"?"payroll":"shifts",documentText),
+     new Promise((_,reject)=>setTimeout(()=>reject(new Error("Gemini non ha risposto entro 35 secondi; continuo con la lettura locale.")),35000))
+    ]);
    }catch(error){
     lastGeminiFailure=String(error?.message||error||"errore AI").replace(/[<>]/g,"").slice(0,240);
     lastDocumentWarnings.push("Gemini non disponibile: "+lastGeminiFailure);
     console.warn("Firebase AI Logic: estrazione non completata",error);
    }
   }
-  if(kind==="p"||kind==="t"){
-   const qwen=await (window.LocalQwenReady||Promise.resolve(null));
-   if(qwen?.available()){
-    try{
-     st.textContent=kind==="p"?"Qwen esegue il controllo aggiuntivo della busta paga nel worker…":"Qwen verifica i turni nel worker separato…";
-     lastQwenDocumentResult=kind==="p"
-      ?await qwen.extractPayslip(documentText,FIELDS,message=>{st.textContent=message||"Qwen controlla la busta paga…"}).then(async result=>{lastQwenComparisonResult=await qwen.extractPayrollComparison(documentText,message=>{st.textContent=message||"Qwen interpreta le voci e le colonne del cedolino…"});return result})
-      :await qwen.extractTurns(documentText,message=>{st.textContent=message||"Qwen controlla i turni…"});
-     lastQwenFailure="";
-    }catch(error){
-     lastQwenDocumentResult={};
-     lastQwenFailure="Errore Qwen nel worker: "+String(error?.message||error||"errore sconosciuto").replace(/[<>]/g,"").slice(0,260);
-     console.warn("Controllo Qwen non riuscito; mantengo il parser locale",error);
-    }
-   }else{
-    lastQwenDocumentResult={};
-    lastQwenFailure="Qwen non attivo in questa sessione: premi «Attiva Qwen e scarica il modello» prima di importare.";
-   }
-  }
+  // Qwen è escluso dal flusso: OCR locale + controllo Gemini facoltativo.
+  lastQwenDocumentResult={};lastQwenFailure="";
   if(lastQwenFailure||lastDocumentWarnings.length||lastDocumentDiagnostics)showDiag([lastDocumentDiagnostics?"DIAGNOSTICA PDF — pagine rilevate: "+lastDocumentDiagnostics.pageCount+"; pagine elaborate: "+lastDocumentDiagnostics.processedPages+"; pagine con testo PDF.js: "+(lastDocumentDiagnostics.pagesWithText.join(", ")||"nessuna")+"; pagine inviate a PaddleOCR: "+(lastDocumentDiagnostics.pagesSentToOCR.join(", ")||"nessuna")+". Caratteri estratti per pagina: "+(lastDocumentDiagnostics.textCharactersByPage.map(x=>"p."+x.page+"="+x.characters).join(", ")||"nessuno")+".":"",(kind==="p"||kind==="t")?(lastQwenFailure?"QWEN NON DISPONIBILE — "+lastQwenFailure:(lastQwenDocumentResult===null?"QWEN: inferenza terminata senza valori verificabili.":"QWEN: "+(Array.isArray(lastQwenDocumentResult)?lastQwenDocumentResult.length:Object.keys(lastQwenDocumentResult||{}).length)+" risultati verificati"+(lastQwenComparisonResult?" · confronto cedolino: "+Object.keys(lastQwenComparisonResult.hours||{}).length+" categorie ore con prova":"")+".")):"",lastDocumentWarnings.length?"AVVISI DI LETTURA PER PAGINA —\n"+lastDocumentWarnings.map(x=>"• "+x).join("\n"):"","Il documento viene analizzato dal parser locale e, al primo import di cedolino o turni, Qwen viene proposto automaticamente: il download parte solo dopo il tuo consenso. Se Qwen non è disponibile o rifiuti il download, resta attivo il parser locale. Vengono importati automaticamente solo i valori associati con certezza alla relativa voce; se la paga base resta ambigua, puoi inserirla manualmente senza modificare gli altri campi."].filter(Boolean).join("\n\n"));
   fase="riconoscimento locale dei dati";st.textContent="Analisi del documento sul dispositivo…";
   if(kind==="f"){
@@ -1422,7 +1396,7 @@ if(!X.onb&&!X.pin)startOnb();
 <!-- Bootstrap OCR caricato solo quando si apre un documento, dal lettore locale. -->
 <script type="module" src="local-reader.js?v=2.4.46"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.347").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.348").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 <script>
