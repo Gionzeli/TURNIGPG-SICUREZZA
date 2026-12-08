@@ -28,9 +28,9 @@ export async function prepareGeminiVisualCopy(file,status){
  if(!window.LocalDocAI?.ensureReady||!window.LocalDocAI?.redactPageImage)throw new Error("Motore locale di oscuramento non disponibile.");
  await window.LocalDocAI.ensureReady();const rendered=await renderSource(file,status);
  if(!rendered.length||rendered.length>MAX_PAGES)throw new Error("Numero di pagine non valido.");
- const pages=[];for(let i=0;i<rendered.length;i++){status.textContent="Oscuramento e verifica privacy: pagina "+(i+1)+" di "+rendered.length+"…";
+ const pages=[],safeTexts=[];for(let i=0;i<rendered.length;i++){status.textContent="Oscuramento e verifica privacy: pagina "+(i+1)+" di "+rendered.length+"…";
   const safe=await window.LocalDocAI.redactPageImage(rendered[i]);
-  if(!safe?.blob||safe.verified!==true||safe.mimeType!=="image/png")throw new Error("Oscuramento non verificato a pagina "+(i+1)+": invio Gemini bloccato.");pages.push(safe.blob);
+  if(!safe?.blob||safe.verified!==true||safe.mimeType!=="image/png")throw new Error("Oscuramento non verificato a pagina "+(i+1)+": invio Gemini bloccato.");pages.push(safe.blob);safeTexts.push(String(safe.text||""));
  }
- return{pages,pageCount:pages.length,rasterized:true,metadataRemoved:true,redactionVerified:true};
+ return{pages,ocrText:safeTexts.join("\n\n"),pageCount:pages.length,rasterized:true,metadataRemoved:true,redactionVerified:true};
 }
