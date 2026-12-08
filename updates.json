@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.369",
+    "d": "2026-12-08",
+    "t": "Archivio di apprendimento HV17 per G4 e Securpol: Gemini consulta schemi e regole generiche di lettura; OCR espone lo stesso archivio come riferimento e apprende solo da correzioni confermate. Perimetro limitato a GPG, servizi di sicurezza e portierato; nessun dato personale o importo individuale nei riferimenti."
+  },
+  {
     "v": "3.368",
     "d": "2026-12-08",
     "t": "Doppia lettura visiva OCR + Gemini con protezione: il dispositivo rasterizza le pagine, oscura intestazioni anagrafiche, identificativi, righe firma e QR/barcode rilevati, rimuove i metadati e verifica la copia. A Gemini vengono inviate solo immagini PNG oscurate e testo OCR filtrato. Invio bloccato se i controlli non sono disponibili o verificabili."
