@@ -1,0 +1,21 @@
+{
+  "id": "/",
+  "name": "Turni GPG",
+  "short_name": "Turni GPG",
+  "description": "Gestione locale di turni e cedolini",
+  "lang": "it",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f6f8",
+  "theme_color": "#f5f6f8",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

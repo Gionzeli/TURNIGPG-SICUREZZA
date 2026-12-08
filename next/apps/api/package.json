@@ -1,0 +1,27 @@
+{
+  "name": "@turni/api",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=../../.env --watch src/server.js",
+    "start": "node --env-file=../../.env src/server.js",
+    "account:create": "node --env-file=../../.env src/provision-account.js",
+    "test": "node --test",
+    "documents:delete:process": "node --env-file=../../.env src/process-document-deletions.js",
+    "db:init": "node scripts/initialize-database.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "multer": "^2.0.0",
+    "pdfjs-dist": "^4.10.38",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "pdfkit": "^0.16.0",
+    "supertest": "^7.0.0"
+  }
+}
