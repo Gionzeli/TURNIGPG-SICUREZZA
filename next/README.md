@@ -23,7 +23,7 @@ Questa directory ospita la riscrittura dell'applicazione. La PWA storica, il dep
 
 ## Collegamento frontend/backend e avvio locale
 
-Il frontend Next.js inoltra le richieste `/api/*` al backend Express tramite rewrite same-origin. In locale il valore predefinito è `http://localhost:4000`; in un ambiente separato impostare `API_ORIGIN` nell'ambiente del processo Next.js. Il backend deve consentire l'origine del browser in `WEB_ORIGIN`. La chiave AI `OPENAI_API_KEY` e il modello `OPENAI_MODEL` vanno configurati esclusivamente nell'ambiente backend, mai nelle variabili `NEXT_PUBLIC_*`.
+Le route server-side Next.js inoltrano le richieste `/api/*` al backend Express usando `API_BASE_URL`; il rewrite di riserva usa `API_ORIGIN`. Entrambi sono impostati a `http://localhost:4000` nell'esempio `apps/web/.env.example`. Il backend deve consentire l'origine del browser in `WEB_ORIGIN`. La chiave AI `OPENAI_API_KEY` e il modello `OPENAI_MODEL` vanno configurati esclusivamente nell'ambiente backend, mai nelle variabili `NEXT_PUBLIC_*`.
 
 Per lo sviluppo locale:
 1. Copiare `next/.env.example` in `next/.env`. La configurazione di esempio usa la password PostgreSQL locale del Docker Compose; prima di un uso reale sostituirla. Non serve alcun `API_TOKEN`: l'accesso usa account e sessioni cookie HttpOnly.
