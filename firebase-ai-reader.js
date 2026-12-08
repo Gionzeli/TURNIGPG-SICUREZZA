@@ -57,7 +57,7 @@ function normalizePayroll(data) {
     const n = safeHours(data?.hours?.[key]);
     if (n !== null) hours[key] = n;
   }
-  const month = /^\\d{4}-(0[1-9]|1[0-2])$/.test(String(data?.month || "")) ? data.month : null;
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(data?.month || "")) ? data.month : null;
   const allowed = new Set(["paga_base","scatti","altre_fisse","ore_mensili","ore_turno","straordinario_perc","straordinario_ora","notturno_turno","piantonato_turno","domenica_ora","riposo_non_goduto","buono_pasto","inps_rate","irpef_rate","sindacato","cessione","addizionale_regionale","addizionale_comunale","altre_trattenute"]);
   const values = {}, evidence = {};
   for (const key of allowed) {
