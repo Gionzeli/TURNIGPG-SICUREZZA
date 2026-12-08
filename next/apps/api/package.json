@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/server.js",
-    "start": "node src/server.js",
-    "account:create": "node src/provision-account.js",
+    "dev": "node --env-file=../../.env --watch src/server.js",
+    "start": "node --env-file=../../.env src/server.js",
+    "account:create": "node --env-file=../../.env src/provision-account.js",
     "test": "node --test",
-    "documents:delete:process": "node src/process-document-deletions.js"
+    "documents:delete:process": "node --env-file=../../.env src/process-document-deletions.js"
   },
   "dependencies": {
     "@napi-rs/canvas": "^0.1.68",
