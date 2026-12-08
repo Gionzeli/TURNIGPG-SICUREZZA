@@ -9,6 +9,9 @@ const MAX_REQUESTS_PER_WINDOW = 5;
 const requestsByAddress = new Map();
 
 function limited(address, now = Date.now()) {
+  for (const [key, value] of requestsByAddress) {
+    if (now - value.startedAt >= WINDOW_MS) requestsByAddress.delete(key);
+  }
   const prior = requestsByAddress.get(address);
   if (!prior || now - prior.startedAt >= WINDOW_MS) {
     requestsByAddress.set(address, { startedAt: now, count: 1 });
@@ -62,6 +65,9 @@ export async function POST(request) {
   const identifiers = Array.isArray(body.identifiers)
     ? body.identifiers.filter(value => typeof value === "string").slice(0, 4)
     : [];
+  if (body.pages.reduce((total, page) => total + page.text.length, 0) > 48_000) {
+    return Response.json({ error: "Il testo complessivo supera il limite consentito." }, { status: 413 });
+  }
   const pages = body.pages.map(page => ({
     pageNumber: page.pageNumber,
     text: redactAiText(page.text, identifiers)
