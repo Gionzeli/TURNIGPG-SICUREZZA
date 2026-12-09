@@ -1,4 +1,4 @@
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.381";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.382";
 import { createLocalLearning } from "./local-learning.js";
 import { createLocalDocumentPipeline } from "./local-document-pipeline.js";
 import { ZUCCHETTI_PAYROLL_LAYOUTS, G4_PAYROLL_LAYOUT, SHIFT_SHEET_LAYOUT } from "./local-document-layouts.js";
@@ -13,7 +13,7 @@ let localAIReadyPromise = null;
 async function ensureLocalAIReady() {
  if (window.LocalAIAssets?.ready) return window.LocalAIAssets;
  if (!localAIReadyPromise) {
-  localAIReadyPromise = import("./local-ai-bootstrap.js?v=3.381").then(() => {
+  localAIReadyPromise = import("./local-ai-bootstrap.js?v=3.382").then(() => {
    if (!window.LocalAIAssets?.ready) throw new Error(window.LocalAIAssets?.reason || "Pacchetto AI locale non pronto.");
    return window.LocalAIAssets;
   }).catch(error => { localAIReadyPromise = null; throw error; });
@@ -540,6 +540,25 @@ function parsePayslip(text,fields,customAliases){
   return cells.length?cells:null;
  }).filter(Boolean);
  const geoAmount=cell=>/^\s*[€]?\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\s][0-9OIl]{3})+|[0-9OIl]+)[,.][0-9OIl]{2,5}\s*[€]?\s*$/.test(cell.text);
+ // Zucchetti: RETRZONE contiene paga base, scatti e totale retributivo.
+ // Accetta l'associazione solo se le prime due cifre monetarie in ordine
+ // orizzontale sommano esattamente al totale: evita codici/date e valori
+ // spostati in colonne adiacenti.
+ for(const row of geometryRows){
+  const rowText=norm(row.map(c=>c.text).join(" "));
+  if(!/\bretrzone\b/.test(rowText))continue;
+  const amounts=row.filter(c=>Number.isFinite(c.x)&&geoAmount(c))
+   .map(c=>({x:c.x,value:italianNumber(c.text),text:c.text}))
+   .filter(c=>c.value!==null&&c.value>0)
+   .sort((a,b)=>a.x-b.x);
+  if(amounts.length<3)continue;
+  const base=amounts[0],scatti=amounts[1],total=amounts[amounts.length-1];
+  if(Math.abs((base.value+scatti.value)-total.value)>0.02)continue;
+  out.paga_base=base.value;out.scatti=scatti.value;
+  out.details.paga_base={matchedAlias:"RETRZONE / paga base",source:row.map(c=>c.text).join(" | "),value:base.value,method:"coordinate Zucchetti e quadratura base + scatti = retribuzione"};
+  out.details.scatti={matchedAlias:"RETRZONE / scatti",source:row.map(c=>c.text).join(" | "),value:scatti.value,method:"coordinate Zucchetti e quadratura base + scatti = retribuzione"};
+  break;
+ }
  for(let i=0;i<geometryRows.length;i++){
   const cells=geometryRows[i],headers=[];
   for(let j=0;j<cells.length;j++){
@@ -739,6 +758,9 @@ function parsePayslip(text,fields,customAliases){
  // La paga base mensile è un importo retributivo: una cifra da tariffa oraria (es. 13,50)
  // non può essere importata come paga base mensile.
  if(Number.isFinite(out.paga_base)&&out.paga_base<100){delete out.paga_base;delete out.details.paga_base;}
+ // Un'aliquota INPS personale del 76% è impossibile: spesso è un codice
+ // o una coordinata OCR letta accanto all'etichetta.
+ if(Number.isFinite(out.inps_rate)&&(out.inps_rate<=0||out.inps_rate>30)){delete out.inps_rate;delete out.details.inps_rate;}
  // "Ore mensili straordinarie" è un'intestazione di colonna, non il totale delle ore mensili.
  // In particolare non leggere le coordinate OCR (es. @275:2025) come valore.
  const monthlyHoursSource=String(out.details.ore_mensili?.source||"");

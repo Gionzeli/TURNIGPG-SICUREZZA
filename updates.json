@@ -1,6 +1,11 @@
 [
   {
-    "v": "3.381",
+    "v": "3.382",
+    "d": "2026-12-09",
+    "t": "Lettura cedolino Zucchetti più precisa: RETRZONE associa paga base e scatti solo con quadratura matematica; scartate aliquote INPS impossibili. Ridotto il controllo OCR duplicato e attesa massima Gemini a 15 secondi. Versioni allineate."
+  },
+  {
+    "v": "3.382",
     "d": "2026-12-09",
     "t": "Profilazione CCNL più precisa: riconosciute le diciture GPG abbreviate (GUARDIA PART.GIUR.) e la mansione PORTIERE PRIVATO nei cedolini G4/Securpol. Distinte sezione contrattuale, livello e mansione. Versioni allineate."
   },
