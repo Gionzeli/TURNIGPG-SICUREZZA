@@ -1,4 +1,4 @@
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.378";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.379";
 import { createLocalLearning } from "./local-learning.js";
 import { createLocalDocumentPipeline } from "./local-document-pipeline.js";
 import { ZUCCHETTI_PAYROLL_LAYOUTS, G4_PAYROLL_LAYOUT, SHIFT_SHEET_LAYOUT } from "./local-document-layouts.js";
@@ -13,7 +13,7 @@ let localAIReadyPromise = null;
 async function ensureLocalAIReady() {
  if (window.LocalAIAssets?.ready) return window.LocalAIAssets;
  if (!localAIReadyPromise) {
-  localAIReadyPromise = import("./local-ai-bootstrap.js?v=3.378").then(() => {
+  localAIReadyPromise = import("./local-ai-bootstrap.js?v=3.379").then(() => {
    if (!window.LocalAIAssets?.ready) throw new Error(window.LocalAIAssets?.reason || "Pacchetto AI locale non pronto.");
    return window.LocalAIAssets;
   }).catch(error => { localAIReadyPromise = null; throw error; });
@@ -344,13 +344,11 @@ function normalizeZucchettiTaxItem(item){
  else if(/^F[O0]913[O0]$/.test(rawCode))code="F09130";
  const regional=code==="F09110"||/\baddizionale regionale\b/.test(label);
  const municipal=code==="F09130"||/\baddizionale comunale\b/.test(label);
- if(regional||municipal){
-  item.code=regional?"F09110":"F09130";
-  // Per le addizionali l'importo della rata è quello riconosciuto nella
-  // colonna Competenze; il valore Residuo in Trattenute non è la rata.
-  item.withholding=item.competence!==null&&item.competence!==undefined&&item.competence!==0?item.competence:null;
-  item.competence=null;
- }
+ // Conserva i valori originali delle colonne: residuo/riferimento, trattenute
+ // e competenze non sono intercambiabili. La regola contabile si applica dopo,
+ // quando il significato della voce e del periodo è stato verificato.
+ if(regional||municipal)item.code=regional?"F09110":"F09130";
+ else if(code!==rawCode)item.code=code;
  return item;
 }
 
