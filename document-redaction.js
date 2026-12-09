@@ -1,4 +1,4 @@
-// Copia visiva anonimizzata per Gemini. L'originale non lascia mai il dispositivo.
+// Copia visiva rasterizzata con oscuramento automatico per Gemini. L'originale non lascia mai il dispositivo; l'oscuramento non garantisce anonimato completo.
 const MAX_PAGES=6,PDF_WORKER="./vendor/pdfjs/pdf.worker.min.js";
 const png=canvas=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Creazione PNG non riuscita.")),"image/png"));
 async function renderSource(file,status){

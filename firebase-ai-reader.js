@@ -1,4 +1,4 @@
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.383";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.386";
 // Gemini tramite Firebase AI Logic: riceve solo pagine rasterizzate e oscurate localmente, mai file originali.
 let modelPromise = null;
 const MAX_INPUT = 42000;
@@ -146,7 +146,7 @@ export async function extractWithGemini(kind, documentText, redactedPages, learn
   if (!["payroll", "shifts"].includes(kind)) throw new Error("Tipo documento non supportato.");
   const text = ""; // Nessun testo OCR locale viene inviato: Gemini legge soltanto le immagini protette.
   const model = await getModel();
-  // Privacy gate: solo PNG rasterizzati e verificati + OCR estratto dalle stesse pagine oscurate.
+  // Privacy gate: solo PNG rasterizzati e verificati; nessun testo OCR locale.
   const learned = Array.isArray(learnedHints) ? learnedHints.slice(0, 30).map(rule => ({ field: String(rule.field || "").slice(0, 32), alias: String(rule.alias || "").slice(0, 48) })) : [];
   const learnedText = "\nARCHIVIO HV17 VERSIONATO (schemi e regole generiche, non dati personali): " + JSON.stringify(DOCUMENT_LEARNING_ARCHIVE) + (learned.length ? "\nETICHETTE GIÀ CONFERMATE IN PRECEDENTI IMPORTAZIONI: " + JSON.stringify(learned) : "");
   const common = "Sei il lettore documentale unico multimodale per cedolini e turni italiani. Analizza esclusivamente le pagine PNG rasterizzate e oscurate allegate: NON ricevi il documento originale. I dati identificativi rilevati, le intestazioni anagrafiche, le righe firma, i QR/barcode individuati e i metadati sono stati rimossi localmente prima dell’invio. Le pagine PNG protette allegate sono l’unica fonte del contenuto. Non viene allegato testo OCR locale. Leggi direttamente tutte le pagine, righe, colonne, importi e causali. Non calcolare importi o maggiorazioni. Rispetta il perimetro G4/Securpol e i soli servizi GPG, servizi di sicurezza e portierato. Consulta le regole del layout corrispondente. Non dedurre il livello contrattuale dal solo nome del servizio. Se un dato è ambiguo o assente restituisci null. Non restituire nomi, codici fiscali, indirizzi, email o altri identificativi. Per ogni dato estratto indica pagina, etichetta generica e valore visibile nell’evidence. Restituisci SOLO JSON valido.";

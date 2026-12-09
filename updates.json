@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.386",
+    "d": "2026-12-09",
+    "t": "Informativa Gemini corretta e consenso rafforzato: inviate soltanto immagini PNG protette, mai originali né testo OCR locale. Avviso esplicito che l’oscuramento può non coprire tutti i dati e che resta un rischio residuo; invio solo dopo consenso. Quote gratuite Google AI Developer API, soggette ai limiti Google. Versioni allineate."
+  },
+  {
     "v": "3.385",
     "d": "2026-12-09",
     "t": "Privacy ulteriormente rafforzata: Gemini riceve esclusivamente le immagini PNG oscurate; nessun testo OCR locale viene inviato. L'OCR resta confinato all'individuazione e verifica delle aree da oscurare. Versioni allineate."
