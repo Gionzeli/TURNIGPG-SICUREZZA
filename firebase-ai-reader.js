@@ -1,4 +1,4 @@
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.386";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.387";
 // Gemini tramite Firebase AI Logic: riceve solo pagine rasterizzate e oscurate localmente, mai file originali.
 let modelPromise = null;
 const MAX_INPUT = 42000;
@@ -21,7 +21,7 @@ function redactDocumentText(input, kind) {
   }
   const text = output.join("\n")
     .replace(/\b[A-Z]{6}[0-9LMNPQRSTUV]{2}[A-EHLMPRST][0-9]{2}[A-Z][0-9]{3}[A-Z]\b/gi, "[CF RIMOSSO]")
-    .replace(/\bIT\d{2}[A-Z]\d{10}[A-Z0-9]{12}\b/gi, "[IBAN RIMOSSO]")
+    .replace(/\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/gi, "[IBAN RIMOSSO]")
     .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[EMAIL RIMOSSA]")
     .replace(/\b(?:\+39\s*)?(?:3\d{2}[ .-]?\d{6,7}|0\d{1,3}[ .-]?\d{5,8})\b/g, "[TELEFONO RIMOSSO]")
     .replace(/\bmatr(?:icola)?\s*[:#-]?\s*\w{3,}\b/gi, "[MATRICOLA RIMOSSA]")

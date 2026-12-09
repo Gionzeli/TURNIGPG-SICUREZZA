@@ -1,4 +1,4 @@
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.386";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.387";
 import { createLocalLearning } from "./local-learning.js";
 import { createLocalDocumentPipeline } from "./local-document-pipeline.js";
 import { ZUCCHETTI_PAYROLL_LAYOUTS, G4_PAYROLL_LAYOUT, SHIFT_SHEET_LAYOUT } from "./local-document-layouts.js";
@@ -13,7 +13,7 @@ let localAIReadyPromise = null;
 async function ensureLocalAIReady() {
  if (window.LocalAIAssets?.ready) return window.LocalAIAssets;
  if (!localAIReadyPromise) {
-  localAIReadyPromise = import("./local-ai-bootstrap.js?v=3.386").then(() => {
+  localAIReadyPromise = import("./local-ai-bootstrap.js?v=3.387").then(() => {
    if (!window.LocalAIAssets?.ready) throw new Error(window.LocalAIAssets?.reason || "Pacchetto AI locale non pronto.");
    return window.LocalAIAssets;
   }).catch(error => { localAIReadyPromise = null; throw error; });
@@ -1116,7 +1116,7 @@ async function redactPageImage(blob){
  }).filter(Boolean);
  if(!items.length)throw new Error("OCR con coordinate non disponibile: invio Gemini bloccato.");
  const sensitive=/\b(?:nome(?:\s+e\s+cognome)?|cognome|nominativo|dipendente|lavoratore|matricola|codice\s*fiscale|cod\.?\s*fisc\.?|c\.f\.?|iban|coordinate\s+bancarie|indirizzo|residenza|domicilio|telefono|cellulare|email|e-mail|pec|firma|firmato|nato\s+a|data\s+di\s+nascita)\b/i;
- const direct=/\b[A-Z]{6}[0-9LMNPQRSTUV]{2}[A-EHLMPRST][0-9]{2}[A-Z][0-9]{3}[A-Z]\b|\bIT\d{2}[A-Z]\d{10}[A-Z0-9]{12}\b|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\b(?:\+39\s*)?(?:3\d{2}[ .-]?\d{6,7}|0\d{1,3}[ .-]?\d{5,8})\b/i;
+ const direct=/\b[A-Z]{6}[0-9LMNPQRSTUV]{2}[A-EHLMPRST][0-9]{2}[A-Z][0-9]{3}[A-Z]\b|\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\b(?:\+39\s*)?(?:3\d{2}[ .-]?\d{6,7}|0\d{1,3}[ .-]?\d{5,8})\b/i;
  const rows=[];
  for(const item of items.sort((a,b)=>(a.y0+a.y1)-(b.y0+b.y1)||a.x0-b.x0)){
   const cy=(item.y0+item.y1)/2;let row=rows.find(r=>Math.abs(r.cy-cy)<=Math.max(5,Math.min(18,(r.y1-r.y0+item.y1-item.y0)*.35)));
