@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.380",
+    "d": "2026-12-09",
+    "t": "Addizionali: mantenute anche le righe con un solo importo presente in una delle due colonne. Nessuna voce F09110/F09130 viene scartata se Trattenute o Competenze contiene un valore valido. Versioni allineate."
+  },
+  {
     "v": "3.379",
     "d": "2026-12-09",
     "t": "Addizionali Securpol/G4: conservati separatamente gli importi originali nelle colonne Trattenute e Competenze; nessuna riclassificazione automatica che cancelli uno dei due valori. Versioni lettore, privacy, AI e Service Worker allineate."

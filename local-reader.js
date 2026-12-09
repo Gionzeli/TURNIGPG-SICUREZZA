@@ -1,4 +1,4 @@
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.379";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.380";
 import { createLocalLearning } from "./local-learning.js";
 import { createLocalDocumentPipeline } from "./local-document-pipeline.js";
 import { ZUCCHETTI_PAYROLL_LAYOUTS, G4_PAYROLL_LAYOUT, SHIFT_SHEET_LAYOUT } from "./local-document-layouts.js";
@@ -13,7 +13,7 @@ let localAIReadyPromise = null;
 async function ensureLocalAIReady() {
  if (window.LocalAIAssets?.ready) return window.LocalAIAssets;
  if (!localAIReadyPromise) {
-  localAIReadyPromise = import("./local-ai-bootstrap.js?v=3.379").then(() => {
+  localAIReadyPromise = import("./local-ai-bootstrap.js?v=3.380").then(() => {
    if (!window.LocalAIAssets?.ready) throw new Error(window.LocalAIAssets?.reason || "Pacchetto AI locale non pronto.");
    return window.LocalAIAssets;
   }).catch(error => { localAIReadyPromise = null; throw error; });
@@ -455,7 +455,7 @@ function extractZucchettiPayrollItems(text){
    }
   }
  }
- return result.filter(item=>!((item.code==="F09110"||item.code==="F09130")&&item.withholding===null)).slice(0,100);
+ return result.filter(item=>!((item.code==="F09110"||item.code==="F09130")&&item.withholding===null&&item.competence===null)).slice(0,100);
 }
 
 function parsePayslip(text,fields,customAliases){
