@@ -987,7 +987,6 @@ async function aiImport(kind,f,st){
   if(aiBadge){aiBadge.textContent="Lettura in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
   if(!window.LocalDocAI)throw{code:"lib"};
-  documentText=await readDocumentText(f,st,kind);
   lastGeminiDocumentResult=null;lastGeminiFailure="";
   const allowGemini=(kind==="p"||kind==="t")&&confirm("DOPPIA LETTURA PROTETTA OCR + GEMINI FACOLTATIVA\n\nPrima della lettura dei contenuti, il dispositivo crea una copia visiva rasterizzata e oscura i dati personali riconosciuti, le intestazioni anagrafiche, le firme e le aree QR/barcode rilevate. Un passaggio locale preliminare individua le aree da coprire; successivamente il lettore OCR di contenuto lavora soltanto sulle pagine protette. Gemini, se autorizzato, riceve le stesse pagine PNG protette e il testo OCR estratto da esse. Il PDF/foto originali non vengono inviati. Se oscuramento, controllo QR/barcode o verifica non sono disponibili, la lettura viene bloccata. Nessun filtro automatico garantisce di riconoscere ogni dato personale. Invia a Gemini solo se sei autorizzato. Se scegli Annulla, continua la lettura locale sulla copia protetta senza AI.");
   if(kind==="p"||kind==="t"){
