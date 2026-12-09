@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.384",
+    "d": "2026-12-09",
+    "t": "Lettura unica Gemini per cedolini e turni: Gemini estrae i dati e tutte le voci economiche dalle pagine protette; OCR locale resta esclusivamente nel controllo privacy. Anteprima e conferma prima della scrittura. Timeout AI 45 secondi. Versioni allineate."
+  },
+  {
     "v": "3.383",
     "d": "2026-12-09",
     "t": "Gemini parte immediatamente sulla copia raster oscurata e lavora in parallelo con OCR geometrico locale. OCR protetto con fallback e timeout AI coerente a 20 secondi; originali mai inviati. Versioni allineate."

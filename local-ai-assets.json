@@ -11,5 +11,5 @@
     "paddle-wasm"
   ],
   "assets": [],
-  "note": "Manifest sorgente disabilitato: GitHub Actions confeziona PDF.js e PaddleOCR PP-OCRv6 come asset locali verificati. L'OCR resta sul dispositivo; Gemini è facoltativo e riceve solo il testo estratto dopo consenso."
+  "note": "Manifest sorgente disabilitato: GitHub Actions confeziona PDF.js e PaddleOCR PP-OCRv6 come asset locali verificati. PaddleOCR resta esclusivamente nel controllo locale di oscuramento e verifica privacy; Gemini è l'unico motore di estrazione dei dati."
 }
