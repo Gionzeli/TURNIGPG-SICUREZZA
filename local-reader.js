@@ -1,4 +1,4 @@
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.380";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.381";
 import { createLocalLearning } from "./local-learning.js";
 import { createLocalDocumentPipeline } from "./local-document-pipeline.js";
 import { ZUCCHETTI_PAYROLL_LAYOUTS, G4_PAYROLL_LAYOUT, SHIFT_SHEET_LAYOUT } from "./local-document-layouts.js";
@@ -13,7 +13,7 @@ let localAIReadyPromise = null;
 async function ensureLocalAIReady() {
  if (window.LocalAIAssets?.ready) return window.LocalAIAssets;
  if (!localAIReadyPromise) {
-  localAIReadyPromise = import("./local-ai-bootstrap.js?v=3.380").then(() => {
+  localAIReadyPromise = import("./local-ai-bootstrap.js?v=3.381").then(() => {
    if (!window.LocalAIAssets?.ready) throw new Error(window.LocalAIAssets?.reason || "Pacchetto AI locale non pronto.");
    return window.LocalAIAssets;
   }).catch(error => { localAIReadyPromise = null; throw error; });
@@ -252,7 +252,7 @@ function parseContractProfile(text){
  // la sola mansione "portiere" non determina il CCNL applicato.
  if(/\bhv17\b/.test(n)||/ccnl\s+vigilanza privata\b/.test(n)||/vigilanza privata e servizi di sicurezza/.test(n)||/vigilanza privata e servizi fiduciari/.test(n))profile.ccnl="HV17";
  if(profile.ccnl==="HV17"){
-  if(/guardia particolare giurata|\bgpg\b|vigilanza privata armata|servizi di vigilanza armata/.test(n))profile.section="vigilanza_armata";
+  if(/guardia particolare giurata|guardia\s+part\.?\s*giur\.?|\bguardia giurata\b|\bgpg\b|vigilanza privata armata|servizi di vigilanza armata/.test(n))profile.section="vigilanza_armata";
   else if(/servizi fiduciari|portierato|vigilanza non armata/.test(n))profile.section="servizi_fiduciari";
   else if(/servizi di sicurezza/.test(n))profile.section="servizi_sicurezza";
  }
@@ -260,6 +260,10 @@ function parseContractProfile(text){
  if(level)profile.level=level[1].toUpperCase();
  const role=raw.match(/^\s*(?:mansione|qualifica|profilo professionale)\s*[:\-]\s*([^\r\n|]{2,90})/im);
  if(role)profile.role=role[1].trim().replace(/\s+/g," ").slice(0,90);
+ else{
+  if(/\b(?:GUARDIA\s+PART\.?\s*GIUR\.?|GUARDIA\s+PARTICOLARE\s+GIURATA|GUARDIA\s+GIURATA)\b/i.test(raw))profile.role="Guardia particolare giurata";
+  else if(/\bPORTIERE(?:\s+PRIVATO)?\b/i.test(raw))profile.role="Portiere privato";
+ }
  return profile;
 }
 function findPayrollLabelCandidates(text,customAliases){
