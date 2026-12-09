@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.373",
+    "d": "2026-12-09",
+    "t": "PDF oltre 6 pagine: importazione protetta bloccata con avviso, invece di leggere silenziosamente solo le prime 6. Versioni lettore, oscuramento, AI e Service Worker allineate."
+  },
+  {
     "v": "3.372",
     "d": "2026-12-08",
     "t": "Corretto il blocco OCR: la lettura non dipende più dall’handshake del Service Worker. Gli asset restano same-origin e vengono verificati singolarmente tramite SHA-256; cache offline facoltativa. Allineate app, lettore, bootstrap e worker."
