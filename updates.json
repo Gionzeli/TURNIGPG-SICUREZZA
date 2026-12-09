@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.378",
+    "d": "2026-12-09",
+    "t": "Confermato l’indice corretto della seconda pagina Securpol (PDF.js usa numerazione da 1); mantenuta la pulizia dell’intestazione PAGINA nella lettura delle coordinate. Conservati i miglioramenti privacy e G4 P.B.T.C. Versioni allineate."
+  },
+  {
     "v": "3.377",
     "d": "2026-12-09",
     "t": "Corretto il recupero delle voci economiche Securpol: la seconda pagina PDF era esclusa per un indice errato (pagine numerate da zero). Rimossa anche l’intestazione PAGINA prima dell’analisi delle coordinate. Mantenuti i miglioramenti G4 P.B.T.C. e privacy OCR. Versioni allineate."
