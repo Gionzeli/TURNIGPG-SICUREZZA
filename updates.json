@@ -2,9 +2,9 @@
   {
     "v": "3.388",
     "d": "2026-12-09",
-    "t": "Importazione guidata delle scansioni native Android/Samsung e iPhone: istruzioni per usare Fotocamera/Note, importare PDF o immagini già creati e limitare la sincronizzazione cloud non autorizzata. Nessun servizio scanner esterno obbligatorio. Versioni cache e lettore allineate."
+    "t": "Importazione guidata delle scansioni native Android/Samsung e iPhone: istruzioni per usare Fotocamera/Note, importare PDF o immagini già creati e limitare la sincronizzazione cloud non autorizzata. Nessun servizio scanner esterno obbligatorio. Versioni cache e lettore allineate. L'importazione usa il selettore file del sistema e accetta scansioni PDF/JPG/PNG già create."
   },
-{
+  {
     "v": "3.387",
     "d": "2026-12-09",
     "t": "Protezione privacy rafforzata: rilevamento IBAN di qualsiasi Paese anche con spazi/separatori e verifica prima dell’invio. Timeout Gemini portato a 120 secondi e fase di lettura mostrata correttamente; nessun salvataggio in caso di timeout. Versioni allineate."
