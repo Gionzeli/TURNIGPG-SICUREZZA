@@ -1,4 +1,4 @@
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.375";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.376";
 import { createLocalLearning } from "./local-learning.js";
 import { createLocalDocumentPipeline } from "./local-document-pipeline.js";
 import { ZUCCHETTI_PAYROLL_LAYOUTS, G4_PAYROLL_LAYOUT, SHIFT_SHEET_LAYOUT } from "./local-document-layouts.js";
@@ -13,7 +13,7 @@ let localAIReadyPromise = null;
 async function ensureLocalAIReady() {
  if (window.LocalAIAssets?.ready) return window.LocalAIAssets;
  if (!localAIReadyPromise) {
-  localAIReadyPromise = import("./local-ai-bootstrap.js?v=3.375").then(() => {
+  localAIReadyPromise = import("./local-ai-bootstrap.js?v=3.376").then(() => {
    if (!window.LocalAIAssets?.ready) throw new Error(window.LocalAIAssets?.reason || "Pacchetto AI locale non pronto.");
    return window.LocalAIAssets;
   }).catch(error => { localAIReadyPromise = null; throw error; });
@@ -498,14 +498,15 @@ function parsePayslip(text,fields,customAliases){
  parseLeaveTableColumns(text,out);
  const cellRows=String(text||"").split(/\r?\n/).map((line,index)=>({line:line.trim(),index,cells:String(line).replace(/^\s*RIGA\s*\d+\s*:\s*/i,"").split("|").map(x=>x.trim()).filter(Boolean)})).filter(x=>x.line);
  const amountCell=s=>/^\s*[€]?\s*[-+]?(?:[0-9OIl]{1,3}(?:[.\s][0-9OIl]{3})+|[0-9OIl]+)[,.][0-9OIl]{2,5}\s*[€]?\s*$/.test(String(s||""));
- const headerPositions=row=>{const found={},cells=row.cells;for(let i=0;i<cells.length;i++){const one=norm(cells[i]),two=norm(cells[i]+" "+(cells[i+1]||""));if(found.paga_base===undefined&&(/\bpaga\s+base\b/.test(one)||/\bpaga\s+base\b/.test(two)))found.paga_base=i;if(found.scatti===undefined&&/\bscatti(?:\s+(?:(?:di\s+)?anz(?:ianita)?))?\b/.test(one))found.scatti=i}return found};
+ const isBaseLabel=s=>/\bpaga\s+base\b/.test(norm(s))||(g4PayrollSignature&&/\bp\s*\.?\s*b\s*\.?\s*t\s*\.?\s*c\s*\.?\b/i.test(String(s||"")));
+ const headerPositions=row=>{const found={},cells=row.cells;for(let i=0;i<cells.length;i++){const one=norm(cells[i]),two=norm(cells[i]+" "+(cells[i+1]||""));if(found.paga_base===undefined&&(isBaseLabel(one)||isBaseLabel(two)))found.paga_base=i;if(found.scatti===undefined&&/\bscatti(?:\s+(?:(?:di\s+)?anz(?:ianita)?))?\b/.test(one))found.scatti=i}return found};
  // Prima modalità tabellare: etichetta e importo sono celle adiacenti
  // sulla stessa riga OCR. Se entrambe le intestazioni precedono tutti gli
  // importi, si tratta di una riga-intestazione: usa la logica per righe sotto.
  const tableLabelAt=(cells,i)=>{
   const one=norm(cells[i]||""),two=norm((cells[i]||"")+" "+(cells[i+1]||""));
-  if(/\bpaga\s+base\b/.test(one))return {key:"paga_base",end:i};
-  if(/\bpaga\s+base\b/.test(two))return {key:"paga_base",end:i+1};
+  if(isBaseLabel(one))return {key:"paga_base",end:i};
+  if(isBaseLabel(two))return {key:"paga_base",end:i+1};
   if(/\bscatti(?:\s+(?:(?:di\s+)?anz(?:ianita)?))?\b/.test(one))return {key:"scatti",end:i};
   return null;
  };
@@ -539,7 +540,7 @@ function parsePayslip(text,fields,customAliases){
   const cells=geometryRows[i],headers=[];
   for(let j=0;j<cells.length;j++){
    const one=norm(cells[j].text),two=norm(cells[j].text+" "+(cells[j+1]?.text||""));
-   if(out.paga_base===undefined&&(/\bpaga\s+base\b/.test(one)||/\bpaga\s+base\b/.test(two))&&Number.isFinite(cells[j].x))headers.push({key:"paga_base",x:cells[j].x});
+   if(out.paga_base===undefined&&(isBaseLabel(one)||isBaseLabel(two))&&Number.isFinite(cells[j].x))headers.push({key:"paga_base",x:cells[j].x});
    if(out.scatti===undefined&&(/\bscatti(?:\s+(?:(?:di\s+)?anz(?:ianita)?))?\b/.test(one)||/\bscatti(?:\s+(?:(?:di\s+)?anz(?:ianita)?))?\b/.test(two))&&Number.isFinite(cells[j].x))headers.push({key:"scatti",x:cells[j].x});
   }
   // Cedolini con la sola colonna Paga base: associa l'importo tramite
@@ -548,8 +549,8 @@ function parsePayslip(text,fields,customAliases){
    let baseHeader=null;
    for(let j=0;j<cells.length;j++){
     const one=norm(cells[j].text),two=norm(cells[j].text+" "+(cells[j+1]?.text||""));
-    if((/\bpaga\s+base\b/.test(one)||/\bpaga\s+base\b/.test(two))&&Number.isFinite(cells[j].x)){
-     baseHeader={x:cells[j].x,end:j+(/\bpaga\s+base\b/.test(one)?0:1)};break;
+    if((isBaseLabel(one)||isBaseLabel(two))&&Number.isFinite(cells[j].x)){
+     baseHeader={x:cells[j].x,end:j+(isBaseLabel(one)?0:1)};break;
     }
    }
    if(baseHeader){
@@ -569,7 +570,7 @@ function parsePayslip(text,fields,customAliases){
     if(!candidate&&sameRow.length===0){
      for(let k=i+1;k<Math.min(geometryRows.length,i+3);k++){
       const next=geometryRows[k];
-      if(next.some(c=>/\b(?:paga\s+base|scatti|superminimo|indennita|straordinario|notturno|piantonamento|domenicale|buono\s+pasto|trattenute|totale|imponibile|netto)\b/i.test(norm(c.text))))break;
+      if(next.some(c=>/\b(?:paga\s+base|scatti|superminimo|indennita|straordinario|notturno|piantonamento|domenicale|buono\s+pasto|trattenute|totale|imponibile|netto)\b/i.test(norm(c.text))||isBaseLabel(c.text)))break;
       const amounts=next.filter(geoAmount);
       if(amounts.length===1&&next.every(c=>geoAmount(c))){candidate=amounts[0];break}
       if(amounts.length>1)break;

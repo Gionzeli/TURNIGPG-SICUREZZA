@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.376",
+    "d": "2026-12-09",
+    "t": "Riconoscimento G4 rafforzato: P.B.T.C. viene riconosciuto anche nelle intestazioni e nelle coordinate delle celle OCR, non soltanto nel testo lineare. Versioni lettore, AI, oscuramento e Service Worker allineate."
+  },
+  {
     "v": "3.375",
     "d": "2026-12-09",
     "t": "Riconoscimento G4 migliorato: corretto il confronto delle etichette con punteggiatura (P.B.T.C.) e delle voci con più parole. Lettura cedolini e turni solo da copia protetta; versioni e cache allineate."
