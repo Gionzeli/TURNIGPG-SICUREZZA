@@ -1,4 +1,4 @@
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.376";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.377";
 import { createLocalLearning } from "./local-learning.js";
 import { createLocalDocumentPipeline } from "./local-document-pipeline.js";
 import { ZUCCHETTI_PAYROLL_LAYOUTS, G4_PAYROLL_LAYOUT, SHIFT_SHEET_LAYOUT } from "./local-document-layouts.js";
@@ -13,7 +13,7 @@ let localAIReadyPromise = null;
 async function ensureLocalAIReady() {
  if (window.LocalAIAssets?.ready) return window.LocalAIAssets;
  if (!localAIReadyPromise) {
-  localAIReadyPromise = import("./local-ai-bootstrap.js?v=3.376").then(() => {
+  localAIReadyPromise = import("./local-ai-bootstrap.js?v=3.377").then(() => {
    if (!window.LocalAIAssets?.ready) throw new Error(window.LocalAIAssets?.reason || "Pacchetto AI locale non pronto.");
    return window.LocalAIAssets;
   }).catch(error => { localAIReadyPromise = null; throw error; });
@@ -391,8 +391,10 @@ function extractZucchettiPayrollItems(text){
   const geoRows=[];let page=0;
   for(const rawLine of String(text||"").split(/\r?\n/)){
    const pageMatch=rawLine.match(/^\s*PAGINA\s+(\d+)/i);if(pageMatch){page=Number(pageMatch[1]);continue}
-   if(page!==2)continue;
-   const line=rawLine.replace(/^\s*RIGA\s*\d+\s*:\s*/i,"");
+   // pdfToImgs numera le pagine da zero: PAGINA 1 è la seconda pagina stampata,
+   // dove il modello Securpol colloca il prospetto retributivo.
+   if(page!==1)continue;
+   const line=rawLine.replace(/^\s*PAGINA\s+\d+\s*:\s*/i,"").replace(/^\s*RIGA\s*\d+\s*:\s*/i,"");
    const cells=line.split("|").map(raw=>{
     const m=raw.trim().match(/^@(-?\d+(?:\.\d+)?):\s*(.*)$/);
     return m?{x:Number(m[1]),text:m[2].trim()}:{x:null,text:raw.trim()};

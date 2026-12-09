@@ -521,7 +521,7 @@ details summary{padding:3px 0;font-weight:650}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.376",ADMIN_WA="393923801549";
+const APP_VER="3.377",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo lavorato","tg w"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","permesso_lavorato"];
@@ -991,7 +991,7 @@ async function aiImport(kind,f,st){
   const allowGemini=(kind==="p"||kind==="t")&&confirm("DOPPIA LETTURA PROTETTA OCR + GEMINI FACOLTATIVA\n\nPrima della lettura dei contenuti, il dispositivo crea una copia visiva rasterizzata e oscura i dati personali riconosciuti, le intestazioni anagrafiche, le firme e le aree QR/barcode rilevate. Un passaggio locale preliminare individua le aree da coprire; successivamente il lettore OCR di contenuto lavora soltanto sulle pagine protette. Gemini, se autorizzato, riceve le stesse pagine PNG protette e il testo OCR estratto da esse. Il PDF/foto originali non vengono inviati. Se oscuramento, controllo QR/barcode o verifica non sono disponibili, la lettura viene bloccata. Nessun filtro automatico garantisce di riconoscere ogni dato personale. Invia a Gemini solo se sei autorizzato. Se scegli Annulla, continua la lettura locale sulla copia protetta senza AI.");
   if(kind==="p"||kind==="t"){
    st.textContent="Creazione e verifica della copia protetta prima della lettura OCR…";
-   const redactionModule=await import("./document-redaction.js?v=3.376");
+   const redactionModule=await import("./document-redaction.js?v=3.377");
    const protectedCopy=await redactionModule.prepareGeminiVisualCopy(f,st);
    if(!protectedCopy?.redactionVerified||!protectedCopy?.metadataRemoved||!Array.isArray(protectedCopy.pages)||!protectedCopy.pages.length||String(protectedCopy.ocrText||"").length<40)throw new Error("Copia protetta non verificata o incompleta: lettura OCR e invio Gemini bloccati.");
    st.textContent="PaddleOCR: lettura delle sole pagine oscurate…";
@@ -1002,7 +1002,7 @@ async function aiImport(kind,f,st){
    if(allowGemini){
     try{
      st.textContent="Gemini confronta la copia visiva protetta con OCR…";
-     const aiModule=await import("./firebase-ai-reader.js?v=3.376");
+     const aiModule=await import("./firebase-ai-reader.js?v=3.377");
      lastGeminiDocumentResult=await Promise.race([
       aiModule.extractWithGemini(kind==="p"?"payroll":"shifts",documentText,protectedCopy.pages,window.LocalDocAI.learning?.list(kind==="p"?"payroll":"turns")||[]),
       new Promise((_,reject)=>setTimeout(()=>reject(new Error("Gemini non ha risposto entro 35 secondi; continuo con OCR locale protetto.")),35000))
@@ -1363,9 +1363,9 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.9"></script>
 <!-- Bootstrap OCR caricato solo quando si apre un documento, dal lettore locale. -->
-<script type="module" src="local-reader.js?v=3.376"></script>
+<script type="module" src="local-reader.js?v=3.377"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.376").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.377").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 

@@ -1,4 +1,4 @@
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.376";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.377";
 // Gemini tramite Firebase AI Logic: riceve solo pagine rasterizzate e oscurate localmente, mai file originali.
 let modelPromise = null;
 const MAX_INPUT = 42000;
