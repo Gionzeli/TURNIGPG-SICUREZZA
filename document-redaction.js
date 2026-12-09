@@ -14,7 +14,8 @@ async function renderSource(file,status){
   pdfjsLib.GlobalWorkerOptions.workerSrc=new URL(PDF_WORKER,document.baseURI).href;
   const task=pdfjsLib.getDocument({data:await file.arrayBuffer(),useWorkerFetch:false,isEvalSupported:false});let pdf;
   try{pdf=await task.promise;const count=Number(pdf.numPages)||0;if(!count)throw new Error("PDF senza pagine leggibili.");
-   const pages=[],total=Math.min(count,MAX_PAGES);
+   if(count>MAX_PAGES)throw new Error("PDF di "+count+" pagine: limite protetto di "+MAX_PAGES+" pagine. Nessuna importazione parziale eseguita.");
+   const pages=[],total=count;
    for(let n=1;n<=total;n++){status.textContent="Preparazione copia protetta: pagina "+n+" di "+total+"…";
     const p=await pdf.getPage(n),base=p.getViewport({scale:1}),v=p.getViewport({scale:Math.min(2,2200/Math.max(base.width,base.height))}),c=document.createElement("canvas");
     c.width=Math.ceil(v.width);c.height=Math.ceil(v.height);const x=c.getContext("2d",{alpha:false});if(!x)throw new Error("Canvas PDF non disponibile.");
