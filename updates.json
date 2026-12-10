@@ -1,5 +1,14 @@
 [
   {
+    "version": "3.396",
+    "date": "2026-12-10",
+    "changes": [
+      "Eliminata la dipendenza da PDF.js nella lettura Gemini: il PDF viene inviato direttamente a Gemini tramite Firebase AI Logic.",
+      "Allineata la versione applicativa, i moduli e il Service Worker.",
+      "Mantenuti JSON strutturato, normalizzazione e anteprima prima del salvataggio."
+    ]
+  },
+  {
     "v": "3.395",
     "d": "2026-12-10",
     "t": "Corretto il Service Worker: PDF.js viene servito come risorsa statica dell’app e non viene più instradato nel controllo degli asset OCR locali. Allineati lettore, moduli, cache e versione."
