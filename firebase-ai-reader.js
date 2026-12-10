@@ -62,10 +62,9 @@ async function getModel() {
 }
 function parseJson(text) {
   const raw = String(text || "").trim().replace(/^\uFEFF/, "");
-  try { return JSON.parse(raw); } catch {}
-  const match = raw.match(/\{[\s\S]*\}/);
-  if (!match) throw new Error("Gemini non ha restituito JSON valido.");
-  return JSON.parse(match[0]);
+  try { return JSON.parse(raw); } catch {
+    throw new Error("Gemini non ha restituito esclusivamente JSON valido.");
+  }
 }
 function safeHours(value) {
   if (value === null || value === undefined || value === "") return null;
