@@ -1,5 +1,16 @@
 // Rasterizzazione locale per Gemini. Nessun OCR locale, PaddleOCR o analisi dei dati personali.
 const MAX_PAGES=6,PDF_WORKER="./vendor/pdfjs/pdf.worker.min.js";
+let pdfJsPromise=null;
+async function ensurePdfJs(){
+ if(window.pdfjsLib)return window.pdfjsLib;
+ if(!pdfJsPromise)pdfJsPromise=new Promise((resolve,reject)=>{
+  const script=document.createElement("script");script.src="./vendor/pdfjs/pdf.min.js";script.async=true;
+  script.onload=()=>window.pdfjsLib?resolve(window.pdfjsLib):reject(new Error("PDF.js non inizializzato."));
+  script.onerror=()=>{pdfJsPromise=null;reject(new Error("Caricamento PDF.js non riuscito."))};
+  document.head.appendChild(script);
+ });
+ return pdfJsPromise;
+}
 const png=canvas=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Creazione immagine pagina non riuscita.")),"image/png"));
 async function renderSource(file,status){
  const name=String(file?.name||"").toLowerCase();
@@ -10,7 +21,7 @@ async function renderSource(file,status){
   const out=await png(c);c.width=1;c.height=1;if(!out?.size||out.size>4*1024*1024)throw new Error("Immagine pagina troppo grande per Gemini.");return[out];
  }
  if(file?.type==="application/pdf"||name.endsWith(".pdf")){
-  if(!window.pdfjsLib)throw new Error("PDF.js non disponibile.");
+  await ensurePdfJs();
   pdfjsLib.GlobalWorkerOptions.workerSrc=new URL(PDF_WORKER,document.baseURI).href;
   const task=pdfjsLib.getDocument({data:await file.arrayBuffer(),useWorkerFetch:false,isEvalSupported:false});let pdf;
   try{pdf=await task.promise;const count=Number(pdf.numPages)||0;if(!count)throw new Error("PDF senza pagine leggibili.");
