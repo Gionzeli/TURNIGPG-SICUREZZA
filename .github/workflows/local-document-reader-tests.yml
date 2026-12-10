@@ -27,7 +27,7 @@ jobs:
           python3 - <<'PY'
           import pathlib, re
           html = pathlib.Path("index.html").read_text()
-          scripts = re.findall(r'<script(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)</script>', html, re.I)
+          scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)</script>', html, re.I)
           out = pathlib.Path("/tmp/inline-check")
           out.mkdir(exist_ok=True)
           for i, script in enumerate(scripts):
