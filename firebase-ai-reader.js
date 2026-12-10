@@ -1,4 +1,4 @@
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.399";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.400";
 // Gemini Developer API tramite Firebase AI Logic: unico motore di lettura documentale.
 let modelPromise = null;
 async function getModel() {

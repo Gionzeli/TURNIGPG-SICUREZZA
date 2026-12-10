@@ -35,19 +35,19 @@ jobs:
           python3 - <<'PY'
           import json, pathlib, re, subprocess
           html = pathlib.Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\\b([^>]*)>([\\s\\S]*?)</script>", html, re.I)
+          scripts = re.findall(r"<script\b([^>]*)>([\s\S]*?)</script>", html, re.I)
           checked = 0
           for attrs, source in scripts:
-              if re.search(r"\\bsrc\\s*=", attrs, re.I) or not source.strip():
+              if re.search(r"\bsrc\s*=", attrs, re.I) or not source.strip():
                   continue
-              if re.search(r'application/(?:ld\\+)?json', attrs, re.I):
+              if re.search(r'application/(?:ld\+)?json', attrs, re.I):
                   json.loads(source)
                   continue
               subprocess.run(["node", "--input-type=module", "--check"], input=source, text=True, check=True)
               checked += 1
           json.loads(pathlib.Path("updates.json").read_text(encoding="utf-8"))
           sw = pathlib.Path("sw.js").read_text(encoding="utf-8")
-          match = re.search(r"const ASSETS = (\\[.*?\\]);", sw, re.S)
+          match = re.search(r"const ASSETS = (\[.*?\]);", sw, re.S)
           if not match:
               raise SystemExit("Service Worker: elenco asset non trovato")
           for item in json.loads(match.group(1)):
