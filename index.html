@@ -464,8 +464,8 @@ details summary{padding:3px 0;font-weight:650}
   <details class="card noprint fold" id="aibox" hidden>
     <summary><span class="ft">Lettura documenti con Gemini</span><span class="fs">Espandi / Comprimi</span></summary>
     <div class="foldbody">
-    <p class="hint">Carica il cedolino in PDF o immagine. Gemini propone i dati da controllare prima dell’importazione.</p>
-    <div id="aikey" class="upc" style="margin-bottom:10px"><b>Lettura del documento</b><span class="hint">Gemini legge il documento originale online dopo consenso. Nessun lettura locale o oscuramento automatico. I dati personali visibili vengono trasmessi a Google. Nel piano gratuito Google può usare i contenuti per migliorare i propri prodotti; le quote sono limitate e variabili.</span><span class="tg w" id="aistat">Lettore documenti pronto all’uso</span></div><div class="row"><button id="aip">Leggi busta paga</button></div>
+    <p class="hint">Carica il PDF dei turni oppure il cedolino. Gemini legge il documento e mostra un’anteprima prima di importare i dati.</p>
+    <div id="aikey" class="upc" style="margin-bottom:10px"><b>Chiave Gemini (solo sessione)</b><input id="geminikey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Incolla qui la chiave Gemini" style="width:100%;margin:8px 0"><span class="hint">La chiave resta soltanto nella memoria di questa pagina: non viene salvata in GitHub, Firebase, memoria del telefono o archivio dell’app. Dopo aver chiuso o ricaricato la pagina dovrai inserirla di nuovo. La chiamata diretta dal browser espone la chiave durante la richiesta: usa una chiave dedicata e con restrizioni Google.</span><b>Lettura del documento</b><span class="hint">Il documento selezionato viene inviato direttamente a Google Gemini. Non è ancora attivo l’oscuramento automatico verificato: NON caricare cedolini o turni con dati personali visibili. Usa esclusivamente copie già anonimizzate. Le quote gratuite e le condizioni Google possono variare.</span><span class="tg w" id="aistat">Lettore documenti pronto all’uso</span></div><div class="row"><button id="aip">Leggi busta paga</button><button id="ait">Leggi turni</button></div>
     <input type="file" id="aif" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden><p class="hint" id="aist"></p><div class="upc" style="margin-top:10px"><b>Scansiona con il telefono, poi importa qui</b><span class="hint"><b>Android / Samsung:</b> usa la funzione “Scansiona documenti” della Fotocamera, se disponibile, oppure un'app scanner già presente. Salva il PDF o le immagini sul dispositivo e selezionali qui. Google Drive può sincronizzare la scansione nel cloud: usalo solo se autorizzato e dopo aver verificato le impostazioni di backup.</span><span class="hint"><b>iPhone:</b> in Note scegli Allegato → Scansiona documenti, salva la scansione in una posizione locale (“Sul mio iPhone”, se disponibile), poi seleziona il PDF qui. Se Note è sincronizzato con iCloud, il documento può essere caricato su iCloud.</span><span class="hint"><b>Privacy:</b> non inviare il documento originale via chat o email e non caricarlo su servizi cloud non autorizzati. Il documento originale viene trasmesso a Google Gemini dopo consenso. Non viene eseguito lettura locale né oscuramento automatico.</span></div>
 
 </div>
@@ -521,7 +521,7 @@ details summary{padding:3px 0;font-weight:650}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.408",ADMIN_WA="393923801549";
+const APP_VER="3.412",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo lavorato","tg w"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","permesso_lavorato"];
@@ -873,8 +873,9 @@ function aiErr(x){
  return "Gemini non è riuscito a completare la lettura. Nessun dato è stato salvato. — "+raw;
 }
 const cleanPost=p=>String(p||"").replace(/\bVIGILANZA\s+FISSA\b/gi,"").replace(/A\.?O\.?U\.?C\.?\s*POLICLINICO(\s+DI)?\s+BARI/gi,"").replace(/P(?:iazza|\.?zza|\.)?\s*Giulio\s+Cesare,?\s*(?:n\.?\s*)?11(?:\s*[-–,]?\s*(?:70124\s*)?Bari)?/gi,"").replace(/\s*[-–]\s*[-–]\s*/g," - ").replace(/^[\s\-–,\/]+|[\s\-–,\/]+$/g,"").trim();
+const geminiKeyInput=$("geminikey");if(geminiKeyInput)geminiKeyInput.addEventListener("input",()=>{window.TURNI_GEMINI_API_KEY=geminiKeyInput.value.trim()});
 let aiKind="p";
-$("aip").onclick=()=>{$("aif").click()};
+$("aip").onclick=()=>{aiKind="p";$("aif").click()};$("ait").onclick=()=>{aiKind="s";$("aif").click()};
 let lastGeminiDocumentResult=null,lastGeminiFailure="";
 async function aiImport(kind,f,st){
  lastGeminiDocumentResult=null;lastGeminiFailure="";
@@ -885,22 +886,29 @@ async function aiImport(kind,f,st){
   if(aiBadge){aiBadge.textContent="Lettura in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
   lastGeminiDocumentResult=null;lastGeminiFailure="";
-  const allowGemini=kind==="p"&&confirm("LETTURA CON GOOGLE GEMINI — CONSENSO NECESSARIO\n\nIl PDF o l’immagine originale viene inviato a Google tramite Firebase AI Logic. Non viene eseguito alcun lettura locale né viene creata una copia oscurata. Gemini riceve istruzioni per ignorare nomi, cognomi, codici fiscali, matricole, IBAN, indirizzi, recapiti, firme e identificativi, ma questi dati restano visibili nel file e vengono comunque trasmessi a Google.\n\nIMPORTANTE — PIANO GRATUITO: Google dichiara che i contenuti inviati con il livello gratuito Gemini Developer API possono essere utilizzati per migliorare i propri prodotti. Le quote sono limitate e variabili; se la quota è esaurita l’app non cambia modello e non passa a un servizio a pagamento.\n\nProcedi solo se sei autorizzato a condividere il documento e dopo aver informato l’interessato. Se rifiuti, nessun invio o importazione avverrà. Confermi l’invio del documento originale a Google Gemini?");
+  const docLabel=kind==="p"?"cedolino":"piano turni";
+  const allowGemini=confirm("LETTURA CON GOOGLE GEMINI — CONSENSO NECESSARIO\n\nIl "+docLabel+" PDF o l’immagine originale viene inviato a Google tramite Firebase AI Logic. Non viene eseguito alcun lettura locale né viene creata una copia oscurata. Gemini riceve istruzioni per ignorare nomi, cognomi, codici fiscali, matricole, IBAN, indirizzi, recapiti, firme e identificativi, ma questi dati restano visibili nel file e vengono comunque trasmessi a Google.\n\nIMPORTANTE — PIANO GRATUITO: Google dichiara che i contenuti inviati con il livello gratuito Gemini Developer API possono essere utilizzati per migliorare i propri prodotti. Le quote sono limitate e variabili; se la quota è esaurita l’app non cambia modello e non passa a un servizio a pagamento.\n\nProcedi solo se sei autorizzato a condividere il documento e dopo aver informato l’interessato. Se rifiuti, nessun invio o importazione avverrà. Confermi l’invio del documento originale a Google Gemini?");
   if(!allowGemini)throw new Error("Lettura annullata: è necessario autorizzare Gemini. Nessun dato è stato modificato.");
   st.textContent="Preparazione del documento per Gemini…";
-  const inputModule=await import("./gemini-document-input.js?v=3.408");
+  const inputModule=await import("./gemini-document-input.js?v=3.412");
   const geminiInput=await inputModule.prepareGeminiInput(f,st);
   if(geminiInput?.directGemini!==true||!Array.isArray(geminiInput.pages)||geminiInput.pages.length!==1)throw new Error("Documento non disponibile per Gemini.");
   fase="lettura Gemini";st.textContent="Gemini sta leggendo il documento…";
-  const aiModule=await import("./firebase-ai-reader.js?v=3.408");
-  lastGeminiDocumentResult=await aiModule.extractWithGemini("payroll",geminiInput.pages,[]);
+  const aiModule=await import("./firebase-ai-reader.js?v=3.412");
+  lastGeminiDocumentResult=await aiModule.extractWithGemini(kind==="p"?"payroll":"shifts",geminiInput.pages,[]);
   fase="lettura Gemini e preparazione anteprima";st.textContent="Gemini ha terminato: controllo dei dati riconosciuti…";
-  const g=lastGeminiDocumentResult;
-  if(!g||!g.values)throw new Error("Gemini non ha restituito i dati strutturati del cedolino.");
-  const details={};
-  for(const [key,value] of Object.entries(g.values||{})){const evidence=String(g.evidence?.[key]||"").trim();if(evidence)details[key]={source:"Gemini · pagina e voce: "+evidence.slice(0,180)};}
-  const o={...g.values,details,profile:g.profile||{},leave:g.leave||null,payroll_items:Array.isArray(g.payroll_items)?g.payroll_items:[]};
-{
+  let o;
+  if(kind==="p"){
+   const g=lastGeminiDocumentResult;
+   if(!g||!g.values)throw new Error("Gemini non ha restituito i dati strutturati del cedolino.");
+   const details={};
+   for(const [key,value] of Object.entries(g.values||{})){const evidence=String(g.evidence?.[key]||"").trim();if(evidence)details[key]={source:"Gemini · pagina e voce: "+evidence.slice(0,180)};}
+   o={...g.values,details,profile:g.profile||{},leave:g.leave||null,payroll_items:Array.isArray(g.payroll_items)?g.payroll_items:[]};
+  }else{
+   o=Array.isArray(lastGeminiDocumentResult?.shifts)?lastGeminiDocumentResult.shifts:[];
+   if(!o.length)throw{code:"no_turns"};
+  }
+if(kind==="p"){
   // Nessuna associazione automatica di etichette candidate: prima si mostrano
   // soltanto i valori numerici effettivamente riconosciuti dal cedolino.
   const parsedResult=o;
@@ -940,6 +948,46 @@ async function aiImport(kind,f,st){
  st.textContent=keys.length+" parametri, "+Object.keys(profileParsed).length+" dati contrattuali e "+leaveUpdatedCount+" valori ferie/permessi aggiornati"+"; gli altri sono rimasti invariati.";
  if(aiBadge){aiBadge.textContent="Dati importati ✓";aiBadge.className="tg ok"}snack("Dati riconosciuti aggiornati")
 }
+else{
+ const source=Array.isArray(o)?o:[];
+ const imported=[],seen=new Set(S.shifts.map(s=>[s.date,s.type,s.start_time||"",s.end_time||"",String(s.post||"").toLowerCase()].join("|")));
+ const rejected=[];
+ const validTime=v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(String(v||""));
+ for(const raw of source){
+  const date=String(raw.date||"");
+  let type=String(raw.type||"turno");
+  if(!TYPES[type]){rejected.push("Tipo non riconosciuto");continue}
+  const isWork=WORK.includes(type);
+  let start=String(raw.start_time||""),end=String(raw.end_time||"");
+  if(!validTime(start)||!validTime(end)||start===end){start="";end=""}
+  const post=cleanPost(raw.post||"").slice(0,80);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date+"T12:00:00"))){rejected.push("Data non valida");continue}
+  if(isWork&&(!post||!start||!end)){rejected.push("Turno incompleto: manca postazione o orario");continue}
+  const flags=auto(date,start,end);
+  const key=[date,type,start,end,post.toLowerCase()].join("|");
+  if(seen.has(key))continue;
+  seen.add(key);
+  imported.push({id:uid(),date,type,post,address:"",start_time:start,end_time:end,is_night:isWork?!!(raw.is_night||flags.is_night):false,is_sunday:!!(raw.is_sunday||flags.is_sunday),is_piantonato:/pianton/i.test(post),is_rest_not_enjoyed:type==="turno_riposo",has_meal_voucher:false,hours:start&&end?hours(start,end):0});
+ }
+ if(!imported.length){
+  const reason=rejected.length?rejected.slice(0,5).join("; "):"Nessun turno nuovo riconosciuto.";
+  throw new Error("Gemini non ha prodotto turni completi importabili. "+reason);
+ }
+ const warnings=Array.isArray(lastGeminiDocumentResult?.warnings)?lastGeminiDocumentResult.warnings.slice(0,8):[];
+ const lines=imported.map(s=>new Date(s.date+"T12:00:00").toLocaleDateString("it-IT",{weekday:"short",day:"2-digit",month:"2-digit",year:"2-digit"})+" · "+(s.start_time&&s.end_time?s.start_time+"–"+s.end_time+" · ":"")+TYPES[s.type][0]+(s.post?" · "+s.post:""));
+ const preview="TURNI RICONOSCIUTI DA GEMINI: "+imported.length+"\n\n"+lines.join("\n")+(warnings.length?"\n\nAVVISI GEMINI:\n"+warnings.join("\n"):"")+(rejected.length?"\n\nRIGHE ESCLUSE: "+rejected.length:"");
+ if(!confirm("ANTEPRIMA TURNI — controlla date, orari e postazioni.\n\n"+preview+"\n\nVuoi aggiungere questi turni al calendario? I turni già presenti e identici non vengono duplicati.")){
+  st.textContent="Importazione turni annullata: nessuna modifica salvata.";return;
+ }
+ const before=cloneData(S.shifts);
+ S.shifts=[...S.shifts,...imported];
+ if(!save()){S.shifts=before;save();st.textContent="Salvataggio non riuscito: i turni precedenti sono stati ripristinati.";if(aiBadge){aiBadge.textContent="Dati non importati";aiBadge.className="tg w"}return}
+ S.month=imported[imported.length-1].date.slice(0,7);
+ render();
+ st.textContent=imported.length+" turni/giornate aggiunti al calendario. "+(rejected.length?rejected.length+" righe incomplete escluse.":"");
+ if(aiBadge){aiBadge.textContent="Turni importati ✓";aiBadge.className="tg ok"}
+ snack(imported.length+" turni importati nel calendario");
+}
 
  }catch(x){
   if(x&&!x.code)x.code="gemini"
@@ -963,7 +1011,7 @@ $("aif").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)aiImport(
 {const before=cloneData(S.shifts);let ch=0;S.shifts.forEach(s=>{const n=cleanPost(s.post);if(n!==s.post){s.post=n;ch++}});if(ch&&!save()){S.shifts=before;render()}else if(ch){render();snack("Ripulite "+ch+" postazioni")}}
 
 let XK="tg_extra_v1",CI={turno:["🕘","#1A73E8"],turno_riposo:["⚡","#E8710A"],riposo:["🛌","#607D8B"],riposo_compensativo:["🔄","#1E8E3E"],ferie:["🏖️","#12B5CB"],permesso:["📝","#F9AB00"],malattia:["🤒","#D93025"]};
-const cleanX=o=>{const q=o.quota||{},r={},t=[];for(const k in(o.real||{}))if(/^\d{4}-\d{2}$/.test(k)&&Number.isFinite(Number(o.real[k])))r[k]=Number(o.real[k]);(Array.isArray(o.tpl)?o.tpl:[]).slice(0,12).forEach(x=>{if(x&&TYPES[x.type]){const tm=v=>/^\d{2}:\d{2}$/.test(v)?v:"";t.push({type:x.type,post:String(x.post||"").slice(0,80),st:tm(x.st),en:tm(x.en),n:!!x.n,sun:!!x.sun,p:!!x.p,rs:!!x.rs,mv:!!x.mv})}});const provisionalPayslips=(Array.isArray(o.provisionalPayslips)?o.provisionalPayslips:[]).slice(-36).filter(x=>x&&/^\\d{4}-\\d{2}$/.test(x.month||"")).map(x=>({month:x.month,values:Object.fromEntries(FIELDS.filter(([k])=>Number.isFinite(Number(x.values?.[k]))&&x.values?.[k]!==null).map(([k])=>[k,Math.max(0,Number(x.values[k]))])),net:x.net==null?null:Math.max(0,Number(x.net)||0),updatedAt:String(x.updatedAt||"").slice(0,40),sourceName:String(x.sourceName||"").slice(0,120)})),lp=o.leavePayslip&&typeof o.leavePayslip==="object"?o.leavePayslip:null,skills=(Array.isArray(o.skills)?o.skills:[]).slice(0,200).filter(x=>x&&typeof x==="object"&&String(x.title||"").trim()).map(x=>({id:String(x.id||uid()).slice(0,60),type:String(x.type||"Altro").slice(0,30),title:String(x.title||"").slice(0,100),issuer:String(x.issuer||"").slice(0,100),date:/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")?x.date:"",expiry:/^\d{4}-\d{2}-\d{2}$/.test(x.expiry||"")?x.expiry:"",hours:x.hours==null?null:Math.max(0,Math.min(10000,Number(x.hours)||0)),notes:String(x.notes||"").slice(0,500),documentId:String(x.documentId||"").slice(0,80),documentName:String(x.documentName||"").slice(0,180),documentType:["application/pdf","image/jpeg","image/png","image/webp"].includes(x.documentType)?x.documentType:"",documentSize:Math.max(0,Math.min(8*1024*1024,Number(x.documentSize)||0)),added:String(x.added||"")}));return{quota:{ferie:Math.max(0,Number(q.ferie)||0),perm:Math.max(0,Number(q.perm)||0)},leavePayslip:lp?cleanLeavePayslip(lp):null,payrollItems:(Array.isArray(o.payrollItems)?o.payrollItems:[]).slice(-100).filter(x=>x&&typeof x.label==="string"&&x.label.trim()).map(x=>({code:String(x.code||"").slice(0,20),label:String(x.label).slice(0,120),withholding:x.withholding==null?null:Math.max(0,Number(x.withholding)||0),competence:x.competence==null?null:Math.max(0,Number(x.competence)||0),source:String(x.source||"").slice(0,300)})),real:r,tpl:t,skills,provisionalPayslips}};
+const cleanX=o=>{const q=o.quota||{},r={},t=[];for(const k in(o.real||{}))if(/^\d{4}-\d{2}$/.test(k)&&Number.isFinite(Number(o.real[k])))r[k]=Number(o.real[k]);(Array.isArray(o.tpl)?o.tpl:[]).slice(0,12).forEach(x=>{if(x&&TYPES[x.type]){const tm=v=>/^\d{2}:\d{2}$/.test(v)?v:"";t.push({type:x.type,post:String(x.post||"").slice(0,80),st:tm(x.st),en:tm(x.en),n:!!x.n,sun:!!x.sun,p:!!x.p,rs:!!x.rs,mv:!!x.mv})}});const provisionalPayslips=(Array.isArray(o.provisionalPayslips)?o.provisionalPayslips:[]).slice(-36).filter(x=>x&&/^\d{4}-\d{2}$/.test(x.month||"")).map(x=>({month:x.month,values:Object.fromEntries(FIELDS.filter(([k])=>Number.isFinite(Number(x.values?.[k]))&&x.values?.[k]!==null).map(([k])=>[k,Math.max(0,Number(x.values[k]))])),net:x.net==null?null:Math.max(0,Number(x.net)||0),updatedAt:String(x.updatedAt||"").slice(0,40),sourceName:String(x.sourceName||"").slice(0,120)})),lp=o.leavePayslip&&typeof o.leavePayslip==="object"?o.leavePayslip:null,skills=(Array.isArray(o.skills)?o.skills:[]).slice(0,200).filter(x=>x&&typeof x==="object"&&String(x.title||"").trim()).map(x=>({id:String(x.id||uid()).slice(0,60),type:String(x.type||"Altro").slice(0,30),title:String(x.title||"").slice(0,100),issuer:String(x.issuer||"").slice(0,100),date:/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")?x.date:"",expiry:/^\d{4}-\d{2}-\d{2}$/.test(x.expiry||"")?x.expiry:"",hours:x.hours==null?null:Math.max(0,Math.min(10000,Number(x.hours)||0)),notes:String(x.notes||"").slice(0,500),documentId:String(x.documentId||"").slice(0,80),documentName:String(x.documentName||"").slice(0,180),documentType:["application/pdf","image/jpeg","image/png","image/webp"].includes(x.documentType)?x.documentType:"",documentSize:Math.max(0,Math.min(8*1024*1024,Number(x.documentSize)||0)),added:String(x.added||"")}));return{quota:{ferie:Math.max(0,Number(q.ferie)||0),perm:Math.max(0,Number(q.perm)||0)},leavePayslip:lp?cleanLeavePayslip(lp):null,payrollItems:(Array.isArray(o.payrollItems)?o.payrollItems:[]).slice(-100).filter(x=>x&&typeof x.label==="string"&&x.label.trim()).map(x=>({code:String(x.code||"").slice(0,20),label:String(x.label).slice(0,120),withholding:x.withholding==null?null:Math.max(0,Number(x.withholding)||0),competence:x.competence==null?null:Math.max(0,Number(x.competence)||0),source:String(x.source||"").slice(0,300)})),real:r,tpl:t,skills,provisionalPayslips}};
 function cleanLeavePayslip(v){const out={importedAt:typeof v.importedAt==="string"?v.importedAt:"",ferie:{},permessi:{}};for(const g of ["ferie","permessi"])for(const k of ["maturate","godute","residue"]){const n=Number(v[g]?.[k]);out[g][k]=v[g]?.[k]!==null&&v[g]?.[k]!==undefined&&Number.isFinite(n)&&n>=0?n:null}return out}
 let X={quota:{ferie:0,perm:0},leavePayslip:null,payrollItems:[],real:{},tpl:[],skills:[],provisionalPayslips:[],pin:null,salt:null,name:""};
 try{const r=JSON.parse(localStorage.getItem(XK)||"null");if(r&&typeof r==="object"){X={...X,...cleanX(r)};X.mig=r.mig===1?1:0;X.role=["gpg","sicurezza","portierato"].includes(r.role)?r.role:"";X.onb=r.onb===1?1:0;X.name=typeof r.name==="string"?r.name.slice(0,60):"";if(/^[0-9a-f]{64}$/.test(r.pin||"")&&/^[0-9a-f]{32}$/.test(r.salt||"")){X.pin=r.pin;X.salt=r.salt;X.it=Number.isInteger(r.it)&&r.it>=100000&&r.it<=5e6?r.it:150000}}}catch(e){}
@@ -1172,7 +1220,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.9"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.408").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.412").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
