@@ -25,6 +25,38 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate JavaScript and PWA assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module --check < firebase-ai-reader.js
+          node --input-type=module --check < gemini-document-input.js
+          node --check sw.js
+          python3 - <<'PY'
+          import json, pathlib, re, subprocess
+          html = pathlib.Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b([^>]*)>([\\s\\S]*?)</script>", html, re.I)
+          checked = 0
+          for attrs, source in scripts:
+              if re.search(r"\\bsrc\\s*=", attrs, re.I) or not source.strip():
+                  continue
+              if re.search(r'application/(?:ld\\+)?json', attrs, re.I):
+                  json.loads(source)
+                  continue
+              subprocess.run(["node", "--input-type=module", "--check"], input=source, text=True, check=True)
+              checked += 1
+          json.loads(pathlib.Path("updates.json").read_text(encoding="utf-8"))
+          sw = pathlib.Path("sw.js").read_text(encoding="utf-8")
+          match = re.search(r"const ASSETS = (\\[.*?\\]);", sw, re.S)
+          if not match:
+              raise SystemExit("Service Worker: elenco asset non trovato")
+          for item in json.loads(match.group(1)):
+              path = item.split("?", 1)[0].lstrip("./")
+              if path and not pathlib.Path(path).exists():
+                  raise SystemExit("Asset PWA mancante: " + path)
+          print(f"JavaScript inline verificato: {checked} blocchi; JSON e asset PWA OK.")
+          PY
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 

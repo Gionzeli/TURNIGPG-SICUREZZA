@@ -1,8 +1,8 @@
 [
   {
-    "v": "3.398",
+    "v": "3.399",
     "d": "2026-12-10",
-    "t": "Gemini unico lettore — diagnostica ripulita",
-    "b": "Eliminata l’ultima diagnostica che richiamava il vecchio testo riconosciuto localmente: se Gemini non riconosce la paga base, l’app mostra solo l’esito Gemini e mantiene l’inserimento manuale facoltativo. Allineati app, modulo Gemini, Service Worker e cache alla versione 3.398."
+    "t": "Gemini unico lettore — controlli automatici",
+    "b": "Eliminata la diagnostica residua del vecchio lettore e corretto il messaggio di consenso. Aggiunto controllo automatico della sintassi JavaScript e dei riferimenti PWA prima di ogni pubblicazione. Versioni app, Gemini, Service Worker e cache allineate."
   }
 ]
