@@ -1,8 +1,8 @@
 [
   {
-    "v": "3.401",
+    "v": "3.402",
     "d": "2026-12-10",
-    "t": "Gemini unico lettore — controlli automatici",
-    "b": "Gemini unico lettore. Timeout di attesa app impostato a 60 secondi; versione e cache allineate."
+    "t": "Gemini: protezione dalle richieste duplicate",
+    "b": "Corretta la gestione delle richieste Gemini: il timeout dell'app non annulla la richiesta Google; l'app ora impedisce invii sovrapposti finché la richiesta precedente non termina."
   }
 ]
