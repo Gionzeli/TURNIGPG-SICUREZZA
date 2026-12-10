@@ -91,7 +91,7 @@ function normalizePayroll(data) {
   for(const key of ["ccnl","section","level","role"]){const value=String(data?.profile?.[key]||"").replace(/[<>]/g,"").trim().slice(0,100);if(value)profile[key]=value;}
   return { month, hours, values, evidence, labels, hourEvidence, payroll_items, leave, profile, warnings: Array.isArray(data?.warnings) ? data.warnings.map(x => String(x).slice(0, 180)).slice(0, 10) : [] };
 }
-function normalizeShifts(data) {
+export function normalizeShifts(data) {
   const source = Array.isArray(data?.shifts) ? data.shifts : [];
   const allowed = new Set(["turno", "turno_riposo", "riposo", "riposo_compensativo", "ferie", "permesso", "malattia"]);
   const seen = new Set(), shifts = [];
@@ -101,7 +101,11 @@ function normalizeShifts(data) {
     const end_time = String(item?.end_time || "");
     const type = allowed.has(item?.type) ? item.type : "turno";
     const timeOk = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+    if (!dateMatch) continue;
+    const [, yearText, monthText, dayText] = dateMatch;
+    const checkedDate = new Date(Date.UTC(Number(yearText), Number(monthText) - 1, Number(dayText)));
+    if (checkedDate.getUTCFullYear() !== Number(yearText) || checkedDate.getUTCMonth() + 1 !== Number(monthText) || checkedDate.getUTCDate() !== Number(dayText)) continue;
     if (type === "turno" || type === "turno_riposo") if (!timeOk(start_time) || !timeOk(end_time) || start_time === end_time) continue;
     const post = String(item?.post || "").replace(/[<>]/g, "").trim().slice(0, 120);
     const key = [date, type, start_time, end_time, post.toLowerCase()].join("|");
