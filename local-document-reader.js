@@ -199,8 +199,8 @@ function parsePayroll(text) {
   setValue("ore_mensili", /ORE\s+CCNL\s*[:=]?\s*(\d{1,3}(?:,\d{1,2})?)/i);
   const payrollItems = [];
   const moneyRx = /(?<![\w/])(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5}(?!\w)/g;
-  const deduction = /tratten|rata\\s+add(?:iz|\\.)|add(?:izionale|\\.?(?:com|reg))|irpef|contribut|cessione|sindacal|imposta|pignor|prestito/i;
-  const competence = /lavoro\\s+ordinario|lav\\.?\\s*(?:domen|straor)|straor|straord|domen|fest|magg|indennit|quattordicesima|tredicesima|riposo\\s+non|ferie\\s+non|premio|somma|buono\\s+pasto/i;
+  const deduction = /tratten|rata\s+add(?:iz|\.)|add(?:izionale|\.?(?:com|reg))|irpef|contribut|cessione|sindacal|imposta|pignor|prestito/i;
+  const competence = /lavoro\s+ordinario|lav\.?\s*(?:domen|straor)|straor|straord|domen|fest|magg|indennit|quattordicesima|tredicesima|riposo\s+non|ferie\s+non|premio|somma|buono\s+pasto/i;
   for (const line of lines) {
     const row = line.match(/^\s*(\d{1,5})\s+(.+)$/);
     if (!row) continue;
@@ -217,9 +217,9 @@ function parsePayroll(text) {
     payrollItems.push(item);
   }
   const summaryRules = [
-    { label: "TOTALE LORDO", regex: /TOTALE\\s+LORDO/i, pick: "first", kind: "competence" },
-    { label: "TOTALE CONTRIBUTI SOCIALI", regex: /TOTALE\\s+CONTRIBUTI\\s+SOCIALI/i, pick: "last", kind: "withholding" },
-    { label: "NETTO BUSTA", regex: /NETTO\\s+BUSTA(?:\\s+ATTUALE)?/i, pick: "last", kind: "competence" }
+    { label: "TOTALE LORDO", regex: /TOTALE\s+LORDO/i, pick: "first", kind: "competence" },
+    { label: "TOTALE CONTRIBUTI SOCIALI", regex: /TOTALE\s+CONTRIBUTI\s+SOCIALI/i, pick: "last", kind: "withholding" },
+    { label: "NETTO BUSTA", regex: /NETTO\s+BUSTA(?:\s+ATTUALE)?/i, pick: "last", kind: "competence" }
   ];
   for (const rule of summaryRules) {
     const m = rule.regex.exec(flat);
