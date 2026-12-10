@@ -1,10 +1,14 @@
 [
   {
+    "v": "3.392",
+    "d": "2026-12-10",
+    "t": "Ottimizzata la lettura Gemini: immagini delle pagine ridimensionate in modo controllato e archivio HV17 limitato alle regole pertinenti al documento, mantenendo oscuramento locale e verifica prima del salvataggio."
+  },
+  {
     "v": "3.391",
     "d": "2026-12-10",
     "t": "Corretto il disallineamento delle versioni interne del lettore OCR: importazioni del bootstrap e archivio, riferimenti asset, cache PWA e handshake Service Worker riallineati. Verifica integrità degli asset mantenuta."
   },
-
   {
     "v": "3.390",
     "d": "2026-12-10",
