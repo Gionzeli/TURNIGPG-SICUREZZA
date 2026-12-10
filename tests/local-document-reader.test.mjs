@@ -82,6 +82,6 @@ FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES.
   assert.equal(find("RATA ADDIZ.REGIONALE A.P.")?.withholding, 26.27);
   assert.equal(find("RATA ADD.COMUNALE A.P.")?.withholding, 10.74);
   assert.equal(find("TOTALE LORDO")?.competence, 1593.38);
-  assert.equal(find("TOTALE CONTRIBUTI SOCIALI")?.withholding, 158.26);
+  assert.equal(find("TOTALE CONTRIBUTI SOCIALI")?.withholding, 158.26, JSON.stringify(items.filter(x => /TOTALE|NETTO/.test(x.label))));
   assert.equal(find("NETTO BUSTA")?.competence, 1382);
 });
