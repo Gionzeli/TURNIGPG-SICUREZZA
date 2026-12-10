@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.416",
+    "date": "2026-12-10",
+    "title": "Allineamento versione e aggiornamento PWA",
+    "description": "Allineata la versione mostrata nell’app, nel registro aggiornamenti e nel Service Worker. Resa più robusta l’installazione della nuova cache: un file secondario non disponibile non blocca l’attivazione dell’aggiornamento."
+  },
+  {
     "version": "3.415",
     "date": "2026-12-10",
     "title": "Memorizzazione locale facoltativa della chiave Gemini",
