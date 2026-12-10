@@ -521,7 +521,7 @@ details summary{padding:3px 0;font-weight:650}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.388",ADMIN_WA="393923801549";
+const APP_VER="3.389",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo lavorato","tg w"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","permesso_lavorato"];
@@ -991,7 +991,7 @@ async function aiImport(kind,f,st){
   const allowGemini=(kind==="p"||kind==="t")&&confirm("INVIO FACOLTATIVO A GEMINI — LEGGI ATTENTAMENTE\n\nIl dispositivo crea una copia PNG e tenta di oscurare i dati personali riconosciuti, le intestazioni, le firme e i QR/barcode rilevati. A Google Gemini vengono inviate soltanto le immagini PNG protette: non vengono inviati il PDF/la foto originali né il testo OCR locale.\n\nATTENZIONE: l’oscuramento automatico NON protegge necessariamente tutti i dati. Alcune informazioni personali o lavorative potrebbero restare visibili; non è garantito l’anonimato completo. Se scegli di procedere, lo fai sotto la tua responsabilità e accetti il rischio residuo. Procedi soltanto se sei autorizzato a condividere il documento.\n\nSe la protezione non supera i controlli, l’invio viene bloccato. Se rifiuti, la lettura viene annullata e nessun dato viene inviato o importato. Il servizio usa le quote gratuite eventualmente disponibili di Google AI Developer API, soggette ai limiti e alle condizioni di Google.\n\nConfermi consapevolmente l’invio delle sole immagini PNG protette a Google Gemini?");
   if(!allowGemini)throw new Error("Lettura annullata: è necessario autorizzare Gemini. Nessun dato è stato modificato.");
   st.textContent="Protezione locale dei dati personali prima dell’invio…";
-  const redactionModule=await import("./document-redaction.js?v=3.388");
+  const redactionModule=await import("./document-redaction.js?v=3.389");
   const protectedCopy=await redactionModule.prepareGeminiVisualCopy(f,st);
   if(!protectedCopy?.redactionVerified||!protectedCopy?.metadataRemoved||!Array.isArray(protectedCopy.pages)||!protectedCopy.pages.length||String(protectedCopy.ocrText||"").length<40)throw new Error("Copia protetta non verificata o incompleta: invio Gemini bloccato.");
   documentText=String(protectedCopy.ocrText||"");
@@ -1307,9 +1307,9 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.9"></script>
 <!-- Bootstrap OCR caricato solo quando si apre un documento, dal lettore locale. -->
-<script type="module" src="local-reader.js?v=3.388"></script>
+<script type="module" src="local-reader.js?v=3.389"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.388").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.389").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
