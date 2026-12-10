@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.417",
+    "date": "2026-12-10",
+    "title": "Nuovo lettore PDF locale per turni e cedolini",
+    "description": "Sostituito il percorso che richiedeva una chiave Gemini con lettura PDF.js e OCR italiano Tesseract.js sul dispositivo. Nessun documento viene inviato a servizi AI esterni; anteprima prima dell'importazione."
+  },
+  {
     "version": "3.416",
     "date": "2026-12-10",
     "title": "Allineamento versione e aggiornamento PWA",
