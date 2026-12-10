@@ -1,39 +1,11 @@
 import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.409";
-// Gemini Developer API tramite Firebase AI Logic: unico motore di lettura documentale.
-let modelPromise = null;
-// Evita richieste Gemini sovrapposte: il timeout UI non annulla la richiesta remota.
+// Chiamata diretta Gemini Developer API: chiave fornita dall'utente, solo in memoria.
 let activeGeminiRequest = null;
-async function getModel() {
-  if (modelPromise) return modelPromise;
-  modelPromise = (async () => {
-    const cfg = window.TURNI_FIREBASE_CONFIG;
-    if (!cfg?.enabled || !cfg.firebaseConfig?.apiKey) throw new Error("Configurazione Firebase non disponibile.");
-    const [{ initializeApp, getApps }, { getAI, getGenerativeModel, GoogleAIBackend }, appCheckSdk] = await Promise.all([
-      import("https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js"),
-      import("https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js"),
-      import("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js")
-    ]);
-    const appName = "turni-gemini-ai";
-    const app = getApps().find(x => x.name === appName) || initializeApp(cfg.firebaseConfig, appName);
-    // AI Logic richiede App Check quando il progetto lo impone.
-    if (!cfg.appCheckSiteKey) throw new Error("Manca la chiave del sito reCAPTCHA v3 di Firebase App Check. Configurala in firebase-config.js prima di usare Gemini.");
-    const { initializeAppCheck, ReCaptchaV3Provider, getAppCheck, getToken } = appCheckSdk;
-    let appCheck;
-    try {
-      appCheck = initializeAppCheck(app, { provider: new ReCaptchaV3Provider(cfg.appCheckSiteKey), isTokenAutoRefreshEnabled: true });
-    } catch (e) {
-      if (!String(e?.message || e).toLowerCase().includes("already")) throw e;
-      appCheck = getAppCheck(app);
-    }
-    if (!appCheck) throw new Error("Firebase App Check non inizializzato.");
-    const ai = getAI(app, { backend: new GoogleAIBackend() });
-    const model = getGenerativeModel(ai, {
-      model: "gemini-4-hydrogen",
-      generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 7000, thinkingConfig: { thinkingLevel: "LOW" } }
-    }, { timeout: 90000 });
-    return { model, appCheck, getToken };
-  })().catch(error => { modelPromise = null; throw error; });
-  return modelPromise;
+function getApiKey() {
+  const key = String(window.TURNI_GEMINI_API_KEY || "").trim();
+  if (!key) throw new Error("Inserisci la tua chiave Gemini nel campo dedicato prima della lettura.");
+  if (!/^AIza|^Aq/.test(key)) throw new Error("La chiave Gemini inserita non ha un formato riconosciuto.");
+  return key;
 }
 function parseJson(text) {
   const raw = String(text || "").trim().replace(/^\uFEFF/, "");
@@ -122,18 +94,7 @@ export function normalizeShifts(data) {
 }
 export async function extractWithGemini(kind, documentFiles, learnedHints = []) {
   if (!["payroll", "shifts"].includes(kind)) throw new Error("Tipo documento non supportato.");
-  const { model, appCheck, getToken } = await getModel();
-  const appCheckStarted = Date.now();
-  let appCheckToken;
-  try {
-    appCheckToken = await getToken(appCheck, false);
-  } catch (error) {
-    const code = error?.code ? " [" + error.code + "]" : "";
-    throw new Error("Verifica Firebase App Check non riuscita" + code + ": " + (error?.message || String(error)));
-  }
-  const appCheckMs = Date.now() - appCheckStarted;
-  if (!appCheckToken?.token) throw new Error("Firebase App Check non ha restituito un token valido. Controllare provider, chiave e dominio autorizzato.");
-  window.TurniGeminiDiagnostics = { appCheck: "ok", appCheckMs };
+  const apiKey = getApiKey();
   // Un solo file originale per richiesta; nessun motore locale.
   const learned = Array.isArray(learnedHints) ? learnedHints.slice(0, 30).map(rule => ({ field: String(rule.field || "").slice(0, 32), alias: String(rule.alias || "").slice(0, 48) })) : [];
   const archiveForKind = kind === "payroll" ? { id: DOCUMENT_LEARNING_ARCHIVE.id, version: DOCUMENT_LEARNING_ARCHIVE.version, scope: DOCUMENT_LEARNING_ARCHIVE.scope, contract: DOCUMENT_LEARNING_ARCHIVE.contract, payroll: DOCUMENT_LEARNING_ARCHIVE.payroll } : { id: DOCUMENT_LEARNING_ARCHIVE.id, version: DOCUMENT_LEARNING_ARCHIVE.version, scope: DOCUMENT_LEARNING_ARCHIVE.scope, contract: DOCUMENT_LEARNING_ARCHIVE.contract, shifts: DOCUMENT_LEARNING_ARCHIVE.shifts };
@@ -152,28 +113,32 @@ export async function extractWithGemini(kind, documentFiles, learnedHints = []) 
     if (totalBytes > 12 * 1024 * 1024) throw new Error("Documento troppo grande per l'invio.");
     let binary = "";
     for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    parts.push({ type: "inlineData", inlineData: { mimeType: blob.type, data: btoa(binary) } });
+    parts.push({ inline_data: { mime_type: blob.type, data: btoa(binary) } });
   }
   const estimatedRequestBytes = Math.ceil(totalBytes / 3) * 4 + new TextEncoder().encode(prompt + learnedText).byteLength;
   if (estimatedRequestBytes > 19 * 1024 * 1024) throw new Error("Richiesta troppo grande per il limite inline gratuito di Gemini (20 MB).");
-  parts.push(prompt + learnedText);
+  parts.push({ text: prompt + learnedText });
   if (activeGeminiRequest) throw new Error("Una richiesta Gemini precedente è ancora in elaborazione su Google. Attendi che termini prima di avviare una nuova lettura: non vengono avviate richieste duplicate.");
   const requestStarted = Date.now();
-  const request = model.generateContent(parts);
+  const request = fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 7000 } }) });
   activeGeminiRequest = request;
   let result;
   try {
     // Lascia che sia Firebase AI Logic a gestire il proprio timeout nativo.
     // Evita un Promise.race parallelo che maschera il vero errore restituito dall'SDK.
-    result = await request;
+    const response = await request;
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error("Gemini API (" + response.status + "): " + String(payload?.error?.message || "richiesta non riuscita").slice(0, 260));
+    result = payload;
   } finally {
     request.then(
       () => { if (activeGeminiRequest === request) activeGeminiRequest = null; },
       () => { if (activeGeminiRequest === request) activeGeminiRequest = null; }
     );
   }
-  window.TurniGeminiDiagnostics = { appCheck: "ok", appCheckMs, geminiRequestMs: Date.now() - requestStarted, requestBytes: estimatedRequestBytes };
-  const parsed = parseJson(result?.response?.text?.() || result?.response?.text || "");
+  window.TurniGeminiDiagnostics = { provider: "Gemini Developer API", geminiRequestMs: Date.now() - requestStarted, requestBytes: estimatedRequestBytes };
+  const responseText = result?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
+  const parsed = parseJson(responseText);
   return kind === "payroll" ? normalizePayroll(parsed) : normalizeShifts(parsed);
 }
 window.TurniGemini = { extractWithGemini };
