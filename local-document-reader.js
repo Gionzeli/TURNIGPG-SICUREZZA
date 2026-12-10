@@ -189,7 +189,7 @@ function parsePayroll(text) {
   const profile = {};
   const cnel = flat.match(/Codice\s+CNEL\s+([A-Z0-9]+)/i); if (cnel) profile.cnel = cnel[1].toUpperCase();
   const role = flat.match(/\b(PORTIERE\s+PRIVATO|GUARDIA\s+PARTICOLARE\s+GIURATA|GPG|OPERATORE\s+FIDUCIARIO)\b/i); if (role) profile.role = role[1].toUpperCase();
-  const level = flat.match(/\bLIVELLO\b[\s\S]{0,160}?\b([1-7])\s*(?=\d{2,3}(?:,\d{2})?|\b|$)/i); if (level) profile.level = level[1];
+  const level = flat.match(/\b[A-F]\s+([1-7])\s+\d{2,3},\d{2}\b/i) || flat.match(/\bLIVELLO\s+([1-7])\b/i); if (level) profile.level = level[1];
   const section = flat.match(/\b(VIGILANZA\s+PRIVATA|SERVIZI\s+FIDUCIARI|SERVIZI\s+DI\s+SICUREZZA)\b/i); if (section) profile.section = section[1];
   const values = {}, evidence = {};
   const amount = "(\\d{1,3}(?:\\.\\d{3})*,\\d{2,5}|\\d+,\\d{2,5})";
@@ -217,14 +217,14 @@ function parsePayroll(text) {
     payrollItems.push(item);
   }
   const summaryRules = [
-    { label: "TOTALE LORDO", regex: /TOTALE\s+LORDO/i, pick: "first", kind: "competence" },
-    { label: "TOTALE CONTRIBUTI SOCIALI", regex: /TOTALE\s+CONTRIBUTI\s+SOCIALI/i, pick: "last", kind: "withholding" },
-    { label: "NETTO BUSTA", regex: /NETTO\s+BUSTA(?:\s+ATTUALE)?/i, pick: "last", kind: "competence" }
+    { label: "TOTALE LORDO", regex: /TOTALE\s+LORDO/i, pick: "first", kind: "competence", span: 180 },
+    { label: "TOTALE CONTRIBUTI SOCIALI", regex: /TOTALE\s+CONTRIBUTI\s+SOCIALI/i, pick: "last", kind: "withholding", span: 100 },
+    { label: "NETTO BUSTA", regex: /NETTO\s+BUSTA(?:\s+ATTUALE)?/i, pick: "last", kind: "competence", span: 80 }
   ];
   for (const rule of summaryRules) {
     const m = rule.regex.exec(flat);
     if (!m) continue;
-    const tail = flat.slice(m.index + m[0].length, m.index + m[0].length + 180);
+    const tail = flat.slice(m.index + m[0].length, m.index + m[0].length + (rule.span || 100));
     const amounts = [...tail.matchAll(moneyRx)].map(x => money(x[0])).filter(x => x !== null);
     const value = rule.pick === "first" ? amounts[0] : amounts[amounts.length - 1];
     if (value !== undefined) payrollItems.push({ code: "", label: rule.label, withholding: rule.kind === "withholding" ? value : null, competence: rule.kind === "competence" ? value : null, evidence: (m[0] + " " + tail).slice(0,180) });
