@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.391",
+    "d": "2026-12-10",
+    "t": "Corretto il disallineamento delle versioni interne del lettore OCR: importazioni del bootstrap e archivio, riferimenti asset, cache PWA e handshake Service Worker riallineati. Verifica integrità degli asset mantenuta."
+  },
+
+  {
     "v": "3.390",
     "d": "2026-12-10",
     "t": "Gemini 3.8 Flash ottimizzato con livello di ragionamento LOW per ridurre i tempi di lettura; archivio e riferimenti del lettore, cache PWA e controllo Service Worker allineati."
