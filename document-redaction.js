@@ -4,7 +4,7 @@ let pdfJsPromise=null;
 async function ensurePdfJs(){
  if(window.pdfjsLib)return window.pdfjsLib;
  if(!pdfJsPromise)pdfJsPromise=new Promise((resolve,reject)=>{
-  const script=document.createElement("script");script.src=new URL("./vendor/pdfjs/pdf.min.js?v=3.394",import.meta.url).href;script.async=true;
+  const script=document.createElement("script");script.src=new URL("./vendor/pdfjs/pdf.min.js?v=3.395",import.meta.url).href;script.async=true;
   script.onload=()=>window.pdfjsLib?resolve(window.pdfjsLib):reject(new Error("PDF.js non inizializzato."));
   script.onerror=()=>{pdfJsPromise=null;reject(new Error("Caricamento PDF.js non riuscito: "+script.src))};
   document.head.appendChild(script);
