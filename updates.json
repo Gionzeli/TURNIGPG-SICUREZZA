@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.411",
+    "date": "2026-12-10",
+    "title": "Aggiornamento Gemini e timeout",
+    "description": "Aggiornato il modello API a Gemini 3.8 Flash e aggiunto un timeout effettivo di 90 secondi con messaggio chiaro. Ramo di prova non pubblicato."
+  },
+  {
     "version": "3.410",
     "date": "2026-12-10",
     "title": "Lettore Gemini diretto – test",
