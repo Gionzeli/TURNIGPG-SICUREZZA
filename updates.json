@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.410",
+    "date": "2026-12-10",
+    "title": "Lettore Gemini diretto – test",
+    "description": "Aggiunta chiave Gemini temporanea in memoria e chiamata diretta Gemini Developer API. Test non pubblicato; usare solo documenti già anonimizzati."
+  },
+  {
     "v": "3.409",
     "d": "2026-12-10",
     "t": "Ripristinata lettura PDF turni con Gemini",
