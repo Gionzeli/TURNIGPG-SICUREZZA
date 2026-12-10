@@ -1,4 +1,4 @@
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.410";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.411";
 // Chiamata diretta Gemini Developer API: chiave fornita dall'utente, solo in memoria.
 let activeGeminiRequest = null;
 function getApiKey() {
@@ -119,17 +119,21 @@ export async function extractWithGemini(kind, documentFiles, learnedHints = []) 
   parts.push({ text: prompt + learnedText });
   if (activeGeminiRequest) throw new Error("Una richiesta Gemini precedente è ancora in elaborazione su Google. Attendi che termini prima di avviare una nuova lettura: non vengono avviate richieste duplicate.");
   const requestStarted = Date.now();
-  const request = fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 7000 } }) });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 90000);
+  const request = fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, signal: controller.signal, body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 7000 } }) });
   activeGeminiRequest = request;
   let result;
   try {
-    // Lascia che sia Firebase AI Logic a gestire il proprio timeout nativo.
-    // Evita un Promise.race parallelo che maschera il vero errore restituito dall'SDK.
     const response = await request;
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error("Gemini API (" + response.status + "): " + String(payload?.error?.message || "richiesta non riuscita").slice(0, 260));
     result = payload;
+  } catch (error) {
+    if (error?.name === "AbortError") throw new Error("Gemini non ha risposto entro 90 secondi. Attendi prima di riprovare.");
+    throw error;
   } finally {
+    clearTimeout(timeoutId);
     request.then(
       () => { if (activeGeminiRequest === request) activeGeminiRequest = null; },
       () => { if (activeGeminiRequest === request) activeGeminiRequest = null; }
