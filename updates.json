@@ -1,8 +1,8 @@
 [
   {
-    "v": "3.404",
+    "v": "3.405",
     "d": "2026-12-10",
-    "t": "Timeout Gemini allineato a Firebase",
-    "b": "Allineato il tempo massimo di attesa dell'app a 180 secondi, come previsto da Firebase AI Logic. Gemini resta l'unico motore; nessun dato viene salvato se la risposta non arriva."
+    "t": "Diagnostica Gemini più precisa",
+    "b": "Rimosso il timeout parallelo che nascondeva l'errore originale di Firebase AI Logic. La lettura usa il timeout nativo dell'SDK e mostra codice e stato reali dell'errore; nessun dato viene salvato se Gemini non risponde."
   }
 ]
