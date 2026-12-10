@@ -988,15 +988,15 @@ async function aiImport(kind,f,st){
   if($("aidiag"))$("aidiag").remove();
   if(!window.LocalDocAI)throw{code:"lib"};
   lastGeminiDocumentResult=null;lastGeminiFailure="";
-  const allowGemini=(kind==="p"||kind==="t")&&confirm("INVIO FACOLTATIVO A GEMINI — LEGGI ATTENTAMENTE\n\nIl dispositivo crea una copia PNG e tenta di oscurare i dati personali riconosciuti, le intestazioni, le firme e i QR/barcode rilevati. A Google Gemini vengono inviate soltanto le immagini PNG protette: non vengono inviati il PDF/la foto originali né il testo OCR locale.\n\nATTENZIONE: l’oscuramento automatico NON protegge necessariamente tutti i dati. Alcune informazioni personali o lavorative potrebbero restare visibili; non è garantito l’anonimato completo. Se scegli di procedere, lo fai sotto la tua responsabilità e accetti il rischio residuo. Procedi soltanto se sei autorizzato a condividere il documento.\n\nSe la protezione non supera i controlli, l’invio viene bloccato. Se rifiuti, la lettura viene annullata e nessun dato viene inviato o importato. Il servizio usa le quote gratuite eventualmente disponibili di Google AI Developer API, soggette ai limiti e alle condizioni di Google.\n\nConfermi consapevolmente l’invio delle sole immagini PNG protette a Google Gemini?");
+  const allowGemini=(kind==="p"||kind==="t")&&confirm("LETTURA CON GOOGLE GEMINI — CONSENSO NECESSARIO\\n\\nIl documento viene convertito sul dispositivo in immagini delle pagine e inviato a Google Gemini tramite Firebase AI Logic. Le immagini possono contenere dati personali visibili: in questa modalità NON vengono oscurati localmente. Gemini riceve istruzioni esplicite di IGNORARE nomi, cognomi, codici fiscali, matricole, IBAN, indirizzi, contatti, firme e qualsiasi dato identificativo; non deve estrarli, trascriverli o restituirli. Deve leggere soltanto dati lavorativi e contabili richiesti (cedolino: voci, importi, ore, ferie/permessi; turni: date, orari e postazioni).\\n\\nATTENZIONE: i dati personali presenti nelle immagini vengono comunque trasmessi a Google insieme alle pagine; l’istruzione di ignorarli non equivale a oscuramento né garantisce che non vengano trattati dal servizio. Procedi soltanto se sei autorizzato a condividere il documento e dopo aver informato l’interessato. Se rifiuti, nessun invio o importazione avverrà. Si applicano le condizioni e le quote del servizio Google utilizzato.\\n\\nConfermi l’invio delle immagini a Google Gemini?");
   if(!allowGemini)throw new Error("Lettura annullata: è necessario autorizzare Gemini. Nessun dato è stato modificato.");
-  st.textContent="Protezione locale dei dati personali prima dell’invio…";
-  const redactionModule=await import("./document-redaction.js?v=3.392");
+  st.textContent="Preparazione delle immagini per Gemini…";
+  const redactionModule=await import("./document-redaction.js?v=3.393");
   const protectedCopy=await redactionModule.prepareGeminiVisualCopy(f,st);
-  if(!protectedCopy?.redactionVerified||!protectedCopy?.metadataRemoved||!Array.isArray(protectedCopy.pages)||!protectedCopy.pages.length||String(protectedCopy.ocrText||"").length<40)throw new Error("Copia protetta non verificata o incompleta: invio Gemini bloccato.");
-  documentText=String(protectedCopy.ocrText||"");
-  fase="lettura Gemini";st.textContent="Copia protetta verificata. Gemini sta leggendo tutte le pagine…";
-  const aiModule=await import("./firebase-ai-reader.js?v=3.392");
+  if(protectedCopy?.directGemini!==true||!Array.isArray(protectedCopy.pages)||!protectedCopy.pages.length)throw new Error("Immagini documento non disponibili: invio Gemini bloccato.");
+  documentText="";
+  fase="lettura Gemini";st.textContent="Gemini sta leggendo le pagine e ignorando i dati personali…";
+  const aiModule=await import("./firebase-ai-reader.js?v=3.393");
   let timer;
   lastGeminiDocumentResult=await Promise.race([
    aiModule.extractWithGemini(kind==="p"?"payroll":"shifts","",protectedCopy.pages,window.LocalDocAI.learning?.list(kind==="p"?"payroll":"turns")||[]),
@@ -1307,9 +1307,9 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.9"></script>
 <!-- Bootstrap OCR caricato solo quando si apre un documento, dal lettore locale. -->
-<script type="module" src="local-reader.js?v=3.392"></script>
+<script type="module" src="local-reader.js?v=3.393"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.392").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.393").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 

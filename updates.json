@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.393",
+    "d": "2026-12-10",
+    "t": "Lettura cedolini e turni affidata direttamente a Gemini: PaddleOCR escluso dal percorso di importazione. Gemini riceve istruzioni esplicite di ignorare e non restituire dati personali; prima dell’invio è richiesto consenso informato perché le immagini possono contenerli."
+  },
+  {
     "v": "3.392",
     "d": "2026-12-10",
     "t": "Ottimizzata la lettura Gemini: immagini delle pagine ridimensionate in modo controllato e archivio HV17 limitato alle regole pertinenti al documento, mantenendo oscuramento locale e verifica prima del salvataggio."
@@ -170,4 +175,3 @@
     "t": "Pulizia tecnica: rimossi i vecchi moduli Qwen e il confronto cedolino/turni non più previsto; eliminata la pagina OCR sperimentale dalla pubblicazione. Conservato il motore OCR locale necessario ai PDF scannerizzati e mantenute lettura documenti, turni, busta paga e archivio documenti."
   }
 ]
-
