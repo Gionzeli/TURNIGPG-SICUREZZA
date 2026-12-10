@@ -996,7 +996,7 @@ async function aiImport(kind,f,st){
   if(!protectedCopy?.redactionVerified||!protectedCopy?.metadataRemoved||!Array.isArray(protectedCopy.pages)||!protectedCopy.pages.length||String(protectedCopy.ocrText||"").length<40)throw new Error("Copia protetta non verificata o incompleta: invio Gemini bloccato.");
   documentText=String(protectedCopy.ocrText||"");
   fase="lettura Gemini";st.textContent="Copia protetta verificata. Gemini sta leggendo tutte le pagine…";
-  const aiModule=await import("./firebase-ai-reader.js?v=3.388");
+  const aiModule=await import("./firebase-ai-reader.js?v=3.389");
   let timer;
   lastGeminiDocumentResult=await Promise.race([
    aiModule.extractWithGemini(kind==="p"?"payroll":"shifts","",protectedCopy.pages,window.LocalDocAI.learning?.list(kind==="p"?"payroll":"turns")||[]),
