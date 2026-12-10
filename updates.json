@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.395",
+    "d": "2026-12-10",
+    "t": "Corretto il Service Worker: PDF.js viene servito come risorsa statica dell’app e non viene più instradato nel controllo degli asset OCR locali. Allineati lettore, moduli, cache e versione."
+  },
+  {
     "v": "3.394",
     "d": "2026-12-10",
     "t": "Corretto il caricamento di PDF.js con percorso risolto rispetto al modulo e cache aggiornata; Gemini resta l’unico motore di lettura dei documenti."
