@@ -1,27 +1,33 @@
-# Privacy: AI locale e confine dei dati personali
+# Privacy della lettura documenti con Gemini
 
-## Impegno tecnico per OCR e Qwen
+## Motore e percorso dati
 
-- PDF, fotografie, pagine rasterizzate, testo OCR, coordinate, frammenti inviati a Qwen e risultati intermedi devono essere elaborati esclusivamente nel browser/dispositivo.
-- Il codice OCR/AI non deve caricare SDK, worker, dizionari, runtime o pesi da CDN, Hugging Face o altri host.
-- I modelli devono essere inclusi nel pacchetto di distribuzione e installati nella cache PWA durante l'installazione/aggiornamento dell'app. L'avvio ordinario non deve scaricare modelli.
-- Il service worker verifica per ogni asset origine same-origin, percorso sotto `vendor/` o `models/`, dimensione e SHA-256 prima di metterlo in cache. Se il pacchetto AI è incompleto, l'installazione della nuova versione fallisce; non viene usato un fallback remoto.
-- Il manifest `local-ai-assets.json` è attualmente `enabled: false` e senza asset. Questa protezione è predisposta, ma non significa che i motori offline siano già distribuiti.
-- Non inviare dati personali, PDF, testo o immagini a Qwen, PaddleOCR, servizi AI, analytics o telemetria.
+- Cedolini e turni vengono letti esclusivamente da Gemini Developer API tramite Firebase AI Logic (GoogleAIBackend).
+- Non viene caricato né eseguito alcun motore OCR locale, modello ONNX o runtime di inferenza sul dispositivo.
+- L'app invia direttamente a Google un PDF, JPG, PNG o WEBP originale, solo dopo consenso esplicito.
+- Prima dell'invio il codice controlla formato e dimensione; non esegue oscuramento, anonimizzazione o rimozione dei metadati.
+- Gemini riceve istruzioni per ignorare nomi, cognomi, codici fiscali, matricole, IBAN, indirizzi, recapiti, firme e identificativi. Questa istruzione non oscura i dati e non garantisce che il servizio non li tratti: i dati visibili nel documento vengono trasmessi.
+- La risposta deve essere JSON. L'app normalizza e valida i campi, mostra un'anteprima e salva soltanto dopo conferma.
 
-## Limite importante: Firebase e servizi connessi
+## Piano gratuito e limiti
 
-L'applicazione contiene già funzioni Firebase per autenticazione, membership e sincronizzazione/lettura di dati. Quando queste funzioni sono abilitate, i dati necessari a tali operazioni vengono trattati dall'infrastruttura Firebase/Google e non rimangono esclusivamente sul dispositivo. I collegamenti mailbox e le eventuali funzioni di condivisione sono ulteriori confini esterni.
+- Il provider è Gemini Developer API, non Vertex AI / Agent Platform.
+- Il modello operativo è fissato a gemini-3.8-flash; il livello di ragionamento è LOW.
+- Il progetto resta sul piano Firebase Spark senza collegare un account di fatturazione. Non viene attivato un fallback a modelli o provider a pagamento.
+- Una sola richiesta e un solo file per importazione. Limite locale file: 12 MB, per mantenere la richiesta inline sotto il limite complessivo documentato di 20 MB, considerando l'espansione Base64.
+- Il PDF viene elaborato da Gemini pagina per pagina. Documenti lunghi o pesanti possono richiedere più tempo o superare le quote.
+- Le quote RPM, TPM e RPD sono assegnate al progetto, possono variare e vanno verificate in Google AI Studio. Un errore 429 viene mostrato come limite quota/capacità; l'app non effettua cicli di retry e non cambia modello.
+- Il livello gratuito Gemini Developer API può utilizzare i contenuti inviati per migliorare i prodotti Google. Non inviare documenti senza autorizzazione e senza aver informato l'interessato.
 
-Questa modifica **non** disattiva Firebase e non può quindi garantire che tutti i dati personali dei collaboratori restino sempre e soltanto sul loro dispositivo. Garantisce il perimetro locale previsto per l'elaborazione OCR/AI, una volta inclusi e verificati gli asset. Non equivale a una certificazione legale o a una garanzia assoluta di non divulgazione da parte di tutti i servizi configurati.
+## Firebase e altri dati
 
-Per un requisito assoluto di sola conservazione locale occorre una modalità local-only separata: Firebase, mailbox, condivisione, sincronizzazione e funzioni remote devono essere disattivati per quei profili. Questo comporta la rinuncia a membership e sincronizzazione multi-dispositivo finché non viene adottata un'infrastruttura controllata e approvata. Non attivare tale modalità implicitamente senza migrazione e verifica delle conseguenze sui flussi collaborativi.
+Firebase continua a gestire autenticazione, membership e le altre funzioni configurate nell'app. Questa informativa riguarda il percorso di lettura documenti e non certifica la conformità legale complessiva né modifica automaticamente gli altri flussi Firebase.
 
 ## Regola di rilascio
 
-Non dichiarare il sistema "privacy offline pronto" finché:
-1. gli asset PaddleOCR, Tesseract, PDF.js, ONNX Runtime, Transformers.js e Qwen non sono inclusi con licenza, versione, origine, dimensione e hash verificati;
-2. `node tools/verify-local-ai-assets.mjs --require-ready` termina con esito positivo;
-3. il service worker installa tutti gli asset e la PWA si avvia in modalità aereo dopo l'installazione;
-4. test browser verificano zero richieste esterne durante apertura, OCR, correzione Qwen e salvataggio locale;
-5. è documentato separatamente quali dati continuano a essere trattati da Firebase o altri servizi connessi.
+Non dichiarare la lettura funzionante finché non è stata provata con PDF reali autorizzati di cedolino e turni, verificando:
+1. avvio della chiamata Gemini;
+2. gestione visibile degli errori Firebase/Google, senza timeout generici che nascondono il motivo;
+3. JSON valido e campi verificati;
+4. anteprima e conferma prima del salvataggio;
+5. assenza di chiamate a motori locali o provider a pagamento.

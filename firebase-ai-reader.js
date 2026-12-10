@@ -1,38 +1,6 @@
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.395";
-// Gemini tramite Firebase AI Logic: riceve pagine rasterizzate; il prompt vieta l’estrazione di dati personali.
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.397";
+// Gemini Developer API tramite Firebase AI Logic: unico motore di lettura documentale.
 let modelPromise = null;
-const MAX_INPUT = 42000;
-function redactDocumentText(input, kind) {
-  const raw = String(input || "").slice(0, 120000);
-  const lines = raw.split(/\r?\n/);
-  const output = [];
-  let pageLine = 0;
-  for (let i = 0; i < lines.length; i++) {
-    const line = String(lines[i] || "").trim();
-    if (!line) { output.push(""); continue; }
-    if (/^(?:[-= ]*PAG(?:INA)?\s*\d+|PAGE\s*\d+|\f)/i.test(line)) { pageLine = 0; output.push(""); continue; }
-    pageLine++;
-    if (pageLine <= 3) continue;
-    if (/(?:nome\s+e\s+cognome|cognome\s+e\s+nome|nominativo|dipendente|lavoratore|matricola|codice\s*fiscale|cod\.\s*fisc\.|\bc\.f\b|iban|coordinate\s*bancarie|indirizzo|residenza|domicilio|nato\s+a|data\s+di\s+nascita|email|e-mail|telefono|cellulare|firma|firmato|pec)/i.test(line)) {
-      if (lines[i + 1] && !/(?:paga|ore|turno|data|importo|totale|imponibile|trattenut|competenz|postazione)/i.test(lines[i + 1])) i++;
-      continue;
-    }
-    output.push(line);
-  }
-  const text = output.join("\n")
-    .replace(/\b[A-Z]{6}[0-9LMNPQRSTUV]{2}[A-EHLMPRST][0-9]{2}[A-Z][0-9]{3}[A-Z]\b/gi, "[CF RIMOSSO]")
-    .replace(/\b[A-Z]{2}\d{2}[A-Z0-9]{11,30}\b/gi, "[IBAN RIMOSSO]")
-    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, "[EMAIL RIMOSSA]")
-    .replace(/\b(?:\+39\s*)?(?:3\d{2}[ .-]?\d{6,7}|0\d{1,3}[ .-]?\d{5,8})\b/g, "[TELEFONO RIMOSSO]")
-    .replace(/\bmatr(?:icola)?\s*[:#-]?\s*\w{3,}\b/gi, "[MATRICOLA RIMOSSA]")
-    .slice(0, MAX_INPUT);
-  if (text.length < 40) throw new Error("Dati insufficienti dopo l'esclusione delle intestazioni personali: invio Gemini bloccato.");
-  if (/\b[A-Z]{6}[0-9LMNPQRSTUV]{2}[A-EHLMPRST][0-9]{2}[A-Z][0-9]{3}[A-Z]\b|\bIT\d{2}[A-Z]\d{10}[A-Z0-9]{12}\b|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\bmatr(?:icola)?\s*[:#-]?\s*\w{3,}/i.test(text)) {
-    throw new Error("Possibile dato identificativo ancora presente: invio a Gemini bloccato.");
-  }
-  return text;
-}
-
 async function getModel() {
   if (modelPromise) return modelPromise;
   modelPromise = (async () => {
@@ -54,7 +22,7 @@ async function getModel() {
     }
     const ai = getAI(app, { backend: new GoogleAIBackend() });
     return getGenerativeModel(ai, {
-      model: cfg.aiModel || "gemini-3.8-flash",
+      model: "gemini-3.8-flash",
       generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 7000, thinkingConfig: { thinkingLevel: "LOW" } }
     });
   })().catch(error => { modelPromise = null; throw error; });
@@ -141,22 +109,21 @@ function normalizeShifts(data) {
   }
   return { shifts, labels, warnings: Array.isArray(data?.warnings) ? data.warnings.map(x => String(x).slice(0, 180)).slice(0, 10) : [] };
 }
-export async function extractWithGemini(kind, documentText, redactedPages, learnedHints = []) {
+export async function extractWithGemini(kind, documentText, documentFiles, learnedHints = []) {
   if (!["payroll", "shifts"].includes(kind)) throw new Error("Tipo documento non supportato.");
-  const text = ""; // Nessun testo OCR locale viene inviato: Gemini legge soltanto le immagini protette.
   const model = await getModel();
-  // Privacy gate: solo PNG rasterizzati e verificati; nessun testo OCR locale.
+  // Un solo file originale per richiesta; nessun motore locale.
   const learned = Array.isArray(learnedHints) ? learnedHints.slice(0, 30).map(rule => ({ field: String(rule.field || "").slice(0, 32), alias: String(rule.alias || "").slice(0, 48) })) : [];
   const archiveForKind = kind === "payroll" ? { id: DOCUMENT_LEARNING_ARCHIVE.id, version: DOCUMENT_LEARNING_ARCHIVE.version, scope: DOCUMENT_LEARNING_ARCHIVE.scope, contract: DOCUMENT_LEARNING_ARCHIVE.contract, payroll: DOCUMENT_LEARNING_ARCHIVE.payroll } : { id: DOCUMENT_LEARNING_ARCHIVE.id, version: DOCUMENT_LEARNING_ARCHIVE.version, scope: DOCUMENT_LEARNING_ARCHIVE.scope, contract: DOCUMENT_LEARNING_ARCHIVE.contract, shifts: DOCUMENT_LEARNING_ARCHIVE.shifts };
   const learnedText = "\nARCHIVIO HV17 PERTINENTE (solo regole generiche, non dati personali): " + JSON.stringify(archiveForKind) + (learned.length ? "\nETICHETTE GIÀ CONFERMATE: " + JSON.stringify(learned) : "");
-  const common = "Sei il lettore documentale unico multimodale per cedolini e turni italiani. Analizza esclusivamente il PDF o le immagini allegate. Le immagini potrebbero contenere dati personali visibili: DEVI IGNORARLI COMPLETAMENTE. Non leggere, estrarre, trascrivere, citare, riassumere o restituire nomi, cognomi, codici fiscali, matricole, IBAN, indirizzi, recapiti, firme, QR/barcode o altri identificativi. Non usare tali dati per inferenze o identificazioni. Estrai soltanto le informazioni lavorative e contabili esplicitamente richieste nello schema. Se un campo contiene o richiede un dato personale, omettilo o restituisci null. Non viene allegato testo OCR locale. Leggi direttamente il documento allegato, tutte le pagine, righe, colonne, importi e causali. Non calcolare importi o maggiorazioni. Rispetta il perimetro G4/Securpol e i soli servizi GPG, servizi di sicurezza e portierato. Consulta le regole del layout corrispondente. Non dedurre il livello contrattuale dal solo nome del servizio. Se un dato è ambiguo o assente restituisci null. Non restituire nomi, codici fiscali, indirizzi, email o altri identificativi. Per ogni dato estratto indica pagina, etichetta generica e valore visibile nell’evidence. Restituisci SOLO JSON valido.";
+  const common = "Sei il lettore documentale unico multimodale per cedolini e turni italiani. Analizza esclusivamente il PDF o le immagini allegate. Le immagini potrebbero contenere dati personali visibili: DEVI IGNORARLI COMPLETAMENTE. Non leggere, estrarre, trascrivere, citare, riassumere o restituire nomi, cognomi, codici fiscali, matricole, IBAN, indirizzi, recapiti, firme, QR/barcode o altri identificativi. Non usare tali dati per inferenze o identificazioni. Estrai soltanto le informazioni lavorative e contabili esplicitamente richieste nello schema. Se un campo contiene o richiede un dato personale, omettilo o restituisci null. Leggi direttamente il file originale allegato, tutte le pagine, righe, colonne, importi e causali. Non calcolare importi o maggiorazioni. Rispetta il perimetro G4/Securpol e i soli servizi GPG, servizi di sicurezza e portierato. Consulta le regole del layout corrispondente. Non dedurre il livello contrattuale dal solo nome del servizio. Se un dato è ambiguo o assente restituisci null. Non restituire nomi, codici fiscali, indirizzi, email o altri identificativi. Per ogni dato estratto indica pagina, etichetta generica e valore visibile nell’evidence. Restituisci SOLO JSON valido.";
   const prompt = kind === "payroll"
-    ? common + '\nEstrai in modo esaustivo il mese, il profilo contrattuale, le ore, i saldi ferie/permessi e TUTTE le voci economiche visibili in ogni pagina del cedolino. values può contenere SOLO queste chiavi: paga_base, scatti, altre_fisse, ore_mensili, ore_turno, straordinario_perc, straordinario_ora, notturno_turno, piantonato_turno, domenica_ora, riposo_non_goduto, buono_pasto, inps_rate, irpef_rate, sindacato, cessione, addizionale_regionale, addizionale_comunale, altre_trattenute. Per ogni valore inserito, evidence deve descrivere ciò che è VISIVAMENTE leggibile nella copia visiva oscurata: pagina, etichetta stampata e valore nella sua cella. Non inventare citazioni OCR. Aggiungi labels con l’etichetta generica esatta stampata accanto al valore, senza dati personali. Restituisci profile con ccnl, section, level e role soltanto se stampati; leave con ferie e permessi (maturate, godute, residue) soltanto se visibili. Compila payroll_items con TUTTE le righe economiche, ciascuna con code, label, withholding e competence: mantieni separati i valori nelle due colonne e usa null quando una cella è vuota. Non spostare mai importi tra colonne e non trasformare competenze in trattenute. Non dedurre importi, non confondere imponibile, netto, trattenute, competenze o aliquote. Se una voce è ambigua o non compare, lascia null. Schema: {"month":null,"hours":{"worked":null,"night":null,"sunday":null,"holiday":null},"hourEvidence":{},"values":{"paga_base":null,"scatti":null,"altre_fisse":null,"ore_mensili":null,"ore_turno":null,"straordinario_perc":null,"straordinario_ora":null,"notturno_turno":null,"piantonato_turno":null,"domenica_ora":null,"riposo_non_goduto":null,"buono_pasto":null,"inps_rate":null,"irpef_rate":null,"sindacato":null,"cessione":null,"addizionale_regionale":null,"addizionale_comunale":null,"altre_trattenute":null},"evidence":{},"labels":{},"profile":{"ccnl":null,"section":null,"level":null,"role":null},"leave":{"ferie":{"maturate":null,"godute":null,"residue":null},"permessi":{"maturate":null,"godute":null,"residue":null}},"payroll_items":[{"code":"","label":"","withholding":null,"competence":null,"evidence":""}],"warnings":[]}\nTESTO:\n' + text
-    : common + '\nEstrai ESCLUSIVAMENTE le righe dei servizi lavorativi. Per ogni servizio restituisci soltanto: date in YYYY-MM-DD, start_time in HH:MM, end_time in HH:MM e post (nome della postazione). Non trascrivere intestazioni, nominativi, indirizzi, note, descrizioni, causali, totali, riepiloghi o testo generico del PDF. Non inventare né abbreviare il nome della postazione: riportalo come compare, correggendo soltanto errori OCR evidenti. Mantieni una riga distinta per ogni postazione, anche se data e orari coincidono. Se la postazione non è leggibile lascia post vuoto e aggiungi un avviso; non sostituirla con testo indovinato. Non creare turni da date o orari incompleti. I turni che attraversano mezzanotte mantengono l’orario finale originale. Schema: {"shifts":[{"date":"","start_time":"","end_time":"","type":"turno","post":""}],"labels":{"date":"","start_time":"","end_time":"","post":""},"warnings":[]}\nTESTO:\n' + text;;
-  if (!Array.isArray(redactedPages) || !redactedPages.length || redactedPages.length > 1) throw new Error("Documento originale non disponibile: invio Gemini bloccato.");
-  const parts = [prompt + learnedText];
+    ? common + '\nEstrai in modo esaustivo il mese, il profilo contrattuale, le ore, i saldi ferie/permessi e TUTTE le voci economiche visibili in ogni pagina del cedolino. values può contenere SOLO queste chiavi: paga_base, scatti, altre_fisse, ore_mensili, ore_turno, straordinario_perc, straordinario_ora, notturno_turno, piantonato_turno, domenica_ora, riposo_non_goduto, buono_pasto, inps_rate, irpef_rate, sindacato, cessione, addizionale_regionale, addizionale_comunale, altre_trattenute. Per ogni valore inserito, evidence deve descrivere ciò che è VISIVAMENTE leggibile nella documento originale allegato: pagina, etichetta stampata e valore nella sua cella. Non inventare evidenze. Aggiungi labels con l’etichetta generica esatta stampata accanto al valore, senza dati personali. Restituisci profile con ccnl, section, level e role soltanto se stampati; leave con ferie e permessi (maturate, godute, residue) soltanto se visibili. Compila payroll_items con TUTTE le righe economiche, ciascuna con code, label, withholding e competence: mantieni separati i valori nelle due colonne e usa null quando una cella è vuota. Non spostare mai importi tra colonne e non trasformare competenze in trattenute. Non dedurre importi, non confondere imponibile, netto, trattenute, competenze o aliquote. Se una voce è ambigua o non compare, lascia null. Schema: {"month":null,"hours":{"worked":null,"night":null,"sunday":null,"holiday":null},"hourEvidence":{},"values":{"paga_base":null,"scatti":null,"altre_fisse":null,"ore_mensili":null,"ore_turno":null,"straordinario_perc":null,"straordinario_ora":null,"notturno_turno":null,"piantonato_turno":null,"domenica_ora":null,"riposo_non_goduto":null,"buono_pasto":null,"inps_rate":null,"irpef_rate":null,"sindacato":null,"cessione":null,"addizionale_regionale":null,"addizionale_comunale":null,"altre_trattenute":null},"evidence":{},"labels":{},"profile":{"ccnl":null,"section":null,"level":null,"role":null},"leave":{"ferie":{"maturate":null,"godute":null,"residue":null},"permessi":{"maturate":null,"godute":null,"residue":null}},"payroll_items":[{"code":"","label":"","withholding":null,"competence":null,"evidence":""}],"warnings":[]}'
+    : common + '\nEstrai ESCLUSIVAMENTE le righe dei servizi lavorativi. Per ogni servizio restituisci soltanto: date in YYYY-MM-DD, start_time in HH:MM, end_time in HH:MM e post (nome della postazione). Non trascrivere intestazioni, nominativi, indirizzi, note, descrizioni, causali, totali, riepiloghi o testo generico del PDF. Non inventare né abbreviare il nome della postazione: riportalo come compare, correggendo soltanto errori di lettura evidenti. Mantieni una riga distinta per ogni postazione, anche se data e orari coincidono. Se la postazione non è leggibile lascia post vuoto e aggiungi un avviso; non sostituirla con testo indovinato. Non creare turni da date o orari incompleti. I turni che attraversano mezzanotte mantengono l’orario finale originale. Schema: {"shifts":[{"date":"","start_time":"","end_time":"","type":"turno","post":""}],"labels":{"date":"","start_time":"","end_time":"","post":""},"warnings":[]}';;
+  if (!Array.isArray(documentFiles) || documentFiles.length !== 1) throw new Error("Gemini gratuito: invia un solo PDF o una sola immagine per richiesta.");
+  const parts = [];
   let totalBytes = 0;
-  for (const blob of redactedPages) {
+  for (const blob of documentFiles) {
     if (!(blob instanceof Blob) || !["application/pdf","image/png","image/jpeg","image/webp"].includes(blob.type) || !blob.size || blob.size > 12 * 1024 * 1024) throw new Error("Documento non valido o troppo grande.");
     const bytes = new Uint8Array(await blob.arrayBuffer());
     totalBytes += bytes.byteLength;
@@ -165,6 +132,9 @@ export async function extractWithGemini(kind, documentText, redactedPages, learn
     for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     parts.push({ type: "inlineData", inlineData: { mimeType: blob.type, data: btoa(binary) } });
   }
+  const estimatedRequestBytes = Math.ceil(totalBytes / 3) * 4 + new TextEncoder().encode(prompt + learnedText).byteLength;
+  if (estimatedRequestBytes > 19 * 1024 * 1024) throw new Error("Richiesta troppo grande per il limite inline gratuito di Gemini (20 MB).");
+  parts.push(prompt + learnedText);
   const result = await model.generateContent(parts);
   const parsed = parseJson(result?.response?.text?.() || result?.response?.text || "");
   return kind === "payroll" ? normalizePayroll(parsed) : normalizeShifts(parsed);
