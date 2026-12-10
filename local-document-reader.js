@@ -210,8 +210,8 @@ function parsePayroll(text) {
       evidence.scatti = "Scatti · " + baseAmounts[1];
     }
   }
-  const deduction = /tratten|rata\s+add(?:iz|\.)|addiz(?:ionale)?\.?|add\.\s*(?:com|reg)|irpef|contribut|\bFIS\b|cessione|sindacal|imposta|pignor|prestito/i;
-  const competence = /lavoro\s+ordinario|retribuzione|ferie\s+godute|lav\.?\s*(?:domen|straor)|straor|straord|domen|fest|magg|notturn|indennit|quattordicesima|tredicesima|riposo\s+non|ferie\s+non|premio|somma/i;
+  const deduction = /tratten|rata\s+add(?:iz|\.)|addiz(?:ionale)?\.?|add\.\s*(?:com|reg)|irpef|contribut|\bFIS\b|cessione|sindacal|imposta|pignor|prestito|ritenut|acconto/i;
+  const competence = /lavoro\s+ordinario|retribuzione|ferie|permess|rol\b|lav\.?\s*(?:domen|straor|not|fest)|straor|straord|domen|fest|magg|notturn|nott\.?|ind(?:ennit|\.?\s*lav)|quattordicesima|tredicesima|riposo|premio|somma|increm|assog|trasfert|reperibil|rimborso|sesto\s+giorno|malattia/i;
   for (const line of lines) {
     const row = line.match(/^\s*(?:\*\s*){0,2}([A-Z]?\d{1,6})\s+(.+)$/i);    if (!row) continue;
     const amounts = [...row[2].matchAll(moneyRx)].map(m=>({value:money(m[0]),raw:m[0],index:m.index}));
