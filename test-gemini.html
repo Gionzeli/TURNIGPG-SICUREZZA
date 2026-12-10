@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test Gemini — Turni GPG</title>
+<style>
+body{font:16px system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;background:#101820;color:#f4f6f8}
+.card{background:#1b2935;border:1px solid #405363;border-radius:14px;padding:16px;margin:14px 0}
+input,button{font:inherit;width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border-radius:8px}
+button{background:#dcecff;color:#102030;border:0;font-weight:700}
+small{color:#c4d0d9}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b1117;padding:12px;border-radius:8px;max-height:55vh;overflow:auto}
+</style>
+</head>
+<body>
+<h1>Prova tecnica Gemini</h1>
+<p>Pagina separata di test. Non modifica turni, cedolini, calendario o dati dell'app.</p>
+<div class="card">
+<label>Chiave Gemini (solo memoria della pagina)<input id="key" type="password" autocomplete="off" placeholder="Incolla la chiave AQ…"></label>
+<small>La chiave non viene salvata. Non inviarla in chat. La richiesta va direttamente a Google Gemini.</small>
+</div>
+<div class="card">
+<h2>1. Prova PDF turni</h2>
+<input id="shifts" type="file" accept="application/pdf,.pdf">
+<button id="runShifts">Leggi turni con Gemini</button>
+<pre id="outShifts">In attesa del PDF anonimizzato dei turni.</pre>
+</div>
+<div class="card">
+<h2>2. Prova PDF cedolino</h2>
+<input id="payroll" type="file" accept="application/pdf,.pdf">
+<button id="runPayroll">Leggi cedolino con Gemini</button>
+<pre id="outPayroll">In attesa del PDF anonimizzato del cedolino.</pre>
+</div>
+<p><strong>Privacy:</strong> carica esclusivamente PDF già anonimizzati. Questa pagina di prova non applica ancora oscuramento automatico. Il PDF selezionato viene trasmesso a Google.</p>
+<script type="module">
+import {prepareGeminiInput} from "./gemini-document-input.js?v=3.411";
+import {extractWithGemini} from "./firebase-ai-reader.js?v=3.411";
+const key=document.getElementById("key");
+async function run(kind,fileInput,out){
+  const file=fileInput.files&&fileInput.files[0];
+  if(!file){out.textContent="Seleziona prima il PDF.";return;}
+  if(!key.value.trim()){out.textContent="Inserisci la chiave AQ nel campo in alto.";return;}
+  window.TURNI_GEMINI_API_KEY=key.value.trim();
+  out.textContent="Preparazione PDF…";
+  try{
+    const prepared=await prepareGeminiInput(file,{set textContent(v){out.textContent=v;}});
+    out.textContent="Invio a Gemini e lettura in corso…";
+    const result=await extractWithGemini(kind,prepared.pages,[]);
+    out.textContent=JSON.stringify(result,null,2);
+  }catch(e){out.textContent="ERRORE: "+String(e&&e.message||e);}
+  finally{window.TURNI_GEMINI_API_KEY="";}
+}
+document.getElementById("runShifts").addEventListener("click",()=>run("shifts",document.getElementById("shifts"),document.getElementById("outShifts")));
+document.getElementById("runPayroll").addEventListener("click",()=>run("payroll",document.getElementById("payroll"),document.getElementById("outPayroll")));
+</script>
+</body>
+</html>
