@@ -119,26 +119,43 @@ export async function extractWithGemini(kind, documentFiles, learnedHints = []) 
   parts.push({ text: prompt + learnedText });
   if (activeGeminiRequest) throw new Error("Una richiesta Gemini precedente è ancora in elaborazione su Google. Attendi che termini prima di avviare una nuova lettura: non vengono avviate richieste duplicate.");
   const requestStarted = Date.now();
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 90000);
-  const request = fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, signal: controller.signal, body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 7000 } }) });
-  activeGeminiRequest = request;
   let result;
-  try {
-    const response = await request;
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error("Gemini API (" + response.status + "): " + String(payload?.error?.message || "richiesta non riuscita").slice(0, 260));
-    result = payload;
-  } catch (error) {
-    if (error?.name === "AbortError") throw new Error("Gemini non ha risposto entro 90 secondi. Attendi prima di riprovare.");
-    throw error;
-  } finally {
-    clearTimeout(timeoutId);
-    request.then(
-      () => { if (activeGeminiRequest === request) activeGeminiRequest = null; },
-      () => { if (activeGeminiRequest === request) activeGeminiRequest = null; }
-    );
+  const maxAttempts = 3;
+  const retryableStatuses = new Set([408, 429, 500, 502, 503, 504]);
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 90000);
+    const request = fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, signal: controller.signal, body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 7000 } }) });
+    activeGeminiRequest = request;
+    try {
+      const response = await request;
+      const payload = await response.json().catch(() => ({}));
+      if (response.ok) { result = payload; break; }
+      const message = String(payload?.error?.message || "richiesta non riuscita").slice(0, 260);
+      if (!retryableStatuses.has(response.status) || attempt === maxAttempts) {
+        throw new Error("Gemini API (" + response.status + "): " + message + (retryableStatuses.has(response.status) ? " — tentativi automatici esauriti." : ""));
+      }
+      const retryAfter = Number(response.headers.get("Retry-After"));
+      const waitMs = Number.isFinite(retryAfter) && retryAfter > 0
+        ? Math.min(retryAfter * 1000, 15000)
+        : attempt * 4000;
+      window.TurniGeminiDiagnostics = { provider: "Gemini Developer API", retryAttempt: attempt, retryStatus: response.status };
+      await new Promise(resolve => setTimeout(resolve, waitMs));
+    } catch (error) {
+      if (error?.name === "AbortError") {
+        if (attempt === maxAttempts) throw new Error("Gemini non ha risposto entro 90 secondi dopo 3 tentativi. Nessun dato è stato salvato.");
+        await new Promise(resolve => setTimeout(resolve, attempt * 3000));
+      } else {
+        const transientNetwork = !(error instanceof Error && /^Gemini API \((?!408|429|500|502|503|504)\d+\):/.test(error.message));
+        if (!transientNetwork || attempt === maxAttempts) throw error;
+        await new Promise(resolve => setTimeout(resolve, attempt * 3000));
+      }
+    } finally {
+      clearTimeout(timeoutId);
+      if (activeGeminiRequest === request) activeGeminiRequest = null;
+    }
   }
+  if (!result) throw new Error("Gemini non ha completato la lettura dopo 3 tentativi. Nessun dato è stato salvato.");
   window.TurniGeminiDiagnostics = { provider: "Gemini Developer API", geminiRequestMs: Date.now() - requestStarted, requestBytes: estimatedRequestBytes };
   const responseText = result?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "";
   const parsed = parseJson(responseText);
