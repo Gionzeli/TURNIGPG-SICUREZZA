@@ -1,4 +1,4 @@
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.411";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.412";
 // Chiamata diretta Gemini Developer API: chiave fornita dall'utente, solo in memoria.
 let activeGeminiRequest = null;
 function getApiKey() {
@@ -121,7 +121,7 @@ export async function extractWithGemini(kind, documentFiles, learnedHints = []) 
   const requestStarted = Date.now();
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 90000);
-  const request = fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, signal: controller.signal, body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 7000 } }) });
+  const request = fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey }, signal: controller.signal, body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: "application/json", maxOutputTokens: 7000 } }) });
   activeGeminiRequest = request;
   let result;
   try {
