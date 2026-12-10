@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.409",
+    "d": "2026-12-10",
+    "t": "Ripristinata lettura PDF turni con Gemini",
+    "b": "Ripristinato il percorso Gemini per i PDF turni e mantenuta la lettura cedolini. Nessun motore PaddleOCR o Qwen viene caricato. Timeout massimo richiesta: 90 secondi."
+  },
+  {
     "v": "3.408",
     "d": "2026-12-10",
     "t": "Rimossa la lettura automatica dei turni",
