@@ -2,8 +2,8 @@
   {
     "v": "3.408",
     "d": "2026-12-10",
-    "t": "Rimossa la lettura automatica dei turni",
-    "b": "Eliminati il comando e il percorso di importazione automatica dei turni con Gemini. Restano invariati turni già registrati, calendario e lettore cedolini."
+    "t": "Pulizia dei vecchi lettori documentali",
+    "b": "Rimossi i vecchi flussi di lettura PDF di turni e buste paga. I dati già registrati, il calendario e le funzioni di gestione restano conservati. Il nuovo lettore sarà progettato da zero."
   },
   {
     "v": "3.407",
