@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.390",
+    "d": "2026-12-10",
+    "t": "Gemini 3.8 Flash ottimizzato con livello di ragionamento LOW per ridurre i tempi di lettura; archivio e riferimenti del lettore, cache PWA e controllo Service Worker allineati."
+  },
+  {
     "v": "3.389",
     "d": "2026-12-10",
     "t": "Motore Gemini aggiornato al modello stabile Gemini 3.8 Flash come predefinito per accelerare l’estrazione multimodale; configurazione personalizzata aiModel resta rispettata. Cache e riferimenti lettore allineati."
