@@ -1,8 +1,8 @@
 [
   {
-    "v": "3.400",
+    "v": "3.401",
     "d": "2026-12-10",
     "t": "Gemini unico lettore — controlli automatici",
-    "b": "Allineamento finale delle versioni e verifica automatica della sintassi JavaScript, dei JSON e degli asset PWA prima della pubblicazione."
+    "b": "Gemini unico lettore. Timeout di attesa app impostato a 60 secondi; versione e cache allineate."
   }
 ]
