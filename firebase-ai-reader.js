@@ -141,17 +141,15 @@ export async function extractWithGemini(kind, documentFiles, learnedHints = []) 
   const request = model.generateContent(parts);
   activeGeminiRequest = request;
   let result;
-  let timeoutId;
   try {
-    result = await Promise.race([
-      request,
-      new Promise((_, reject) => {
-        timeoutId = setTimeout(() => reject(new Error("Gemini non ha restituito una risposta entro 180 secondi. La richiesta potrebbe essere ancora in elaborazione su Google; non ripetere subito l'invio.")), 180000);
-      })
-    ]);
+    // Lascia che sia Firebase AI Logic a gestire il proprio timeout nativo.
+    // Evita un Promise.race parallelo che maschera il vero errore restituito dall'SDK.
+    result = await request;
   } finally {
-    if (timeoutId) clearTimeout(timeoutId);
-    request.then(() => { if (activeGeminiRequest === request) activeGeminiRequest = null; }, () => { if (activeGeminiRequest === request) activeGeminiRequest = null; });
+    request.then(
+      () => { if (activeGeminiRequest === request) activeGeminiRequest = null; },
+      () => { if (activeGeminiRequest === request) activeGeminiRequest = null; }
+    );
   }
   const parsed = parseJson(result?.response?.text?.() || result?.response?.text || "");
   return kind === "payroll" ? normalizePayroll(parsed) : normalizeShifts(parsed);
