@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gemini turni — test normalizzazione</title>
+  <style>body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem}pre{white-space:pre-wrap;background:#8881;padding:1rem;border-radius:8px}#status{font-weight:700}</style>
+</head>
+<body>
+  <h1>Test normalizzazione turni Gemini</h1>
+  <p>Usa soltanto dati fittizi. Verifica date, orari, deduplicazione e assenza di campi personali.</p>
+  <button id="run" type="button">Esegui controlli</button>
+  <p id="status" role="status">In attesa</p>
+  <pre id="result">Nessun test eseguito.</pre>
+  <script type="module">
+    import { normalizeShifts } from "../../firebase-ai-reader.js?v=3.409";
+    const status=document.querySelector("#status");
+    const result=document.querySelector("#result");
+    document.querySelector("#run").addEventListener("click",()=>{
+      try{
+        const data=normalizeShifts({
+          shifts:[
+            {date:"2026-12-27",type:"turno",start_time:"06:00",end_time:"14:00",post:"Varco Ennio",is_night:false,is_sunday:true,evidence:"pagina 1, riga 4"},
+            {date:"2026-12-27",type:"turno",start_time:"06:00",end_time:"14:00",post:"Varco Ennio",evidence:"duplicato"},
+            {date:"2026-02-31",type:"turno",start_time:"06:00",end_time:"14:00",post:"Data impossibile"},
+            {date:"2026-12-28",type:"turno",start_time:"25:00",end_time:"14:00",post:"Orario impossibile"},
+            {date:"2026-12-29",type:"riposo",start_time:"",end_time:"",post:""},
+            {date:"2026-12-30",type:"turno_riposo",start_time:"22:00",end_time:"06:00",post:"Ronda"}
+          ],
+          labels:{date:"Data",start_time:"Ora inizio",end_time:"Ora fine",post:"Postazione",name:"Mario Rossi",tax_code:"RSSMRA"}
+        });
+        if(data.shifts.length!==3)throw new Error("Attesi 3 turni validi dopo scarto invalidi e duplicati; trovati "+data.shifts.length);
+        if(data.shifts[0].date!=="2026-12-27"||data.shifts[0].post!=="Varco Ennio"||data.shifts[0].start_time!=="06:00")throw new Error("Primo turno non normalizzato correttamente");
+        if(data.shifts[1].type!=="riposo")throw new Error("Riposo non conservato");
+        if(data.shifts[2].type!=="turno_riposo"||data.shifts[2].end_time!=="06:00")throw new Error("Turno notturno con riposo lavorato non conservato");
+        if(Object.keys(data.labels).some(k=>/name|tax/i.test(k)))throw new Error("Un'etichetta personale è stata mantenuta");
+        if(data.shifts.some(s=>Object.keys(s).some(k=>/name|surname|tax|iban|address/i.test(k))))throw new Error("Un campo personale è presente nei turni");
+        status.textContent="PASS — normalizzazione Gemini turni";
+        result.textContent=JSON.stringify(data,null,2);
+      }catch(error){status.textContent="FAIL — "+error.message;result.textContent=error.stack||String(error)}
+    });
+  </script>
+</body>
+</html>
