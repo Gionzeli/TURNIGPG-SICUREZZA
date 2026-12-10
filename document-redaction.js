@@ -1,12 +1,12 @@
 // Rasterizzazione locale per Gemini. Nessun OCR locale, PaddleOCR o analisi dei dati personali.
-const MAX_PAGES=6,PDF_WORKER="./vendor/pdfjs/pdf.worker.min.js";
+const MAX_PAGES=6;
 let pdfJsPromise=null;
 async function ensurePdfJs(){
  if(window.pdfjsLib)return window.pdfjsLib;
  if(!pdfJsPromise)pdfJsPromise=new Promise((resolve,reject)=>{
-  const script=document.createElement("script");script.src="./vendor/pdfjs/pdf.min.js";script.async=true;
+  const script=document.createElement("script");script.src=new URL("./vendor/pdfjs/pdf.min.js?v=3.394",import.meta.url).href;script.async=true;
   script.onload=()=>window.pdfjsLib?resolve(window.pdfjsLib):reject(new Error("PDF.js non inizializzato."));
-  script.onerror=()=>{pdfJsPromise=null;reject(new Error("Caricamento PDF.js non riuscito."))};
+  script.onerror=()=>{pdfJsPromise=null;reject(new Error("Caricamento PDF.js non riuscito: "+script.src))};
   document.head.appendChild(script);
  });
  return pdfJsPromise;
@@ -22,7 +22,7 @@ async function renderSource(file,status){
  }
  if(file?.type==="application/pdf"||name.endsWith(".pdf")){
   await ensurePdfJs();
-  pdfjsLib.GlobalWorkerOptions.workerSrc=new URL(PDF_WORKER,document.baseURI).href;
+  pdfjsLib.GlobalWorkerOptions.workerSrc=new URL("./vendor/pdfjs/pdf.worker.min.js",import.meta.url).href;
   const task=pdfjsLib.getDocument({data:await file.arrayBuffer(),useWorkerFetch:false,isEvalSupported:false});let pdf;
   try{pdf=await task.promise;const count=Number(pdf.numPages)||0;if(!count)throw new Error("PDF senza pagine leggibili.");
    if(count>MAX_PAGES)throw new Error("Il PDF contiene "+count+" pagine. Il limite per questa lettura è "+MAX_PAGES+". Nessun dato è stato inviato.");
