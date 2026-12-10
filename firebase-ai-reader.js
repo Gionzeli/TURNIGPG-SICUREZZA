@@ -1,10 +1,9 @@
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.409";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.410";
 // Chiamata diretta Gemini Developer API: chiave fornita dall'utente, solo in memoria.
 let activeGeminiRequest = null;
 function getApiKey() {
   const key = String(window.TURNI_GEMINI_API_KEY || "").trim();
   if (!key) throw new Error("Inserisci la tua chiave Gemini nel campo dedicato prima della lettura.");
-  if (!/^AIza|^Aq/.test(key)) throw new Error("La chiave Gemini inserita non ha un formato riconosciuto.");
   return key;
 }
 function parseJson(text) {
