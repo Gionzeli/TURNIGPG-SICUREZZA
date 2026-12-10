@@ -196,7 +196,7 @@ function parsePayroll(text) {
   const setValue = (key, regex) => { const m = flat.match(regex); if (m) { const n = money(m[1]); if (n !== null) { values[key]=n; evidence[key]=m[0].slice(0,180); } } };
   setValue("paga_base", new RegExp("\\bPAGA\\s+BASE\\s*[:€]?\\s*" + amount,"i"));
   setValue("scatti", new RegExp("\\bSCATTI(?:\\s+(?:DI\\s+)?ANZIANITA)?\\s*[:€]?\\s*" + amount,"i"));
-  setValue("ore_mensili", /ORE\s+CCNL\s*[:=]?\s*(\d{1,3}(?:,\d{1,2})?)/i);
+  setValue("ore_mensili", /ORE\s+CCNL[\s\S]{0,220}?\b((?:1\d{2}|2[0-4]\d),\d{2})\b/i);
   const payrollItems = [];
   const moneyRx = /(?<![\w/])(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5}(?!\w)/g;
   const deduction = /tratten|rata\s+add(?:iz|\.)|add(?:izionale|\.?(?:com|reg))|irpef|contribut|cessione|sindacal|imposta|pignor|prestito/i;
