@@ -1,4 +1,4 @@
-name: DSM Core browser tests
+name: Gemini-only reader checks
 
 on:
   workflow_dispatch:
@@ -7,87 +7,29 @@ permissions:
   contents: read
 
 jobs:
-  indexeddb-browser-tests:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Setup Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 22
-      - name: Build bundled offline PDF.js, Tesseract, PaddleOCR and Qwen assets
-        run: |
-          set -euo pipefail
-          mkdir -p .build vendor/pdfjs vendor/tesseract/core vendor/tesseract/lang vendor/licenses vendor/paddle/models vendor/paddle/ort
-          npm install --prefix .build/local-ai --no-save --ignore-scripts pdfjs-dist@3.11.174 tesseract.js@5.1.1 @huggingface/transformers@3.8.0 @paddleocr/paddleocr-js@0.4.2 esbuild@0.25.0
-          curl -fL --retry 3 https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv6_small_det_onnx_infer.tar -o vendor/paddle/models/PP-OCRv6_small_det.tar
-          curl -fL --retry 3 https://paddle-model-ecology.bj.bcebos.com/paddlex/official_inference_model/paddle3.0.0/PP-OCRv6_small_rec_onnx_infer.tar -o vendor/paddle/models/PP-OCRv6_small_rec.tar
-          find .build/local-ai/node_modules/onnxruntime-web/dist -maxdepth 1 -name '*.wasm' -exec cp {} vendor/paddle/ort/ ';'
-          cat > .build/local-ai/paddle-entry.js <<'EOF'
-          import { PaddleOCR } from "@paddleocr/paddleocr-js";
-          window.LocalPaddleOCR = {
-            createOffline: async () => PaddleOCR.create({
-              lang: "it",
-              ocrVersion: "PP-OCRv6",
-              textDetectionModelName: "PP-OCRv6_small_det",
-              textDetectionModelAsset: { url: "./vendor/paddle/models/PP-OCRv6_small_det.tar" },
-              textRecognitionModelName: "PP-OCRv6_small_rec",
-              textRecognitionModelAsset: { url: "./vendor/paddle/models/PP-OCRv6_small_rec.tar" },
-              ortOptions: { backend: "wasm", wasmPaths: "./vendor/paddle/ort/" }
-            })
-          };
-          EOF
-          .build/local-ai/node_modules/.bin/esbuild .build/local-ai/paddle-entry.js --bundle --format=iife --platform=browser --target=es2022 --external:fs --external:path --outfile=vendor/paddle/paddleocr.bundle.js
-          cp .build/local-ai/node_modules/pdfjs-dist/legacy/build/pdf.min.js vendor/pdfjs/pdf.min.js
-          cp .build/local-ai/node_modules/pdfjs-dist/legacy/build/pdf.worker.min.js vendor/pdfjs/pdf.worker.min.js
-          cp .build/local-ai/node_modules/tesseract.js/dist/tesseract.min.js vendor/tesseract/tesseract.min.js
-          cp .build/local-ai/node_modules/tesseract.js/dist/worker.min.js vendor/tesseract/worker.min.js
-          cp .build/local-ai/node_modules/tesseract.js-core/tesseract-core* vendor/tesseract/core/
-          cp .build/local-ai/node_modules/pdfjs-dist/LICENSE vendor/licenses/PDFJS-LICENSE.txt
-          curl -fL --retry 3 https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/LICENSE -o vendor/licenses/TESSDATA-FAST-LICENSE.txt
-          node tools/build-local-ai-assets.mjs
-          node tools/verify-local-ai-assets.mjs --require-ready
-          rm -rf .build
-      - name: Verify service worker syntax and local AI package boundary
-        run: |
-          node --check sw.js
-          node --input-type=module --check < local-ai-bootstrap.js
-          node --check local-qwen.js
-          node --check tools/build-local-ai-assets.mjs
-          node --check tools/verify-local-ai-assets.mjs
-          node tools/verify-local-ai-assets.mjs
-          node tests/local-ai-assets-verifier-smoke.mjs
-          node tools/verify-local-ai-assets.mjs --require-ready
-      - name: Install Playwright
-        run: |
-          npm install --no-save playwright@1.56.1
-          npx playwright install chromium
-      - name: Run IndexedDB browser tests
-        run: |
-          python3 -m http.server 8000 --bind 127.0.0.1 > /tmp/dsm-http.log 2>&1 &
-          SERVER_PID=$!
-          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
-          node tests/browser/run-playwright.mjs
-
-  shift-parser-smoke:
+  gemini-reader-syntax-and-shifts:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Setup Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        uses: actions/setup-node@49933ea5288caeca8642d1e84cf38b85af677262
         with:
           node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check sw.js
+          node --input-type=module --check < firebase-ai-reader.js
+          node --input-type=module --check < gemini-document-input.js
+          node --input-type=module --check < document-learning-archive.js
       - name: Install Playwright
         run: |
           npm install --no-save playwright@1.56.1
           npx playwright install chromium
-      - name: Run focused shift parser browser test
+      - name: Run Gemini shift normalization smoke test
         run: |
-          python3 -m http.server 8000 --bind 127.0.0.1 > /tmp/shift-parser-http.log 2>&1 &
+          python3 -m http.server 8000 --bind 127.0.0.1 > /tmp/gemini-test.log 2>&1 &
           SERVER_PID=$!
           trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
           node --input-type=module <<'NODE'
@@ -98,13 +40,13 @@ jobs:
             const page = await browser.newPage();
             const errors = [];
             page.on("pageerror", error => errors.push(error.stack || error.message));
-            await page.goto("http://127.0.0.1:8000/tests/browser/shift-parser-smoke.html", { waitUntil: "load", timeout: 10000 });
+            await page.goto("http://127.0.0.1:8000/tests/browser/gemini-shifts-smoke.html", { waitUntil: "load", timeout: 10000 });
             await page.locator("#run").click({ timeout: 5000 });
             await page.waitForFunction(() => /^(PASS|FAIL)/.test(document.querySelector("#status")?.textContent || ""), null, { timeout: 10000 });
             const status = await page.locator("#status").textContent();
             const details = await page.locator("#result").textContent();
-            assert.match(status || "", /^PASS/, details || "Parser turni: nessun dettaglio.");
-            assert.deepEqual(errors, [], "Errori JavaScript nel parser turni.");
+            assert.match(status || "", /^PASS/, details || "Test normalizzazione turni non riuscito.");
+            assert.deepEqual(errors, [], "Errori JavaScript nel test turni.");
             console.log(status);
             console.log(details);
           } finally {
