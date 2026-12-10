@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.412",
+    "date": "2026-12-10",
+    "title": "Lettura turni Gemini integrata nel calendario",
+    "description": "Collegato il pulsante di lettura PDF turni al lettore Gemini, con anteprima, esclusione dei duplicati e importazione nel calendario. Rimane necessaria una copia già anonimizzata finché l’oscuramento locale automatico non è disponibile."
+  },
+  {
     "version": "3.411",
     "date": "2026-12-10",
     "title": "Aggiornamento Gemini e timeout",
