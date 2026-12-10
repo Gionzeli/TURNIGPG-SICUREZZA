@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.415",
+    "date": "2026-12-10",
+    "title": "Memorizzazione locale facoltativa della chiave Gemini",
+    "description": "Aggiunta l'opzione per ricordare la chiave Gemini su questo dispositivo, senza inviarla a GitHub o Firebase. L'utente può disattivare la memorizzazione e rimuovere la chiave dal browser."
+  },
+  {
     "version": "3.414",
     "date": "2026-12-10",
     "title": "Correzione chiave Gemini e codifica header",
