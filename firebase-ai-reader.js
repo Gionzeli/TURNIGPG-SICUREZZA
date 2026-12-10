@@ -135,7 +135,7 @@ export async function extractWithGemini(kind, documentFiles, learnedHints = []) 
   const estimatedRequestBytes = Math.ceil(totalBytes / 3) * 4 + new TextEncoder().encode(prompt + learnedText).byteLength;
   if (estimatedRequestBytes > 19 * 1024 * 1024) throw new Error("Richiesta troppo grande per il limite inline gratuito di Gemini (20 MB).");
   parts.push(prompt + learnedText);
-  const result = await model.generateContent(parts);
+  const result = await Promise.race([model.generateContent(parts), new Promise((_, reject) => setTimeout(() => reject(new Error("Gemini non ha risposto entro 60 secondi. Richiesta interrotta lato app; nessun dato salvato.")), 60000))]);
   const parsed = parseJson(result?.response?.text?.() || result?.response?.text || "");
   return kind === "payroll" ? normalizePayroll(parsed) : normalizeShifts(parsed);
 }
