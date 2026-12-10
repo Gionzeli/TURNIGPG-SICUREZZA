@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/lettore-locale-pdf-3.417
+      - main
     paths:
       - "local-document-reader.js"
       - "index.html"
