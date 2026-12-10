@@ -96,7 +96,7 @@ async function extractDocumentText(file, status) {
   return { text, pages: pdf.numPages, source: "OCR locale" };
 }
 const MONTHS = {gennaio:1,febbraio:2,marzo:3,aprile:4,maggio:5,giugno:6,luglio:7,agosto:8,settembre:9,ottobre:10,novembre:11,dicembre:12};
-const DAY_NAMES = "lun|lunedì|lunedi|mar|martedì|martedi|mer|mercoledì|mercoledi|gio|giovedì|giovedi|ven|venerdì|venerdi|sab|sabato|dom|domenica";
+const DAY_NAMES = "lunedì|lunedi|lun|martedì|martedi|mar|mercoledì|mercoledi|mer|giovedì|giovedi|gio|venerdì|venerdi|ven|sabato|sab|domenica|dom";
 function isoDate(day, month, year) {
   const d = new Date(year, month - 1, day);
   if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day) return "";
@@ -199,8 +199,8 @@ function parsePayroll(text) {
   setValue("ore_mensili", /ORE\s+CCNL\s*[:=]?\s*(\d{1,3}(?:,\d{1,2})?)/i);
   const payrollItems = [];
   const moneyRx = /(?<![\w/])(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5}(?!\w)/g;
-  const deduction = /tratten|rata\s+addiz|addizionale|irpef|contribut|cessione|sindacal|imposta|pignor|prestito/i;
-  const competence = /lavoro\s+ordinario|straord|indennit|quattordicesima|tredicesima|maggioraz|riposo\s+non|ferie\s+non|premio|buono\s+pasto/i;
+  const deduction = /tratten|rata\\s+add(?:iz|\\.)|add(?:izionale|\\.?(?:com|reg))|irpef|contribut|cessione|sindacal|imposta|pignor|prestito/i;
+  const competence = /lavoro\\s+ordinario|lav\\.?\\s*(?:domen|straor)|straor|straord|domen|fest|magg|indennit|quattordicesima|tredicesima|riposo\\s+non|ferie\\s+non|premio|somma|buono\\s+pasto/i;
   for (const line of lines) {
     const row = line.match(/^\s*(\d{1,5})\s+(.+)$/);
     if (!row) continue;
