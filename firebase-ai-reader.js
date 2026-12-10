@@ -1,4 +1,4 @@
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.400";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.406";
 // Gemini Developer API tramite Firebase AI Logic: unico motore di lettura documentale.
 let modelPromise = null;
 // Evita richieste Gemini sovrapposte: il timeout UI non annulla la richiesta remota.
@@ -8,25 +8,30 @@ async function getModel() {
   modelPromise = (async () => {
     const cfg = window.TURNI_FIREBASE_CONFIG;
     if (!cfg?.enabled || !cfg.firebaseConfig?.apiKey) throw new Error("Configurazione Firebase non disponibile.");
-    const [{ initializeApp, getApps }, { getAI, getGenerativeModel, GoogleAIBackend }] = await Promise.all([
+    const [{ initializeApp, getApps }, { getAI, getGenerativeModel, GoogleAIBackend }, appCheckSdk] = await Promise.all([
       import("https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js"),
-      import("https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js")
+      import("https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js"),
+      import("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js")
     ]);
     const appName = "turni-gemini-ai";
     const app = getApps().find(x => x.name === appName) || initializeApp(cfg.firebaseConfig, appName);
     // AI Logic richiede App Check quando il progetto lo impone.
     if (!cfg.appCheckSiteKey) throw new Error("Manca la chiave del sito reCAPTCHA v3 di Firebase App Check. Configurala in firebase-config.js prima di usare Gemini.");
-    if (cfg.appCheckSiteKey) {
-      const { initializeAppCheck, ReCaptchaV3Provider } = await import("https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js");
-      try { initializeAppCheck(app, { provider: new ReCaptchaV3Provider(cfg.appCheckSiteKey), isTokenAutoRefreshEnabled: true }); } catch (e) {
-        if (!String(e?.message || e).includes("already")) throw e;
-      }
+    const { initializeAppCheck, ReCaptchaV3Provider, getAppCheck, getToken } = appCheckSdk;
+    let appCheck;
+    try {
+      appCheck = initializeAppCheck(app, { provider: new ReCaptchaV3Provider(cfg.appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+    } catch (e) {
+      if (!String(e?.message || e).toLowerCase().includes("already")) throw e;
+      appCheck = getAppCheck(app);
     }
+    if (!appCheck) throw new Error("Firebase App Check non inizializzato.");
     const ai = getAI(app, { backend: new GoogleAIBackend() });
-    return getGenerativeModel(ai, {
+    const model = getGenerativeModel(ai, {
       model: "gemini-4-hydrogen",
       generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 7000, thinkingConfig: { thinkingLevel: "LOW" } }
     }, { timeout: 180000 });
+    return { model, appCheck, getToken };
   })().catch(error => { modelPromise = null; throw error; });
   return modelPromise;
 }
@@ -113,7 +118,18 @@ function normalizeShifts(data) {
 }
 export async function extractWithGemini(kind, documentFiles, learnedHints = []) {
   if (!["payroll", "shifts"].includes(kind)) throw new Error("Tipo documento non supportato.");
-  const model = await getModel();
+  const { model, appCheck, getToken } = await getModel();
+  const appCheckStarted = Date.now();
+  let appCheckToken;
+  try {
+    appCheckToken = await getToken(appCheck, false);
+  } catch (error) {
+    const code = error?.code ? " [" + error.code + "]" : "";
+    throw new Error("Verifica Firebase App Check non riuscita" + code + ": " + (error?.message || String(error)));
+  }
+  const appCheckMs = Date.now() - appCheckStarted;
+  if (!appCheckToken?.token) throw new Error("Firebase App Check non ha restituito un token valido. Controllare provider, chiave e dominio autorizzato.");
+  window.TurniGeminiDiagnostics = { appCheck: "ok", appCheckMs };
   // Un solo file originale per richiesta; nessun motore locale.
   const learned = Array.isArray(learnedHints) ? learnedHints.slice(0, 30).map(rule => ({ field: String(rule.field || "").slice(0, 32), alias: String(rule.alias || "").slice(0, 48) })) : [];
   const archiveForKind = kind === "payroll" ? { id: DOCUMENT_LEARNING_ARCHIVE.id, version: DOCUMENT_LEARNING_ARCHIVE.version, scope: DOCUMENT_LEARNING_ARCHIVE.scope, contract: DOCUMENT_LEARNING_ARCHIVE.contract, payroll: DOCUMENT_LEARNING_ARCHIVE.payroll } : { id: DOCUMENT_LEARNING_ARCHIVE.id, version: DOCUMENT_LEARNING_ARCHIVE.version, scope: DOCUMENT_LEARNING_ARCHIVE.scope, contract: DOCUMENT_LEARNING_ARCHIVE.contract, shifts: DOCUMENT_LEARNING_ARCHIVE.shifts };
@@ -138,6 +154,7 @@ export async function extractWithGemini(kind, documentFiles, learnedHints = []) 
   if (estimatedRequestBytes > 19 * 1024 * 1024) throw new Error("Richiesta troppo grande per il limite inline gratuito di Gemini (20 MB).");
   parts.push(prompt + learnedText);
   if (activeGeminiRequest) throw new Error("Una richiesta Gemini precedente è ancora in elaborazione su Google. Attendi che termini prima di avviare una nuova lettura: non vengono avviate richieste duplicate.");
+  const requestStarted = Date.now();
   const request = model.generateContent(parts);
   activeGeminiRequest = request;
   let result;
@@ -151,6 +168,7 @@ export async function extractWithGemini(kind, documentFiles, learnedHints = []) 
       () => { if (activeGeminiRequest === request) activeGeminiRequest = null; }
     );
   }
+  window.TurniGeminiDiagnostics = { appCheck: "ok", appCheckMs, geminiRequestMs: Date.now() - requestStarted, requestBytes: estimatedRequestBytes };
   const parsed = parseJson(result?.response?.text?.() || result?.response?.text || "");
   return kind === "payroll" ? normalizePayroll(parsed) : normalizeShifts(parsed);
 }
