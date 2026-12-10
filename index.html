@@ -859,17 +859,13 @@ $("uf").onsubmit=async e=>{e.preventDefault();try{await DB.collection("updates")
 $("ulist").onclick=async e=>{const id=e.target.dataset.du;if(!id||!ADMIN)return;try{await DB.doc("updates/"+id).delete()}catch(x){snack("Eliminazione non riuscita")}};
 const loadJs=u=>new Promise((ok,ko)=>{const s=document.createElement("script");let done=false;const timer=setTimeout(()=>{if(done)return;done=true;s.remove();ko({code:"lib",detail:"tempo scaduto nel caricamento del componente"})},15000);s.src=u;s.onload=()=>{if(done)return;done=true;clearTimeout(timer);ok()};s.onerror=()=>{if(done)return;done=true;clearTimeout(timer);ko({code:"lib",detail:"componente locale non installato: "+u})};document.head.appendChild(s)});
 function aiErr(x){
- console.error("Lettura Gemini non riuscita:",x);
- const status=Number(x?.status||x?.customData?.status||x?.httpStatus||0);
- const code=String(x?.code||x?.customData?.code||"").replace(/[<>]/g,"").slice(0,90);
- const message=String(x?.message||x?.details||x?.error?.message||"Errore sconosciuto").replace(/[<>]/g,"").slice(0,220);
- const raw=[message,code?"code="+code:"",status?"status="+status:""].filter(Boolean).join(" | ").slice(0,260);
- if(status===429||/\b429\b|quota|resource exhausted|rate.?limit/i.test(raw))return "Gemini ha raggiunto il limite gratuito del progetto o la capacità temporanea del modello. Attendi il ripristino della quota e riprova. — "+raw;
- if(status===413||/\b413\b|payload too large|request entity too large/i.test(raw))return "Il documento supera il limite di dimensione della richiesta Gemini. Usa un PDF più leggero. — "+raw;
- if(status===401||status===403||/api.?key|permission|app.?check|unauthorized|forbidden/i.test(raw))return "Gemini non è autorizzato: controlla API, App Check e configurazione Firebase. — "+raw;
- if(/invalid argument|unsupported mime|mime.?type/i.test(raw))return "Gemini non accetta il formato del documento. Usa PDF, JPG, PNG o WEBP. — "+raw;
- return "La lettura locale non è riuscita. Nessun dato è stato salvato. — "+raw;
+ const message=String(x?.message||x?.details||x?.error?.message||"Errore sconosciuto").replace(/[<>]/g,"").slice(0,240);
+ if(/failed to fetch|network|load failed|importing a module script/i.test(message))return "Connessione non disponibile: il lettore deve scaricare le librerie PDF/OCR e il modello italiano. — "+message;
+ if(/password|encrypted/i.test(message))return "Il PDF è protetto da password. Rimuovi la protezione e riprova.";
+ if(/invalid pdf|malformed|format error/i.test(message))return "Il PDF non è valido o è danneggiato. — "+message;
+ return "La lettura locale non è riuscita. Nessun dato è stato salvato. — "+message;
 }
+
 const cleanPost=p=>String(p||"").replace(/\bVIGILANZA\s+FISSA\b/gi,"").replace(/A\.?O\.?U\.?C\.?\s*POLICLINICO(\s+DI)?\s+BARI/gi,"").replace(/P(?:iazza|\.?zza|\.)?\s*Giulio\s+Cesare,?\s*(?:n\.?\s*)?11(?:\s*[-–,]?\s*(?:70124\s*)?Bari)?/gi,"").replace(/\s*[-–]\s*[-–]\s*/g," - ").replace(/^[\s\-–,\/]+|[\s\-–,\/]+$/g,"").trim();
 let aiKind="p";
 $("aip").onclick=()=>{aiKind="p";$("aif").click()};$("ait").onclick=()=>{aiKind="s";$("aif").click()};
