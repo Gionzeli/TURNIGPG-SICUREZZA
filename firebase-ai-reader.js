@@ -26,7 +26,7 @@ async function getModel() {
     return getGenerativeModel(ai, {
       model: "gemini-4-hydrogen",
       generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 7000, thinkingConfig: { thinkingLevel: "LOW" } }
-    });
+    }, { timeout: 180000 });
   })().catch(error => { modelPromise = null; throw error; });
   return modelPromise;
 }
@@ -141,9 +141,16 @@ export async function extractWithGemini(kind, documentFiles, learnedHints = []) 
   const request = model.generateContent(parts);
   activeGeminiRequest = request;
   let result;
+  let timeoutId;
   try {
-    result = await Promise.race([request, new Promise((_, reject) => setTimeout(() => reject(new Error("Gemini non ha restituito una risposta entro 60 secondi. L'app ha smesso di attendere, ma la richiesta Google potrebbe essere ancora in elaborazione; evita di ripetere subito l'invio.")), 60000))]);
+    result = await Promise.race([
+      request,
+      new Promise((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error("Gemini non ha restituito una risposta entro 180 secondi. La richiesta potrebbe essere ancora in elaborazione su Google; non ripetere subito l'invio.")), 180000);
+      })
+    ]);
   } finally {
+    if (timeoutId) clearTimeout(timeoutId);
     request.then(() => { if (activeGeminiRequest === request) activeGeminiRequest = null; }, () => { if (activeGeminiRequest === request) activeGeminiRequest = null; });
   }
   const parsed = parseJson(result?.response?.text?.() || result?.response?.text || "");
