@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.394",
+    "d": "2026-12-10",
+    "t": "Corretto il caricamento di PDF.js con percorso risolto rispetto al modulo e cache aggiornata; Gemini resta l’unico motore di lettura dei documenti."
+  },
+  {
     "v": "3.393",
     "d": "2026-12-10",
     "t": "Lettura cedolini e turni affidata direttamente a Gemini: PaddleOCR escluso dal percorso di importazione. Gemini riceve istruzioni esplicite di ignorare e non restituire dati personali; prima dell’invio è richiesto consenso informato perché le immagini possono contenerli."
