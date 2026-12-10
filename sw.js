@@ -5,7 +5,12 @@ const ASSETS = ["./","index.html","firebase-config.js","favicon.ico","manifest.w
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(VERSION);
-    await cache.addAll(["./","index.html","updates.json"]);\n    await Promise.allSettled(ASSETS.filter(asset => !["./","index.html","updates.json"].includes(asset)).map(async asset => {\n      const response = await fetch(asset, { cache: "reload" });\n      if (!response.ok) throw new Error("Asset non disponibile: " + asset);\n      await cache.put(asset, response);\n    }));
+    await cache.addAll(["./","index.html","updates.json"]);
+    await Promise.allSettled(ASSETS.filter(asset => !["./","index.html","updates.json"].includes(asset)).map(async asset => {
+      const response = await fetch(asset, { cache: "reload" });
+      if (!response.ok) throw new Error("Asset non disponibile: " + asset);
+      await cache.put(asset, response);
+    }));
     await self.skipWaiting();
   })());
 });
