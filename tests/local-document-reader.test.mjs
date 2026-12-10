@@ -1,0 +1,130 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { __test } from "../local-document-reader.mjs";
+
+test("riconosce i sei turni G4 e il riposo programmato", () => {
+  const text = `AZIENDA G4 VIGILANZA
+PROGRAMMA ORDINE DI SERVIZIO DAL 16/11/2026 AL 22/11/2026
+16 lun 08:00 16:00 POLICLINICO - GINECOLOGIA OSTETRICIA 8,00
+17 mar 06:00 14:00 POLICLINICO - PADIGLIONE OCULISTICO 8,00
+18 mer 14:00 22:00 POLICLINICO - PSICHIATRIA 8,00
+19 gio 22:00 06:00 POLICLINICO - NEUROPSICHIATRIA INFANTILE 8,00
+20 ven 22:00 06:00 POLICLINICO - PS CAMERA CALDA 8,00
+21 sab 22:00 06:00 POLICLINICO - PS CAMERA CALDA 8,00
+22 dom RIPOSO SEMPLICE`;
+  const shifts = __test.parseShifts(text);
+  assert.equal(shifts.length, 7);
+  assert.equal(shifts[0].date, "2026-11-16");
+  assert.equal(shifts[0].start_time, "08:00");
+  assert.equal(shifts[0].end_time, "16:00");
+  assert.match(shifts[0].post, /GINECOLOGIA OSTETRICIA/);
+  assert.equal(shifts[3].date, "2026-11-19");
+  assert.equal(shifts[3].hours, 8);
+  assert.equal(shifts[6].type, "riposo");
+});
+
+
+test("riconosce i turni Securpol con due servizi nello stesso giorno e riposo compensativo", () => {
+  const text = `SECURPOL PUGLIA
+PERIODO: 16/10/2026 - 22/10/2026
+16/10/26 VEN 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI PRONTO SOCCORSO AREA VERDE
+14,00 18,00 VIGILANZA FISSA AOUC POLICLINICO BARI INGRESSO VARCO VIA STORELLI
+17/10/26 SAB 18,00 6,00 VIGILANZA FISSA AOUC POLICLINICO BARI U.O. PSICHIATRIA UNIVERSITARIA
+18/10/26 DOM 18,00 6,00 VIGILANZA FISSA AOUC POLICLINICO BARI FARMACIA MODUGNO
+19/10/26 LUN 18,00 6,00 VIGILANZA FISSA AOUC POLICLINICO BARI PRONTO SOCCORSO OCULISTICO
+20/10/26 MAR 22,00 6,00 VIGILANZA FISSA AOUC POLICLINICO BARI P.S. VARCO VIALE ENNIO
+21/10/26 MER RIPOSO COMPENSATIVO
+22/10/26 GIO 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI INGRESSO P.S. VARCO PIETROCOLA`;
+  const shifts = __test.parseShifts(text);
+  assert.equal(shifts.length, 8);
+  assert.equal(shifts[0].date, "2026-10-16");
+  assert.equal(shifts[0].start_time, "06:00");
+  assert.equal(shifts[1].date, "2026-10-16");
+  assert.equal(shifts[1].start_time, "14:00");
+  assert.match(shifts[0].post, /PRONTO SOCCORSO AREA VERDE/);
+  assert.equal(shifts[6].type, "riposo_compensativo");
+  assert.equal(shifts[7].date, "2026-10-22");
+});
+
+
+test("riconosce il cedolino Zucchetti Securpol: paga base, scatti, voci e netto", () => {
+  const text = `PERIODO DI RIFERIMENTO SETTEMBRE 2026
+LIVELLO 4
+GUARDIA PART.GIUR.
+CNEL HV17
+Paga base Scatti
+RETRIBUZIONE
+I I 1.468,88000 84,52000
+PROSSIMO SCATTO 7-2027 TOTALE 1.553,40000
+* * Z00001 Retribuzione 59,74615 15,00000 GG 896,19
+* * Z00250 Ferie godute 59,74615 11,00000 GG 657,21
+* * Z40030 Straordinario 30% 11,67295 40,50000 ORE 472,75
+* * 000293 IND.LAV.DOMENICA 0,71000 16,00000 ORE 11,36
+* * 004096 IND.LAV.NOTT. 4,18000 6,00000 GG 25,08
+ZPS000 Trattenuta sindacale 1,00000 14,69
+Z00000 Contributo IVS 2.234,00 9,19000 % 205,31
+F02010 IRPEF lorda 458,58
+F03020 Ritenute IRPEF 235,71
+F09110 Addizionale regionale 2025 PUGLIA Residuo 67,49 33,75
+F09130 Addizionale comunale 2025 Residuo 27,08 13,54
+F09140 Acconto addiz. comunale 2026 Residuo 13,50 6,76
+TOTALE COMPETENZE 2.234,43
+TOTALE TRATTENUTE 592,00
+NETTO DEL MESE 1.643,00`;
+  const payroll = __test.parsePayroll(text);
+  assert.equal(payroll.profile.cnel, "HV17");
+  assert.equal(payroll.profile.level, "4");
+  assert.match(payroll.profile.role, /GUARDIA PART/);
+  assert.equal(payroll.values.paga_base, 1468.88);
+  assert.equal(payroll.values.scatti, 84.52);
+  const items = payroll.payroll_items;
+  const find = label => items.find(x => x.label === label);
+  assert.equal(find("Retribuzione")?.competence, 896.19);
+  assert.equal(find("Ferie godute")?.competence, 657.21);
+  assert.equal(find("Straordinario 30%")?.competence, 472.75);
+  assert.equal(find("Addizionale regionale 2025 PUGLIA Residuo")?.withholding, 33.75);
+  assert.equal(find("Acconto addiz. comunale 2026 Residuo")?.withholding, 6.76);
+  assert.equal(find("TOTALE COMPETENZE")?.competence, 2234.43);
+  assert.equal(find("TOTALE TRATTENUTE")?.withholding, 592);
+  assert.equal(find("NETTO DEL MESE")?.competence, 1643);
+});
+
+test("riconosce i campi principali e le voci di un cedolino G4 HV17", () => {
+  const text = `G4 VIGILANZA S.P.A.
+SERVIZI FIDUCIARI
+MESE RETRIBUITO SETTEMBRE 2026
+LIVELLO COD. % P. TIME ORE CCNL GG. DATA CESSAZIONE LIV CCNL 1.296,43 22 PORTIERE PRIVATO 85 D 4 173,00 22
+8002 LAVORO ORDINARIO (giorni) 22,00 58,92864 1.296,43
+8016 STRAOR. DOMEN./FEST. 50% 4,00 11,24072 44,96
+8034 LAV.DOMEN. solo magg. 15% 32,00 1,12407 35,97
+8019 LAV. STRAORD. NOTT.35% 8,00 10,11665 80,93
+866 INDENNITA' SESTO GIORNO 3,00 5,89286 17,68
+8025 LAVORO STRAORD. 25% 1,00 9,36727 9,37
+173 QUATTORDICESIMA RES.MESE 1,00 108,03583 108,04
+9117 RATA ADDIZ.REGIONALE A.P. 26,27
+9119 RATA ADD.COMUNALE A.P. 10,74
+9838 IMPOSTA SOST. 5% L.199/25 12,70
+Codice CNEL HV17
+TOTALE LORDO IMPON. CONTR. SOC. CONTRIBUTO 1 CONTRIBUTO 2 CONTRIBUTO 3 CONTRIBUTO 4 CONTRIBUTO 5 TOTALE CONTRIBUTI SOCIALI
+1.593,38 1.593,00 155,48 2,78 158,26
+IMP. T.S. TFR ANTE 2001 NETTO %
+NETTO BUSTA ATTUALE
+0,54 1.382,00
+FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES.
+16,51 8,56 7,95 36,00`;
+  const payroll = __test.parsePayroll(text);
+  assert.equal(payroll.profile.cnel, "HV17");
+  assert.equal(payroll.profile.role, "PORTIERE PRIVATO");
+  assert.equal(payroll.profile.level, "4");
+  assert.equal(payroll.values.ore_mensili, 173);
+  const items = payroll.payroll_items;
+  const find = label => items.find(x => x.label === label);
+  assert.equal(find("LAVORO ORDINARIO (giorni)")?.competence, 1296.43);
+  assert.equal(find("STRAOR. DOMEN./FEST. 50%")?.competence, 44.96);
+  assert.equal(find("LAV.DOMEN. solo magg. 15%")?.competence, 35.97);
+  assert.equal(find("RATA ADDIZ.REGIONALE A.P.")?.withholding, 26.27);
+  assert.equal(find("RATA ADD.COMUNALE A.P.")?.withholding, 10.74);
+  assert.equal(find("TOTALE LORDO")?.competence, 1593.38);
+  assert.equal(find("TOTALE CONTRIBUTI SOCIALI")?.withholding, 158.26, JSON.stringify(items.filter(x => /TOTALE|NETTO/.test(x.label))));
+  assert.equal(find("NETTO BUSTA")?.competence, 1382);
+});

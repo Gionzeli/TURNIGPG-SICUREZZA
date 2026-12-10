@@ -1,0 +1,47 @@
+name: Local document reader checks
+on:
+  push:
+    branches:
+      - feature/lettore-locale-pdf-3.417
+    paths:
+      - "local-document-reader.js"
+      - "index.html"
+      - "tests/local-document-reader.test.mjs"
+      - ".github/workflows/local-document-reader-tests.yml"
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check reader module syntax
+        run: |
+          cp local-document-reader.js local-document-reader.mjs
+          node --check local-document-reader.mjs
+      - name: Run document parser tests
+        run: node --test tests/local-document-reader.test.mjs
+      - name: Check inline application scripts
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          html = pathlib.Path("index.html").read_text()
+          scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)</script>', html, re.I)
+          out = pathlib.Path("/tmp/inline-check")
+          out.mkdir(exist_ok=True)
+          for i, script in enumerate(scripts):
+              if script.strip():
+                  (out / f"script-{i}.js").write_text(script)
+          PY
+          for file in /tmp/inline-check/*.js; do node --check "$file"; done
+      - name: Verify public CDN assets
+        run: |
+          curl -fsSI --retry 2 "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs" >/dev/null
+          curl -fsSI --retry 2 "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs" >/dev/null
+          curl -fsSI --retry 2 "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js" >/dev/null
+          curl -fsSI --retry 2 "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js" >/dev/null
+          curl -fsSI --retry 2 "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/tesseract-core.wasm.js" >/dev/null
+          curl -fsSI --retry 2 "https://tessdata.projectnaptha.com/4.0.0/ita.traineddata.gz" >/dev/null
+      - name: Check service worker syntax
+        run: node --check sw.js
