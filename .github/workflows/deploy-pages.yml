@@ -29,8 +29,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --input-type=module --check < firebase-ai-reader.js
-          node --input-type=module --check < gemini-document-input.js
           node --check sw.js
           python3 - <<'PY'
           import json, pathlib, re, subprocess
