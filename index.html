@@ -521,7 +521,7 @@ details summary{padding:3px 0;font-weight:650}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.400",ADMIN_WA="393923801549";
+const APP_VER="3.401",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo lavorato","tg w"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","permesso_lavorato"];
@@ -886,11 +886,11 @@ async function aiImport(kind,f,st){
   const allowGemini=(kind==="p"||kind==="t")&&confirm("LETTURA CON GOOGLE GEMINI — CONSENSO NECESSARIO\n\nIl PDF o l’immagine originale viene inviato a Google tramite Firebase AI Logic. Non viene eseguito alcun lettura locale né viene creata una copia oscurata. Gemini riceve istruzioni per ignorare nomi, cognomi, codici fiscali, matricole, IBAN, indirizzi, recapiti, firme e identificativi, ma questi dati restano visibili nel file e vengono comunque trasmessi a Google.\n\nIMPORTANTE — PIANO GRATUITO: Google dichiara che i contenuti inviati con il livello gratuito Gemini Developer API possono essere utilizzati per migliorare i propri prodotti. Le quote sono limitate e variabili; se la quota è esaurita l’app non cambia modello e non passa a un servizio a pagamento.\n\nProcedi solo se sei autorizzato a condividere il documento e dopo aver informato l’interessato. Se rifiuti, nessun invio o importazione avverrà. Confermi l’invio del documento originale a Google Gemini?");
   if(!allowGemini)throw new Error("Lettura annullata: è necessario autorizzare Gemini. Nessun dato è stato modificato.");
   st.textContent="Preparazione del documento per Gemini…";
-  const inputModule=await import("./gemini-document-input.js?v=3.400");
+  const inputModule=await import("./gemini-document-input.js?v=3.401");
   const geminiInput=await inputModule.prepareGeminiInput(f,st);
   if(geminiInput?.directGemini!==true||!Array.isArray(geminiInput.pages)||geminiInput.pages.length!==1)throw new Error("Documento non disponibile per Gemini.");
   fase="lettura Gemini";st.textContent="Gemini sta leggendo il documento…";
-  const aiModule=await import("./firebase-ai-reader.js?v=3.400");
+  const aiModule=await import("./firebase-ai-reader.js?v=3.401");
   lastGeminiDocumentResult=await aiModule.extractWithGemini(kind==="p"?"payroll":"shifts",geminiInput.pages,[]);
   fase="lettura Gemini e preparazione anteprima";st.textContent="Gemini ha terminato: controllo dei dati riconosciuti…";
   let o;
@@ -1094,7 +1094,7 @@ $("insgo").onclick=()=>{const role=["gpg","sicurezza","portierato"].includes(X.r
 try{window.addEventListener&&window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();DEFI=e;extra();insBar()});window.addEventListener&&window.addEventListener("appinstalled",()=>{DEFI=null;insBar()})}catch(e){}
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-install]")){const role=["gpg","sicurezza","portierato"].includes(X.role)?X.role:"gpg";location.href="install-"+role+".html"}});
 function mergeUpdates(items){const all=[...STATIC_UPD,...(Array.isArray(items)?items:[]).filter(u=>!String(u.id||"").startsWith("s"))],seen=new Set(),ver=u=>String(u.v||"0").split(".").map(n=>parseInt(n,10)||0);UPD=all.filter(u=>{const k=String(u.v||"")+"|"+String(u.t||"");if(seen.has(k))return false;seen.add(k);return true}).sort((x,y)=>{const a=ver(x),b=ver(y);for(let i=0;i<Math.max(a.length,b.length);i++){const d=(b[i]||0)-(a[i]||0);if(d)return d}return(y.d||0)-(x.d||0)}).slice(0,1);renderUpd()}
-async function loadUpd(){try{const r=await fetch("updates.json?rev=20261210-3400",{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);const a=await r.json();if(!Array.isArray(a))throw new Error("Elenco aggiornamenti non valido");STATIC_UPD=a.map((u,i)=>({id:"s"+i,...u}));mergeUpdates(UPD)}catch(e){console.warn("Aggiornamenti locali non caricati",e);mergeUpdates(UPD)}}
+async function loadUpd(){try{const r=await fetch("updates.json?rev=20261210-3401",{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);const a=await r.json();if(!Array.isArray(a))throw new Error("Elenco aggiornamenti non valido");STATIC_UPD=a.map((u,i)=>({id:"s"+i,...u}));mergeUpdates(UPD)}catch(e){console.warn("Aggiornamenti locali non caricati",e);mergeUpdates(UPD)}}
 const ROLES={gpg:"guardia particolare giurata (GPG)",sicurezza:"addetto alla sicurezza",portierato:"addetto al portierato"};
 const roleTxt=()=>ROLES[X.role]||"lavoratore a turni di vigilanza, sicurezza o portierato";
 function applyRole(){
@@ -1179,7 +1179,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.9"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.400").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.401").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
