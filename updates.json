@@ -1,8 +1,8 @@
 [
   {
-    "v": "3.402",
+    "v": "3.403",
     "d": "2026-12-10",
-    "t": "Gemini: protezione dalle richieste duplicate",
-    "b": "Corretta la gestione delle richieste Gemini: il timeout dell'app non annulla la richiesta Google; l'app ora impedisce invii sovrapposti finché la richiesta precedente non termina."
+    "t": "Gemini più rapido — modello Hydrogen",
+    "b": "Aggiornato il lettore al modello Gemini 4 Hydrogen, modello Firebase AI Logic a bassa latenza disponibile senza piano a pagamento. Gemini resta l'unico motore. Protezione contro richieste duplicate mantenuta."
   }
 ]
