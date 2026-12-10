@@ -189,7 +189,7 @@ function parsePayroll(text) {
   const profile = {};
   const cnel = flat.match(/Codice\s+CNEL\s+([A-Z0-9]+)/i); if (cnel) profile.cnel = cnel[1].toUpperCase();
   const role = flat.match(/\b(PORTIERE\s+PRIVATO|GUARDIA\s+PARTICOLARE\s+GIURATA|GPG|OPERATORE\s+FIDUCIARIO)\b/i); if (role) profile.role = role[1].toUpperCase();
-  const level = flat.match(/\bLIVELLO\b[\s\S]{0,100}?\b([1-7]|[A-F])\b/i); if (level) profile.level = level[1].toUpperCase();
+  const level = flat.match(/\bLIVELLO\b[\s\S]{0,160}?\b([1-7])\s*(?=\d{2,3}(?:,\d{2})?|\b|$)/i); if (level) profile.level = level[1];
   const section = flat.match(/\b(VIGILANZA\s+PRIVATA|SERVIZI\s+FIDUCIARI|SERVIZI\s+DI\s+SICUREZZA)\b/i); if (section) profile.section = section[1];
   const values = {}, evidence = {};
   const amount = "(\\d{1,3}(?:\\.\\d{3})*,\\d{2,5}|\\d+,\\d{2,5})";
