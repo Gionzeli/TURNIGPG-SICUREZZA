@@ -23,6 +23,29 @@ PROGRAMMA ORDINE DI SERVIZIO DAL 16/11/2026 AL 22/11/2026
   assert.equal(shifts[6].type, "riposo");
 });
 
+
+test("riconosce i turni Securpol con due servizi nello stesso giorno e riposo compensativo", () => {
+  const text = `SECURPOL PUGLIA
+PERIODO: 16/10/2026 - 22/10/2026
+16/10/26 VEN 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI PRONTO SOCCORSO AREA VERDE
+14,00 18,00 VIGILANZA FISSA AOUC POLICLINICO BARI INGRESSO VARCO VIA STORELLI
+17/10/26 SAB 18,00 6,00 VIGILANZA FISSA AOUC POLICLINICO BARI U.O. PSICHIATRIA UNIVERSITARIA
+18/10/26 DOM 18,00 6,00 VIGILANZA FISSA AOUC POLICLINICO BARI FARMACIA MODUGNO
+19/10/26 LUN 18,00 6,00 VIGILANZA FISSA AOUC POLICLINICO BARI PRONTO SOCCORSO OCULISTICO
+20/10/26 MAR 22,00 6,00 VIGILANZA FISSA AOUC POLICLINICO BARI P.S. VARCO VIALE ENNIO
+21/10/26 MER RIPOSO COMPENSATIVO
+22/10/26 GIO 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI INGRESSO P.S. VARCO PIETROCOLA`;
+  const shifts = __test.parseShifts(text);
+  assert.equal(shifts.length, 8);
+  assert.equal(shifts[0].date, "2026-10-16");
+  assert.equal(shifts[0].start_time, "06:00");
+  assert.equal(shifts[1].date, "2026-10-16");
+  assert.equal(shifts[1].start_time, "14:00");
+  assert.match(shifts[0].post, /PRONTO SOCCORSO AREA VERDE/);
+  assert.equal(shifts[6].type, "riposo_compensativo");
+  assert.equal(shifts[7].date, "2026-10-22");
+});
+
 test("riconosce i campi principali e le voci di un cedolino G4 HV17", () => {
   const text = `G4 VIGILANZA S.P.A.
 SERVIZI FIDUCIARI
