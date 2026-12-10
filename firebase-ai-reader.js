@@ -1,4 +1,4 @@
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.387";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.390";
 // Gemini tramite Firebase AI Logic: riceve solo pagine rasterizzate e oscurate localmente, mai file originali.
 let modelPromise = null;
 const MAX_INPUT = 42000;
@@ -55,7 +55,7 @@ async function getModel() {
     const ai = getAI(app, { backend: new GoogleAIBackend() });
     return getGenerativeModel(ai, {
       model: cfg.aiModel || "gemini-3.8-flash",
-      generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 7000 }
+      generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 7000, thinkingConfig: { thinkingLevel: "LOW" } }
     });
   })().catch(error => { modelPromise = null; throw error; });
   return modelPromise;
