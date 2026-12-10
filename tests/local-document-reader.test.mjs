@@ -46,6 +46,49 @@ PERIODO: 16/10/2026 - 22/10/2026
   assert.equal(shifts[7].date, "2026-10-22");
 });
 
+
+test("riconosce il cedolino Zucchetti Securpol: paga base, scatti, voci e netto", () => {
+  const text = `PERIODO DI RIFERIMENTO SETTEMBRE 2026
+LIVELLO 4
+GUARDIA PART.GIUR.
+CNEL HV17
+Paga base Scatti
+RETRIBUZIONE
+I I 1.468,88000 84,52000
+PROSSIMO SCATTO 7-2027 TOTALE 1.553,40000
+* * Z00001 Retribuzione 59,74615 15,00000 GG 896,19
+* * Z00250 Ferie godute 59,74615 11,00000 GG 657,21
+* * Z40030 Straordinario 30% 11,67295 40,50000 ORE 472,75
+* * 000293 IND.LAV.DOMENICA 0,71000 16,00000 ORE 11,36
+* * 004096 IND.LAV.NOTT. 4,18000 6,00000 GG 25,08
+ZPS000 Trattenuta sindacale 1,00000 14,69
+Z00000 Contributo IVS 2.234,00 9,19000 % 205,31
+F02010 IRPEF lorda 458,58
+F03020 Ritenute IRPEF 235,71
+F09110 Addizionale regionale 2025 PUGLIA Residuo 67,49 33,75
+F09130 Addizionale comunale 2025 Residuo 27,08 13,54
+F09140 Acconto addiz. comunale 2026 Residuo 13,50 6,76
+TOTALE COMPETENZE 2.234,43
+TOTALE TRATTENUTE 592,00
+NETTO DEL MESE 1.643,00`;
+  const payroll = __test.parsePayroll(text);
+  assert.equal(payroll.profile.cnel, "HV17");
+  assert.equal(payroll.profile.level, "4");
+  assert.match(payroll.profile.role, /GUARDIA PART/);
+  assert.equal(payroll.values.paga_base, 1468.88);
+  assert.equal(payroll.values.scatti, 84.52);
+  const items = payroll.payroll_items;
+  const find = label => items.find(x => x.label === label);
+  assert.equal(find("Retribuzione")?.competence, 896.19);
+  assert.equal(find("Ferie godute")?.competence, 657.21);
+  assert.equal(find("Straordinario 30%")?.competence, 472.75);
+  assert.equal(find("Addizionale regionale 2025 PUGLIA Residuo")?.withholding, 33.75);
+  assert.equal(find("Acconto addiz. comunale 2026 Residuo")?.withholding, 6.76);
+  assert.equal(find("TOTALE COMPETENZE")?.competence, 2234.43);
+  assert.equal(find("TOTALE TRATTENUTE")?.withholding, 592);
+  assert.equal(find("NETTO DEL MESE")?.competence, 1643);
+});
+
 test("riconosce i campi principali e le voci di un cedolino G4 HV17", () => {
   const text = `G4 VIGILANZA S.P.A.
 SERVIZI FIDUCIARI
