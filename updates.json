@@ -1,8 +1,8 @@
 [
   {
-    "v": "3.403",
+    "v": "3.404",
     "d": "2026-12-10",
-    "t": "Gemini più rapido — modello Hydrogen",
-    "b": "Aggiornato il lettore al modello Gemini 4 Hydrogen, modello Firebase AI Logic a bassa latenza disponibile senza piano a pagamento. Gemini resta l'unico motore. Protezione contro richieste duplicate mantenuta."
+    "t": "Timeout Gemini allineato a Firebase",
+    "b": "Allineato il tempo massimo di attesa dell'app a 180 secondi, come previsto da Firebase AI Logic. Gemini resta l'unico motore; nessun dato viene salvato se la risposta non arriva."
   }
 ]
