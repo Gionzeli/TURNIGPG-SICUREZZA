@@ -35,5 +35,13 @@ jobs:
                   (out / f"script-{i}.js").write_text(script)
           PY
           for file in /tmp/inline-check/*.js; do node --check "$file"; done
+      - name: Verify public CDN assets
+        run: |
+          curl -fsSI --retry 2 "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs" >/dev/null
+          curl -fsSI --retry 2 "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs" >/dev/null
+          curl -fsSI --retry 2 "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js" >/dev/null
+          curl -fsSI --retry 2 "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js" >/dev/null
+          curl -fsSI --retry 2 "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/tesseract-core.wasm.js" >/dev/null
+          curl -fsSI --retry 2 "https://tessdata.projectnaptha.com/4.0.0/ita.traineddata.gz" >/dev/null
       - name: Check service worker syntax
         run: node --check sw.js
