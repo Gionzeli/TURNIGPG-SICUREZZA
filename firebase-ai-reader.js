@@ -54,7 +54,7 @@ async function getModel() {
     }
     const ai = getAI(app, { backend: new GoogleAIBackend() });
     return getGenerativeModel(ai, {
-      model: cfg.aiModel || "gemini-4-hydrogen",
+      model: cfg.aiModel || "gemini-3.8-flash",
       generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 7000 }
     });
   })().catch(error => { modelPromise = null; throw error; });
