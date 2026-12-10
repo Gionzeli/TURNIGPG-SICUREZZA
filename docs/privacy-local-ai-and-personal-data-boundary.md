@@ -3,7 +3,7 @@
 ## Motore e percorso dati
 
 - Cedolini e turni vengono letti esclusivamente da Gemini Developer API tramite Firebase AI Logic (GoogleAIBackend).
-- Non viene caricato né eseguito alcun motore OCR locale, modello ONNX o runtime di inferenza sul dispositivo.
+- Non viene caricato né eseguito alcun motore di lettura locale, modello ONNX o runtime di inferenza sul dispositivo.
 - L'app invia direttamente a Google un PDF, JPG, PNG o WEBP originale, solo dopo consenso esplicito.
 - Prima dell'invio il codice controlla formato e dimensione; non esegue oscuramento, anonimizzazione o rimozione dei metadati.
 - Gemini riceve istruzioni per ignorare nomi, cognomi, codici fiscali, matricole, IBAN, indirizzi, recapiti, firme e identificativi. Questa istruzione non oscura i dati e non garantisce che il servizio non li tratti: i dati visibili nel documento vengono trasmessi.
