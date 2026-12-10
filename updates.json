@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.407",
+    "d": "2026-12-10",
+    "t": "Ripristinata la logica del lettore turni originale",
+    "b": "Il lettore turni usa la logica del progetto precedente per riconoscere postazioni, più servizi nello stesso giorno, riposi, riposi compensativi, ferie, permessi e malattie. Rimane attiva la Gemini già configurata tramite Firebase; nessuna chiave Emergent o nuovo motore."
+  },
+  {
     "v": "3.406",
     "d": "2026-12-10",
     "t": "Verifica App Check prima della lettura Gemini",
