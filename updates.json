@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.418",
+    "date": "2026-12-10",
+    "title": "Riconoscimento esteso delle voci cedolino",
+    "description": "Amplia la lettura locale delle voci abbreviate G4 e Securpol: indennità notturne, straordinari, maggiorazioni, ferie, permessi, quattordicesima e trattenute. Aggiornamento del lettore senza chiavi API."
+  },
+  {
     "version": "3.417",
     "date": "2026-12-10",
     "title": "Nuovo lettore PDF locale per turni e cedolini",
