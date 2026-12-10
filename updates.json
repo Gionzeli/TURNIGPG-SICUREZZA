@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.406",
+    "d": "2026-12-10",
+    "t": "Verifica App Check prima della lettura Gemini",
+    "b": "Aggiunta verifica esplicita del token Firebase App Check prima dell'invio a Gemini. In caso di errore mostra il codice reale; misura separatamente il tempo App Check e la richiesta Gemini senza registrare token o contenuti dei documenti."
+  },
+  {
     "v": "3.405",
     "d": "2026-12-10",
     "t": "Diagnostica Gemini più precisa",
