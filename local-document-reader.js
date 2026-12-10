@@ -217,12 +217,17 @@ function parsePayroll(text) {
     payrollItems.push(item);
   }
   const summaryRules = [
-    ["TOTALE LORDO",/TOTALE\s+LORDO[\s\S]{0,100}?([\d.]+,\d{2})/i,"competence"],
-    ["TOTALE CONTRIBUTI SOCIALI",/TOTALE\s+CONTRIBUTI\s+SOCIALI[\s\S]{0,100}?([\d.]+,\d{2})/i,"withholding"],
-    ["NETTO BUSTA",/NETTO\s+BUSTA(?:\s+ATTUALE)?[\s\S]{0,100}?([\d.]+,\d{2})/i,"competence"]
+    { label: "TOTALE LORDO", regex: /TOTALE\\s+LORDO/i, pick: "first", kind: "competence" },
+    { label: "TOTALE CONTRIBUTI SOCIALI", regex: /TOTALE\\s+CONTRIBUTI\\s+SOCIALI/i, pick: "last", kind: "withholding" },
+    { label: "NETTO BUSTA", regex: /NETTO\\s+BUSTA(?:\\s+ATTUALE)?/i, pick: "last", kind: "competence" }
   ];
-  for (const [label,regex,kind] of summaryRules) {
-    const m=flat.match(regex); if(m){const value=money(m[1]);if(value!==null)payrollItems.push({code:"",label,withholding:kind==="withholding"?value:null,competence:kind==="competence"?value:null,evidence:m[0].slice(0,180)});}
+  for (const rule of summaryRules) {
+    const m = rule.regex.exec(flat);
+    if (!m) continue;
+    const tail = flat.slice(m.index + m[0].length, m.index + m[0].length + 180);
+    const amounts = [...tail.matchAll(moneyRx)].map(x => money(x[0])).filter(x => x !== null);
+    const value = rule.pick === "first" ? amounts[0] : amounts[amounts.length - 1];
+    if (value !== undefined) payrollItems.push({ code: "", label: rule.label, withholding: rule.kind === "withholding" ? value : null, competence: rule.kind === "competence" ? value : null, evidence: (m[0] + " " + tail).slice(0,180) });
   }
   const seen = new Set();
   const unique = payrollItems.filter(item=>{const key=[item.code,item.label,item.withholding,item.competence].join("|");if(seen.has(key))return false;seen.add(key);return true;});
