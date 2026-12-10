@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.414",
+    "date": "2026-12-10",
+    "title": "Correzione chiave Gemini e codifica header",
+    "description": "Ripuliti spazi e caratteri invisibili incollati nel campo chiave Gemini e aggiunto un controllo preventivo per evitare errori del browser negli header HTTP. La chiave resta solo in memoria della pagina."
+  },
+  {
     "version": "3.413",
     "date": "2026-12-10",
     "title": "Retry automatico errori temporanei Gemini",

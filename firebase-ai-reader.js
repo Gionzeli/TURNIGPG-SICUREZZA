@@ -1,9 +1,13 @@
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.412";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.414";
 // Chiamata diretta Gemini Developer API: chiave fornita dall'utente, solo in memoria.
 let activeGeminiRequest = null;
 function getApiKey() {
-  const key = String(window.TURNI_GEMINI_API_KEY || "").trim();
+  const pasted = String(window.TURNI_GEMINI_API_KEY || "");
+  const key = pasted
+    .replace(/[\\s\\u200B-\\u200D\\u2060\\uFEFF]/gu, "")
+    .replace(/^["'“”‘’]+|["'“”‘’]+$/gu, "");
   if (!key) throw new Error("Inserisci la tua chiave Gemini nel campo dedicato prima della lettura.");
+  if (/[^\\x21-\\x7E]/u.test(key)) throw new Error("La chiave Gemini contiene caratteri non validi o invisibili. Ricopiala direttamente da Google AI Studio, senza aggiungere testo o virgolette.");
   return key;
 }
 function parseJson(text) {
