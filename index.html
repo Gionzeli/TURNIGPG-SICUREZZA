@@ -879,7 +879,7 @@ async function aiImport(kind,f,st){
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
   const localModule=await import("./local-document-reader.js?v=3.417");
-  lastLocalDocumentResult=await localModule.readLocalDocument(f,kind,st);
+  lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   fase="riconoscimento locale e preparazione anteprima";
   let o;
   if(kind==="p"){
