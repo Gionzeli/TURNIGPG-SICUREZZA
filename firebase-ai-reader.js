@@ -1,4 +1,4 @@
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.393";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.395";
 // Gemini tramite Firebase AI Logic: riceve pagine rasterizzate; il prompt vieta l’estrazione di dati personali.
 let modelPromise = null;
 const MAX_INPUT = 42000;
