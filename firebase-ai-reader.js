@@ -1,6 +1,8 @@
 import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.400";
 // Gemini Developer API tramite Firebase AI Logic: unico motore di lettura documentale.
 let modelPromise = null;
+// Evita richieste Gemini sovrapposte: il timeout UI non annulla la richiesta remota.
+let activeGeminiRequest = null;
 async function getModel() {
   if (modelPromise) return modelPromise;
   modelPromise = (async () => {
@@ -135,7 +137,15 @@ export async function extractWithGemini(kind, documentFiles, learnedHints = []) 
   const estimatedRequestBytes = Math.ceil(totalBytes / 3) * 4 + new TextEncoder().encode(prompt + learnedText).byteLength;
   if (estimatedRequestBytes > 19 * 1024 * 1024) throw new Error("Richiesta troppo grande per il limite inline gratuito di Gemini (20 MB).");
   parts.push(prompt + learnedText);
-  const result = await Promise.race([model.generateContent(parts), new Promise((_, reject) => setTimeout(() => reject(new Error("Gemini non ha risposto entro 60 secondi. Richiesta interrotta lato app; nessun dato salvato.")), 60000))]);
+  if (activeGeminiRequest) throw new Error("Una richiesta Gemini precedente è ancora in elaborazione su Google. Attendi che termini prima di avviare una nuova lettura: non vengono avviate richieste duplicate.");
+  const request = model.generateContent(parts);
+  activeGeminiRequest = request;
+  let result;
+  try {
+    result = await Promise.race([request, new Promise((_, reject) => setTimeout(() => reject(new Error("Gemini non ha restituito una risposta entro 60 secondi. L'app ha smesso di attendere, ma la richiesta Google potrebbe essere ancora in elaborazione; evita di ripetere subito l'invio.")), 60000))]);
+  } finally {
+    request.then(() => { if (activeGeminiRequest === request) activeGeminiRequest = null; }, () => { if (activeGeminiRequest === request) activeGeminiRequest = null; });
+  }
   const parsed = parseJson(result?.response?.text?.() || result?.response?.text || "");
   return kind === "payroll" ? normalizePayroll(parsed) : normalizeShifts(parsed);
 }
