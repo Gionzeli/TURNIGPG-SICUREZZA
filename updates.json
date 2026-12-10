@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.413",
+    "date": "2026-12-10",
+    "title": "Retry automatico errori temporanei Gemini",
+    "description": "Il lettore riprova automaticamente fino a 3 tentativi in caso di sovraccarico Google (503), limite temporaneo (429), errori server o rete. Nessuna importazione viene eseguita finché la lettura non termina correttamente."
+  },
+  {
     "version": "3.412",
     "date": "2026-12-10",
     "title": "Lettura turni Gemini integrata nel calendario",
