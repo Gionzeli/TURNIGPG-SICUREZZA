@@ -893,20 +893,14 @@ async function aiImport(kind,f,st){
   if(geminiInput?.directGemini!==true||!Array.isArray(geminiInput.pages)||geminiInput.pages.length!==1)throw new Error("Documento non disponibile per Gemini.");
   fase="lettura Gemini";st.textContent="Gemini sta leggendo il documento…";
   const aiModule=await import("./firebase-ai-reader.js?v=3.408");
-  lastGeminiDocumentResult=await aiModule.extractWithGemini(kind==="p"?"payroll":"shifts",geminiInput.pages,[]);
+  lastGeminiDocumentResult=await aiModule.extractWithGemini("payroll",geminiInput.pages,[]);
   fase="lettura Gemini e preparazione anteprima";st.textContent="Gemini ha terminato: controllo dei dati riconosciuti…";
-  let o;
-  if(kind==="p"){
-   const g=lastGeminiDocumentResult;
-   if(!g||!g.values)throw new Error("Gemini non ha restituito i dati strutturati del cedolino.");
-   const details={};
-   for(const [key,value] of Object.entries(g.values||{})){const evidence=String(g.evidence?.[key]||"").trim();if(evidence)details[key]={source:"Gemini · pagina e voce: "+evidence.slice(0,180)};}
-   o={...g.values,details,profile:g.profile||{},leave:g.leave||null,payroll_items:Array.isArray(g.payroll_items)?g.payroll_items:[]};
-  }else{
-   o=Array.isArray(lastGeminiDocumentResult?.shifts)?lastGeminiDocumentResult.shifts:[];
-   if(!o.length)throw{code:"no_turns"};
-  }
-if(kind==="p"){
+  const g=lastGeminiDocumentResult;
+  if(!g||!g.values)throw new Error("Gemini non ha restituito i dati strutturati del cedolino.");
+  const details={};
+  for(const [key,value] of Object.entries(g.values||{})){const evidence=String(g.evidence?.[key]||"").trim();if(evidence)details[key]={source:"Gemini · pagina e voce: "+evidence.slice(0,180)};}
+  const o={...g.values,details,profile:g.profile||{},leave:g.leave||null,payroll_items:Array.isArray(g.payroll_items)?g.payroll_items:[]};
+{
   // Nessuna associazione automatica di etichette candidate: prima si mostrano
   // soltanto i valori numerici effettivamente riconosciuti dal cedolino.
   const parsedResult=o;
@@ -946,7 +940,6 @@ if(kind==="p"){
  st.textContent=keys.length+" parametri, "+Object.keys(profileParsed).length+" dati contrattuali e "+leaveUpdatedCount+" valori ferie/permessi aggiornati"+"; gli altri sono rimasti invariati.";
  if(aiBadge){aiBadge.textContent="Dati importati ✓";aiBadge.className="tg ok"}snack("Dati riconosciuti aggiornati")
 }
-else{throw new Error("La lettura automatica dei turni è stata rimossa.");}
 
  }catch(x){
   if(x&&!x.code)x.code="gemini"
