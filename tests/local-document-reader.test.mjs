@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { __test } from "../local-document-reader.mjs";
+
+test("riconosce i sei turni G4 e il riposo programmato", () => {
+  const text = `AZIENDA G4 VIGILANZA
+PROGRAMMA ORDINE DI SERVIZIO DAL 16/11/2026 AL 22/11/2026
+16 lun 08:00 16:00 POLICLINICO - GINECOLOGIA OSTETRICIA 8,00
+17 mar 06:00 14:00 POLICLINICO - PADIGLIONE OCULISTICO 8,00
+18 mer 14:00 22:00 POLICLINICO - PSICHIATRIA 8,00
+19 gio 22:00 06:00 POLICLINICO - NEUROPSICHIATRIA INFANTILE 8,00
+20 ven 22:00 06:00 POLICLINICO - PS CAMERA CALDA 8,00
+21 sab 22:00 06:00 POLICLINICO - PS CAMERA CALDA 8,00
+22 dom RIPOSO SEMPLICE`;
+  const shifts = __test.parseShifts(text);
+  assert.equal(shifts.length, 7);
+  assert.equal(shifts[0].date, "2026-11-16");
+  assert.equal(shifts[0].start_time, "08:00");
+  assert.equal(shifts[0].end_time, "16:00");
+  assert.match(shifts[0].post, /GINECOLOGIA OSTETRICIA/);
+  assert.equal(shifts[3].date, "2026-11-19");
+  assert.equal(shifts[3].hours, 8);
+  assert.equal(shifts[6].type, "riposo");
+});
+
+test("riconosce i campi principali e le voci di un cedolino G4 HV17", () => {
+  const text = `G4 VIGILANZA S.P.A.
+SERVIZI FIDUCIARI
+MESE RETRIBUITO SETTEMBRE 2026
+LIVELLO COD. % P. TIME ORE CCNL GG. DATA CESSAZIONE LIV CCNL 1.296,43 22 PORTIERE PRIVATO 85 D 4 173,00 22
+8002 LAVORO ORDINARIO (giorni) 22,00 58,92864 1.296,43
+8016 STRAOR. DOMEN./FEST. 50% 4,00 11,24072 44,96
+8034 LAV.DOMEN. solo magg. 15% 32,00 1,12407 35,97
+8019 LAV. STRAORD. NOTT.35% 8,00 10,11665 80,93
+866 INDENNITA' SESTO GIORNO 3,00 5,89286 17,68
+8025 LAVORO STRAORD. 25% 1,00 9,36727 9,37
+173 QUATTORDICESIMA RES.MESE 1,00 108,03583 108,04
+9117 RATA ADDIZ.REGIONALE A.P. 26,27
+9119 RATA ADD.COMUNALE A.P. 10,74
+9838 IMPOSTA SOST. 5% L.199/25 12,70
+Codice CNEL HV17
+TOTALE LORDO IMPON. CONTR. SOC. CONTRIBUTO 1 CONTRIBUTO 2 CONTRIBUTO 3 CONTRIBUTO 4 CONTRIBUTO 5 TOTALE CONTRIBUTI SOCIALI
+1.593,38 1.593,00 155,48 2,78 158,26
+NETTO BUSTA ATTUALE
+0,54 1.382,00
+FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES.
+16,51 8,56 7,95 36,00`;
+  const payroll = __test.parsePayroll(text);
+  assert.equal(payroll.profile.cnel, "HV17");
+  assert.equal(payroll.profile.role, "PORTIERE PRIVATO");
+  assert.equal(payroll.profile.level, "4");
+  assert.equal(payroll.values.ore_mensili, 173);
+  const items = payroll.payroll_items;
+  const find = label => items.find(x => x.label === label);
+  assert.equal(find("LAVORO ORDINARIO (giorni)")?.competence, 1296.43);
+  assert.equal(find("STRAOR. DOMEN./FEST. 50%")?.competence, 44.96);
+  assert.equal(find("LAV.DOMEN. solo magg. 15%")?.competence, 35.97);
+  assert.equal(find("RATA ADDIZ.REGIONALE A.P.")?.withholding, 26.27);
+  assert.equal(find("RATA ADD.COMUNALE A.P.")?.withholding, 10.74);
+  assert.equal(find("TOTALE LORDO")?.competence, 1593.38);
+  assert.equal(find("TOTALE CONTRIBUTI SOCIALI")?.withholding, 158.26);
+  assert.equal(find("NETTO BUSTA")?.competence, 1382);
+});
