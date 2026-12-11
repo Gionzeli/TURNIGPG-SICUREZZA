@@ -26,7 +26,29 @@ function textItemsToLines(items) {
     return Math.abs(Number(t[1] || 0)) > Math.abs(Number(t[0] || 0));
   });
   const vertical = verticalItems.length > source.length / 2;
-  const direction = vertical ? (Number(verticalItems[0].transform?.[1] || 1) >= 0 ? 1 : -1) : 1;
+  // Nei PDF Securpol ruotati il segno della matrice PDF.js non coincide
+  // sempre con l'ordine cronologico delle giornate. Se troviamo date esplicite,
+  // usiamo la loro posizione X per scegliere il verso di lettura.
+  let verticalDescending = vertical
+    ? Number(verticalItems[0].transform?.[1] || 1) >= 0
+    : false;
+  if (vertical) {
+    const dateAnchors = source.map(item => {
+      const match = cleanText(item.str).match(/\\b(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{2,4})\\b/);
+      if (!match) return null;
+      const year = Number(match[3]) < 100 ? 2000 + Number(match[3]) : Number(match[3]);
+      return {
+        x: Number(item.transform?.[4] || 0),
+        date: year * 10000 + Number(match[2]) * 100 + Number(match[1])
+      };
+    }).filter(Boolean);
+    if (dateAnchors.length >= 2) {
+      dateAnchors.sort((a, b) => a.x - b.x);
+      // Se andando verso X crescente le date diminuiscono, leggere X decrescente.
+      if (dateAnchors[0].date > dateAnchors[dateAnchors.length - 1].date) verticalDescending = true;
+      else if (dateAnchors[0].date < dateAnchors[dateAnchors.length - 1].date) verticalDescending = false;
+    }
+  }
   const rows = [];
   for (const item of source) {
     const value = cleanText(item.str);
@@ -37,12 +59,12 @@ function textItemsToLines(items) {
     row.items.push({ x, y, value });
   }
   rows.sort((a,b) => vertical
-    ? direction > 0 ? b.axis-a.axis : a.axis-b.axis
+    ? verticalDescending ? b.axis-a.axis : a.axis-b.axis
     : b.axis-a.axis
   );
   return rows.map(row =>
     row.items.sort((a,b) => vertical
-      ? direction > 0 ? a.y-b.y : b.y-a.y
+      ? a.y-b.y
       : a.x-b.x
     ).map(item => item.value).join(" ").replace(/\\s+/g," ").trim()
   ).filter(Boolean);
