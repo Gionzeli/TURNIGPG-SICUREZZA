@@ -250,3 +250,42 @@ test("Securpol: trova l'ancora data anche se PDF.js restituisce prima un frammen
   assert.deepEqual([night.start_time, night.end_time, night.hours], ["18:00", "06:00", 12]);
   assert.match(night.post, /FARMACIA MODUGNO/);
 });
+
+
+test("Securpol PDF reale: unisce data e giorno separati da baseline diverse e conserva il notturno del 7 dicembre", () => {
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
+  const items = [];
+  const addDay = (date, weekday, x, start, end, post, second) => {
+    // Simula gli item PDF.js separati: data e weekday non condividono la stessa X.
+    items.push(item(x, 940.4, date), item(x + 7, 940.4, weekday));
+    if (start) {
+      items.push(item(x + 7, 863.6, start + " " + end));
+      items.push(item(x + 7, 801.2, "VIGILANZA FISSA"));
+      items.push(item(x + 7, 642.8, "AOUC POLICLINICO BARI"));
+      items.push(item(x + 7, 465.2, post));
+    }
+    if (second) {
+      const sx = x - 12;
+      items.push(item(sx, 863.6, second.start + " " + second.end));
+      items.push(item(sx, 801.2, "VIGILANZA FISSA"));
+      items.push(item(sx, 642.8, "AOUC POLICLINICO BARI"));
+      items.push(item(sx, 465.2, second.post));
+    }
+  };
+  addDay("04/12/26", "VEN", 648.156, "06,00", "14,00", "RONDA ISPETTIVA VIA G. AMENDOLA", {start:"14,00",end:"18,00",post:"PRONTO SOCCORSO TRIAGE"});
+  addDay("05/12/26", "SAB", 612.156, "06,00", "14,00", "RONDA ISPETTIVA VIA G. AMENDOLA", {start:"14,00",end:"18,00",post:"PRONTO SOCCORSO AREA VERDE"});
+  addDay("06/12/26", "DOM", 576.156, "06,00", "14,00", "RONDA ISPETTIVA VIA G. AMENDOLA", {start:"14,00",end:"18,00",post:"PRONTO SOCCORSO OCULISTICO"});
+  addDay("07/12/26", "LUN", 540.156, "18,00", "06,00", "FARMACIA MODUGNO");
+  addDay("08/12/26", "MAR", 516.156, "", "", "", null);
+  items.push(item(523.156, 801.2, "RIPOSO COMPENSATIVO"));
+  addDay("09/12/26", "MER", 492.156, "06,00", "14,00", "RONDA ISPETTIVA VIA G. AMENDOLA");
+  addDay("10/12/26", "GIO", 468.156, "06,00", "14,00", "RONDA ISPETTIVA VIA G. AMENDOLA", {start:"14,00",end:"18,00",post:"INGRESSO VARCO VIA STORELLI"});
+  const reconstructed = __test.textItemsToLines(items).join("\\n");
+  const shifts = __test.parseShifts("PERIODO: 04/12/2026 - 10/12/2026\\n" + reconstructed);
+  assert.equal(shifts.length, 11, JSON.stringify({ reconstructed, shifts }, null, 2));
+  const night = shifts.find(x => x.date === "2026-12-07");
+  assert.ok(night, JSON.stringify({ reconstructed, shifts }, null, 2));
+  assert.deepEqual([night.start_time, night.end_time, night.hours], ["18:00", "06:00", 12]);
+  assert.match(night.post, /FARMACIA MODUGNO/);
+  assert.equal(shifts.find(x => x.date === "2026-12-08")?.type, "riposo_compensativo");
+});
