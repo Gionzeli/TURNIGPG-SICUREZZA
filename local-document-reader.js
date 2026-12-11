@@ -147,6 +147,15 @@ function parseShifts(text) {
     if (date) currentDate = date;
     else if (!currentDate) continue;
     const targetDate = date || currentDate;
+    // Le causali di assenza sono registrate come giornate senza orari né postazione.
+    if (/\bFERIE\b/i.test(rest)) {
+      result.push({ date: targetDate, type: "ferie", post: "", start_time: "", end_time: "", hours: 0 });
+      continue;
+    }
+    if (/\bPERMESS(?:O|I)\b/i.test(rest)) {
+      result.push({ date: targetDate, type: "permesso", post: "", start_time: "", end_time: "", hours: 0 });
+      continue;
+    }
     if (/\b(riposo|rip\.?)\b/i.test(rest) && !/\d{1,2}[.:,]\d{2}/.test(rest)) {
       result.push({ date: targetDate, type: /compensativo|recupero/i.test(rest) ? "riposo_compensativo" : "riposo", post: "", start_time: "", end_time: "", hours: 0 });
       continue;
