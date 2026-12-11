@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.423",
+    "d": "2026-12-11",
+    "t": "Lettura dei PDF turni ruotati di 90°",
+    "b": "Ricostruisce correttamente le righe dei PDF impaginati in verticale, mantenendo date, orari e postazioni sulla stessa giornata. Corretta la lettura dei turni spezzati e del riposo compensativo nei fogli Securpol."
+  },
+  {
     "v": "3.422",
     "d": "2026-12-11",
     "t": "Riconoscimento ferie e permessi nei PDF turni",
