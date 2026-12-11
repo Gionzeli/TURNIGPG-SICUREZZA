@@ -295,12 +295,12 @@ test("Securpol ruotato: il turno notturno conserva l'ordine 18:00-06:00 dei fram
   const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
   const x = 865;
   const items = [
-    item(x, 12, "07/12/26 LUN"),
-    item(x, 126, "18,00"),
-    item(x, 177, "6,00"),
-    item(x, 235, "VIGILANZA FISSA"),
-    item(x, 488, "AOUC POLICLINICO BARI"),
-    item(x, 690, "FARMACIA MODUGNO P.ZZA GIULIO CESARE 11 BARI 70100 BA")
+    item(x, 940, "07/12/26 LUN"),
+    item(x, 826, "18,00"),
+    item(x, 775, "6,00"),
+    item(x, 715, "VIGILANZA FISSA"),
+    item(x, 461, "AOUC POLICLINICO BARI"),
+    item(x, 260, "FARMACIA MODUGNO P.ZZA GIULIO CESARE 11 BARI 70100 BA")
   ];
   const line = __test.textItemsToLines(items).join("\n");
   const shifts = __test.parseShifts("PERIODO: 04/12/2026 - 10/12/2026\n" + line);
