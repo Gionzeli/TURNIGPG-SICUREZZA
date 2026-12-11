@@ -194,19 +194,38 @@ function normalizeTime(value) {
 function parseShifts(text) {
   const lines = String(text || "").split(/\r?\n/).map(cleanText).filter(Boolean);
   const period = findPeriod(text);
-  const result = [];
-  let currentDate = "";
+  // Prima ricompone tutti i frammenti appartenenti alla stessa giornata.
+  // Nei PDF Securpol ruotati l'OCR può restituire 18,00 e 6,00 su righe
+  // distinte, seguite da descrizione servizio/postazione su altre righe.
+  const dayBlocks = [];
+  let current = null;
   for (const line of lines) {
-    let rest = line, date = "";
-    const explicit = line.match(/(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})\s*(?:(?:lun|mar|mer|gio|ven|sab|dom)[a-zì]*)?/i);
-    if (explicit) { date = parseExplicitDate(explicit[1]); rest = line.replace(explicit[0], " ").trim(); }
-    else {
-      const dayRow = line.match(new RegExp("^\\s*(\\d{1,2})\\s+(?:" + DAY_NAMES + ")\\s*(.*)$","i"));
-      if (dayRow) { date = dateForDay(+dayRow[1],period); rest = dayRow[2]; }
+    const explicit = !/^PERIODO\b/i.test(line) &&
+      line.match(/^(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})\s*(?:(?:lun|mar|mer|gio|ven|sab|dom)[a-zì]*)?/i);
+    const dayRow = !explicit && line.match(/^\s*(\d{1,2})\s+(?:" + DAY_NAMES + ")\s*(.*)$/i);
+    let date = "";
+    let rest = line;
+    if (explicit) {
+      date = parseExplicitDate(explicit[1]);
+      rest = line.slice(explicit[0].length).trim();
+    } else if (dayRow) {
+      date = dateForDay(+dayRow[1], period);
+      rest = dayRow[2];
     }
-    if (date) currentDate = date;
-    else if (!currentDate) continue;
-    const targetDate = date || currentDate;
+    if (date) {
+      current = { date, parts: [] };
+      dayBlocks.push(current);
+      if (rest) current.parts.push(rest);
+    } else if (current) {
+      current.parts.push(line);
+    }
+  }
+
+  const result = [];
+  for (const block of dayBlocks) {
+    const targetDate = block.date;
+    const rest = cleanText(block.parts.join(" "));
+    if (!rest) continue;
     // Le causali di assenza sono registrate come giornate senza orari né postazione.
     if (/\bFERIE\b/i.test(rest)) {
       result.push({ date: targetDate, type: "ferie", post: "", start_time: "", end_time: "", hours: 0 });
