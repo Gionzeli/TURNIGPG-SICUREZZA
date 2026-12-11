@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.432",
+    "d": "2026-12-11",
+    "t": "Corretto ordine dei frammenti nei PDF Securpol ruotati",
+    "b": "Nei prospetti ruotati gli orari notturni possono essere estratti in due frammenti distinti. L'ordine di lettura segue ora la coordinata verticale corretta, mantenendo 18:00–06:00. Aggiunto test specifico sul 7 dicembre."
+  },
+  {
     "v": "3.431",
     "d": "2026-12-11",
     "t": "Riconoscimento robusto delle righe Securpol ruotate",
