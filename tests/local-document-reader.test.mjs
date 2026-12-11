@@ -169,7 +169,7 @@ test("ricostruisce le 11 voci del PDF Securpol ruotato con due postazioni nello 
 
 
 test("Securpol: raggruppa frammenti di testo verticali con coordinate reali del PDF", () => {
-  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 950-y] });
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
   const items = [];
   const addDay = (date, weekday, x, first, second) => {
     items.push(item(x, 9.6, date + " " + weekday));
