@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.425",
+    "d": "2026-12-11",
+    "t": "Associazione delle colonne alle giornate nei PDF Securpol",
+    "b": "Il lettore ricostruisce le colonne di ogni giornata usando le date con giorno della settimana come ancore, mantenendo distinti i turni su postazioni diverse ed escludendo le date dell’intestazione."
+  },
+  {
     "v": "3.424",
     "d": "2026-12-11",
     "t": "Ordine cronologico dei PDF turni Securpol ruotati",
