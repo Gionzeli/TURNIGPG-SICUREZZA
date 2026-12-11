@@ -1,11 +1,5 @@
 [
   {
-    "version": "3.419",
-    "date": "2026-12-11",
-    "title": "Ripristinata lettura PDF turni con Gemini",
-    "description": "Ripristinato il percorso Gemini per l’importazione dei PDF turni, con anteprima prima dell’inserimento nel calendario. Mantenuta la lettura locale dei cedolini. Non vengono caricati PaddleOCR o Qwen. Timeout massimo della richiesta Gemini: 90 secondi. Per i PDF turni, l’elaborazione Gemini comporta l’invio del documento al servizio Google: usare solo file anonimizzati."
-  },
-  {
     "version": "3.418",
     "date": "2026-12-10",
     "title": "Riconoscimento esteso delle voci cedolino",
