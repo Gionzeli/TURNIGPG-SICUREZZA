@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.420",
+    "d": "2026-12-11",
+    "t": "Correzione addizionali Securpol e G4",
+    "b": "Riconosce anche l’acconto comunale Securpol (F09140) e le voci G4 abbreviate ADD.COMUNALE e i codici 9117/9119. Somma saldo e acconto comunale senza confonderli con le altre trattenute."
+  },
+  {
     "v": "3.419",
     "d": "2026-12-11",
     "t": "Importazione separata delle addizionali",
