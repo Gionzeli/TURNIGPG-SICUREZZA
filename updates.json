@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.426",
+    "d": "2026-12-11",
+    "t": "Correzione delle ancore data nei PDF Securpol verticali",
+    "b": "Corrette le espressioni di riconoscimento delle date e dei giorni della settimana nei PDF ruotati. Aggiunto un test di regressione per 11 elementi, con due postazioni nello stesso giorno, turno notturno e riposo compensativo."
+  },
+  {
     "v": "3.425",
     "d": "2026-12-11",
     "t": "Associazione delle colonne alle giornate nei PDF Securpol",
