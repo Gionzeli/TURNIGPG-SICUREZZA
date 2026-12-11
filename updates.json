@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.435",
+    "d": "2026-12-11",
+    "t": "Correzione associazione data-giorno Securpol",
+    "b": "Il lettore associa la data al giorno della settimana anche quando PDF.js restituisce baseline disallineate, mantenendo separati i servizi e il notturno del 7 dicembre."
+  },
+  {
     "v": "3.434",
     "d": "2026-12-11",
     "t": "Ancore data robuste nei PDF Securpol",
