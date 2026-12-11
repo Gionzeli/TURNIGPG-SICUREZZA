@@ -34,7 +34,7 @@ function textItemsToLines(items) {
     : false;
   if (vertical) {
     const dateAnchors = source.map(item => {
-      const match = cleanText(item.str).match(/\\b(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{2,4})\\b/);
+      const match = cleanText(item.str).match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})\b/);
       if (!match) return null;
       const year = Number(match[3]) < 100 ? 2000 + Number(match[3]) : Number(match[3]);
       return {
@@ -66,7 +66,7 @@ function textItemsToLines(items) {
     row.items.sort((a,b) => vertical
       ? a.y-b.y
       : a.x-b.x
-    ).map(item => item.value).join(" ").replace(/\\s+/g," ").trim()
+    ).map(item => item.value).join(" ").replace(/\s+/g," ").trim()
   ).filter(Boolean);
 }
 async function recognizeImage(source, status) {
