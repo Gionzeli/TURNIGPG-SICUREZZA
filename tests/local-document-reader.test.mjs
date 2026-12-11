@@ -351,11 +351,12 @@ test("Securpol OCR: ricompone orari separati su righe verticali e postazione del
     "RIPOSO COMPENSATIVO"
   ].join("\n");
   const shifts = __test.parseShifts(text);
-  assert.equal(shifts.length, 3, JSON.stringify(shifts, null, 2));
-  assert.deepEqual(shifts.map(x => [x.date, x.start_time, x.end_time, x.hours]), [
+  assert.equal(shifts.length, 4, JSON.stringify(shifts, null, 2));
+  assert.deepEqual(shifts.slice(0, 3).map(x => [x.date, x.start_time, x.end_time, x.hours]), [
     ["2026-12-04", "06:00", "14:00", 8],
     ["2026-12-04", "14:00", "18:00", 4],
     ["2026-12-07", "18:00", "06:00", 12]
   ]);
   assert.match(shifts[2].post, /FARMACIA MODUGNO/);
+  assert.equal(shifts[3].type, "riposo_compensativo");
 });
