@@ -289,3 +289,22 @@ test("Securpol PDF reale: unisce data e giorno separati da baseline diverse e co
   assert.match(night.post, /FARMACIA MODUGNO/);
   assert.equal(shifts.find(x => x.date === "2026-12-08")?.type, "riposo_compensativo");
 });
+
+
+test("Securpol ruotato: il turno notturno conserva l'ordine 18:00-06:00 dei frammenti PDF separati", () => {
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
+  const x = 865;
+  const items = [
+    item(x, 12, "07/12/26 LUN"),
+    item(x, 126, "18,00"),
+    item(x, 177, "6,00"),
+    item(x, 235, "VIGILANZA FISSA"),
+    item(x, 488, "AOUC POLICLINICO BARI"),
+    item(x, 690, "FARMACIA MODUGNO P.ZZA GIULIO CESARE 11 BARI 70100 BA")
+  ];
+  const line = __test.textItemsToLines(items).join("\n");
+  const shifts = __test.parseShifts("PERIODO: 04/12/2026 - 10/12/2026\n" + line);
+  assert.equal(shifts.length, 1, JSON.stringify({line,shifts}, null, 2));
+  assert.deepEqual([shifts[0].date, shifts[0].start_time, shifts[0].end_time, shifts[0].hours], ["2026-12-07","18:00","06:00",12]);
+  assert.match(shifts[0].post, /FARMACIA MODUGNO/);
+});
