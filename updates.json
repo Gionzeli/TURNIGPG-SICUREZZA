@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.431",
+    "d": "2026-12-11",
+    "t": "Riconoscimento robusto delle righe Securpol ruotate",
+    "b": "Raggruppa i frammenti PDF.js della stessa giornata anche quando data, giorno e descrizione hanno baseline leggermente diverse. Aggiunto test con turni multipli, riposo e notturno 18:00–06:00 del 7 dicembre."
+  },
+  {
     "v": "3.430",
     "d": "2026-12-11",
     "t": "Correzione lettura turni notturni nei PDF Securpol",
