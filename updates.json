@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.427",
+    "d": "2026-12-11",
+    "t": "Ordine corretto dei turni multipli nei PDF Securpol",
+    "b": "Corretto l’ordine delle due colonne della stessa giornata: il turno iniziale viene prima del servizio successivo. Mantenuti separati orari, postazioni, notturni e riposo compensativo."
+  },
+  {
     "v": "3.426",
     "d": "2026-12-11",
     "t": "Correzione delle ancore data nei PDF Securpol verticali",
