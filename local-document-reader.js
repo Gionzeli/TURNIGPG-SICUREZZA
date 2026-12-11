@@ -213,7 +213,7 @@ function parsePayroll(text) {
   const deduction = /tratten|rata\s+add(?:iz|\.)|addiz(?:ionale)?\.?|add\.\s*(?:com|reg)|irpef|contribut|\bFIS\b|cessione|sindacal|imposta|pignor|prestito|ritenut|acconto/i;
   const competence = /lavoro\s+ordinario|retribuzione|ferie|permess|rol\b|lav\.?\s*(?:domen|straor|not|fest)|straor|straord|domen|fest|magg|notturn|nott\.?|ind(?:ennit|\.?\s*lav)|quattordicesima|tredicesima|riposo|premio|somma|increm|assog|trasfert|reperibil|rimborso|sesto\s+giorno|malattia/i;
   for (const line of lines) {
-    const row = line.match(/^\s*(?:\*\s*){0,2}([A-Z]?\d{1,6})\s+(.+)$/i);    if (!row) continue;
+    const row = line.match(/^\s*(?:\*\s*){0,2}((?:[A-Z]{1,3}\d{1,6})|(?:\d{1,6}))\s+(.+)$/i);    if (!row) continue;
     const amounts = [...row[2].matchAll(moneyRx)].map(m=>({value:money(m[0]),raw:m[0],index:m.index}));
     if (!amounts.length) continue;
     const label = cleanText(row[2].slice(0,amounts[0].index)).slice(0,120);
