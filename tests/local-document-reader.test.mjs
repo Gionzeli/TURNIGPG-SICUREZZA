@@ -309,3 +309,21 @@ test("Securpol ruotato: il turno notturno conserva l'ordine 18:00-06:00 dei fram
   assert.deepEqual([shifts[0].date, shifts[0].start_time, shifts[0].end_time, shifts[0].hours], ["2026-12-07","18:00","06:00",12]);
   assert.match(shifts[0].post, /FARMACIA MODUGNO/);
 });
+
+
+test("Securpol: associa il giorno alla data anche con baseline PDF.js disallineate", () => {
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
+  const items = [
+    item(540.2, 940.4, "07/12/26"), item(551.7, 925.0, "LUN"),
+    item(547.2, 863.6, "18,00 6,00"), item(547.2, 801.2, "VIGILANZA FISSA"),
+    item(547.2, 642.8, "AOUC POLICLINICO BARI"), item(547.2, 465.2, "FARMACIA MODUGNO"),
+    item(516.2, 940.4, "08/12/26"), item(527.7, 925.0, "MAR"),
+    item(516.8, 801.2, "RIPOSO COMPENSATIVO")
+  ];
+  const reconstructed = __test.textItemsToLines(items).join("\n");
+  const shifts = __test.parseShifts("PERIODO: 04/12/2026 - 10/12/2026\n" + reconstructed);
+  const night = shifts.find(x => x.date === "2026-12-07");
+  assert.ok(night, JSON.stringify({ reconstructed, shifts }, null, 2));
+  assert.deepEqual([night.start_time, night.end_time, night.hours], ["18:00", "06:00", 12]);
+  assert.match(night.post, /FARMACIA MODUGNO/);
+});
