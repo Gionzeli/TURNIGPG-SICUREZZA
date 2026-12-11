@@ -134,3 +134,35 @@ FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES.
   assert.equal(find("TOTALE CONTRIBUTI SOCIALI")?.withholding, 158.26, JSON.stringify(items.filter(x => /TOTALE|NETTO/.test(x.label))));
   assert.equal(find("NETTO BUSTA")?.competence, 1382);
 });
+
+
+test("ricostruisce le 11 voci del PDF Securpol ruotato con due postazioni nello stesso giorno", () => {
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
+  const items = [
+    item(648, 10, "04/12/26 VEN 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA"),
+    item(636, 10, "14,00 18,00 VIGILANZA FISSA AOUC POLICLINICO BARI PRONTO SOCCORSO TRIAGE P.ZZA GIULIO CESARE 11 BARI 70100 BA"),
+    item(612, 10, "05/12/26 SAB 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA"),
+    item(600, 10, "14,00 18,00 VIGILANZA FISSA AOUC POLICLINICO BARI PRONTO SOCCORSO AREA VERDE P.ZZA GIULIO CESARE 11 BARI 70100 BA"),
+    item(576, 10, "06/12/26 DOM 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA"),
+    item(564, 10, "14,00 18,00 VIGILANZA FISSA AOUC POLICLINICO BARI PRONTO SOCCORSO OCULISTICO P.ZZA GIULIO CESARE 11 BARI 70100 BA"),
+    item(540, 10, "07/12/26 LUN 18,00 6,00 VIGILANZA FISSA AOUC POLICLINICO BARI FARMACIA MODUGNO P.ZZA GIULIO CESARE 11 BARI 70100 BA"),
+    item(516, 10, "08/12/26 MAR RIPOSO COMPENSATIVO (6+1+"),
+    item(492, 10, "09/12/26 MER 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA"),
+    item(468, 10, "10/12/26 GIO 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA"),
+    item(456, 10, "14,00 18,00 VIGILANZA FISSA AOUC POLICLINICO BARI INGRESSO VARCO VIA STORELLI P.ZZA GIULIO CESARE 11 BARI 70100 BA")
+  ];
+  const reconstructed = __test.textItemsToLines(items).join("\\n");
+  const shifts = __test.parseShifts(reconstructed);
+  assert.equal(shifts.length, 11, reconstructed);
+  assert.deepEqual(shifts.map(x => x.date), [
+    "2026-12-04", "2026-12-04", "2026-12-05", "2026-12-05",
+    "2026-12-06", "2026-12-06", "2026-12-07", "2026-12-08",
+    "2026-12-09", "2026-12-10", "2026-12-10"
+  ]);
+  assert.equal(shifts[1].post.includes("TRIAGE"), true);
+  assert.equal(shifts[5].post.includes("OCULISTICO"), true);
+  assert.equal(shifts[6].start_time, "18:00");
+  assert.equal(shifts[6].end_time, "06:00");
+  assert.equal(shifts[7].type, "riposo_compensativo");
+  assert.equal(shifts[10].post.includes("STORELLI"), true);
+});
