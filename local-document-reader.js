@@ -37,12 +37,15 @@ function textItemsToLines(items) {
     // Nei prospetti Securpol ogni giornata occupa una fascia X e può contenere
     // due colonne distinte (una per ciascuna postazione). La data è un'ancora
     // della giornata, non l'inizio della sola colonna immediatamente vicina.
-    const anchors = source.map(item => {
-      const match = cleanText(item.str).match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})\b/);
-      if (!match) return null;
+    const anchors = rows.map(row => {
+      const rowText = row.items.map(item => item.value).join(" ");
+      const match = rowText.match(/^\\s*(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{2,4})\\b/i);
+      // Le date di intestazione (data stampa/periodo) non hanno il giorno
+      // della settimana: non devono diventare ancore delle colonne turno.
+      if (!match || !/\\b(lun|mar|mer|gio|ven|sab|dom)(?:edì|edi|ato|enica)?\\b/i.test(rowText)) return null;
       const year = Number(match[3]) < 100 ? 2000 + Number(match[3]) : Number(match[3]);
       return {
-        x: Number(item.transform?.[4] || 0),
+        x: row.axis,
         date: year * 10000 + Number(match[2]) * 100 + Number(match[1]),
         label: match[0]
       };
