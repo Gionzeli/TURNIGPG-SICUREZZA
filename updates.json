@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.430",
+    "d": "2026-12-11",
+    "t": "Correzione lettura turni notturni nei PDF Securpol",
+    "b": "Migliorato il riconoscimento delle date nelle colonne verticali dei PDF Securpol. Allineati versione visualizzata, modulo lettore, cache e registrazione del Service Worker."
+  },
+  {
     "v": "3.427",
     "d": "2026-12-11",
     "t": "Ordine corretto dei turni multipli nei PDF Securpol",
