@@ -257,7 +257,7 @@ test("Securpol PDF reale: unisce data e giorno separati da baseline diverse e co
   const items = [];
   const addDay = (date, weekday, x, start, end, post, second) => {
     // Simula gli item PDF.js separati: data e weekday non condividono la stessa X.
-    items.push(item(x, 940.4, date), item(x + 7, 940.4, weekday));
+    items.push(item(x, 940.4, date), item(x + 11.5, 940.4, weekday));
     if (start) {
       items.push(item(x + 7, 863.6, start + " " + end));
       items.push(item(x + 7, 801.2, "VIGILANZA FISSA"));
@@ -280,6 +280,7 @@ test("Securpol PDF reale: unisce data e giorno separati da baseline diverse e co
   items.push(item(523.156, 801.2, "RIPOSO COMPENSATIVO"));
   addDay("09/12/26", "MER", 492.156, "06,00", "14,00", "RONDA ISPETTIVA VIA G. AMENDOLA");
   addDay("10/12/26", "GIO", 468.156, "06,00", "14,00", "RONDA ISPETTIVA VIA G. AMENDOLA", {start:"14,00",end:"18,00",post:"INGRESSO VARCO VIA STORELLI"});
+  items.push(item(759.3, 787.2, "Data 3/12/26 Ora 17:52:37"));
   const reconstructed = __test.textItemsToLines(items).join("\n");
   const shifts = __test.parseShifts("PERIODO: 04/12/2026 - 10/12/2026\n" + reconstructed);
   assert.equal(shifts.length, 11, JSON.stringify({ reconstructed, shifts }, null, 2));
