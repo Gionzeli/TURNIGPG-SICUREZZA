@@ -19,36 +19,11 @@ async function loadTesseract() {
 const cleanText = value => String(value || "").replace(/\u00a0/g, " ").replace(/[\t ]+/g, " ").trim();
 function textItemsToLines(items) {
   const source = (items || []).filter(item => cleanText(item.str));
-  // Alcuni PDF Securpol sono impaginati a 90°: in quel caso il testo
-  // scorre lungo l'asse Y e le righe sono distribuite lungo l'asse X.
   const verticalItems = source.filter(item => {
     const t = item.transform || [];
     return Math.abs(Number(t[1] || 0)) > Math.abs(Number(t[0] || 0));
   });
   const vertical = verticalItems.length > source.length / 2;
-  // Nei PDF Securpol ruotati il segno della matrice PDF.js non coincide
-  // sempre con l'ordine cronologico delle giornate. Se troviamo date esplicite,
-  // usiamo la loro posizione X per scegliere il verso di lettura.
-  let verticalDescending = vertical
-    ? Number(verticalItems[0].transform?.[1] || 1) >= 0
-    : false;
-  if (vertical) {
-    const dateAnchors = source.map(item => {
-      const match = cleanText(item.str).match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})\b/);
-      if (!match) return null;
-      const year = Number(match[3]) < 100 ? 2000 + Number(match[3]) : Number(match[3]);
-      return {
-        x: Number(item.transform?.[4] || 0),
-        date: year * 10000 + Number(match[2]) * 100 + Number(match[1])
-      };
-    }).filter(Boolean);
-    if (dateAnchors.length >= 2) {
-      dateAnchors.sort((a, b) => a.x - b.x);
-      // Se andando verso X crescente le date diminuiscono, leggere X decrescente.
-      if (dateAnchors[0].date > dateAnchors[dateAnchors.length - 1].date) verticalDescending = true;
-      else if (dateAnchors[0].date < dateAnchors[dateAnchors.length - 1].date) verticalDescending = false;
-    }
-  }
   const rows = [];
   for (const item of source) {
     const value = cleanText(item.str);
@@ -58,15 +33,45 @@ function textItemsToLines(items) {
     if (!row) { row = { axis, x, y, items: [] }; rows.push(row); }
     row.items.push({ x, y, value });
   }
-  rows.sort((a,b) => vertical
-    ? verticalDescending ? b.axis-a.axis : a.axis-b.axis
-    : b.axis-a.axis
-  );
+  if (vertical) {
+    // Nei prospetti Securpol ogni giornata occupa una fascia X e può contenere
+    // due colonne distinte (una per ciascuna postazione). La data è un'ancora
+    // della giornata, non l'inizio della sola colonna immediatamente vicina.
+    const anchors = source.map(item => {
+      const match = cleanText(item.str).match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})\b/);
+      if (!match) return null;
+      const year = Number(match[3]) < 100 ? 2000 + Number(match[3]) : Number(match[3]);
+      return {
+        x: Number(item.transform?.[4] || 0),
+        date: year * 10000 + Number(match[2]) * 100 + Number(match[1]),
+        label: match[0]
+      };
+    }).filter(Boolean).sort((a,b) => a.x-b.x);
+    if (anchors.length >= 2) {
+      const gaps = anchors.slice(1).map((a,i) => a.x-anchors[i].x).filter(n=>n>0).sort((a,b)=>a-b);
+      const tolerance = gaps.length ? Math.min(24, gaps[Math.floor(gaps.length/2)] * 0.56) : 18;
+      const datedRows = [];
+      for (const row of rows) {
+        const nearest = anchors.reduce((best,a) =>
+          !best || Math.abs(a.x-row.axis)<Math.abs(best.x-row.axis) ? a : best, null);
+        if (!nearest || Math.abs(nearest.x-row.axis)>tolerance) continue;
+        const line = row.items.sort((a,b)=>a.y-b.y).map(item=>item.value).join(" ").replace(/\s+/g," ").trim();
+        if (!line) continue;
+        const hasDate = /\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/.test(line);
+        datedRows.push({
+          date: nearest.date,
+          x: row.axis,
+          line: hasDate ? line : nearest.label + " " + line
+        });
+      }
+      datedRows.sort((a,b)=>a.date-b.date || a.x-b.x);
+      return datedRows.map(row=>row.line);
+    }
+  }
+  rows.sort((a,b) => vertical ? a.axis-b.axis : b.axis-a.axis);
   return rows.map(row =>
-    row.items.sort((a,b) => vertical
-      ? a.y-b.y
-      : a.x-b.x
-    ).map(item => item.value).join(" ").replace(/\s+/g," ").trim()
+    row.items.sort((a,b) => vertical ? a.y-b.y : a.x-b.x)
+      .map(item=>item.value).join(" ").replace(/\s+/g," ").trim()
   ).filter(Boolean);
 }
 async function recognizeImage(source, status) {
