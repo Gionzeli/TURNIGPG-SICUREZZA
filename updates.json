@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.424",
+    "d": "2026-12-11",
+    "t": "Ordine cronologico dei PDF turni Securpol ruotati",
+    "b": "Il lettore usa le date riconosciute nel PDF per ricostruire il corretto ordine delle giornate e associare i turni successivi alla data giusta. Corretta anche la normalizzazione degli spazi nelle righe estratte."
+  },
+  {
     "v": "3.423",
     "d": "2026-12-11",
     "t": "Lettura dei PDF turni ruotati di 90°",
