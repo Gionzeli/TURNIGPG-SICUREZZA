@@ -184,8 +184,8 @@ function parseShifts(text) {
   let currentDate = "";
   for (const line of lines) {
     let rest = line, date = "";
-    const explicit = line.match(/^(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})\s+(?:(?:lun|mar|mer|gio|ven|sab|dom)[a-zì]*)?\s*(.*)$/i);
-    if (explicit) { date = parseExplicitDate(explicit[1]); rest = explicit[2]; }
+    const explicit = line.match(/(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})\s*(?:(?:lun|mar|mer|gio|ven|sab|dom)[a-zì]*)?/i);
+    if (explicit) { date = parseExplicitDate(explicit[1]); rest = line.replace(explicit[0], " ").trim(); }
     else {
       const dayRow = line.match(new RegExp("^\\s*(\\d{1,2})\\s+(?:" + DAY_NAMES + ")\\s*(.*)$","i"));
       if (dayRow) { date = dateForDay(+dayRow[1],period); rest = dayRow[2]; }
