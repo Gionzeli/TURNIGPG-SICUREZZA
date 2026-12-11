@@ -18,17 +18,33 @@ async function loadTesseract() {
 }
 const cleanText = value => String(value || "").replace(/\u00a0/g, " ").replace(/[\t ]+/g, " ").trim();
 function textItemsToLines(items) {
+  const source = (items || []).filter(item => cleanText(item.str));
+  // Alcuni PDF Securpol sono impaginati a 90°: in quel caso il testo
+  // scorre lungo l'asse Y e le righe sono distribuite lungo l'asse X.
+  const verticalItems = source.filter(item => {
+    const t = item.transform || [];
+    return Math.abs(Number(t[1] || 0)) > Math.abs(Number(t[0] || 0));
+  });
+  const vertical = verticalItems.length > source.length / 2;
+  const direction = vertical ? (Number(verticalItems[0].transform?.[1] || 1) >= 0 ? 1 : -1) : 1;
   const rows = [];
-  for (const item of items || []) {
+  for (const item of source) {
     const value = cleanText(item.str);
-    if (!value) continue;
     const x = Number(item.transform?.[4] || 0), y = Number(item.transform?.[5] || 0);
-    let row = rows.find(entry => Math.abs(entry.y - y) < 2.4);
-    if (!row) { row = { y, items: [] }; rows.push(row); }
-    row.items.push({ x, value });
+    const axis = vertical ? x : y;
+    let row = rows.find(entry => Math.abs(entry.axis - axis) < 2.4);
+    if (!row) { row = { axis, x, y, items: [] }; rows.push(row); }
+    row.items.push({ x, y, value });
   }
-  return rows.sort((a,b) => b.y-a.y).map(row =>
-    row.items.sort((a,b) => a.x-b.x).map(item => item.value).join(" ").replace(/\s+/g," ").trim()
+  rows.sort((a,b) => vertical
+    ? direction > 0 ? b.axis-a.axis : a.axis-b.axis
+    : b.axis-a.axis
+  );
+  return rows.map(row =>
+    row.items.sort((a,b) => vertical
+      ? direction > 0 ? a.y-b.y : b.y-a.y
+      : a.x-b.x
+    ).map(item => item.value).join(" ").replace(/\\s+/g," ").trim()
   ).filter(Boolean);
 }
 async function recognizeImage(source, status) {
