@@ -221,6 +221,12 @@ function parsePayroll(text) {
     const last = amounts[amounts.length-1].value;
     if (last === null) continue;
     const item = { code: row[1], label, withholding: null, competence: null, evidence: line.slice(0,240) };
+    // IRPEF lorda è un importo di calcolo nella colonna base, non una trattenuta netta.
+    if (/\birpef\s+lorda\b/i.test(label)) {
+      item.tax_base = last;
+      payrollItems.push(item);
+      continue;
+    }
     if (deduction.test(label)) item.withholding = last;
     else if (competence.test(label)) item.competence = last;
     else continue;
