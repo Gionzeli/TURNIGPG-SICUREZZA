@@ -39,7 +39,7 @@ function textItemsToLines(items) {
     // della giornata, non l'inizio della sola colonna immediatamente vicina.
     const anchors = rows.map(row => {
       const rowText = row.items.map(item => item.value).join(" ");
-      const match = rowText.match(/^\s*(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})\b/i);
+      const match = rowText.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})\b/i);
       // Le date di intestazione (data stampa/periodo) non hanno il giorno
       // della settimana: non devono diventare ancore delle colonne turno.
       if (!match || !/\b(lun|mar|mer|gi[o0]|ven|sab|dom)(?:edì|edi|ato|enica)?\b/i.test(rowText)) return null;
