@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.433",
+    "d": "2026-12-11",
+    "t": "Ordine coordinate PDF.js ruotato riallineato",
+    "b": "Ripristinato l'ordine verticale coerente con le coordinate PDF.js (origine in basso) e corretto il test del turno notturno con frammenti orari separati. Test di regressione dedicato al 7 dicembre."
+  },
+  {
     "v": "3.432",
     "d": "2026-12-11",
     "t": "Corretto ordine dei frammenti nei PDF Securpol ruotati",
