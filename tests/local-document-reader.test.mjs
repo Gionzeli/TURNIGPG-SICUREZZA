@@ -327,3 +327,35 @@ test("Securpol: associa il giorno alla data anche con baseline PDF.js disallinea
   assert.deepEqual([night.start_time, night.end_time, night.hours], ["18:00", "06:00", 12]);
   assert.match(night.post, /FARMACIA MODUGNO/);
 });
+
+
+test("Securpol OCR: ricompone orari separati su righe verticali e postazione del 7 dicembre", () => {
+  const text = [
+    "PERIODO: 04/12/2026 - 10/12/2026",
+    "04/12/26 VEN",
+    "06,00 14,00",
+    "VIGILANZA FISSA",
+    "AOUC POLICLINICO BARI",
+    "RONDA ISPETTIVA VIA G. AMENDOLA",
+    "14,00 18,00",
+    "VIGILANZA FISSA",
+    "AOUC POLICLINICO BARI",
+    "PRONTO SOCCORSO TRIAGE",
+    "07/12/26 LUN",
+    "18,00",
+    "6,00",
+    "VIGILANZA FISSA",
+    "AOUC POLICLINICO BARI",
+    "FARMACIA MODUGNO P.ZZA GIULIO CESARE 11 BARI",
+    "08/12/26 MAR",
+    "RIPOSO COMPENSATIVO"
+  ].join("\n");
+  const shifts = __test.parseShifts(text);
+  assert.equal(shifts.length, 3, JSON.stringify(shifts, null, 2));
+  assert.deepEqual(shifts.map(x => [x.date, x.start_time, x.end_time, x.hours]), [
+    ["2026-12-04", "06:00", "14:00", 8],
+    ["2026-12-04", "14:00", "18:00", 4],
+    ["2026-12-07", "18:00", "06:00", 12]
+  ]);
+  assert.match(shifts[2].post, /FARMACIA MODUGNO/);
+});
