@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.422",
+    "d": "2026-12-11",
+    "t": "Riconoscimento ferie e permessi nei PDF turni",
+    "b": "Il lettore locale registra le causali FERIE e PERMESSO come assenze giornaliere, senza inventare orari o postazioni. Mantenuto il riconoscimento di turni multipli, notturni e riposi."
+  },
+  {
     "v": "3.421",
     "d": "2026-12-11",
     "t": "Distinzione tra IRPEF lorda e trattenuta effettiva",
