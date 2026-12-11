@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.421",
+    "d": "2026-12-11",
+    "t": "Distinzione tra IRPEF lorda e trattenuta effettiva",
+    "b": "L’IRPEF lorda viene mostrata come importo base e non conteggiata tra le trattenute. La ritenuta IRPEF resta separata; mantenute le correzioni delle addizionali Securpol e G4."
+  },
+  {
     "v": "3.420",
     "d": "2026-12-11",
     "t": "Correzione addizionali Securpol e G4",
