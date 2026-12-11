@@ -53,7 +53,7 @@ function textItemsToLines(items) {
         other !== row &&
         Math.abs(other.axis - row.axis) <= 18 &&
         row.items.some(dateItem => other.items.some(item =>
-          Math.abs(item.y - dateItem.y) <= 12 && weekdayPattern.test(item.value)
+          weekdayPattern.test(item.value)
         ))
       );
       if (!hasWeekday) return null;
