@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.434",
+    "d": "2026-12-11",
+    "t": "Ancore data robuste nei PDF Securpol",
+    "b": "Il lettore riconosce la data anche quando PDF.js separa il giorno della settimana in un TextItem distinto, senza confondere le date di stampa. Test esteso con le coordinate delle colonne Securpol, 11 voci e turno notturno 18:00–06:00."
+  },
+  {
     "v": "3.433",
     "d": "2026-12-11",
     "t": "Ordine coordinate PDF.js ruotato riallineato",
