@@ -172,10 +172,10 @@ test("Securpol: raggruppa frammenti di testo verticali con coordinate reali del 
   const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
   const items = [];
   const addDay = (date, weekday, x, first, second) => {
-    items.push(item(x, 9.6, date + " " + weekday));
+    items.push(item(x, 940.4, date + " " + weekday));
     const addColumn = (cx, parts) => {
       if (!parts) return;
-      const ys = [81.6, 148.8, 307.2, 484.8];
+      const ys = [863.6, 801.2, 642.8, 465.2];
       parts.forEach((part, i) => items.push(item(cx, ys[i], part)));
     };
     addColumn(x + 0.6, first);
@@ -187,7 +187,7 @@ test("Securpol: raggruppa frammenti di testo verticali con coordinate reali del 
   addDay("05/12/26", "SAB", 612.2, common, second("14,00 18,00", "PRONTO SOCCORSO AREA VERDE"));
   addDay("06/12/26", "DOM", 576.2, common, second("14,00 18,00", "PRONTO SOCCORSO OCULISTICO"));
   addDay("07/12/26", "LUN", 540.2, ["18,00 6,00", "VIGILANZA FISSA", "AOUC POLICLINICO BARI", "FARMACIA MODUGNO"]);
-  items.push(item(516.2, 9.6, "08/12/26 MAR"), item(516.8, 148.8, "RIPOSO COMPENSATIVO"));
+  items.push(item(516.2, 940.4, "08/12/26 MAR"), item(516.8, 801.2, "RIPOSO COMPENSATIVO"));
   addDay("09/12/26", "MER", 492.2, common);
   addDay("10/12/26", "GIO", 468.2, common, second("14,00 18,00", "INGRESSO VARCO VIA STORELLI"));
 
