@@ -153,7 +153,7 @@ test("ricostruisce le 11 voci del PDF Securpol ruotato con due postazioni nello 
   ];
   const reconstructed = __test.textItemsToLines(items).join("\\n");
   const shifts = __test.parseShifts(reconstructed);
-  assert.equal(shifts.length, 11, reconstructed);
+  assert.equal(shifts.length, 11, JSON.stringify({reconstructed, shifts}, null, 2));
   assert.deepEqual(shifts.map(x => x.date), [
     "2026-12-04", "2026-12-04", "2026-12-05", "2026-12-05",
     "2026-12-06", "2026-12-06", "2026-12-07", "2026-12-08",
