@@ -166,3 +166,44 @@ test("ricostruisce le 11 voci del PDF Securpol ruotato con due postazioni nello 
   assert.equal(shifts[7].type, "riposo_compensativo");
   assert.equal(shifts[10].post.includes("STORELLI"), true);
 });
+
+
+test("Securpol: raggruppa frammenti di testo verticali con coordinate reali del PDF", () => {
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
+  const items = [];
+  const addDay = (date, weekday, x, first, second) => {
+    items.push(item(x, 9.6, date + " " + weekday));
+    const addColumn = (cx, parts) => {
+      if (!parts) return;
+      const ys = [81.6, 148.8, 307.2, 484.8];
+      parts.forEach((part, i) => items.push(item(cx, ys[i], part)));
+    };
+    addColumn(x + 0.6, first);
+    addColumn(x - 11.4, second);
+  };
+  const common = ["06,00 14,00", "VIGILANZA FISSA", "AOUC POLICLINICO BARI", "RONDA ISPETTIVA VIA G. AMENDOLA"];
+  const second = (time, post) => [time, "VIGILANZA FISSA", "AOUC POLICLINICO BARI", post];
+  addDay("04/12/26", "VEN", 648.2, common, second("14,00 18,00", "PRONTO SOCCORSO TRIAGE"));
+  addDay("05/12/26", "SAB", 612.2, common, second("14,00 18,00", "PRONTO SOCCORSO AREA VERDE"));
+  addDay("06/12/26", "DOM", 576.2, common, second("14,00 18,00", "PRONTO SOCCORSO OCULISTICO"));
+  addDay("07/12/26", "LUN", 540.2, ["18,00 6,00", "VIGILANZA FISSA", "AOUC POLICLINICO BARI", "FARMACIA MODUGNO"]);
+  items.push(item(516.2, 9.6, "08/12/26 MAR"), item(516.8, 148.8, "RIPOSO COMPENSATIVO"));
+  addDay("09/12/26", "MER", 492.2, common);
+  addDay("10/12/26", "GIO", 468.2, common, second("14,00 18,00", "INGRESSO VARCO VIA STORELLI"));
+
+  const reconstructed = __test.textItemsToLines(items).join("\\n");
+  const shifts = __test.parseShifts("PERIODO: 04/12/2026 - 10/12/2026\\n" + reconstructed);
+  assert.equal(shifts.length, 11, JSON.stringify({ reconstructed, shifts }, null, 2));
+  assert.deepEqual(shifts.map(x => x.date), [
+    "2026-12-04", "2026-12-04", "2026-12-05", "2026-12-05",
+    "2026-12-06", "2026-12-06", "2026-12-07", "2026-12-08",
+    "2026-12-09", "2026-12-10", "2026-12-10"
+  ]);
+  assert.equal(shifts[0].start_time, "06:00");
+  assert.equal(shifts[1].post.includes("TRIAGE"), true);
+  assert.equal(shifts[3].post.includes("AREA VERDE"), true);
+  assert.equal(shifts[5].post.includes("OCULISTICO"), true);
+  assert.deepEqual([shifts[6].start_time, shifts[6].end_time, shifts[6].hours], ["18:00", "06:00", 12]);
+  assert.equal(shifts[7].type, "riposo_compensativo");
+  assert.equal(shifts[10].post.includes("STORELLI"), true);
+});
