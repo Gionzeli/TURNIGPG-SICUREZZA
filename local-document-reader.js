@@ -67,7 +67,7 @@ function textItemsToLines(items) {
           line: hasDate ? line : nearest.label + " " + line
         });
       }
-      datedRows.sort((a,b)=>a.date-b.date || a.x-b.x);
+      datedRows.sort((a,b)=>a.date-b.date || b.x-a.x);
       return datedRows.map(row=>row.line);
     }
   }
