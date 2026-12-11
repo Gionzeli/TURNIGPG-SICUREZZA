@@ -1,57 +1,57 @@
 [
   {
-    "version": "3.418",
-    "date": "2026-12-10",
-    "title": "Riconoscimento esteso delle voci cedolino",
-    "description": "Amplia la lettura locale delle voci abbreviate G4 e Securpol: indennità notturne, straordinari, maggiorazioni, ferie, permessi, quattordicesima e trattenute. Aggiornamento del lettore senza chiavi API."
+    "v": "3.418",
+    "d": "2026-12-10",
+    "t": "Riconoscimento esteso delle voci cedolino",
+    "b": "Amplia la lettura locale delle voci abbreviate G4 e Securpol: indennità notturne, straordinari, maggiorazioni, ferie, permessi, quattordicesima e trattenute. Aggiornamento del lettore senza chiavi API."
   },
   {
-    "version": "3.417",
-    "date": "2026-12-10",
-    "title": "Nuovo lettore PDF locale per turni e cedolini",
-    "description": "Sostituito il percorso che richiedeva una chiave Gemini con lettura PDF.js e OCR italiano Tesseract.js sul dispositivo. Nessun documento viene inviato a servizi AI esterni; anteprima prima dell'importazione."
+    "v": "3.417",
+    "d": "2026-12-10",
+    "t": "Nuovo lettore PDF locale per turni e cedolini",
+    "b": "Sostituito il percorso che richiedeva una chiave Gemini con lettura PDF.js e OCR italiano Tesseract.js sul dispositivo. Nessun documento viene inviato a servizi AI esterni; anteprima prima dell'importazione."
   },
   {
-    "version": "3.416",
-    "date": "2026-12-10",
-    "title": "Allineamento versione e aggiornamento PWA",
-    "description": "Allineata la versione mostrata nell’app, nel registro aggiornamenti e nel Service Worker. Resa più robusta l’installazione della nuova cache: un file secondario non disponibile non blocca l’attivazione dell’aggiornamento."
+    "v": "3.416",
+    "d": "2026-12-10",
+    "t": "Allineamento versione e aggiornamento PWA",
+    "b": "Allineata la versione mostrata nell’app, nel registro aggiornamenti e nel Service Worker. Resa più robusta l’installazione della nuova cache: un file secondario non disponibile non blocca l’attivazione dell’aggiornamento."
   },
   {
-    "version": "3.415",
-    "date": "2026-12-10",
-    "title": "Memorizzazione locale facoltativa della chiave Gemini",
-    "description": "Aggiunta l'opzione per ricordare la chiave Gemini su questo dispositivo, senza inviarla a GitHub o Firebase. L'utente può disattivare la memorizzazione e rimuovere la chiave dal browser."
+    "v": "3.415",
+    "d": "2026-12-10",
+    "t": "Memorizzazione locale facoltativa della chiave Gemini",
+    "b": "Aggiunta l'opzione per ricordare la chiave Gemini su questo dispositivo, senza inviarla a GitHub o Firebase. L'utente può disattivare la memorizzazione e rimuovere la chiave dal browser."
   },
   {
-    "version": "3.414",
-    "date": "2026-12-10",
-    "title": "Correzione chiave Gemini e codifica header",
-    "description": "Ripuliti spazi e caratteri invisibili incollati nel campo chiave Gemini e aggiunto un controllo preventivo per evitare errori del browser negli header HTTP. La chiave resta solo in memoria della pagina."
+    "v": "3.414",
+    "d": "2026-12-10",
+    "t": "Correzione chiave Gemini e codifica header",
+    "b": "Ripuliti spazi e caratteri invisibili incollati nel campo chiave Gemini e aggiunto un controllo preventivo per evitare errori del browser negli header HTTP. La chiave resta solo in memoria della pagina."
   },
   {
-    "version": "3.413",
-    "date": "2026-12-10",
-    "title": "Retry automatico errori temporanei Gemini",
-    "description": "Il lettore riprova automaticamente fino a 3 tentativi in caso di sovraccarico Google (503), limite temporaneo (429), errori server o rete. Nessuna importazione viene eseguita finché la lettura non termina correttamente."
+    "v": "3.413",
+    "d": "2026-12-10",
+    "t": "Retry automatico errori temporanei Gemini",
+    "b": "Il lettore riprova automaticamente fino a 3 tentativi in caso di sovraccarico Google (503), limite temporaneo (429), errori server o rete. Nessuna importazione viene eseguita finché la lettura non termina correttamente."
   },
   {
-    "version": "3.412",
-    "date": "2026-12-10",
-    "title": "Lettura turni Gemini integrata nel calendario",
-    "description": "Collegato il pulsante di lettura PDF turni al lettore Gemini, con anteprima, esclusione dei duplicati e importazione nel calendario. Rimane necessaria una copia già anonimizzata finché l’oscuramento locale automatico non è disponibile."
+    "v": "3.412",
+    "d": "2026-12-10",
+    "t": "Lettura turni Gemini integrata nel calendario",
+    "b": "Collegato il pulsante di lettura PDF turni al lettore Gemini, con anteprima, esclusione dei duplicati e importazione nel calendario. Rimane necessaria una copia già anonimizzata finché l’oscuramento locale automatico non è disponibile."
   },
   {
-    "version": "3.411",
-    "date": "2026-12-10",
-    "title": "Aggiornamento Gemini e timeout",
-    "description": "Aggiornato il modello API a Gemini 3.8 Flash e aggiunto un timeout effettivo di 90 secondi con messaggio chiaro. Ramo di prova non pubblicato."
+    "v": "3.411",
+    "d": "2026-12-10",
+    "t": "Aggiornamento Gemini e timeout",
+    "b": "Aggiornato il modello API a Gemini 3.8 Flash e aggiunto un timeout effettivo di 90 secondi con messaggio chiaro. Ramo di prova non pubblicato."
   },
   {
-    "version": "3.410",
-    "date": "2026-12-10",
-    "title": "Lettore Gemini diretto – test",
-    "description": "Aggiunta chiave Gemini temporanea in memoria e chiamata diretta Gemini Developer API. Test non pubblicato; usare solo documenti già anonimizzati."
+    "v": "3.410",
+    "d": "2026-12-10",
+    "t": "Lettore Gemini diretto – test",
+    "b": "Aggiunta chiave Gemini temporanea in memoria e chiamata diretta Gemini Developer API. Test non pubblicato; usare solo documenti già anonimizzati."
   },
   {
     "v": "3.409",
