@@ -61,7 +61,7 @@ function textItemsToLines(items) {
         const nearest = anchors.reduce((best,a) =>
           !best || Math.abs(a.x-row.axis)<Math.abs(best.x-row.axis) ? a : best, null);
         if (!nearest || Math.abs(nearest.x-row.axis)>tolerance) continue;
-        const line = row.items.sort((a,b)=>b.y-a.y).map(item=>item.value).join(" ").replace(/\s+/g," ").trim();
+        const line = row.items.sort((a,b)=>a.y-b.y).map(item=>item.value).join(" ").replace(/\s+/g," ").trim();
         if (!line) continue;
         const hasDate = /\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/.test(line);
         datedRows.push({
@@ -76,7 +76,7 @@ function textItemsToLines(items) {
   }
   rows.sort((a,b) => vertical ? a.axis-b.axis : b.axis-a.axis);
   return rows.map(row =>
-    row.items.sort((a,b) => vertical ? b.y-a.y : a.x-b.x)
+    row.items.sort((a,b) => vertical ? a.y-b.y : a.x-b.x)
       .map(item=>item.value).join(" ").replace(/\s+/g," ").trim()
   ).filter(Boolean);
 }
