@@ -192,7 +192,7 @@ test("Securpol: raggruppa frammenti di testo verticali con coordinate reali del 
   addDay("10/12/26", "GIO", 468.2, common, second("14,00 18,00", "INGRESSO VARCO VIA STORELLI"));
 
   const reconstructed = __test.textItemsToLines(items).join("\n");
-  const shifts = __test.parseShifts("PERIODO: 04/12/2026 - 10/12/2026\\n" + reconstructed);
+  const firstOnly = __test.parseShifts("04/12/26 VEN 06,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA");\n  assert.equal(firstOnly.length, 1, JSON.stringify(firstOnly));\n  const shifts = __test.parseShifts("PERIODO: 04/12/2026 - 10/12/2026\n" + reconstructed);
   assert.equal(shifts.length, 11, JSON.stringify({ reconstructed, shifts }, null, 2));
   assert.deepEqual(shifts.map(x => x.date), [
     "2026-12-04", "2026-12-04", "2026-12-05", "2026-12-05",
