@@ -200,7 +200,7 @@ function parseShifts(text) {
   const dayBlocks = [];
   let current = null;
   for (const line of lines) {
-    const explicit = !/^PERIODO\b/i.test(line) &&
+    const explicit = !/^PERIODO\\b/i.test(line) && line.match(/(\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{2,4})\\s*(?:(?:lun|mar|mer|gio|ven|sab|dom)[a-zì]*)?/i);
       line.match(/^(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})\s*(?:(?:lun|mar|mer|gio|ven|sab|dom)[a-zì]*)?/i);
     const dayRow = !explicit && line.match(new RegExp("^\\s*(\\d{1,2})\\s+(?:" + DAY_NAMES + ")\\s*(.*)$","i"));
     let date = "";
