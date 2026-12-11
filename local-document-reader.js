@@ -52,7 +52,7 @@ function textItemsToLines(items) {
     }).filter(Boolean).sort((a,b) => a.x-b.x);
     if (anchors.length >= 2) {
       const gaps = anchors.slice(1).map((a,i) => a.x-anchors[i].x).filter(n=>n>0).sort((a,b)=>a-b);
-      const tolerance = gaps.length ? Math.min(24, gaps[Math.floor(gaps.length/2)] * 0.56) : 18;
+      const tolerance = gaps.length ? Math.min(32, gaps[Math.floor(gaps.length/2)] * 0.72) : 18;
       const datedRows = [];
       for (const row of rows) {
         const nearest = anchors.reduce((best,a) =>
