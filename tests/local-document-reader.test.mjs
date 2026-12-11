@@ -151,7 +151,7 @@ test("ricostruisce le 11 voci del PDF Securpol ruotato con due postazioni nello 
     item(468, 10, "10/12/26 GIO 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA"),
     item(456, 10, "14,00 18,00 VIGILANZA FISSA AOUC POLICLINICO BARI INGRESSO VARCO VIA STORELLI P.ZZA GIULIO CESARE 11 BARI 70100 BA")
   ];
-  const reconstructed = __test.textItemsToLines(items).join("\\n");
+  const reconstructed = __test.textItemsToLines(items).join("\n");
   const shifts = __test.parseShifts(reconstructed);
   assert.equal(shifts.length, 11, JSON.stringify({reconstructed, shifts}, null, 2));
   assert.deepEqual(shifts.map(x => x.date), [
