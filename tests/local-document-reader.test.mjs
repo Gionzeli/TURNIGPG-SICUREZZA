@@ -179,7 +179,7 @@ test("Securpol: raggruppa frammenti di testo verticali con coordinate reali del 
       parts.forEach((part, i) => items.push(item(cx, ys[i], part)));
     };
     addColumn(x + 0.6, first);
-    addColumn(x - 11.4, second);
+    addColumn(x - 15.5, second);
   };
   const common = ["06,00 14,00", "VIGILANZA FISSA", "AOUC POLICLINICO BARI", "RONDA ISPETTIVA VIA G. AMENDOLA"];
   const second = (time, post) => [time, "VIGILANZA FISSA", "AOUC POLICLINICO BARI", post];
