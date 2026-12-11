@@ -40,12 +40,23 @@ function textItemsToLines(items) {
     // Nei prospetti Securpol ogni giornata occupa una fascia X e può contenere
     // due colonne distinte (una per ciascuna postazione). La data è un'ancora
     // della giornata, non l'inizio della sola colonna immediatamente vicina.
+    const weekdayPattern = /\b(lun|mar|mer|gi[o0]|ven|sab|dom)(?:edì|edi|ato|enica)?\b/i;
     const anchors = rows.map(row => {
       const rowText = row.items.map(item => item.value).join(" ");
       const match = rowText.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})\b/i);
-      // Le date di intestazione (data stampa/periodo) non hanno il giorno
-      // della settimana: non devono diventare ancore delle colonne turno.
-      if (!match || !/\b(lun|mar|mer|gi[o0]|ven|sab|dom)(?:edì|edi|ato|enica)?\b/i.test(rowText)) return null;
+      if (!match) return null;
+      // PDF.js può separare la data dal giorno della settimana in due TextItem
+      // con X distanti più della tolleranza usata per unire la stessa colonna.
+      // Accettiamo quindi il giorno su una riga vicina, alla stessa altezza.
+      // Le date stampa/intestazione restano escluse: non hanno un weekday vicino.
+      const hasWeekday = weekdayPattern.test(rowText) || rows.some(other =>
+        other !== row &&
+        Math.abs(other.axis - row.axis) <= 18 &&
+        row.items.some(dateItem => other.items.some(item =>
+          Math.abs(item.y - dateItem.y) <= 12 && weekdayPattern.test(item.value)
+        ))
+      );
+      if (!hasWeekday) return null;
       const year = Number(match[3]) < 100 ? 2000 + Number(match[3]) : Number(match[3]);
       return {
         x: row.axis,
