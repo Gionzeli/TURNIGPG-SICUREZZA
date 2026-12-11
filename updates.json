@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.419",
+    "d": "2026-12-11",
+    "t": "Importazione separata delle addizionali",
+    "b": "Riconosce e trasferisce nei parametri personali le trattenute regionali e comunali, sommando saldo e acconto comunale senza confonderli con le altre trattenute. Estesa la lettura dei codici Zucchetti con prefissi multipli."
+  },
+  {
     "v": "3.418",
     "d": "2026-12-10",
     "t": "Riconoscimento esteso delle voci cedolino",
