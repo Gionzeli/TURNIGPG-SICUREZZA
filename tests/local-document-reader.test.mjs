@@ -439,7 +439,7 @@ test("Securpol 11-17/12: riconosce le colonne verticali anche con matrice PDF.js
   assert.deepEqual(shifts.slice(0, 4).map(x => [x.start_time, x.end_time]), [
     ["06:00", "18:00"], ["06:00", "14:00"], ["06:00", "14:00"], ["06:00", "14:00"]
   ]);
-  assert.ok(shifts.slice(0, 4).every(x => /RONDA ISPETTIVA VIA G\\. AMENDOLA/.test(x.post)));
+  assert.ok(shifts.slice(0, 4).every(x => /RONDA ISPETTIVA VIA G\. AMENDOLA/.test(x.post)));
   assert.equal(shifts[4].type, "riposo");
   assert.equal(shifts[5].type, "riposo_compensativo");
   assert.deepEqual([shifts[6].start_time, shifts[6].end_time], ["06:00", "14:00"]);
