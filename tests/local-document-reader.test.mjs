@@ -701,3 +701,5 @@ test("LETTore turni congelato 3.444: PDF Securpol 11-17 dicembre, 5 turni e 2 ri
 });
 
 // Test branch: reader turni 3.444 isolato dal lettore cedolini moderno.
+
+// Avvio verifica isolata dopo aver registrato il workflow sul repository.
