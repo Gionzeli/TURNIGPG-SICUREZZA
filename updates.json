@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.437",
+    "d": "2026-12-12",
+    "t": "Correzione ricomposizione colonne verticali Securpol",
+    "b": "Corretto l'ordine dei frammenti PDF verticali e verificato il turno notturno del 7 dicembre 18:00–06:00 presso FARMACIA MODUGNO. Aggiornata la versione del lettore e la cache PWA."
+  },
+  {
     "v": "3.436",
     "d": "2026-12-12",
     "t": "Aggiornamento effettivo del lettore Securpol",
