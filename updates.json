@@ -1,5 +1,13 @@
 [
   {
+    "version": "3.443",
+    "date": "2026-12-12",
+    "title": "Lettura PDF Securpol ruotati",
+    "changes": [
+      "Il lettore considera anche la rotazione dichiarata dalla pagina PDF, anche quando le matrici dei singoli elementi di testo risultano neutre."
+    ]
+  },
+  {
     "v": "3.442",
     "d": "2026-12-12",
     "t": "Ricostruzione delle colonne Securpol disallineate",
