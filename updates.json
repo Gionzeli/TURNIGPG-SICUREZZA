@@ -1,9 +1,9 @@
 [
   {
-    "v": "3.454",
+    "v": "3.455",
     "d": "2026-12-12",
-    "t": "Ripristino lettore PDF storico 3.444",
-    "b": "Ripristinato il modulo local-document-reader.js identico alla revisione usata nella versione 3.444. La versione applicativa e la cache PWA sono riallineate a 3.454."
+    "t": "Correzione lettore PDF Securpol e cedolini",
+    "b": "Ripristinata la lettura moderna dei documenti, mantenendo i miglioramenti sui cedolini e correggendo l’ordine dei frammenti nei PDF Securpol ruotati. App e Service Worker allineati a 3.455."
   },
   {
     "v": "3.453",
