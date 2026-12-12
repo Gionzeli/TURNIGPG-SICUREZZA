@@ -1,9 +1,9 @@
 [
   {
-    "v": "3.451",
+    "v": "3.452",
     "d": "2026-12-12",
-    "t": "Ripristino riconoscimento intestazioni Securpol",
-    "b": "Ripristinata la regola stabile 3.444: le righe che iniziano con PERIODO non vengono interpretate come giornate. Mantenuta la protezione del piè di pagina introdotta in 3.450. Allineati versione app, modulo e Service Worker."
+    "t": "Allineamento versione app e lettore",
+    "b": "Allineata la versione visualizzata dell’app, il modulo lettore documenti e la cache del Service Worker alla 3.452. La lettura del PDF Securpol resta da verificare end-to-end: nessun dato viene importato senza anteprima e conferma."
   },
   {
     "v": "3.449",
