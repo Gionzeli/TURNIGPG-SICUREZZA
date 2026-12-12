@@ -41,28 +41,26 @@ function textItemsToLines(items) {
     // due colonne distinte (una per ciascuna postazione). La data è un'ancora
     // della giornata, non l'inizio della sola colonna immediatamente vicina.
     const weekdayPattern = /\b(lun|mar|mer|gi[o0]|ven|sab|dom)(?:edì|edi|ato|enica)?\b/i;
+    // Usa il periodo stampato nel PDF come vincolo: una data valida nel
+    // periodo è un'ancora anche quando PDF.js separa o perde il weekday.
+    // Questo evita di scartare giornate come il riposo dell'08/12.
+    const pagePeriod = findPeriod(source.map(item => cleanText(item.str)).join(" "));
     const anchors = rows.map(row => {
       const rowText = row.items.map(item => item.value).join(" ");
       const match = rowText.match(/\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})\b/i);
       if (!match) return null;
-      // PDF.js può separare la data dal giorno della settimana in due TextItem
-      // con X distanti più della tolleranza usata per unire la stessa colonna.
-      // Accettiamo quindi il giorno su una riga vicina, alla stessa altezza.
-      // Le date stampa/intestazione restano escluse: non hanno un weekday vicino.
       const hasWeekday = weekdayPattern.test(rowText) || rows.some(other =>
         other !== row &&
         Math.abs(other.axis - row.axis) <= 18 &&
-        row.items.some(dateItem => other.items.some(item =>
-          weekdayPattern.test(item.value)
-        ))
+        other.items.some(item => weekdayPattern.test(item.value))
       );
-      if (!hasWeekday) return null;
       const year = Number(match[3]) < 100 ? 2000 + Number(match[3]) : Number(match[3]);
-      return {
-        x: row.axis,
-        date: year * 10000 + Number(match[2]) * 100 + Number(match[1]),
-        label: match[0]
-      };
+      const date = year * 10000 + Number(match[2]) * 100 + Number(match[1]);
+      const iso = year + "-" + String(Number(match[2])).padStart(2,"0") + "-" + String(Number(match[1])).padStart(2,"0");
+      const inPeriod = !!pagePeriod?.start && iso >= pagePeriod.start && iso <= (pagePeriod.end || pagePeriod.start);
+      // Senza periodo manteniamo la prudenza del controllo weekday.
+      if (!hasWeekday && !inPeriod) return null;
+      return { x: row.axis, date, label: match[0] };
     }).filter(Boolean).sort((a,b) => a.x-b.x);
     if (anchors.length >= 2) {
       const gaps = anchors.slice(1).map((a,i) => a.x-anchors[i].x).filter(n=>n>0).sort((a,b)=>a-b);
