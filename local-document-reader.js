@@ -466,14 +466,16 @@ function parsePayroll(text, pdfPages = []) {
     if (/C\s*\/\s*(?:DITTA|AZIE)|C\/AZIE|COASCO\s*\(FIG\.\)|FONDO\s+ASSISTENZA\s+SANITARIA/i.test(label)) continue;
     const last = amounts[amounts.length-1].value;
     if (last === null) continue;
-    const item = { code: row[1], label, withholding: null, competence: null, evidence: line.slice(0,240) };
+    const item = { code: row[1], label, withholding: null, competence: null, benefit: null, evidence: line.slice(0,240) };
     // IRPEF lorda è un importo di calcolo nella colonna base, non una trattenuta netta.
     if (/\birpef\s+lorda\b/i.test(label)) {
       item.tax_base = last;
       payrollItems.push(item);
       continue;
     }
-    if (deduction.test(label)) item.withholding = last;
+    // I buoni pasto tra parentesi sono un valore separato, non una trattenuta personale.
+    if (/\bbuoni\s+pasto\b/i.test(label)) item.benefit = Math.abs(last);
+    else if (deduction.test(label)) item.withholding = last;
     else if (competence.test(label)) item.competence = last;
     else continue;
     payrollItems.push(item);
