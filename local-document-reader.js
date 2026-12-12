@@ -184,16 +184,19 @@ async function extractDocumentText(file, status, kind = "s") {
   if (!pdf.numPages) throw new Error("Il PDF non contiene pagine.");
   if (pdf.numPages > 20) throw new Error("Il PDF contiene più di 20 pagine. Dividilo in documenti più piccoli.");
   const textPages = [];
+  const rawTextPages = [];
   const pdfPages = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
     status && (status.textContent = "Lettura locale PDF: pagina " + pageNumber + " di " + pdf.numPages + "…");
     const page = await pdf.getPage(pageNumber);
     const content = await page.getTextContent();
     if (kind === "p") pdfPages.push({ items: content.items || [], rotate: page.rotate || 0 });
+    // Conserva l'ordine originale degli item PDF.js per il fallback dei prospetti AFP verticali.
+    if (kind === "s") rawTextPages.push((content.items || []).map(item => cleanText(item.str)).filter(Boolean).join("\n"));
     textPages.push(textItemsToLines(content.items, page.rotate).join("\n"));
   }
   let text = textPages.join("\n\n");
-  if (text.replace(/\s/g,"").length >= 35 && /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|ORE CCNL|CODICE CNEL)/i.test(text)) return { text, pages: pdf.numPages, source: "PDF testuale", ...(kind === "p" ? { pdfPages } : {}) };
+  if (text.replace(/\s/g,"").length >= 35 && /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|ORE CCNL|CODICE CNEL)/i.test(text)) return { text, rawText: rawTextPages.join("\n\n"), pages: pdf.numPages, source: "PDF testuale", ...(kind === "p" ? { pdfPages } : {}) };
   status && (status.textContent = "PDF scansionato: avvio OCR italiano sul dispositivo…");
   const ocrPages = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
@@ -525,9 +528,14 @@ export async function readLocalDocument(file, kind, status) {
   const extracted = await extractDocumentText(file,status,kind);
   status && (status.textContent = "Testo estratto localmente: riconoscimento dei campi…");
   if (kind === "s") {
-    const shifts = parseShifts(extracted.text);
+    let shifts = parseShifts(extracted.text);
+    let extractionMode = "geometria PDF";
+    if (!shifts.length && extracted.rawText) {
+      shifts = parseShifts(extracted.rawText);
+      if (shifts.length) extractionMode = "ordine originale PDF";
+    }
     if (!shifts.length) throw new Error("Non ho riconosciuto turni completi con data, orario e postazione. Nessun dato è stato modificato.");
-    return { shifts, warnings: [], source: extracted.source, pageCount: extracted.pages };
+    return { shifts, warnings: [], source: extracted.source + " · " + extractionMode, pageCount: extracted.pages };
   }
   const payroll = parsePayroll(extracted.text, extracted.pdfPages || []);
   if (!payroll.payroll_items.length && !Object.keys(payroll.values).length) {
