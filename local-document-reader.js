@@ -438,6 +438,15 @@ function parsePayroll(text, pdfPages = []) {
   const setValue = (key, regex) => { const m = flat.match(regex); if (m) { const n = money(m[1]); if (n !== null) { values[key]=n; evidence[key]=m[0].slice(0,180); } } };
   setValue("paga_base", new RegExp("\\bPAGA\\s+BASE\\s*[:€]?\\s*" + amount,"i"));
   setValue("scatti", new RegExp("\\bSCATTI(?:\\s+(?:DI\\s+)?ANZ(?:IANITA)?)?\\s*[:€]?\\s*" + amount,"i"));
+  // Layout G4 Zucchetti: P.B.T.C. è la paga base tabellare; gli scatti sono esposti separatamente come SCATTI ANZ.
+  if (values.paga_base === undefined) {
+    const g4Base = flat.match(new RegExp("\\bP\\.?\\s*B\\.?\\s*T\\.?\\s*C\\.?\\s*[:€]?\\s*" + amount, "i"));
+    if (g4Base) { values.paga_base = money(g4Base[1]); evidence.paga_base = "P.B.T.C. · " + g4Base[1]; }
+  }
+  if (values.scatti === undefined) {
+    const g4Scatti = flat.match(new RegExp("\\bSCATTI\\s+ANZ(?:IANITA)?\\.?\\s*[:€]?\\s*" + amount, "i"));
+    if (g4Scatti) { values.scatti = money(g4Scatti[1]); evidence.scatti = "Scatti anzianità · " + g4Scatti[1]; }
+  }
   setValue("ore_mensili", /ORE\s+CCNL[\s\S]{0,220}?\b((?:1\d{2}|2[0-4]\d),\d{2})\b/i);
   const payrollItems = [];
   const leave = parsePayrollLeaveFromPdfPages(pdfPages) || parsePayrollLeaveFromText(text);
