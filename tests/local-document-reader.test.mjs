@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { __test } from "../local-document-reader.mjs";
+import { __test } from "../local-document-reader.js";
 
 test("riconosce i sei turni G4 e il riposo programmato", () => {
   const text = `AZIENDA G4 VIGILANZA
@@ -643,4 +643,27 @@ test("PDF Securpol reale: coordinate verticali con data a Y minore, sette giorna
   assert.equal(shifts[5].type, "riposo_compensativo");
   assert.equal(shifts[6].start_time, "06:00");
   assert.equal(shifts[6].end_time, "14:00");
+});
+
+
+test("fallback ordine originale PDF.js: ricompone le giornate Securpol e i due riposi", () => {
+  const rawItems = [
+    "Data", "10/12/26", "Ora", "18:35:04",
+    "PERIODO:", "11/12/2026", "-", "17/12/2026",
+    "11/12/26", "VEN", "6,00", "18,00", "VIGILANZA", "FISSA", "AOUC", "POLICLINICO", "BARI", "RONDA", "ISPETTIVA", "VIA G. AMENDOLA SNC BARI 70100 BA",
+    "12/12/26", "SAB", "6,00", "14,00", "VIGILANZA", "FISSA", "AOUC", "POLICLINICO", "BARI", "RONDA", "ISPETTIVA", "VIA G. AMENDOLA SNC BARI 70100 BA",
+    "13/12/26", "DOM", "6,00", "14,00", "VIGILANZA", "FISSA", "AOUC", "POLICLINICO", "BARI", "RONDA", "ISPETTIVA", "VIA G. AMENDOLA SNC BARI 70100 BA",
+    "14/12/26", "LUN", "6,00", "14,00", "VIGILANZA", "FISSA", "AOUC", "POLICLINICO", "BARI", "RONDA", "ISPETTIVA", "VIA G. AMENDOLA SNC BARI 70100 BA",
+    "15/12/26", "MAR", "TURNO DI RIPOSO",
+    "16/12/26", "MER", "RIPOSO COMPENSATIVO (6+1+",
+    "17/12/26", "GIO", "6,00", "14,00", "VIGILANZA", "FISSA", "AOUC", "POLICLINICO", "BARI", "RONDA", "ISPETTIVA", "VIA G. AMENDOLA SNC BARI 70100 BA",
+    "SERVIZI PER DIPENDENTE"
+  ];
+  const shifts = __test.parseShifts(rawItems.join("\\n"));
+  assert.equal(shifts.length, 7, JSON.stringify(shifts, null, 2));
+  assert.deepEqual(shifts.map(x => x.type), ["turno","turno","turno","turno","riposo","riposo_compensativo","turno"]);
+  assert.equal(shifts[0].start_time, "06:00");
+  assert.equal(shifts[0].end_time, "18:00");
+  assert.match(shifts[0].post, /RONDA ISPETTIVA/);
+  assert.equal(shifts[6].date, "2026-12-17");
 });
