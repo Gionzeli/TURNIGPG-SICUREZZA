@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.441",
+    "d": "2026-12-12",
+    "t": "Recupero frammenti di servizio Securpol disallineati",
+    "b": "Il lettore non scarta più automaticamente i frammenti di servizio e le postazioni Securpol solo perché superano la tolleranza geometrica stretta; li associa all'ancora data più vicina entro 72 pt. La correzione richiede ancora verifica sul PDF originale prima dell'importazione."
+  },
     "v": "3.440",
     "d": "2026-12-12",
     "t": "Recupero causali riposo Securpol fuori fascia",
