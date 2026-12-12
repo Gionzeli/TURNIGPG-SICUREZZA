@@ -87,12 +87,15 @@ function textItemsToLines(items) {
         if (!line || !nearest) continue;
         const distance = Math.abs(nearest.x-row.axis);
         const isRest = /\b(?:RIPOSO|TURNO\s+DI\s+RIPOSO)\b/i.test(line);
-        // AFP/Securpol può collocare la causale di riposo fuori dalla fascia
-        // geometrica standard della data. Recuperala solo se esplicita e vicina.
-        if (distance > tolerance && !(isRest && distance <= 72)) continue;
+        // Nei PDF Securpol la postazione può essere disallineata rispetto
+        // alla X della data, come accade alle causali di riposo. Non scartiamo
+        // i frammenti di servizio solo perché superano la tolleranza stretta:
+        // li associamo all'ancora più vicina entro una fascia massima prudente.
+        // La fascia è limitata a 72 pt per non trascinare intestazioni lontane.
+        if (distance > 72) continue;
         const hasDate = /\b\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\b/.test(line);
         datedRows.push({ date: nearest.date, x: row.axis,
-          line: isRest && !hasDate && distance > tolerance
+          line: !hasDate && distance > tolerance
             ? (anchors.find(a=>a.date===nearest.date)?.label || "") + " " + line
             : line
         });      }
