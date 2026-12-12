@@ -83,16 +83,19 @@ function textItemsToLines(items) {
       for (const row of rows) {
         const nearest = anchors.reduce((best,a) =>
           !best || Math.abs(a.x-row.axis)<Math.abs(best.x-row.axis) ? a : best, null);
-        if (!nearest || Math.abs(nearest.x-row.axis)>tolerance) continue;
         const line = row.items.sort((a,b)=>a.y-b.y).map(item=>item.value).join(" ").replace(/\s+/g," ").trim();
-        if (!line) continue;
-        const hasDate = /\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/.test(line);
-        datedRows.push({
-          date: nearest.date,
-          x: row.axis,
-          line
-        });
-      }
+        if (!line || !nearest) continue;
+        const distance = Math.abs(nearest.x-row.axis);
+        const isRest = /\b(?:RIPOSO|TURNO\s+DI\s+RIPOSO)\b/i.test(line);
+        // AFP/Securpol può collocare la causale di riposo fuori dalla fascia
+        // geometrica standard della data. Recuperala solo se esplicita e vicina.
+        if (distance > tolerance && !(isRest && distance <= 72)) continue;
+        const hasDate = /\b\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\b/.test(line);
+        datedRows.push({ date: nearest.date, x: row.axis,
+          line: isRest && !hasDate && distance > tolerance
+            ? (anchors.find(a=>a.date===nearest.date)?.label || "") + " " + line
+            : line
+        });      }
       datedRows.sort((a,b)=>a.date-b.date || b.x-a.x);
       // Prefix the explicit date only once per day. Repeating it on every
       // vertical OCR fragment makes parseShifts start a fresh block for each
