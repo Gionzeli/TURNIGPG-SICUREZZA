@@ -94,7 +94,7 @@ function textItemsToLines(items, pageRotation = 0) {
       for (const row of rows) {
         const nearest = anchors.reduce((best,a) =>
           !best || Math.abs(a.x-row.axis)<Math.abs(best.x-row.axis) ? a : best, null);
-        const line = row.items.sort((a,b)=>a.y-b.y).map(item=>item.value).join(" ").replace(/\s+/g," ").trim();
+        const line = row.items.sort((a,b)=>b.y-a.y).map(item=>item.value).join(" ").replace(/\s+/g," ").trim();
         if (!line || !nearest) continue;
         const distance = Math.abs(nearest.x-row.axis);
         const isRest = /\b(?:RIPOSO|TURNO\s+DI\s+RIPOSO)\b/i.test(line);
@@ -134,7 +134,7 @@ function textItemsToLines(items, pageRotation = 0) {
   }
   rows.sort((a,b) => vertical ? a.axis-b.axis : b.axis-a.axis);
   return rows.map(row =>
-    row.items.sort((a,b) => vertical ? a.y-b.y : a.x-b.x)
+    row.items.sort((a,b) => vertical ? b.y-a.y : a.x-b.x)
       .map(item=>item.value).join(" ").replace(/\s+/g," ").trim()
   ).filter(Boolean);
 }
