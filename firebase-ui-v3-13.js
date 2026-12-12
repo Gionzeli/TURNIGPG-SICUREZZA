@@ -55,8 +55,10 @@ if(cfg?.enabled){
  }catch(x){status(x.message||"Operazione non riuscita.")}};
  async function activate(u,a,m,r){
   emit(u,a,m,r);
+  const publishForm=document.getElementById("uf");
+  if(publishForm) publishForm.hidden=!a;
   if(!window.__TURNI_UPDATES_WATCH){window.__TURNI_UPDATES_WATCH=true;onSnapshot(collection(db,"updates"),snap=>{const items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(y.d||0)-(x.d||0));window.dispatchEvent(new CustomEvent("turni-firebase-updates",{detail:{items}}))},()=>status("Aggiornamenti non disponibili al momento."))}
-  if(a||memberValid(m)){status(a?"Accesso amministratore attivo.":"Accesso approvato. Turni e buste paga restano su questo dispositivo.");if(!unsubNotes)unsubNotes=watchMyNotifications(u.uid,notifications)}
+  if(a||memberValid(m)){status(a?"Accesso amministratore attivo. Apri Aggiornamenti per pubblicare un avviso.":"Accesso approvato. Turni e buste paga restano su questo dispositivo.");if(!unsubNotes)unsubNotes=watchMyNotifications(u.uid,notifications)}
   else { $("fb-request").hidden=!!r; status(r?"Richiesta ricevuta: attendi l’approvazione dell’amministratore.":"Inserisci nome e mansione per inviare la richiesta di accesso."); }
   if(a&&!unsubReq)unsubReq=watchAdminRequests(requests);if(a&&!window.__TURNI_MEMBERS_WATCH){window.__TURNI_MEMBERS_WATCH=true;onSnapshot(collection(db,"members"),snap=>{memberCache=snap.docs.map(d=>({id:d.id,...d.data()}));renderAdmin()},()=>status("Elenco collaboratori non disponibile."))}
  }
