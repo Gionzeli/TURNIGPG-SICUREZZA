@@ -500,8 +500,8 @@ test("Securpol 11-17/12: fixture con geometria e contenuto del PDF originale", (
   day("15/12/26", "MAR", 552.156, "", "TURNO DI RIPOSO");
   day("16/12/26", "MER", 528.156, "", "RIPOSO COMPENSATIVO (6+1+");
   day("17/12/26", "GIO", 504.156, "6,00 14,00", "VIGILANZA FISSA");
-  const reconstructed = __test.textItemsToLines(items).join("\\n");
-  const shifts = __test.parseShifts("PERIODO: 11/12/2026 - 17/12/2026\\n" + reconstructed);
+  const reconstructed = __test.textItemsToLines(items).join("\n");
+  const shifts = __test.parseShifts("PERIODO: 11/12/2026 - 17/12/2026\n" + reconstructed);
   assert.equal(shifts.length, 7, JSON.stringify({ reconstructed, shifts }, null, 2));
   assert.deepEqual(shifts.map(x => x.date), [
     "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14",
