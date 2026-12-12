@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.457",
+    "d": "2026-12-12",
+    "t": "Ripristino lettore turni stabile 3.444",
+    "b": "Il lettore dei turni è stato ripristinato dal codice congelato della 3.444 e separato dal lettore moderno dei cedolini. Import turni e Service Worker aggiornati; cedolini, ferie e permessi mantengono il lettore moderno."
+  },
+  {
     "v": "3.456",
     "d": "2026-12-12",
     "t": "Correzione importazione PDF Securpol",
