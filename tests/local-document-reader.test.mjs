@@ -137,7 +137,7 @@ FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES.
 
 
 test("ricostruisce le 11 voci del PDF Securpol ruotato con due postazioni nello stesso giorno", () => {
-  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 1000 - y] });
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 950 - y] });
   const items = [
     item(648, 10, "04/12/26 VEN 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA"),
     item(636, 10, "14,00 18,00 VIGILANZA FISSA AOUC POLICLINICO BARI PRONTO SOCCORSO TRIAGE P.ZZA GIULIO CESARE 11 BARI 70100 BA"),
@@ -169,7 +169,7 @@ test("ricostruisce le 11 voci del PDF Securpol ruotato con due postazioni nello 
 
 
 test("Securpol: raggruppa frammenti di testo verticali con coordinate reali del PDF", () => {
-  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 1000 - y] });
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 950 - y] });
   const items = [];
   const addDay = (date, weekday, x, first, second) => {
     items.push(item(x, 940.4, date + " " + weekday));
@@ -212,7 +212,7 @@ test("Securpol: raggruppa frammenti di testo verticali con coordinate reali del 
 
 
 test("Securpol: trova l'ancora data anche se PDF.js restituisce prima un frammento della stessa colonna", () => {
-  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 1000 - y] });
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 950 - y] });
   const items = [
     item(648, 940.4, "VEN"), item(648.6, 940.4, "04/12/26"),
     item(648.6, 863.6, "06,00 14,00"),
@@ -253,7 +253,7 @@ test("Securpol: trova l'ancora data anche se PDF.js restituisce prima un frammen
 
 
 test("Securpol PDF reale: unisce data e giorno separati da baseline diverse e conserva il notturno del 7 dicembre", () => {
-  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 1000 - y] });
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 950 - y] });
   const items = [];
   const addDay = (date, weekday, x, start, end, post, second) => {
     // Simula gli item PDF.js separati: data e weekday non condividono la stessa X.
@@ -293,7 +293,7 @@ test("Securpol PDF reale: unisce data e giorno separati da baseline diverse e co
 
 
 test("Securpol ruotato: il turno notturno conserva l'ordine 18:00-06:00 dei frammenti PDF separati", () => {
-  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 1000 - y] });
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 950 - y] });
   const x = 865;
   const items = [
     item(x, 940, "07/12/26 LUN"),
@@ -312,7 +312,7 @@ test("Securpol ruotato: il turno notturno conserva l'ordine 18:00-06:00 dei fram
 
 
 test("Securpol: associa il giorno alla data anche con baseline PDF.js disallineate", () => {
-  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 1000 - y] });
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 950 - y] });
   const items = [
     item(540.2, 940.4, "07/12/26"), item(551.7, 925.0, "LUN"),
     item(547.2, 863.6, "18,00 6,00"), item(547.2, 801.2, "VIGILANZA FISSA"),
