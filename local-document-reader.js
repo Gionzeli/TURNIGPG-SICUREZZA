@@ -94,15 +94,7 @@ function textItemsToLines(items, pageRotation = 0) {
       for (const row of rows) {
         const nearest = anchors.reduce((best,a) =>
           !best || Math.abs(a.x-row.axis)<Math.abs(best.x-row.axis) ? a : best, null);
-        // Il verso dell'asse Y cambia tra PDF AFP: in alcuni file la data
-        // ha la coordinata minore, in altri la maggiore. Usa la data come
-        // ancora e ordina i frammenti dal giorno verso orari e postazione.
-        const dateItem = row.items.find(item => dateItemPattern.test(item.value));
-        const minY = Math.min(...row.items.map(item => item.y));
-        const maxY = Math.max(...row.items.map(item => item.y));
-        const dateFirst = dateItem ? dateItem.y <= (minY + maxY) / 2 : false;
-        const line = row.items.sort((a,b)=>dateFirst ? a.y-b.y : b.y-a.y)
-          .map(item=>item.value).join(" ").replace(/\s+/g," ").trim();
+        const line = row.items.sort((a,b)=>b.y-a.y).map(item=>item.value).join(" ").replace(/\s+/g," ").trim();
         if (!line || !nearest) continue;
         const distance = Math.abs(nearest.x-row.axis);
         const isRest = /\b(?:RIPOSO|TURNO\s+DI\s+RIPOSO)\b/i.test(line);
@@ -166,7 +158,7 @@ async function recognizeImage(source, status) {
     await worker.terminate();
   }
 }
-async function extractDocumentText(file, status, kind = "s") {
+async function extractDocumentText(file, status) {
   const name = String(file.name || "").toLowerCase();
   const isPdf = file.type === "application/pdf" || name.endsWith(".pdf");
   if (!isPdf) {
@@ -184,19 +176,14 @@ async function extractDocumentText(file, status, kind = "s") {
   if (!pdf.numPages) throw new Error("Il PDF non contiene pagine.");
   if (pdf.numPages > 20) throw new Error("Il PDF contiene più di 20 pagine. Dividilo in documenti più piccoli.");
   const textPages = [];
-  const rawTextPages = [];
-  const pdfPages = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
     status && (status.textContent = "Lettura locale PDF: pagina " + pageNumber + " di " + pdf.numPages + "…");
     const page = await pdf.getPage(pageNumber);
     const content = await page.getTextContent();
-    if (kind === "p") pdfPages.push({ items: content.items || [], rotate: page.rotate || 0 });
-    // Conserva l'ordine originale degli item PDF.js per il fallback dei prospetti AFP verticali.
-    if (kind === "s") rawTextPages.push((content.items || []).map(item => cleanText(item.str)).filter(Boolean).join("\n"));
     textPages.push(textItemsToLines(content.items, page.rotate).join("\n"));
   }
   let text = textPages.join("\n\n");
-  if (text.replace(/\s/g,"").length >= 35 && /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|ORE CCNL|CODICE CNEL)/i.test(text)) return { text, rawText: rawTextPages.join("\n\n"), pages: pdf.numPages, source: "PDF testuale", ...(kind === "p" ? { pdfPages } : {}) };
+  if (text.replace(/\s/g,"").length >= 35 && /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|ORE CCNL|CODICE CNEL)/i.test(text)) return { text, pages: pdf.numPages, source: "PDF testuale" };
   status && (status.textContent = "PDF scansionato: avvio OCR italiano sul dispositivo…");
   const ocrPages = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
@@ -213,7 +200,7 @@ async function extractDocumentText(file, status, kind = "s") {
   }
   text = ocrPages.join("\n\n");
   if (text.replace(/\s/g,"").length < 20) throw new Error("OCR completato ma non è stato riconosciuto testo sufficiente. Usa una scansione più nitida.");
-  return { text, pages: pdf.numPages, source: "OCR locale", ...(kind === "p" ? { pdfPages } : {}) };
+  return { text, pages: pdf.numPages, source: "OCR locale" };
 }
 const MONTHS = {gennaio:1,febbraio:2,marzo:3,aprile:4,maggio:5,giugno:6,luglio:7,agosto:8,settembre:9,ottobre:10,novembre:11,dicembre:12};
 const DAY_NAMES = "lunedì|lunedi|lun|martedì|martedi|mar|mercoledì|mercoledi|mer|giovedì|giovedi|gio|venerdì|venerdi|ven|sabato|sab|domenica|dom";
@@ -260,13 +247,6 @@ function parseShifts(text) {
   const dayBlocks = [];
   let current = null;
   for (const line of lines) {
-    // Il periodo stampato nell’intestazione non è una giornata di servizio.
-    // Interrompiamo il blocco all’inizio del piè di pagina, così
-    // firma e diciture amministrative non contaminano l’ultima postazione.
-    if (/^\(?\s*(?:SERVIZI\s+PER\s+DIPENDENTE|PER\s+RICEVUTA|FIRMA|TIMBRO)\b/i.test(line)) {
-      current = null;
-      continue;
-    }
     const explicit = !/^PERIODO\b/i.test(line) && line.match(/(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})\s*(?:(?:lun|mar|mer|gio|ven|sab|dom)[a-zì]*)?/i);
     const dayRow = !explicit && line.match(new RegExp("^\\s*(\\d{1,2})\\s+(?:" + DAY_NAMES + ")\\s*(.*)$","i"));
     let date = "";
@@ -337,107 +317,7 @@ function money(value) {
   const n = Number(normalized);
   return Number.isFinite(n) ? Math.round(n*100)/100 : null;
 }
-function parsePayrollLeaveFromPdfPages(pdfPages) {
-  const leave = {
-    ferie: { maturate: null, godute: null, residue: null },
-    permessi: { maturate: null, godute: null, residue: null }
-  };
-  let found = false;
-  const amountPattern = /(?<![\w/])(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5}(?!\w)/g;
-  for (const page of Array.isArray(pdfPages) ? pdfPages : []) {
-    if ([90, 270].includes(((Number(page.rotate) || 0) % 360 + 360) % 360)) continue;
-    const rows = [];
-    for (const item of (page.items || [])) {
-      const value = cleanText(item?.str);
-      if (!value) continue;
-      const x = Number(item.transform?.[4] || 0);
-      const y = Number(item.transform?.[5] || 0);
-      let row = rows.find(candidate => Math.abs(candidate.y - y) < 2.8);
-      if (!row) { row = { y, items: [] }; rows.push(row); }
-      row.items.push({ x, y, value });
-    }
-    for (const row of rows) {
-      row.items.sort((a, b) => a.x - b.x);
-      row.text = row.items.map(item => item.value).join(" ").replace(/\s+/g, " ").trim();
-    }
-    // Layout Zucchetti/G4: le celle sono allineate sotto le intestazioni
-    // FERIE A.P./MAT./GOD./RES. e PERMESSI A.P./MAT./GOD./RES.
-    const g4Header = rows.find(row =>
-      /\bFERIE\b/i.test(row.text) && /\bPERMESSI\b/i.test(row.text) &&
-      /\bA\.?P\.?\b/i.test(row.text) && /\bMAT\./i.test(row.text) &&
-      /\bGOD\./i.test(row.text) && /\bRES\./i.test(row.text)
-    );
-    if (g4Header) {
-      const starts = { ferie: [], permessi: [] };
-      for (const item of g4Header.items) {
-        if (/^FERIE(?:\s|$)/i.test(item.value)) starts.ferie.push(item.x);
-        if (/^PERMESSI(?:\s|$)/i.test(item.value)) starts.permessi.push(item.x);
-      }
-      starts.ferie.sort((a,b)=>a-b);
-      starts.permessi.sort((a,b)=>a-b);
-      const dataRow = rows
-        .filter(row => Math.abs(row.y - g4Header.y) >= 4 && Math.abs(row.y - g4Header.y) <= 20 &&
-          row.items.some(item => [...item.value.matchAll(amountPattern)].length))
-        .sort((a,b)=>Math.abs(a.y-g4Header.y)-Math.abs(b.y-g4Header.y))[0];
-      if (dataRow && starts.ferie.length >= 4 && starts.permessi.length >= 4) {
-        for (const item of dataRow.items) {
-          const matches = [...item.value.matchAll(amountPattern)];
-          if (!matches.length) continue;
-          const amount = money(matches[0][0]);
-          if (amount === null) continue;
-          const group = starts.ferie.some(x => Math.abs(item.x-x) <= 35) ? "ferie"
-            : starts.permessi.some(x => Math.abs(item.x-x) <= 35) ? "permessi" : null;
-          if (!group) continue;
-          const groupStarts = starts[group];
-          const index = groupStarts.reduce((best, x, i) =>
-            Math.abs(item.x-x) < Math.abs(item.x-groupStarts[best]) ? i : best, 0);
-          const field = ({1:"maturate",2:"godute",3:"residue"})[index];
-          if (field) { leave[group][field] = amount; found = true; }
-        }
-      }
-    }
-    // Layout Zucchetti/Securpol: una riga "Ferie" sotto Residuo AP,
-    // Maturato, Goduto e Saldo.
-    const ferieHeader = rows.find(row =>
-      /\bRESIDUO\b/i.test(row.text) && /\bMATURATO\b/i.test(row.text) &&
-      /\bGODUTO\b/i.test(row.text) && /\bSALDO\b/i.test(row.text)
-    );
-    if (ferieHeader) {
-      const headings = ferieHeader.items.filter(item =>
-        /^(?:RESIDUO|MATURATO|GODUTO|SALDO)$/i.test(item.value)
-      );
-      const dataRow = rows.find(row =>
-        Math.abs(row.y - ferieHeader.y) >= 4 && Math.abs(row.y - ferieHeader.y) <= 20 &&
-        /\bFERIE\b/i.test(row.text) &&
-        row.items.some(item => [...item.value.matchAll(amountPattern)].length >= 1)
-      );
-      if (dataRow && headings.length >= 4) {
-        for (const item of dataRow.items) {
-          const match = item.value.match(amountPattern);
-          if (!match) continue;
-          const amount = money(match[0]);
-          if (amount === null) continue;
-          const nearest = headings.reduce((best, heading) =>
-            Math.abs(item.x-heading.x) < Math.abs(item.x-best.x) ? heading : best, headings[0]);
-          const distance = Math.abs(item.x-nearest.x);
-          if (distance > 24) continue;
-          const field = ({MATURATO:"maturate",GODUTO:"godute",SALDO:"residue"})[nearest.value.toUpperCase()];
-          if (field) { leave.ferie[field] = amount; found = true; }
-        }
-      }
-    }
-  }
-  return found ? leave : null;
-}
-function parsePayrollLeaveFromText(text) {
-  const match = String(text || "").match(/\bFerie\s+((?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5})\s+((?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5})\s+((?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5})\s+((?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5})/i);
-  if (!match) return null;
-  return {
-    ferie: { maturate: money(match[2]), godute: money(match[3]), residue: money(match[4]) },
-    permessi: { maturate: null, godute: null, residue: null }
-  };
-}
-function parsePayroll(text, pdfPages = []) {
+function parsePayroll(text) {
   const lines = String(text || "").split(/\r?\n/).map(cleanText).filter(Boolean);
   const raw = lines.join("\n"), flat = raw.replace(/\s+/g," ");
   const profile = {};
@@ -449,18 +329,8 @@ function parsePayroll(text, pdfPages = []) {
   const setValue = (key, regex) => { const m = flat.match(regex); if (m) { const n = money(m[1]); if (n !== null) { values[key]=n; evidence[key]=m[0].slice(0,180); } } };
   setValue("paga_base", new RegExp("\\bPAGA\\s+BASE\\s*[:€]?\\s*" + amount,"i"));
   setValue("scatti", new RegExp("\\bSCATTI(?:\\s+(?:DI\\s+)?ANZ(?:IANITA)?)?\\s*[:€]?\\s*" + amount,"i"));
-  // Layout G4 Zucchetti: P.B.T.C. è la paga base tabellare; gli scatti sono esposti separatamente come SCATTI ANZ.
-  if (values.paga_base === undefined) {
-    const g4Base = flat.match(new RegExp("\\bP\\.?\\s*B\\.?\\s*T\\.?\\s*C\\.?\\s*[:€]?\\s*" + amount, "i"));
-    if (g4Base) { values.paga_base = money(g4Base[1]); evidence.paga_base = "P.B.T.C. · " + g4Base[1]; }
-  }
-  if (values.scatti === undefined) {
-    const g4Scatti = flat.match(new RegExp("\\bSCATTI\\s+ANZ(?:IANITA)?\\.?\\s*[:€]?\\s*" + amount, "i"));
-    if (g4Scatti) { values.scatti = money(g4Scatti[1]); evidence.scatti = "Scatti anzianità · " + g4Scatti[1]; }
-  }
   setValue("ore_mensili", /ORE\s+CCNL[\s\S]{0,220}?\b((?:1\d{2}|2[0-4]\d),\d{2})\b/i);
   const payrollItems = [];
-  const leave = parsePayrollLeaveFromPdfPages(pdfPages) || parsePayrollLeaveFromText(text);
   const moneyRx = /(?<![\w/])(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5}(?!\w)/g;
 
   const baseHeader = lines.findIndex(line => /PAGA\s+BASE/i.test(line) && /SCATTI/i.test(line));
@@ -474,28 +344,24 @@ function parsePayroll(text, pdfPages = []) {
       evidence.scatti = "Scatti · " + baseAmounts[1];
     }
   }
-  const deduction = /tratten|rata\s+add(?:iz|\.)|addiz(?:ionale)?\.?|add\.\s*(?:com|reg)|irpef|contribut|\bFIS\b|cessione|sindacal|imposta|pignor|prestito|ritenut|acconto|buoni\s+pasto/i;
-  const competence = /lavoro\s+ordinario|retribuzione|ferie|permess|rol\b|lav\.?\s*(?:domen|straor|not|fest)|straor|straord|domen|fest|magg|notturn|nott\.?|ind(?:ennit|\.?\s*lav)|piant(?:onato|\.?\s*fisso)|quattordicesima|tredicesima|riposo|premio|somma|increm|assog|trasfert|reperibil|rimborso|sesto\s+giorno|malattia/i;
+  const deduction = /tratten|rata\s+add(?:iz|\.)|addiz(?:ionale)?\.?|add\.\s*(?:com|reg)|irpef|contribut|\bFIS\b|cessione|sindacal|imposta|pignor|prestito|ritenut|acconto/i;
+  const competence = /lavoro\s+ordinario|retribuzione|ferie|permess|rol\b|lav\.?\s*(?:domen|straor|not|fest)|straor|straord|domen|fest|magg|notturn|nott\.?|ind(?:ennit|\.?\s*lav)|quattordicesima|tredicesima|riposo|premio|somma|increm|assog|trasfert|reperibil|rimborso|sesto\s+giorno|malattia/i;
   for (const line of lines) {
     const row = line.match(/^\s*(?:\*\s*){0,2}((?:[A-Z]{1,3}\d{1,6})|(?:\d{1,6}))\s+(.+)$/i);    if (!row) continue;
     const amounts = [...row[2].matchAll(moneyRx)].map(m=>({value:money(m[0]),raw:m[0],index:m.index}));
     if (!amounts.length) continue;
     const label = cleanText(row[2].slice(0,amounts[0].index)).slice(0,120);
     if (!label || /^(?:IMP\.|IMPONIBILE)/i.test(label) || /DATI\s+STATISTICI/i.test(label)) continue;
-    // Voci a carico azienda o importi figurativi non sono trattenute personali.
-    if (/C\s*\/\s*(?:DITTA|AZIE)|C\/AZIE|COASCO\s*\(FIG\.\)|FONDO\s+ASSISTENZA\s+SANITARIA/i.test(label)) continue;
     const last = amounts[amounts.length-1].value;
     if (last === null) continue;
-    const item = { code: row[1], label, withholding: null, competence: null, benefit: null, evidence: line.slice(0,240) };
+    const item = { code: row[1], label, withholding: null, competence: null, evidence: line.slice(0,240) };
     // IRPEF lorda è un importo di calcolo nella colonna base, non una trattenuta netta.
     if (/\birpef\s+lorda\b/i.test(label)) {
       item.tax_base = last;
       payrollItems.push(item);
       continue;
     }
-    // I buoni pasto tra parentesi sono un valore separato, non una trattenuta personale.
-    if (/\bbuoni\s+pasto\b/i.test(label)) item.benefit = Math.abs(last);
-    else if (deduction.test(label)) item.withholding = last;
+    if (deduction.test(label)) item.withholding = last;
     else if (competence.test(label)) item.competence = last;
     else continue;
     payrollItems.push(item);
@@ -505,9 +371,7 @@ function parsePayroll(text, pdfPages = []) {
     { label: "TOTALE CONTRIBUTI SOCIALI", regex: /TOTALE\s+CONTRIBUTI\s+SOCIALI/i, pick: "last", kind: "withholding", span: 300, stop: /IMP\.\s*T\.S\./i },
     { label: "NETTO BUSTA", regex: /NETTO\s+BUSTA(?:\s+ATTUALE)?/i, pick: "last", kind: "competence", span: 120, stop: /FERIE\s+A\.P\./i },
     { label: "TOTALE COMPETENZE", regex: /TOTALE\s+COMPETENZE/i, pick: "first", kind: "competence", span: 70 },
-    { label: "TOTALE TRATTENUTE IRPEF T.S.", regex: /TOTALE\s+TRATTENUTE\s+IRPEF\s+T\.?\s*S\.?/i, pick: "last", kind: "withholding", span: 100, stop: /IMP\.\s*T\.S\.\s*ARR/i },
-    { label: "TOTALE TRATTENUTE IRPEF", regex: /TOTALE\s+TRATTENUTE\s+IRPEF(?!\s+T\.?\s*S\.?)\b/i, pick: "last", kind: "withholding", span: 120, stop: /ACCONTO|TOTALE\s+TRATTENUTE(?!\s+IRPEF)/i },
-    { label: "TOTALE TRATTENUTE", regex: /TOTALE\s+TRATTENUTE(?!\s+IRPEF)\b/i, pick: "last", kind: "withholding", span: 120, stop: /ARROTONDAMENTO|IRPEF\s+ERARIO|NETTO/i },
+    { label: "TOTALE TRATTENUTE", regex: /TOTALE\s+TRATTENUTE/i, pick: "first", kind: "withholding", span: 70 },
     { label: "NETTO DEL MESE", regex: /NETTO\s+DEL\s+MESE/i, pick: "first", kind: "competence", span: 70 }
   ];
   for (const rule of summaryRules) {
@@ -521,26 +385,21 @@ function parsePayroll(text, pdfPages = []) {
   }
   const seen = new Set();
   const unique = payrollItems.filter(item=>{const key=[item.code,item.label,item.withholding,item.competence].join("|");if(seen.has(key))return false;seen.add(key);return true;});
-  return { values, evidence, profile, leave, payroll_items: unique, warnings: unique.length ? [] : ["Non sono state riconosciute voci economiche strutturate: il documento potrebbe richiedere OCR o un layout non ancora supportato."] };
+  return { values, evidence, profile, leave: null, payroll_items: unique, warnings: unique.length ? [] : ["Non sono state riconosciute voci economiche strutturate: il documento potrebbe richiedere OCR o un layout non ancora supportato."] };
 }
 export async function readLocalDocument(file, kind, status) {
   if (!(file instanceof Blob) || !file.size) throw new Error("Documento vuoto o non valido.");
-  const extracted = await extractDocumentText(file,status,kind);
+  const extracted = await extractDocumentText(file,status);
   status && (status.textContent = "Testo estratto localmente: riconoscimento dei campi…");
   if (kind === "s") {
-    let shifts = parseShifts(extracted.text);
-    let extractionMode = "geometria PDF";
-    if (!shifts.length && extracted.rawText) {
-      shifts = parseShifts(extracted.rawText);
-      if (shifts.length) extractionMode = "ordine originale PDF";
-    }
+    const shifts = parseShifts(extracted.text);
     if (!shifts.length) throw new Error("Non ho riconosciuto turni completi con data, orario e postazione. Nessun dato è stato modificato.");
-    return { shifts, warnings: [], source: extracted.source + " · " + extractionMode, pageCount: extracted.pages };
+    return { shifts, warnings: [], source: extracted.source, pageCount: extracted.pages };
   }
-  const payroll = parsePayroll(extracted.text, extracted.pdfPages || []);
+  const payroll = parsePayroll(extracted.text);
   if (!payroll.payroll_items.length && !Object.keys(payroll.values).length) {
     throw new Error("Non ho riconosciuto voci retributive nel cedolino. Nessun dato è stato modificato.");
   }
   return { ...payroll, source: extracted.source, pageCount: extracted.pages };
 }
-export const __test = { textItemsToLines, findPeriod, parseShifts, parsePayroll, normalizeTime, parsePayrollLeaveFromPdfPages };
+export const __test = { textItemsToLines, findPeriod, parseShifts, parsePayroll, normalizeTime };
