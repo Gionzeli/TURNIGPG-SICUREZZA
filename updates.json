@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.440",
+    "d": "2026-12-12",
+    "t": "Recupero causali riposo Securpol fuori fascia",
+    "b": "Recupero mirato delle righe RIPOSO e RIPOSO COMPENSATIVO quando PDF.js le colloca fuori dalla fascia geometrica standard, associate soltanto a un'ancora data vicina. Aggiornata cache e versione del lettore."
+  },
+  {
     "v": "3.439",
     "d": "2026-12-12",
     "t": "Rilevamento geometrico delle colonne Securpol",
