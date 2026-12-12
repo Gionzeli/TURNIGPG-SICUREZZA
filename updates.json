@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.454",
+    "d": "2026-12-12",
+    "t": "Ripristino lettore PDF storico 3.444",
+    "b": "Ripristinato il modulo local-document-reader.js identico alla revisione usata nella versione 3.444. La versione applicativa e la cache PWA sono riallineate a 3.454."
+  },
+  {
     "v": "3.453",
     "d": "2026-12-12",
     "t": "Fallback lettura PDF Securpol",
