@@ -375,8 +375,8 @@ test("Securpol PDF del 7 dicembre: data, orari e postazione sulla stessa colonna
     item(519.3, 940.4, "08/12/26 MAR"),
     item(519.9, 801.2, "RIPOSO COMPENSATIVO")
   ];
-  const reconstructed = __test.textItemsToLines(items).join("\\n");
-  const shifts = __test.parseShifts("PERIODO: 04/12/2026 - 10/12/2026\\n" + reconstructed);
+  const reconstructed = __test.textItemsToLines(items).join("\n");
+  const shifts = __test.parseShifts("PERIODO: 04/12/2026 - 10/12/2026\n" + reconstructed);
   const night = shifts.find(x => x.date === "2026-12-07");
   assert.ok(night, JSON.stringify({ reconstructed, shifts }, null, 2));
   assert.deepEqual([night.start_time, night.end_time, night.hours], ["18:00", "06:00", 12]);
