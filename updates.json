@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.438",
+    "d": "2026-12-12",
+    "t": "Recupero date e riposo compensativo Securpol",
+    "b": "Le date comprese nel periodo del prospetto restano ancore anche se il PDF separa il giorno della settimana. Recupero dell'08/12 come riposo compensativo e dei turni del 07/12 e 09/12."
+  },
+  {
     "v": "3.437",
     "d": "2026-12-12",
     "t": "Correzione ricomposizione colonne verticali Securpol",
