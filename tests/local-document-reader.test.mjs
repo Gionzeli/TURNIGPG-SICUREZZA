@@ -137,7 +137,7 @@ FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES.
 
 
 test("ricostruisce le 11 voci del PDF Securpol ruotato con due postazioni nello stesso giorno", () => {
-  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 1000 - y] });
   const items = [
     item(648, 10, "04/12/26 VEN 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA"),
     item(636, 10, "14,00 18,00 VIGILANZA FISSA AOUC POLICLINICO BARI PRONTO SOCCORSO TRIAGE P.ZZA GIULIO CESARE 11 BARI 70100 BA"),
@@ -169,7 +169,7 @@ test("ricostruisce le 11 voci del PDF Securpol ruotato con due postazioni nello 
 
 
 test("Securpol: raggruppa frammenti di testo verticali con coordinate reali del PDF", () => {
-  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 1000 - y] });
   const items = [];
   const addDay = (date, weekday, x, first, second) => {
     items.push(item(x, 940.4, date + " " + weekday));
@@ -212,7 +212,7 @@ test("Securpol: raggruppa frammenti di testo verticali con coordinate reali del 
 
 
 test("Securpol: trova l'ancora data anche se PDF.js restituisce prima un frammento della stessa colonna", () => {
-  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 1000 - y] });
   const items = [
     item(648, 940.4, "VEN"), item(648.6, 940.4, "04/12/26"),
     item(648.6, 863.6, "06,00 14,00"),
@@ -253,7 +253,7 @@ test("Securpol: trova l'ancora data anche se PDF.js restituisce prima un frammen
 
 
 test("Securpol PDF reale: unisce data e giorno separati da baseline diverse e conserva il notturno del 7 dicembre", () => {
-  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 1000 - y] });
   const items = [];
   const addDay = (date, weekday, x, start, end, post, second) => {
     // Simula gli item PDF.js separati: data e weekday non condividono la stessa X.
@@ -293,7 +293,7 @@ test("Securpol PDF reale: unisce data e giorno separati da baseline diverse e co
 
 
 test("Securpol ruotato: il turno notturno conserva l'ordine 18:00-06:00 dei frammenti PDF separati", () => {
-  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 1000 - y] });
   const x = 865;
   const items = [
     item(x, 940, "07/12/26 LUN"),
@@ -312,7 +312,7 @@ test("Securpol ruotato: il turno notturno conserva l'ordine 18:00-06:00 dei fram
 
 
 test("Securpol: associa il giorno alla data anche con baseline PDF.js disallineate", () => {
-  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 1000 - y] });
   const items = [
     item(540.2, 940.4, "07/12/26"), item(551.7, 925.0, "LUN"),
     item(547.2, 863.6, "18,00 6,00"), item(547.2, 801.2, "VIGILANZA FISSA"),
@@ -375,6 +375,29 @@ test("Securpol PDF del 7 dicembre: data, orari e postazione sulla stessa colonna
     item(519.3, 940.4, "08/12/26 MAR"),
     item(519.9, 801.2, "RIPOSO COMPENSATIVO")
   ];
+  const reconstructed = __test.textItemsToLines(items).join("\n");
+  const shifts = __test.parseShifts("PERIODO: 04/12/2026 - 10/12/2026\n" + reconstructed);
+  const night = shifts.find(x => x.date === "2026-12-07");
+  assert.ok(night, JSON.stringify({ reconstructed, shifts }, null, 2));
+  assert.deepEqual([night.start_time, night.end_time, night.hours], ["18:00", "06:00", 12]);
+  assert.match(night.post, /FARMACIA MODUGNO/);
+});
+
+
+test("Securpol: conserva il turno 07/12 quando data, orari e postazione sono frammenti verticali separati", () => {
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
+  const items = [];
+  const day = (date, weekday, x, parts) => {
+    items.push(item(x, 9.6, date + " " + weekday));
+    for (const [y, value] of parts) items.push(item(x + 0.6, y, value));
+  };
+  day("04/12/26", "VEN", 648.2, [[81.6,"6,00 14,00"],[148.8,"VIGILANZA FISSA"],[307.2,"AOUC POLICLINICO BARI"],[484.8,"RONDA ISPETTIVA"]]);
+  day("05/12/26", "SAB", 612.2, [[81.6,"6,00 14,00"],[148.8,"VIGILANZA FISSA"],[307.2,"AOUC POLICLINICO BARI"],[484.8,"RONDA ISPETTIVA"]]);
+  day("06/12/26", "DOM", 576.2, [[81.6,"6,00 14,00"],[148.8,"VIGILANZA FISSA"],[307.2,"AOUC POLICLINICO BARI"],[484.8,"RONDA ISPETTIVA"]]);
+  day("07/12/26", "LUN", 543.3, [[81.6,"18,00"],[134.4,"6,00"],[148.8,"VIGILANZA FISSA"],[307.2,"AOUC POLICLINICO BARI"],[484.8,"FARMACIA MODUGNO P.ZZA GIULIO CESARE 11 BARI 70100 BA"]]);
+  day("08/12/26", "MAR", 516.2, [[81.6,"RIPOSO COMPENSATIVO"]]);
+  day("09/12/26", "MER", 492.2, [[81.6,"6,00 14,00"],[148.8,"VIGILANZA FISSA"],[307.2,"AOUC POLICLINICO BARI"],[484.8,"RONDA ISPETTIVA"]]);
+  day("10/12/26", "GIO", 468.2, [[81.6,"6,00 14,00"],[148.8,"VIGILANZA FISSA"],[307.2,"AOUC POLICLINICO BARI"],[484.8,"RONDA ISPETTIVA"]]);
   const reconstructed = __test.textItemsToLines(items).join("\n");
   const shifts = __test.parseShifts("PERIODO: 04/12/2026 - 10/12/2026\n" + reconstructed);
   const night = shifts.find(x => x.date === "2026-12-07");
