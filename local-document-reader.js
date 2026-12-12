@@ -94,7 +94,15 @@ function textItemsToLines(items, pageRotation = 0) {
       for (const row of rows) {
         const nearest = anchors.reduce((best,a) =>
           !best || Math.abs(a.x-row.axis)<Math.abs(best.x-row.axis) ? a : best, null);
-        const line = row.items.sort((a,b)=>b.y-a.y).map(item=>item.value).join(" ").replace(/\s+/g," ").trim();
+        // Il verso dell'asse Y cambia tra PDF AFP: in alcuni file la data
+        // ha la coordinata minore, in altri la maggiore. Usa la data come
+        // ancora e ordina i frammenti dal giorno verso orari e postazione.
+        const dateItem = row.items.find(item => dateItemPattern.test(item.value));
+        const minY = Math.min(...row.items.map(item => item.y));
+        const maxY = Math.max(...row.items.map(item => item.y));
+        const dateFirst = dateItem ? dateItem.y <= (minY + maxY) / 2 : false;
+        const line = row.items.sort((a,b)=>dateFirst ? a.y-b.y : b.y-a.y)
+          .map(item=>item.value).join(" ").replace(/\s+/g," ").trim();
         if (!line || !nearest) continue;
         const distance = Math.abs(nearest.x-row.axis);
         const isRest = /\b(?:RIPOSO|TURNO\s+DI\s+RIPOSO)\b/i.test(line);
@@ -522,9 +530,16 @@ export async function readLocalDocument(file, kind, status) {
   if (kind === "s") {
     let shifts = parseShifts(extracted.text);
     let extractionMode = "geometria PDF";
-    if (!shifts.length && extracted.rawText) {
-      shifts = parseShifts(extracted.rawText);
-      if (shifts.length) extractionMode = "ordine originale PDF";
+    // Confronta sempre anche l'ordine originale PDF.js: la ricostruzione
+    // geometrica può produrre alcuni turni ma perdere riposi o postazioni.
+    // Preferiamo il risultato che contiene più giornate complete, evitando
+    // di fermarci a un'importazione parziale.
+    if (extracted.rawText) {
+      const rawShifts = parseShifts(extracted.rawText);
+      if (rawShifts.length > shifts.length) {
+        shifts = rawShifts;
+        extractionMode = "ordine originale PDF";
+      }
     }
     if (!shifts.length) throw new Error("Non ho riconosciuto turni completi con data, orario e postazione. Nessun dato è stato modificato.");
     return { shifts, warnings: [], source: extracted.source + " · " + extractionMode, pageCount: extracted.pages };
