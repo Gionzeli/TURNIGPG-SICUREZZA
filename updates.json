@@ -1,9 +1,9 @@
 [
   {
-    "v": "3.452",
+    "v": "3.453",
     "d": "2026-12-12",
-    "t": "Allineamento versione app e lettore",
-    "b": "Allineata la versione visualizzata dell’app, il modulo lettore documenti e la cache del Service Worker alla 3.452. La lettura del PDF Securpol resta da verificare end-to-end: nessun dato viene importato senza anteprima e conferma."
+    "t": "Fallback lettura PDF Securpol",
+    "b": "Aggiunto un secondo tentativo di lettura dei turni usando l’ordine originale degli elementi PDF.js quando la ricostruzione geometrica non riconosce turni. L’importazione resta subordinata all’anteprima e alla conferma."
   },
   {
     "v": "3.449",
