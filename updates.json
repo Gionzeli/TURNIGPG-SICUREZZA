@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.451",
+    "d": "2026-12-12",
+    "t": "Ripristino riconoscimento intestazioni Securpol",
+    "b": "Ripristinata la regola stabile 3.444: le righe che iniziano con PERIODO non vengono interpretate come giornate. Mantenuta la protezione del piè di pagina introdotta in 3.450. Allineati versione app, modulo e Service Worker."
+  },
+  {
     "v": "3.449",
     "d": "2026-12-12",
     "t": "Miglioramento lettore buste paga Securpol e G4",
