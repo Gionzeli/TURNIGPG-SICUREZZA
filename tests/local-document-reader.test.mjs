@@ -360,3 +360,25 @@ test("Securpol OCR: ricompone orari separati su righe verticali e postazione del
   assert.match(shifts[2].post, /FARMACIA MODUGNO/);
   assert.equal(shifts[3].type, "riposo_compensativo");
 });
+
+
+test("Securpol PDF del 7 dicembre: data, orari e postazione sulla stessa colonna reale", () => {
+  const item = (x, y, str) => ({ str, transform: [0, 8, -8, 0, x, y] });
+  const items = [
+    // Coordinate ricavate dal PDF originale: 07/12 e tutti i frammenti hanno la stessa X.
+    item(543.3, 465.2, "FARMACIA MODUGNO P.ZZA GIULIO CESARE 11 BARI 70100 BA"),
+    item(543.3, 642.8, "AOUC POLICLINICO BARI"),
+    item(543.3, 801.2, "VIGILANZA FISSA"),
+    item(543.3, 868.4, "18,00  6,00"),
+    item(543.3, 940.4, "07/12/26 LUN"),
+    item(579.3, 940.4, "06/12/26 DOM"),
+    item(519.3, 940.4, "08/12/26 MAR"),
+    item(519.9, 801.2, "RIPOSO COMPENSATIVO")
+  ];
+  const reconstructed = __test.textItemsToLines(items).join("\\n");
+  const shifts = __test.parseShifts("PERIODO: 04/12/2026 - 10/12/2026\\n" + reconstructed);
+  const night = shifts.find(x => x.date === "2026-12-07");
+  assert.ok(night, JSON.stringify({ reconstructed, shifts }, null, 2));
+  assert.deepEqual([night.start_time, night.end_time, night.hours], ["18:00", "06:00", 12]);
+  assert.match(night.post, /FARMACIA MODUGNO/);
+});
