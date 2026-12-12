@@ -99,7 +99,7 @@ function textItemsToLines(items) {
   }
   rows.sort((a,b) => vertical ? a.axis-b.axis : b.axis-a.axis);
   return rows.map(row =>
-    row.items.sort((a,b) => vertical ? b.y-a.y : a.x-b.x)
+    row.items.sort((a,b) => vertical ? a.y-b.y : a.x-b.x)
       .map(item=>item.value).join(" ").replace(/\s+/g," ").trim()
   ).filter(Boolean);
 }
