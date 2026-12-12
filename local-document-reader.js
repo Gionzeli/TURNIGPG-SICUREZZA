@@ -82,7 +82,19 @@ function textItemsToLines(items) {
         });
       }
       datedRows.sort((a,b)=>a.date-b.date || b.x-a.x);
-      return datedRows.map(row=>row.line);
+      // Prefix the explicit date only once per day. Repeating it on every
+      // vertical OCR fragment makes parseShifts start a fresh block for each
+      // row (times, service type, facility and post), losing the post label.
+      const emittedDates = new Set();
+      return datedRows.map(row => {
+        const hasDate = /\\b\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{2,4}\\b/.test(row.line);
+        if (hasDate) emittedDates.add(row.date);
+        else if (!emittedDates.has(row.date)) {
+          emittedDates.add(row.date);
+          return anchors.find(a=>a.date===row.date)?.label + " " + row.line;
+        }
+        return row.line;
+      });
     }
   }
   rows.sort((a,b) => vertical ? a.axis-b.axis : b.axis-a.axis);
