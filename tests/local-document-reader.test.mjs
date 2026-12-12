@@ -363,17 +363,18 @@ test("Securpol OCR: ricompone orari separati su righe verticali e postazione del
 
 
 test("Securpol PDF del 7 dicembre: data, orari e postazione sulla stessa colonna reale", () => {
-  const item = (x, y, str) => ({ str, transform: [0, 8, -8, 0, x, y] });
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
   const items = [
-    // Coordinate ricavate dal PDF originale: 07/12 e tutti i frammenti hanno la stessa X.
-    item(543.3, 465.2, "FARMACIA MODUGNO P.ZZA GIULIO CESARE 11 BARI 70100 BA"),
-    item(543.3, 642.8, "AOUC POLICLINICO BARI"),
-    item(543.3, 801.2, "VIGILANZA FISSA"),
-    item(543.3, 868.4, "18,00  6,00"),
-    item(543.3, 940.4, "07/12/26 LUN"),
-    item(579.3, 940.4, "06/12/26 DOM"),
-    item(519.3, 940.4, "08/12/26 MAR"),
-    item(519.9, 801.2, "RIPOSO COMPENSATIVO")
+    // Coordinate PDF.js nello stesso verso del PDF originale: data prima, postazione dopo.
+    item(543.3, 9.6, "07/12/26 LUN"),
+    item(543.3, 81.6, "18,00"),
+    item(543.3, 134.4, "6,00"),
+    item(543.3, 148.8, "VIGILANZA FISSA"),
+    item(543.3, 307.2, "AOUC POLICLINICO BARI"),
+    item(543.3, 484.8, "FARMACIA MODUGNO P.ZZA GIULIO CESARE 11 BARI 70100 BA"),
+    item(579.3, 9.6, "06/12/26 DOM"),
+    item(519.3, 9.6, "08/12/26 MAR"),
+    item(519.9, 148.8, "RIPOSO COMPENSATIVO")
   ];
   const reconstructed = __test.textItemsToLines(items).join("\n");
   const shifts = __test.parseShifts("PERIODO: 04/12/2026 - 10/12/2026\n" + reconstructed);
