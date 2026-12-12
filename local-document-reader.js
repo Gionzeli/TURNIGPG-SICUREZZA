@@ -23,7 +23,21 @@ function textItemsToLines(items) {
     const t = item.transform || [];
     return Math.abs(Number(t[1] || 0)) > Math.abs(Number(t[0] || 0));
   });
-  const vertical = verticalItems.length > source.length / 2;
+  // Alcuni PDF AFP ruotati hanno item PDF.js con matrice di orientamento neutra.
+  // In quel caso il solo transform[1] non rileva la colonna verticale: la deduciamo
+  // dalla geometria reale, verificando che data e almeno due frammenti non-data
+  // condividano la stessa X ma abbiano baseline Y differenti.
+  const dateItemPattern = /\\b\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{2,4}\\b/;
+  const dateItems = source.filter(item => dateItemPattern.test(cleanText(item.str)));
+  const verticalGeometryEvidence = dateItems.some(anchor => {
+    const ax = Number(anchor.transform?.[4] || 0), ay = Number(anchor.transform?.[5] || 0);
+    return source.filter(other => other !== anchor &&
+      !dateItemPattern.test(cleanText(other.str)) &&
+      Math.abs(Number(other.transform?.[4] || 0) - ax) < 9 &&
+      Math.abs(Number(other.transform?.[5] || 0) - ay) > 2.4
+    ).length >= 2;
+  });
+  const vertical = verticalItems.length > source.length / 2 || verticalGeometryEvidence;
   const rows = [];
   for (const item of source) {
     const value = cleanText(item.str);

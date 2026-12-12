@@ -406,3 +406,41 @@ test("Securpol: conserva il turno 07/12 quando data, orari e postazione sono fra
   assert.deepEqual([night.start_time, night.end_time, night.hours], ["18:00", "06:00", 12]);
   assert.match(night.post, /FARMACIA MODUGNO/);
 });
+
+
+test("Securpol 11-17/12: riconosce le colonne verticali anche con matrice PDF.js neutra", () => {
+  // Coordinate rilevate sul PDF reale: ogni giorno è una colonna X; data, orari,
+  // causale e postazione sono distribuiti su baseline Y differenti.
+  // La matrice neutra simula i PDF.js che non marcano il testo come ruotato.
+  const item = (x, y, str) => ({ str, transform: [1, 0, 0, 1, x, y] });
+  const items = [];
+  const work = (date, weekday, x, hours) => {
+    items.push(item(x, 10, date + " " + weekday));
+    items.push(item(x + 0.608, 81.6, hours));
+    items.push(item(x + 0.608, 148.8, "VIGILANZA FISSA"));
+    items.push(item(x + 0.608, 307.2, "AOUC POLICLINICO BARI"));
+    items.push(item(x + 0.608, 484.8, "RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA"));
+  };
+  work("11/12/26", "VEN", 648.156, "6,00 18,00");
+  work("12/12/26", "SAB", 624.156, "6,00 14,00");
+  work("13/12/26", "DOM", 600.156, "6,00 14,00");
+  work("14/12/26", "LUN", 576.156, "6,00 14,00");
+  items.push(item(552.156, 10, "15/12/26 MAR"), item(552.764, 148.8, "TURNO DI RIPOSO"));
+  items.push(item(528.156, 10, "16/12/26 MER"), item(528.764, 148.8, "RIPOSO COMPENSATIVO (6+1+"));
+  work("17/12/26", "GIO", 504.156, "6,00 14,00");
+
+  const reconstructed = __test.textItemsToLines(items).join("\\n");
+  const shifts = __test.parseShifts("PERIODO: 11/12/2026 - 17/12/2026\\n" + reconstructed);
+  assert.equal(shifts.length, 7, JSON.stringify({ reconstructed, shifts }, null, 2));
+  assert.deepEqual(shifts.map(x => x.date), [
+    "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14",
+    "2026-12-15", "2026-12-16", "2026-12-17"
+  ]);
+  assert.deepEqual(shifts.slice(0, 4).map(x => [x.start_time, x.end_time]), [
+    ["06:00", "18:00"], ["06:00", "14:00"], ["06:00", "14:00"], ["06:00", "14:00"]
+  ]);
+  assert.ok(shifts.slice(0, 4).every(x => /RONDA ISPETTIVA VIA G\\. AMENDOLA/.test(x.post)));
+  assert.equal(shifts[4].type, "riposo");
+  assert.equal(shifts[5].type, "riposo_compensativo");
+  assert.deepEqual([shifts[6].start_time, shifts[6].end_time], ["06:00", "14:00"]);
+});

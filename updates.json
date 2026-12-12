@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.439",
+    "d": "2026-12-12",
+    "t": "Rilevamento geometrico delle colonne Securpol",
+    "b": "Rilevamento delle colonne verticali anche quando la matrice PDF.js non segnala la rotazione. Aggiunto test completo sulle sette giornate del prospetto Securpol 11–17 dicembre, inclusi turno di riposo e riposo compensativo."
+  },
     "v": "3.438",
     "d": "2026-12-12",
     "t": "Recupero date e riposo compensativo Securpol",
