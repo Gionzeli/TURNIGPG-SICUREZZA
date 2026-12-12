@@ -249,7 +249,14 @@ function parseShifts(text) {
   const dayBlocks = [];
   let current = null;
   for (const line of lines) {
-    const explicit = !/^PERIODO\b/i.test(line) && line.match(/(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})\s*(?:(?:lun|mar|mer|gio|ven|sab|dom)[a-zì]*)?/i);
+    // Il periodo stampato nell’intestazione non è una giornata di servizio.
+    // Interrompiamo il blocco all’inizio del piè di pagina, così
+    // firma e diciture amministrative non contaminano l’ultima postazione.
+    if (/^\(?\s*(?:SERVIZI\s+PER\s+DIPENDENTE|PER\s+RICEVUTA|FIRMA|TIMBRO)\b/i.test(line)) {
+      current = null;
+      continue;
+    }
+    const explicit = !/\bPERIODO\s*:/i.test(line) && line.match(/(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})\s*(?:(?:lun|mar|mer|gio|ven|sab|dom)[a-zì]*)?/i);
     const dayRow = !explicit && line.match(new RegExp("^\\s*(\\d{1,2})\\s+(?:" + DAY_NAMES + ")\\s*(.*)$","i"));
     let date = "";
     let rest = line;
