@@ -689,8 +689,8 @@ test("LETTore turni congelato 3.444: PDF Securpol 11-17 dicembre, 5 turni e 2 ri
   day("15/12/26", "MAR", 552.156, "", "TURNO DI RIPOSO");
   day("16/12/26", "MER", 528.156, "", "RIPOSO COMPENSATIVO (6+1+");
   day("17/12/26", "GIO", 504.156, "6,00 14,00", "VIGILANZA FISSA");
-  const reconstructed = shift444.textItemsToLines(items).join("\\n");
-  const shifts = shift444.parseShifts("PERIODO: 11/12/2026 - 17/12/2026\\n" + reconstructed);
+  const reconstructed = shift444.textItemsToLines(items).join("\n");
+  const shifts = shift444.parseShifts("PERIODO: 11/12/2026 - 17/12/2026\n" + reconstructed);
   assert.equal(shifts.length, 7, JSON.stringify({ reconstructed, shifts }, null, 2));
   assert.deepEqual(shifts.map(x => x.type), ["turno","turno","turno","turno","riposo","riposo_compensativo","turno"]);
   assert.deepEqual(shifts.slice(0, 4).map(x => [x.start_time, x.end_time]), [
