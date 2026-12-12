@@ -478,7 +478,7 @@ function parsePayroll(text, pdfPages = []) {
     { label: "TOTALE COMPETENZE", regex: /TOTALE\s+COMPETENZE/i, pick: "first", kind: "competence", span: 70 },
     { label: "TOTALE TRATTENUTE IRPEF T.S.", regex: /TOTALE\s+TRATTENUTE\s+IRPEF\s+T\.?\s*S\.?/i, pick: "last", kind: "withholding", span: 70 },
     { label: "TOTALE TRATTENUTE IRPEF", regex: /TOTALE\s+TRATTENUTE\s+IRPEF(?!\s+T\.?\s*S\.?)\b/i, pick: "last", kind: "withholding", span: 70 },
-    { label: "TOTALE TRATTENUTE", regex: /TOTALE\s+TRATTENUTE(?!\s+IRPEF)\b/i, pick: "first", kind: "withholding", span: 70 },
+    { label: "TOTALE TRATTENUTE", regex: /TOTALE\s+TRATTENUTE(?!\s+IRPEF)\b/i, pick: "last", kind: "withholding", span: 70 },
     { label: "NETTO DEL MESE", regex: /NETTO\s+DEL\s+MESE/i, pick: "first", kind: "competence", span: 70 }
   ];
   for (const rule of summaryRules) {

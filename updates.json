@@ -1,9 +1,9 @@
 [
   {
-    "v": "3.447",
+    "v": "3.448",
     "d": "2026-12-12",
     "t": "Miglioramento lettore buste paga Securpol e G4",
-    "b": "Riconoscimento dei saldi ferie e permessi dalle rispettive colonne; distinzione tra IRPEF ordinaria, IRPEF T.S. e totale trattenute; esclusione delle voci figurative o a carico azienda dal conteggio delle trattenute personali. Controllo ancora da completare con la prova nell’app."
+    "b": "Riconoscimento dei saldi ferie e permessi dalle rispettive colonne; distinzione tra IRPEF ordinaria, IRPEF su TFR e totale trattenute complessive; esclusione delle voci figurative o a carico azienda dal conteggio delle trattenute personali. Da verificare con importazione reale nell’app."
   },
   {
     "v": "3.445",
