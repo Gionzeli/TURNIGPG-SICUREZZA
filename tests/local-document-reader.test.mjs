@@ -429,8 +429,8 @@ test("Securpol 11-17/12: riconosce le colonne verticali anche con matrice PDF.js
   items.push(item(528.156, 10, "16/12/26 MER"), item(528.764, 148.8, "RIPOSO COMPENSATIVO (6+1+"));
   work("17/12/26", "GIO", 504.156, "6,00 14,00");
 
-  const reconstructed = __test.textItemsToLines(items).join("\\n");
-  const shifts = __test.parseShifts("PERIODO: 11/12/2026 - 17/12/2026\\n" + reconstructed);
+  const reconstructed = __test.textItemsToLines(items).join("\n");
+  const shifts = __test.parseShifts("PERIODO: 11/12/2026 - 17/12/2026\n" + reconstructed);
   assert.equal(shifts.length, 7, JSON.stringify({ reconstructed, shifts }, null, 2));
   assert.deepEqual(shifts.map(x => x.date), [
     "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14",
