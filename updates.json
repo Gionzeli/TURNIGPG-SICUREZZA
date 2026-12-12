@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.444",
+    "d": "2026-12-12",
+    "t": "Ricostruzione corretta delle colonne Securpol",
+    "b": "Il lettore ordina i frammenti verticali secondo le coordinate del PDF, mantenendo insieme data, orari, causale e postazione. Aggiunta regressione con contenuto e geometria ricavati dal PDF Securpol 11–17 dicembre."
+  },
+  {
     "v": "3.443",
     "d": "2026-12-12",
     "t": "Lettura PDF Securpol ruotati",
