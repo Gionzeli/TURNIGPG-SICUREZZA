@@ -27,7 +27,7 @@ function textItemsToLines(items) {
   // In quel caso il solo transform[1] non rileva la colonna verticale: la deduciamo
   // dalla geometria reale, verificando che data e almeno due frammenti non-data
   // condividano la stessa X ma abbiano baseline Y differenti.
-  const dateItemPattern = /\\b\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{2,4}\\b/;
+  const dateItemPattern = /\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/;
   const dateItems = source.filter(item => dateItemPattern.test(cleanText(item.str)));
   const verticalGeometryEvidence = dateItems.some(anchor => {
     const ax = Number(anchor.transform?.[4] || 0), ay = Number(anchor.transform?.[5] || 0);
