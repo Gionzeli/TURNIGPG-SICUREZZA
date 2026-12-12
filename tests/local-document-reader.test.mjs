@@ -699,3 +699,5 @@ test("LETTore turni congelato 3.444: PDF Securpol 11-17 dicembre, 5 turni e 2 ri
   assert.ok(shifts.slice(0, 4).every(x => /RONDA ISPETTIVA VIA G[.] AMENDOLA/.test(x.post)));
   assert.deepEqual([shifts[6].start_time, shifts[6].end_time], ["06:00","14:00"]);
 });
+
+// Test branch: reader turni 3.444 isolato dal lettore cedolini moderno.
