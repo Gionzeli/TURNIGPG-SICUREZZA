@@ -188,7 +188,8 @@ test("Non somma contributi figurativi o a carico azienda come trattenute persona
   const labels = payroll.payroll_items.map(item => item.label);
   assert.equal(labels.some(label => /COASCO \\(FIG\\.\\)/i.test(label)), false);
   assert.equal(labels.some(label => /Fondo assistenza sanitaria/i.test(label)), false);
-  assert.equal(payroll.payroll_items.find(item => /Buoni pasto/i.test(item.label))?.withholding, 68.77);
+  assert.equal(payroll.payroll_items.find(item => /Buoni pasto/i.test(item.label))?.withholding, null);
+  assert.equal(payroll.payroll_items.find(item => /Buoni pasto/i.test(item.label))?.benefit, 68.77);
   assert.equal(payroll.payroll_items.find(item => /PIANT.FISSO DIURNO/i.test(item.label))?.competence, 4.55);
 });
 
