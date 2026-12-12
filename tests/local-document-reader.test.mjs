@@ -606,3 +606,41 @@ test("Securpol 11-17/12: esclude il piè di pagina dalla postazione dell’ultim
   assert.equal(shifts[6].post, "RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA");
   assert.doesNotMatch(shifts[6].post, /SERVIZI PER DIPENDENTE|PER RICEVUTA|ZELANO/i);
 });
+
+
+test("PDF Securpol reale: coordinate verticali con data a Y minore, sette giornate complete", () => {
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
+  const items = [];
+  const addDay = (date, weekday, x, rest = "") => {
+    items.push(item(x, 10, date + " " + weekday));
+    if (rest) {
+      items.push(item(x + 0.6, 148.8, rest));
+      return;
+    }
+    items.push(item(x + 0.6, 81.6, "6,00 " + (date === "11/12/26" ? "18,00" : "14,00")));
+    items.push(item(x + 0.6, 148.8, "VIGILANZA FISSA"));
+    items.push(item(x + 0.6, 307.2, "AOUC POLICLINICO BARI"));
+    items.push(item(x + 0.6, 484.8, "RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA"));
+  };
+  addDay("11/12/26", "VEN", 648.156);
+  addDay("12/12/26", "SAB", 624.156);
+  addDay("13/12/26", "DOM", 600.156);
+  addDay("14/12/26", "LUN", 576.156);
+  addDay("15/12/26", "MAR", 552.156, "TURNO DI RIPOSO");
+  addDay("16/12/26", "MER", 528.156, "RIPOSO COMPENSATIVO (6+1+");
+  addDay("17/12/26", "GIO", 504.156);
+  const reconstructed = __test.textItemsToLines(items, 0).join("\\n");
+  const shifts = __test.parseShifts(reconstructed);
+  assert.equal(shifts.length, 7, JSON.stringify({ reconstructed, shifts }, null, 2));
+  assert.deepEqual(shifts.map(x => x.date), [
+    "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14",
+    "2026-12-15", "2026-12-16", "2026-12-17"
+  ]);
+  assert.equal(shifts[0].start_time, "06:00");
+  assert.equal(shifts[0].end_time, "18:00");
+  assert.match(shifts[0].post, /RONDA ISPETTIVA/);
+  assert.equal(shifts[4].type, "riposo");
+  assert.equal(shifts[5].type, "riposo_compensativo");
+  assert.equal(shifts[6].start_time, "06:00");
+  assert.equal(shifts[6].end_time, "14:00");
+});
