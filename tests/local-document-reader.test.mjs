@@ -629,7 +629,7 @@ test("PDF Securpol reale: coordinate verticali con data a Y minore, sette giorna
   addDay("15/12/26", "MAR", 552.156, "TURNO DI RIPOSO");
   addDay("16/12/26", "MER", 528.156, "RIPOSO COMPENSATIVO (6+1+");
   addDay("17/12/26", "GIO", 504.156);
-  const reconstructed = __test.textItemsToLines(items, 0).join("\\n");
+  const reconstructed = __test.textItemsToLines(items, 0).join("\n");
   const shifts = __test.parseShifts(reconstructed);
   assert.equal(shifts.length, 7, JSON.stringify({ reconstructed, shifts }, null, 2));
   assert.deepEqual(shifts.map(x => x.date), [
