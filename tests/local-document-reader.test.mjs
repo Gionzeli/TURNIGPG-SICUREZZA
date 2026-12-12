@@ -571,3 +571,32 @@ test("Securpol 11-17/12: fixture con geometria e contenuto del PDF originale", (
   assert.equal(shifts[5].type, "riposo_compensativo");
   assert.deepEqual([shifts[6].start_time, shifts[6].end_time], ["06:00", "14:00"]);
 });
+
+
+test("Securpol 11-17/12: esclude il piè di pagina dalla postazione dell’ultimo turno", () => {
+  const text = [
+    "Data 10/12/26 Ora 18:35:04",
+    "SECURPOL PUGLIA",
+    "Dipendente: 71736 ZELANO GIANFRANCO Compagnia: V5 GPG-SECURPOL SPA-BARI PERIODO: 11/12/2026 - 17/12/2026 Prog. 321",
+    "11/12/26 VEN 6,00 18,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA",
+    "12/12/26 SAB 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA",
+    "13/12/26 DOM 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA",
+    "14/12/26 LUN 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA",
+    "15/12/26 MAR TURNO DI RIPOSO",
+    "16/12/26 MER RIPOSO COMPENSATIVO (6+1+",
+    "17/12/26 GIO 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA",
+    "(SERVIZI PER DIPENDENTE)",
+    "Per ricevuta",
+    "ZELANO GIANFRANCO"
+  ].join("\n");
+  const shifts = __test.parseShifts(text);
+  assert.equal(shifts.length, 7, JSON.stringify(shifts, null, 2));
+  assert.deepEqual(shifts.map(x => x.date), [
+    "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14",
+    "2026-12-15", "2026-12-16", "2026-12-17"
+  ]);
+  assert.equal(shifts[5].type, "riposo_compensativo");
+  assert.deepEqual([shifts[6].start_time, shifts[6].end_time], ["06:00", "14:00"]);
+  assert.equal(shifts[6].post, "RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA");
+  assert.doesNotMatch(shifts[6].post, /SERVIZI PER DIPENDENTE|PER RICEVUTA|ZELANO/i);
+});
