@@ -472,7 +472,7 @@ test("Securpol: la rotazione della pagina PDF guida la ricostruzione delle colon
   const shifts = __test.parseShifts("PERIODO: 11/12/2026 - 17/12/2026\n" + reconstructed);
   assert.equal(shifts.length, 7, JSON.stringify({ reconstructed, shifts }, null, 2));
   assert.deepEqual(shifts.map(x => x.date), ["2026-12-11","2026-12-12","2026-12-13","2026-12-14","2026-12-15","2026-12-16","2026-12-17"]);
-  assert.ok(shifts.slice(0, 4).every(x => /RONDA ISPETTIVA VIA G\\. AMENDOLA/.test(x.post)));
+  assert.ok(shifts.slice(0, 4).every(x => /RONDA ISPETTIVA VIA G[.] AMENDOLA/.test(x.post)));
   assert.equal(shifts[4].type, "riposo");
   assert.equal(shifts[5].type, "riposo_compensativo");
   assert.deepEqual([shifts[6].start_time, shifts[6].end_time], ["06:00", "14:00"]);
