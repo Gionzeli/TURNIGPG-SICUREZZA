@@ -408,7 +408,7 @@ test("Securpol: conserva il turno 07/12 quando data, orari e postazione sono fra
 });
 
 
-test("Securpol 11-17/12: riconosce le colonne verticali anche con matrice PDF.js neutra", () => {
+test("Securpol 11-17/12: ricostruisce colonne con frammenti X disallineati", () => {
   // Coordinate rilevate sul PDF reale: ogni giorno è una colonna X; data, orari,
   // causale e postazione sono distribuiti su baseline Y differenti.
   // La matrice neutra simula i PDF.js che non marcano il testo come ruotato.
@@ -429,6 +429,13 @@ test("Securpol 11-17/12: riconosce le colonne verticali anche con matrice PDF.js
   items.push(item(528.156, 10, "16/12/26 MER"), item(528.764, 148.8, "RIPOSO COMPENSATIVO (6+1+"));
   work("17/12/26", "GIO", 504.156, "6,00 14,00");
 
+  // Coordinate X dei frammenti di servizio spostate di 10 pt rispetto
+  // all'ancora data: restano nella colonna più vicina ma non condividono la X.
+  for (const entry of items) {
+    if (!/^(?:11\/12|12\/12|13\/12|14\/12|15\/12|16\/12|17\/12)/.test(entry.str)) {
+      entry.transform[4] += 10;
+    }
+  }
   const reconstructed = __test.textItemsToLines(items).join("\n");
   const shifts = __test.parseShifts("PERIODO: 11/12/2026 - 17/12/2026\n" + reconstructed);
   assert.equal(shifts.length, 7, JSON.stringify({ reconstructed, shifts }, null, 2));

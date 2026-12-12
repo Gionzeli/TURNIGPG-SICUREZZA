@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.442",
+    "d": "2026-12-12",
+    "t": "Ricostruzione delle colonne Securpol disallineate",
+    "b": "Il lettore riconosce le colonne anche quando PDF.js restituisce frammenti con coordinate X diverse dalla data. L'ancora della giornata viene ordinata prima dei relativi frammenti, evitando che orari e postazioni vengano separati. Test di regressione esteso con coordinate disallineate."
+  },
+  {
     "v": "3.441",
     "d": "2026-12-12",
     "t": "Recupero frammenti di servizio Securpol disallineati",

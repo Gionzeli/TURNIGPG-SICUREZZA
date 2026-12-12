@@ -29,13 +29,22 @@ function textItemsToLines(items) {
   // condividano la stessa X ma abbiano baseline Y differenti.
   const dateItemPattern = /\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/;
   const dateItems = source.filter(item => dateItemPattern.test(cleanText(item.str)));
+  const dateXs = dateItems.map(item => Number(item.transform?.[4] || 0)).sort((a,b)=>a-b);
+  const dateGaps = dateXs.slice(1).map((x,i)=>x-dateXs[i]).filter(x=>x>0).sort((a,b)=>a-b);
+  const columnReach = dateGaps.length ? Math.min(72, dateGaps[Math.floor(dateGaps.length/2)] * 0.48) : 18;
+  // La matrice PDF.js può essere neutra anche quando la pagina è impaginata
+  // per colonne. I frammenti della stessa giornata non sempre condividono
+  // la X esatta della data: riconosciamo la colonna tramite l'ancora più vicina.
   const verticalGeometryEvidence = dateItems.some(anchor => {
     const ax = Number(anchor.transform?.[4] || 0), ay = Number(anchor.transform?.[5] || 0);
-    return source.filter(other => other !== anchor &&
+    const aligned = source.filter(other => other !== anchor &&
       !dateItemPattern.test(cleanText(other.str)) &&
-      Math.abs(Number(other.transform?.[4] || 0) - ax) < 9 &&
-      Math.abs(Number(other.transform?.[5] || 0) - ay) > 2.4
-    ).length >= 2;
+      Math.abs(Number(other.transform?.[4] || 0) - ax) <= columnReach &&
+      Math.abs(Number(other.transform?.[5] || 0) - ay) > 2.4 &&
+      dateItems.every(candidate => Math.abs(Number(other.transform?.[4] || 0) - ax) <=
+        Math.abs(Number(other.transform?.[4] || 0) - Number(candidate.transform?.[4] || 0)) + 0.01)
+    );
+    return new Set(aligned.map(other=>Math.round(Number(other.transform?.[5] || 0)/3))).size >= 2;
   });
   const vertical = verticalItems.length > source.length / 2 || verticalGeometryEvidence;
   const rows = [];
@@ -99,7 +108,13 @@ function textItemsToLines(items) {
             ? (anchors.find(a=>a.date===nearest.date)?.label || "") + " " + line
             : line
         });      }
-      datedRows.sort((a,b)=>a.date-b.date || b.x-a.x);
+      // Prima la riga-ancora della data (distanza zero), poi i frammenti
+      // della stessa colonna. Un frammento disallineato prima della data
+      // aprirebbe un blocco separato che verrebbe azzerato dalla data seguente.
+      datedRows.sort((a,b)=>a.date-b.date ||
+        Math.abs(a.x-(anchors.find(anchor=>anchor.date===a.date)?.x ?? a.x)) -
+        Math.abs(b.x-(anchors.find(anchor=>anchor.date===b.date)?.x ?? b.x)) ||
+        b.x-a.x);
       // Prefix the explicit date only once per day. Repeating it on every
       // vertical OCR fragment makes parseShifts start a fresh block for each
       // row (times, service type, facility and post), losing the post label.
