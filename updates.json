@@ -1,9 +1,9 @@
 [
   {
-    "v": "3.446",
+    "v": "3.447",
     "d": "2026-12-12",
-    "t": "Miglioramento lettura cedolini e saldi ferie/permessi",
-    "b": "Il lettore locale conserva le coordinate delle pagine PDF dei cedolini per associare i saldi ferie e permessi alle rispettive colonne. Corretta anche la distinzione tra totale trattenute IRPEF e totale trattenute complessive. Le voci a carico azienda o figurative non vengono conteggiate come trattenute personali."
+    "t": "Miglioramento lettore buste paga Securpol e G4",
+    "b": "Riconoscimento dei saldi ferie e permessi dalle rispettive colonne; distinzione tra IRPEF ordinaria, IRPEF T.S. e totale trattenute; esclusione delle voci figurative o a carico azienda dal conteggio delle trattenute personali. Controllo ancora da completare con la prova nell’app."
   },
   {
     "v": "3.445",
