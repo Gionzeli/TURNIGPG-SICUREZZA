@@ -363,7 +363,7 @@ test("Securpol OCR: ricompone orari separati su righe verticali e postazione del
 
 
 test("Securpol PDF del 7 dicembre: data, orari e postazione sulla stessa colonna reale", () => {
-  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 950-y] });
   const items = [
     // Coordinate PDF.js nello stesso verso del PDF originale: data prima, postazione dopo.
     item(543.3, 9.6, "07/12/26 LUN"),
@@ -386,7 +386,7 @@ test("Securpol PDF del 7 dicembre: data, orari e postazione sulla stessa colonna
 
 
 test("Securpol: conserva il turno 07/12 quando data, orari e postazione sono frammenti verticali separati", () => {
-  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, 950-y] });
   const items = [];
   const day = (date, weekday, x, parts) => {
     items.push(item(x, 9.6, date + " " + weekday));
@@ -412,7 +412,7 @@ test("Securpol 11-17/12: ricostruisce colonne con frammenti X disallineati", () 
   // Coordinate rilevate sul PDF reale: ogni giorno è una colonna X; data, orari,
   // causale e postazione sono distribuiti su baseline Y differenti.
   // La matrice neutra simula i PDF.js che non marcano il testo come ruotato.
-  const item = (x, y, str) => ({ str, transform: [1, 0, 0, 1, x, y] });
+  const item = (x, y, str) => ({ str, transform: [1, 0, 0, 1, x, 950-y] });
   const items = [];
   const work = (date, weekday, x, hours) => {
     items.push(item(x, 10, date + " " + weekday));
@@ -454,7 +454,7 @@ test("Securpol 11-17/12: ricostruisce colonne con frammenti X disallineati", () 
 
 
 test("Securpol: la rotazione della pagina PDF guida la ricostruzione delle colonne", () => {
-  const item = (x, y, str) => ({ str, transform: [1, 0, 0, 1, x, y] });
+  const item = (x, y, str) => ({ str, transform: [1, 0, 0, 1, x, 950-y] });
   const items = [];
   const add = (date, weekday, x, hours, post) => {
     items.push(item(x, 10, date + " " + weekday));
