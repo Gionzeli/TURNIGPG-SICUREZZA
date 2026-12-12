@@ -78,7 +78,7 @@ function textItemsToLines(items) {
         datedRows.push({
           date: nearest.date,
           x: row.axis,
-          line: hasDate ? line : nearest.label + " " + line
+          line
         });
       }
       datedRows.sort((a,b)=>a.date-b.date || b.x-a.x);
