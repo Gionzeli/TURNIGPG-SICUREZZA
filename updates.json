@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.436",
+    "d": "2026-12-12",
+    "t": "Aggiornamento effettivo del lettore Securpol",
+    "b": "Forzato il rinnovo della cache PWA e del modulo lettore: il telefono scarica il file aggiornato invece di riutilizzare la copia 3.435. Aggiunto test con le coordinate della colonna del PDF originale del 7 dicembre."
+  },
+  {
     "v": "3.435",
     "d": "2026-12-11",
     "t": "Correzione associazione data-giorno Securpol",
