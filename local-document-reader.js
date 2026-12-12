@@ -87,7 +87,7 @@ function textItemsToLines(items) {
       // row (times, service type, facility and post), losing the post label.
       const emittedDates = new Set();
       return datedRows.map(row => {
-        const hasDate = /\\b\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{2,4}\\b/.test(row.line);
+        const hasDate = /\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b/.test(row.line);
         if (hasDate) emittedDates.add(row.date);
         else if (!emittedDates.has(row.date)) {
           emittedDates.add(row.date);
