@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.456",
+    "d": "2026-12-12",
+    "t": "Correzione importazione PDF Securpol",
+    "b": "Il lettore confronta la ricostruzione geometrica con l’ordine originale PDF.js e seleziona il risultato con più giornate complete, evitando importazioni parziali. Conservate le funzioni moderne per cedolini, ferie e permessi."
+  },
+  {
     "v": "3.455",
     "d": "2026-12-12",
     "t": "Correzione lettore PDF Securpol e cedolini",
