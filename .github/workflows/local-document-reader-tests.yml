@@ -1,5 +1,11 @@
 name: Local document reader checks
 on:
+  pull_request:
+    paths:
+      - "local-document-reader.js"
+      - "index.html"
+      - "tests/local-document-reader.test.mjs"
+      - ".github/workflows/local-document-reader-tests.yml"
   push:
     branches:
       - feature/lettore-locale-pdf-3.417
