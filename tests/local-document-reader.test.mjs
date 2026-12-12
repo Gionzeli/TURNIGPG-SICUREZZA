@@ -106,6 +106,7 @@ P.B.T.C. 1.281,43 SCATTI ANZ 15,00
 173 QUATTORDICESIMA RES.MESE 1,00 108,03583 108,04
 9117 RATA ADDIZ.REGIONALE A.P. 26,27
 9119 RATA ADD.COMUNALE A.P. 10,74
+9999 CTR C/AZIE FASIV antic. f 10,00
 9838 IMPOSTA SOST. 5% L.199/25 12,70
 Codice CNEL HV17
 TOTALE LORDO IMPON. CONTR. SOC. CONTRIBUTO 1 CONTRIBUTO 2 CONTRIBUTO 3 CONTRIBUTO 4 CONTRIBUTO 5 TOTALE CONTRIBUTI SOCIALI
@@ -139,6 +140,7 @@ FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES.
   assert.equal(find("IMPOSTA SOST. 5% L.199/25")?.withholding, 12.70);
   assert.equal(find("RATA ADDIZ.REGIONALE A.P.")?.withholding, 26.27);
   assert.equal(find("RATA ADD.COMUNALE A.P.")?.withholding, 10.74);
+  assert.equal(items.some(item => /FASIV/i.test(item.label)), false);
   assert.equal(find("TOTALE LORDO")?.competence, 1593.38);
   assert.equal(find("TOTALE CONTRIBUTI SOCIALI")?.withholding, 158.26, JSON.stringify(items.filter(x => /TOTALE|NETTO/.test(x.label))));
   assert.equal(find("NETTO BUSTA")?.competence, 1382);
