@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.445",
+    "d": "2026-12-12",
+    "t": "Accesso amministratore al pannello aggiornamenti",
+    "b": "Corretto il collegamento tra autenticazione Firebase e modulo di pubblicazione: dopo l’accesso con l’account amministratore, il modulo diventa visibile nella sezione Aggiornamenti. Le notifiche restano interne all’app."
+  },
+  {
     "v": "3.444",
     "d": "2026-12-12",
     "t": "Ricostruzione corretta delle colonne Securpol",
