@@ -249,7 +249,14 @@ function parseShifts(text) {
   const dayBlocks = [];
   let current = null;
   for (const line of lines) {
-    const explicit = !/^PERIODO\b/i.test(line) && line.match(/(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})\s*(?:(?:lun|mar|mer|gio|ven|sab|dom)[a-zì]*)?/i);
+    // Il periodo stampato nell’intestazione non è una giornata di servizio.
+    // Interrompiamo il blocco all’inizio del piè di pagina, così
+    // firma e diciture amministrative non contaminano l’ultima postazione.
+    if (/^\(?\s*(?:SERVIZI\s+PER\s+DIPENDENTE|PER\s+RICEVUTA|FIRMA|TIMBRO)\b/i.test(line)) {
+      current = null;
+      continue;
+    }
+    const explicit = !/\bPERIODO\s*:/i.test(line) && line.match(/(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})\s*(?:(?:lun|mar|mer|gio|ven|sab|dom)[a-zì]*)?/i);
     const dayRow = !explicit && line.match(new RegExp("^\\s*(\\d{1,2})\\s+(?:" + DAY_NAMES + ")\\s*(.*)$","i"));
     let date = "";
     let rest = line;
@@ -431,6 +438,15 @@ function parsePayroll(text, pdfPages = []) {
   const setValue = (key, regex) => { const m = flat.match(regex); if (m) { const n = money(m[1]); if (n !== null) { values[key]=n; evidence[key]=m[0].slice(0,180); } } };
   setValue("paga_base", new RegExp("\\bPAGA\\s+BASE\\s*[:€]?\\s*" + amount,"i"));
   setValue("scatti", new RegExp("\\bSCATTI(?:\\s+(?:DI\\s+)?ANZ(?:IANITA)?)?\\s*[:€]?\\s*" + amount,"i"));
+  // Layout G4 Zucchetti: P.B.T.C. è la paga base tabellare; gli scatti sono esposti separatamente come SCATTI ANZ.
+  if (values.paga_base === undefined) {
+    const g4Base = flat.match(new RegExp("\\bP\\.?\\s*B\\.?\\s*T\\.?\\s*C\\.?\\s*[:€]?\\s*" + amount, "i"));
+    if (g4Base) { values.paga_base = money(g4Base[1]); evidence.paga_base = "P.B.T.C. · " + g4Base[1]; }
+  }
+  if (values.scatti === undefined) {
+    const g4Scatti = flat.match(new RegExp("\\bSCATTI\\s+ANZ(?:IANITA)?\\.?\\s*[:€]?\\s*" + amount, "i"));
+    if (g4Scatti) { values.scatti = money(g4Scatti[1]); evidence.scatti = "Scatti anzianità · " + g4Scatti[1]; }
+  }
   setValue("ore_mensili", /ORE\s+CCNL[\s\S]{0,220}?\b((?:1\d{2}|2[0-4]\d),\d{2})\b/i);
   const payrollItems = [];
   const leave = parsePayrollLeaveFromPdfPages(pdfPages) || parsePayrollLeaveFromText(text);
@@ -459,14 +475,16 @@ function parsePayroll(text, pdfPages = []) {
     if (/C\s*\/\s*(?:DITTA|AZIE)|C\/AZIE|COASCO\s*\(FIG\.\)|FONDO\s+ASSISTENZA\s+SANITARIA/i.test(label)) continue;
     const last = amounts[amounts.length-1].value;
     if (last === null) continue;
-    const item = { code: row[1], label, withholding: null, competence: null, evidence: line.slice(0,240) };
+    const item = { code: row[1], label, withholding: null, competence: null, benefit: null, evidence: line.slice(0,240) };
     // IRPEF lorda è un importo di calcolo nella colonna base, non una trattenuta netta.
     if (/\birpef\s+lorda\b/i.test(label)) {
       item.tax_base = last;
       payrollItems.push(item);
       continue;
     }
-    if (deduction.test(label)) item.withholding = last;
+    // I buoni pasto tra parentesi sono un valore separato, non una trattenuta personale.
+    if (/\bbuoni\s+pasto\b/i.test(label)) item.benefit = Math.abs(last);
+    else if (deduction.test(label)) item.withholding = last;
     else if (competence.test(label)) item.competence = last;
     else continue;
     payrollItems.push(item);

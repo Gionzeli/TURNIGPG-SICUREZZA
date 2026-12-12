@@ -96,6 +96,7 @@ test("riconosce i campi principali e le voci di un cedolino G4 HV17", () => {
 SERVIZI FIDUCIARI
 MESE RETRIBUITO SETTEMBRE 2026
 LIVELLO COD. % P. TIME ORE CCNL GG. DATA CESSAZIONE LIV CCNL 1.296,43 22 PORTIERE PRIVATO 85 D 4 173,00 22
+P.B.T.C. 1.281,43 SCATTI ANZ 15,00
 8002 LAVORO ORDINARIO (giorni) 22,00 58,92864 1.296,43
 8016 STRAOR. DOMEN./FEST. 50% 4,00 11,24072 44,96
 8034 LAV.DOMEN. solo magg. 15% 32,00 1,12407 35,97
@@ -105,6 +106,7 @@ LIVELLO COD. % P. TIME ORE CCNL GG. DATA CESSAZIONE LIV CCNL 1.296,43 22 PORTIER
 173 QUATTORDICESIMA RES.MESE 1,00 108,03583 108,04
 9117 RATA ADDIZ.REGIONALE A.P. 26,27
 9119 RATA ADD.COMUNALE A.P. 10,74
+9999 CTR C/AZIE FASIV antic. f 10,00
 9838 IMPOSTA SOST. 5% L.199/25 12,70
 Codice CNEL HV17
 TOTALE LORDO IMPON. CONTR. SOC. CONTRIBUTO 1 CONTRIBUTO 2 CONTRIBUTO 3 CONTRIBUTO 4 CONTRIBUTO 5 TOTALE CONTRIBUTI SOCIALI
@@ -125,6 +127,8 @@ FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES.
   assert.equal(payroll.profile.role, "PORTIERE PRIVATO");
   assert.equal(payroll.profile.level, "4");
   assert.equal(payroll.values.ore_mensili, 173);
+  assert.equal(payroll.values.paga_base, 1281.43);
+  assert.equal(payroll.values.scatti, 15);
   const items = payroll.payroll_items;
   const find = label => items.find(x => x.label === label);
   assert.equal(find("LAVORO ORDINARIO (giorni)")?.competence, 1296.43);
@@ -136,6 +140,7 @@ FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES.
   assert.equal(find("IMPOSTA SOST. 5% L.199/25")?.withholding, 12.70);
   assert.equal(find("RATA ADDIZ.REGIONALE A.P.")?.withholding, 26.27);
   assert.equal(find("RATA ADD.COMUNALE A.P.")?.withholding, 10.74);
+  assert.equal(items.some(item => /FASIV/i.test(item.label)), false);
   assert.equal(find("TOTALE LORDO")?.competence, 1593.38);
   assert.equal(find("TOTALE CONTRIBUTI SOCIALI")?.withholding, 158.26, JSON.stringify(items.filter(x => /TOTALE|NETTO/.test(x.label))));
   assert.equal(find("NETTO BUSTA")?.competence, 1382);
@@ -188,7 +193,8 @@ test("Non somma contributi figurativi o a carico azienda come trattenute persona
   const labels = payroll.payroll_items.map(item => item.label);
   assert.equal(labels.some(label => /COASCO \\(FIG\\.\\)/i.test(label)), false);
   assert.equal(labels.some(label => /Fondo assistenza sanitaria/i.test(label)), false);
-  assert.equal(payroll.payroll_items.find(item => /Buoni pasto/i.test(item.label))?.withholding, 68.77);
+  assert.equal(payroll.payroll_items.find(item => /Buoni pasto/i.test(item.label))?.withholding, null);
+  assert.equal(payroll.payroll_items.find(item => /Buoni pasto/i.test(item.label))?.benefit, 68.77);
   assert.equal(payroll.payroll_items.find(item => /PIANT.FISSO DIURNO/i.test(item.label))?.competence, 4.55);
 });
 
@@ -570,4 +576,33 @@ test("Securpol 11-17/12: fixture con geometria e contenuto del PDF originale", (
   assert.equal(shifts[4].type, "riposo");
   assert.equal(shifts[5].type, "riposo_compensativo");
   assert.deepEqual([shifts[6].start_time, shifts[6].end_time], ["06:00", "14:00"]);
+});
+
+
+test("Securpol 11-17/12: esclude il piè di pagina dalla postazione dell’ultimo turno", () => {
+  const text = [
+    "Data 10/12/26 Ora 18:35:04",
+    "SECURPOL PUGLIA",
+    "Dipendente: 71736 ZELANO GIANFRANCO Compagnia: V5 GPG-SECURPOL SPA-BARI PERIODO: 11/12/2026 - 17/12/2026 Prog. 321",
+    "11/12/26 VEN 6,00 18,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA",
+    "12/12/26 SAB 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA",
+    "13/12/26 DOM 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA",
+    "14/12/26 LUN 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA",
+    "15/12/26 MAR TURNO DI RIPOSO",
+    "16/12/26 MER RIPOSO COMPENSATIVO (6+1+",
+    "17/12/26 GIO 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA",
+    "(SERVIZI PER DIPENDENTE)",
+    "Per ricevuta",
+    "ZELANO GIANFRANCO"
+  ].join("\n");
+  const shifts = __test.parseShifts(text);
+  assert.equal(shifts.length, 7, JSON.stringify(shifts, null, 2));
+  assert.deepEqual(shifts.map(x => x.date), [
+    "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14",
+    "2026-12-15", "2026-12-16", "2026-12-17"
+  ]);
+  assert.equal(shifts[5].type, "riposo_compensativo");
+  assert.deepEqual([shifts[6].start_time, shifts[6].end_time], ["06:00", "14:00"]);
+  assert.equal(shifts[6].post, "RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA");
+  assert.doesNotMatch(shifts[6].post, /SERVIZI PER DIPENDENTE|PER RICEVUTA|ZELANO/i);
 });
