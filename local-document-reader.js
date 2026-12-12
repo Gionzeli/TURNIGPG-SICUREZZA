@@ -325,7 +325,7 @@ function parsePayrollLeaveFromPdfPages(pdfPages) {
     permessi: { maturate: null, godute: null, residue: null }
   };
   let found = false;
-  const amountPattern = /(?<![\\w/])(?:\\d{1,3}(?:\\.\\d{3})*|\\d+),\\d{2,5}(?!\\w)/g;
+  const amountPattern = /(?<![\w/])(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5}(?!\w)/g;
   for (const page of Array.isArray(pdfPages) ? pdfPages : []) {
     if ([90, 270].includes(((Number(page.rotate) || 0) % 360 + 360) % 360)) continue;
     const rows = [];
@@ -340,20 +340,20 @@ function parsePayrollLeaveFromPdfPages(pdfPages) {
     }
     for (const row of rows) {
       row.items.sort((a, b) => a.x - b.x);
-      row.text = row.items.map(item => item.value).join(" ").replace(/\\s+/g, " ").trim();
+      row.text = row.items.map(item => item.value).join(" ").replace(/\s+/g, " ").trim();
     }
     // Layout Zucchetti/G4: le celle sono allineate sotto le intestazioni
     // FERIE A.P./MAT./GOD./RES. e PERMESSI A.P./MAT./GOD./RES.
     const g4Header = rows.find(row =>
-      /\\bFERIE\\b/i.test(row.text) && /\\bPERMESSI\\b/i.test(row.text) &&
-      /\\bA\\.?P\\.?\\b/i.test(row.text) && /\\bMAT\\./i.test(row.text) &&
-      /\\bGOD\\./i.test(row.text) && /\\bRES\\./i.test(row.text)
+      /\bFERIE\b/i.test(row.text) && /\bPERMESSI\b/i.test(row.text) &&
+      /\bA\.?P\.?\b/i.test(row.text) && /\bMAT\./i.test(row.text) &&
+      /\bGOD\./i.test(row.text) && /\bRES\./i.test(row.text)
     );
     if (g4Header) {
       const starts = { ferie: [], permessi: [] };
       for (const item of g4Header.items) {
-        if (/^FERIE(?:\\s|$)/i.test(item.value)) starts.ferie.push(item.x);
-        if (/^PERMESSI(?:\\s|$)/i.test(item.value)) starts.permessi.push(item.x);
+        if (/^FERIE(?:\s|$)/i.test(item.value)) starts.ferie.push(item.x);
+        if (/^PERMESSI(?:\s|$)/i.test(item.value)) starts.permessi.push(item.x);
       }
       starts.ferie.sort((a,b)=>a-b);
       starts.permessi.sort((a,b)=>a-b);
@@ -381,8 +381,8 @@ function parsePayrollLeaveFromPdfPages(pdfPages) {
     // Layout Zucchetti/Securpol: una riga "Ferie" sotto Residuo AP,
     // Maturato, Goduto e Saldo.
     const ferieHeader = rows.find(row =>
-      /\\bRESIDUO\\b/i.test(row.text) && /\\bMATURATO\\b/i.test(row.text) &&
-      /\\bGODUTO\\b/i.test(row.text) && /\\bSALDO\\b/i.test(row.text)
+      /\bRESIDUO\b/i.test(row.text) && /\bMATURATO\b/i.test(row.text) &&
+      /\bGODUTO\b/i.test(row.text) && /\bSALDO\b/i.test(row.text)
     );
     if (ferieHeader) {
       const headings = ferieHeader.items.filter(item =>
@@ -390,7 +390,7 @@ function parsePayrollLeaveFromPdfPages(pdfPages) {
       );
       const dataRow = rows.find(row =>
         Math.abs(row.y - ferieHeader.y) >= 4 && Math.abs(row.y - ferieHeader.y) <= 20 &&
-        /\\bFERIE\\b/i.test(row.text) &&
+        /\bFERIE\b/i.test(row.text) &&
         row.items.some(item => [...item.value.matchAll(amountPattern)].length >= 1)
       );
       if (dataRow && headings.length >= 4) {
@@ -412,7 +412,7 @@ function parsePayrollLeaveFromPdfPages(pdfPages) {
   return found ? leave : null;
 }
 function parsePayrollLeaveFromText(text) {
-  const match = String(text || "").match(/\\bFerie\\s+((?:\\d{1,3}(?:\\.\\d{3})*|\\d+),\\d{2,5})\\s+((?:\\d{1,3}(?:\\.\\d{3})*|\\d+),\\d{2,5})\\s+((?:\\d{1,3}(?:\\.\\d{3})*|\\d+),\\d{2,5})\\s+((?:\\d{1,3}(?:\\.\\d{3})*|\\d+),\\d{2,5})/i);
+  const match = String(text || "").match(/\bFerie\s+((?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5})\s+((?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5})\s+((?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5})\s+((?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5})/i);
   if (!match) return null;
   return {
     ferie: { maturate: money(match[2]), godute: money(match[3]), residue: money(match[4]) },
@@ -433,6 +433,7 @@ function parsePayroll(text, pdfPages = []) {
   setValue("scatti", new RegExp("\\bSCATTI(?:\\s+(?:DI\\s+)?ANZ(?:IANITA)?)?\\s*[:€]?\\s*" + amount,"i"));
   setValue("ore_mensili", /ORE\s+CCNL[\s\S]{0,220}?\b((?:1\d{2}|2[0-4]\d),\d{2})\b/i);
   const payrollItems = [];
+  const leave = parsePayrollLeaveFromPdfPages(pdfPages) || parsePayrollLeaveFromText(text);
   const moneyRx = /(?<![\w/])(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5}(?!\w)/g;
 
   const baseHeader = lines.findIndex(line => /PAGA\s+BASE/i.test(line) && /SCATTI/i.test(line));
@@ -446,14 +447,16 @@ function parsePayroll(text, pdfPages = []) {
       evidence.scatti = "Scatti · " + baseAmounts[1];
     }
   }
-  const deduction = /tratten|rata\s+add(?:iz|\.)|addiz(?:ionale)?\.?|add\.\s*(?:com|reg)|irpef|contribut|\bFIS\b|cessione|sindacal|imposta|pignor|prestito|ritenut|acconto/i;
-  const competence = /lavoro\s+ordinario|retribuzione|ferie|permess|rol\b|lav\.?\s*(?:domen|straor|not|fest)|straor|straord|domen|fest|magg|notturn|nott\.?|ind(?:ennit|\.?\s*lav)|quattordicesima|tredicesima|riposo|premio|somma|increm|assog|trasfert|reperibil|rimborso|sesto\s+giorno|malattia/i;
+  const deduction = /tratten|rata\s+add(?:iz|\.)|addiz(?:ionale)?\.?|add\.\s*(?:com|reg)|irpef|contribut|\bFIS\b|cessione|sindacal|imposta|pignor|prestito|ritenut|acconto|buoni\s+pasto/i;
+  const competence = /lavoro\s+ordinario|retribuzione|ferie|permess|rol\b|lav\.?\s*(?:domen|straor|not|fest)|straor|straord|domen|fest|magg|notturn|nott\.?|ind(?:ennit|\.?\s*lav)|piant(?:onato|\.?\s*fisso)|quattordicesima|tredicesima|riposo|premio|somma|increm|assog|trasfert|reperibil|rimborso|sesto\s+giorno|malattia/i;
   for (const line of lines) {
     const row = line.match(/^\s*(?:\*\s*){0,2}((?:[A-Z]{1,3}\d{1,6})|(?:\d{1,6}))\s+(.+)$/i);    if (!row) continue;
     const amounts = [...row[2].matchAll(moneyRx)].map(m=>({value:money(m[0]),raw:m[0],index:m.index}));
     if (!amounts.length) continue;
     const label = cleanText(row[2].slice(0,amounts[0].index)).slice(0,120);
     if (!label || /^(?:IMP\.|IMPONIBILE)/i.test(label) || /DATI\s+STATISTICI/i.test(label)) continue;
+    // Voci a carico azienda o importi figurativi non sono trattenute personali.
+    if (/C\s*\/\s*(?:DITTA|AZIE)|C\/AZIE|COASCO\s*\(FIG\.\)|FONDO\s+ASSISTENZA\s+SANITARIA/i.test(label)) continue;
     const last = amounts[amounts.length-1].value;
     if (last === null) continue;
     const item = { code: row[1], label, withholding: null, competence: null, evidence: line.slice(0,240) };
@@ -473,7 +476,8 @@ function parsePayroll(text, pdfPages = []) {
     { label: "TOTALE CONTRIBUTI SOCIALI", regex: /TOTALE\s+CONTRIBUTI\s+SOCIALI/i, pick: "last", kind: "withholding", span: 300, stop: /IMP\.\s*T\.S\./i },
     { label: "NETTO BUSTA", regex: /NETTO\s+BUSTA(?:\s+ATTUALE)?/i, pick: "last", kind: "competence", span: 120, stop: /FERIE\s+A\.P\./i },
     { label: "TOTALE COMPETENZE", regex: /TOTALE\s+COMPETENZE/i, pick: "first", kind: "competence", span: 70 },
-    { label: "TOTALE TRATTENUTE", regex: /TOTALE\s+TRATTENUTE/i, pick: "first", kind: "withholding", span: 70 },
+    { label: "TOTALE TRATTENUTE IRPEF", regex: /TOTALE\s+TRATTENUTE\s+IRPEF\b/i, pick: "last", kind: "withholding", span: 70 },
+    { label: "TOTALE TRATTENUTE", regex: /TOTALE\s+TRATTENUTE(?!\s+IRPEF)\b/i, pick: "first", kind: "withholding", span: 70 },
     { label: "NETTO DEL MESE", regex: /NETTO\s+DEL\s+MESE/i, pick: "first", kind: "competence", span: 70 }
   ];
   for (const rule of summaryRules) {
