@@ -125,6 +125,8 @@ FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES.
   assert.equal(payroll.profile.role, "PORTIERE PRIVATO");
   assert.equal(payroll.profile.level, "4");
   assert.equal(payroll.values.ore_mensili, 173);
+  assert.equal(payroll.values.paga_base, 1281.43);
+  assert.equal(payroll.values.scatti, 15);
   const items = payroll.payroll_items;
   const find = label => items.find(x => x.label === label);
   assert.equal(find("LAVORO ORDINARIO (giorni)")?.competence, 1296.43);
