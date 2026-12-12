@@ -35,7 +35,7 @@ jobs:
               if re.search(r'application/(?:ld\\+)?json', attrs, re.I):
                   json.loads(source)
           sw = pathlib.Path("sw.js").read_text(encoding="utf-8")
-          match = re.search(r"const ASSETS = (\\[.*?\\]);", sw, re.S)
+          match = re.search(r"const ASSETS = (\[.*?\]);", sw, re.S)
           if not match:
               raise SystemExit("Service Worker: elenco asset non trovato")
           for item in json.loads(match.group(1)):
