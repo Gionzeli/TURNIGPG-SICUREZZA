@@ -477,3 +477,41 @@ test("Securpol: la rotazione della pagina PDF guida la ricostruzione delle colon
   assert.equal(shifts[5].type, "riposo_compensativo");
   assert.deepEqual([shifts[6].start_time, shifts[6].end_time], ["06:00", "14:00"]);
 });
+
+
+test("Securpol 11-17/12: fixture con geometria e contenuto del PDF originale", () => {
+  // Coordinate ricavate dai blocchi del PDF V5_71736 (n).PDF:
+  // una colonna per giornata, X dei frammenti distanti circa 0,6 pt.
+  const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
+  const items = [];
+  const day = (date, weekday, x, hours, reason) => {
+    items.push(item(x, 940.4, date + " " + weekday));
+    if (hours) items.push(item(x + 0.608, 868.4, hours));
+    if (reason) items.push(item(x + 0.608, 801.2, reason));
+    if (hours) {
+      items.push(item(x + 0.608, 642.8, "AOUC POLICLINICO BARI"));
+      items.push(item(x + 0.608, 465.2, "RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA"));
+    }
+  };
+  day("11/12/26", "VEN", 648.156, "6,00 18,00", "VIGILANZA FISSA");
+  day("12/12/26", "SAB", 624.156, "6,00 14,00", "VIGILANZA FISSA");
+  day("13/12/26", "DOM", 600.156, "6,00 14,00", "VIGILANZA FISSA");
+  day("14/12/26", "LUN", 576.156, "6,00 14,00", "VIGILANZA FISSA");
+  day("15/12/26", "MAR", 552.156, "", "TURNO DI RIPOSO");
+  day("16/12/26", "MER", 528.156, "", "RIPOSO COMPENSATIVO (6+1+");
+  day("17/12/26", "GIO", 504.156, "6,00 14,00", "VIGILANZA FISSA");
+  const reconstructed = __test.textItemsToLines(items).join("\\n");
+  const shifts = __test.parseShifts("PERIODO: 11/12/2026 - 17/12/2026\\n" + reconstructed);
+  assert.equal(shifts.length, 7, JSON.stringify({ reconstructed, shifts }, null, 2));
+  assert.deepEqual(shifts.map(x => x.date), [
+    "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14",
+    "2026-12-15", "2026-12-16", "2026-12-17"
+  ]);
+  assert.deepEqual(shifts.slice(0, 4).map(x => [x.start_time, x.end_time]), [
+    ["06:00", "18:00"], ["06:00", "14:00"], ["06:00", "14:00"], ["06:00", "14:00"]
+  ]);
+  assert.ok(shifts.slice(0, 4).every(x => /RONDA ISPETTIVA VIA G[.] AMENDOLA/.test(x.post)));
+  assert.equal(shifts[4].type, "riposo");
+  assert.equal(shifts[5].type, "riposo_compensativo");
+  assert.deepEqual([shifts[6].start_time, shifts[6].end_time], ["06:00", "14:00"]);
+});
