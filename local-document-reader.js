@@ -17,7 +17,9 @@ async function loadTesseract() {
   return tesseractPromise;
 }
 const cleanText = value => String(value || "").replace(/\u00a0/g, " ").replace(/[\t ]+/g, " ").trim();
-function textItemsToLines(items) {
+function textItemsToLines(items, pageRotation = 0) {
+  const normalizedRotation = ((Number(pageRotation) || 0) % 360 + 360) % 360;
+  const pageIsRotated = normalizedRotation === 90 || normalizedRotation === 270;
   const source = (items || []).filter(item => cleanText(item.str));
   const verticalItems = source.filter(item => {
     const t = item.transform || [];
@@ -46,7 +48,7 @@ function textItemsToLines(items) {
     );
     return new Set(aligned.map(other=>Math.round(Number(other.transform?.[5] || 0)/3))).size >= 2;
   });
-  const vertical = verticalItems.length > source.length / 2 || verticalGeometryEvidence;
+  const vertical = pageIsRotated || verticalItems.length > source.length / 2 || verticalGeometryEvidence;
   const rows = [];
   for (const item of source) {
     const value = cleanText(item.str);
@@ -178,7 +180,7 @@ async function extractDocumentText(file, status) {
     status && (status.textContent = "Lettura locale PDF: pagina " + pageNumber + " di " + pdf.numPages + "…");
     const page = await pdf.getPage(pageNumber);
     const content = await page.getTextContent();
-    textPages.push(textItemsToLines(content.items).join("\n"));
+    textPages.push(textItemsToLines(content.items, page.rotate).join("\n"));
   }
   let text = textPages.join("\n\n");
   if (text.replace(/\s/g,"").length >= 35 && /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|ORE CCNL|CODICE CNEL)/i.test(text)) return { text, pages: pdf.numPages, source: "PDF testuale" };
