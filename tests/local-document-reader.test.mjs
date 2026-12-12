@@ -659,7 +659,7 @@ test("fallback ordine originale PDF.js: ricompone le giornate Securpol e i due r
     "17/12/26", "GIO", "6,00", "14,00", "VIGILANZA", "FISSA", "AOUC", "POLICLINICO", "BARI", "RONDA", "ISPETTIVA", "VIA G. AMENDOLA SNC BARI 70100 BA",
     "SERVIZI PER DIPENDENTE"
   ];
-  const shifts = __test.parseShifts(rawItems.join("\\n"));
+  const shifts = __test.parseShifts(rawItems.join("\n"));
   assert.equal(shifts.length, 7, JSON.stringify(shifts, null, 2));
   assert.deepEqual(shifts.map(x => x.type), ["turno","turno","turno","turno","riposo","riposo_compensativo","turno"]);
   assert.equal(shifts[0].start_time, "06:00");
