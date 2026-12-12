@@ -25,6 +25,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Run document reader regression tests
+        run: node --experimental-default-type=module --test tests/local-document-reader.test.mjs
+
       - name: Validate JavaScript and PWA assets
         shell: bash
         run: |
