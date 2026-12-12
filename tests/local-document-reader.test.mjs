@@ -133,8 +133,57 @@ FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES.
   assert.equal(find("TOTALE LORDO")?.competence, 1593.38);
   assert.equal(find("TOTALE CONTRIBUTI SOCIALI")?.withholding, 158.26, JSON.stringify(items.filter(x => /TOTALE|NETTO/.test(x.label))));
   assert.equal(find("NETTO BUSTA")?.competence, 1382);
+  assert.equal(find("TOTALE TRATTENUTE IRPEF")?.withholding, 47.09);
+  assert.equal(find("TOTALE TRATTENUTE")?.withholding, 268.75);
 });
 
+
+test("G4 Zucchetti: legge i saldi ferie e permessi dalle colonne senza spostare i valori", () => {
+  const item = (x, y, str) => ({ str, width: str.length * 4, transform: [1, 0, 0, 1, x, y] });
+  const items = [
+    item(27, 623.5, "FERIE A.P."), item(77, 623.5, "FERIE MAT."),
+    item(120, 623.5, "FERIE GOD."), item(166, 623.5, "FERIE RES."),
+    item(211, 623.5, "PERMESSI A.P."), item(256, 623.5, "PERMESSI MAT."),
+    item(302, 623.5, "PERMESSI GOD."), item(347, 623.5, "PERMESSI RES."),
+    item(84.5, 636.5, "16,51"), item(138.5, 636.5, "8,56"),
+    item(186.5, 636.5, "7,95"), item(264.5, 636.5, "36,00"),
+    item(360.5, 636.5, "36,00")
+  ];
+  const payroll = __test.parsePayroll("G4 VIGILANZA S.P.A.\nTOTALE TRATTENUTE 268,75", [{items,rotate:0}]);
+  assert.deepEqual(payroll.leave, {
+    ferie: {maturate:16.51,godute:8.56,residue:7.95},
+    permessi: {maturate:36,godute:null,residue:36}
+  });
+});
+
+test("Securpol Zucchetti: legge residuo, maturato, goduto e saldo ferie", () => {
+  const item = (x, y, str) => ({ str, width: str.length * 4, transform: [1, 0, 0, 1, x, y] });
+  const items = [
+    item(122, 704.1, "Residuo"), item(152, 704.1, "AP"),
+    item(187.8, 704.1, "Maturato"), item(251.7, 704.1, "Goduto"), item(316.2, 704.1, "Saldo"),
+    item(30.3, 714.5, "Ferie"), item(122.1, 714.5, "34,25000"),
+    item(187.8, 714.5, "17,25000"), item(251.7, 714.5, "13,00000"),
+    item(316.2, 714.5, "38,50000")
+  ];
+  const payroll = __test.parsePayroll("SECURPOL SPA\nFerie 34,25000 17,25000 13,00000 38,50000", [{items,rotate:0}]);
+  assert.deepEqual(payroll.leave, {
+    ferie: {maturate:17.25,godute:13,residue:38.5},
+    permessi: {maturate:null,godute:null,residue:null}
+  });
+});
+
+test("Non somma contributi figurativi o a carico azienda come trattenute personali", () => {
+  const payroll = __test.parsePayroll(`SECURPOL SPA
+004101 CONTRIBUTO COASCO (FIG.) 1.468,88000 1,00000 MESE (1.468,88)
+000729 Fondo assistenza sanitaria C/Ditta (10,00)
+001226 Buoni pasto 5,29000 13,00000 GG (68,77)
+004095 PIANT.FISSO DIURNO 0,65000 7,00000 GG 4,55`);
+  const labels = payroll.payroll_items.map(item => item.label);
+  assert.equal(labels.some(label => /COASCO \\(FIG\\.\\)/i.test(label)), false);
+  assert.equal(labels.some(label => /Fondo assistenza sanitaria/i.test(label)), false);
+  assert.equal(payroll.payroll_items.find(item => /Buoni pasto/i.test(item.label))?.withholding, 68.77);
+  assert.equal(payroll.payroll_items.find(item => /PIANT.FISSO DIURNO/i.test(item.label))?.competence, 4.55);
+});
 
 test("ricostruisce le 11 voci del PDF Securpol ruotato con due postazioni nello stesso giorno", () => {
   const item = (x, y, str) => ({ str, transform: [0, 1, -1, 0, x, y] });
