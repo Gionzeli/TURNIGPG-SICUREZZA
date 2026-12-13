@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.466",
+    "d": "2026-12-13",
+    "t": "Cedolino Zucchetti: ricomposizione voci su più righe",
+    "b": "Il lettore busta paga ricompone codice, descrizione e importo quando Zucchetti distribuisce la stessa voce su righe diverse. Migliora il riconoscimento di competenze, trattenute, ferie, CIGS, IRPEF e addizionali. Il lettore turni e il calendario restano invariati."
+  },
+  {
     "v": "3.465",
     "d": "2026-12-13",
     "t": "Cedolino Securpol: righe economiche accodate e riposi non goduti",
