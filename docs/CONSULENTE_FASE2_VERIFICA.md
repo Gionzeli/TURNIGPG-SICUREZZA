@@ -226,7 +226,7 @@ Fonte: https://fisascatcislromaelazio.it/contratti/vigilanza-privata
 
 GPG / Vigilanza privata:
 - Ferie annue: 25 giorni nel sistema 5+1; 23 nel 6+1+1; 22 nel 5+2 amministrativo.
-- Permessi: nel 5+1, 6 giorni per ex festività e Santo Patrono più 7 giorni di conguaglio per il tecnico-operativo (13 complessivi); nel 6+1+1, i permessi di conguaglio/ROL ed ex festività sono assorbiti dallo schema orario; amministrativi: 6 giorni ex festività/Santo Patrono più 3 ROL (9 complessivi).
+- Permessi: nel 5+1, 6 giorni per ex festività e Santo Patrono, 7 giorni di conguaglio e 1 giorno per il 4 novembre (14 complessivi); nel 6+1+1, i permessi di conguaglio/ROL ed ex festività sono assorbiti dallo schema orario; amministrativi: 6 giorni ex festività/Santo Patrono, 3 ROL e 1 giorno per il 4 novembre (10 complessivi).
 - Malattia: comporto indicato dalla scheda FISASCAT fino a 240 giorni per più episodi nell'anno solare e fino a 300 giorni per un unico episodio; trattamento al 100% nei primi 3 giorni e integrazione al 100% dal 4° al 180°.
 
 Servizi Fiduciari:
