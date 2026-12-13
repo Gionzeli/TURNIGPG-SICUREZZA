@@ -30,6 +30,70 @@ export function normalizeHv17Section(value) {
   throw new TypeError("Sezione HV17 non valida: scegliere Vigilanza privata o Servizi di sicurezza");
 }
 
+
+/**
+ * Suggests a possible HV17 section from an explicitly described activity and
+ * the declared need for a GPG decree. This is a screening aid only: the signed
+ * individual contract and actual duties remain decisive for final review.
+ */
+export function suggestHv17SectionForActivity({
+  activity,
+  requiresGpgDecree,
+  specialSecurityNeeds
+}) {
+  const normalizedActivity = String(activity ?? "").trim().toLowerCase();
+  const supportedActivities = new Set([
+    "portierato",
+    "reception",
+    "access-control",
+    "non-armed-security",
+    "gpg-vigilance",
+    "private-vigilance"
+  ]);
+  if (!supportedActivities.has(normalizedActivity)) {
+    return {
+      suggestedSection: null,
+      status: "manual-review",
+      reason: "Attività non riconosciuta: verificare declaratoria e contratto individuale."
+    };
+  }
+  if (typeof requiresGpgDecree !== "boolean" ||
+      typeof specialSecurityNeeds !== "boolean") {
+    return {
+      suggestedSection: null,
+      status: "manual-review",
+      reason: "Dichiarare se il servizio richiede decreto GPG e se presenta speciali esigenze di sicurezza."
+    };
+  }
+  if (requiresGpgDecree) {
+    return {
+      suggestedSection: "private-security",
+      status: "candidate-requires-contract-confirmation",
+      reason: "Il servizio è dichiarato come soggetto a decreto GPG; confermare sezione e livello sul contratto individuale."
+    };
+  }
+  if (specialSecurityNeeds) {
+    return {
+      suggestedSection: null,
+      status: "manual-review",
+      reason: "Speciali esigenze di sicurezza dichiarate ma decreto GPG non richiesto: verificare la fattispecie e l'inquadramento prima di classificare."
+    };
+  }
+  if (normalizedActivity === "gpg-vigilance" ||
+      normalizedActivity === "private-vigilance") {
+    return {
+      suggestedSection: null,
+      status: "manual-review",
+      reason: "Mansione di vigilanza privata dichiarata senza decreto GPG: verificare la corretta qualificazione del servizio."
+    };
+  }
+  return {
+    suggestedSection: "security-services",
+    status: "candidate-requires-contract-confirmation",
+    reason: "Portierato/reception/controllo accessi senza decreto GPG e senza speciali esigenze: possibile sezione Servizi di sicurezza; confermare sempre contratto individuale e attività effettive."
+  };
+}
+
 export function getHv17Classification({ section, role }) {
   const normalizedSection = normalizeHv17Section(section);
   const normalizedRole = String(role ?? "").trim().toLowerCase();
