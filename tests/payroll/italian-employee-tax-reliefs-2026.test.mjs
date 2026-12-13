@@ -139,3 +139,16 @@ test("does not grant employee deductions when there is no employment income", ()
   assert.equal(result.additionalEmploymentDeduction.proratedAmount, 0);
   assert.equal(result.nonTaxableEmploymentSum.amount, 0);
 });
+
+
+test("does not grant the 1000 euro additional employment deduction without employment income", () => {
+  const result = calculateEmployeeTaxReliefs2026({
+    totalIncome: 30000,
+    employmentIncome: 0,
+    employmentDays: 0,
+    employeeCategoryEligible: eligible
+  });
+  assert.equal(result.additionalEmploymentDeduction.annualUnproratedAmount, 0);
+  assert.equal(result.additionalEmploymentDeduction.proratedAmount, 0);
+  assert.equal(result.totalEmployeeTaxDeductions, 0);
+});
