@@ -151,3 +151,60 @@ test("G4 code mappings do not leak to Securpol or mismatched G4 descriptions", (
   assert.equal(mismatch.payrollLines[0].quantityUnit, "unknown");
   assert.equal(mismatch.payrollLines[0].hours, null);
 });
+
+
+test("maps the documented Securpol Zucchetti sample by exact company, code and description", () => {
+  const rows = [
+    { code: "Z00001", label: "Retribuzione", competence: "896,19", evidence: "Z00001 Retribuzione 59,74615 15,00000 GG 896,19" },
+    { code: "Z00250", label: "Ferie godute", competence: "657,21", evidence: "Z00250 Ferie godute 59,74615 11,00000 GG 657,21" },
+    { code: "Z40030", label: "Straordinario 30%", competence: "472,75", evidence: "Z40030 Straordinario 30% 11,67295 40,50000 ORE 472,75" },
+    { code: "000293", label: "IND.LAV.DOMENICA", competence: "11,36", evidence: "000293 IND.LAV.DOMENICA 0,71000 16,00000 ORE 11,36" },
+    { code: "001226", label: "Buoni pasto CIT BARI BAT", benefit: "68,77", evidence: "001226 Buoni pasto CIT BARI BAT 5,29000 13,00000 GG (68,77)" },
+    { code: "001367", label: "RIPOSI NON GODUTI 40%", competence: "167,29", evidence: "001367 RIPOSI NON GODUTI 40% 83,64462 2,00000 GG 167,29" },
+    { code: "004095", label: "PIANT.FISSO DIURNO", competence: "4,55", evidence: "004095 PIANT.FISSO DIURNO 0,65000 7,00000 GG 4,55" },
+    { code: "004096", label: "IND.LAV.NOTT. (SNPF)", competence: "25,08", evidence: "004096 IND.LAV.NOTT. (SNPF) 4,18000 6,00000 GG 25,08" },
+    { code: "400033", label: "Cessione salari", withholding: "64,00", evidence: "400033 Cessione salari Residuo 5.184,00 64,00" },
+    { code: "ZPS000", label: "Trattenuta sindacale", withholding: "14,69", evidence: "ZPS000 Trattenuta sindacale 1,00000 14,69" },
+    { code: "000729", label: "Fondo assistenza sanitaria", benefit: "10,00", evidence: "000729 Fondo assistenza sanitaria C/Ditta (10,00)" },
+    { code: "Z00000", label: "Contributo IVS", withholding: "205,31", evidence: "Z00000 Contributo IVS 2.234,00 9,19000% 205,31" },
+    { code: "F02000", label: "Imponibile IRPEF", tax_base: "1.993,82", evidence: "F02000 Imponibile IRPEF 1.993,82" },
+    { code: "F02010", label: "IRPEF lorda", competence: "458,58", evidence: "F02010 IRPEF lorda 458,58" },
+    { code: "F02500", label: "Detrazioni lav.dip.", competence: "140,68", evidence: "F02500 Detrazioni lav.dip. 140,68" },
+    { code: "F02801", label: "Ulteriore detrazione L.207/24", competence: "82,19", evidence: "F02801 Ulteriore detrazione L.207/24 82,19" },
+    { code: "F03020", label: "Ritenute IRPEF", withholding: "235,71", evidence: "F03020 Ritenute IRPEF 235,71" },
+    { code: "F03321", label: "Imponibile magg/ind. L.199/25 c10", tax_base: "22,63", evidence: "F03321 Imponibile magg/ind. L.199/25 c10 22,63" },
+    { code: "F03326", label: "Imposta sostitutiva L.199/25 c10", withholding: "3,39", evidence: "F03326 Imposta sostitutiva L.199/25 c10 3,39" },
+    { code: "F09110", label: "Addizionale regionale", withholding: "33,75", evidence: "F09110 Addizionale regionale 2025 PUGLIA Residuo 67,49 33,75" },
+    { code: "F09130", label: "Addizionale comunale", withholding: "13,54", evidence: "F09130 Addizionale comunale 2025 SANNICANDRO DI BAR Residuo 27,08 13,54" }
+  ];
+  const result = adaptHv17ReaderResults(inputs({ profile: { company: "SECURPOL SPA" }, payroll_items: rows }));
+  const byCode = Object.fromEntries(result.payrollLines.map(line => [line.code, line]));
+  assert.equal(byCode.Z40030.quantityCandidate, 40.5);
+  assert.equal(byCode.Z40030.quantityUnit, "hours");
+  assert.equal(byCode.Z40030.payrollRole, "overtime-30");
+  assert.equal(byCode["000293"].quantityCandidate, 16);
+  assert.equal(byCode["000293"].category, "sunday");
+  assert.equal(byCode["001367"].quantityCandidate, 2);
+  assert.equal(byCode["001367"].category, "rest");
+  assert.equal(byCode["004096"].quantityUnit, "days");
+  assert.equal(byCode["400033"].accountingCategory, "withholding");
+  assert.equal(byCode["000729"].accountingCategory, "employer-contribution");
+  assert.equal(byCode.F02000.accountingCategory, "tax-base");
+  assert.equal(byCode.F03020.accountingCategory, "withholding");
+  assert.equal(byCode.F09110.payrollRole, "regional-additional-tax");
+  assert.equal(byCode.F09130.payrollRole, "municipal-additional-tax");
+  assert.equal(byCode.Z40030.hours, null);
+  assert.equal(result.monetaryComparisonPerformed, false);
+});
+
+test("Securpol mappings require exact company and exact code-description pair", () => {
+  const result = adaptHv17ReaderResults(inputs({
+    profile: { company: "ALTRO DATORE" },
+    payroll_items: [{ code: "Z40030", label: "Straordinario 30%", competence: "472,75",
+      evidence: "Z40030 Straordinario 30% 11,67295 40,50000 ORE 472,75" }]
+  }));
+  assert.equal(result.payrollLines[0].payrollRole, null);
+  assert.equal(result.payrollLines[0].mappingStatus, "unmapped");
+  assert.equal(result.payrollLines[0].quantityCandidate, 40.5);
+  assert.equal(result.payrollLines[0].quantityUnit, "hours");
+});
