@@ -263,28 +263,4 @@ export function calculateMunicipalAddizionale({
     municipalAddizionale: tax,
     requiresMunicipalityYearVerification: true
   };
-}) {
-  const income = positiveAmount(taxableIncome, "Imponibile comunale");
-  const rate = positiveAmount(ratePercent, "Aliquota comunale");
-  const threshold = positiveAmount(exemptionThreshold, "Soglia di esenzione");
-  if (rate > 100) throw new TypeError("Aliquota comunale non valida");
-  if (!["none", "full-base-if-exceeded", "excess-only"].includes(exemptionMode)) {
-    throw new TypeError("Modalità di esenzione comunale non valida");
-  }
-  const exempt = exemptionMode !== "none" && income <= threshold;
-  const taxableBase = exempt
-    ? 0
-    : exemptionMode === "excess-only"
-      ? Math.max(0, income - threshold)
-      : income;
-  return {
-    taxableIncome: EURO(income),
-    ratePercent: rate,
-    exemptionThreshold: threshold,
-    exemptionMode,
-    exempt,
-    taxableBase: EURO(taxableBase),
-    municipalAddizionale: EURO(taxableBase * rate / 100),
-    requiresMunicipalityYearVerification: true
-  };
 }
