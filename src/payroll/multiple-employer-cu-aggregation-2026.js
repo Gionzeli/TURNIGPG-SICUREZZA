@@ -1,7 +1,7 @@
 const MONEY_FIELDS = Object.freeze([
   "employmentIncome",
   "otherTaxableIncome",
-  "grossIrpef",
+  "reportedGrossIrpef",
   "withheldIrpef",
   "withheldRegionalAddizionale",
   "withheldMunicipalAddizionale",
@@ -21,7 +21,7 @@ function toCents(value, label) {
 }
 
 function parseDate(value, label) {
-  if (typeof value !== "string" || !/^2026-\d{2}-\d{2}$/.test(value)) {
+  if (typeof value !== "string" || !/^2026-\\d{2}-\\d{2}$/.test(value)) {
     throw new TypeError(label + " deve essere una data ISO 2026 (YYYY-MM-DD)");
   }
   const date = new Date(value + "T00:00:00.000Z");
@@ -68,17 +68,15 @@ function unionEmploymentDays(periods) {
 
 /**
  * Aggregates explicitly mapped 2026 CU data from multiple withholding agents.
+ * "period" certificates contain only their own employment period.
+ * An "annual-final" certificate may replace period certificates from its own
+ * withholding agent (supersedes) and may include period certificates from
+ * previous withholding agents in an annual conguaglio (consolidates).
+ * Excluded certificates are never added a second time.
  *
- * A "period" certificate contains only its own employment period. An
- * "annual-final" certificate contains the annual consolidated amounts for
- * that withholding agent and must list the period certificate IDs it replaces.
- * Replaced certificates are excluded from monetary totals to avoid double
- * counting. Employment days are calculated as the union of active periods,
- * so concurrent jobs do not duplicate the day count used for prorated reliefs.
- *
- * This module does not interpret CU boxes, infer tax bases, determine legal
- * eligibility, or calculate tax. Every amount must be mapped and confirmed
- * upstream. Missing amounts are errors; zero must be explicit.
+ * Concurrent employment periods are unioned so the same calendar day is not
+ * counted twice for prorated employee tax reliefs. Amounts are summed in cents.
+ * No tax base, legal eligibility, tax, or net pay is inferred here.
  */
 export function aggregateMultipleEmployerCertificates2026({ certificates }) {
   if (!Array.isArray(certificates) || certificates.length === 0) {
@@ -100,21 +98,27 @@ export function aggregateMultipleEmployerCertificates2026({ certificates }) {
     if (!Array.isArray(certificate.employmentPeriods)) {
       throw new TypeError("Periodi di lavoro obbligatori per la CU " + certificate.id);
     }
-    if (!Array.isArray(certificate.supersedes ?? [])) {
-      throw new TypeError("Elenco CU sostituite non valido");
+    if (!Array.isArray(certificate.supersedes ?? []) || !Array.isArray(certificate.consolidates ?? [])) {
+      throw new TypeError("Elenchi CU sostituite/consolidate non validi");
     }
     byId.set(certificate.id, certificate);
   }
 
   const supersededIds = new Set();
+  const consolidatedIds = new Set();
   for (const certificate of certificates) {
     const supersedes = certificate.supersedes ?? [];
-    if (certificate.kind === "period" && supersedes.length > 0) {
-      throw new TypeError("Una CU periodica non può sostituire altre CU");
+    const consolidates = certificate.consolidates ?? [];
+    if (certificate.kind === "period" && (supersedes.length > 0 || consolidates.length > 0)) {
+      throw new TypeError("Una CU periodica non può sostituire o consolidare altre CU");
     }
-    if (certificate.kind === "annual-final" && supersedes.length === 0) {
-      throw new TypeError("La CU conguagliata deve indicare le CU periodiche sostituite");
+    if (certificate.kind === "annual-final" && supersedes.length === 0 && consolidates.length === 0) {
+      throw new TypeError("La CU annuale deve indicare le CU periodiche sostituite o consolidate");
     }
+    if (new Set([...supersedes, ...consolidates]).size !== supersedes.length + consolidates.length) {
+      throw new TypeError("La stessa CU non può comparire sia tra le sostituite sia tra le consolidate");
+    }
+
     for (const replacedId of supersedes) {
       const replaced = byId.get(replacedId);
       if (!replaced) throw new TypeError("CU sostituita non trovata: " + replacedId);
@@ -124,14 +128,30 @@ export function aggregateMultipleEmployerCertificates2026({ certificates }) {
       if (replaced.kind !== "period") {
         throw new TypeError("La CU annuale può sostituire soltanto CU periodiche");
       }
-      if (supersededIds.has(replacedId)) {
-        throw new TypeError("La stessa CU periodica è sostituita da più CU annuali: " + replacedId);
+      if (supersededIds.has(replacedId) || consolidatedIds.has(replacedId)) {
+        throw new TypeError("La stessa CU è già stata esclusa da un altro conguaglio: " + replacedId);
       }
       supersededIds.add(replacedId);
     }
+
+    for (const includedId of consolidates) {
+      const included = byId.get(includedId);
+      if (!included) throw new TypeError("CU consolidata non trovata: " + includedId);
+      if (included.withholdingAgentId === certificate.withholdingAgentId) {
+        throw new TypeError("Le CU dello stesso sostituto vanno indicate come sostituite, non consolidate");
+      }
+      if (included.kind !== "period") {
+        throw new TypeError("Per consolidare una CU di altro sostituto serve una CU periodica esplicita; le CU annuali richiedono revisione manuale");
+      }
+      if (supersededIds.has(includedId) || consolidatedIds.has(includedId)) {
+        throw new TypeError("La stessa CU è già stata esclusa da un altro conguaglio: " + includedId);
+      }
+      consolidatedIds.add(includedId);
+    }
   }
 
-  const active = certificates.filter(certificate => !supersededIds.has(certificate.id));
+  const excludedIds = new Set([...supersededIds, ...consolidatedIds]);
+  const active = certificates.filter(certificate => !excludedIds.has(certificate.id));
   const finalByAgent = new Map();
   for (const certificate of active) {
     if (certificate.kind !== "annual-final") continue;
@@ -142,9 +162,12 @@ export function aggregateMultipleEmployerCertificates2026({ certificates }) {
   }
   for (const certificate of active) {
     if (certificate.kind === "period" && finalByAgent.has(certificate.withholdingAgentId)) {
-      throw new TypeError(
-        "CU periodica non inclusa nell'elenco delle CU sostituite dalla CU annuale: verifica necessaria"
-      );
+      throw new TypeError("CU periodica non inclusa nell'elenco delle CU sostituite dalla CU annuale: verifica necessaria");
+    }
+  }
+  for (const certificate of certificates) {
+    if (consolidatedIds.has(certificate.id) && finalByAgent.has(certificate.withholdingAgentId)) {
+      throw new TypeError("CU consolidata di un sostituto che ha anche una CU annuale attiva: verifica necessaria");
     }
   }
 
@@ -180,17 +203,17 @@ export function aggregateMultipleEmployerCertificates2026({ certificates }) {
     taxYear: 2026,
     includedCertificateIds,
     excludedSupersededCertificateIds: [...supersededIds],
+    excludedConsolidatedCertificateIds: [...consolidatedIds],
     certificateCount: includedCertificateIds.length,
     employmentPeriods,
     distinctEmploymentDays: employmentDays,
     amounts,
-    totalEmploymentAndOtherTaxableIncome: EURO(
-      totalsInCents.employmentIncome + totalsInCents.otherTaxableIncome
-    ),
+    totalIncomeForTaxCredits: null,
+    incomeClassificationStatus: "requires-tax-base-mapping",
     status: "aggregated-explicit-cu-values-review-required",
     legalEligibilityDetermined: false,
     taxCalculated: false,
-    note: "Somma di importi esplicitamente mappati dalle CU attive. Le CU periodiche sostituite da una CU annuale conguagliata sono escluse. I giorni sono l'unione degli intervalli, senza duplicare rapporti contemporanei. Verificare che ogni CU sia stata classificata correttamente e che gli importi siano annuali o di periodo secondo il tipo dichiarato."
+    note: "Somma di importi esplicitamente mappati dalle CU attive. Le CU periodiche sostituite dallo stesso sostituto e quelle di altri sostituti esplicitamente consolidate sono escluse. I giorni sono l'unione degli intervalli, senza duplicare rapporti contemporanei. L'imponibile per detrazioni/agevolazioni resta nullo finché le categorie reddituali non sono classificate. Verificare ogni CU, il conguaglio e gli importi annuali o di periodo."
   };
 }
 
