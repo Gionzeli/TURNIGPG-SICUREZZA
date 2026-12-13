@@ -11,7 +11,7 @@ function employmentRatio(days) {
   if (!Number.isInteger(value) || value < 0 || value > 365) {
     throw new TypeError("Giorni di lavoro non validi: usare un valore da 0 a 365");
   }
-  return value / 365;
+  return fourDecimalRatio(value / 365);
 }
 
 function fourDecimalRatio(value) {
