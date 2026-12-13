@@ -134,7 +134,7 @@ export function resolveHv17PremiumCandidates({
   if (section === "private-security") {
     if (isWeeklyRest) {
       const recovery = consecutiveWorkDaysBeforeRecovery === null || consecutiveWorkDaysBeforeRecovery === undefined || consecutiveWorkDaysBeforeRecovery === "" ? Number.NaN : Number(consecutiveWorkDaysBeforeRecovery);
-      const restRule = Number.isInteger(recovery) && recovery > 7
+      const restRule = Number.isInteger(recovery) && recovery >= 7
         ? rules.premiums.weeklyRestCompensation.recoveryAfterSevenDays
         : Number.isInteger(recovery) && recovery >= 0
           ? rules.premiums.weeklyRestCompensation.recoveryWithinSevenDays
@@ -179,7 +179,7 @@ export function resolveHv17PremiumCandidates({
   } else {
     if (isWeeklyRest) {
       const recovery = consecutiveWorkDaysBeforeRecovery === null || consecutiveWorkDaysBeforeRecovery === undefined || consecutiveWorkDaysBeforeRecovery === "" ? Number.NaN : Number(consecutiveWorkDaysBeforeRecovery);
-      const restRule = Number.isInteger(recovery) && recovery > 7
+      const restRule = Number.isInteger(recovery) && recovery >= 7
         ? rules.premiums.weeklyRestCompensation.recoveryAfterSevenDays
         : Number.isInteger(recovery) && recovery >= 0
           ? rules.premiums.weeklyRestCompensation.recoveryWithinSevenDays
