@@ -120,3 +120,34 @@ test("rejects malformed reader payloads and incomplete shifts without deleting t
   assert.equal(result.shifts.length, 0);
   assert.equal(result.warnings[0].reason.includes("incompleto"), true);
 });
+
+
+test("parses payroll amounts in Italian and decimal-point formats without changing numeric values", () => {
+  const result = adaptHv17ReaderResults(inputs({ payroll_items: [
+    { code: "A1", label: "RIMBORSO", competence: "1.234,56", evidence: "A1 RIMBORSO 1.234,56" },
+    { code: "A2", label: "RIMBORSO", competence: "1234.56", evidence: "A2 RIMBORSO 1.234,56" },
+    { code: "A3", label: "RIMBORSO", competence: 1234.56, evidence: "A3 RIMBORSO 1.234,56" },
+    { code: "A4", label: "RIMBORSO", competence: "dato-non-numerico", evidence: "A4 RIMBORSO" }
+  ] }));
+  assert.deepEqual(result.payrollLines.map(x => x.amount), [1234.56, 1234.56, 1234.56, null]);
+  assert.deepEqual(result.payrollLines.map(x => x.amountParseStatus), ["parsed", "parsed", "parsed", "unparsed"]);
+});
+
+test("G4 code mappings do not leak to Securpol or mismatched G4 descriptions", () => {
+  const securpol = adaptHv17ReaderResults(inputs({
+    profile: { company: "SECURPOL" },
+    payroll_items: [{ code: "8034", label: "LAV.DOMEN. solo magg. 15%", competence: 35.97,
+      evidence: "8034 LAV.DOMEN. solo magg. 15% 32,00 1,12407 35,97" }]
+  }));
+  assert.equal(securpol.payrollLines[0].category, "sunday");
+  assert.equal(securpol.payrollLines[0].quantityUnit, "unknown");
+  assert.equal(securpol.payrollLines[0].hours, null);
+
+  const mismatch = adaptHv17ReaderResults(inputs({
+    profile: { company: "G4 VIGILANZA" },
+    payroll_items: [{ code: "8034", label: "INDENNITA' NON VERIFICATA", competence: 35.97,
+      evidence: "8034 INDENNITA' NON VERIFICATA 32,00 1,12407 35,97" }]
+  }));
+  assert.equal(mismatch.payrollLines[0].quantityUnit, "unknown");
+  assert.equal(mismatch.payrollLines[0].hours, null);
+});
