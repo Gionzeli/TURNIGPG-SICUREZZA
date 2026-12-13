@@ -168,3 +168,6 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 - Non deduce la spettanza dal solo livello/CCNL o dalla paga: richiede reddito complessivo fiscale, imponibile da lavoro, giorni, imposta lorda e detrazioni ammesse espliciti.
 - Fonte: art. 1 D.L. 5 febbraio 2020 n. 3, convertito dalla L. 2 aprile 2020 n. 21, nel testo vigente dopo le modifiche della L. 30 dicembre 2024 n. 207; Normattiva: https://www.normattiva.it/atto/caricaDettaglioAtto?atto.articolo.numero=0&atto.codiceRedazionale=20G00013&atto.dataPubblicazioneGazzetta=2020-02-05 .
 - Il nuovo modulo è isolato e non è ancora collegato al lettore cedolino o alla PWA. La CI del nuovo commit è in esecuzione; il conteggio definitivo dei test verrà registrato dopo il completamento.
+
+
+- GitHub Actions sul commit codice `f17fed030adbffbc531560979afe71db60ace087`: 108 test superati, 0 falliti (inclusi 8 nuovi test sul trattamento integrativo 2026). Il commit documentale successivo non cambia il codice.
