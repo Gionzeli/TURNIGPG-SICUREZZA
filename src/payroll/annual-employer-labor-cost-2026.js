@@ -82,6 +82,29 @@ export function aggregateAnnualEmployerLaborCost2026({ monthlyResults }) {
         !Array.isArray(result.otherEmployerCredits)) {
       throw new TypeError("Dettaglio costi e crediti mensili mancante: " + periodId);
     }
+    const detailCosts = result.otherEmployerCosts.reduce(
+      (sum, item) => sum + money(item?.amount, "Dettaglio costo " + periodId), 0
+    );
+    const detailCredits = result.otherEmployerCredits.reduce(
+      (sum, item) => sum + money(item?.amount, "Dettaglio credito " + periodId), 0
+    );
+    const expectedInpsNet = EURO(Math.max(
+      0,
+      result.inpsEmployerContributionsGross - result.inpsEmployerCreditsApplied
+    ));
+    const expectedBeforeCredits = EURO(
+      result.grossPayrollAmount + result.employerInpsContributions + detailCosts
+    );
+    const expectedAfterCredits = EURO(
+      Math.max(0, expectedBeforeCredits - detailCredits)
+    );
+    if (Math.abs(EURO(detailCosts) - result.otherEmployerCostsTotal) > 0.01 ||
+        Math.abs(EURO(detailCredits) - result.otherEmployerCreditsTotal) > 0.01 ||
+        Math.abs(expectedInpsNet - result.employerInpsContributions) > 0.01 ||
+        Math.abs(expectedBeforeCredits - result.employerCostBeforeOtherCredits) > 0.01 ||
+        Math.abs(expectedAfterCredits - result.estimatedEmployerLaborCost) > 0.01) {
+      throw new TypeError("Totali mensili non coerenti: verificare somme, agevolazioni e possibili duplicati nel periodo " + periodId);
+    }
     for (const item of result.otherEmployerCosts) {
       const type = String(item?.type ?? "");
       const code = String(item?.code ?? "");
