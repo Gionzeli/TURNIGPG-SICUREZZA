@@ -221,9 +221,48 @@ export function calculateAnnualTax2026({ taxableIncome, regionalBrackets = null,
  */
 export function calculateMunicipalAddizionale({
   taxableIncome,
-  ratePercent,
+  ratePercent = null,
+  brackets = null,
   exemptionThreshold = 0,
   exemptionMode = "none"
+}) {
+  const income = positiveAmount(taxableIncome, "Imponibile comunale");
+  const threshold = positiveAmount(exemptionThreshold, "Soglia di esenzione");
+  if (!["none", "full-base-if-exceeded", "excess-only"].includes(exemptionMode)) {
+    throw new TypeError("Modalità di esenzione comunale non valida");
+  }
+  const usesBrackets = Array.isArray(brackets) && brackets.length > 0;
+  if (!usesBrackets && brackets !== null) {
+    throw new TypeError("Scaglioni comunali non validi");
+  }
+  const rate = ratePercent === null ? null : positiveAmount(ratePercent, "Aliquota comunale");
+  if (usesBrackets && rate !== null) {
+    throw new TypeError("Specificare aliquota unica oppure scaglioni comunali, non entrambi");
+  }
+  if (!usesBrackets && rate === null) {
+    throw new TypeError("Aliquota unica o scaglioni comunali obbligatori");
+  }
+  if (rate !== null && rate > 100) throw new TypeError("Aliquota comunale non valida");
+  const exempt = exemptionMode !== "none" && income <= threshold;
+  const taxableBase = exempt
+    ? 0
+    : exemptionMode === "excess-only"
+      ? Math.max(0, income - threshold)
+      : income;
+  const tax = usesBrackets
+    ? calculateProgressiveTax(taxableBase, brackets)
+    : EURO(taxableBase * rate / 100);
+  return {
+    taxableIncome: EURO(income),
+    ratePercent: rate,
+    brackets: usesBrackets ? brackets : null,
+    exemptionThreshold: threshold,
+    exemptionMode,
+    exempt,
+    taxableBase: EURO(taxableBase),
+    municipalAddizionale: tax,
+    requiresMunicipalityYearVerification: true
+  };
 }) {
   const income = positiveAmount(taxableIncome, "Imponibile comunale");
   const rate = positiveAmount(ratePercent, "Aliquota comunale");
