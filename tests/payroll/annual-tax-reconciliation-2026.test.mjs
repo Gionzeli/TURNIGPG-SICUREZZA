@@ -46,8 +46,9 @@ test("treatment integrativo due reduces the total amount still due", () => {
   const result = reconcileAnnualPayrollSettlement2026(base);
   assert.equal(result.trattamentoIntegrativo.creditToWorker, 300);
   assert.equal(result.trattamentoIntegrativo.amountPotentiallyToRecover, 0);
-  assert.equal(result.totalBalance.amount, -250);
-  assert.equal(result.totalBalance.credit, 250);
+  assert.equal(result.totalBalance.amount, 50);
+  assert.equal(result.totalBalance.additionalDue, 50);
+  assert.equal(result.totalBalance.credit, 0);
 });
 
 test("does not produce a final net-pay amount", () => {
