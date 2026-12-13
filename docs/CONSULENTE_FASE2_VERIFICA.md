@@ -209,14 +209,39 @@ Fonte testuale: art. 73 Vigilanza privata e art. 14 Servizi di sicurezza, trascr
 - https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-14-2
 
 
-## Quarantena delle indennità GPG con fonte storica non sufficiente
+## Verifica delle indennità GPG — scheda FISASCAT aggiornata
 
-Durante il controllo delle fonti è emersa un'attribuzione errata: nel testo HV17 consultato, l'art. 110 è intitolato "Terzi elementi retributivi", non "Indennità relative ai servizi prestati". I valori di €5,61, €4,18, €3,12, €0,65 per presenza notturna/rischio e €0,71 per ora domenicale provengono da un testo contrattuale previgente 2013-2015 (art. 108 della precedente numerazione/edizione), e non è stata ancora dimostrata la loro continuità nel testo HV17 vigente e negli accordi 2023-2024.
+La scheda FISASCAT CISL dedicata alla Vigilanza Privata (Armata), aggiornata per la vigenza 01/06/2023–31/12/2026, riporta espressamente:
+- indennità notturna giornaliera: €5,61 per servizi di zona stradale e trasporto/scorta valori; €4,18 per piantonamento fisso, sala conta e centrale operativa;
+- indennità di rischio diurna: €3,12 per zona stradale, trasporto/scorta valori e piantonamento bancario antirapina; €0,65 per piantonamento fisso, sala conta e centrale operativa;
+- indennità di rischio non cumulabile con quella notturna e computabile soltanto ai fini della tredicesima;
+- indennità domenicale di €0,71 per ogni ora effettivamente lavorata tra le 00:00 e le 24:00 della domenica.
 
-Per evitare di trasformare una cifra storica in un diritto attuale, tali importi sono ora conservati soltanto come riferimenti storici e il motore non li restituisce come importi applicabili: i candidati restano in revisione manuale. Test aggiunti per indennità notturna, rischio e domenicale.
+Il motore mantiene l'obbligo di indicare il tipo di servizio; se il tipo non è noto, il candidato resta in revisione manuale. La scheda è una sintesi sindacale del CCNL: per casi individuali, accordi aziendali o contestazioni va confrontata con il testo contrattuale e con la documentazione applicabile.
 
-Riferimenti di controllo:
-- Art. 110 HV17, terzi elementi retributivi: https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-110
-- Testo storico art. 108, indennità servizi prestati (edizione precedente): https://osservatorioccnl.it/ccnl/dipendenti-da-istituti-e-imprese-di-vigilanza-privata-e-servizi-fiduciari/art-108
+Fonte: https://fisascatcislromaelazio.it/contratti/vigilanza-privata
 
-Questo blocco resta prudenziale finché non sarà verificata la continuità normativa nel testo contrattuale vigente.
+
+## Aggiornamento — ferie, permessi, riposi e malattia HV17
+
+GPG / Vigilanza privata:
+- Ferie annue: 25 giorni nel sistema 5+1; 23 nel 6+1+1; 22 nel 5+2 amministrativo.
+- Permessi: nel 5+1, 6 giorni per ex festività e Santo Patrono più 7 giorni di conguaglio per il tecnico-operativo (13 complessivi); nel 6+1+1, i permessi di conguaglio/ROL ed ex festività sono assorbiti dallo schema orario; amministrativi: 6 giorni ex festività/Santo Patrono più 3 ROL (9 complessivi).
+- Malattia: comporto indicato dalla scheda FISASCAT fino a 240 giorni per più episodi nell'anno solare e fino a 300 giorni per un unico episodio; trattamento al 100% nei primi 3 giorni e integrazione al 100% dal 4° al 180°.
+
+Servizi Fiduciari:
+- Ferie annue: 22 giorni su settimana di 5 giorni; 26 giorni su settimana di 6 giorni.
+- Permessi ex festività: 5 giorni annui.
+- Malattia: comporto fino a 240 giorni per più episodi nell'anno solare o 300 per unico episodio; trattamento al 100% nei primi 3 giorni e integrazione al 100% dal 4° al 180°.
+
+Riconciliazione assenze:
+- Le causali esplicite riposo e riposo compensativo possono ora essere riconciliate anche se presenti nel campo type/absence_type del calendario presenze cedolino.
+- Le righe duplicate nella stessa data non vengono più interpretate come una diversa quantità di giorni di assenza: il confronto verifica la presenza della causale e segnala i duplicati, bloccando la quadratura automatica.
+- I saldi maturato/goduto/residuo continuano a essere riportati come letti; l'unità resta non verificata e la formula del saldo non viene ricalcolata.
+
+Fonti:
+- GPG: https://fisascatcislromaelazio.it/contratti/vigilanza-privata (validità 01/06/2023–31/12/2026; sezioni Orario, Ferie, Permessi ed ex festività, Malattia).
+- Servizi Fiduciari: https://fisascatcislromaelazio.it/contratti/servizi-fiduciari (sezioni Ferie, Permessi ex festività, Malattia).
+- Permessi annuali GPG: https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-94.
+
+Avvertenza: le regole sono una base contrattuale informativa. Regimi part-time, accordi aziendali/territoriali, assenze non retribuite, eventi di malattia in continuazione e situazioni individuali richiedono dati e verifiche ulteriori. Nessun saldo viene certificato automaticamente.
