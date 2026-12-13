@@ -259,3 +259,18 @@ test("preserves explicit payroll quantity, base, rate and amount without guessin
   assert.equal(sparse.base, null);
   assert.equal(sparse.rate, null);
 });
+
+
+test("preserves accounting negative signs in parenthesized payroll amounts", () => {
+  const result = adaptHv17ReaderResults(inputs({ profile: { company: "SECURPOL SPA" }, payroll_items: [
+    { code: "400033", label: "Cessione salari", withholding: "(64,00)", evidence: "400033 Cessione salari (64,00)" },
+    { code: "ZPS000", label: "Trattenuta sindacale", withholding: "-14,69", evidence: "ZPS000 Trattenuta sindacale -14,69" },
+    { code: "F02000", label: "Imponibile IRPEF", tax_base: "(1.993,82)", evidence: "F02000 Imponibile IRPEF (1.993,82)" },
+    { code: "X01", label: "Voce", competence: "(1.234,56)", evidence: "X01 Voce (1.234,56)" },
+    { code: "X02", label: "Voce", competence: "(dato)", evidence: "X02 Voce (dato)" }
+  ] }));
+  assert.deepEqual(result.payrollLines.map(line => line.amount), [-64, -14.69, -1993.82, -1234.56, null]);
+  assert.equal(result.payrollLines[0].accountingCategory, "withholding");
+  assert.equal(result.payrollLines[2].accountingCategory, "tax-base");
+  assert.equal(result.payrollLines[4].amountParseStatus, "unparsed");
+});
