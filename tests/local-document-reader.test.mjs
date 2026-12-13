@@ -3,6 +3,23 @@ import assert from "node:assert/strict";
 import { __test } from "../local-document-reader.js";
 import { __test as shift444 } from "../shift-document-reader.js";
 
+
+test("Securpol Zucchetti: considera testo nativo anche il layout con PERIODO DI RIFERIMENTO", () => {
+  const text = `SECURPOL SPA
+PERIODO DI RIFERIMENTO Settembre 2026
+ELEMENTI DELLA RETRIBUZIONE
+Paga base Scatti 1.468,88000 84,52000
+Z00001 Retribuzione 896,19
+F02010 IRPEF lorda 458,58
+F09110 Addizionale regionale 67,49 33,75
+F09130 Addizionale comunale 27,08 13,54`;
+  assert.equal(__test.hasUsablePdfText(text), true);
+  const payroll = __test.parsePayroll(text);
+  assert.equal(payroll.values.paga_base, 1468.88);
+  assert.equal(payroll.values.scatti, 84.52);
+  assert.ok(payroll.payroll_items.length > 0);
+});
+
 test("riconosce i sei turni G4 e il riposo programmato", () => {
   const text = `AZIENDA G4 VIGILANZA
 PROGRAMMA ORDINE DI SERVIZIO DAL 16/11/2026 AL 22/11/2026
