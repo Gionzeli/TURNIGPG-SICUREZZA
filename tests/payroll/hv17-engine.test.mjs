@@ -6,7 +6,7 @@ import {
   getShiftDurationMinutes,
   parseClockMinutes,
   reconcileHv17PeriodHours
-} from "../src/payroll/hv17-engine.js";
+} from "../../src/payroll/hv17-engine.js";
 
 test("parses times and handles overnight shifts", () => {
   assert.equal(parseClockMinutes("06:00"), 360);
