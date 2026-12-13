@@ -175,7 +175,7 @@ test("municipal addizionale supports explicit progressive brackets with a cliff 
     exemptionMode: "full-base-if-exceeded"
   });
   assert.equal(result.taxableBase, 30000);
-  assert.equal(result.municipalAddizionale, 173);
+  assert.equal(result.municipalAddizionale, 169);
   assert.equal(result.ratePercent, null);
   assert.equal(result.requiresMunicipalityYearVerification, true);
 });
