@@ -5,7 +5,8 @@ import {
   getHv17Classification,
   getShiftDurationMinutes,
   parseClockMinutes,
-  reconcileHv17PeriodHours
+  reconcileHv17PeriodHours,
+  suggestHv17SectionForActivity
 } from "../../src/payroll/hv17-engine.js";
 
 test("parses times and handles overnight shifts", () => {
@@ -77,4 +78,47 @@ test("requires explicit HV17 section; does not infer a pay section from job labe
 test("hourly base uses the contractual divisor supplied by the ruleset", () => {
   assert.equal(calculateHv17HourlyBase(1528.88, 173), 8.84);
   assert.throws(() => calculateHv17HourlyBase(1500, 0), /Divisore orario non valido/);
+});
+
+test("suggests the security-services section for portierato only when GPG decree and special security needs are both absent", () => {
+  const result = suggestHv17SectionForActivity({
+    activity: "portierato",
+    requiresGpgDecree: false,
+    specialSecurityNeeds: false
+  });
+  assert.equal(result.suggestedSection, "security-services");
+  assert.equal(result.status, "candidate-requires-contract-confirmation");
+});
+
+test("suggests private-security only as a candidate when a GPG decree is required", () => {
+  const result = suggestHv17SectionForActivity({
+    activity: "portierato",
+    requiresGpgDecree: true,
+    specialSecurityNeeds: true
+  });
+  assert.equal(result.suggestedSection, "private-security");
+  assert.equal(result.status, "candidate-requires-contract-confirmation");
+});
+
+test("does not classify portierato when the GPG/special-security facts are missing or inconsistent", () => {
+  const missing = suggestHv17SectionForActivity({ activity: "portierato" });
+  const inconsistent = suggestHv17SectionForActivity({
+    activity: "portierato",
+    requiresGpgDecree: false,
+    specialSecurityNeeds: true
+  });
+  assert.equal(missing.suggestedSection, null);
+  assert.equal(missing.status, "manual-review");
+  assert.equal(inconsistent.suggestedSection, null);
+  assert.equal(inconsistent.status, "manual-review");
+});
+
+test("does not treat an unrecognized activity as portierato or GPG by guess", () => {
+  const result = suggestHv17SectionForActivity({
+    activity: "generico",
+    requiresGpgDecree: false,
+    specialSecurityNeeds: false
+  });
+  assert.equal(result.suggestedSection, null);
+  assert.equal(result.status, "manual-review");
 });
