@@ -817,3 +817,44 @@ test("Securpol: usa il testo PDF originale come seconda via se la ricostruzione 
 // Test branch: reader turni isolato dal lettore cedolini moderno.
 
 // Avvio verifica isolata dopo aver registrato il workflow sul repository.
+
+test("Zucchetti Securpol: ricompone voci spezzate tra descrizione e importo", () => {
+  const text = `SECURPOL SPA
+PERIODO DI RIFERIMENTO SETTEMBRE 2026
+ZOO001 Retribuzione -
+Competenze 896,19 €
+ZO0250 Ferie godute -
+Competenze 657,21 €
+Z40030 Straordinario 30% -
+Competenze 472,75 €
+001367 RIPOSI NON GODUTI 40% -
+Competenze 167,29 €
+ZO0071 Contributo CIGS -
+Trattenute 6,71 €
+FO2010 IRPEF lorda -
+Competenze 458,58 €
+FO3020 Ritenute IRPEF -
+Trattenute 235,71 €
+FO3326 Imposta sostitutiva L.199/25 c10 -
+Trattenute 3,39 €
+F09110 Addizionale regionale 2025 PUGLIA residuo 67,49 -
+Trattenute 33,75 €
+F09130 Addizionale comunale 2025 SANNICANDRO DI BAR residuo 27,08 -
+Trattenute 13,54 €`;
+  const result = __test.parsePayroll(text);
+  const items = result.payroll_items;
+  const find = label => items.find(x => x.label === label);
+  assert.equal(find("Retribuzione")?.competence, 896.19);
+  assert.equal(find("Ferie godute")?.competence, 657.21);
+  assert.equal(find("Straordinario 30%")?.competence, 472.75);
+  assert.equal(find("RIPOSI NON GODUTI 40%")?.competence, 167.29);
+  assert.equal(find("Contributo CIGS")?.withholding, 6.71);
+  assert.equal(find("IRPEF lorda")?.tax_base, 458.58);
+  assert.equal(find("Ritenute IRPEF")?.withholding, 235.71);
+  assert.equal(find("Imposta sostitutiva L.199/25 c10")?.withholding, 3.39);
+  assert.equal(find("Addizionale regionale 2025 PUGLIA residuo")?.withholding, 33.75);
+  assert.equal(find("Addizionale comunale 2025 SANNICANDRO DI BAR residuo")?.withholding, 13.54);
+  assert.deepEqual(result.local_taxes.map(x => [x.kind,x.amount]), [
+    ["irpef",458.58],["irpef",235.71],["regionale",33.75],["comunale",13.54]
+  ]);
+});
