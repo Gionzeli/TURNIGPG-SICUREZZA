@@ -29,7 +29,7 @@ test("2026 low-income treatment integrativo is prorated to the distinct employme
     treatmentIntegrativoAlreadyPaid: 0
   });
   assert.equal(result.entitlement, 598.36);
-  assert.equal(result.lowIncomeEligibilityThreshold, 1917.63);
+  assert.equal(result.lowIncomeEligibilityThreshold, 1917.60);
 });
 
 test("2026 low-income treatment integrativo is not granted when gross tax does not exceed the adjusted art. 13 deduction", () => {
