@@ -205,6 +205,12 @@ test("maps the documented Securpol Zucchetti sample by exact company, code and d
   assert.equal(result.monetaryComparisonPerformed, false);
   assert.equal(result.payrollLedger.totals.competence.includedRows, 7);
   assert.equal(result.payrollLedger.totals.withholding.includedRows, 5);
+  assert.equal(result.payrollLedger.totals.withholding.amount, 361.69);
+  assert.equal(result.payrollLedger.totals["employee-social-contribution"].amount, 205.31);
+  assert.equal(result.payrollLedger.totals["employer-contribution"].amount, 10);
+  assert.equal(result.payrollLedger.totals["tax"].amount, 461.97);
+  assert.equal(result.payrollLedger.totals["tax-deduction"].amount, 222.87);
+  assert.equal(result.payrollLedger.totals["tax-base"].amount, 2016.45);
   assert.equal(result.payrollLedger.totals["employer-contribution"].amount, 10);
   assert.equal(result.payrollLedger.totals["tax-base"].includedRows, 2);
   assert.equal(result.payrollLedger.netPay, null);
