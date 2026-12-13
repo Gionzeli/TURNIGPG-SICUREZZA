@@ -9,7 +9,9 @@ const amounts = (overrides = {}) => ({
   reportedGrossIrpef: 3220,
   withheldIrpef: 900,
   withheldRegionalAddizionale: 120,
-  withheldMunicipalAddizionale: 50,
+  withheldMunicipalAddizionaleTaxYearAdvance: 20,
+  withheldMunicipalAddizionaleTaxYearBalance: 30,
+  withheldMunicipalAddizionaleFollowingYearAdvance: 45,
   withheldEmployeeSocialContribution: 1200,
   withheldSubstituteTaxes: 100,
   treatmentIntegrativoPaid: 700,
@@ -58,6 +60,8 @@ test("uses deduplicated CU withholding totals and TI paid from the same aggregat
   assert.equal(result.reconciliation.irpef.withheld, 900);
   assert.equal(result.reconciliation.regionalAddizionale.withheld, 120);
   assert.equal(result.reconciliation.municipalAddizionale.withheld, 50);
+  assert.equal(result.municipalAddizionaleWithheldForTaxYear, 50);
+  assert.equal(result.municipalAddizionaleAdvanceForFollowingYearExcluded, 45);
   assert.equal(result.reconciliation.employeeSocialContribution.withheld, 1200);
   assert.equal(result.reconciliation.substituteTaxes.withheld, 100);
   assert.equal(result.reconciliation.trattamentoIntegrativo.alreadyPaid, 700);
@@ -133,4 +137,16 @@ test("reconciles treatment paid by previous employers from a conguaglio CU witho
   assert.deepEqual(result.excludedConsolidatedCertificateIds, ["old-cu"]);
   assert.equal(result.certificateTreatmentIntegrativoPoint391Total, 600);
   assert.equal(result.reconciliation.trattamentoIntegrativo.alreadyPaid, 750);
+});
+
+
+test("excludes the municipal advance for the following tax year from the current annual settlement", () => {
+  const result = reconcileAnnualPayrollSettlementFromMultipleCU2026({
+    aggregatedCertificates: aggregate(),
+    trattamentoIntegrativoResult: tiResult(),
+    expectedAnnualAmounts
+  });
+  assert.equal(result.reconciliation.municipalAddizionale.withheld, 50);
+  assert.notEqual(result.reconciliation.municipalAddizionale.withheld, 95);
+  assert.equal(result.municipalAddizionaleAdvanceForFollowingYearExcluded, 45);
 });
