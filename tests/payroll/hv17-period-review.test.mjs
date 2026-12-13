@@ -231,3 +231,28 @@ test("integrates G4 printed unit-rate arithmetic with Sunday and night shift qua
   assert.equal(result.hoursComparison.comparisons.find(row => row.category === "night").payrollHours, 8);
   assert.equal(result.readiness.monetaryComparisonPerformed, false);
 });
+
+
+test("period review validates Securpol printed unit-rate arithmetic for all sampled variable rows", () => {
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [] },
+    payrollResult: {
+      profile: { company: "SECURPOL SPA" },
+      payroll_items: [
+        { code: "Z00001", label: "Retribuzione", competence: "896,19", evidence: "Z00001 Retribuzione 59,74615 15,00000 GG 896,19" },
+        { code: "Z00250", label: "Ferie godute", competence: "657,21", evidence: "Z00250 Ferie godute 59,74615 11,00000 GG 657,21" },
+        { code: "Z40030", label: "Straordinario 30%", competence: "472,75", evidence: "Z40030 Straordinario 30% 11,67295 40,50000 ORE 472,75" },
+        { code: "000293", label: "IND.LAV.DOMENICA", competence: "11,36", evidence: "000293 IND.LAV.DOMENICA 0,71000 16,00000 ORE 11,36" },
+        { code: "001226", label: "Buoni pasto CIT BARI BAT", benefit: "68,77", evidence: "001226 Buoni pasto CIT BARI BAT 5,29000 13,00000 GG (68,77)" },
+        { code: "001367", label: "RIPOSI NON GODUTI 40%", competence: "167,29", evidence: "001367 RIPOSI NON GODUTI 40% 83,64462 2,00000 GG 167,29" },
+        { code: "004095", label: "PIANT.FISSO DIURNO", competence: "4,55", evidence: "004095 PIANT.FISSO DIURNO 0,65000 7,00000 GG 4,55" },
+        { code: "004096", label: "IND.LAV.NOTT. (SNPF)", competence: "25,08", evidence: "004096 IND.LAV.NOTT. (SNPF) 4,18000 6,00000 GG 25,08" }
+      ]
+    }
+  });
+  assert.equal(result.lineArithmeticReview.reviewed.length, 8);
+  assert.equal(result.lineArithmeticReview.discrepancies.length, 0);
+  assert.equal(result.lineArithmeticReview.notComparable.length, 0);
+  assert.equal(result.readiness.payrollLineArithmeticReviewed, true);
+  assert.equal(result.readiness.monetaryComparisonPerformed, false);
+});
