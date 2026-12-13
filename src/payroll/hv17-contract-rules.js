@@ -77,6 +77,32 @@ export const HV17_RULES = Object.freeze({
         "5+1": { dailyMinutes: 420, annualConguaglioLeaveDays: 7 },
         "6+1+1": { dailyMinutes: 435, weeklyRestDaysPerSixWorkDays: 2 },
         administrative: { weeklyMinutes: 2400, daysPerWeek: 5, dailyMinutes: 480 }
+      },
+      leaveEntitlements: {
+        effectiveFrom: "2023-06-01",
+        effectiveTo: "2026-12-31",
+        vacationDaysPerYear: { "5+1": 25, "6+1+1": 23, "5+2": 22 },
+        paidLeaveDaysPerYear: {
+          technicalOperational: {
+            "5+1": { exFestivitiesAndPatron: 6, scheduleConguaglio: 7, total: 13 },
+            "6+1+1": { absorbedBySchedule: true, separateDays: 0 }
+          },
+          administrative: { exFestivitiesAndPatron: 6, annualRols: 3, total: 9 }
+        },
+        source: "FISASCAT CISL, CCNL Vigilanza Privata (Armata), sezioni Orario, Ferie, Permessi ed ex festività; art. 94 HV17 per permessi annuali.",
+        sourceUrl: "https://fisascatcislromaelazio.it/contratti/vigilanza-privata",
+        applicabilityVerified: true,
+        notes: "La distribuzione dipende dal regime 5+1, 6+1+1 o 5+2. Nel 6+1+1 permessi di conguaglio/ROL ed ex festività sono assorbiti dallo schema di orario."
+      },
+      sickness: {
+        effectiveFrom: "2023-06-01",
+        effectiveTo: "2026-12-31",
+        comportoDays: { multipleEpisodesCalendarYear: 240, singleEpisodeCalendarYear: 300 },
+        treatment: { firstThreeDaysPercent: 100, integrationFromDay: 4, integrationThroughDay: 180, integrationPercent: 100 },
+        source: "FISASCAT CISL, CCNL Vigilanza Privata (Armata), sezione Malattia.",
+        sourceUrl: "https://fisascatcislromaelazio.it/contratti/vigilanza-privata",
+        applicabilityVerified: true,
+        notes: "Il conteggio del comporto e l'integrazione economica richiedono la classificazione degli eventi come distinti o continuazione e i dati di calendario; non applicare come semplice somma di giorni OCR."
       }
     },
     "security-services": {
@@ -111,6 +137,26 @@ export const HV17_RULES = Object.freeze({
       },
       ordinarySchedules: {
         fullTime: { weeklyMinutes: 2400 }
+      },
+      leaveEntitlements: {
+        effectiveFrom: "2023-06-01",
+        effectiveTo: "2026-12-31",
+        vacationDaysPerYear: { "5-day-week": 22, "6-day-week": 26 },
+        paidLeaveDaysPerYear: { exFestivities: 5 },
+        source: "FISASCAT CISL, CCNL Servizi Fiduciari HV17, sezioni Ferie e Permessi ex festività.",
+        sourceUrl: "https://fisascatcislromaelazio.it/contratti/servizi-fiduciari",
+        applicabilityVerified: true,
+        notes: "La base giorni dipende dalla settimana di 5 o 6 giorni; part-time e orari ridotti richiedono il riproporzionamento previsto dal contratto."
+      },
+      sickness: {
+        effectiveFrom: "2023-06-01",
+        effectiveTo: "2026-12-31",
+        comportoDays: { multipleEpisodesCalendarYear: 240, singleEpisodeCalendarYear: 300 },
+        treatment: { firstThreeDaysPercent: 100, integrationFromDay: 4, integrationThroughDay: 180, integrationPercent: 100 },
+        source: "FISASCAT CISL, CCNL Servizi Fiduciari HV17, sezione Malattia.",
+        sourceUrl: "https://fisascatcislromaelazio.it/contratti/servizi-fiduciari",
+        applicabilityVerified: true,
+        notes: "Il conteggio del comporto e l'integrazione economica richiedono la classificazione degli eventi come distinti o continuazione e i dati di calendario; non applicare come semplice somma di giorni OCR."
       }
     }
   },
