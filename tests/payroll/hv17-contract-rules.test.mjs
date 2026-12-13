@@ -208,3 +208,39 @@ test("weekly-rest recovery premium uses the within-seven-days band only for an e
   assert.equal(within.candidates[0].percentOfDailyPay, 30);
   assert.equal(after.candidates[0].percentOfDailyPay, 40);
 });
+
+
+test("fractional recovery timing above seven days is not rounded into a premium band", () => {
+  for (const section of ["private-security", "security-services"]) {
+    const result = resolveHv17PremiumCandidates({
+      section,
+      isWeeklyRest: true,
+      restRecoveryDays: 7.5
+    });
+    assert.equal(result.candidates[0].manualReview, true);
+    assert.equal(result.candidates[0].percentOfDailyPay, undefined);
+  }
+});
+
+test("security-services daytime overtime requires a valid prior weekly-hours total", () => {
+  for (const weeklyHoursBeforeShift of [undefined, null, "", -1, "unknown", Infinity]) {
+    const result = resolveHv17PremiumCandidates({
+      section: "security-services",
+      isOvertime: true,
+      weeklyHoursBeforeShift
+    });
+    assert.equal(result.candidates[0].code, "ordinary_overtime_weekday");
+    assert.equal(result.candidates[0].manualReview, true);
+    assert.equal(result.candidates[0].percent, undefined);
+  }
+});
+
+test("security-services nighttime overtime does not require the daytime weekly-hours band", () => {
+  const result = resolveHv17PremiumCandidates({
+    section: "security-services",
+    isOvertime: true,
+    isNight: true
+  });
+  assert.equal(result.candidates[0].percent, 35);
+  assert.equal(result.candidates[0].manualReview, false);
+});
