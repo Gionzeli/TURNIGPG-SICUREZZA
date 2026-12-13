@@ -15,13 +15,13 @@ function firstQuantityCandidate(evidence) {
 function parsePayrollAmount(value) {
   if (value === null || value === undefined || value === "") return null;
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  const raw = String(value).trim().replace(/[€\\s]/g, "");
-  if (/^-?\\d{1,3}(?:\\.\\d{3})+,\\d{1,2}$/.test(raw) || /^-?\\d+,\\d{1,2}$/.test(raw)) {
+  const raw = String(value).trim().replace(/[€\s]/g, "");
+  if (/^-?\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(raw) || /^-?\d+,\d{1,2}$/.test(raw)) {
     return parseItalianNumber(raw);
   }
-  if (/^-?\\d{1,3}(?:\\.\\d{3})+$/.test(raw)) return Number(raw.replace(/\\./g, ""));
-  if (/^-?\\d+(?:\\.\\d{1,2})?$/.test(raw)) return Number(raw);
-  if (/^-?\\d+$/.test(raw)) return Number(raw);
+  if (/^-?\d{1,3}(?:\.\d{3})+$/.test(raw)) return Number(raw.replace(/\./g, ""));
+  if (/^-?\d+(?:\.\d{1,2})?$/.test(raw)) return Number(raw);
+  if (/^-?\d+$/.test(raw)) return Number(raw);
   return null;
 }
 
