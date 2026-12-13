@@ -8,7 +8,10 @@ test("HV17 vigilanza private and security-services have separate dated pay table
   assert.equal(gpg.monthlyMinimums["4"], 1528.88);
   assert.equal(services.monthlyMinimums.D, 1300.00);
   assert.equal(services.monthlyMinimums.E, 1207.14);
-  assert.equal(gpg.premiums.overtimeWeeklyRest.percent, 35);
+  assert.equal(gpg.premiums.overtimeWeeklyRest.historicalReference.percent, 35);
+  assert.equal(gpg.premiums.overtimeWeeklyRest.applicabilityVerified, false);
+  assert.equal(gpg.premiums.ordinaryOvertimeWeekday.historicalReference.percent, 30);
+  assert.equal(gpg.premiums.publicHolidayWork.historicalReference.percent, 35);
   assert.equal(services.premiums.overtime.weekdayNighttime.percent, 35);
 });
 
@@ -40,7 +43,8 @@ test("GPG weekly-rest overtime is 35%, with a separate recovery compensation", (
     "overtime_weekly_rest"
   ]);
   assert.equal(result.candidates[0].percentOfDailyPay, 30);
-  assert.equal(result.candidates[1].percent, 35);
+  assert.equal(result.candidates[1].manualReview, true);
+  assert.equal(result.candidates[1].percent, undefined);
   assert.equal(result.premiumsSummed, false);
 });
 
@@ -276,4 +280,27 @@ test("GPG Sunday hourly historical amount is not priced until current HV17 appli
   assert.ok(candidate);
   assert.equal(candidate.manualReview, true);
   assert.equal(candidate.amount, undefined);
+});
+
+
+test("GPG weekday overtime and public-holiday premiums remain manual review until current applicability is verified", () => {
+  const weekday = resolveHv17PremiumCandidates({
+    section: "private-security",
+    isOvertime: true
+  });
+  const holiday = resolveHv17PremiumCandidates({
+    section: "private-security",
+    isPublicHoliday: true
+  });
+  const holidayOvertime = resolveHv17PremiumCandidates({
+    section: "private-security",
+    isPublicHoliday: true,
+    isOvertime: true
+  });
+  for (const candidate of [weekday.candidates[0], holiday.candidates[0], holidayOvertime.candidates[0], holidayOvertime.candidates[1]]) {
+    assert.equal(candidate.manualReview, true);
+    assert.equal(candidate.percent, undefined);
+  }
+  assert.equal(getHv17Rules("private-security").premiums.ordinaryOvertimeWeekday.applicabilityVerified, false);
+  assert.equal(getHv17Rules("private-security").premiums.overtimePublicHoliday.historicalReference.percent, 40);
 });
