@@ -74,10 +74,10 @@ export function buildPayrollLedger(payrollLines = []) {
       amount: parsed ? Number(row.amount) : null,
       amountKind: row?.amountKind ?? "not-available",
       amountParseStatus: row?.amountParseStatus ?? (row?.amount == null ? "not-available" : "unverified"),
-      quantity: Number.isFinite(Number(row?.quantity)) ? Number(row.quantity) : null,
+      quantity: row?.quantity !== null && row?.quantity !== undefined && row?.quantity !== "" && Number.isFinite(Number(row.quantity)) ? Number(row.quantity) : null,
       quantityUnit: row?.quantityUnit ?? "unknown",
-      base: Number.isFinite(Number(row?.base)) ? Number(row.base) : null,
-      rate: Number.isFinite(Number(row?.rate)) ? Number(row.rate) : null,
+      base: row?.base !== null && row?.base !== undefined && row?.base !== "" && Number.isFinite(Number(row.base)) ? Number(row.base) : null,
+      rate: row?.rate !== null && row?.rate !== undefined && row?.rate !== "" && Number.isFinite(Number(row.rate)) ? Number(row.rate) : null,
       duplicateCandidate: duplicate,
       includedInTotals: parsed && !duplicate,
       reviewRequired: !parsed || duplicate || category === "unclassified"
