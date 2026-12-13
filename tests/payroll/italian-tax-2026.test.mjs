@@ -250,3 +250,43 @@ test("2026 shift premium relief applies the 1500 euro cap cumulatively across th
     shiftAndPremiumsAlreadyTaxedYtd: 1501
   }), /superiore al limite annuo/);
 });
+
+
+test("calculates 2026 employee income tax deduction using TUIR art. 13 bands", async () => {
+  const { calculateEmployeeIncomeTaxDeduction2026 } = await import("../../src/payroll/italian-tax-2026.js");
+  const low = calculateEmployeeIncomeTaxDeduction2026({
+    totalIncomeForTaxCredits: 14000,
+    employmentDays: 365
+  });
+  assert.equal(low.ordinaryDeduction, 1955);
+  assert.equal(low.totalEmploymentDeduction, 1955);
+
+  const middle = calculateEmployeeIncomeTaxDeduction2026({
+    totalIncomeForTaxCredits: 22000,
+    employmentDays: 365
+  });
+  assert.equal(middle.ordinaryDeduction, 2459.23);
+
+  const 65Bonus = calculateEmployeeIncomeTaxDeduction2026({
+    totalIncomeForTaxCredits: 30000,
+    employmentDays: 365
+  });
+  assert.equal(65Bonus.ordinaryDeduction, 1741.82);
+  assert.equal(65Bonus.additional65, 65);
+  assert.equal(65Bonus.totalEmploymentDeduction, 1806.82);
+});
+
+test("prorates the 2026 employee deduction and respects fixed-term minimum", async () => {
+  const { calculateEmployeeIncomeTaxDeduction2026 } = await import("../../src/payroll/italian-tax-2026.js");
+  const fixed = calculateEmployeeIncomeTaxDeduction2026({
+    totalIncomeForTaxCredits: 10000,
+    employmentDays: 180,
+    fixedTermContract: true
+  });
+  assert.equal(fixed.ordinaryDeduction, 681.09);
+  assert.equal(fixed.workPeriodRatio, 0.4931);
+  assert.throws(() => calculateEmployeeIncomeTaxDeduction2026({
+    totalIncomeForTaxCredits: 10000,
+    employmentDays: 366
+  }), /Giorni di lavoro/);
+});
