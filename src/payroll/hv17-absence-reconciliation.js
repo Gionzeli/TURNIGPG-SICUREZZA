@@ -11,10 +11,10 @@ function normalizeDate(value) {
 
 function classifyAbsence(row) {
   const type = String(row?.type ?? "").trim().toLowerCase();
-  if (/ferie/.test(type)) return "ferie";
-  if (/permess|rol/.test(type)) return "permessi";
-  if (/malatt/.test(type)) return "malattia";
-  if (/riposo/.test(type)) return "riposo";
+  if (/^ferie$/.test(type)) return "ferie";
+  if (/^(?:permesso|permessi|rol)$/.test(type)) return "permessi";
+  if (/^malattia$/.test(type)) return "malattia";
+  if (/^riposo$/.test(type)) return "riposo";
   return null;
 }
 
