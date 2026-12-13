@@ -320,3 +320,66 @@ export function splitHv17ShiftByCivilDateAndNight({
     note: "Segmentazione temporale; fascia notturna e classificazioni sono input espliciti da verificare sul CCNL/calendario. Nessuna maggiorazione o cumulo viene dedotto."
   };
 }
+
+
+/**
+ * Summarizes independently classified time bands for premium review.
+ * Candidate buckets intentionally overlap: their minutes must never be added
+ * together to derive payable hours or cumulative premiums. Classification
+ * flags must come from a verified calendar/contract source.
+ */
+export function summarizeHv17PremiumCandidates(segments) {
+  if (!Array.isArray(segments)) throw new TypeError("segments deve essere un array");
+  const totals = {
+    totalMinutes: 0,
+    nightMinutes: 0,
+    sundayMinutes: 0,
+    publicHolidayMinutes: 0,
+    weeklyRestMinutes: 0,
+    nightAndSundayMinutes: 0,
+    nightAndHolidayMinutes: 0,
+    nightAndWeeklyRestMinutes: 0,
+    sundayAndHolidayMinutes: 0,
+    sundayAndWeeklyRestMinutes: 0,
+    holidayAndWeeklyRestMinutes: 0,
+    multipleClassificationMinutes: 0
+  };
+  for (const [index, segment] of segments.entries()) {
+    const minutes = Number(segment?.durationMinutes);
+    if (!Number.isInteger(minutes) || minutes < 0) {
+      throw new TypeError("Durata segmento non valida all'indice " + index);
+    }
+    const flags = {
+      night: segment?.isNight,
+      sunday: segment?.classification?.isSunday,
+      holiday: segment?.classification?.isPublicHoliday,
+      weeklyRest: segment?.classification?.isWeeklyRest
+    };
+    for (const [key, value] of Object.entries(flags)) {
+      if (typeof value !== "boolean") {
+        throw new TypeError("Classificazione " + key + " obbligatoria e booleana all'indice " + index);
+      }
+    }
+    const active = Object.entries(flags).filter(([, value]) => value).map(([key]) => key);
+    totals.totalMinutes += minutes;
+    if (flags.night) totals.nightMinutes += minutes;
+    if (flags.sunday) totals.sundayMinutes += minutes;
+    if (flags.holiday) totals.publicHolidayMinutes += minutes;
+    if (flags.weeklyRest) totals.weeklyRestMinutes += minutes;
+    if (flags.night && flags.sunday) totals.nightAndSundayMinutes += minutes;
+    if (flags.night && flags.holiday) totals.nightAndHolidayMinutes += minutes;
+    if (flags.night && flags.weeklyRest) totals.nightAndWeeklyRestMinutes += minutes;
+    if (flags.sunday && flags.holiday) totals.sundayAndHolidayMinutes += minutes;
+    if (flags.sunday && flags.weeklyRest) totals.sundayAndWeeklyRestMinutes += minutes;
+    if (flags.holiday && flags.weeklyRest) totals.holidayAndWeeklyRestMinutes += minutes;
+    if (active.length > 1) totals.multipleClassificationMinutes += minutes;
+  }
+  return {
+    ...totals,
+    overlapBucketsAreNonAdditive: true,
+    premiumsPriced: false,
+    legalCumulationDetermined: false,
+    status: totals.multipleClassificationMinutes > 0 ? "requires-cumulation-review" : "classification-only",
+    note: "Le fasce sono conteggiate separatamente e possono sovrapporsi. I minuti non vanno sommati tra categorie; il cumulo economico richiede la regola contrattuale applicabile e confermata."
+  };
+}
