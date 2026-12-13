@@ -132,3 +132,47 @@ test("GPG daytime shifts do not receive the night attendance allowance", () => {
   });
   assert.equal(result.candidates.some(item => item.code === "night_attendance_allowance"), false);
 });
+
+test("GPG daily risk allowance requires an explicit service type and prices the correct amount", () => {
+  const road = resolveHv17PremiumCandidates({
+    section: "private-security",
+    isRiskService: true,
+    riskAttendanceType: "road-transport-escort-or-antirapina"
+  });
+  const fixed = resolveHv17PremiumCandidates({
+    section: "private-security",
+    isRiskService: true,
+    riskAttendanceType: "fixed-post-or-control-room"
+  });
+  assert.equal(road.candidates[0].code, "risk_attendance_allowance");
+  assert.equal(road.candidates[0].amount, 3.12);
+  assert.equal(road.candidates[0].unit, "EUR/attendance");
+  assert.equal(fixed.candidates[0].amount, 0.65);
+  assert.equal(fixed.candidates[0].unit, "EUR/attendance");
+});
+
+test("GPG daily risk allowance stays in manual review if the service type is unknown", () => {
+  const result = resolveHv17PremiumCandidates({
+    section: "private-security",
+    isRiskService: true
+  });
+  assert.equal(result.candidates[0].code, "risk_attendance_allowance");
+  assert.equal(result.candidates[0].manualReview, true);
+  assert.equal(result.requiresManualCumulationCheck, true);
+});
+
+test("risk and night daily allowances are not automatically summed", () => {
+  const result = resolveHv17PremiumCandidates({
+    section: "private-security",
+    isNight: true,
+    nightAttendanceType: "fixed-post-or-control-room",
+    isRiskService: true,
+    riskAttendanceType: "fixed-post-or-control-room"
+  });
+  assert.deepEqual(result.candidates.map(item => item.code), [
+    "night_attendance_allowance",
+    "risk_attendance_allowance"
+  ]);
+  assert.equal(result.premiumsSummed, false);
+  assert.equal(result.requiresManualCumulationCheck, true);
+});
