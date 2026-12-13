@@ -143,6 +143,58 @@ test("Securpol: separa le righe economiche accodate e conserva i riposi non godu
   assert.equal(straordinari[0].competence, 472.75);
 });
 
+test("Securpol Zucchetti: riconosce tutte le trattenute e separa imponibili, detrazioni e arrotondamenti", () => {
+  const text = `SECURPOL SPA
+PERIODO DI RIFERIMENTO SETTEMBRE 2026
+* * Z00001 Retribuzione 59,74615 15,00000 GG 896,19
+* * Z00250 Ferie godute 59,74615 11,00000 GG 657,21
+* * Z40030 Straordinario 30% 11,67295 40,50000 ORE 472,75
+* * 000293 IND.LAV.DOMENICA 0,71000 16,00000 ORE 11,36
+* * 001226 Buoni pasto CIT BARI BAT 5,29000 13,00000 GG (68,77)
+* * 001367 RIPOSI NON GODUTI 40% 83,64462 2,00000 GG 167,29
+* * 004095 PIANT.FISSO DIURNO 0,65000 7,00000 GG 4,55
+* * 004096 IND.LAV.NOTT. (SNPF) 4,18000 6,00000 GG 25,08
+400033 Cessione salari Residuo 5.184,00 64,00
+ZP9960 Arrotond. mese pr. 0,71
+ZPS000 Trattenuta sindacale 1,00000 14,69
+000729 Fondo assistenza sanitaria C/Ditta (10,00)
+Z00000 Contributo IVS 2.234,00 9,19000 % 205,31
+Z00055 FIS D.Lgs.148/2015 oltre 15dip 2.234,00 0,26667 % 5,96
+Z00071 Contributo CIGS 2.234,00 0,30000 % 6,71
+000097 CONTR COASCO 1.468,88 0,10000 % 1,47
+F02000 Imponibile IRPEF 1.993,82
+F02010 IRPEF lorda 458,58
+F02500 Detrazioni lav.dip. 140,68
+F02801 Ulteriore detrazione L.207/24 82,19
+F03020 Ritenute IRPEF 235,71
+F03321 Imponibile magg/ind. L.199/25 c10 22,63
+F03326 Imposta sostitutiva L.199/25 c10 3,39
+F09110 Addizionale regionale 2025 PUGLIA Residuo 67,49 33,75
+F09130 Addizionale comunale 2025 SANNICANDRO DI BAR Residuo 27,08 13,54
+F09140 Acconto addiz. comunale 2026 Residuo 13,50 6,76
+TOTALE COMPETENZE 2.234,43
+TOTALE TRATTENUTE 592,00
+NETTO DEL MESE 1.643,00`;
+  const items = __test.parsePayroll(text).payroll_items;
+  const find = label => items.find(x => x.label === label);
+  assert.equal(find("Contributo CIGS")?.withholding, 6.71);
+  assert.equal(find("CONTR COASCO")?.withholding, 1.47);
+  assert.equal(find("Imponibile IRPEF")?.tax_base, 1993.82);
+  assert.equal(find("IRPEF lorda")?.tax_base, 458.58);
+  assert.equal(find("Detrazioni lav.dip.")?.tax_deduction, 140.68);
+  assert.equal(find("Ulteriore detrazione L.207/24")?.tax_deduction, 82.19);
+  assert.equal(find("Ritenute IRPEF")?.withholding, 235.71);
+  assert.equal(find("Imponibile magg/ind. L.199/25 c10")?.tax_base, 22.63);
+  assert.equal(find("Imposta sostitutiva L.199/25 c10")?.withholding, 3.39);
+  assert.equal(find("Acconto addiz. comunale 2026 Residuo")?.withholding, 6.76);
+  assert.equal(find("Arrotond. mese pr.")?.adjustment, 0.71);
+  const individualDeductions = items.filter(x => x.code && x.withholding !== null);
+  assert.equal(Math.round(individualDeductions.reduce((sum, x) => sum + x.withholding, 0) * 100) / 100, 592.00);
+  assert.equal(find("TOTALE COMPETENZE")?.competence, 2234.43);
+  assert.equal(find("TOTALE TRATTENUTE")?.withholding, 592.00);
+  assert.equal(find("NETTO DEL MESE")?.competence, 1643.00);
+});
+
 test("classifica separatamente le addizionali regionali e comunali e l'IRPEF", () => {
   const text = `SECURPOL SPA
 9117 RATA ADDIZ.REGIONALE A.P. 26,27
