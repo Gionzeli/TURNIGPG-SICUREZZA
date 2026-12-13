@@ -95,3 +95,33 @@ test("recognizes protected payroll reader absence codes without treating overtim
   assert.equal(result.payrollAbsences[0].category, "permessi");
   assert.equal(result.dailyComparison[0].date, "2026-12-10");
 });
+
+
+test("compares explicit compensatory rest and ordinary rest separately from leave balances", () => {
+  const result = reconcileHv17Absences(input({
+    shifts: [
+      { date: "2026-12-12", type: "riposo_compensativo" },
+      { date: "2026-12-13", type: "riposo" }
+    ],
+    attendance: { days: [
+      { date: "2026-12-12", absence_type: "riposo_compensativo", codes: [] },
+      { date: "2026-12-13", type: "riposo", codes: [] }
+    ] }
+  }));
+  assert.deepEqual(result.dailyComparison.map(row => row.status), ["match", "match"]);
+  assert.equal(result.leaveBalances.ferie, undefined);
+});
+
+test("duplicate absence rows are not misreported as a missing payroll absence", () => {
+  const result = reconcileHv17Absences(input({
+    shifts: [
+      { date: "2026-12-14", type: "ferie" },
+      { date: "2026-12-14", type: "ferie" }
+    ],
+    attendance: { days: [{ date: "2026-12-14", codes: ["FE"], ferie_hours: 7 }] }
+  }));
+  assert.equal(result.dailyComparison[0].status, "match");
+  assert.equal(result.duplicateEvidence.length, 1);
+  assert.equal(result.comparisonComplete, false);
+  assert.ok(result.warnings.some(item => item.reason.includes("duplicat")));
+});
