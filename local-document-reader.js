@@ -17,7 +17,7 @@ async function loadTesseract() {
   return tesseractPromise;
 }
 const cleanText = value => String(value || "").replace(/\u00a0/g, " ").replace(/[\t ]+/g, " ").trim();
-function textItemsToLines(items, pageRotation = 0) {
+function textItemsToLines(items, pageRotation = 0, forceHorizontal = false) {
   const normalizedRotation = ((Number(pageRotation) || 0) % 360 + 360) % 360;
   const pageIsRotated = normalizedRotation === 90 || normalizedRotation === 270;
   const source = (items || []).filter(item => cleanText(item.str));
@@ -48,7 +48,7 @@ function textItemsToLines(items, pageRotation = 0) {
     );
     return new Set(aligned.map(other=>Math.round(Number(other.transform?.[5] || 0)/3))).size >= 2;
   });
-  const vertical = pageIsRotated || verticalItems.length > source.length / 2 || verticalGeometryEvidence;
+  const vertical = !forceHorizontal && (pageIsRotated || verticalItems.length > source.length / 2 || verticalGeometryEvidence);
   const rows = [];
   for (const item of source) {
     const value = cleanText(item.str);
@@ -197,7 +197,7 @@ async function extractDocumentText(file, status, kind = "s") {
     if (kind === "p") pdfPages.push({ items: content.items || [], rotate: page.rotate || 0 });
     // Conserva l'ordine originale degli item PDF.js per il fallback dei prospetti AFP verticali.
     if (kind === "s") rawTextPages.push((content.items || []).map(item => cleanText(item.str)).filter(Boolean).join("\n"));
-    textPages.push(textItemsToLines(content.items, page.rotate).join("\n"));
+    textPages.push(textItemsToLines(content.items, page.rotate, kind === "p").join("\n"));
   }
   let text = textPages.join("\n\n");
   const payrollTextMarkers = /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|PERIODO\s+DI\s+(?:RIFERIMENTO|RETRIBUZIONE)|ELEMENTI\s+DELLA\s+RETRIBUZIONE|VOCI\s+VARIABILI\s+DEL\s+MESE|PAGA\s+BASE|P\.?\s*B\.?\s*T\.?\s*C\.?|IMPONIBILE\s+IRPEF|TOTALE\s+COMPETENZE|TOTALE\s+TRATTENUTE|ORE\s+CCNL|CODICE\s+CNEL)/i;
