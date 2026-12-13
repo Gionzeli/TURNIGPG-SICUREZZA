@@ -244,3 +244,24 @@ test("security-services nighttime overtime does not require the daytime weekly-h
   assert.equal(result.candidates[0].percent, 35);
   assert.equal(result.candidates[0].manualReview, false);
 });
+
+
+test("weekly-rest premium changes band after seven consecutive effective workdays", () => {
+  for (const [section, withinRate, afterRate] of [
+    ["private-security", 30, 40],
+    ["security-services", 10, 15]
+  ]) {
+    const sixthDay = resolveHv17PremiumCandidates({
+      section,
+      isWeeklyRest: true,
+      consecutiveWorkDaysBeforeRecovery: 6
+    });
+    const seventhDay = resolveHv17PremiumCandidates({
+      section,
+      isWeeklyRest: true,
+      consecutiveWorkDaysBeforeRecovery: 7
+    });
+    assert.equal(sixthDay.candidates[0].percentOfDailyPay, withinRate);
+    assert.equal(seventhDay.candidates[0].percentOfDailyPay, afterRate);
+  }
+});
