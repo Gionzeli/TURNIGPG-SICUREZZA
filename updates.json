@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.469",
+    "d": "2026-12-13",
+    "t": "Importazione turni senza duplicati e correzione delle giornate esistenti",
+    "b": "L'importazione PDF riconcilia i turni già presenti usando data e fascia oraria: corregge postazione e dettagli della stessa fascia senza aggiungere una seconda giornata. Le fasce orarie distinte nella stessa data restano separate. Mostra in anteprima turni nuovi, corretti e già presenti."
+  },
+  {
     "v": "3.468",
     "d": "2026-12-13",
     "t": "Calendario unico: condivisione automatica su iPhone e Android",
