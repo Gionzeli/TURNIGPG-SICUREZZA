@@ -355,7 +355,9 @@ export function adaptHv17ReaderResults({
     const printedG4Line = verifiedG4PrintedUnitRate(item, payrollResult.profile, amount);
     const quantityCandidate = quantityCandidateBase ?? printedSecurpolLine?.quantity ?? printedG4Line?.quantity ?? null;
     const base = parseOptionalPayrollNumber(rawBase) ?? printedIvs?.base ?? null;
-    const rate = parseOptionalPayrollNumber(rawRate) ?? printedIvs?.rate ?? printedSecurpolLine?.unitRate ?? printedG4Line?.unitRate ?? null;
+    const rate = parseOptionalPayrollNumber(rawRate) ?? printedIvs?.rate ?? null;
+    const unitRate = printedSecurpolLine?.unitRate ?? printedG4Line?.unitRate ?? null;
+    const unitRateSource = printedSecurpolLine?.amountMatches || printedG4Line ? (printedSecurpolLine?.source ?? printedG4Line?.source) : "not-available";
     const baseSource = rawBase !== null && rawBase !== undefined && rawBase !== ""
       ? "reader-explicit-field" : printedIvs ? printedIvs.source : "not-available";
     const rateSource = rawRate !== null && rawRate !== undefined && rawRate !== ""
@@ -378,6 +380,8 @@ export function adaptHv17ReaderResults({
       rate,
       rateRaw: rawRate,
       rateSource,
+      unitRate,
+      unitRateSource,
       calculation: printedSecurpolLine?.amountMatches ? { mode: "unit-rate", quantityUnit: printedSecurpolLine.quantityUnit, base: printedSecurpolLine.unitRate, quantity: printedSecurpolLine.quantity, ratePercent: 0, unitRate: printedSecurpolLine.unitRate } : printedG4Line ? { mode: "unit-rate", quantityUnit: unit, base: printedG4Line.unitRate, quantity: printedG4Line.quantity, ratePercent: 0, unitRate: printedG4Line.unitRate } : item?.calculation && typeof item.calculation === "object" ? {
         mode: item.calculation.mode ?? null,
         quantityUnit: item.calculation.quantityUnit ?? null,
