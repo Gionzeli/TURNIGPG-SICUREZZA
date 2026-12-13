@@ -440,3 +440,45 @@ test("does not derive G4 unit-rate calculations when printed amount conflicts wi
   assert.equal(result.payrollLines[0].calculation, null);
   assert.equal(result.payrollLines[0].quantity, null);
 });
+
+
+test("extracts Securpol Zucchetti unit rates and quantities from exact printed evidence", () => {
+  const rows = [
+    { code: "Z00001", label: "Retribuzione", competence: "896,19", evidence: "Z00001 Retribuzione 59,74615 15,00000 GG 896,19" },
+    { code: "Z00250", label: "Ferie godute", competence: "657,21", evidence: "Z00250 Ferie godute 59,74615 11,00000 GG 657,21" },
+    { code: "Z40030", label: "Straordinario 30%", competence: "472,75", evidence: "Z40030 Straordinario 30% 11,67295 40,50000 ORE 472,75" },
+    { code: "000293", label: "IND.LAV.DOMENICA", competence: "11,36", evidence: "000293 IND.LAV.DOMENICA 0,71000 16,00000 ORE 11,36" },
+    { code: "001226", label: "Buoni pasto CIT BARI BAT", benefit: "68,77", evidence: "001226 Buoni pasto CIT BARI BAT 5,29000 13,00000 GG (68,77)" },
+    { code: "001367", label: "RIPOSI NON GODUTI 40%", competence: "167,29", evidence: "001367 RIPOSI NON GODUTI 40% 83,64462 2,00000 GG 167,29" },
+    { code: "004095", label: "PIANT.FISSO DIURNO", competence: "4,55", evidence: "004095 PIANT.FISSO DIURNO 0,65000 7,00000 GG 4,55" },
+    { code: "004096", label: "IND.LAV.NOTT. (SNPF)", competence: "25,08", evidence: "004096 IND.LAV.NOTT. (SNPF) 4,18000 6,00000 GG 25,08" }
+  ];
+  const result = adaptHv17ReaderResults(inputs({
+    profile: { company: "SECURPOL SPA" },
+    payroll_items: rows
+  }));
+  for (const line of result.payrollLines) {
+    assert.equal(line.calculation.mode, "unit-rate", line.code);
+    assert.ok(line.calculation.base > 0, line.code);
+    assert.equal(line.calculation.quantity, line.quantity, line.code);
+  }
+  const byCode = Object.fromEntries(result.payrollLines.map(line => [line.code, line]));
+  assert.equal(byCode.Z40030.quantity, 40.5);
+  assert.equal(byCode.Z40030.quantityUnit, "hours");
+  assert.equal(byCode["000293"].hours, 16);
+  assert.equal(byCode["001367"].quantityUnit, "days");
+  assert.equal(byCode["001226"].amount, 68.77);
+  assert.equal(byCode["001226"].calculation.quantity, 13);
+});
+
+test("does not derive Securpol unit-rate arithmetic when printed and parsed amounts conflict", () => {
+  const result = adaptHv17ReaderResults(inputs({
+    profile: { company: "SECURPOL SPA" },
+    payroll_items: [{
+      code: "Z40030", label: "Straordinario 30%", competence: "470,00",
+      evidence: "Z40030 Straordinario 30% 11,67295 40,50000 ORE 472,75"
+    }]
+  }));
+  assert.equal(result.payrollLines[0].calculation, null);
+  assert.equal(result.payrollLines[0].quantity, null);
+});
