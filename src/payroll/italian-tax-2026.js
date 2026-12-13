@@ -32,6 +32,7 @@ export const IRPEF_BRACKETS_2026 = Object.freeze([
   Object.freeze({ upperBound: null, rate: 0.43 })
 ]);
 
+// Puglia D.P.G.R. n. 3/2026 (28 May 2026): rates effective for tax year 2026.
 export const PUGLIA_REGIONAL_TAX_2026 = Object.freeze([
   Object.freeze({ upperBound: 15000, rate: 0.0133 }),
   Object.freeze({ upperBound: 28000, rate: 0.0213 }),
@@ -57,6 +58,45 @@ export function calculateEmployeeSocialContribution({ taxableContributionBase, e
     employeeRatePercent: rate,
     employeeContribution: EURO(chargeableBase * rate / 100),
     annualCeilingApplied: Number.isFinite(ceiling),
+    requiresClassificationCheck: true
+  };
+}
+
+/**
+ * 2026 employee additional IVS contribution (1%) above the first pensionable
+ * band. Eligibility and any applicable annual ceiling must come from the
+ * worker's actual INPS insurance position; they are never inferred from CCNL.
+ * The caller supplies the annual contribution base reached in this pay period
+ * and the base already used before this period, so only the incremental
+ * portion in the 2026 band is calculated.
+ */
+export function calculateEmployeeAdditionalContribution2026({
+  annualContributionBase,
+  alreadyContributedBase = 0,
+  eligible,
+  annualContributionCeiling = null
+}) {
+  const current = positiveAmount(annualContributionBase, "Imponibile contributivo annuo progressivo");
+  const previous = positiveAmount(alreadyContributedBase, "Imponibile contributivo precedente");
+  if (typeof eligible !== "boolean") {
+    throw new TypeError("Verifica di applicabilità del contributo aggiuntivo obbligatoria");
+  }
+  const ceiling = annualContributionCeiling === null
+    ? Infinity
+    : positiveAmount(annualContributionCeiling, "Massimale contributivo annuo");
+  if (Number.isFinite(ceiling) && ceiling < 56224) {
+    throw new TypeError("Massimale contributivo inferiore alla prima fascia 2026");
+  }
+  const chargeableBase = eligible
+    ? Math.max(0, Math.min(current, ceiling) - Math.max(previous, 56224))
+    : 0;
+  return {
+    threshold2026: 56224,
+    annualContributionCeiling: Number.isFinite(ceiling) ? EURO(ceiling) : null,
+    eligible,
+    chargeableBase: EURO(chargeableBase),
+    employeeRatePercent: eligible ? 1 : 0,
+    employeeContribution: EURO(chargeableBase * 0.01),
     requiresClassificationCheck: true
   };
 }
