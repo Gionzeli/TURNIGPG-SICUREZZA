@@ -99,3 +99,13 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 - Non ricalcola il saldo perché il lettore non fornisce in modo uniforme il saldo iniziale e l'unità; i null restano null e non vengono trasformati in zero.
 - Non converte giorni in ore, non calcola importi e non interpreta l'assenza di una riga come zero ore.
 - Il confronto è isolato e non è ancora collegato alla PWA.
+
+
+## Retribuzione fissa mensile — modulo isolato
+- `hv17-fixed-monthly-pay.js` calcola esclusivamente minimo tabellare, scatti di anzianità e, per Servizi di sicurezza, E.D.R. quando la condizione Fondo è esplicitamente verificata.
+- Usa il livello, la sezione, la data di anzianità, la data di decorrenza e la percentuale part-time del profilo validato; applica il limite di sei scatti e la maturazione per periodi completi di tre anni.
+- Il part-time riproporziona gli importi senza alterare il numero di scatti maturati.
+- I confronti con paga base e scatti letti dal cedolino sono distinti; una differenza genera una revisione, non una diagnosi automatica di sotto-paga.
+- L'E.D.R. fiduciario non viene incluso se lo stato del Fondo è ignoto.
+- Il modulo restituisce lordo fisso mensile e annualizzazione su 14 mensilità; non calcola straordinari, indennità variabili, imponibili, contributi, IRPEF o netto.
+- Test GitHub Actions sul commit `bb8a369bc6d4a3a6a223affdf76cab14ad27f070`: 73 test superati, 0 falliti.
