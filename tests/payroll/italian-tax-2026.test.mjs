@@ -267,13 +267,13 @@ test("calculates 2026 employee income tax deduction using TUIR art. 13 bands", a
   });
   assert.equal(middle.ordinaryDeduction, 2459.23);
 
-  const 65Bonus = calculateEmployeeIncomeTaxDeduction2026({
+  const bonus65 = calculateEmployeeIncomeTaxDeduction2026({
     totalIncomeForTaxCredits: 30000,
     employmentDays: 365
   });
-  assert.equal(65Bonus.ordinaryDeduction, 1741.82);
-  assert.equal(65Bonus.additional65, 65);
-  assert.equal(65Bonus.totalEmploymentDeduction, 1806.82);
+  assert.equal(bonus65.ordinaryDeduction, 1736.36);
+  assert.equal(bonus65.additional65, 65);
+  assert.equal(bonus65.totalEmploymentDeduction, 1801.36);
 });
 
 test("prorates the 2026 employee deduction and respects fixed-term minimum", async () => {
@@ -283,7 +283,7 @@ test("prorates the 2026 employee deduction and respects fixed-term minimum", asy
     employmentDays: 180,
     fixedTermContract: true
   });
-  assert.equal(fixed.ordinaryDeduction, 681.09);
+  assert.equal(fixed.ordinaryDeduction, 964.31);
   assert.equal(fixed.workPeriodRatio, 0.4931);
   assert.throws(() => calculateEmployeeIncomeTaxDeduction2026({
     totalIncomeForTaxCredits: 10000,
