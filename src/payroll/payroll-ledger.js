@@ -209,7 +209,10 @@ export function reviewPayrollLineArithmetic(payrollLines = [], toleranceAmount =
     const quantity = Number(calc.quantity);
     const ratePercent = Number(calc.ratePercent);
     const printedAmount = Number(line?.amount);
-    if (![base, quantity, ratePercent, printedAmount].every(Number.isFinite) ||
+    const missingFormulaValue = [calc.base, calc.quantity, calc.ratePercent].some(value =>
+      value === null || value === undefined || value === ""
+    );
+    if (missingFormulaValue || ![base, quantity, ratePercent, printedAmount].every(Number.isFinite) ||
         base < 0 || quantity < 0 || ratePercent < 0 ||
         line?.amountParseStatus !== "parsed") {
       notComparable.push({
