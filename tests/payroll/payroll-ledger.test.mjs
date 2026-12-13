@@ -175,3 +175,19 @@ test("checks unit-rate payroll lines using printed quantity and five-decimal rat
   assert.equal(result.reviewed[1].status, "arithmetic-difference-review");
   assert.equal(result.discrepancies.length, 1);
 });
+
+
+test("preserves unit prices separately from percentage rates in the ledger", () => {
+  const ledger = buildPayrollLedger([
+    row({
+      amount: 472.75,
+      unitRate: 11.67295,
+      unitRateSource: "SECURPOL-ZUCCHETTI-exact-line-evidence-v1",
+      rate: null,
+      quantity: 40.5
+    })
+  ]);
+  assert.equal(ledger.rows[0].unitRate, 11.67295);
+  assert.equal(ledger.rows[0].unitRateSource, "SECURPOL-ZUCCHETTI-exact-line-evidence-v1");
+  assert.equal(ledger.rows[0].rate, null);
+});
