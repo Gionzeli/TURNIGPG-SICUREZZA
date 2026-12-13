@@ -38,7 +38,7 @@ export function calculateInailPremium2026({
   rateReviewed
 }) {
   const date = requiredText(referenceDate, "Data di riferimento INAIL");
-  if (!/^2026-\\d{2}-\\d{2}$/.test(date)) {
+  if (!/^2026-\d{2}-\d{2}$/.test(date)) {
     throw new TypeError("Il calcolo INAIL 2026 accetta date dal 2026");
   }
   const periodId = requiredText(payrollPeriodId, "Identificativo periodo paga");
@@ -49,7 +49,7 @@ export function calculateInailPremium2026({
   const management = requiredText(tariffManagement, "Gestione tariffaria INAIL");
   const tariffCode = requiredText(tariffItemCode, "Voce tariffaria INAIL");
   const from = requiredText(rateValidFrom, "Decorrenza del tasso INAIL");
-  if (!/^2026-\\d{2}-\\d{2}$/.test(from) || from > date) {
+  if (!/^2026-\d{2}-\d{2}$/.test(from) || from > date) {
     throw new TypeError("Decorrenza del tasso INAIL non valida per la data indicata");
   }
   if (rateValidTo !== null && String(rateValidTo) < date) {
