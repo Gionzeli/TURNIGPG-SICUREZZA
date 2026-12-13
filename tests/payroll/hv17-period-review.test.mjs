@@ -32,6 +32,10 @@ test("creates one period review without mutating reader payloads", () => {
   assert.deepEqual(result.shifts.map(row => row.post), ["RONDA", "ENNIO"]);
   assert.equal(result.payrollLines.length, 2);
   assert.equal(result.payrollLedger.rows.length, 2);
+  assert.equal(result.monetaryReview.readableCompetenceSubtotal, 50);
+  assert.equal(result.monetaryReview.grossPay, null);
+  assert.equal(result.monetaryReview.netPay, null);
+  assert.equal(result.readiness.monetaryRowsReviewed, true);
   assert.equal(result.hoursComparison.shiftsAnalyzed, 2);
   assert.equal(result.absences.discrepancies.length, 0);
   assert.equal(result.readiness.readersMutated, false);
