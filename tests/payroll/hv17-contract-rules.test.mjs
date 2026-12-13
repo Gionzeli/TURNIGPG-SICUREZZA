@@ -176,3 +176,35 @@ test("risk and night daily allowances are not automatically summed", () => {
   assert.equal(result.premiumsSummed, false);
   assert.equal(result.requiresManualCumulationCheck, true);
 });
+
+
+test("weekly-rest recovery premium stays unresolved when recovery timing is missing or invalid", () => {
+  for (const section of ["private-security", "security-services"]) {
+    for (const restRecoveryDays of [undefined, null, "", 1.5, -1]) {
+      const result = resolveHv17PremiumCandidates({
+        section,
+        isWeeklyRest: true,
+        restRecoveryDays
+      });
+      assert.equal(result.candidates[0].code, "weekly_rest_compensation");
+      assert.equal(result.candidates[0].manualReview, true);
+      assert.equal(result.candidates[0].percentOfDailyPay, undefined);
+      assert.equal(result.requiresManualCumulationCheck, true);
+    }
+  }
+});
+
+test("weekly-rest recovery premium uses the within-seven-days band only for an explicit integer day count", () => {
+  const within = resolveHv17PremiumCandidates({
+    section: "private-security",
+    isWeeklyRest: true,
+    restRecoveryDays: 0
+  });
+  const after = resolveHv17PremiumCandidates({
+    section: "private-security",
+    isWeeklyRest: true,
+    restRecoveryDays: 8
+  });
+  assert.equal(within.candidates[0].percentOfDailyPay, 30);
+  assert.equal(after.candidates[0].percentOfDailyPay, 40);
+});
