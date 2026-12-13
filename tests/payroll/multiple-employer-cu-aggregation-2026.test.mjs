@@ -175,7 +175,7 @@ test("rejects ambiguous multiple annual-final certificates for one employer", ()
       final("final-1"),
       final("final-2")
     ]
-  }), /stessa CU periodica è sostituita da più CU annuali/);
+  }), /già stata esclusa da un altro conguaglio/);
 });
 
 test("rejects malformed or out-of-year employment periods", () => {
