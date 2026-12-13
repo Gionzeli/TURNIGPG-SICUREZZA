@@ -9,6 +9,8 @@ import {
   calculate2026SubstituteTax,
   PUGLIA_REGIONAL_TAX_2026,
   calculateMunicipalAddizionale,
+  calculateRegionalAddizionale2026,
+  calculateVerifiedMunicipalAddizionale2026,
   IRPEF_BRACKETS_2026
 } from "../../src/payroll/italian-tax-2026.js";
 
@@ -378,4 +380,56 @@ test("does not grant employee deductions without employment income", async () =>
   assert.equal(result.ordinaryDeduction, 0);
   assert.equal(result.additional65, 0);
   assert.equal(result.additionalEmploymentDeduction, 0);
+});
+
+
+test("calculates Puglia regional addizionale 2026 from the published regional decree", () => {
+  const result = calculateRegionalAddizionale2026({
+    taxableIncome: 30000,
+    regionCode: "PUGLIA"
+  });
+  assert.equal(result.regionalAddizionale, 541);
+  assert.equal(result.rulesVerified, true);
+  assert.match(result.source, /DPGR n. 3/);
+});
+
+test("requires verified official brackets and source for other regions", () => {
+  assert.throws(() => calculateRegionalAddizionale2026({
+    taxableIncome: 30000,
+    regionCode: "CAMPANIA"
+  }), /scaglioni ufficiali 2026/);
+  const result = calculateRegionalAddizionale2026({
+    taxableIncome: 30000,
+    regionCode: "CAMPANIA",
+    regionalBrackets: [
+      { upperBound: 15000, rate: 0.0123 },
+      { upperBound: 28000, rate: 0.015 },
+      { upperBound: null, rate: 0.02 }
+    ],
+    rulesVerified: true,
+    rulesSource: "Delibera regionale ufficiale 2026, verificata"
+  });
+  assert.equal(result.regionalAddizionale, 510);
+});
+
+test("verified municipal calculation requires municipality-specific annual source", () => {
+  assert.throws(() => calculateVerifiedMunicipalAddizionale2026({
+    municipalityCode: "H694",
+    municipalityName: "Comune di esempio",
+    taxableIncome: 30000,
+    ratePercent: 0.6
+  }), /delibera comunale ufficiale verificata/);
+  const result = calculateVerifiedMunicipalAddizionale2026({
+    municipalityCode: "H694",
+    municipalityName: "Comune di esempio",
+    taxableIncome: 30000,
+    ratePercent: 0.6,
+    exemptionThreshold: 10000,
+    exemptionMode: "full-base-if-exceeded",
+    rulesVerified: true,
+    rulesSource: "Delibera comunale 2026 pubblicata sul portale Dipartimento Finanze"
+  });
+  assert.equal(result.municipalAddizionale, 180);
+  assert.equal(result.rulesVerified, true);
+  assert.equal(result.requiresDomicileDateCheck, true);
 });
