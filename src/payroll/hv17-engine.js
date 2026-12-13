@@ -203,3 +203,37 @@ export function calculateHv17HourlyBase(monthlyContractualBase, hourlyDivisor = 
   if (!Number.isFinite(divisor) || divisor <= 0) throw new TypeError("Divisore orario non valido");
   return Math.round((base / divisor) * 100) / 100;
 }
+
+
+/**
+ * Splits explicitly identified weekday daytime overtime across the HV17
+ * 48-hour boundary for Vigilanza privata. This is a quantity splitter only:
+ * callers must first establish that the hours are legally/contractually
+ * overtime and that no night, Sunday, holiday or weekly-rest rule applies.
+ */
+export function splitHv17SecurityWeekdayOvertimeBands({
+  weeklyHoursBeforeShift,
+  overtimeHours
+}) {
+  const before = Number(weeklyHoursBeforeShift);
+  const hours = Number(overtimeHours);
+  if (!Number.isFinite(before) || before < 0) {
+    throw new TypeError("Ore settimanali precedenti non valide");
+  }
+  if (!Number.isFinite(hours) || hours < 0) {
+    throw new TypeError("Ore straordinarie non valide");
+  }
+  const to48th = Math.min(hours, Math.max(0, 48 - before));
+  const from49th = Math.max(0, hours - to48th);
+  return {
+    section: "private-security",
+    classification: "weekday-daytime-overtime-only",
+    hoursUpTo48th: Math.round(to48th * 10000) / 10000,
+    hoursFrom49th: Math.round(from49th * 10000) / 10000,
+    totalOvertimeHours: Math.round(hours * 10000) / 10000,
+    rates: { upTo48thPercent: 25, from49thPercent: 30 },
+    premiumsPriced: false,
+    requiresApplicabilityConfirmation: true,
+    note: "Ripartizione quantitativa, non determina da sola il diritto allo straordinario né il cumulo con altre maggiorazioni."
+  };
+}
