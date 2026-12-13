@@ -21,6 +21,7 @@ test("matches explicit vacation days between shift PDF and payroll attendance", 
   assert.equal(result.discrepancies.length, 0);
   assert.equal(result.leaveBalances.ferie.accrued, 18);
   assert.equal(result.leaveBalances.ferie.balanceFormulaChecked, false);
+  assert.equal(result.leaveBalances.permessi.accrued, null);
   assert.equal(result.hoursConversionPerformed, false);
 });
 
