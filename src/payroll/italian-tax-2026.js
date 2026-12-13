@@ -270,3 +270,57 @@ export function calculateMunicipalAddizionale({
     requiresMunicipalityYearVerification: true
   };
 }
+
+
+/**
+ * TUIR art. 13, paragraphs 1 and 1.1, tax year 2026.
+ * The total income must already be computed with the statutory exclusions
+ * (including the principal home and appurtenances). Work days and employment
+ * type are explicit; this does not calculate the taxable income itself.
+ */
+export function calculateEmployeeIncomeTaxDeduction2026({
+  totalIncomeForTaxCredits,
+  employmentDays,
+  fixedTermContract = false
+}) {
+  const income = positiveAmount(totalIncomeForTaxCredits, "Reddito complessivo rilevante per le detrazioni");
+  const days = Number(employmentDays);
+  if (!Number.isInteger(days) || days < 0 || days > 365) {
+    throw new TypeError("Giorni di lavoro non validi: usare un valore da 0 a 365");
+  }
+  if (typeof fixedTermContract !== "boolean") {
+    throw new TypeError("Tipologia contratto non valida");
+  }
+
+  // TUIR art. 13, comma 6: retain only the first four decimal places.
+  const ratio = Math.floor((days / 365) * 10000) / 10000;
+  let annualAmount = 0;
+  let band = "over-50000";
+
+  if (income <= 15000) {
+    band = "up-to-15000";
+    annualAmount = Math.max(1955, fixedTermContract ? 1380 : 690);
+  } else if (income <= 28000) {
+    band = "15000-to-28000";
+    annualAmount = 1910 + 1190 * ((28000 - income) / 13000);
+  } else if (income <= 50000) {
+    band = "28000-to-50000";
+    annualAmount = 1910 * ((50000 - income) / 22000);
+  }
+
+  const ordinaryDeduction = EURO(annualAmount * ratio);
+  const additional65 = income > 25000 && income <= 35000 ? EURO(65 * ratio) : 0;
+  return {
+    taxYear: 2026,
+    legalReference: "TUIR art. 13, commi 1, 1.1 e 6",
+    band,
+    totalIncomeForTaxCredits: EURO(income),
+    employmentDays: days,
+    workPeriodRatio: ratio,
+    fixedTermContract,
+    ordinaryDeduction,
+    additional65,
+    totalEmploymentDeduction: EURO(ordinaryDeduction + additional65),
+    note: "Stima della detrazione da lavoro dipendente. Il reddito complessivo deve essere già determinato secondo il TUIR; verificare cumulo di rapporti, categorie reddituali, incapienza e conguaglio. Non include detrazioni familiari o altri oneri."
+  };
+}
