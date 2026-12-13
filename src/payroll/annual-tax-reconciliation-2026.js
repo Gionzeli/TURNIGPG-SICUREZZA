@@ -70,7 +70,15 @@ export function reconcileAnnualPayrollSettlement2026({
   const municipal = difference(expectedMunicipal, withheld.municipal);
   const social = difference(expectedInps, withheld.inps);
   const substitute = difference(expectedSubstitute, withheld.substitute);
-  const treatmentIntegrativo = difference(tiEntitlement, withheld.treatmentIntegrativo);
+  const treatmentIntegrativoBalance = EURO(tiEntitlement - withheld.treatmentIntegrativo);
+  const treatmentIntegrativo = {
+    entitlement: EURO(tiEntitlement),
+    alreadyPaid: EURO(withheld.treatmentIntegrativo),
+    balance: treatmentIntegrativoBalance,
+    creditToWorker: treatmentIntegrativoBalance > 0 ? treatmentIntegrativoBalance : 0,
+    amountPotentiallyToRecover: treatmentIntegrativoBalance < 0 ? EURO(-treatmentIntegrativoBalance) : 0,
+    recoveryRequiresWithholdingAndStatutoryChecks: treatmentIntegrativoBalance < 0
+  };
 
   const taxAndContributionBalance = EURO(
     irpef.balance + regional.balance + municipal.balance +
