@@ -50,7 +50,11 @@ export function getMinisterialLaborCostBenchmark2026({
     throw new TypeError("Il benchmark ministeriale disponibile è valido soltanto per dicembre 2026");
   }
   const section = requiredText(contractSection, "Sezione contrattuale");
-  const grade = requiredText(level, "Livello contrattuale");
+  const gradeInput = requiredText(level, "Livello contrattuale");
+  const numericLevelAliases = {
+    "1": "I", "2": "II", "3": "III", "4": "IV", "5": "V", "6": "VI"
+  };
+  const grade = numericLevelAliases[gradeInput] ?? gradeInput;
   let table;
   let index;
 
@@ -80,6 +84,7 @@ export function getMinisterialLaborCostBenchmark2026({
     contractSection: section,
     serviceType: section === "security-services" ? "standard" : serviceType,
     level: grade,
+    inputLevel: gradeInput,
     annualEmployerCostBenchmark: table.annualCost[index],
     hourlyEmployerCostBenchmark: table.hourlyCost[index],
     annualWorkedHoursBenchmark: table.annualWorkedHours,
