@@ -194,6 +194,11 @@ test("maps the documented Securpol Zucchetti sample by exact company, code and d
   assert.equal(byCode["000729"].accountingCategory, "employer-contribution");
   assert.equal(byCode.F02000.accountingCategory, "tax-base");
   assert.equal(byCode.F03020.accountingCategory, "withholding");
+  assert.equal(result.payrollLedger.rows.find(row => row.code === "F02010").category, "tax");
+  assert.equal(result.payrollLedger.rows.find(row => row.code === "F02010").amountKind, "tax");
+  assert.equal(result.payrollLedger.rows.find(row => row.code === "F02010").amountSourceField, "competence");
+  assert.equal(result.payrollLedger.totals.tax.amount, 461.97);
+  assert.equal(result.payrollLedger.totals["tax-deduction"].amount, 222.87);
   assert.equal(byCode.F09110.payrollRole, "regional-additional-tax");
   assert.equal(byCode.F09130.payrollRole, "municipal-additional-tax");
   assert.equal(byCode.Z40030.hours, null);
