@@ -410,7 +410,6 @@ details summary{padding:3px 0;font-weight:650}
 <main id="pg_home" hidden></main>
 <main id="pg_turni" hidden>
   <details class="card fold" id="cal"></details>
-  <section class="card" id="calDayDetail" hidden aria-live="polite"></section>
   <section class="card noprint" id="homeTurniReader">
     <h3>Leggi i turni</h3>
     <p class="hint">Carica il PDF dei turni. La lettura avviene sul dispositivo e i dati vengono mostrati in anteprima prima del salvataggio.</p>
@@ -1140,10 +1139,32 @@ const _render=render;render=function(){_render();extra()};
 function showCalendarDay(date){
  const list=S.shifts.filter(s=>s.date===date).sort((a,b)=>(a.start_time||"").localeCompare(b.start_time||""));
  const label=new Date(date+"T12:00:00").toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
- const lines=list.length?list.map(s=>'<div class="line"><b>'+esc((s.start_time||"")+(s.end_time?"–"+s.end_time:""))+'</b><span>'+esc((TYPES[s.type]?.[0]||s.type||"Impegno")+(s.post?" · "+s.post:""))+'</span></div>').join(""):'<p class="hint">Nessun turno o impegno registrato per questa giornata.</p>';
- $("calDayDetail").innerHTML='<div class="row sp"><h3>'+esc(label)+'</h3><span class="tg">'+list.length+' voci</span></div>'+lines+'<div class="row" style="margin-top:12px"><button class="pri" type="button" id="calAddDay">Aggiungi / modifica giornata</button></div>';
- $("calDayDetail").hidden=false;
- $("calAddDay").onclick=()=>{$("date").value=date;applyAuto("date");$("f").scrollIntoView({behavior:"smooth",block:"start"})};
+ const work=list.filter(s=>WORK.includes(s.type));
+ const hoursTotal=work.reduce((n,s)=>n+(Number(s.hours)||0),0);
+ const vouchers=work.some(s=>s.has_meal_voucher);
+ const dayCalc=calc(list),overtime=dailyOvertimeMap(S.shifts),fixedRate=dayCalc.rate;
+ const dayOvertime=work.reduce((n,s)=>n+(overtime.get(s.id)||0),0);
+ const extraGross=dayOvertime*fixedRate+dayCalc.al+dayCalc.restComp;
+ const voucherValue=vouchers?Number(S.params.buono_pasto)||0:0;
+ const rows=list.length?list.map(s=>{
+  const time=s.start_time?(s.start_time+"–"+(s.end_time||"orario da verificare")):"Orario non indicato";
+  const post=s.post||"Postazione non indicata";
+  const title=(TYPES[s.type]?.[0]||s.type||"Impegno");
+  const voucher=s.has_meal_voucher&&work.find(x=>x.has_meal_voucher&&x.start_time===s.start_time)===s?" · 🍽️ Buono pasto":"";
+  return '<details class="card" style="margin:8px 0;padding:10px"><summary><b>'+esc(time)+'</b> · '+esc(title)+'<small style="display:block;color:var(--mu);margin-top:3px">'+esc(post)+voucher+'</small></summary><div style="padding-top:8px">'+infoHTML(s)+'</div></details>';
+ }).join(""):'<p class="hint">Nessun turno o impegno registrato per questa giornata.</p>';
+ const summary='<h3>Informazioni del giorno</h3><p class="hint" style="margin:0 0 10px">'+esc(label)+'</p>'+
+  '<div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">'+
+  '<div class="kpi"><small>Ore lavorate</small><b>'+hoursTotal.toFixed(2).replace(".",",")+' h</b></div>'+
+  '<div class="kpi"><small>Buono pasto</small><b>'+(vouchers?(S.params.buono_pasto>0?eur(voucherValue):"1 · valore da impostare"):"Non previsto")+'</b><small>'+(vouchers?"uno per la giornata":"")+'</small></div>'+
+  '<div class="kpi"><small>Extra lordi stimati</small><b>'+eur(extraGross)+'</b><small>Straordinario, indennità e riposo lavorato</small></div>'+
+  '<div class="kpi"><small>Turni / impegni</small><b>'+list.length+'</b></div></div>'+
+  '<p class="hint">Stima indicativa delle sole competenze variabili della giornata: non è il netto giornaliero e non ripartisce paga fissa o trattenute mensili. Il buono pasto è mostrato separatamente.</p>'+
+  '<div class="row sp" style="margin-top:12px"><h4 style="margin:0">Turni e informazioni</h4><span class="tg">'+list.length+' voci</span></div>'+rows+
+  '<button class="pri" type="button" id="calAddDay" style="width:100%;margin-top:10px">Aggiungi / modifica giornata</button>';
+ $("popc").innerHTML=summary;
+ $("pop").hidden=false;
+ $("calAddDay").onclick=()=>{$("pop").hidden=true;$("date").value=date;applyAuto("date");$("f").scrollIntoView({behavior:"smooth",block:"start"})};
 }
 $("cal").onclick=e=>{const b=e.target.closest("[data-cd]");if(!b)return;showCalendarDay(b.dataset.cd)};
 $("resid").onchange=e=>{const k=e.target.dataset.q;if(!k)return;const before=cloneData(X);const n=num(e.target.value);X.quota[k]=n!==null&&n>=0?n:0;if(!xsave()){X=before;extra();return}extra()};
