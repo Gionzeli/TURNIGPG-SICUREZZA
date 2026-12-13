@@ -265,15 +265,15 @@ test("calculates 2026 employee income tax deduction using TUIR art. 13 bands", a
     totalIncomeForTaxCredits: 22000,
     employmentDays: 365
   });
-  assert.equal(middle.ordinaryDeduction, 2459.23);
+  assert.equal(middle.ordinaryDeduction, 2458.19);
 
   const bonus65 = calculateEmployeeIncomeTaxDeduction2026({
     totalIncomeForTaxCredits: 30000,
     employmentDays: 365
   });
-  assert.equal(bonus65.ordinaryDeduction, 1736.36);
+  assert.equal(bonus65.ordinaryDeduction, 1736.19);
   assert.equal(bonus65.additional65, 65);
-  assert.equal(bonus65.totalEmploymentDeduction, 1801.36);
+  assert.equal(bonus65.totalEmploymentDeduction, 1801.19);
 });
 
 test("prorates the 2026 employee deduction and respects fixed-term minimum", async () => {
@@ -324,4 +324,19 @@ test("uses the first four decimal places for the employment period ratio", async
   });
   assert.equal(result.workPeriodRatio, 0.0027);
   assert.equal(result.ordinaryDeduction, 5.28);
+});
+
+
+test("truncates the income-band ratios to four decimal places as required by TUIR art. 13", async () => {
+  const { calculateEmployeeIncomeTaxDeduction2026 } = await import("../../src/payroll/italian-tax-2026.js");
+  const middleBand = calculateEmployeeIncomeTaxDeduction2026({
+    totalIncomeForTaxCredits: 22000,
+    employmentDays: 365
+  });
+  const upperBand = calculateEmployeeIncomeTaxDeduction2026({
+    totalIncomeForTaxCredits: 40000,
+    employmentDays: 365
+  });
+  assert.equal(middleBand.ordinaryDeduction, 2458.19);
+  assert.equal(upperBand.ordinaryDeduction, 868.10);
 });
