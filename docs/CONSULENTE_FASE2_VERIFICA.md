@@ -55,3 +55,21 @@ Questa verifica e i relativi moduli restano nel branch di lavoro. Non modificare
 Non modifica i lettori, non scrive dati persistenti, non calcola il netto e non certifica diritti o maggiorazioni. I dati non validi bloccano la verifica con un avviso invece di essere ignorati.
 
 La prima esecuzione della nuova suite ha rilevato che il validatore del calendario interrompeva l'adattamento prima del confronto; è stato aggiunto un blocco sicuro a livello orchestratore e aggiornato il test. Il run CI sul commit `c69a70087069c342439aa5d88187ce12e29e1a90` è in corso al momento dell'aggiornamento: l'esito finale va verificato prima di dichiarare completato il passaggio.
+
+## Aggiornamento: revisione monetaria per categorie separate
+
+È stata aggiunta `reviewPayrollLedgerAmounts` in `src/payroll/payroll-ledger.js` e collegata all'orchestratore `reviewHv17PayrollPeriod`.
+
+Il risultato espone separatamente:
+- subtotale delle competenze leggibili;
+- benefit;
+- trattenute dipendente;
+- contributi previdenziali a carico dipendente;
+- contributi aziendali e contributi da verificare;
+- imponibili fiscali come righe distinte;
+- imposte, detrazioni, arrotondamenti e voci informative;
+- voci non classificate e possibili duplicati.
+
+Non somma queste categorie in un lordo o netto: un imponibile non è un importo da aggiungere, contributi e imposte hanno basi e funzioni diverse, e un importo duplicato resta escluso dal subtotale. Il subtotale competenze non viene presentato come lordo fiscale certificato. Il calcolo del netto e il confronto monetario con un totale stampato sul cedolino restano disattivati finché non è disponibile una mappatura completa e verificata.
+
+Test HV17 sul commit `3b860a5c71b9a2430ba4bbee2d989b686a38e8b4`: 260 superati, 0 falliti. Nessuna modifica ai lettori, OCR, service worker, calendario o PWA operativa.
