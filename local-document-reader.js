@@ -527,7 +527,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
       evidence.scatti = "Scatti · " + baseAmounts[1];
     }
   }
-  const deduction = /tratten|rata\s+add(?:iz|\.)|addiz(?:ionale)?\.?|add\.\s*(?:com|reg)|irpef|contribut|\bFIS\b|cessione|sindacal|imposta|pignor|prestito|ritenut|acconto|buoni\s+pasto/i;
+  const deduction = /tratten|rata\s+add(?:iz|\.)|addiz(?:ionale)?\.?|add\.\s*(?:com|reg|prov)|provinc(?:iale)?|irpef|contribut|\bFIS\b|cessione|sindacal|imposta|pignor|prestito|ritenut|acconto|buoni\s+pasto/i;
   const competence = /lavoro\s+ordinario|retribuzione|ferie|permess|rol\b|lav\.?\s*(?:domen|straor|not|fest)|straor|straord|domen|fest|magg|notturn|nott\.?|ind(?:ennit|\.?\s*lav)|piant(?:onato|\.?\s*fisso)|quattordicesima|tredicesima|riposo|premio|somma|increm|assog|trasfert|reperibil|rimborso|sesto\s+giorno|malattia/i;
   for (const line of lines) {
     const row = line.match(/^\s*(?:\*\s*){0,2}((?:[A-Z]{1,3}\d{1,6})|(?:\d{1,6}))\s+(.+)$/i);    if (!row) continue;
@@ -575,12 +575,12 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
   const seen = new Set();
   const unique = payrollItems.filter(item=>{const key=[item.code,item.label,item.withholding,item.competence].join("|");if(seen.has(key))return false;seen.add(key);return true;});
   const localTaxes = unique
-    .filter(item => /addiz|add\.?\s*(?:com|reg)|IRPEF|IMPOSTA\s+LOCALE/i.test(item.label || ""))
+    .filter(item => /addiz|add\.?\s*(?:com|reg|prov)|provinc|IRPEF|IMPOSTA\s+LOCALE/i.test(item.label || ""))
     .map(item => ({
       code: item.code || "",
       label: item.label,
       amount: item.withholding ?? item.tax_base ?? item.competence ?? null,
-      kind: /regionale/i.test(item.label) ? "regionale" : /comunale/i.test(item.label) ? "comunale" : /irpef/i.test(item.label) ? "irpef" : "altra",
+      kind: /regionale/i.test(item.label) ? "regionale" : /comunale/i.test(item.label) ? "comunale" : /provinc/i.test(item.label) ? "provinciale" : /irpef/i.test(item.label) ? "irpef" : "altra",
       period: /\bA\.?P\.?\b/i.test(item.label) ? "anno precedente" : /acconto/i.test(item.label) ? "acconto" : /saldo/i.test(item.label) ? "saldo" : "non specificato",
       evidence: item.evidence || ""
     }));
