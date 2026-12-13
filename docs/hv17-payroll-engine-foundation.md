@@ -233,3 +233,7 @@ Test CI aggiornati: 120 superati, 0 falliti (workflow run 159).
 - I totali usano soltanto importi numerici letti esplicitamente; quantità, basi e aliquote non vengono mai convertite in importi.
 - Le righe identiche per codice, descrizione, tipo importo e valore sono segnalate come possibili duplicati ed escluse dai totali automatici fino a verifica.
 - I valori non letti restano null. Il registro non calcola netto o lordo finale e non sostituisce la riconciliazione fiscale.
+
+
+- Chiarimento contabile: nel registro `amountKind` identifica la categoria economica effettiva (ad esempio `tax`), mentre `amountSourceField` conserva il campo tecnico da cui il lettore ha estratto il numero (ad esempio `competence`). Un'imposta non viene quindi presentata come competenza solo perché il lettore l'ha memorizzata in quel campo.
+- Verifica CI successiva: 131 test superati, 0 falliti (workflow run 49121614971).
