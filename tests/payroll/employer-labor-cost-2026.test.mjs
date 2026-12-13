@@ -4,6 +4,7 @@ import { calculateEmployerLaborCost2026 } from "../../src/payroll/employer-labor
 
 const inpsContributionResult = {
   taxYear: 2026,
+  payrollPeriod: { id: "2026-12" },
   employeeContributionWithheld: 137.85,
   employerContributionsNet: 307.15,
   employerContributionsGross: 357.15,
@@ -68,6 +69,16 @@ test("rejects duplicated, unknown or unverified cost items", () => {
   const unknown = structuredClone(base);
   unknown.employerCostItems[0].type = "employee_inps";
   assert.throws(() => calculateEmployerLaborCost2026(unknown), /Tipo costo non riconosciuto/);
+});
+
+test("rejects INPS results calculated for a different payroll month", () => {
+  assert.throws(() => calculateEmployerLaborCost2026({
+    ...base,
+    inpsContributionResult: {
+      ...inpsContributionResult,
+      payrollPeriod: { id: "2026-11" }
+    }
+  }), /periodo del calcolo INPS deve coincidere/);
 });
 
 test("requires explicit period scope and valid date", () => {
