@@ -166,9 +166,11 @@ export function compareHv17ShiftsToPayroll({ shifts, payrollItems, toleranceHour
     incompletePayrollItems,
     shiftsAnalyzed: shiftDetails.length,
     shiftDetails,
+    overlappingShiftPairs,
+    hasOverlappingShifts: overlappingShiftPairs.length > 0,
     totalsAreNonAdditive: true,
     monetaryComparisonPerformed: false,
     categoriesNotSeparatelyReported: [...notSeparate],
-    note: "Confronto quantitativo preliminare: le quantità mancanti non sono considerate zero; notte e domenica si sovrappongono alle ore ordinarie/riposo/festive e non vanno sommate. Le categorie pagate esplicitamente a giorni possono essere escluse dal confronto orario quando non esiste una distinta voce oraria. La voce paga va associata manualmente o con una mappatura verificata; assenze, importi e maggiorazioni richiedono moduli separati e il calcolo retributivo completo."
+    note: "Confronto quantitativo preliminare: le quantità mancanti non sono considerate zero; le sovrapposizioni tra turni sono segnalate e richiedono verifica; notte e domenica si sovrappongono alle ore ordinarie/riposo/festive e non vanno sommate. Le categorie pagate esplicitamente a giorni possono essere escluse dal confronto orario quando non esiste una distinta voce oraria. La voce paga va associata manualmente o con una mappatura verificata; assenze, importi e maggiorazioni richiedono moduli separati e il calcolo retributivo completo."
   };
 }
