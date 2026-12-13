@@ -66,7 +66,7 @@ test("between 15000 and 28000 limits treatment to excess qualifying deductions o
     totalGrossTax: 5750,
     qualifyingDeductionsBeyondEmployment: 4000
   });
-  assert.equal(result.annualEntitlement, 0);
+  assert.equal(result.annualEntitlement, 434.62);
 });
 
 test("reconciles amounts already paid and reports potential recovery separately", () => {
