@@ -25,27 +25,32 @@ export const HV17_RULES = Object.freeze({
         ordinaryOvertimeWeekday: {
           historicalReference: { percent: 30 },
           source: "Art. 116 CCNL 2013-2015; continuità applicativa nel testo HV17 consolidato e negli accordi successivi non verificata.",
-          applicabilityVerified: false
+          applicabilityVerified: false,
+          reviewStatus: "manual-review-until-consolidated-clause-confirmed"
         },
         overtimeWeeklyRest: {
           historicalReference: { percent: 35 },
           source: "Art. 116 CCNL 2013-2015; continuità applicativa nel testo HV17 consolidato e negli accordi successivi non verificata.",
-          applicabilityVerified: false
+          applicabilityVerified: false,
+          reviewStatus: "manual-review-until-consolidated-clause-confirmed"
         },
         overtimePublicHoliday: {
           historicalReference: { percent: 40 },
           source: "Art. 116 CCNL 2013-2015; continuità applicativa nel testo HV17 consolidato e negli accordi successivi non verificata.",
-          applicabilityVerified: false
+          applicabilityVerified: false,
+          reviewStatus: "manual-review-until-consolidated-clause-confirmed"
         },
         publicHolidayWork: {
           historicalReference: { percent: 35 },
           source: "Art. 116 CCNL 2013-2015; continuità applicativa nel testo HV17 consolidato e negli accordi successivi non verificata.",
-          applicabilityVerified: false
+          applicabilityVerified: false,
+          reviewStatus: "manual-review-until-consolidated-clause-confirmed"
         },
         sundayHourlyAllowance: {
           historicalReference: { amount: 0.71, unit: "EUR/hour" },
           source: "Valore del testo previgente 2013-2015; continuità applicativa nel testo HV17 vigente da verificare.",
-          applicabilityVerified: false
+          applicabilityVerified: false,
+          reviewStatus: "manual-review-until-consolidated-clause-confirmed"
         },
         weeklyRestCompensation: {
           recoveryWithinSevenDays: { percentOfDailyPay: 30 },
@@ -59,7 +64,8 @@ export const HV17_RULES = Object.freeze({
             fixedPostOrControlRoom: { amount: 4.18, unit: "EUR/attendance" }
           },
           source: "Valori del testo previgente 2013-2015; articolo e continuità applicativa nel testo HV17 vigente da verificare.",
-          applicabilityVerified: false
+          applicabilityVerified: false,
+          reviewStatus: "manual-review-until-consolidated-clause-confirmed"
         },
         riskAttendanceAllowance: {
           historicalReference: {
@@ -67,7 +73,8 @@ export const HV17_RULES = Object.freeze({
             fixedPostOrControlRoom: { amount: 0.65, unit: "EUR/attendance" }
           },
           source: "Valori del testo previgente 2013-2015; articolo e continuità applicativa nel testo HV17 vigente da verificare.",
-          applicabilityVerified: false
+          applicabilityVerified: false,
+          reviewStatus: "manual-review-until-consolidated-clause-confirmed"
         }
       },
       ordinarySchedules: {
