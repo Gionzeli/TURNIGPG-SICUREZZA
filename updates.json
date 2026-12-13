@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.461",
+    "d": "2026-12-13",
+    "t": "Busta paga: voci riconosciute conservate e consultabili",
+    "b": "La sezione Busta paga mostra le voci economiche riconosciute e legge separatamente lo statino presenze della prima pagina Securpol. Conserva importi, prove di lettura, riepilogo presenze e identificazione di azienda/mese nei backup. Le giornate senza causale non vengono trasformate automaticamente in riposi. La sezione Turni e il relativo lettore restano separati. Versione PWA e cache allineate a 3.461."
+  },
+  {
     "v": "3.460",
     "d": "2026-12-13",
     "t": "Corretto esito importazione quando i turni sono già presenti",

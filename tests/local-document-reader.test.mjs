@@ -49,7 +49,7 @@ PERIODO: 16/10/2026 - 22/10/2026
 
 
 test("riconosce il cedolino Zucchetti Securpol: paga base, scatti, voci e netto", () => {
-  const text = `PERIODO DI RIFERIMENTO SETTEMBRE 2026
+  const text = `SECURPOL SPA\nPERIODO DI RIFERIMENTO SETTEMBRE 2026
 LIVELLO 4
 GUARDIA PART.GIUR.
 CNEL HV17
@@ -74,6 +74,8 @@ TOTALE TRATTENUTE 592,00
 NETTO DEL MESE 1.643,00`;
   const payroll = __test.parsePayroll(text);
   assert.equal(payroll.profile.cnel, "HV17");
+  assert.equal(payroll.profile.company, "SECURPOL");
+  assert.equal(payroll.profile.payroll_month, "SETTEMBRE 2026");
   assert.equal(payroll.profile.level, "4");
   assert.match(payroll.profile.role, /GUARDIA PART/);
   assert.equal(payroll.values.paga_base, 1468.88);
@@ -90,6 +92,28 @@ NETTO DEL MESE 1.643,00`;
   assert.equal(find("TOTALE COMPETENZE")?.competence, 2234.43);
   assert.equal(find("TOTALE TRATTENUTE")?.withholding, 592);
   assert.equal(find("NETTO DEL MESE")?.competence, 1643);
+});
+
+test("Securpol: legge lo statino presenze della prima pagina senza trasformare le giornate vuote in riposi", () => {
+  const statino = `Settembre 2026
+MA 1 FE 7,15
+ME 2
+GI 3
+ME 16 7,15 0,45 ST 0,45
+Ore ordinarie 94,15hm FE FERIE 79,45hm ST STRAORDINARIO 40,30hm`;
+  const attendance = __test.parsePayrollAttendanceFromText(statino);
+  assert.equal(attendance.period, "SETTEMBRE 2026");
+  assert.deepEqual(attendance.totals, {ordinary:94.25,ferie:79.75,straordinario:40.5});
+  assert.deepEqual(attendance.days[0], {
+    date:"2026-09-01",weekday:"MA",ordinary_hours:null,overtime_hours:null,
+    ferie_hours:7.25,codes:["FE"],status:"presenza o causale registrata"
+  });
+  assert.equal(attendance.days[1].date, "2026-09-02");
+  assert.equal(attendance.days[1].status, "nessuna presenza o causale indicata");
+  const workedDay=attendance.days.find(day=>day.date==="2026-09-16");
+  assert.deepEqual([workedDay.ordinary_hours,workedDay.overtime_hours],[7.25,0.75]);
+  const payroll = __test.parsePayroll("SECURPOL SPA\\nSETTEMBRE 2026", [], statino);
+  assert.deepEqual(payroll.attendance.totals, attendance.totals);
 });
 
 test("riconosce i campi principali e le voci di un cedolino G4 HV17", () => {
@@ -125,6 +149,8 @@ FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES.
 16,51 8,56 7,95 36,00`;
   const payroll = __test.parsePayroll(text);
   assert.equal(payroll.profile.cnel, "HV17");
+  assert.equal(payroll.profile.company, "G4 VIGILANZA");
+  assert.equal(payroll.profile.payroll_month, "SETTEMBRE 2026");
   assert.equal(payroll.profile.role, "PORTIERE PRIVATO");
   assert.equal(payroll.profile.level, "4");
   assert.equal(payroll.values.ore_mensili, 173);

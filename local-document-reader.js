@@ -196,7 +196,7 @@ async function extractDocumentText(file, status, kind = "s") {
     textPages.push(textItemsToLines(content.items, page.rotate).join("\n"));
   }
   let text = textPages.join("\n\n");
-  if (text.replace(/\s/g,"").length >= 35 && /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|ORE CCNL|CODICE CNEL)/i.test(text)) return { text, rawText: rawTextPages.join("\n\n"), pages: pdf.numPages, source: "PDF testuale", ...(kind === "p" ? { pdfPages } : {}) };
+  if (text.replace(/\s/g,"").length >= 35 && /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|ORE CCNL|CODICE CNEL)/i.test(text)) return { text, rawText: rawTextPages.join("\n\n"), pageTexts: textPages, pages: pdf.numPages, source: "PDF testuale", ...(kind === "p" ? { pdfPages } : {}) };
   status && (status.textContent = "PDF scansionato: avvio OCR italiano sul dispositivo…");
   const ocrPages = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
@@ -213,7 +213,7 @@ async function extractDocumentText(file, status, kind = "s") {
   }
   text = ocrPages.join("\n\n");
   if (text.replace(/\s/g,"").length < 20) throw new Error("OCR completato ma non è stato riconosciuto testo sufficiente. Usa una scansione più nitida.");
-  return { text, pages: pdf.numPages, source: "OCR locale", ...(kind === "p" ? { pdfPages } : {}) };
+  return { text, pageTexts: ocrPages, pages: pdf.numPages, source: "OCR locale", ...(kind === "p" ? { pdfPages } : {}) };
 }
 const MONTHS = {gennaio:1,febbraio:2,marzo:3,aprile:4,maggio:5,giugno:6,luglio:7,agosto:8,settembre:9,ottobre:10,novembre:11,dicembre:12};
 const DAY_NAMES = "lunedì|lunedi|lun|martedì|martedi|mar|mercoledì|mercoledi|mer|giovedì|giovedi|gio|venerdì|venerdi|ven|sabato|sab|domenica|dom";
@@ -437,11 +437,63 @@ function parsePayrollLeaveFromText(text) {
     permessi: { maturate: null, godute: null, residue: null }
   };
 }
-function parsePayroll(text, pdfPages = []) {
+function parsePayrollAttendanceFromText(text) {
+  const raw = String(text || "");
+  const lines = raw.split(/\r?\n/).map(cleanText).filter(Boolean);
+  const monthMatch = raw.match(/\b(GENNAIO|FEBBRAIO|MARZO|APRILE|MAGGIO|GIUGNO|LUGLIO|AGOSTO|SETTEMBRE|OTTOBRE|NOVEMBRE|DICEMBRE)\b/i);
+  const yearMatch = raw.match(/\b(20\d{2})\b/);
+  const month = monthMatch ? monthMatch[1].toLowerCase() : "";
+  const year = yearMatch ? Number(yearMatch[1]) : 0;
+  if (!month || !year || !MONTHS[month]) return null;
+  const monthNumber = MONTHS[month];
+  const toHours = value => {
+    const m = String(value || "").match(/^(\d{1,3}),(\d{2})$/);
+    if (!m || Number(m[2]) > 59) return null;
+    return Math.round((Number(m[1]) * 60 + Number(m[2])) / 60 * 100) / 100;
+  };
+  const totals = { ordinary: null, ferie: null, straordinario: null };
+  const totalPatterns = [
+    ["ordinary", /ORE\s+ORDINARIE\s+(\d{1,3},\d{2})\s*HM/i],
+    ["ferie", /FE\s+FERIE\s+(\d{1,3},\d{2})\s*HM/i],
+    ["straordinario", /ST\s+STRAORDINARIO\s+(\d{1,3},\d{2})\s*HM/i]
+  ];
+  for (const [key, pattern] of totalPatterns) {
+    const m = raw.match(pattern);
+    if (m) totals[key] = toHours(m[1]);
+  }
+  const days = [];
+  for (const line of lines) {
+    const row = line.match(/^\s*(LU|MA|ME|GI|VE|SA|DO)\s+(\d{1,2})\b(.*)$/i);
+    if (!row) continue;
+    const day = Number(row[2]);
+    const date = new Date(year, monthNumber - 1, day);
+    if (date.getFullYear() !== year || date.getMonth() !== monthNumber - 1 || date.getDate() !== day) continue;
+    const rest = row[3] || "";
+    const values = [...rest.matchAll(/\b(\d{1,3},\d{2})\b/g)].map(m => toHours(m[1])).filter(v => v !== null);
+    const hasFerie = /\bFE\b/i.test(rest);
+    const hasOvertime = /\bST\b/i.test(rest);
+    const ordinary = hasFerie || !values.length ? null : values[0];
+    const overtime = hasOvertime ? (values.length >= 2 ? values[1] : (values[0] ?? null)) : null;
+    const ferieHours = hasFerie ? (values[0] ?? null) : null;
+    const codes = [...rest.matchAll(/\b(FE|ST|PE|PR|ROL|MAL|MALATTIA|PERM)\b/gi)].map(m => m[1].toUpperCase());
+    days.push({
+      date: year + "-" + String(monthNumber).padStart(2, "0") + "-" + String(day).padStart(2, "0"),
+      weekday: row[1].toUpperCase(),
+      ordinary_hours: ordinary,
+      overtime_hours: overtime,
+      ferie_hours: ferieHours,
+      codes: [...new Set(codes)],
+      status: values.length || codes.length ? "presenza o causale registrata" : "nessuna presenza o causale indicata"
+    });
+  }
+  if (!days.length && Object.values(totals).every(v => v === null)) return null;
+  return { period: month.toUpperCase() + " " + year, totals, days };
+}
+function parsePayroll(text, pdfPages = [], attendanceText = "") {
   const lines = String(text || "").split(/\r?\n/).map(cleanText).filter(Boolean);
   const raw = lines.join("\n"), flat = raw.replace(/\s+/g," ");
   const profile = {};
-  const cnel = flat.match(/(?:Codice\s+)?CNEL\s+([A-Z0-9]+)/i); if (cnel) profile.cnel = cnel[1].toUpperCase();  const role = flat.match(/\b(PORTIERE\s+PRIVATO|GUARDIA\s+PART\.?\s*GIUR\.?|GUARDIA\s+PARTICOLARE\s+GIURATA|GPG|OPERATORE\s+FIDUCIARIO)(?=\s|$|[.,])/i); if (role) profile.role = role[1].toUpperCase();
+  const cnel = flat.match(/(?:Codice\s+)?CNEL\s+([A-Z0-9]+)/i); if (cnel) profile.cnel = cnel[1].toUpperCase(); const employer=flat.match(/\b(SECURPOL(?:\s+SPA)?|G4\s+VIGILANZA(?:\s+S\.?P\.?A\.?)?)\b/i); if(employer) profile.company=/^G4/i.test(employer[1])?"G4 VIGILANZA":"SECURPOL"; const payrollMonth=flat.match(/\b(GENNAIO|FEBBRAIO|MARZO|APRILE|MAGGIO|GIUGNO|LUGLIO|AGOSTO|SETTEMBRE|OTTOBRE|NOVEMBRE|DICEMBRE)\s+(20\d{2})\b/i); if(payrollMonth) profile.payroll_month=payrollMonth[1].toUpperCase()+" "+payrollMonth[2]; const role = flat.match(/\b(PORTIERE\s+PRIVATO|GUARDIA\s+PART\.?\s*GIUR\.?|GUARDIA\s+PARTICOLARE\s+GIURATA|GPG|OPERATORE\s+FIDUCIARIO)(?=\s|$|[.,])/i); if (role) profile.role = role[1].toUpperCase();
   const level = flat.match(/\b[A-F]\s+([1-7])\s+\d{2,3},\d{2}\b/i) || flat.match(/\bLIVELLO\s+([1-7])\b/i); if (level) profile.level = level[1];
   const section = flat.match(/\b(VIGILANZA\s+PRIVATA|SERVIZI\s+FIDUCIARI|SERVIZI\s+DI\s+SICUREZZA)\b/i); if (section) profile.section = section[1];
   const values = {}, evidence = {};
@@ -461,6 +513,7 @@ function parsePayroll(text, pdfPages = []) {
   setValue("ore_mensili", /ORE\s+CCNL[\s\S]{0,220}?\b((?:1\d{2}|2[0-4]\d),\d{2})\b/i);
   const payrollItems = [];
   const leave = parsePayrollLeaveFromPdfPages(pdfPages) || parsePayrollLeaveFromText(text);
+  const attendance=parsePayrollAttendanceFromText(attendanceText);
   const moneyRx = /(?<![\w/])(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5}(?!\w)/g;
 
   const baseHeader = lines.findIndex(line => /PAGA\s+BASE/i.test(line) && /SCATTI/i.test(line));
@@ -521,7 +574,7 @@ function parsePayroll(text, pdfPages = []) {
   }
   const seen = new Set();
   const unique = payrollItems.filter(item=>{const key=[item.code,item.label,item.withholding,item.competence].join("|");if(seen.has(key))return false;seen.add(key);return true;});
-  return { values, evidence, profile, leave, payroll_items: unique, warnings: unique.length ? [] : ["Non sono state riconosciute voci economiche strutturate: il documento potrebbe richiedere OCR o un layout non ancora supportato."] };
+  return { values, evidence, profile, leave, attendance, payroll_items: unique, warnings: unique.length ? [] : ["Non sono state riconosciute voci economiche strutturate: il documento potrebbe richiedere OCR o un layout non ancora supportato."] };
 }
 export async function readLocalDocument(file, kind, status) {
   if (!(file instanceof Blob) || !file.size) throw new Error("Documento vuoto o non valido.");
@@ -544,10 +597,10 @@ export async function readLocalDocument(file, kind, status) {
     if (!shifts.length) throw new Error("Non ho riconosciuto turni completi con data, orario e postazione. Nessun dato è stato modificato.");
     return { shifts, warnings: [], source: extracted.source + " · " + extractionMode, pageCount: extracted.pages };
   }
-  const payroll = parsePayroll(extracted.text, extracted.pdfPages || []);
+  const payroll = parsePayroll(extracted.text, extracted.pdfPages || [], extracted.pageTexts?.[0] || "");
   if (!payroll.payroll_items.length && !Object.keys(payroll.values).length) {
     throw new Error("Non ho riconosciuto voci retributive nel cedolino. Nessun dato è stato modificato.");
   }
   return { ...payroll, source: extracted.source, pageCount: extracted.pages };
 }
-export const __test = { textItemsToLines, findPeriod, parseShifts, parsePayroll, normalizeTime, parsePayrollLeaveFromPdfPages };
+export const __test = { textItemsToLines, findPeriod, parseShifts, parsePayroll, normalizeTime, parsePayrollLeaveFromPdfPages, parsePayrollAttendanceFromText };
