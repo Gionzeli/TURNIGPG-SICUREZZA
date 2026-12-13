@@ -207,3 +207,16 @@ Il parametro `consecutiveWorkDaysBeforeRecovery` misura i giorni consecutivi di 
 Fonte testuale: art. 73 Vigilanza privata e art. 14 Servizi di sicurezza, trascrizioni collegate all'archivio CNEL:
 - https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-73
 - https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-14-2
+
+
+## Quarantena delle indennità GPG con fonte storica non sufficiente
+
+Durante il controllo delle fonti è emersa un'attribuzione errata: nel testo HV17 consultato, l'art. 110 è intitolato "Terzi elementi retributivi", non "Indennità relative ai servizi prestati". I valori di €5,61, €4,18, €3,12, €0,65 per presenza notturna/rischio e €0,71 per ora domenicale provengono da un testo contrattuale previgente 2013-2015 (art. 108 della precedente numerazione/edizione), e non è stata ancora dimostrata la loro continuità nel testo HV17 vigente e negli accordi 2023-2024.
+
+Per evitare di trasformare una cifra storica in un diritto attuale, tali importi sono ora conservati soltanto come riferimenti storici e il motore non li restituisce come importi applicabili: i candidati restano in revisione manuale. Test aggiunti per indennità notturna, rischio e domenicale.
+
+Riferimenti di controllo:
+- Art. 110 HV17, terzi elementi retributivi: https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-110
+- Testo storico art. 108, indennità servizi prestati (edizione precedente): https://osservatorioccnl.it/ccnl/dipendenti-da-istituti-e-imprese-di-vigilanza-privata-e-servizi-fiduciari/art-108
+
+Questo blocco resta prudenziale finché non sarà verificata la continuità normativa nel testo contrattuale vigente.
