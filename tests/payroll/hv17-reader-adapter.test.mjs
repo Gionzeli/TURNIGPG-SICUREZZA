@@ -193,6 +193,10 @@ test("maps the documented Securpol Zucchetti sample by exact company, code and d
   assert.equal(result.unknownPayrollItems.length, 0);
   assert.equal(byCode["000729"].accountingCategory, "employer-contribution");
   assert.equal(byCode.F02000.accountingCategory, "tax-base");
+  assert.equal(byCode.Z00000.base, 2234);
+  assert.equal(byCode.Z00000.rate, 9.19);
+  assert.equal(byCode.Z00000.baseSource, "SECURPOL-ZUCCHETTI-IVS-explicit-evidence-v1");
+  assert.equal(byCode.Z00000.rateSource, "SECURPOL-ZUCCHETTI-IVS-explicit-evidence-v1");
   assert.equal(byCode.F03020.accountingCategory, "withholding");
   assert.equal(result.payrollLedger.rows.find(row => row.code === "F02010").category, "tax");
   assert.equal(result.payrollLedger.rows.find(row => row.code === "F02010").amountKind, "tax");
@@ -294,4 +298,44 @@ test("preserves accounting negative signs in parenthesized payroll amounts", () 
   assert.equal(result.payrollLines[0].accountingCategory, "withholding");
   assert.equal(result.payrollLines[2].accountingCategory, "tax-base");
   assert.equal(result.payrollLines[4].amountParseStatus, "unparsed");
+});
+
+
+test("Securpol IVS evidence is accepted only when company, code, label and printed amount agree", () => {
+  const validProfile = { company: "SECURPOL SPA" };
+  const valid = adaptHv17ReaderResults(inputs({
+    profile: validProfile,
+    payroll_items: [{
+      code: "Z00000",
+      label: "Contributo IVS",
+      withholding: "205,31",
+      evidence: "Z00000 Contributo IVS 2.234,00 9,19000% 205,31"
+    }]
+  }));
+  assert.equal(valid.payrollLines[0].base, 2234);
+  assert.equal(valid.payrollLines[0].rate, 9.19);
+
+  const wrongAmount = adaptHv17ReaderResults(inputs({
+    profile: validProfile,
+    payroll_items: [{
+      code: "Z00000",
+      label: "Contributo IVS",
+      withholding: "204,00",
+      evidence: "Z00000 Contributo IVS 2.234,00 9,19000% 205,31"
+    }]
+  }));
+  assert.equal(wrongAmount.payrollLines[0].base, null);
+  assert.equal(wrongAmount.payrollLines[0].rate, null);
+
+  const otherCompany = adaptHv17ReaderResults(inputs({
+    profile: { company: "G4 VIGILANZA" },
+    payroll_items: [{
+      code: "Z00000",
+      label: "Contributo IVS",
+      withholding: "205,31",
+      evidence: "Z00000 Contributo IVS 2.234,00 9,19000% 205,31"
+    }]
+  }));
+  assert.equal(otherCompany.payrollLines[0].base, null);
+  assert.equal(otherCompany.payrollLines[0].rate, null);
 });
