@@ -137,3 +137,48 @@ export function buildPayrollLedger(payrollLines = []) {
       : "accounting-ledger-rows-classified"
   };
 }
+
+
+/**
+ * Presents readable money amounts by mutually distinct ledger category.
+ * It deliberately does not derive gross pay or net pay by adding unlike
+ * buckets: tax bases, taxes, deductions, benefits and employer costs stay apart.
+ */
+export function reviewPayrollLedgerAmounts(ledger) {
+  if (!ledger || !Array.isArray(ledger.rows) || !ledger.totals || !ledger.totalsByRole) {
+    throw new TypeError("Registro contabile non valido");
+  }
+  const amount = category => ledger.totals[category]?.amount ?? null;
+  const rowsFor = category => ledger.rows.filter(row => row.category === category);
+  const review = {
+    readableCompetenceSubtotal: amount("competence"),
+    benefitsSubtotal: amount("benefit"),
+    employeeWithholdingsSubtotal: amount("withholding"),
+    employeeSocialContributionsSubtotal: amount("employee-social-contribution"),
+    employerContributionsSubtotal: amount("employer-contribution"),
+    socialContributionsToReviewSubtotal: amount("social-contribution-review"),
+    taxableBases: {
+      incomeTax: amount("tax-base") === null ? null : null,
+      rows: rowsFor("tax-base").map(row => ({
+        code: row.code, label: row.label, amount: row.amount,
+        includedInTotals: row.includedInTotals, reviewRequired: row.reviewRequired
+      }))
+    },
+    taxesSubtotal: amount("tax"),
+    taxDeductionsSubtotal: amount("tax-deduction"),
+    roundingSubtotal: amount("rounding"),
+    informationalSubtotal: amount("informational"),
+    unclassifiedRows: rowsFor("unclassified").map(row => ({
+      code: row.code, label: row.label, amount: row.amount,
+      amountParseStatus: row.amountParseStatus
+    })),
+    duplicateGroups: ledger.duplicateGroups,
+    counts: ledger.counts,
+    status: ledger.status,
+    netPay: null,
+    grossPay: null,
+    totalsAreNonAdditive: true,
+    note: "Importi mostrati per categoria contabile, senza sommare basi imponibili, imposte, trattenute, contributi e benefici tra loro. Il subtotale competenze non equivale automaticamente al lordo fiscale o al netto. Le righe duplicate o non leggibili restano escluse."
+  };
+  return review;
+}
