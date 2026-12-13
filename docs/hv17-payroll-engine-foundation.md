@@ -63,7 +63,8 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 - Riposo coincidente con festività, turno incompleto e 4 novembre generano avvisi; non si applicano cumuli automatici.
 - Ferie, permessi e riposi senza turno restano nel blocco assenze e non diventano ore lavorate.
 - Le voci cedolino sono conservate con codice, descrizione, importo ed evidenza originale; le descrizioni note generano soltanto categorie candidate.
-- Il campione G4 mostra `LAVORO ORDINARIO (giorni)`: i 22,00 sono giorni e non vengono convertiti in ore. Le voci domenicali/festive cumulative restano ambigue.
+- Il campione G4 permette una mappatura circoscritta codice+descrizione: 8002 ordinario in giorni; 8016 straordinario domenicale/festivo (quantità in ore ma categoria cumulativa ambigua); 8034 domenicale in ore; 8019 straordinario notturno in ore; 866 sesto giorno in giorni; 8025 straordinario feriale in ore.
+- La mappatura G4 è applicata soltanto se azienda, codice e descrizione coincidono; non viene estesa a Securpol o ad altri layout. Le quantità non vengono dedotte dal solo importo.
 - Il lettore protetto non espone sempre quantità e unità in campi separati: quando l'unità non è esplicita, le ore restano nulle e il confronto automatico viene bloccato.
 - Le voci non riconosciute restano visibili; non vengono eliminate né trasformate in trattenute o competenze presunte.
 - L'adattatore non modifica i lettori, non salva dati e non calcola importi. È ancora isolato: manca il collegamento alla PWA e una mappatura completa verificata per Securpol e G4.
