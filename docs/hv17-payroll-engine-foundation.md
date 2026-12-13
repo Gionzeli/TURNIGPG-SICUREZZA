@@ -224,3 +224,12 @@ Test CI aggiornati: 120 superati, 0 falliti (workflow run 159).
 - Importo, quantità, base e aliquota restano campi distinti. La base imponibile non viene sommata alle competenze o alle trattenute.
 - Non viene prodotto un totale netto o lordo aggregato: le righe contabili non sono ancora riconciliate per periodo e per segno economico.
 - Ultima verifica CI: 125 test superati, 0 falliti (workflow run 49120651001).
+
+
+## Registro contabile strutturato — 13/12/2026
+
+- Il risultato dell'adattatore espone `payrollLedger`, mantenendo ogni riga originale normalizzata con codice, descrizione, categoria contabile, ruolo, quantità/unità, base, aliquota, importo e stato di lettura.
+- Competenze, benefit, trattenute, contributi dipendente, contributi azienda, contributi da verificare, imponibili, imposte, detrazioni, arrotondamenti e voci informative restano in gruppi distinti.
+- I totali usano soltanto importi numerici letti esplicitamente; quantità, basi e aliquote non vengono mai convertite in importi.
+- Le righe identiche per codice, descrizione, tipo importo e valore sono segnalate come possibili duplicati ed escluse dai totali automatici fino a verifica.
+- I valori non letti restano null. Il registro non calcola netto o lordo finale e non sostituisce la riconciliazione fiscale.
