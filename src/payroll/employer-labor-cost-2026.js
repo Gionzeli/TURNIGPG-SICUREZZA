@@ -54,6 +54,9 @@ export function calculateEmployerLaborCost2026({
       inpsContributionResult.status !== "calculated-from-explicit-verified-rates-and-bases") {
     throw new TypeError("Risultato contributivo aziendale INPS 2026 non valido o non verificato");
   }
+  if (inpsContributionResult.payrollPeriod?.id !== periodId) {
+    throw new TypeError("Il periodo del calcolo INPS deve coincidere con il periodo del costo del lavoro");
+  }
   const employerInps = amount(
     inpsContributionResult.employerContributionsNet,
     "Contributi INPS netti a carico azienda"
