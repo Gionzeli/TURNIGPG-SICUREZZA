@@ -213,6 +213,11 @@ test("maps the documented Securpol Zucchetti sample by exact company, code and d
   assert.equal(result.payrollLedger.totals["tax-base"].amount, 2016.45);
   assert.equal(result.payrollLedger.totals["employer-contribution"].amount, 10);
   assert.equal(result.payrollLedger.totals["tax-base"].includedRows, 2);
+  assert.equal(result.payrollLedger.totalsByRole["regional-additional-tax"].amount, 33.75);
+  assert.equal(result.payrollLedger.totalsByRole["municipal-additional-tax"].amount, 13.54);
+  assert.equal(result.payrollLedger.totalsByRole["ivs-employee-contribution"].amount, 205.31);
+  assert.equal(result.payrollLedger.totalsByRole["net-irpef-withheld"].amount, 235.71);
+  assert.equal(result.payrollLedger.totalsByRole["substitute-tax"].amount, 3.39);
   assert.equal(result.payrollLedger.netPay, null);
 });
 
