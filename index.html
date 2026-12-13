@@ -403,20 +403,20 @@ details summary{padding:3px 0;font-weight:650}
 <symbol id="lgm" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0B57D0"/><circle cx="380" cy="132" r="80" fill="#1A73E8" opacity=".6"/><circle cx="132" cy="380" r="80" fill="#1A73E8" opacity=".43"/><path d="M256 68L376 112V214C376 286 326 334 256 362C186 334 136 286 136 214V112Z" fill="#fff"/><circle cx="256" cy="210" r="58" fill="#D3E3FD" stroke="#0B57D0" stroke-width="11"/><path d="M256 210V176M256 210L282 224" stroke="#0B57D0" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="256" cy="210" r="7" fill="#0B57D0"/></symbol>
 <symbol id="lg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0B57D0"/><circle cx="380" cy="132" r="80" fill="#1A73E8" opacity=".6"/><circle cx="132" cy="380" r="80" fill="#1A73E8" opacity=".43"/><path d="M256 46L376 90V192C376 264 326 312 256 340C186 312 136 264 136 192V90Z" fill="#fff"/><circle cx="256" cy="188" r="58" fill="#D3E3FD" stroke="#0B57D0" stroke-width="11"/><path d="M256 188V154M256 188L282 202" stroke="#0B57D0" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="256" cy="188" r="7" fill="#0B57D0"/><text x="256" y="414" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-size="56" font-weight="800" fill="#fff" letter-spacing="2">TURNI GPG</text><text x="256" y="464" text-anchor="middle" font-family="Roboto,Arial,sans-serif" font-size="36" font-weight="500" fill="#D3E3FD">/sicurezza</text><symbol id="lgm-security" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#167A43"/><circle cx="380" cy="132" r="80" fill="#2E9D5D" opacity=".6"/><circle cx="132" cy="380" r="80" fill="#2E9D5D" opacity=".43"/><path d="M256 68L376 112V214C376 286 326 334 256 362C186 334 136 286 136 214V112Z" fill="#fff"/><circle cx="256" cy="210" r="58" fill="#DDF5E5" stroke="#167A43" stroke-width="11"/><path d="M256 210V176M256 210L282 224" stroke="#167A43" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="256" cy="210" r="7" fill="#167A43"/></symbol><symbol id="lgm-portierato" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#73C8E8"/><circle cx="380" cy="132" r="80" fill="#A9E3F5" opacity=".75"/><circle cx="132" cy="380" r="80" fill="#BDEBFA" opacity=".65"/><path d="M256 68L376 112V214C376 286 326 334 256 362C186 334 136 286 136 214V112Z" fill="#fff"/><circle cx="256" cy="210" r="58" fill="#DDF5FC" stroke="#319FC7" stroke-width="11"/><path d="M256 210V176M256 210L282 224" stroke="#319FC7" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="256" cy="210" r="7" fill="#319FC7"/></symbol></svg>
 <header><div class="brand"><svg class="lgm" role="img" aria-label="Logo Turni GPG"><use href="#lgm"/></svg><b id="brand-title">Turni GPG</b></div><button id="exit" class="noprint">Esci</button></header>
-<nav id="nav" class="row noprint wrap"><button data-p="home">Calendario</button><button data-p="turni">Turni</button><button data-p="paga">Busta paga</button><button data-p="skill">Documenti</button><button data-p="agg">Aggiornamenti</button><button data-p="support">Aiuto</button><button data-p="adm" id="nav_adm" hidden>Collaboratori</button><button data-p="gate">Accesso</button></nav><div id="nav-scroll-hint" class="noprint">→ scorri</div>
+<nav id="nav" class="row noprint wrap"><button data-p="turni">Turni</button><button data-p="paga">Busta paga</button><button data-p="skill">Documenti</button><button data-p="agg">Aggiornamenti</button><button data-p="support">Aiuto</button><button data-p="adm" id="nav_adm" hidden>Collaboratori</button><button data-p="gate">Accesso</button></nav><div id="nav-scroll-hint" class="noprint">→ scorri</div>
 <input type="file" id="aif" accept="application/pdf,.pdf,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden>
 <div id="insbar" class="card insbar noprint" hidden><svg class="lgm" role="img" aria-label="Logo"><use href="#lgm"/></svg><div class="m"><b id="install-brand-title">Installa Turni GPG</b><div class="hint" id="insmsg"></div></div><button class="pri" id="insgo" type="button">Installa</button><button class="ic" id="insno" type="button">Più tardi</button></div>
 <div id="mbar" class="row sp wrap" hidden><div><div class="hint">I tuoi turni</div><h1 id="mlabel"></h1></div><div class="row noprint"><button id="calendarBatch" type="button" class="pri">Trasferisci al calendario</button><button id="prev" aria-label="Mese precedente">‹</button><button id="next" aria-label="Mese successivo">›</button><button id="print">Stampa / PDF</button></div></div>
-<main id="pg_home" hidden>
+<main id="pg_home" hidden></main>
+<main id="pg_turni" hidden>
   <details class="card fold" id="cal"></details>
+  <section class="card" id="calDayDetail" hidden aria-live="polite"></section>
   <section class="card noprint" id="homeTurniReader">
     <h3>Leggi i turni</h3>
     <p class="hint">Carica il PDF dei turni. La lettura avviene sul dispositivo e i dati vengono mostrati in anteprima prima del salvataggio.</p>
     <div class="row"><button class="pri" id="ait" type="button">Leggi turni</button><span class="tg w" id="aistatHome">Lettore locale pronto</span></div>
     <p class="hint" id="aistHome" aria-live="polite"></p>
   </section>
-</main>
-<main id="pg_turni" hidden>
   <details class="card fold" id="legacyCompatibility" open>
     <summary><span class="ft">Gestione turni</span><span class="fs">Registra e consulta le giornate</span></summary>
     <div class="foldbody">
@@ -801,10 +801,10 @@ fillParams();fillProfile();resetForm();render();
 let U=null,DB=null,ME=null,ADMIN=false,MEM=null,MYREQ=null,REQ=[],REQD={},MEMS=[],UPD=[],CUR="home",ready=false,knownPendingActivationIds=null;
 const STANDALONE=false,LINK=STANDALONE?location.href.split("#")[0].split("?")[0]:"https://gionzeli.github.io/TURNIGPG-SICUREZZA/",fd=d=>d?d.split("-").reverse().join("/"):"";
 const okAccess=()=>{if(ADMIN||STANDALONE)return true;const t=today();return !!(MEM&&MEM.active&&(!MEM.start||t>=MEM.start)&&(!MEM.end||t<=MEM.end))};
-function show(p){if((p==="home"||p==="turni"||p==="paga"||p==="skill"||p==="dsm"||p==="adm")&&!okAccess())p="gate";CUR=p;["home","turni","paga","skill","dsm","gate","agg","support","adm"].forEach(x=>$("pg_"+x).hidden=x!==p);
+function show(p){if(p==="home")p="turni";if((p==="home"||p==="turni"||p==="paga"||p==="skill"||p==="dsm"||p==="adm")&&!okAccess())p="gate";CUR=p;["home","turni","paga","skill","dsm","gate","agg","support","adm"].forEach(x=>$("pg_"+x).hidden=x!==p);
 const adm=ADMIN&&!STANDALONE;document.querySelectorAll("#nav button").forEach(b=>{b.className=b.dataset.p===p?"pri":"";if(b.dataset.p==="home"||b.dataset.p==="turni"||b.dataset.p==="paga"||b.dataset.p==="skill"||b.dataset.p==="dsm"||b.dataset.p==="adm")b.hidden=!okAccess()});if(window.TURNI_FIREBASE_CONFIG?.enabled){$("nav_adm").hidden=!ADMIN;const gb=document.querySelector('#nav button[data-p="gate"]');if(gb)gb.textContent=ADMIN?"Account / richieste":"Accesso";}
 $("nav_adm").textContent="Condividi";$("admh").textContent=adm?"Condividi e gestisci collaboratori":"Condividi e supporto";$("invselw").hidden=!adm;
-$("aibox").hidden=!okAccess();$("mbar").hidden=!(p==="home"||p==="turni"||p==="paga");
+$("aibox").hidden=!okAccess();$("mbar").hidden=p!=="turni";
 if(ready&&okAccess()&&STANDALONE){if((!X.name||!X.pin)&&!regOpen)showReg();else if(!X.onb&&!obOpen&&!regOpen)startOnb()}
 if(p!=="adm"&&dnOn){dnOn=false;dnR()}
 }
@@ -1105,7 +1105,7 @@ $("days").onclick=e=>{if(e.target.closest&&e.target.closest("[data-sumall]")){SU
 function calHTML(){const[y,m]=S.month.split("-").map(Number),off=(new Date(y,m-1,1).getDay()+6)%7,dim=new Date(y,m,0).getDate(),by={};S.shifts.forEach(s=>{if(s.date.startsWith(S.month))(by[s.date]=by[s.date]||[]).push(s)});
 let h='<h3>Calendario</h3><div class="cal">'+["L","M","M","G","V","S","D"].map(d=>`<b class="ch">${d}</b>`).join("");for(let i=0;i<off;i++)h+="<span></span>";
 for(let d=1;d<=dim;d++){const iso=S.month+"-"+pad(d),L=by[iso]||[],c=L.length?CI[L[0].type][1]:"";h+=`<button class="cd${iso===today()?" td":""}" data-cd="${iso}"${c?` style="--h:${c}"`:""}><i>${d}</i>${L.slice(0,2).map(s=>`<span class="cc">${CI[s.type][0]}</span>`).join("")}</button>`}
-return h+'</div><p class="hint">Tocca un giorno per aggiungere un turno in quella data.</p>'}
+return h+'</div><p class="hint">Tocca un giorno per vedere subito turni e impegni.</p>'}
 function residHTML(){
 const yr=S.month.slice(0,4),Y=S.shifts.filter(s=>s.date.startsWith(yr)),fe=Y.filter(s=>s.type==="ferie").length,PE=Y.filter(s=>s.type==="permesso"),pe=PE.reduce((a,s)=>a+(s.hours||0),0),nz=PE.filter(s=>!s.hours).length,q=X.quota,lp=X.leavePayslip;
 const quotaFerie=Number(q.ferie)||0,cedolinoResidue=lp&&lp.ferie&&lp.ferie.residue!=null?Number(lp.ferie.residue):null,remaining=quotaFerie>0?Math.max(0,quotaFerie-fe):cedolinoResidue,fmt=v=>v==null||!Number.isFinite(v)?"—":Number(v).toLocaleString("it-IT",{maximumFractionDigits:2});
@@ -1131,13 +1131,21 @@ function lock(force=false){if(!force&&pinUnlocked)return;if(force)pinUnlocked=fa
 function foldOf(id,title,summ,body){$(id).innerHTML='<summary><span class="ft">'+title+'</span><span class="fs">'+summ+'</span></summary>'+body}
 function extra(){const L=monthShifts(),c=calc(L),yr=S.month.slice(0,4),Y=S.shifts.filter(s=>s.date.startsWith(yr)),fe=Y.filter(s=>s.type==="ferie").length,pe=Y.filter(s=>s.type==="permesso").reduce((a,s)=>a+(s.hours||0),0),q=X.quota,mn=new Date(+yr,+S.month.slice(5)-1,1).toLocaleDateString("it-IT",{month:"long"}),nd=new Set(L.map(s=>s.date)).size,rv=X.real[S.month],strip=h=>h.replace(/^<h3[^>]*>.*?<\/h3>/,"");
 $("profA").innerHTML=profHTML();$("payrollArchive").innerHTML=payrollArchiveHTML();$("profs").textContent=(X.name?X.name+" · ":"")+(X.pin?"PIN attivo":"PIN non impostato");
-foldOf("cal","Calendario",mn+" · "+nd+" giornat"+(nd===1?"a":"e"),strip(calHTML()));
+foldOf("cal","Calendario",mn+" · "+nd+" giornat"+(nd===1?"a":"e"),strip(calHTML()));$("cal").open=true;
 foldOf("resid","Ferie e permessi "+yr,"Ferie "+fe+(q.ferie?"/"+q.ferie:"")+" · Permessi "+pe.toFixed(1)+"h"+(q.perm?"/"+q.perm:""),strip(residHTML()));
 foldOf("chart","Netto dell’anno","Netto "+mn+": "+eur(c.net)+(rv!=null?" · reale "+eur(rv):""),strip(chartHTML()));
 {const b=$("brk"),raw=b.innerHTML;if(!raw.startsWith("<summary")){const m=raw.match(/^<h3[^>]*>(.*?)<\/h3>([\s\S]*)$/);foldOf("brk",m?m[1]:"Dettaglio busta paga","Lordo "+eur(c.gross)+" · Netto "+eur(c.net),m?m[2]:raw)}}
 $("qk").innerHTML=qkHTML();$("secu").innerHTML=secuHTML()}
 const _render=render;render=function(){_render();extra()};
-$("cal").onclick=e=>{const b=e.target.closest("[data-cd]");if(!b)return;show("turni");$("date").value=b.dataset.cd;applyAuto("date");$("f").scrollIntoView({behavior:"smooth",block:"start"})};
+function showCalendarDay(date){
+ const list=S.shifts.filter(s=>s.date===date).sort((a,b)=>(a.start_time||"").localeCompare(b.start_time||""));
+ const label=new Date(date+"T12:00:00").toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+ const lines=list.length?list.map(s=>'<div class="line"><b>'+esc((s.start_time||"")+(s.end_time?"–"+s.end_time:""))+'</b><span>'+esc((TYPES[s.type]?.[0]||s.type||"Impegno")+(s.post?" · "+s.post:""))+'</span></div>').join(""):'<p class="hint">Nessun turno o impegno registrato per questa giornata.</p>';
+ $("calDayDetail").innerHTML='<div class="row sp"><h3>'+esc(label)+'</h3><span class="tg">'+list.length+' voci</span></div>'+lines+'<div class="row" style="margin-top:12px"><button class="pri" type="button" id="calAddDay">Aggiungi / modifica giornata</button></div>';
+ $("calDayDetail").hidden=false;
+ $("calAddDay").onclick=()=>{$("date").value=date;applyAuto("date");$("f").scrollIntoView({behavior:"smooth",block:"start"})};
+}
+$("cal").onclick=e=>{const b=e.target.closest("[data-cd]");if(!b)return;showCalendarDay(b.dataset.cd)};
 $("resid").onchange=e=>{const k=e.target.dataset.q;if(!k)return;const before=cloneData(X);const n=num(e.target.value);X.quota[k]=n!==null&&n>=0?n:0;if(!xsave()){X=before;extra();return}extra()};
 $("chart").onchange=e=>{if(e.target.dataset.real===undefined)return;const before=cloneData(X);const v=String(e.target.value).trim();if(v==="")delete X.real[S.month];else{const n=num(v);if(n!==null&&n>=0)X.real[S.month]=n}if(!xsave()){X=before;extra();return}extra()};
 const tplH=e=>{const t=e.target,d=t.dataset;
@@ -1275,7 +1283,7 @@ if(a==="next"){ob.i++;obRender(true)}else if(a==="back"){ob.i=Math.max(0,ob.i-1)
 else if(a==="say"){ob.voice=true;obRender(true)}else if(a==="mute"){ob.voice=false;stopSay();obRender(false)}
 else if(a==="skip"){stopSay();ob.i=n;obRender(false)}
 else if(a==="f1")$("ob_f1").click();else if(a==="f2")$("ob_f2").click();
-else if(a==="done"){stopSay();const before=cloneData(X);X.onb=1;if(!xsave()){X=before;snack("Guida non completata: salvataggio non riuscito");return}obOpen=false;$("onb").hidden=true;show("home")}};
+else if(a==="done"){stopSay();const before=cloneData(X);X.onb=1;if(!xsave()){X=before;snack("Guida non completata: salvataggio non riuscito");return}obOpen=false;$("onb").hidden=true;show("turni")}};
 $("ob_f1").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)aiImport("p",f,$("ob_s1"))};
 $("ob_f2").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)aiImport("t",f,$("ob_s2"))};
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-guide]")){ob.voice=false;startOnb()}});
@@ -1286,7 +1294,7 @@ render();lock();
 const INFO=`<div class="card info"><h3>Cos’è e come funziona</h3><p>Turni Gpg/sicurezza è l’app per chi lavora a turni nella vigilanza e sicurezza: ti aiuta a tenere in ordine il lavoro del mese e a stimare la busta paga.</p><ul><li><b>Registri ogni giornata</b>: turni, riposi, ferie, permessi, riposi compensativi e malattia.</li><li><b>Calcola da sola</b> ore, straordinario, notturno, domenica, piantonato e buoni pasto.</li><li><b>Stima lordo, trattenute e netto</b> del mese, con il riepilogo dei giorni del mese e dell’anno.</li><li><b>Legge i tuoi documenti</b>: carichi busta paga e turni in PDF, foto, Excel, CSV o Word e il riconoscimento automatico propone i dati da verificare in anteprima. È facoltativo.</li><li><b>Per GPG, sicurezza e portierato</b>: scegli la tua mansione e l’app si adatta ai tuoi documenti.</li><li><b>Tocca la “i”</b> su un turno per leggerne tutte le informazioni.</li><li><b>Calendario, ferie e permessi residui, grafico del netto</b> e confronto con la busta paga reale.</li><li><b>Turni rapidi</b> per inserire il mese in pochi tocchi.</li><li><b>Blocco con PIN</b>, backup, stampa/PDF ed esportazione Excel (CSV).</li></ul><p class="hint">Come si entra: accedi con email e password, verifica l’indirizzo e attendi l’approvazione dell’amministratore. Il PIN protegge l’accesso sul dispositivo. I valori sono stime indicative e non sostituiscono la busta paga ufficiale.</p><button data-guide type="button">Rivedi la guida illustrata</button></div><div class="card info"><h3>Privacy e sicurezza</h3><ul><li><b>I tuoi dati restano tuoi.</b> Turni, buste paga, parametri, documenti e scansioni restano nel browser di questo dispositivo.</li><li><b>Accesso ai dati.</b> Firebase gestisce accesso, approvazioni e notifiche; non sincronizza i dati di lavoro e l’amministratore non può leggere i tuoi turni o le scansioni locali.</li><li><b>Lettura documenti sul dispositivo.</b> PDF e immagini vengono elaborati localmente con PDF.js e OCR italiano. Il documento non viene inviato a servizi AI esterni. Le librerie e il modello linguistico OCR vengono scaricati da CDN pubblici; per il primo caricamento è necessaria una connessione internet. I dati riconosciuti vengono mostrati in anteprima e salvati solo dopo conferma.</li><li><b>Niente pubblicità né tracciamento.</b> L’app non contiene strumenti di tracciamento e non vende né condivide i tuoi dati.</li><li><b>Solo l’amministratore modifica l’app</b> (Gianfranco Zelano).</li><li><b>Sezioni principali:</b> Turni, Busta paga, Documenti e Aggiornamenti.</li><li><b>Backup cifrato.</b> Puoi proteggere il backup con una password (AES-256-GCM): senza di essa nessuno può leggerlo. Se la perdi, non si recupera.</li><li><b>Consiglio:</b> non usare dispositivi condivisi. Se lo fai, cancella i dati dal browser dopo l’uso.</li></ul></div>`;
 {const gp=INFO.split('</div><div class="card info">'),sm=h=>h.replace(/<h3>(.*?)<\/h3>/,'<summary><b>$1</b></summary>');$("info_a").innerHTML='<details class="card info">'+sm(gp[0].replace('<div class="card info">',''))+'</details><details class="card info">'+sm(gp[1].replace(/<\/div>$/,''))+'</details>'}
 
-window.addEventListener("turni-firebase-session",e=>{const d=e.detail||{};ME=d.uid||null;ADMIN=!!d.admin;MEM=d.member||null;MYREQ=d.request||null;ready=true;refresh();if(!okAccess()){ $("lock").hidden=true;show("gate")}else{if(CUR==="gate")show("home");lock()}});
+window.addEventListener("turni-firebase-session",e=>{const d=e.detail||{};ME=d.uid||null;ADMIN=!!d.admin;MEM=d.member||null;MYREQ=d.request||null;ready=true;refresh();if(!okAccess()){ $("lock").hidden=true;show("gate")}else{if(CUR==="gate")show("turni");lock()}});
 window.addEventListener("turni-firebase-updates",e=>{mergeUpdates(Array.isArray(e.detail?.items)?e.detail.items:[])});
 boot();
 // Mostra la guida automatica solo al primo avvio, prima che venga impostato il PIN.
