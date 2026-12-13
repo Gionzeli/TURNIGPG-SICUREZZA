@@ -76,12 +76,12 @@ export function reconcileAnnualPayrollSettlementFromMultipleCU2026({
     employeeTaxReliefs,
     annualSettlementAmounts: {
       ...expectedAnnualAmounts,
-    treatmentIntegrativoEntitlement: trattamentoIntegrativoResult.annualEntitlement,
-    withheldIrpef: amounts.withheldIrpef,
-    withheldRegionalAddizionale: amounts.withheldRegionalAddizionale,
-    withheldMunicipalAddizionale: amounts.withheldMunicipalAddizionaleTaxYearAdvance + amounts.withheldMunicipalAddizionaleTaxYearBalance,
-    withheldEmployeeSocialContribution: amounts.withheldEmployeeSocialContribution,
-    withheldSubstituteTaxes: amounts.withheldSubstituteTaxes,
+      treatmentIntegrativoEntitlement: trattamentoIntegrativoResult.annualEntitlement,
+      withheldIrpef: amounts.withheldIrpef,
+      withheldRegionalAddizionale: amounts.withheldRegionalAddizionale,
+      withheldMunicipalAddizionale: amounts.withheldMunicipalAddizionaleTaxYearAdvance + amounts.withheldMunicipalAddizionaleTaxYearBalance,
+      withheldEmployeeSocialContribution: amounts.withheldEmployeeSocialContribution,
+      withheldSubstituteTaxes: amounts.withheldSubstituteTaxes,
       treatmentIntegrativoAlreadyPaid: aggregatedPaid
     }
   });
