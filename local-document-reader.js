@@ -574,7 +574,17 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
   }
   const seen = new Set();
   const unique = payrollItems.filter(item=>{const key=[item.code,item.label,item.withholding,item.competence].join("|");if(seen.has(key))return false;seen.add(key);return true;});
-  const localTaxes=unique.filter(item=>/addiz|add\\.?\\s*(?:com|reg)|IRPEF|IMPOSTA\\s+LOCALE/i.test(item.label||"")).map(item=>({code:item.code||"",label:item.label,amount:item.withholding??item.tax_base??item.competence??null,kind:/regionale/i.test(item.label)?"regionale":/comunale/i.test(item.label)?"comunale":/irpef/i.test(item.label)?"irpef":"altra",period:/\\bA\\.?P\\.?\\b/i.test(item.label)?"anno precedente":/acconto/i.test(item.label)?"acconto":/saldo/i.test(item.label)?"saldo":"non specificato",evidence:item.evidence||""}));\n  return { values, evidence, profile, leave, attendance, local_taxes: localTaxes, payroll_items: unique, warnings: unique.length ? [] : ["Non sono state riconosciute voci economiche strutturate: il documento potrebbe richiedere OCR o un layout non ancora supportato."] };
+  const localTaxes = unique
+    .filter(item => /addiz|add\.?\s*(?:com|reg)|IRPEF|IMPOSTA\s+LOCALE/i.test(item.label || ""))
+    .map(item => ({
+      code: item.code || "",
+      label: item.label,
+      amount: item.withholding ?? item.tax_base ?? item.competence ?? null,
+      kind: /regionale/i.test(item.label) ? "regionale" : /comunale/i.test(item.label) ? "comunale" : /irpef/i.test(item.label) ? "irpef" : "altra",
+      period: /\bA\.?P\.?\b/i.test(item.label) ? "anno precedente" : /acconto/i.test(item.label) ? "acconto" : /saldo/i.test(item.label) ? "saldo" : "non specificato",
+      evidence: item.evidence || ""
+    }));
+  return { values, evidence, profile, leave, attendance, local_taxes: localTaxes, payroll_items: unique, warnings: unique.length ? [] : ["Non sono state riconosciute voci economiche strutturate: il documento potrebbe richiedere OCR o un layout non ancora supportato."] };
 }
 export async function readLocalDocument(file, kind, status) {
   if (!(file instanceof Blob) || !file.size) throw new Error("Documento vuoto o non valido.");
