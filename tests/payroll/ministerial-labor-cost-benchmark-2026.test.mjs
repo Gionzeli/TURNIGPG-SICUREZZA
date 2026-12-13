@@ -33,6 +33,18 @@ test("returns the official December 2026 hourly and annual benchmark for GPG lev
   assert.equal(antirapina.hourlyEmployerCostBenchmark, 22.04);
 });
 
+test("accepts the app's numeric level 4 and maps it to Ministry level IV", () => {
+  const result = getMinisterialLaborCostBenchmark2026({
+    referenceDate: "2026-12-01",
+    contractSection: "private-security",
+    serviceType: "daytime",
+    level: "4"
+  });
+  assert.equal(result.level, "IV");
+  assert.equal(result.inputLevel, "4");
+  assert.equal(result.hourlyEmployerCostBenchmark, 21.52);
+});
+
 test("returns the official December 2026 security-services benchmark for level D", () => {
   const result = getMinisterialLaborCostBenchmark2026({
     referenceDate: "2026-12-01",
@@ -72,7 +84,7 @@ test("requires a supported contract section, service type and level", () => {
     referenceDate: "2026-12-01",
     contractSection: "private-security",
     serviceType: "daytime",
-    level: "4"
+    level: "9"
   }), /Livello vigilanza non presente/);
   assert.throws(() => getMinisterialLaborCostBenchmark2026({
     referenceDate: "2026-12-01",
