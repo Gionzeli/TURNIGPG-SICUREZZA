@@ -191,3 +191,10 @@ Fonti di consultazione:
 - https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-14-2
 
 Per evitare ambiguità, il parametro del motore è stato rinominato `consecutiveWorkDaysBeforeRecovery`: rappresenta i giorni consecutivi di lavoro effettivo prima del recupero, non una semplice differenza tra date. Se il dato non è ricostruibile dai turni con certezza, la fascia resta da verificare manualmente. Il testo consultato è una trascrizione collegata all'archivio CNEL; per decisioni individuali va confrontato con il documento contrattuale applicabile e con eventuali accordi aziendali.
+
+
+## Fascia oraria notturna: riferimento contrattuale
+
+L'art. 15 della sezione Servizi di sicurezza definisce lavoro notturno la prestazione effettuata tra le 22:00 e le 06:00. Questo riferimento serve a classificare le ore; non autorizza da solo ad applicare una percentuale economica a tutte le ore notturne. Le maggiorazioni dipendono dalla fattispecie (ordinario, straordinario, domenicale, festivo o riposo) e dalla regola applicabile.
+
+Fonte di consultazione: https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-15
