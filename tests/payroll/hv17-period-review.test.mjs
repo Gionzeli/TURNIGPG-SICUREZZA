@@ -184,3 +184,25 @@ test("exposes G4 printed fixed-pay header separately without treating P.B.T.C. a
   });
   assert.equal(result.fixedPayReview, null);
 });
+
+
+test("period review flags arithmetic differences only for explicitly supplied formula rows", () => {
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [] },
+    payrollResult: { payroll_items: [
+      {
+        code: "M1", label: "Maggiorazione campione", competence: "65,00",
+        calculation: { mode: "premium-only", quantityUnit: "hours", base: 50, quantity: 4, ratePercent: 30 }
+      },
+      {
+        code: "M2", label: "Voce non verificabile", competence: "20,00"
+      }
+    ] }
+  });
+  assert.equal(result.lineArithmeticReview.reviewed.length, 1);
+  assert.equal(result.lineArithmeticReview.reviewed[0].expectedAmount, 60);
+  assert.equal(result.lineArithmeticReview.discrepancies.length, 1);
+  assert.equal(result.lineArithmeticReview.notComparable.length, 1);
+  assert.equal(result.readiness.payrollLineArithmeticReviewed, true);
+  assert.equal(result.readiness.monetaryComparisonPerformed, false);
+});
