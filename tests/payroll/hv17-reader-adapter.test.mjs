@@ -226,3 +226,36 @@ test("fixed-pay salary and tax lines do not block an otherwise complete time com
   assert.equal(result.comparisonEligibleLines, 1);
   assert.equal(result.comparisonReady, true);
 });
+
+
+test("preserves explicit payroll quantity, base, rate and amount without guessing missing columns", () => {
+  const result = adaptHv17ReaderResults(inputs({
+    payroll_items: [
+      {
+        code: "X01",
+        label: "STRAORDINARIO",
+        competence: "150,00",
+        quantity: "5,00",
+        unit: "ORE",
+        base: "20,00",
+        rate: "150,00",
+        evidence: "X01 STRAORDINARIO 5,00 ORE 20,00 150,00"
+      },
+      {
+        code: "X02",
+        label: "RIMBORSO",
+        competence: "12,00",
+        evidence: "X02 RIMBORSO 12,00"
+      }
+    ]
+  }));
+  const [complete, sparse] = result.payrollLines;
+  assert.equal(complete.quantity, 5);
+  assert.equal(complete.base, 20);
+  assert.equal(complete.rate, 150);
+  assert.equal(complete.amount, 150);
+  assert.equal(complete.accountingType, "competence");
+  assert.equal(sparse.quantity, null);
+  assert.equal(sparse.base, null);
+  assert.equal(sparse.rate, null);
+});
