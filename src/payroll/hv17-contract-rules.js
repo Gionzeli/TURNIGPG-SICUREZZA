@@ -84,10 +84,10 @@ export const HV17_RULES = Object.freeze({
         vacationDaysPerYear: { "5+1": 25, "6+1+1": 23, "5+2": 22 },
         paidLeaveDaysPerYear: {
           technicalOperational: {
-            "5+1": { exFestivitiesAndPatron: 6, scheduleConguaglio: 7, total: 13 },
+            "5+1": { exFestivitiesAndPatron: 6, scheduleConguaglio: 7, fourthNovember: 1, total: 14 },
             "6+1+1": { absorbedBySchedule: true, separateDays: 0 }
           },
-          administrative: { exFestivitiesAndPatron: 6, annualRols: 3, total: 9 }
+          administrative: { exFestivitiesAndPatron: 6, annualRols: 3, fourthNovember: 1, total: 10 }
         },
         source: "FISASCAT CISL, CCNL Vigilanza Privata (Armata), sezioni Orario, Ferie, Permessi ed ex festività; art. 94 HV17 per permessi annuali.",
         sourceUrl: "https://fisascatcislromaelazio.it/contratti/vigilanza-privata",
