@@ -91,7 +91,7 @@ export const HV17_RULES = Object.freeze({
 
 export function getHv17Rules(section, referenceDate = HV17_CONTRACT_VERSION) {
   const date = String(referenceDate ?? "");
-  if (!/^2026-\\d{2}-\\d{2}$/.test(date) ||
+  if (!/^2026-\d{2}-\d{2}$/.test(date) ||
       date < HV17_RULES.effectiveFrom ||
       date > HV17_RULES.effectiveTo) {
     throw new TypeError("Snapshot economico HV17 non applicabile alla data indicata; serve una tabella con decorrenza verificata");
