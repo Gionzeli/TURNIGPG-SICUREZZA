@@ -95,6 +95,7 @@ function securpolAccountingMapping(item, profile) {
     "004096": { pattern: /^IND\.?LAV\.?NOTT\.? \(SNPF\)$/i, role: "night-work-allowance-snpf", accountingCategory: "competence" },
     "004101": { pattern: /^CONTRIBUTO COASCO \(FIG\.\)$/i, role: "coasco-figurative", accountingCategory: "informational" },
     "400033": { pattern: /^CESSIONE SALARI$/i, role: "salary-assignment", accountingCategory: "withholding" },
+    "ZP9960": { pattern: /^ARROTOND\\. MESE PR\\.$/i, role: "previous-month-rounding", accountingCategory: "rounding" },
     "ZP9960": { pattern: /^ARROTOND\. MESE PR\.$/i, role: "previous-month-rounding", accountingCategory: "rounding" },
     "ZPS000": { pattern: /^TRATTENUTA SINDACALE$/i, role: "union-dues", accountingCategory: "withholding" },
     "000729": { pattern: /^FONDO ASSI(?:S)?TENZA SANITARIA$/i, role: "employer-health-fund", accountingCategory: "employer-contribution" },
@@ -249,7 +250,9 @@ export function adaptHv17ReaderResults({
     };
   });
 
-  const unknownPayrollItems = payrollLines.filter(item => !item.category || item.quantityUnit === "unknown");
+  const unknownPayrollItems = payrollLines.filter(item =>
+    (!item.category && !item.payrollRole) || (item.quantityUnit === "unknown" && !item.payrollRole)
+  );
   const hasIncompleteShift = warnings.some(item => item.source === "lettore turni");
   const hasOverlappingRestHoliday = shifts.some(item => item.manualReview);
   const comparisonReady = payrollLines.length > 0 &&
