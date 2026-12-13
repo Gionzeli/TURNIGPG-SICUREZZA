@@ -37,6 +37,11 @@ export const HV17_RULES = Object.freeze({
           roadOrTransportEscort: { amount: 5.61, unit: "EUR/attendance" },
           fixedPostOrControlRoom: { amount: 4.18, unit: "EUR/attendance" },
           source: "HV17 art. 110 — indennità relative ai servizi prestati"
+        },
+        riskAttendanceAllowance: {
+          roadTransportEscortOrAntirapina: { amount: 3.12, unit: "EUR/attendance" },
+          fixedPostOrControlRoom: { amount: 0.65, unit: "EUR/attendance" },
+          source: "HV17 art. 110 — indennità relative ai servizi prestati"
         }
       },
       ordinarySchedules: {
@@ -114,6 +119,8 @@ export function resolveHv17PremiumCandidates({
   isWeeklyRest = false,
   isNight = false,
   nightAttendanceType = null,
+  isRiskService = false,
+  riskAttendanceType = null,
   isOvertime = false,
   weeklyHoursBeforeShift = 0,
   restRecoveryDays = null
@@ -152,6 +159,20 @@ export function resolveHv17PremiumCandidates({
         nightRule
           ? "Indennità giornaliera notturna per tipologia di servizio dichiarata."
           : "Indicare se la presenza notturna riguarda zona stradale/trasporto-scorta valori oppure piantonamento fisso/sala conta/centrale operativa."
+      );
+    }
+    if (isRiskService) {
+      const riskRule = riskAttendanceType === "road-transport-escort-or-antirapina"
+        ? rules.premiums.riskAttendanceAllowance.roadTransportEscortOrAntirapina
+        : riskAttendanceType === "fixed-post-or-control-room"
+          ? rules.premiums.riskAttendanceAllowance.fixedPostOrControlRoom
+          : null;
+      add(
+        "risk_attendance_allowance",
+        riskRule,
+        riskRule
+          ? "Indennità giornaliera di rischio per tipologia di servizio dichiarata."
+          : "Indicare se il servizio di rischio riguarda zona stradale/trasporto-scorta valori/antirapina oppure piantonamento fisso/sala conta/centrale operativa."
       );
     }
     if (isSunday && !isPublicHoliday) add("sunday_hourly_allowance", rules.premiums.sundayHourlyAllowance, "Ore lavorate di domenica.");
