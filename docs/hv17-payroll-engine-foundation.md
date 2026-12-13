@@ -9,33 +9,58 @@ Fondazione tecnica isolata, non ancora collegata ai calcoli della PWA e non util
 - GPG: sezione e livello da confermare con decreto e contratto individuale.
 - Portierato e sicurezza non armata: non classificati automaticamente dalla sola etichetta della mansione; occorre confermare la sezione contrattuale sul documento individuale.
 
-## Regole già implementate nel modulo isolato
+## Regole già implementate
 - Lettura orari e turni oltre mezzanotte.
 - Saldo del periodo: le carenze dei giorni ordinari compensano il surplus ordinario prima di determinare lo straordinario netto.
 - Esempio verificato: 6 ore e 12 ore, a fronte di 7h15 teoriche per giornata, producono 3h30 di surplus netto, non 4h45.
-- Lavoro nel riposo settimanale e lavoro festivo sono esclusi dal saldo ordinario e restituiti in contatori separati.
-- Ferie/permessi/malattia concorrono al saldo soltanto attraverso minuti di credito espliciti; non vengono dedotti automaticamente.
-- Le regole di maggiorazione sono ora archiviate in un modulo HV17 versionato e separate per sezione; i test impediscono di trasferire percentuali tra GPG e Servizi di sicurezza. Il modulo restituisce componenti candidate distinte e non le somma automaticamente.
+- Lavoro nel riposo settimanale e lavoro festivo esclusi dal saldo ordinario.
+- Profilo contrattuale validato senza inferire la sezione dalla mansione.
+- Calendario festività nazionali, Lunedì dell'Angelo e Santo Patrono configurabile.
+- Maggiorazioni distinte per sezione; i casi sovrapposti non vengono sommati automaticamente.
+- Ferie/permessi/malattia concorrono al saldo ore soltanto attraverso minuti di credito espliciti.
 
-## Riferimenti economici e limiti
-- Divisore orario di riferimento: 173, soggetto a verifica sul trattamento applicabile.
-- Vigilanza privata: tabella mensile pubblicata con decorrenza 01/12/2026: Q 2.434,74; 1 2.086,89; 2 1.946,09; 3 1.723,31; 4 1.528,88; 5 1.450,44; 6 1.350,44 euro.
-- Scatti singoli pubblicati: Q 31,30; 1 26,12; 2 23,83; 3 22,46; 4 21,13; 5 20,52; 6 19,66 euro.
-- Servizi di sicurezza: minimi pubblicati dal 01/12/2026: A 2.032,24; B 1.849,18; C 1.556,29; D 1.300,00; E 1.207,14 euro. Sei scatti triennali per A-D (21, 19, 17, 15 euro); livello E senza scatti e previsto per i primi 9 mesi aziendali. E.D.R. 30 euro salvo imprese in regola con i versamenti al Fondo di assistenza sanitaria integrativa.
-- Il costo medio orario ministeriale non viene trattato come paga base.
+## Ferie e permessi annuali (giorni lavorativi)
+### Vigilanza privata / GPG
+- Sistema 5+1: 25 giorni ferie; 7 giorni permesso conguaglio/ROL (un solo plafond); 6 giorni ex festività/Santo Patrono; permesso 4 novembre separato.
+- Sistema 6+1+1: 23 giorni ferie; ROL/conguaglio ed ex festività assorbiti dallo schema orario; non creare saldi aggiuntivi.
+- Amministrativi 5+2: 22 giorni ferie; 3 giorni ROL; 6 giorni ex festività/Santo Patrono.
+- Tecnico-operativi a 40 ore senza schema 5+1/6+1+1: entitlement non dedotto automaticamente, richiede distribuzione oraria individuale.
 
-## Maggiorazioni HV17 registrate (componenti non sommate automaticamente)\n\n### Vigilanza privata / GPG\n- Straordinario feriale: 30%.\n- Straordinario nel giorno di riposo settimanale: 35%.\n- Straordinario festivo: 40%.\n- Lavoro festivo: 35%.\n- Lavoro domenicale: indennità di 0,71 euro per ora.\n- Riposo settimanale lavorato: recupero del riposo e compenso del 30% della retribuzione giornaliera se recuperato entro il settimo giorno, 40% se oltre il settimo.\n- Lavoro notturno: indennità giornaliera di 5,61 euro per zona stradale/trasporto e scorta valori, oppure 4,18 euro per piantonamento fisso/sala conta/centrale operativa.\n\n### Servizi di sicurezza / fiduciari (portierato non GPG se inquadrato in questa sezione)\n- Lavoro festivo: 40% diurno, 50% notturno.\n- Lavoro domenicale: 15% diurno, 20% notturno (decorrenza 01/01/2025).\n- Riposo settimanale lavorato: recupero del riposo e compenso del 10% della retribuzione giornaliera se recuperato entro il settimo giorno, 15% se oltre.\n- Sesto giorno: 10%.\n- Straordinario feriale diurno: 25% fino alla 48ª ora settimanale, 30% dalla 49ª; notturno feriale 35%; festivo/domenicale diurno 50%, notturno 60%.\n\nLe fonti consultate non risolvono in modo sufficiente tutti i casi di cumulo tra festività, domenica, riposo, notte e straordinario. Il motore conserva le componenti distinte e richiede revisione invece di sommarle automaticamente.\n\n## Calendario festività implementato nel modulo isolato\n- Festività nazionali italiane a data fissa e Lunedì dell'Angelo calcolato per anno.\n- Santo Patrono soltanto quando la data locale viene configurata esplicitamente.\n- Il 4 novembre è segnalato separatamente come permesso contrattuale HV17 Vigilanza privata, non come festività nazionale; nel sistema 6+1+1 va verificato l'assorbimento.\n- Domenica e festività restano due attributi distinti: la coincidenza non produce automaticamente una doppia maggiorazione.\n\n## Non ancora implementato
-- Tabelle complete e storicizzate per tutte le decorrenze e sezioni.
-- Regole e percentuali per straordinario feriale, notturno, domenicale, festivo e riposo.
-- Regole di cumulabilità/non cumulabilità quando una festività cade di domenica o coincide con riposo.
-- Festività retribuite non lavorate e relativi ratei.
-- Ferie, ROL, ex festività, permessi, malattia, infortunio e maternità.
+### Servizi di sicurezza / fiduciari
+- 22 giorni ferie su 5 giorni lavorativi; 26 giorni su 6 giorni lavorativi.
+- 5 giorni annui di permessi ex festività.
+- La distribuzione su 5 o 6 giorni deve essere dichiarata; il motore non la deduce dal solo monte ore.
+
+### Saldi
+Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplicitamente forniti (es. da cedolino). Non inventa un rateo mensile né applica soglie di mese parziale non ancora validate per la specifica casistica. Il part-time richiede adeguamento secondo la distribuzione effettiva.
+
+## Malattia — riepilogo contrattuale
+- Trattamento indicato dalla fonte contrattuale: 100% per i primi 3 giorni di carenza; integrazione al 100% dal 4° al 180° giorno compreso.
+- Comporto: fino a 240 giorni per più episodi nell'anno solare; fino a 300 giorni per unico episodio morboso nell'anno solare.
+- Il modulo restituisce il riferimento contrattuale e il limite, ma non calcola l'importo netto: servono base giornaliera, indennità INPS, imponibili e storia delle assenze.
+- Oltre il 180° giorno il trattamento economico resta in revisione manuale; non viene estrapolato.
+
+## Riferimenti economici e maggiorazioni
+- Divisore orario di riferimento: 173; divisore giornaliero da verificare per sezione e schema.
+- Vigilanza privata: minimi pubblicati dal 01/12/2026: Q 2.434,74; 1 2.086,89; 2 1.946,09; 3 1.723,31; 4 1.528,88; 5 1.450,44; 6 1.350,44 euro.
+- Servizi di sicurezza: minimi dal 01/12/2026: A 2.032,24; B 1.849,18; C 1.556,29; D 1.300,00; E 1.207,14 euro.
+- GPG: straordinario feriale 30%, nel riposo 35%, festivo 40%; lavoro festivo 35%; domenicale 0,71 euro/ora; riposo lavorato con recupero e compenso 30%/40%.
+- Servizi di sicurezza: festivo 40% diurno/50% notturno; domenicale 15%/20%; riposo lavorato 10%/15%; sesto giorno 10%; straordinario secondo fasce contrattuali.
+- Le componenti di maggiorazione restano separate: cumuli e casi non risolti dalle fonti richiedono revisione.
+
+## Non ancora implementato
+- Ratei automatici e trattamento delle frazioni di mese per ferie/permessi, per ciascuna tipologia di rapporto.
+- Trattamento completo di infortunio, maternità, congedi e assenze protette.
 - INPS, IRPEF, addizionali territoriali, detrazioni, TFR e netto.
 - Confronto automatico turni/cedolino.
 - Integrazione UI e persistenza.
 
 ## Salvaguardie
 - Nessuna modifica a index.html, Service Worker, lettori PDF protetti, archivio documenti o dati esistenti.
-- Nessun deploy e nessuna modifica al branch main in questa fase.
+- Nessun deploy e nessuna modifica al branch main.
 - Prima dell'integrazione occorrono test contrattuali per ciascuna casistica e revisione delle fonti.
-\n\n## Fonti contrattuali consultate\n- FISASCAT CISL Roma e Lazio, CCNL Vigilanza Privata (HV17): https://fisascatcislromaelazio.it/contratti/vigilanza-privata\n- FISASCAT CISL Roma e Lazio, CCNL Servizi Fiduciari (HV17): https://fisascatcislromaelazio.it/contratti/servizi-fiduciari\n- Ministero del Lavoro, Decreto Direttoriale n. 50/2024 e tabelle costo medio orario (da non confondere con la paga base): https://www.lavoro.gov.it/temi-e-priorita-rapporti-di-lavoro-e-relazioni-industriali/focus/decreto-direttoriale-n.-50-dell8\n
+
+## Fonti contrattuali consultate
+- FISASCAT CISL Roma e Lazio, CCNL Vigilanza Privata (HV17): https://fisascatcislromaelazio.it/contratti/vigilanza-privata
+- FISASCAT CISL Roma e Lazio, CCNL Servizi Fiduciari (HV17): https://fisascatcislromaelazio.it/contratti/servizi-fiduciari
+- Ministero del Lavoro, Decreto Direttoriale n. 50/2024 e tabelle costo medio orario (da non confondere con la paga base): https://www.lavoro.gov.it/temi-e-priorita-rapporti-di-lavoro-e-relazioni-industriali/focus/decreto-direttoriale-n.-50-dell8
