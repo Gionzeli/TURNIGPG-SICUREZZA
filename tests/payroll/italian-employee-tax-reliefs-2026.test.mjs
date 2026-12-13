@@ -98,3 +98,29 @@ test("requires explicit eligibility and valid employment days", () => {
     employeeCategoryEligible: eligible
   }), /Giorni di lavoro/);
 });
+
+
+test("applies the permanent-contract statutory minimum after proration", () => {
+  const result = calculateEmployeeTaxReliefs2026({
+    totalIncome: 3000,
+    employmentIncome: 3000,
+    employmentDays: 30,
+    employmentType: "permanent",
+    employeeCategoryEligible: eligible
+  });
+  assert.equal(result.employmentDeduction.proratedBeforeMinimum, 160.68);
+  assert.equal(result.employmentDeduction.statutoryMinimumApplied, true);
+  assert.equal(result.employmentDeduction.proratedAmount, 690);
+});
+
+test("applies the fixed-term statutory minimum after proration", () => {
+  const result = calculateEmployeeTaxReliefs2026({
+    totalIncome: 3000,
+    employmentIncome: 3000,
+    employmentDays: 30,
+    employmentType: "fixed-term",
+    employeeCategoryEligible: eligible
+  });
+  assert.equal(result.employmentDeduction.statutoryMinimumApplied, true);
+  assert.equal(result.employmentDeduction.proratedAmount, 1380);
+});
