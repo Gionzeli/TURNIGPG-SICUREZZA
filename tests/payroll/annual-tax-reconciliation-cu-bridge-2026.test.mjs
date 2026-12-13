@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { aggregateMultipleEmployerCertificates2026 } from "../../src/payroll/multiple-employer-cu-aggregation-2026.js";
 import { reconcileAnnualPayrollSettlementFromMultipleCU2026 } from "../../src/payroll/annual-tax-reconciliation-cu-bridge-2026.js";
+import { calculateEmployeeTaxReliefs2026 } from "../../src/payroll/italian-employee-tax-reliefs-2026.js";
 
 const amounts = (overrides = {}) => ({
   employmentIncome: 14000,
@@ -40,10 +41,15 @@ const tiResult = (overrides = {}) => ({
   ...overrides
 });
 
+const employeeTaxReliefs = () => calculateEmployeeTaxReliefs2026({
+  totalIncome: 14000,
+  employmentIncome: 14000,
+  employmentDays: 365,
+  employeeCategoryEligible: true
+});
+
 const expectedAnnualAmounts = {
   grossIrpefBeforeDeductions: 3220,
-  employeeWorkTaxDeduction: 1955,
-  additionalEmployeeTaxDeduction: 0,
   otherAdmittedTaxCredits: 0,
   expectedRegionalAddizionale: 150,
   expectedMunicipalAddizionale: 60,
@@ -55,6 +61,7 @@ test("uses deduplicated CU withholding totals and TI paid from the same aggregat
   const result = reconcileAnnualPayrollSettlementFromMultipleCU2026({
     aggregatedCertificates: aggregate(),
     trattamentoIntegrativoResult: tiResult(),
+    employeeTaxReliefs: employeeTaxReliefs(),
     expectedAnnualAmounts
   });
   assert.equal(result.reconciliation.irpef.withheld, 900);
@@ -73,6 +80,7 @@ test("rejects a TI result calculated with paid amounts different from aggregated
   assert.throws(() => reconcileAnnualPayrollSettlementFromMultipleCU2026({
     aggregatedCertificates: aggregate(),
     trattamentoIntegrativoResult: tiResult({ alreadyPaid: 650 }),
+    employeeTaxReliefs: employeeTaxReliefs(),
     expectedAnnualAmounts
   }), /non coincide con le CU/);
 });
@@ -81,6 +89,7 @@ test("rejects a TI result calculated with different unique employment days", () 
   assert.throws(() => reconcileAnnualPayrollSettlementFromMultipleCU2026({
     aggregatedCertificates: aggregate(),
     trattamentoIntegrativoResult: tiResult({ employmentDays: 300 }),
+    employeeTaxReliefs: employeeTaxReliefs(),
     expectedAnnualAmounts
   }), /Giorni di lavoro/);
 });
@@ -89,6 +98,7 @@ test("does not accept an unverified CU aggregation or missing annual tax amounts
   assert.throws(() => reconcileAnnualPayrollSettlementFromMultipleCU2026({
     aggregatedCertificates: { status: "review-required" },
     trattamentoIntegrativoResult: tiResult(),
+    employeeTaxReliefs: employeeTaxReliefs(),
     expectedAnnualAmounts
   }), /Aggregazione CU/);
   const incomplete = { ...expectedAnnualAmounts };
@@ -96,6 +106,7 @@ test("does not accept an unverified CU aggregation or missing annual tax amounts
   assert.throws(() => reconcileAnnualPayrollSettlementFromMultipleCU2026({
     aggregatedCertificates: aggregate(),
     trattamentoIntegrativoResult: tiResult(),
+    employeeTaxReliefs: employeeTaxReliefs(),
     expectedAnnualAmounts: incomplete
   }), /Addizionale regionale attesa/);
 });
@@ -131,6 +142,7 @@ test("reconciles treatment paid by previous employers from a conguaglio CU witho
   const result = reconcileAnnualPayrollSettlementFromMultipleCU2026({
     aggregatedCertificates,
     trattamentoIntegrativoResult: tiResult({ alreadyPaid: 750 }),
+    employeeTaxReliefs: employeeTaxReliefs(),
     expectedAnnualAmounts
   });
   assert.deepEqual(result.includedCertificateIds, ["current-final-cu"]);
@@ -144,6 +156,7 @@ test("excludes the municipal advance for the following tax year from the current
   const result = reconcileAnnualPayrollSettlementFromMultipleCU2026({
     aggregatedCertificates: aggregate(),
     trattamentoIntegrativoResult: tiResult(),
+    employeeTaxReliefs: employeeTaxReliefs(),
     expectedAnnualAmounts
   });
   assert.equal(result.reconciliation.municipalAddizionale.withheld, 50);
