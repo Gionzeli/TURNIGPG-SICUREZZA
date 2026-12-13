@@ -6,7 +6,7 @@ on:
       - "tests/consultant/**"
       - ".github/workflows/consultant-tests.yml"
   push:
-    branches: ["feat/hv17-payroll-engine-foundation"]
+    branches: ["feat/hv17-payroll-engine-foundation", "consultant-phase2-rebased"]
     paths:
       - "src/consultant/**"
       - "tests/consultant/**"
