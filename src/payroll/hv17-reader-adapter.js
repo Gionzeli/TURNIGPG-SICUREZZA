@@ -303,9 +303,7 @@ export function adaptHv17ReaderResults({
       : unitInfo.unit === "unknown" && quantityInfo.unit !== "unknown" ? quantityInfo.unit : unitInfo.unit;
     // G4 legacy layout has no printed unit token on these exact, verified rows:
     // only there may the first numeric column be used as quantity.
-    const verifiedG4Quantity = unitInfo.source === "G4-layout-sample-v1"
-      ? firstQuantityCandidate(item?.evidence) : null;
-    const quantityCandidateBase = explicitQuantity ?? quantityInfo.value ?? verifiedG4Quantity;
+    const quantityCandidateBase = explicitQuantity ?? quantityInfo.value ?? null;
     const amountSource = item?.competence !== null && item?.competence !== undefined
       ? "competence"
       : item?.withholding !== null && item?.withholding !== undefined
@@ -326,7 +324,7 @@ export function adaptHv17ReaderResults({
     const rawRate = item?.rate ?? item?.percentage ?? null;
     const printedIvs = verifiedSecurpolIvsEvidence(item, payrollResult.profile, amount);
     const printedG4Line = verifiedG4PrintedUnitRate(item, payrollResult.profile, amount);
-    const quantityCandidate = quantityCandidateBase ?? printedG4Line?.quantity;
+    const quantityCandidate = quantityCandidateBase ?? printedG4Line?.quantity ?? null;
     const base = parseOptionalPayrollNumber(rawBase) ?? printedIvs?.base ?? null;
     const rate = parseOptionalPayrollNumber(rawRate) ?? printedIvs?.rate ?? printedG4Line?.unitRate ?? null;
     const baseSource = rawBase !== null && rawBase !== undefined && rawBase !== ""
