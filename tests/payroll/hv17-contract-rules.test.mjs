@@ -95,3 +95,40 @@ test("does not automatically stack Sunday and public holiday premiums", () => {
   assert.equal(result.candidates.some(item => item.code === "sunday_hourly_allowance"), false);
   assert.equal(result.premiumsSummed, false);
 });
+
+test("GPG night attendance allowance requires the declared service type", () => {
+  const road = resolveHv17PremiumCandidates({
+    section: "private-security",
+    isNight: true,
+    nightAttendanceType: "road-or-transport-escort"
+  });
+  const fixed = resolveHv17PremiumCandidates({
+    section: "private-security",
+    isNight: true,
+    nightAttendanceType: "fixed-post-or-control-room"
+  });
+  assert.equal(road.candidates[0].code, "night_attendance_allowance");
+  assert.equal(road.candidates[0].amount, 5.61);
+  assert.equal(road.candidates[0].unit, "EUR/attendance");
+  assert.equal(fixed.candidates[0].amount, 4.18);
+  assert.equal(fixed.candidates[0].unit, "EUR/attendance");
+});
+
+test("GPG night attendance allowance is held for review when the service type is unknown", () => {
+  const result = resolveHv17PremiumCandidates({
+    section: "private-security",
+    isNight: true
+  });
+  assert.equal(result.candidates[0].code, "night_attendance_allowance");
+  assert.equal(result.candidates[0].manualReview, true);
+  assert.equal(result.requiresManualCumulationCheck, true);
+});
+
+test("GPG daytime shifts do not receive the night attendance allowance", () => {
+  const result = resolveHv17PremiumCandidates({
+    section: "private-security",
+    isNight: false,
+    nightAttendanceType: "road-or-transport-escort"
+  });
+  assert.equal(result.candidates.some(item => item.code === "night_attendance_allowance"), false);
+});
