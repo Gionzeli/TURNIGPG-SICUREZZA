@@ -254,6 +254,10 @@ Test CI aggiornati: 120 superati, 0 falliti (workflow run 159).
 Il registro espone anche `totalsByRole`: subtotali distinti per ruolo contabile, oltre ai totali per categoria. Nel campione Securpol questo mantiene separati IVS dipendente, IRPEF trattenuta, imposta sostitutiva, addizionale regionale e addizionale comunale. Le addizionali sono importi trattenuti nel cedolino e non vengono sommate all'imponibile IRPEF; l'eventuale residuo stampato nella descrizione non viene interpretato come importo mensile né come debito residuo calcolato. I ruoli senza importo numerico leggibile restano senza totale.
 
 
+### Addizionale comunale: aliquota unica o scaglioni
+
+Il calcolatore comunale accetta ora, in alternativa all'aliquota unica, una tabella esplicita di scaglioni progressivi. La soglia di esenzione e la relativa modalità (esenzione totale sotto soglia, tassazione dell'intera base al superamento oppure sola eccedenza) restano parametri obbligatori/espliciti: non vengono dedotti dal nome del Comune. Ogni configurazione deve essere verificata per Comune e anno d'imposta.
+
 ### INPS 2026: contributo aggiuntivo dell'1%
 
 È stata aggiunta una funzione separata per il contributo aggiuntivo IVS dell'1% sulla quota annua che supera €56.224 nel 2026. Non si applica automaticamente a ogni dipendente: richiede una conferma esplicita di applicabilità basata sulla posizione assicurativa e riceve il progressivo annuo già utilizzato. Il massimale annuo, quando applicabile, deve essere passato in modo esplicito; €122.295 è il valore 2026 per le posizioni cui si applica quel massimale, non un valore universale per ogni lavoratore. La funzione calcola soltanto la quota incrementale del periodo e non modifica il contributo IVS ordinario. Riferimento: circolare INPS n. 6 del 30 gennaio 2026 e relativa comunicazione INPS sui valori contributivi 2026.
