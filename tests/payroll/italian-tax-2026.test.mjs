@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { calculateEmployeeTaxReliefs2026 } from "../../src/payroll/italian-employee-tax-reliefs-2026.js";
 import {
   calculateAnnualTax2026,
   calculateEmployeeSocialContribution,
@@ -432,4 +433,43 @@ test("verified municipal calculation requires municipality-specific annual sourc
   assert.equal(result.municipalAddizionale, 180);
   assert.equal(result.rulesVerified, true);
   assert.equal(result.requiresDomicileDateCheck, true);
+});
+
+
+test("keeps the two 2026 employee-deduction APIs in parity without double-counting the 65 euro increase", async () => {
+  const { calculateEmployeeIncomeTaxDeduction2026 } = await import("../../src/payroll/italian-tax-2026.js");
+  const cases = [
+    { total: 14000, employment: 14000, days: 365, type: "permanent" },
+    { total: 22000, employment: 22000, days: 365, type: "permanent" },
+    { total: 30000, employment: 30000, days: 365, type: "permanent" },
+    { total: 36000, employment: 36000, days: 365, type: "permanent" },
+    { total: 10000, employment: 10000, days: 180, type: "fixed-term" },
+    { total: 3000, employment: 3000, days: 30, type: "permanent" },
+    { total: 12000, employment: 0, days: 0, type: "permanent" }
+  ];
+  for (const item of cases) {
+    const taxApi = calculateEmployeeIncomeTaxDeduction2026({
+      totalIncomeForTaxCredits: item.total,
+      employmentIncome: item.employment,
+      employmentDays: item.days,
+      fixedTermContract: item.type === "fixed-term"
+    });
+    const reliefApi = calculateEmployeeTaxReliefs2026({
+      totalIncome: item.total,
+      employmentIncome: item.employment,
+      employmentDays: item.days,
+      employmentType: item.type,
+      employeeCategoryEligible: true
+    });
+    assert.equal(
+      reliefApi.employmentDeduction.proratedAmount,
+      taxApi.totalEmploymentDeduction,
+      `detrazione lavoro non coerente per reddito ${item.total}`
+    );
+    assert.equal(
+      reliefApi.additionalEmploymentDeduction.proratedAmount,
+      taxApi.additionalEmploymentDeduction,
+      `ulteriore detrazione non coerente per reddito ${item.total}`
+    );
+  }
 });
