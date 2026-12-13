@@ -101,3 +101,9 @@ Voci coperte dal campione:
 Le quantità espresse in giorni non vengono convertite in ore. La voce cumulativa domenicale/festiva 50% resta fuori dal confronto automatico delle ore perché non consente di separare le due causali. Questa mappatura non stabilisce la spettanza legale delle maggiorazioni e non presume cumuli.
 
 Fonte tecnica: documento campione anonimizzato già presente nella Library; nessun dato identificativo viene copiato nel codice. Il test CI per la nuova mappatura è stato avviato sul commit `e146f62715d0e1f02f5a816bff5068f77de7da55`; l'esito va verificato prima di dichiarare concluso il passaggio.
+
+## Aggiornamento: estrazione prudente dei valori fissi G4
+
+È stato aggiunto `src/payroll/g4-fixed-pay-extractor.js` per il riquadro G4 del cedolino campione. Riconosce esclusivamente le etichette stampate `RETRIBUZIONE DI FATTO`, `P.B.T.C.` e `SCATTI ANZ`, conservando i tre importi separati e la pagina sorgente.
+
+Importante: il campo `P.B.T.C.` resta nominato come nel documento. Non viene rinominato automaticamente "paga base" né confrontato con il minimo tabellare HV17: prima serve confermare il significato contrattuale della sigla e l'inquadramento applicabile al profilo G4. Il valore viene esposto separatamente nell'orchestratore come `g4FixedPayExtraction`. Nessun dato personale del campione è incluso nel codice.
