@@ -1,5 +1,6 @@
 import { getItalianPublicHolidayInfo } from "./italian-holidays.js";
 import { getShiftDurationMinutes } from "./hv17-engine.js";
+import { buildPayrollLedger } from "./payroll-ledger.js";
 
 function parseItalianNumber(value) {
   const normalized = String(value ?? "").replace(/\./g, "").replace(",", ".");
@@ -311,6 +312,7 @@ export function adaptHv17ReaderResults({
     shifts,
     absences,
     payrollLines,
+    payrollLedger: buildPayrollLedger(payrollLines),
     unknownPayrollItems,
     comparisonReady,
     comparisonEligibleLines: comparisonEligibleLines.length,
