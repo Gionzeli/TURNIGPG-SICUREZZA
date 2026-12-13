@@ -1029,9 +1029,10 @@ else{
    const changed=existing.type!==type||existing.post!==post||existing.start_time!==start||existing.end_time!==end||
     !!existing.is_night!==incoming.is_night||!!existing.is_sunday!==incoming.is_sunday||
     !!existing.is_piantonato!==incoming.is_piantonato||!!existing.is_rest_not_enjoyed!==incoming.is_rest_not_enjoyed||
-    Number(existing.hours||0)!==Number(incoming.hours||0);
+    Number(existing.hours||0)!==Number(incoming.hours||0)||String(existing.absenceLabel||"")!==incoming.absenceLabel||
+    String(existing.durationUnit||"")!==incoming.durationUnit;
    if(changed){
-    Object.assign(existing,{type,post,start_time:start,end_time:end,is_night:incoming.is_night,is_sunday:incoming.is_sunday,is_piantonato:incoming.is_piantonato,is_rest_not_enjoyed:incoming.is_rest_not_enjoyed,hours:incoming.hours});
+    Object.assign(existing,{type,post,start_time:start,end_time:end,is_night:incoming.is_night,is_sunday:incoming.is_sunday,is_piantonato:incoming.is_piantonato,is_rest_not_enjoyed:incoming.is_rest_not_enjoyed,hours:incoming.hours,absenceLabel:incoming.absenceLabel,durationUnit:incoming.durationUnit});
     corrected.push(existing);correctedCount++;
    }else duplicateCount++;
    continue;
