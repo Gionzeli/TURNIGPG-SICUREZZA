@@ -23,22 +23,19 @@ export const HV17_RULES = Object.freeze({
       },
       premiums: {
         ordinaryOvertimeWeekday: {
-          historicalReference: { percent: 30 },
-          source: "Art. 116 CCNL 2013-2015; continuità applicativa nel testo HV17 consolidato e negli accordi successivi non verificata.",
-          applicabilityVerified: false,
-          reviewStatus: "manual-review-until-consolidated-clause-confirmed"
+          percent: 30,
+          source: "HV17 art. 79, personale del ruolo tecnico-operativo: straordinario feriale.",
+          applicabilityVerified: true
         },
         overtimeWeeklyRest: {
-          historicalReference: { percent: 35 },
-          source: "Art. 116 CCNL 2013-2015; continuità applicativa nel testo HV17 consolidato e negli accordi successivi non verificata.",
-          applicabilityVerified: false,
-          reviewStatus: "manual-review-until-consolidated-clause-confirmed"
+          percent: 35,
+          source: "HV17 art. 79: straordinario nel giorno di riposo settimanale con diritto al recupero.",
+          applicabilityVerified: true
         },
         overtimePublicHoliday: {
-          historicalReference: { percent: 40 },
-          source: "Art. 116 CCNL 2013-2015; continuità applicativa nel testo HV17 consolidato e negli accordi successivi non verificata.",
-          applicabilityVerified: false,
-          reviewStatus: "manual-review-until-consolidated-clause-confirmed"
+          percent: 40,
+          source: "HV17 art. 79: straordinario nei giorni di festività nazionali e infrasettimanali.",
+          applicabilityVerified: true
         },
         publicHolidayWork: {
           historicalReference: { percent: 35 },
@@ -173,12 +170,12 @@ export function resolveHv17PremiumCandidates({
           ? rules.premiums.weeklyRestCompensation.recoveryWithinSevenDays
           : null;
       add("weekly_rest_compensation", restRule, "Recupero del riposo settimanale; data recupero necessaria.");
-      if (isOvertime) add("overtime_weekly_rest", null, "Maggiorazione storica 35% non applicata: continuità nel testo HV17 vigente da verificare.");
+      if (isOvertime) add("overtime_weekly_rest", rules.premiums.overtimeWeeklyRest, "Straordinario nel giorno di riposo settimanale con diritto al recupero.");
     } else if (isPublicHoliday) {
       add("public_holiday_work", null, "Maggiorazione storica 35% non applicata: continuità nel testo HV17 vigente da verificare.");
-      if (isOvertime) add("overtime_public_holiday", null, "Maggiorazione storica 40% non applicata: continuità nel testo HV17 vigente da verificare.");
+      if (isOvertime) add("overtime_public_holiday", rules.premiums.overtimePublicHoliday, "Straordinario in giorno di festività nazionale o infrasettimanale; cumulo da verificare.");
     } else if (isOvertime) {
-      add("ordinary_overtime_weekday", null, "Maggiorazione storica 30% non applicata: continuità nel testo HV17 vigente da verificare.");
+      add("ordinary_overtime_weekday", rules.premiums.ordinaryOvertimeWeekday, "Straordinario feriale del personale tecnico-operativo.");
     }
     if (isNight) {
       const nightTypeKnown = nightAttendanceType === "road-or-transport-escort" ||
