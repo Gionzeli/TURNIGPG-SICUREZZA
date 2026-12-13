@@ -117,3 +117,37 @@ test("does not run fixed-pay comparison without an explicit payroll period end",
   assert.equal(result.fixedPayReview, null);
   assert.equal(result.readiness.fixedMonthlyPayReviewed, false);
 });
+
+
+test("uses the Securpol Zucchetti page header as the fixed-pay source when supplied", () => {
+  const pageText = `
+    Paga base           Scatti
+    RETRIBUZIONE
+    I I                         1.468,88000                 84,52000
+    PROSSIMO SCATTO                                      TOTALE
+    7-2027                                              1.553,40000
+    VOCI VARIABILI DEL MESE
+  `;
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [] },
+    payrollResult: { profile: { company: "SECURPOL SPA" }, payroll_items: [] },
+    payrollPageTexts: [{ pageNumber: 2, text: pageText }],
+    payrollPeriodEndDate: "2026-12-13",
+    contractProfile: {
+      section: "private-security",
+      level: "4",
+      role: "Guardia particolare giurata",
+      employmentType: "full-time",
+      scheduleType: "6+1+1",
+      weeklyContractMinutes: 2400,
+      effectiveDate: "2026-12-01",
+      seniorityStartDate: "2017-05-10",
+      edrStatus: "unknown"
+    }
+  });
+  assert.equal(result.fixedPayExtraction.status, "extracted");
+  assert.equal(result.fixedPayExtraction.pageNumber, 2);
+  assert.equal(result.fixedPayReview.comparisons.pagaBase.actual, 1468.88);
+  assert.equal(result.fixedPayReview.comparisons.scatti.actual, 84.52);
+  assert.equal(result.fixedPayReview.comparisons.pagaBase.status, "difference-review");
+});
