@@ -38,6 +38,7 @@ test("GPG weekly-rest recovery compensation is separate from unverified overtime
     section: "private-security",
     isWeeklyRest: true,
     isOvertime: true,
+    weeklyRestRecoveryConfirmed: true,
     consecutiveWorkDaysBeforeRecovery: 5
   });
   assert.deepEqual(result.candidates.map(item => item.code), [
@@ -613,4 +614,29 @@ test("GPG weekday overtime and public-holiday premiums remain manual review unti
   }
   assert.equal(getHv17Rules("private-security").premiums.ordinaryOvertimeWeekday.applicabilityVerified, false);
   assert.equal(getHv17Rules("private-security").premiums.overtimePublicHoliday.historicalReference.percent, 40);
+});
+
+
+test("GPG weekly-rest overtime 35% requires explicit compensatory-rest confirmation", () => {
+  for (const weeklyRestRecoveryConfirmed of [false, undefined, null]) {
+    const result = resolveHv17PremiumCandidates({
+      section: "private-security",
+      isWeeklyRest: true,
+      isOvertime: true,
+      weeklyRestRecoveryConfirmed
+    });
+    const overtime = result.candidates.find(item => item.code === "overtime_weekly_rest");
+    assert.ok(overtime);
+    assert.equal(overtime.manualReview, true);
+    assert.equal(overtime.percent, undefined);
+  }
+  const confirmed = resolveHv17PremiumCandidates({
+    section: "private-security",
+    isWeeklyRest: true,
+    isOvertime: true,
+    weeklyRestRecoveryConfirmed: true
+  });
+  const overtime = confirmed.candidates.find(item => item.code === "overtime_weekly_rest");
+  assert.equal(overtime.percent, 35);
+  assert.equal(overtime.manualReview, false);
 });
