@@ -68,9 +68,9 @@ export function calculateEmployeeTaxReliefs2026({
   const employmentDeduction = Math.max(proratedOrdinaryDeduction, minimumEmploymentDeduction);
 
   let additionalAnnual = 0;
-  if (total > 20000 && total <= 32000) {
+  if (employment > 0 && ratio > 0 && total > 20000 && total <= 32000) {
     additionalAnnual = 1000;
-  } else if (total > 32000 && total <= 40000) {
+  } else if (employment > 0 && ratio > 0 && total > 32000 && total <= 40000) {
     additionalAnnual = 1000 * fourDecimalRatio((40000 - total) / 8000);
   }
   const additionalDeduction = EURO(additionalAnnual * ratio);
