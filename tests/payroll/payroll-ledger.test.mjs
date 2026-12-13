@@ -154,3 +154,24 @@ test("supports explicitly identified full-rate calculations and blocks invalid f
   assert.equal(result.reviewed[0].status, "arithmetic-match");
   assert.equal(result.notComparable.length, 1);
 });
+
+
+test("checks unit-rate payroll lines using printed quantity and five-decimal rate", () => {
+  const result = reviewPayrollLineArithmetic([
+    {
+      code: "8016", label: "Straordinario domenicale/festivo", amount: 44.96,
+      amountParseStatus: "parsed",
+      calculation: { mode: "unit-rate", quantityUnit: "hours", base: 11.24072, quantity: 4, ratePercent: 0 }
+    },
+    {
+      code: "8019", label: "Straordinario notturno", amount: 81,
+      amountParseStatus: "parsed",
+      calculation: { mode: "unit-rate", quantityUnit: "hours", base: 10.11665, quantity: 8, ratePercent: 0 }
+    }
+  ]);
+  assert.equal(result.reviewed[0].expectedAmount, 44.96);
+  assert.equal(result.reviewed[0].status, "arithmetic-match");
+  assert.equal(result.reviewed[1].expectedAmount, 80.93);
+  assert.equal(result.reviewed[1].status, "arithmetic-difference-review");
+  assert.equal(result.discrepancies.length, 1);
+});
