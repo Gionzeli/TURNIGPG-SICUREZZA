@@ -230,7 +230,7 @@ export function resolveHv17PremiumCandidates({
       add("public_holiday_work", {
         percent: isNight ? rules.premiums.publicHolidayWork.nighttimePercent : rules.premiums.publicHolidayWork.daytimePercent
       }, "Lavoro festivo " + (isNight ? "notturno" : "diurno") + ".");
-      if (isOvertime) add("overtime_holiday", { percent: isNight ? rules.premiums.overtime.holidayOrSundayNighttime : rules.premiums.overtime.holidayOrSundayDaytime }, "Straordinario festivo " + (isNight ? "notturno" : "diurno") + "; non sommare automaticamente la maggiorazione festiva ordinaria.");
+      if (isOvertime) add("overtime_holiday", isNight ? rules.premiums.overtime.holidayOrSundayNighttime : rules.premiums.overtime.holidayOrSundayDaytime, "Straordinario festivo " + (isNight ? "notturno" : "diurno") + "; non sommare automaticamente la maggiorazione festiva ordinaria.");
     } else if (isSunday) {
       add("sunday_work", {
         percent: isNight ? rules.premiums.sundayWork.nighttimePercent : rules.premiums.sundayWork.daytimePercent
