@@ -4,6 +4,7 @@ import { compareHv17ShiftsToPayroll } from "./shift-payroll-reconciliation.js";
 import { normalizeHv17EmploymentProfile } from "./hv17-profile.js";
 import { reviewPayrollLedgerAmounts } from "./payroll-ledger.js";
 import { calculateHv17FixedMonthlyPay } from "./hv17-fixed-monthly-pay.js";
+import { extractSecurpolFixedPayFromPages } from "./securpol-fixed-pay-extractor.js";
 
 /**
  * Single conservative entry point for a monthly reader-to-review workflow.
@@ -13,6 +14,7 @@ import { calculateHv17FixedMonthlyPay } from "./hv17-fixed-monthly-pay.js";
 export function reviewHv17PayrollPeriod({
   shiftResult,
   payrollResult,
+  payrollPageTexts = [],
   weeklyRestDates = [],
   contractProfile = null,
   payrollPeriodEndDate = null,
@@ -58,6 +60,10 @@ export function reviewHv17PayrollPeriod({
 
   const absences = reconcileHv17Absences({ shiftResult, payrollResult });
   const monetaryReview = reviewPayrollLedgerAmounts(adapted.payrollLedger);
+  const isSecurpol = String(payrollResult?.profile?.company ?? "").trim().toUpperCase() === "SECURPOL SPA";
+  const fixedPayExtraction = isSecurpol && payrollPageTexts.length
+    ? extractSecurpolFixedPayFromPages(payrollPageTexts)
+    : null;
 
   let normalizedProfile = null;
   const profileWarnings = [];
@@ -68,7 +74,10 @@ export function reviewHv17PayrollPeriod({
       profileWarnings.push(...normalizedProfile.warnings);
       if (payrollPeriodEndDate) {
         fixedPayReview = calculateHv17FixedMonthlyPay({
-          profile: { ...normalizedProfile, readerValues: contractProfile.readerValues ?? {} },
+          profile: {
+            ...normalizedProfile,
+            readerValues: contractProfile.readerValues ?? fixedPayExtraction?.readerValues ?? {}
+          },
           asOfDate: payrollPeriodEndDate
         });
         if (Object.values(fixedPayReview.comparisons).some(item => item.status === "difference-review")) {
@@ -76,6 +85,14 @@ export function reviewHv17PayrollPeriod({
         }
         if (Object.values(fixedPayReview.comparisons).some(item => item.status === "not-present")) {
           profileWarnings.push("Confronto paga fissa parziale: manca uno o più importi letti dal cedolino (paga base/scatti).");
+        }
+        if (fixedPayExtraction && fixedPayExtraction.status !== "extracted" && !contractProfile.readerValues) {
+          profileWarnings.push(fixedPayExtraction.reason);
+        }
+        if (fixedPayExtraction?.status === "extracted" && contractProfile.readerValues &&
+            (Number(contractProfile.readerValues.paga_base) !== fixedPayExtraction.readerValues.paga_base ||
+             Number(contractProfile.readerValues.scatti) !== fixedPayExtraction.readerValues.scatti)) {
+          profileWarnings.push("I valori fissi forniti e quelli estratti dal riquadro Securpol non coincidono: revisione manuale obbligatoria.");
         }
       }
     } catch (error) {
@@ -137,6 +154,11 @@ export function reviewHv17PayrollPeriod({
     status,
     contractProfile: normalizedProfile,
     fixedPayReview,
+    fixedPayExtraction: fixedPayExtraction ? {
+      status: fixedPayExtraction.status,
+      pageNumber: fixedPayExtraction.pageNumber ?? null,
+      source: fixedPayExtraction.source ?? null
+    } : null,
     shifts: adapted.shifts,
     absences,
     payrollLines: adapted.payrollLines,
