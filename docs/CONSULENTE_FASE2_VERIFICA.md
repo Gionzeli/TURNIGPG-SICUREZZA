@@ -140,3 +140,12 @@ Il confronto ore può quindi usare le quantità orarie verificate delle righe 80
 ## Correzione del confronto ore per retribuzione ordinaria a giorni
 
 Quando il cedolino riporta esplicitamente la retribuzione ordinaria a giorni (mappatura verificata Securpol/G4) e non una distinta voce di ore ordinarie, il confronto non segnala più falsamente una voce oraria mancante. La categoria viene marcata `not-separately-reported`, con ore attese visibili ma senza differenza calcolata. Notte e domenica restano confrontabili separatamente quando il cedolino riporta quantità orarie esplicite. Questo evita di confondere i giorni retribuiti con ore non presenti nel cedolino.
+
+
+## Aggiornamento: controllo tra prima pagina presenze e cedolino Securpol
+
+È stato aggiunto `securpol-attendance-summary.js`. Sul layout Zucchetti campione legge dal riepilogo della prima pagina le quantità `Ore ordinarie`, `Ferie` e `Straordinario` nel formato ore/minuti (`hm`), convertendole correttamente in ore decimali: ad esempio `40,30hm` significa 40 ore e 30 minuti, cioè 40,50 ore, non 40,30 ore decimali.
+
+Il controllo incrocia il totale straordinari del riepilogo con la quantità della voce Securpol `Z40030 Straordinario 30%` nel cedolino, solo se è presente una sola riga riconosciuta e l'unità è ore. Nel campione settembre 2026 il riepilogo riporta 40h30m e il cedolino 40,50000 ORE: il confronto risulta corrispondente. Se il riepilogo è incompleto, duplicato o la voce cedolino è ambigua, il risultato è `manual-review`; non viene mai interpretato come zero.
+
+Sono inoltre state validate aritmeticamente le righe Securpol con quantità e tariffa unitaria stampate, per otto codici del layout campione (retribuzione, ferie godute, straordinario 30%, domenicale, buoni pasto, riposi non goduti, piantone fisso diurno e indennità lavoro notturno a giorni). La verifica controlla quantità × tariffa unitaria contro l'importo stampato; non stabilisce la spettanza contrattuale. Se importo e riga di evidenza non coincidono, la formula viene bloccata ma quantità/unità esplicitamente stampate restano visibili.
