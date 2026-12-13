@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0B57D0">
+<title>Consulente del lavoro · Turni GPG</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f5fc;--card:#fff;--tx:#1a1c20;--muted:#555b66;--line:#c4c6d0;--blue:#0b57d0;--soft:#e7efff}
+@media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1c1f26;--tx:#e3e2e9;--muted:#c4c6d0;--line:#44474f;--blue:#a8c7fa;--soft:#243653}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,sans-serif}
+header{padding:18px max(16px,env(safe-area-inset-left));background:var(--soft);border-radius:0 0 24px 24px}
+main{max-width:850px;margin:auto;padding:16px;display:grid;gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+h1{font-size:22px;margin:0}h2{font-size:17px;margin:0 0 10px}.muted,.small{color:var(--muted);font-size:13px}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 5px}
+input,textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:110px;resize:vertical}
+button{border:0;border-radius:999px;padding:12px 20px;background:var(--blue);color:white;font-weight:700;font-size:15px}
+button:disabled{opacity:.5}button.secondary{background:var(--soft);color:var(--tx)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.check{display:flex;gap:10px;align-items:flex-start;font-size:13px}.check input{width:auto;margin-top:4px}
+#chat{display:grid;gap:10px}.msg{white-space:pre-wrap;overflow-wrap:anywhere;border-radius:14px;padding:12px;background:var(--soft)}.msg.user{background:var(--bg)}.msg b{display:block;margin-bottom:5px}
+#status{min-height:22px;color:var(--muted);font-size:13px}.warning{border-left:4px solid #c58b00;padding:10px 12px;background:var(--bg);font-size:13px}
+a{color:var(--blue)}.hidden{display:none!important}
+</style></head>
+<body>
+<header><h1>Consulente del lavoro</h1><div class="muted">Gemini · HV17 · GPG, vigilanza privata, sicurezza e portierato</div></header>
+<main>
+<section class="card">
+<h2>Collegamento Gemini</h2>
+<p class="muted">Inserisci la tua API key Google AI Studio. Rimane solo in memoria in questa pagina e viene persa quando la chiudi o ricarichi. Non inserirla in repository o messaggi.</p>
+<label for="key">API key Gemini</label><input id="key" type="password" autocomplete="off" placeholder="Incolla la tua API key" spellcheck="false">
+<div class="warning">Privacy: quando invii una domanda, il suo testo viene trasmesso a Google Gemini. Non inserire nome, codice fiscale, matricola, IBAN o altri dati personali. Non caricare documenti: questa pagina non accetta PDF o immagini.</div>
+<label class="check"><input id="consent" type="checkbox"><span>Ho letto l'informativa e acconsento all'invio delle sole domande testuali a Google Gemini.</span></label>
+</section>
+<section class="card">
+<h2>Fai una domanda</h2>
+<label for="question">La tua domanda sul contratto o sul lavoro</label>
+<textarea id="question" maxlength="12000" placeholder="Esempio: come si calcola il lavoro nel giorno di riposo secondo HV17?"></textarea>
+<div class="row"><button id="send" disabled>Invia domanda</button><button id="clear" class="secondary" type="button">Nuova conversazione</button></div>
+<div id="status" role="status" aria-live="polite"></div>
+</section>
+<section class="card"><h2>Conversazione</h2><div id="chat"><p class="muted">Le risposte appariranno qui. La conversazione resta solo in questa pagina e non viene salvata nell'app.</p></div></section>
+<section class="card small">
+<strong>Ambito e limiti</strong>
+<p>Supporto informativo su CCNL HV17, GPG, vigilanza privata, servizi di sicurezza e portierato. Le risposte devono indicare fonti e decorrenze quando verificabili e segnalare i punti incerti. Non sostituisce un consulente del lavoro, un sindacato o un legale.</p>
+<p>Questa pagina è separata dai lettori turni e cedolini: non li richiama, non legge i loro dati e non salva risultati nell'app.</p>
+<p><a href="./">Torna a Turni GPG</a></p>
+</section>
+</main>
+<script type="module">
+import { askLaborConsultant } from "./src/consultant/gemini-labor-consultant.mjs";
+const $=id=>document.getElementById(id);
+const key=$("key"),consent=$("consent"),question=$("question"),send=$("send"),status=$("status"),chat=$("chat");
+let history=[];
+function ready(){send.disabled=!(key.value.trim()&&consent.checked&&question.value.trim().length>=3)}
+[key,consent,question].forEach(el=>el.addEventListener("input",ready));
+consent.addEventListener("change",ready);
+function addMessage(role,text,result=null){const item=document.createElement("div");item.className="msg "+(role==="Tu"?"user":"");const title=document.createElement("b");title.textContent=role;const body=document.createElement("div");body.textContent=text;item.append(title,body);
+ if(result?.sources?.length){const heading=document.createElement("b");heading.textContent="Fonti consultate";item.append(heading);const list=document.createElement("ul");for(const source of result.sources){try{const u=new URL(source.uri);if(u.protocol!=="https:")continue;const li=document.createElement("li");const a=document.createElement("a");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=source.title+(source.domain?" ("+source.domain+")":"");li.append(a);list.append(li)}catch{}}item.append(list)}
+ if(result?.searchQueries?.length){const note=document.createElement("div");note.className="small";note.textContent="Ricerche Google: "+result.searchQueries.join(" · ");item.append(note)}
+ chat.append(item)}
+send.addEventListener("click",async()=>{
+ const q=question.value.trim();if(!q||!consent.checked||!key.value.trim())return;
+ send.disabled=true;status.textContent="Gemini sta elaborando…";addMessage("Tu",q);question.value="";
+ try{const result=await askLaborConsultant({apiKey:key.value,question:q,history});addMessage("Consulente",result.answer,result);history.push({role:"user",text:q},{role:"model",text:result.answer});history=history.slice(-16);status.textContent=result.disclaimer;}
+ catch(error){status.textContent="Errore: "+(error?.message||"richiesta non riuscita");}
+ finally{ready()}
+});
+$("clear").addEventListener("click",()=>{history=[];chat.replaceChildren();question.value="";status.textContent="Conversazione azzerata. La chiave resta solo in memoria finché la pagina rimane aperta.";ready()});
+window.addEventListener("pagehide",()=>{key.value="";history=[]});
+</script>
+</body></html>
