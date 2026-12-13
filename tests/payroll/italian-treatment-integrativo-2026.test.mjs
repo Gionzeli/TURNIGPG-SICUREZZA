@@ -79,6 +79,30 @@ test("between 15000 and 28000 limits treatment to excess qualifying deductions o
   assert.equal(result.annualEntitlement, 434.62);
 });
 
+test("the 15000-28000 route also requires the preliminary employment-tax capacity condition", () => {
+  const result = calculateTrattamentoIntegrativo2026({
+    incomeBaseForTreatmentIntegrativo: 22000,
+    incomeBaseReviewed: true,
+    employmentIncome: 22000,
+    employmentDays: 365,
+    employmentCategoryEligible: true,
+    employmentGrossTax: 2000,
+    employmentDeduction: 1910 + 1190 * (6000 / 13000),
+    totalGrossTax: 7000,
+    qualifyingDeductionsBeyondEmployment: {
+      familyDeductions: 9000,
+      agriculturalLoanInterestDeductions: 0,
+      principalResidenceMortgageInterestDeductions: 0,
+      legacyBuildingAndEnergyInstallmentDeductions: 0,
+      otherLegacyInstallmentDeductions: 0
+    },
+    alreadyPaid: 0
+  });
+  assert.equal(result.employmentCapienzaConditionMet, false);
+  assert.equal(result.annualEntitlement, 0);
+  assert.equal(result.balanceToPay, 0);
+});
+
 test("reconciles amounts already paid and reports potential recovery separately", () => {
   const result = calculateTrattamentoIntegrativo2026({
     incomeBaseForTreatmentIntegrativo: 14000,
