@@ -3,6 +3,7 @@ import { reconcileHv17Absences } from "./hv17-absence-reconciliation.js";
 import { compareHv17ShiftsToPayroll } from "./shift-payroll-reconciliation.js";
 import { normalizeHv17EmploymentProfile } from "./hv17-profile.js";
 import { reviewPayrollLedgerAmounts } from "./payroll-ledger.js";
+import { calculateHv17FixedMonthlyPay } from "./hv17-fixed-monthly-pay.js";
 
 /**
  * Single conservative entry point for a monthly reader-to-review workflow.
@@ -14,6 +15,7 @@ export function reviewHv17PayrollPeriod({
   payrollResult,
   weeklyRestDates = [],
   contractProfile = null,
+  payrollPeriodEndDate = null,
   toleranceHours = 0.02
 }) {
   let adapted;
@@ -59,10 +61,23 @@ export function reviewHv17PayrollPeriod({
 
   let normalizedProfile = null;
   const profileWarnings = [];
+  let fixedPayReview = null;
   if (contractProfile !== null) {
     try {
       normalizedProfile = normalizeHv17EmploymentProfile(contractProfile);
       profileWarnings.push(...normalizedProfile.warnings);
+      if (payrollPeriodEndDate) {
+        fixedPayReview = calculateHv17FixedMonthlyPay({
+          profile: { ...normalizedProfile, readerValues: contractProfile.readerValues ?? {} },
+          asOfDate: payrollPeriodEndDate
+        });
+        if (Object.values(fixedPayReview.comparisons).some(item => item.status === "difference-review")) {
+          profileWarnings.push("Una o più componenti fisse differiscono dal valore contrattuale di riferimento: richiedono verifica, non costituiscono da sole prova di errore o credito.");
+        }
+        if (Object.values(fixedPayReview.comparisons).some(item => item.status === "not-present")) {
+          profileWarnings.push("Confronto paga fissa parziale: manca uno o più importi letti dal cedolino (paga base/scatti).");
+        }
+      }
     } catch (error) {
       profileWarnings.push("Profilo contrattuale non validato: " + String(error?.message ?? error));
     }
@@ -121,6 +136,7 @@ export function reviewHv17PayrollPeriod({
   return {
     status,
     contractProfile: normalizedProfile,
+    fixedPayReview,
     shifts: adapted.shifts,
     absences,
     payrollLines: adapted.payrollLines,
@@ -134,6 +150,7 @@ export function reviewHv17PayrollPeriod({
       absenceDatesCompared: absences.dailyComparison.length > 0,
       allPayrollLinesClassified: adapted.unknownPayrollItems.length === 0,
       contractProfileValidated: profileValid && normalizedProfile !== null,
+      fixedMonthlyPayReviewed: fixedPayReview !== null,
       monetaryRowsReviewed: true,
       monetaryComparisonPerformed: false,
       netPayCalculated: false,
