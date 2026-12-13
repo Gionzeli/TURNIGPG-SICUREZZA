@@ -62,20 +62,45 @@ export function calculateEmployeeSocialContribution({ taxableContributionBase, e
 }
 
 /**
- * 2026 substitute-tax candidates. Amounts must be extracted/validated from
- * distinct payroll items; this helper does not identify eligible lines itself.
+ * 2026 substitute-tax candidates. Legal eligibility is not inferred from an
+ * amount or job title: private-sector status, qualifying CCNL renewal and
+ * statutory exclusions must be explicitly confirmed by the caller.
  */
 export function calculate2026SubstituteTax({
   priorYearEmploymentIncome,
+  employmentSector,
   qualifyingRenewalIncrease = 0,
+  renewalContractSignedDate = null,
+  qualifyingRenewalIncreaseConfirmed = false,
   qualifyingShiftAndPremiums = 0,
-  writtenWaiverOfShiftRelief = false
+  writtenWaiverOfShiftRelief = false,
+  specialTourismSupplementReceived = false
 }) {
   const priorIncome = positiveAmount(priorYearEmploymentIncome, "Reddito lavoro dipendente anno precedente");
   const renewalAmount = positiveAmount(qualifyingRenewalIncrease, "Incrementi da rinnovo");
   const shiftAmount = positiveAmount(qualifyingShiftAndPremiums, "Maggiorazioni e indennità di turno");
-  const renewalEligible = priorIncome <= 33000;
-  const shiftEligible = priorIncome <= 40000 && !writtenWaiverOfShiftRelief;
+  if (!["private", "public"].includes(employmentSector)) {
+    throw new TypeError("Settore del datore di lavoro obbligatorio: private/public");
+  }
+  if (typeof qualifyingRenewalIncreaseConfirmed !== "boolean" ||
+      typeof writtenWaiverOfShiftRelief !== "boolean" ||
+      typeof specialTourismSupplementReceived !== "boolean") {
+    throw new TypeError("Conferme di ammissibilità fiscale non valide");
+  }
+
+  let renewalDateEligible = false;
+  if (renewalContractSignedDate !== null) {
+    const date = String(renewalContractSignedDate);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + "T00:00:00Z"))) {
+      throw new TypeError("Data sottoscrizione rinnovo CCNL non valida");
+    }
+    renewalDateEligible = date >= "2024-01-01" && date <= "2026-12-31";
+  }
+  const privateSector = employmentSector === "private";
+  const renewalEligible = privateSector && priorIncome <= 33000 &&
+    qualifyingRenewalIncreaseConfirmed && renewalDateEligible;
+  const shiftEligible = privateSector && priorIncome <= 40000 &&
+    !writtenWaiverOfShiftRelief && !specialTourismSupplementReceived;
   const renewalTaxable = renewalEligible ? renewalAmount : 0;
   const shiftTaxable = shiftEligible ? Math.min(shiftAmount, 1500) : 0;
   const shiftOrdinaryTaxable = shiftAmount - shiftTaxable;
@@ -84,7 +109,8 @@ export function calculate2026SubstituteTax({
       eligible: renewalEligible,
       taxableAmount: EURO(renewalTaxable),
       substituteRatePercent: renewalEligible ? 5 : null,
-      substituteTax: EURO(renewalTaxable * 0.05)
+      substituteTax: EURO(renewalTaxable * 0.05),
+      reason: renewalEligible ? null : "Verificare settore privato, reddito 2025, rinnovo CCNL 2024-2026 e incremento effettivamente agevolabile."
     },
     shiftAndPremiums: {
       eligible: shiftEligible,
@@ -92,9 +118,10 @@ export function calculate2026SubstituteTax({
       ordinaryTaxableExcess: EURO(shiftOrdinaryTaxable),
       annualLimit: 1500,
       substituteRatePercent: shiftEligible ? 15 : null,
-      substituteTax: EURO(shiftTaxable * 0.15)
+      substituteTax: EURO(shiftTaxable * 0.15),
+      reason: shiftEligible ? null : "Verificare settore privato, reddito 2025, assenza di rinuncia scritta e cause di esclusione."
     },
-    note: "Verificare che ogni voce sia effettivamente agevolabile, non duplicata e riferita al periodo d'imposta 2026. Le due agevolazioni hanno presupposti e limiti distinti."
+    note: "Importi ammissibili da verificare voce per voce. La soglia di 1.500 euro è annuale e riguarda l'imponibile agevolabile; non identificare automaticamente tutte le maggiorazioni come agevolate."
   };
 }
 
