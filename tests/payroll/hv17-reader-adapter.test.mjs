@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { adaptHv17ReaderResults } from "../../src/payroll/hv17-reader-adapter.js";
 
-function inputs({ shifts = [], payroll_items = [] } = {}, weeklyRestDates = []) {
+function inputs({ shifts = [], payroll_items = [], profile = {} } = {}, weeklyRestDates = []) {
   return {
     shiftResult: { shifts },
-    payrollResult: { payroll_items },
+    payrollResult: { payroll_items, profile },
     weeklyRestDates
   };
 }
@@ -58,7 +58,7 @@ test("flags a weekly rest coinciding with a public holiday for manual review", (
 });
 
 test("G4 sample payroll labels remain conservative: days are not converted into hours", () => {
-  const result = adaptHv17ReaderResults(inputs({ payroll_items: [
+  const result = adaptHv17ReaderResults(inputs({ profile: { company: "G4 VIGILANZA" }, payroll_items: [
     { code: "8002", label: "LAVORO ORDINARIO (giorni)", competence: 1296.43, evidence: "8002 LAVORO ORDINARIO (giorni) 22,00 58,92864 1.296,43" },
     { code: "8016", label: "STRAOR. DOMEN./FEST. 50%", competence: 44.96, evidence: "8016 STRAOR. DOMEN./FEST. 50% 4,00 11,24072 44,96" },
     { code: "8034", label: "LAV.DOMEN. solo magg. 15%", competence: 35.97, evidence: "8034 LAV.DOMEN. solo magg. 15% 32,00 1,12407 35,97" },
@@ -71,10 +71,14 @@ test("G4 sample payroll labels remain conservative: days are not converted into 
   assert.equal(result.payrollLines[0].hours, null);
   assert.equal(result.payrollLines[1].category, null);
   assert.equal(result.payrollLines[2].category, "sunday");
-  assert.equal(result.payrollLines[2].quantityUnit, "unknown");
+  assert.equal(result.payrollLines[2].quantityUnit, "hours");
+  assert.equal(result.payrollLines[2].hours, 32);
+  assert.equal(result.payrollLines[2].quantityUnitSource, "G4-layout-sample-v1");
   assert.equal(result.payrollLines[3].category, "night");
-  assert.equal(result.payrollLines[3].hours, null);
+  assert.equal(result.payrollLines[3].quantityUnit, "hours");
+  assert.equal(result.payrollLines[3].hours, 8);
   assert.equal(result.payrollLines[4].category, null);
+  assert.equal(result.payrollLines[4].quantityUnit, "days");
   assert.equal(result.comparisonReady, false);
   assert.equal(result.monetaryComparisonPerformed, false);
 });
