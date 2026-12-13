@@ -35,7 +35,7 @@ function addDaysUtc(date, days) {
 }
 
 export function getItalianPublicHolidayInfo(dateValue, { patronSaintDate = null } = {}) {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(dateValue ?? ""));
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateValue ?? ""));
   if (!match) throw new TypeError("Data non valida: usare YYYY-MM-DD");
   const year = Number(match[1]);
   const month = Number(match[2]);
