@@ -407,3 +407,13 @@ Fonte primaria: Ministero del Lavoro e delle Politiche Sociali, D.D. n. 50/2024,
 - Il pricing richiede una quantità esplicita di presenze, non converte le ore notturne in presenze automaticamente.
 - Il resolver segnala la revisione del cumulo quando questa indennità coesiste con altre maggiorazioni. Non presume che sia sempre cumulabile con domenicale, festivo, riposo o straordinario.
 - Non è applicata ai servizi di sicurezza/portierato non armato: la relativa sezione ha regole distinte.
+
+
+### Indennità giornaliera di rischio GPG
+
+- Aggiunta come voce distinta prevista dall'art. 110: € 3,12 per presenza in zona stradale/trasporto-scorta valori/antirapina e € 0,65 per presenza in piantonamento fisso/sala conta/centrale operativa.
+- La tipologia di servizio deve essere fornita esplicitamente; il motore non la deduce dal turno o dalla postazione.
+- L'importo viene valorizzato per presenza effettiva dichiarata, non per ora.
+- Se coesiste con l'indennità notturna o altre maggiorazioni, il totale rimane sospeso fino alla verifica del cumulo. Il motore mostra le singole voci senza sommarle automaticamente.
+- Queste indennità appartengono alla sezione Vigilanza privata e non vengono trasferite ai servizi di sicurezza/portierato.
+- Riferimento testuale: CCNL HV17, art. 110; tabella economica Filcams CGIL vigilanza privata, accordo 16 febbraio 2024, con importi giornalieri dei servizi prestati.
