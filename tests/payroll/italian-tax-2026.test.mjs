@@ -52,7 +52,8 @@ test("2026 shift premium substitute tax is 15% up to 1500 and requires 2025 inco
   assert.equal(result.shiftAndPremiums.taxableAmount, 1500);
   assert.equal(result.shiftAndPremiums.ordinaryTaxableExcess, 300);
   assert.equal(result.shiftAndPremiums.substituteTax, 225);
-  assert.equal(result.renewal.eligible, false);\n  assert.equal(result.shiftAndPremiums.substituteRatePercent, 15);
+  assert.equal(result.renewal.eligible, false);
+  assert.equal(result.shiftAndPremiums.substituteRatePercent, 15);
 });
 
 test("2026 substitute relief rejects threshold excess and honors written waiver", () => {
