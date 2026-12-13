@@ -106,9 +106,9 @@ export function reconcileHv17Absences({ shiftResult, payrollResult }) {
       const row = leave[category];
       if (!row || typeof row !== "object") continue;
       leaveBalances[category] = {
-        accrued: Number.isFinite(Number(row.maturate)) ? Number(row.maturate) : null,
-        used: Number.isFinite(Number(row.godute)) ? Number(row.godute) : null,
-        residual: Number.isFinite(Number(row.residue)) ? Number(row.residue) : null,
+        accrued: row.maturate !== null && row.maturate !== undefined && Number.isFinite(Number(row.maturate)) ? Number(row.maturate) : null,
+        used: row.godute !== null && row.godute !== undefined && Number.isFinite(Number(row.godute)) ? Number(row.godute) : null,
+        residual: row.residue !== null && row.residue !== undefined && Number.isFinite(Number(row.residue)) ? Number(row.residue) : null,
         unit: "reader-unit-unverified",
         balanceFormulaChecked: false
       };
