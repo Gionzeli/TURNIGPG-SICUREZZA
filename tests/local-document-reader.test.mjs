@@ -4,6 +4,19 @@ import { __test } from "../local-document-reader.js";
 import { __test as shift444 } from "../shift-document-reader.js";
 
 
+test("Il cedolino forza la ricostruzione orizzontale anche con frammenti PDF orientati verticalmente", () => {
+  const item = (x, y, str) => ({ str, width: str.length * 4, transform: [0, 1, -1, 0, x, y] });
+  const items = [
+    item(20, 500, "PAGA BASE"),
+    item(110, 500, "1.468,88000"),
+    item(20, 480, "SCATTI"),
+    item(110, 480, "84,52000")
+  ];
+  const lines = __test.textItemsToLines(items, 0, true);
+  assert.match(lines.join("\n"), /PAGA BASE 1\.468,88000/);
+  assert.match(lines.join("\n"), /SCATTI 84,52000/);
+});
+
 test("Securpol Zucchetti: considera testo nativo anche il layout con PERIODO DI RIFERIMENTO", () => {
   const text = `SECURPOL SPA
 PERIODO DI RIFERIMENTO Settembre 2026
