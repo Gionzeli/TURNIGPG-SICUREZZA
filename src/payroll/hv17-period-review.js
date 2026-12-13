@@ -7,6 +7,7 @@ import { calculateHv17FixedMonthlyPay } from "./hv17-fixed-monthly-pay.js";
 import { extractSecurpolFixedPayFromPages } from "./securpol-fixed-pay-extractor.js";
 import { extractG4FixedPayHeader } from "./g4-fixed-pay-extractor.js";
 import { extractG4LeaveBalancesFromPages } from "./g4-leave-balance-extractor.js";
+import { extractSecurpolLeaveBalancesFromPages } from "./securpol-leave-balance-extractor.js";
 import { extractSecurpolAttendanceSummary, compareSecurpolAttendanceOvertime } from "./securpol-attendance-summary.js";
 
 /**
@@ -67,8 +68,16 @@ export function reviewHv17PayrollPeriod({
   const g4LeaveBalanceExtraction = isG4 && hasPayrollPageTexts
     ? extractG4LeaveBalancesFromPages(payrollPageTexts)
     : null;
-  const payrollResultForAbsences = !payrollResult.leave && g4LeaveBalanceExtraction?.status === "extracted"
-    ? { ...payrollResult, leave: g4LeaveBalanceExtraction.leave }
+  const securpolLeaveBalanceExtraction = isSecurpol && hasPayrollPageTexts
+    ? extractSecurpolLeaveBalancesFromPages(payrollPageTexts)
+    : null;
+  const extractedLeave = g4LeaveBalanceExtraction?.status === "extracted"
+    ? g4LeaveBalanceExtraction.leave
+    : securpolLeaveBalanceExtraction?.status === "extracted"
+      ? securpolLeaveBalanceExtraction.leave
+      : null;
+  const payrollResultForAbsences = !payrollResult.leave && extractedLeave
+    ? { ...payrollResult, leave: extractedLeave }
     : payrollResult;
   const absences = reconcileHv17Absences({ shiftResult, payrollResult: payrollResultForAbsences });
   const monetaryReview = reviewPayrollLedgerAmounts(adapted.payrollLedger);
@@ -155,6 +164,12 @@ export function reviewHv17PayrollPeriod({
       reason: g4LeaveBalanceExtraction.reason ?? "Griglia saldi G4 non estratta: revisione manuale."
     });
   }
+  if (securpolLeaveBalanceExtraction && securpolLeaveBalanceExtraction.status !== "extracted") {
+    warnings.push({
+      source: "saldi ferie/permessi Securpol",
+      reason: securpolLeaveBalanceExtraction.reason ?? "Tabella saldi Securpol non estratta: revisione manuale."
+    });
+  }
   if (comparisonError) {
     warnings.push({
       source: "confronto ore",
@@ -203,6 +218,12 @@ export function reviewHv17PayrollPeriod({
       pageNumber: fixedPayExtraction.pageNumber ?? null,
       source: fixedPayExtraction.source ?? null
     } : null,
+    securpolLeaveBalanceExtraction: securpolLeaveBalanceExtraction ? {
+      status: securpolLeaveBalanceExtraction.status,
+      pageNumber: securpolLeaveBalanceExtraction.pageNumber ?? null,
+      balances: securpolLeaveBalanceExtraction.balances ?? null,
+      reason: securpolLeaveBalanceExtraction.reason ?? null
+    } : null,
     g4LeaveBalanceExtraction: g4LeaveBalanceExtraction ? {
       status: g4LeaveBalanceExtraction.status,
       pageNumber: g4LeaveBalanceExtraction.pageNumber ?? null,
@@ -238,7 +259,7 @@ export function reviewHv17PayrollPeriod({
       readerDataAdapted: true,
       shiftHoursCompared: hoursComparison !== null,
       absenceDatesCompared: absences.dailyComparison.length > 0,
-      leaveBalancesRead: Boolean(g4LeaveBalanceExtraction?.status === "extracted" || payrollResult.leave),
+      leaveBalancesRead: Boolean(g4LeaveBalanceExtraction?.status === "extracted" || securpolLeaveBalanceExtraction?.status === "extracted" || payrollResult.leave),
       allPayrollLinesClassified: adapted.unknownPayrollItems.length === 0,
       contractProfileValidated: profileValid && normalizedProfile !== null,
       fixedMonthlyPayReviewed: fixedPayReview !== null,
