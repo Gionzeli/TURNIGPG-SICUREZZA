@@ -196,7 +196,8 @@ async function extractDocumentText(file, status, kind = "s") {
     textPages.push(textItemsToLines(content.items, page.rotate).join("\n"));
   }
   let text = textPages.join("\n\n");
-  if (text.replace(/\s/g,"").length >= 35 && /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|ORE CCNL|CODICE CNEL)/i.test(text)) return { text, rawText: rawTextPages.join("\n\n"), pageTexts: textPages, pages: pdf.numPages, source: "PDF testuale", ...(kind === "p" ? { pdfPages } : {}) };
+  const payrollTextMarkers = /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|PERIODO\s+DI\s+(?:RIFERIMENTO|RETRIBUZIONE)|ELEMENTI\s+DELLA\s+RETRIBUZIONE|VOCI\s+VARIABILI\s+DEL\s+MESE|PAGA\s+BASE|P\.?\s*B\.?\s*T\.?\s*C\.?|IMPONIBILE\s+IRPEF|TOTALE\s+COMPETENZE|TOTALE\s+TRATTENUTE|ORE\s+CCNL|CODICE\s+CNEL)/i;
+  if (text.replace(/\s/g,"").length >= 35 && payrollTextMarkers.test(text)) return { text, rawText: rawTextPages.join("\n\n"), pageTexts: textPages, pages: pdf.numPages, source: "PDF testuale", ...(kind === "p" ? { pdfPages } : {}) };
   status && (status.textContent = "PDF scansionato: avvio OCR italiano sul dispositivo…");
   const ocrPages = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
