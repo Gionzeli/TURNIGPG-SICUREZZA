@@ -245,3 +245,17 @@ Fonti:
 - Permessi annuali GPG: https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-94.
 
 Avvertenza: le regole sono una base contrattuale informativa. Regimi part-time, accordi aziendali/territoriali, assenze non retribuite, eventi di malattia in continuazione e situazioni individuali richiedono dati e verifiche ulteriori. Nessun saldo viene certificato automaticamente.
+
+
+## Aggiornamento — lettura saldi G4 dal riquadro Cedolino TS
+
+Aggiunto un estrattore isolato per la griglia finale del cedolino G4: FERIE, PERMESSI, ROL, FEST., FLESS. e B.ORE. L'estrattore usa le posizioni delle intestazioni e dei valori nella riga stampata, mantiene separati maturato/goduto/residuo/apertura e conserva le celle vuote come null. Se trova più griglie o non riesce ad associare una quantità a una colonna in modo univoco, non sceglie un valore e segnala revisione manuale.
+
+L'orchestratore di periodo collega il risultato ai saldi assenze solo quando:
+- l'azienda è esplicitamente identificata come G4 Vigilanza;
+- il chiamante fornisce il testo delle pagine;
+- il lettore non ha già fornito un oggetto saldi più autorevole.
+
+I saldi G4 restano con unità non verificata (ore/giorni non dedotti), formula di quadratura non verificata e nessuna conversione automatica. Il parser non modifica il lettore PDF né accede direttamente al file binario. Il campione di prova è anonimizzato e non vengono copiati dati identificativi nel codice.
+
+Test CI sul commit codice `7f12a8e230eb420883950d466dad37c065c93857`: motore HV17 **316/316 superati**, 0 falliti, sintassi OK; consulente **5/5 superati**. Totale 321/321. Nessuna modifica ai lettori operativi, OCR, Service Worker, calendario, storage o dati della PWA.
