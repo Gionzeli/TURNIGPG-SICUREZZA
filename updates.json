@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.467",
+    "d": "2026-12-13",
+    "t": "Cedolino Securpol: anteprima completa e voci fiscali distinte",
+    "b": "L'anteprima del cedolino diventa scorrevole e mostra tutte le voci senza il limite del messaggio di conferma del browser. Il lettore separa imponibili fiscali, detrazioni, arrotondamenti e trattenute effettive; recupera anche contributo COASCO e CIGS. Il lettore turni mantiene invariata la propria logica."
+  },
+  {
     "v": "3.466",
     "d": "2026-12-13",
     "t": "Cedolino Zucchetti: ricomposizione voci su più righe",
