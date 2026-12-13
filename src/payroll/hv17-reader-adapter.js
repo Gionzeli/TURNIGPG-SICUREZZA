@@ -29,7 +29,7 @@ function verifiedSecurpolIvsEvidence(item, profile, parsedAmount) {
   if (String(item?.code ?? "").trim() !== "Z00000") return null;
   if (!/^CONTRIBUTO IVS$/i.test(String(item?.label ?? "").trim())) return null;
   const evidence = String(item?.evidence ?? "");
-  const match = evidence.match(/CONTRIBUTO IVS\\s+([\\d.]+,\\d{2})\\s+([\\d,]+)%\\s+([\\d.]+,\\d{2})/i);
+  const match = evidence.match(/CONTRIBUTO IVS\s+([\d.]+,\d{2})\s+([\d,]+)%\s+([\d.]+,\d{2})/i);
   if (!match) return null;
   const contributionBase = parseItalianNumber(match[1]);
   const printedRate = parseItalianNumber(match[2]);
