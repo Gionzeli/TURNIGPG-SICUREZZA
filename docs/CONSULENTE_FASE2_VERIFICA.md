@@ -73,3 +73,9 @@ Il risultato espone separatamente:
 Non somma queste categorie in un lordo o netto: un imponibile non è un importo da aggiungere, contributi e imposte hanno basi e funzioni diverse, e un importo duplicato resta escluso dal subtotale. Il subtotale competenze non viene presentato come lordo fiscale certificato. Il calcolo del netto e il confronto monetario con un totale stampato sul cedolino restano disattivati finché non è disponibile una mappatura completa e verificata.
 
 Test HV17 sul commit `3b860a5c71b9a2430ba4bbee2d989b686a38e8b4`: 260 superati, 0 falliti. Nessuna modifica ai lettori, OCR, service worker, calendario o PWA operativa.
+
+## Aggiornamento: confronto paga fissa nel controllo di periodo
+
+L'orchestratore può ora eseguire `calculateHv17FixedMonthlyPay` quando riceve sia un profilo HV17 valido sia una data finale del periodo esplicita (`payrollPeriodEndDate`). Il confronto di paga base, scatti ed E.D.R. usa soltanto valori cedolino forniti esplicitamente in `contractProfile.readerValues`; se mancano, il risultato li segnala come non presenti. Le differenze sono avvisi di verifica e non vengono trasformate automaticamente in crediti o sottopagamenti.
+
+Questo confronto non è ancora estratto automaticamente dalle righe del cedolino: la mappatura dei campi paga base/scatti deve essere verificata per ciascun layout aziendale prima di automatizzarla. I valori contrattuali restano limitati alla decorrenza delle tabelle presenti nel motore.
