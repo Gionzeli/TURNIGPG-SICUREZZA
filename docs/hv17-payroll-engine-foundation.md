@@ -171,3 +171,11 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 
 
 - GitHub Actions sul commit codice `f17fed030adbffbc531560979afe71db60ace087`: 108 test superati, 0 falliti (inclusi 8 nuovi test sul trattamento integrativo 2026). Il commit documentale successivo non cambia il codice.
+
+
+## Riconciliazione fiscale e previdenziale annuale
+- Nuovo modulo `annual-tax-reconciliation-2026.js`: confronta imposta lorda IRPEF, detrazioni lavoro, ulteriori crediti espliciti, addizionali regionale/comunale, contributi lavoratore e imposte sostitutive con le trattenute annuali effettivamente lette dai cedolini/CU.
+- Il trattamento integrativo maturato è riconciliato separatamente e sottratto dal saldo complessivo ancora da versare.
+- Il modulo non decide aliquote, basi imponibili o detrazioni: tutti gli importi attesi devono provenire da calcoli verificati o documenti. Se manca un dato obbligatorio, il calcolo si ferma.
+- Non restituisce un netto finale: è una riconciliazione annuale, non una busta paga simulata. Evita di sommare due volte trattenute già incluse in altri totali.
+- Test GitHub Actions sul commit codice da confermare dopo completamento della CI.
