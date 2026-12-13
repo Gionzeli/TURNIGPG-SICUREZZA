@@ -175,7 +175,7 @@ export function reviewHv17PayrollPeriod({
   const profileValid = contractProfile === null || normalizedProfile !== null;
   const status = comparisonError
     ? "review-blocked-invalid-comparison-input"
-    : !profileValid || !allShiftRowsComplete || adapted.unknownPayrollItems.length
+    : !profileValid || !allShiftRowsComplete || adapted.unknownPayrollItems.length || hoursComparison?.hasOverlappingShifts
       ? "review-requires-manual-review"
       : hoursComparison?.discrepancies.length || absences.discrepancies.length
         ? "review-discrepancies-found"
