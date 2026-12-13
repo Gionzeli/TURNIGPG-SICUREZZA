@@ -105,6 +105,10 @@ test("compares actual employer cost per worked hour with the official benchmark"
     actualAnnualEmployerCost: 35000,
     actualAnnualWorkedHours: 1578,
     actualCostScope: "Costo aziendale annuo completo verificato, incluse voci di sicurezza",
+    actualContractSection: "private-security",
+    actualLevel: "4",
+    actualServiceType: "daytime",
+    actualReferenceDate: "2026-12-01",
     benchmark
   });
   assert.equal(result.actualHourlyCost, 22.18);
@@ -125,18 +129,62 @@ test("rejects incomplete or invalid actual-cost comparison inputs", () => {
     actualAnnualEmployerCost: 1000,
     actualAnnualWorkedHours: 0,
     actualCostScope: "scope",
+    actualContractSection: "private-security",
+    actualLevel: "IV",
+    actualServiceType: "daytime",
+    actualReferenceDate: "2026-12-01",
     benchmark
   }), /Ore annue mediamente lavorate/);
   assert.throws(() => compareEmployerCostToMinisterialBenchmark2026({
     actualAnnualEmployerCost: 1000,
     actualAnnualWorkedHours: 1000,
     actualCostScope: "",
+    actualContractSection: "private-security",
+    actualLevel: "IV",
+    actualServiceType: "daytime",
+    actualReferenceDate: "2026-12-01",
     benchmark
   }), /Perimetro del costo effettivo/);
   assert.throws(() => compareEmployerCostToMinisterialBenchmark2026({
     actualAnnualEmployerCost: 1000,
     actualAnnualWorkedHours: 1000,
     actualCostScope: "scope",
+    actualContractSection: "private-security",
+    actualLevel: "IV",
+    actualServiceType: "daytime",
+    actualReferenceDate: "2026-12-01",
     benchmark: {}
   }), /Benchmark ministeriale 2026 non valido/);
+});
+
+test("rejects a comparison when the actual section, level, service or date differs", () => {
+  const benchmark = getMinisterialLaborCostBenchmark2026({
+    referenceDate: "2026-12-01",
+    contractSection: "private-security",
+    serviceType: "daytime",
+    level: "IV"
+  });
+  const base = {
+    actualAnnualEmployerCost: 35000,
+    actualAnnualWorkedHours: 1578,
+    actualCostScope: "Costo annuo verificato",
+    actualContractSection: "private-security",
+    actualLevel: "4",
+    actualServiceType: "daytime",
+    actualReferenceDate: "2026-12-01",
+    benchmark
+  };
+  assert.doesNotThrow(() => compareEmployerCostToMinisterialBenchmark2026(base));
+  assert.throws(() => compareEmployerCostToMinisterialBenchmark2026({
+    ...base, actualContractSection: "security-services"
+  }), /non coincidono/);
+  assert.throws(() => compareEmployerCostToMinisterialBenchmark2026({
+    ...base, actualLevel: "5"
+  }), /non coincidono/);
+  assert.throws(() => compareEmployerCostToMinisterialBenchmark2026({
+    ...base, actualServiceType: "nighttime"
+  }), /non coincidono/);
+  assert.throws(() => compareEmployerCostToMinisterialBenchmark2026({
+    ...base, actualReferenceDate: "2027-01-01"
+  }), /non coincidono/);
 });
