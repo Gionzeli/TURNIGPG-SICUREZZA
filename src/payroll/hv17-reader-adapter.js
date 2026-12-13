@@ -325,6 +325,13 @@ export function adaptHv17ReaderResults({
       rate,
       rateRaw: rawRate,
       rateSource,
+      calculation: item?.calculation && typeof item.calculation === "object" ? {
+        mode: item.calculation.mode ?? null,
+        quantityUnit: item.calculation.quantityUnit ?? null,
+        base: parseOptionalPayrollNumber(item.calculation.base),
+        quantity: parseOptionalPayrollNumber(item.calculation.quantity),
+        ratePercent: parseOptionalPayrollNumber(item.calculation.ratePercent)
+      } : null,
       quantityUnitSource: explicitUnit !== "unknown" ? "reader-explicit-unit" : unitInfo.unit !== "unknown" ? unitInfo.source : quantityInfo.source,
       hours: canCompareHours ? quantityCandidate : null,
       amount,
