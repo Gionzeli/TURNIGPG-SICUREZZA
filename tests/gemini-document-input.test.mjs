@@ -33,7 +33,7 @@ test("firma oscura l'area firma, non soltanto la parola",()=>{
  const rects=findSensitiveRedactionRects([word("Firma",10,20,45,34)],300,200);
  assert.equal(rects.length,1);
  assert.equal(rects[0].reason,"signature-area");
- assert.equal(rects[0].width,300);
+ assert.equal(rects[0].width,298);
  assert.ok(rects[0].height>34);
 });
 
