@@ -178,3 +178,16 @@ Ulteriore protezione del risolutore HV17:
 - lo straordinario notturno continua a usare la regola specifica del 35%, senza richiedere la fascia diurna.
 
 I controlli non arrotondano né inventano dati. Le percentuali rimangono candidate contrattuali e i cumuli tra qualificazioni restano non automatici.
+
+
+## Riscontro testuale degli articoli sul riposo settimanale
+
+Il testo HV17 consultato riporta:
+- Vigilanza privata, art. 73: recupero del riposo e compenso del 30% se il recupero avviene entro il settimo giorno; 40% se avviene dopo sette giorni consecutivi di effettivo lavoro.
+- Servizi di sicurezza, art. 14 della relativa sezione: recupero del riposo e compenso del 10%; 15% se il recupero avviene dopo sette giorni consecutivi di effettivo lavoro.
+
+Fonti di consultazione:
+- https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-73
+- https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-14-2
+
+Per evitare ambiguità, il parametro del motore è stato rinominato `consecutiveWorkDaysBeforeRecovery`: rappresenta i giorni consecutivi di lavoro effettivo prima del recupero, non una semplice differenza tra date. Se il dato non è ricostruibile dai turni con certezza, la fascia resta da verificare manualmente. Il testo consultato è una trascrizione collegata all'archivio CNEL; per decisioni individuali va confrontato con il documento contrattuale applicabile e con eventuali accordi aziendali.
