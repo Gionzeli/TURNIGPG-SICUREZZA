@@ -6,6 +6,8 @@ const inpsContributionResult = {
   taxYear: 2026,
   employeeContributionWithheld: 137.85,
   employerContributionsNet: 307.15,
+  employerContributionsGross: 357.15,
+  employerCreditsTotal: 50,
   status: "calculated-from-explicit-verified-rates-and-bases"
 };
 
