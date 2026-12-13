@@ -63,3 +63,12 @@ test("rejects inferred section, invalid schedule and invalid leave inputs", () =
   assert.throws(() => calculateLeaveBalance({ opening: -1 }), /non negativo/);
   assert.throws(() => getHv17SicknessTreatment({ dayNumber: 0, episodeType: "single-episode" }), /non valido/);
 });
+
+test("GPG technical 40-hour schedule exposes separate 6-day ROL and 6 ex-holiday allowance", () => {
+  const rules = getHv17LeaveEntitlements({ section: "private-security", scheduleType: "weekly40" });
+  assert.equal(rules.vacationDays, null);
+  assert.equal(rules.rolDays, 6);
+  assert.equal(rules.exHolidayDays, 6);
+  assert.equal(rules.fourthNovemberDays, 1);
+  assert.equal(rules.requiresManualConfiguration, true);
+});
