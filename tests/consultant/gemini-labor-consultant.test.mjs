@@ -18,10 +18,10 @@ test("history limited to 8 and sanitized to text turns", () => {
   assert.equal(c.at(-1).parts[0].text,"domanda");
 });
 test("API call returns answer and never accepts file arguments", async()=>{
-  const fake=async(url,opts)=>({ok:true,status:200,json:async()=>({candidates:[{content:{parts:[{text:"Risposta con fonte da verificare"}]}}]})});
+  const fake=async(url,opts)=>({ok:true,status:200,json:async()=>({candidates:[{content:{parts:[{text:"Risposta con fonte da verificare"}]},groundingMetadata:{groundingChunks:[{web:{title:"Fonte ufficiale",uri:"https://example.gov.it/norma",domain:"example.gov.it"}}],webSearchQueries:["CCNL HV17"]}}]})});
   const r=await askLaborConsultant({apiKey:"A".repeat(32),question:"Quesito HV17",fetchImpl:fake});
   assert.match(r.answer,/fonte/);
-  assert.match(r.disclaimer,/informativa/);
+  assert.match(r.disclaimer,/informativa/);\n  assert.equal(r.grounded,true);\n  assert.equal(r.sources[0].uri,"https://example.gov.it/norma");
 });
 test("privacy notice states text-only cloud processing",()=>{
   assert.match(consultantPrivacyNotice(),/Google Gemini/);
