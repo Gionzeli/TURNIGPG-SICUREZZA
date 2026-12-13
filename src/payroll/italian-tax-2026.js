@@ -273,17 +273,20 @@ export function calculateMunicipalAddizionale({
 
 
 /**
- * TUIR art. 13, paragraphs 1 and 1.1, tax year 2026.
- * The total income must already be computed with the statutory exclusions
- * (including the principal home and appurtenances). Work days and employment
- * type are explicit; this does not calculate the taxable income itself.
+ * TUIR art. 13, paragraphs 1, 1.1 and 6, tax year 2026.
+ * The income base and the employment income/days must be reviewed inputs.
+ * Statutory minimums (690/1380) are applied after prorating, and all ratios
+ * are truncated to four decimal places as required by paragraph 6.
+ * The separate 2025 Budget Law additional deduction is exposed separately.
  */
 export function calculateEmployeeIncomeTaxDeduction2026({
   totalIncomeForTaxCredits,
+  employmentIncome,
   employmentDays,
   fixedTermContract = false
 }) {
   const income = positiveAmount(totalIncomeForTaxCredits, "Reddito complessivo rilevante per le detrazioni");
+  const workIncome = positiveAmount(employmentIncome, "Reddito da lavoro dipendente");
   const days = Number(employmentDays);
   if (!Number.isInteger(days) || days < 0 || days > 365) {
     throw new TypeError("Giorni di lavoro non validi: usare un valore da 0 a 365");
@@ -291,36 +294,58 @@ export function calculateEmployeeIncomeTaxDeduction2026({
   if (typeof fixedTermContract !== "boolean") {
     throw new TypeError("Tipologia contratto non valida");
   }
+  if (workIncome > 0 && days === 0) {
+    throw new TypeError("I giorni di lavoro sono obbligatori se il reddito da lavoro è positivo");
+  }
 
-  // TUIR art. 13, comma 6: retain only the first four decimal places.
   const ratio = Math.floor((days / 365) * 10000) / 10000;
   let annualAmount = 0;
   let band = "over-50000";
-
-  if (income <= 15000) {
+  if (workIncome > 0 && income <= 15000) {
     band = "up-to-15000";
-    annualAmount = Math.max(1955, fixedTermContract ? 1380 : 690);
-  } else if (income <= 28000) {
+    annualAmount = 1955;
+  } else if (workIncome > 0 && income <= 28000) {
     band = "15000-to-28000";
     annualAmount = 1910 + 1190 * (Math.floor(((28000 - income) / 13000) * 10000) / 10000);
-  } else if (income <= 50000) {
+  } else if (workIncome > 0 && income <= 50000) {
     band = "28000-to-50000";
     annualAmount = 1910 * (Math.floor(((50000 - income) / 22000) * 10000) / 10000);
   }
 
-  const ordinaryDeduction = EURO(annualAmount * ratio);
-  const additional65 = income > 25000 && income <= 35000 ? EURO(65 * ratio) : 0;
+  const ordinaryBeforeMinimum = EURO(annualAmount * ratio);
+  const statutoryMinimum = workIncome > 0 && days > 0 && income <= 15000
+    ? (fixedTermContract ? 1380 : 690)
+    : 0;
+  const ordinaryDeduction = Math.max(ordinaryBeforeMinimum, statutoryMinimum);
+  const additional65 = workIncome > 0 && income > 25000 && income <= 35000
+    ? EURO(65 * ratio)
+    : 0;
+
+  let additionalAnnual = 0;
+  if (workIncome > 0 && income > 20000 && income <= 32000) {
+    additionalAnnual = 1000;
+  } else if (workIncome > 0 && income > 32000 && income <= 40000) {
+    additionalAnnual = 1000 * (Math.floor(((40000 - income) / 8000) * 10000) / 10000);
+  }
+  const additionalEmploymentDeduction = EURO(additionalAnnual * ratio);
+
   return {
     taxYear: 2026,
-    legalReference: "TUIR art. 13, commi 1, 1.1 e 6",
+    legalReference: "TUIR art. 13, commi 1, 1.1 e 6; L. 207/2024, art. 1, commi 6-9",
     band,
     totalIncomeForTaxCredits: EURO(income),
+    employmentIncome: EURO(workIncome),
     employmentDays: days,
     workPeriodRatio: ratio,
     fixedTermContract,
-    ordinaryDeduction,
+    ordinaryDeductionBeforeMinimum: ordinaryBeforeMinimum,
+    statutoryMinimumApplied: statutoryMinimum > ordinaryBeforeMinimum,
+    statutoryMinimumAmount: statutoryMinimum || null,
+    ordinaryDeduction: EURO(ordinaryDeduction),
     additional65,
     totalEmploymentDeduction: EURO(ordinaryDeduction + additional65),
-    note: "Stima della detrazione da lavoro dipendente. Il reddito complessivo deve essere già determinato secondo il TUIR; verificare cumulo di rapporti, categorie reddituali, incapienza e conguaglio. Non include detrazioni familiari o altri oneri."
+    additionalEmploymentDeduction,
+    combinedEmploymentTaxDeductions: EURO(ordinaryDeduction + additional65 + additionalEmploymentDeduction),
+    note: "Calcolo preliminare. Il reddito complessivo e il reddito da lavoro devono essere classificati e verificati separatamente. La detrazione minima di 690/1.380 euro si applica dopo la proporzione per il periodo di lavoro. L'ulteriore detrazione L. 207/2024 è esposta a parte; non confonderla con la detrazione art. 13. Verificare cumulo rapporti, incapienza e conguaglio."
   };
 }
