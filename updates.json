@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.462",
+    "d": "2026-12-13",
+    "t": "Busta paga: addizionali regionali e comunali separate",
+    "b": "Il lettore classifica e mostra separatamente IRPEF, addizionale regionale e addizionale comunale, distinguendo acconto e voci dell’anno precedente quando indicato. Gli importi restano collegati alla singola voce del cedolino e non vengono conteggiati due volte. Il lettore turni resta invariato."
+  },
+  {
     "v": "3.461",
     "d": "2026-12-13",
     "t": "Busta paga: voci riconosciute conservate e consultabili",
