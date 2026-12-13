@@ -88,6 +88,24 @@ test("preserves unknown payroll lines instead of dropping or guessing them", () 
   assert.equal(result.unknownPayrollItems[0].amount, 12.34);
 });
 
+
+test("does not mark comparison ready when a shift is incomplete or rest overlaps a holiday", () => {
+  const validPayroll = [{
+    code: "H01",
+    label: "LAVORO ORDINARIO ORE",
+    competence: 100,
+    evidence: "H01 LAVORO ORDINARIO ORE 8,00 12,50 100,00"
+  }];
+  const overlap = adaptHv17ReaderResults(inputs({
+    shifts: [{ date: "2026-12-25", type: "turno", post: "RONDA", start_time: "06:00", end_time: "14:00" }]
+  }, ["2026-12-25"]));
+  assert.equal(overlap.comparisonReady, false);
+  const incomplete = adaptHv17ReaderResults(inputs({
+    shifts: [{ date: "2026-12-01", type: "turno", post: "", start_time: "06:00", end_time: "14:00" }]
+  }));
+  assert.equal(incomplete.comparisonReady, false);
+});
+
 test("rejects malformed reader payloads and incomplete shifts without deleting the source", () => {
   assert.throws(() => adaptHv17ReaderResults({ shiftResult: {}, payrollResult: { payroll_items: [] } }), /lettore turni/);
   const result = adaptHv17ReaderResults(inputs({
