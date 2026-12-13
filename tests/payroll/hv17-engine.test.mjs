@@ -7,7 +7,8 @@ import {
   parseClockMinutes,
   reconcileHv17PeriodHours,
   suggestHv17SectionForActivity,
-  splitHv17SecurityWeekdayOvertimeBands
+  splitHv17SecurityWeekdayOvertimeBands,
+  splitHv17ShiftByCivilDateAndNight
 } from "../../src/payroll/hv17-engine.js";
 
 test("parses times and handles overnight shifts", () => {
@@ -143,4 +144,43 @@ test("assigns all weekday overtime to the from-49th band when 48 hours are alrea
 test("validates overtime band inputs", () => {
   assert.throws(() => splitHv17SecurityWeekdayOvertimeBands({ weeklyHoursBeforeShift: -1, overtimeHours: 1 }), /Ore settimanali precedenti non valide/);
   assert.throws(() => splitHv17SecurityWeekdayOvertimeBands({ weeklyHoursBeforeShift: 40, overtimeHours: -1 }), /Ore straordinarie non valide/);
+});
+
+
+test("splits a cross-midnight shift into explicit date and night/day bands", () => {
+  const result = splitHv17ShiftByCivilDateAndNight({
+    startDate: "2026-12-13",
+    startTime: "20:00",
+    endDate: "2026-12-14",
+    endTime: "06:00",
+    nightWindowStart: "22:00",
+    nightWindowEnd: "06:00",
+    dayClassificationByDate: {
+      "2026-12-13": { weekday: "sunday", publicHoliday: false, weeklyRest: false },
+      "2026-12-14": { weekday: "monday", publicHoliday: false, weeklyRest: false }
+    }
+  });
+  assert.equal(result.totalMinutes, 600);
+  assert.deepEqual(result.segments.map(s => [s.date, s.durationMinutes, s.isNight]), [
+    ["2026-12-13", 120, false],
+    ["2026-12-13", 120, true],
+    ["2026-12-14", 360, true]
+  ]);
+  assert.equal(result.premiumsPriced, false);
+});
+
+test("requires explicit calendar classification and rejects invalid or overlong ranges", () => {
+  const base = {
+    startDate: "2026-12-13", startTime: "22:00",
+    endDate: "2026-12-14", endTime: "06:00",
+    nightWindowStart: "22:00", nightWindowEnd: "06:00",
+    dayClassificationByDate: {}
+  };
+  assert.throws(() => splitHv17ShiftByCivilDateAndNight(base), /Classificazione calendario mancante/);
+  assert.throws(() => splitHv17ShiftByCivilDateAndNight({
+    ...base, endDate: "2026-12-15", endTime: "00:00"
+  }), /durata massima 24 ore/);
+  assert.throws(() => splitHv17ShiftByCivilDateAndNight({
+    ...base, startDate: "2026-02-30"
+  }), /Data turno non valida/);
 });
