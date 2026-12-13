@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.464",
+    "d": "2026-12-13",
+    "t": "Correzione ricostruzione orizzontale cedolini Securpol",
+    "b": "Il lettore busta paga ricostruisce le righe del PDF in orizzontale anche quando alcuni frammenti di testo hanno orientamento interno verticale, evitando che codice, descrizione e importo vengano separati. La correzione è limitata al lettore cedolini: il lettore turni mantiene la propria logica. Controlli automatici superati; la lettura del PDF reale deve ancora essere confermata sul telefono."
+  },
+  {
     "v": "3.463",
     "d": "2026-12-13",
     "t": "Corretto riconoscimento del cedolino Securpol",
