@@ -3,6 +3,9 @@ export const HV17_CONTRACT_VERSION = "2026-12-01";
 export const HV17_RULES = Object.freeze({
   code: "HV17",
   effectiveFrom: "2026-12-01",
+  effectiveTo: "2026-12-31",
+  source: "Accordo economico HV17 del 16 febbraio 2024, tabelle conglobate con decorrenza 1 dicembre 2026; riscontro tabellare Filcams CGIL.",
+  archiveSource: "Archivio nazionale dei contratti collettivi CNEL, codice HV17.",
   currency: "EUR",
   hourlyDivisor: 173,
   monthlyPayments: 14,
@@ -86,7 +89,13 @@ export const HV17_RULES = Object.freeze({
   }
 });
 
-export function getHv17Rules(section) {
+export function getHv17Rules(section, referenceDate = HV17_CONTRACT_VERSION) {
+  const date = String(referenceDate ?? "");
+  if (!/^2026-\\d{2}-\\d{2}$/.test(date) ||
+      date < HV17_RULES.effectiveFrom ||
+      date > HV17_RULES.effectiveTo) {
+    throw new TypeError("Snapshot economico HV17 non applicabile alla data indicata; serve una tabella con decorrenza verificata");
+  }
   const rules = HV17_RULES.sections[section];
   if (!rules) throw new TypeError("Sezione HV17 non valida");
   return rules;
@@ -99,6 +108,7 @@ export function getHv17Rules(section) {
  */
 export function resolveHv17PremiumCandidates({
   section,
+  referenceDate = HV17_CONTRACT_VERSION,
   isPublicHoliday = false,
   isSunday = false,
   isWeeklyRest = false,
@@ -107,7 +117,7 @@ export function resolveHv17PremiumCandidates({
   weeklyHoursBeforeShift = 0,
   restRecoveryDays = null
 }) {
-  const rules = getHv17Rules(section);
+  const rules = getHv17Rules(section, referenceDate);
   const candidates = [];
   const add = (code, rule, condition) => {
     candidates.push({ code, ...(rule || {}), manualReview: !rule, condition });
