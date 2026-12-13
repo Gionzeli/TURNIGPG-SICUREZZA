@@ -285,3 +285,23 @@ Il calcolatore comunale accetta ora, in alternativa all'aliquota unica, una tabe
 - Il modulo non interpreta direttamente i quadri della CU, non decide le agevolazioni, non calcola IRPEF o netto e non stabilisce se una CU sia giuridicamente conguagliata: la classificazione e la mappatura restano conferme necessarie.
 - Test dedicati per due datori, giorni sovrapposti, CU annuali che sostituiscono o consolidano altre CU, doppio conteggio, importi mancanti e casi ambigui.
 
+
+
+## Detrazioni lavoro dipendente 2026: coerenza normativa e arrotondamenti — 13/12/2026
+
+- Corretto il calcolo art. 13 TUIR: il rapporto dei giorni e i rapporti delle fasce di reddito sono troncati alle prime quattro cifre decimali.
+- Il minimo effettivo di €690 (tempo indeterminato) o €1.380 (tempo determinato) viene applicato dopo la proporzione per il periodo di lavoro, non prima. Il precedente calcolo che moltiplicava il minimo per i giorni è stato eliminato.
+- La detrazione aggiuntiva di €65 per redditi oltre €25.000 e fino a €35.000 resta distinta dalla detrazione ordinaria ed è rapportata ai giorni.
+- L'ulteriore detrazione L. 207/2024 (fino a €1.000, con riduzione tra €32.000 e €40.000) è esposta separatamente: non viene confusa con la detrazione art. 13. Anche la somma non imponibile per redditi fino a €20.000 resta separata e non entra nel totale delle detrazioni IRPEF.
+- Per evitare classificazioni arbitrarie, la funzione richiede il reddito da lavoro dipendente separatamente dal reddito complessivo utile alle detrazioni. Se il reddito da lavoro è zero, non attribuisce detrazioni da lavoro.
+- Fonti: art. 13 TUIR, testo vigente al 13/12/2026; L. 207/2024, art. 1, commi 4-9. Il calcolo resta preliminare e richiede basi reddituali classificate e verificate.
+
+## Conguaglio annuale collegato alle CU aggregate — 13/12/2026
+
+- Aggiunto `annual-tax-reconciliation-cu-bridge-2026.js`: il conguaglio riceve le ritenute effettive dal risultato delle CU dopo esclusione delle certificazioni sostituite o consolidate.
+- Il bridge verifica che il trattamento integrativo sia stato calcolato sugli stessi importi CU effettivamente pagati (punto 391), sullo stesso reddito da lavoro e sugli stessi giorni distinti. Se uno dei valori non coincide, blocca la riconciliazione.
+- Il punto 392 (trattamento riconosciuto ma non erogato) non viene sommato al pagato.
+- IRPEF, addizionali regionale/comunale, contributi lavoratore e imposte sostitutive restano voci separate. Le imposte attese e le basi di calcolo devono essere fornite esplicitamente; il bridge non deduce aliquote o imponibili dai totali CU.
+- L'IRPEF lorda dichiarata nelle CU è mostrata come riferimento, non viene trattata automaticamente come IRPEF attesa.
+- Il trattamento integrativo non viene descritto come debito fiscale: un saldo positivo è credito ancora da erogare al lavoratore; un saldo negativo è solo un importo potenzialmente da recuperare, subordinato alle verifiche e alle regole di recupero.
+- Test dedicati per coerenza tra CU, trattamento integrativo, giorni distinti e blocco dei dati discordanti.
