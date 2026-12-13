@@ -58,7 +58,7 @@ test("returns the official December 2026 security-services benchmark for level D
 });
 
 test("does not extrapolate the benchmark outside December 2026", () => {
-  for (const referenceDate of ["2026-11-30", "2027-01-01", "invalid"]) {
+  for (const referenceDate of ["2026-11-30", "2027-01-01", "invalid", "2026-12-1", "2026-12-32"]) {
     assert.throws(() => getMinisterialLaborCostBenchmark2026({
       referenceDate,
       contractSection: "private-security",
