@@ -47,7 +47,8 @@ test("does not interpret missing attendance calendar as zero absences", () => {
     shifts: [{ date: "2026-12-06", type: "ferie", post: "" }]
   }));
   assert.equal(result.comparisonComplete, false);
-  assert.equal(result.dailyComparison.length, 0);
+  assert.equal(result.dailyComparison.length, 1);
+  assert.equal(result.dailyComparison[0].status, "missing-from-payroll");
   assert.ok(result.warnings.some(x => x.reason.includes("calendario presenze")));
 });
 
