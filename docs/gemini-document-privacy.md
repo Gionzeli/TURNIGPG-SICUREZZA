@@ -4,10 +4,13 @@
 
 - Cedolini e turni vengono letti esclusivamente da Gemini Developer API tramite Firebase AI Logic (GoogleAIBackend).
 - Non viene caricato né eseguito alcun motore di lettura locale, modello ONNX o runtime di inferenza sul dispositivo.
-- L'app invia direttamente a Google un PDF, JPG, PNG o WEBP originale, solo dopo consenso esplicito.
-- Prima dell'invio il codice controlla formato e dimensione; non esegue oscuramento, anonimizzazione o rimozione dei metadati.
-- Gemini riceve istruzioni per ignorare nomi, cognomi, codici fiscali, matricole, IBAN, indirizzi, recapiti, firme e identificativi. Questa istruzione non oscura i dati e non garantisce che il servizio non li tratti: i dati visibili nel documento vengono trasmessi.
-- La risposta deve essere JSON. L'app normalizza e valida i campi, mostra un'anteprima e salva soltanto dopo conferma.
+- Il flusso attualmente attivo nell'interfaccia resta il lettore locale protetto: la nuova pipeline Gemini non è ancora collegata ai pulsanti di importazione.
+- `gemini-document-input.js` introduce una preparazione locale per PDF: rasterizzazione pagina per pagina, OCR locale italiano, oscuramento delle righe riconosciute come dati personali, rimozione dei metadati tramite esportazione PNG e rilevamento dei codici QR/barcode quando il browser lo supporta.
+- Se una pagina contiene immagini e il browser non può verificare QR/barcode, oppure l'OCR non fornisce testo sufficiente, la preparazione si interrompe e il documento non viene inviato.
+- La preparazione richiede inoltre una revisione visiva esplicita di tutte le pagine; la conferma è un passaggio separato (`confirmGeminiRedactionReview`). L'interfaccia di anteprima/revisione deve ancora essere implementata.
+- `firebase-ai-reader.js` ora rifiuta il PDF originale e accetta esclusivamente pagine PNG prodotte dalla pipeline locale e registrate come verificate. Il controllo impedisce l'invio accidentale del Blob originale da questo modulo.
+- La rilevazione automatica non può garantire da sola di individuare ogni firma manoscritta o ogni dato personale non etichettato: la revisione visiva è obbligatoria. Fino a quando la UI non mostra tutte le pagine oscurate e non raccoglie la conferma, Gemini non è utilizzabile dall'app.
+- La risposta Gemini deve essere JSON; l'integrazione successiva dovrà confrontarla con OCR locale, mostrare differenze e salvare soltanto dopo conferma.
 
 ## Piano gratuito e limiti
 
@@ -25,9 +28,12 @@ Firebase continua a gestire autenticazione, membership e le altre funzioni confi
 
 ## Regola di rilascio
 
-Non dichiarare la lettura funzionante finché non è stata provata con PDF reali autorizzati di cedolino e turni, verificando:
-1. avvio della chiamata Gemini;
-2. gestione visibile degli errori Firebase/Google, senza timeout generici che nascondono il motivo;
-3. JSON valido e campi verificati;
-4. anteprima e conferma prima del salvataggio;
-5. assenza di chiamate a motori locali o provider a pagamento.
+Non dichiarare la lettura Gemini attiva finché non sono completati e provati con PDF reali autorizzati di cedolino e turni tutti i passaggi:
+1. anteprima di tutte le pagine rasterizzate e oscurate localmente;
+2. controllo QR/barcode e richiesta di revisione umana per firme o dati personali residui;
+3. blocco certo dell'invio se la protezione non è verificata;
+4. chiamata Gemini con sole pagine PNG protette, mai con il PDF originale;
+5. confronto campo per campo tra OCR locale e Gemini, con conflitti evidenziati e senza sovrascritture silenziose;
+6. gestione esplicita degli errori/quota Google e nessun provider a pagamento;
+7. anteprima e conferma prima del salvataggio;
+8. test Android e iPhone, inclusi PDF testuali e scansioni.
