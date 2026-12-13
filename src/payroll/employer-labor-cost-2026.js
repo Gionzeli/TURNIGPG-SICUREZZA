@@ -91,10 +91,16 @@ export function calculateEmployerLaborCost2026({
     };
   });
 
+  const inpsCreditCodes = new Set(
+    (inpsContributionResult.employerCredits ?? []).map(item => String(item?.code ?? ""))
+  );
   const creditCodes = new Set();
   const credits = otherEmployerCredits.map((item, index) => {
     const code = textValue(item?.code, "Codice credito aziendale " + (index + 1));
     if (creditCodes.has(code)) throw new TypeError("Credito aziendale duplicato: " + code);
+    if (inpsCreditCodes.has(code)) {
+      throw new TypeError("Credito già applicato nel calcolo INPS: " + code);
+    }
     creditCodes.add(code);
     const label = textValue(item?.label, "Descrizione credito " + code);
     const source = textValue(item?.source, "Fonte credito " + code);
