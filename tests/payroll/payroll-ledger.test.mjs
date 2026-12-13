@@ -70,3 +70,13 @@ test("rounds aggregate values to cents without merging quantity, base or rate", 
   assert.equal(ledger.rows[0].base, 5.0525);
   assert.equal(ledger.rows[0].rate, 30);
 });
+
+test("normalizes whitespace when detecting exact duplicate candidates", () => {
+  const ledger = buildPayrollLedger([
+    row({ label: "Retribuzione   ordinaria" }),
+    row({ label: " RETRIBUZIONE ordinaria " })
+  ]);
+  assert.equal(ledger.duplicateGroups.length, 1);
+  assert.equal(ledger.counts.duplicateCandidates, 2);
+  assert.equal(ledger.totals.competence.amount, null);
+});
