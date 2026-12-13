@@ -549,8 +549,11 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     const parts = [row[2]];
     for (let j = i + 1; j < lines.length && !codeRow.test(lines[j]); j++) {
       const next = cleanText(lines[j]);
+      moneyRx.lastIndex = 0;
+      const continuationHasMoney = moneyRx.test(next);
+      moneyRx.lastIndex = 0;
       if (/^(?:[-–—]\s*)?(?:COMPETENZE|TRATTENUTE|VALORE\s+BUONI\s+PASTO)\b/i.test(next) &&
-          moneyRx.test(next)) {
+          continuationHasMoney) {
         parts.push(next);
         i = j;
       } else {
