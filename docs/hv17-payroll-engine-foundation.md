@@ -329,3 +329,12 @@ Il conguaglio annuale somma solo acconto e saldo dell'anno corrente; l'acconto d
 
 La distinzione è coerente con le istruzioni 730/2026, che separano le ritenute di acconto comunale, saldo e acconto dell'anno successivo (C11, C12 e C13; dati CU 26, 27 e 29). Queste istruzioni riguardano il periodo d'imposta 2025: prima di mappare le CU relative al 2026 occorrerà verificare il modello e le istruzioni CU 2027.
 Fonti: Agenzia delle Entrate, Quadro C 730/2026 e istruzioni Redditi PF 2026; Dipartimento delle Finanze, archivio aliquote comunali per anno.
+
+
+## Addizionali regionali e comunali 2026: regole con fonte verificata
+
+- Aggiunta una funzione regionale con aliquote Puglia 2026 ricavate dal DPGR n. 3 del 28 maggio 2026: 1,33%, 2,13%, 3,23%, 3,33% per i quattro scaglioni. Fonte primaria: Regione Puglia e BURP.
+- Per le altre Regioni non è impostata un'aliquota predefinita: servono scaglioni ufficiali 2026, fonte e conferma esplicita.
+- Aggiunto un wrapper comunale rigoroso: richiede codice e denominazione del Comune, anno 2026, regola aliquota/scaglioni, soglia e modalità di esenzione, fonte della delibera e conferma della verifica. Il semplice valore di aliquota non basta.
+- In entrambi i casi resta da controllare il domicilio fiscale alla data prevista dalla legge. Non si presume che il Comune del luogo di lavoro coincida con quello fiscalmente competente.
+- Il Dipartimento delle Finanze pubblica elenchi comunali distinti per annualità e aggiornati con le delibere; l'aliquota va quindi letta per Comune e anno, non copiata da un anno precedente.
