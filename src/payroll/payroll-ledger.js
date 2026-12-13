@@ -98,10 +98,29 @@ export function buildPayrollLedger(payrollLines = []) {
     }];
   }));
 
+  // Role subtotals keep distinct withholding streams (e.g. IRPEF,
+  // regional/municipal addizionali, IVS) separate instead of collapsing them.
+  const roles = [...new Set(normalizedRows.map(row => row.role).filter(Boolean))].sort();
+  const totalsByRole = Object.fromEntries(roles.map(role => {
+    const selected = normalizedRows.filter(row => row.role === role);
+    const included = selected.filter(row => row.includedInTotals);
+    const centsTotal = included.reduce((sum, row) => sum + cents(row.amount), 0);
+    return [role, {
+      category: selected[0]?.category ?? "unclassified",
+      amount: included.length ? fromCents(centsTotal) : null,
+      includedRows: included.length,
+      excludedRows: selected.length - included.length,
+      status: selected.some(row => row.reviewRequired)
+        ? "partial-review"
+        : included.length ? "complete-from-readable-rows" : "no-readable-rows"
+    }];
+  }));
+
   const parsedRows = normalizedRows.filter(row => row.amountParseStatus === "parsed");
   return {
     rows: normalizedRows,
     totals,
+    totalsByRole,
     duplicateGroups,
     counts: {
       totalRows: normalizedRows.length,
