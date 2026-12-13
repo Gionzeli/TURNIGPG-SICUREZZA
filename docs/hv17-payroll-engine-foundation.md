@@ -57,20 +57,23 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 - Addizionale comunale, detrazioni lavoro/familiari e IRPEF netta restano da configurare e validare prima di qualsiasi stima del netto.
 
 ## Confronto turni/cedolino — adattatore isolato
-- Accetta turni già normalizzati e voci cedolino con categoria esplicita.
-- Confronta separatamente ore ordinarie, riposo, festivo, notturno e domenicale.
-- Le ore notturne e domenicali sono dimensioni sovrapposte, non totali da sommare alle ore ordinarie.
-- Le voci cedolino non mappate restano in elenco e non vengono scartate.
-- Ferie, ROL, permessi e malattia non vengono confusi con ore lavorate: avranno un confronto assenze separato.
-- Gestisce turni notturni oltre mezzanotte e quota domenicale effettiva del turno.
-- Non modifica i lettori PDF protetti e non salva né corregge automaticamente il cedolino.
+- `hv17-reader-adapter.js` riceve direttamente le strutture restituite dai lettori protetti v3.467: `shifts` e `payroll_items`.
+- I turni spezzati mantengono data, fascia oraria e postazione separati.
+- Riposo settimanale classificato soltanto da date esplicitamente fornite; domenica, festività e Santo Patrono sono marcati separatamente.
+- Riposo coincidente con festività, turno incompleto e 4 novembre generano avvisi; non si applicano cumuli automatici.
+- Ferie, permessi e riposi senza turno restano nel blocco assenze e non diventano ore lavorate.
+- Le voci cedolino sono conservate con codice, descrizione, importo ed evidenza originale; le descrizioni note generano soltanto categorie candidate.
+- Il campione G4 mostra `LAVORO ORDINARIO (giorni)`: i 22,00 sono giorni e non vengono convertiti in ore. Le voci domenicali/festive cumulative restano ambigue.
+- Il lettore protetto non espone sempre quantità e unità in campi separati: quando l'unità non è esplicita, le ore restano nulle e il confronto automatico viene bloccato.
+- Le voci non riconosciute restano visibili; non vengono eliminate né trasformate in trattenute o competenze presunte.
+- L'adattatore non modifica i lettori, non salva dati e non calcola importi. È ancora isolato: manca il collegamento alla PWA e una mappatura completa verificata per Securpol e G4.
 
 ## Non ancora implementato
 - Ratei automatici e trattamento delle frazioni di mese per ferie/permessi, per ciascuna tipologia di rapporto.
 - Trattamento completo di infortunio, maternità, congedi e assenze protette.
 - Calcolo fiscale completo del netto: detrazioni lavoro/familiari, addizionale comunale, ulteriori regole regionali e conguaglio annuale.
 - Calcolo TFR completo, rivalutazione e verifica della retribuzione utile.
-- Collegamento dell'adattatore ai dati reali dei due lettori PDF, con mappatura verificata delle voci cedolino.
+- Collegamento dell'adattatore alla PWA e mappatura verificata delle quantità/ore per tutti i layout Securpol e G4.
 - Confronto degli importi e delle maggiorazioni dopo la verifica della base oraria, aliquote e cumuli.
 - Integrazione UI e persistenza.
 
