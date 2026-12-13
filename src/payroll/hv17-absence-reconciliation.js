@@ -129,8 +129,9 @@ export function reconcileHv17Absences({ shiftResult, payrollResult }) {
         accrued: row.maturate !== null && row.maturate !== undefined && Number.isFinite(Number(row.maturate)) ? Number(row.maturate) : null,
         used: row.godute !== null && row.godute !== undefined && Number.isFinite(Number(row.godute)) ? Number(row.godute) : null,
         residual: row.residue !== null && row.residue !== undefined && Number.isFinite(Number(row.residue)) ? Number(row.residue) : null,
-        unit: "reader-unit-unverified",
-        balanceFormulaChecked: false
+        unit: row.unit === "days" || row.unit === "hours" ? row.unit : "reader-unit-unverified",
+        balanceFormulaChecked: row.balanceFormulaChecked === true,
+        balanceFormulaStatus: row.balanceFormulaStatus ?? "not-checked"
       };
     }
   }
