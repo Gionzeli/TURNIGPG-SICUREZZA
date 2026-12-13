@@ -149,6 +149,33 @@ function securpolAccountingMapping(item, profile) {
 }
 
 
+function verifiedSecurpolPrintedUnitRate(item, profile, parsedAmount) {
+  if (String(profile?.company ?? "").trim().toUpperCase() !== "SECURPOL SPA") return null;
+  const code = String(item?.code ?? "").trim();
+  const label = String(item?.label ?? "").trim();
+  const supported = {
+    "Z00001": /^RETRIBUZIONE$/i,
+    "Z00250": /^FERIE GODUTE$/i,
+    "Z40030": /^STRAORDINARIO 30%$/i,
+    "000293": /^IND\\.?LAV\\.?DOMENICA$/i,
+    "001226": /^BUONI PASTO CIT BARI BAT$/i,
+    "001367": /^RIPOSI NON GODUTI 40%$/i,
+    "004095": /^PIANT\\.?FISSO DIURNO$/i,
+    "004096": /^IND\\.?LAV\\.?NOTT\\.? \\(SNPF\\)$/i
+  };
+  if (!supported[code]?.test(label)) return null;
+  const evidence = String(item?.evidence ?? "").trim();
+  const prefix = (code + " " + label).toUpperCase().replace(/\\s+/g, " ");
+  if (!evidence.toUpperCase().replace(/\\s+/g, " ").startsWith(prefix + " ")) return null;
+  const match = /(?:^|\\s)(\\d{1,3}(?:\\.\\d{3})*,\\d{2,5}|\\d+,\\d{2,5})\\s+(\\d+(?:,\\d{1,5})?)\\s+(ORE|GG|GIORNI|MESE)\\s+(\\(?-?\\d{1,3}(?:\\.\\d{3})*,\\d{2}\\)?|\\(?-?\\d+,\\d{2}\\)?)$/i.exec(evidence);
+  if (!match) return null;
+  const unitRate = parseItalianNumber(match[1]);
+  const quantity = parseItalianNumber(match[2]);
+  const quantityUnit = /^(ORE)$/i.test(match[3]) ? "hours" : /^(MESE)$/i.test(match[3]) ? "months" : "days";
+  const printedEvidenceAmount = parsePayrollAmount(match[4]);
+  if (![unitRate, quantity, printedEvidenceAmount, parsedAmount].every(Number.isFinite) || unitRate < 0 || quantity < 0 || Math.abs(Math.abs(printedEvidenceAmount) - Math.abs(parsedAmount)) > 0.01) return null;
+  return { unitRate, quantity, quantityUnit, amount: printedEvidenceAmount, source: "SECURPOL-ZUCCHETTI-exact-line-evidence-v1" };
+}
 function verifiedG4PrintedUnitRate(item, profile, parsedAmount) {
   if (String(profile?.company ?? "").trim().toUpperCase() !== "G4 VIGILANZA") return null;
   const code = String(item?.code ?? "").trim();
@@ -323,10 +350,11 @@ export function adaptHv17ReaderResults({
     const rawBase = item?.base ?? item?.calculation_base ?? null;
     const rawRate = item?.rate ?? item?.percentage ?? null;
     const printedIvs = verifiedSecurpolIvsEvidence(item, payrollResult.profile, amount);
+    const printedSecurpolLine = verifiedSecurpolPrintedUnitRate(item, payrollResult.profile, amount);
     const printedG4Line = verifiedG4PrintedUnitRate(item, payrollResult.profile, amount);
-    const quantityCandidate = quantityCandidateBase ?? printedG4Line?.quantity ?? null;
+    const quantityCandidate = quantityCandidateBase ?? printedSecurpolLine?.quantity ?? printedG4Line?.quantity ?? null;
     const base = parseOptionalPayrollNumber(rawBase) ?? printedIvs?.base ?? null;
-    const rate = parseOptionalPayrollNumber(rawRate) ?? printedIvs?.rate ?? printedG4Line?.unitRate ?? null;
+    const rate = parseOptionalPayrollNumber(rawRate) ?? printedIvs?.rate ?? printedSecurpolLine?.unitRate ?? printedG4Line?.unitRate ?? null;
     const baseSource = rawBase !== null && rawBase !== undefined && rawBase !== ""
       ? "reader-explicit-field" : printedIvs ? printedIvs.source : "not-available";
     const rateSource = rawRate !== null && rawRate !== undefined && rawRate !== ""
@@ -349,7 +377,7 @@ export function adaptHv17ReaderResults({
       rate,
       rateRaw: rawRate,
       rateSource,
-      calculation: printedG4Line ? { mode: "unit-rate", quantityUnit: unit, base: printedG4Line.unitRate, quantity: printedG4Line.quantity, ratePercent: 0, unitRate: printedG4Line.unitRate } : item?.calculation && typeof item.calculation === "object" ? {
+      calculation: printedSecurpolLine ? { mode: "unit-rate", quantityUnit: printedSecurpolLine.quantityUnit, base: printedSecurpolLine.unitRate, quantity: printedSecurpolLine.quantity, ratePercent: 0, unitRate: printedSecurpolLine.unitRate } : printedG4Line ? { mode: "unit-rate", quantityUnit: unit, base: printedG4Line.unitRate, quantity: printedG4Line.quantity, ratePercent: 0, unitRate: printedG4Line.unitRate } : item?.calculation && typeof item.calculation === "object" ? {
         mode: item.calculation.mode ?? null,
         quantityUnit: item.calculation.quantityUnit ?? null,
         base: parseOptionalPayrollNumber(item.calculation.base),
