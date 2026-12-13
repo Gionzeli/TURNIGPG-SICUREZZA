@@ -104,6 +104,15 @@ test("requires explicit, non-negative monthly totals and item detail", () => {
   }), /Dettaglio costi e crediti mensili mancante/);
 });
 
+test("rejects monthly totals whose component sums do not reconcile", () => {
+  assert.throws(() => aggregateAnnualEmployerLaborCost2026({
+    monthlyResults: [month("2026-01", { estimatedEmployerLaborCost: 1 })]
+  }), /Totali mensili non coerenti/);
+  assert.throws(() => aggregateAnnualEmployerLaborCost2026({
+    monthlyResults: [month("2026-01", { employerInpsContributions: 250 })]
+  }), /Totali mensili non coerenti/);
+});
+
 test("groups TFR accrual, TFR revaluation, INAIL and other employer costs separately", () => {
   const result = aggregateAnnualEmployerLaborCost2026({
     monthlyResults: [month("2026-01", {
