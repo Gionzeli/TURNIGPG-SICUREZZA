@@ -441,7 +441,7 @@ function parsePayroll(text, pdfPages = []) {
   const lines = String(text || "").split(/\r?\n/).map(cleanText).filter(Boolean);
   const raw = lines.join("\n"), flat = raw.replace(/\s+/g," ");
   const profile = {};
-  const cnel = flat.match(/(?:Codice\s+)?CNEL\s+([A-Z0-9]+)/i); if (cnel) profile.cnel = cnel[1].toUpperCase();  const role = flat.match(/\b(PORTIERE\s+PRIVATO|GUARDIA\s+PART\.?\s*GIUR\.?|GUARDIA\s+PARTICOLARE\s+GIURATA|GPG|OPERATORE\s+FIDUCIARIO)(?=\s|$|[.,])/i); if (role) profile.role = role[1].toUpperCase();
+  const cnel = flat.match(/(?:Codice\s+)?CNEL\s+([A-Z0-9]+)/i); if (cnel) profile.cnel = cnel[1].toUpperCase(); const employer=flat.match(/\b(SECURPOL(?:\s+SPA)?|G4\s+VIGILANZA(?:\s+S\.?P\.?A\.?)?)\b/i); if(employer) profile.company=/^G4/i.test(employer[1])?"G4 VIGILANZA":"SECURPOL"; const payrollMonth=flat.match(/\b(GENNAIO|FEBBRAIO|MARZO|APRILE|MAGGIO|GIUGNO|LUGLIO|AGOSTO|SETTEMBRE|OTTOBRE|NOVEMBRE|DICEMBRE)\s+(20\d{2})\b/i); if(payrollMonth) profile.payroll_month=payrollMonth[1].toUpperCase()+" "+payrollMonth[2]; const role = flat.match(/\b(PORTIERE\s+PRIVATO|GUARDIA\s+PART\.?\s*GIUR\.?|GUARDIA\s+PARTICOLARE\s+GIURATA|GPG|OPERATORE\s+FIDUCIARIO)(?=\s|$|[.,])/i); if (role) profile.role = role[1].toUpperCase();
   const level = flat.match(/\b[A-F]\s+([1-7])\s+\d{2,3},\d{2}\b/i) || flat.match(/\bLIVELLO\s+([1-7])\b/i); if (level) profile.level = level[1];
   const section = flat.match(/\b(VIGILANZA\s+PRIVATA|SERVIZI\s+FIDUCIARI|SERVIZI\s+DI\s+SICUREZZA)\b/i); if (section) profile.section = section[1];
   const values = {}, evidence = {};
