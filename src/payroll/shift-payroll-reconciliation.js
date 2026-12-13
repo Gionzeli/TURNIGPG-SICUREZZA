@@ -64,12 +64,15 @@ export function compareHv17ShiftsToPayroll({ shifts, payrollItems, toleranceHour
   const incompletePayrollItems = [];
   const categoryHasIncompleteHours = new Set();
   const shiftDetails = [];
+  const shiftIntervals = [];
 
   for (const shift of shifts) {
     if (!validDate(shift?.date)) throw new TypeError("Data turno non valida: " + shift?.date);
     const kind = String(shift?.kind ?? "");
     if (!DAY_KINDS.has(kind)) throw new TypeError("Tipo turno non valido: " + kind);
     const minutes = getShiftDurationMinutes(shift.startTime, shift.endTime);
+    const intervalStart = Date.parse(shift.date + "T00:00:00Z") / 60000 + parseClockMinutes(shift.startTime);
+    shiftIntervals.push({ index: shiftIntervals.length, date: shift.date, post: String(shift.post ?? ""), start: intervalStart, end: intervalStart + minutes });
     if (kind === "ordinary" || kind === "rest" || kind === "holiday") {
       expectedMinutes[kind] += minutes;
     }
@@ -85,6 +88,22 @@ export function compareHv17ShiftsToPayroll({ shifts, payrollItems, toleranceHour
       nightMinutes: night,
       kind
     });
+  }
+
+  const overlappingShiftPairs = [];
+  for (let i = 0; i < shiftIntervals.length; i += 1) {
+    for (let j = i + 1; j < shiftIntervals.length; j += 1) {
+      const left = shiftIntervals[i];
+      const right = shiftIntervals[j];
+      const overlapMinutes = Math.max(0, Math.min(left.end, right.end) - Math.max(left.start, right.start));
+      if (overlapMinutes > 0) overlappingShiftPairs.push({
+        firstShiftIndex: left.index, secondShiftIndex: right.index,
+        firstDate: left.date, secondDate: right.date,
+        firstPost: left.post, secondPost: right.post,
+        overlapMinutes,
+        reason: "Due turni si sovrappongono nel tempo: verificare duplicazione OCR o turni simultanei prima di usare i totali."
+      });
+    }
   }
 
   for (const item of payrollItems) {
