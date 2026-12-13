@@ -33,7 +33,7 @@ test("GPG weekly-rest overtime is 35%, with a separate recovery compensation", (
     section: "private-security",
     isWeeklyRest: true,
     isOvertime: true,
-    restRecoveryDays: 5
+    consecutiveWorkDaysBeforeRecovery: 5
   });
   assert.deepEqual(result.candidates.map(item => item.code), [
     "weekly_rest_compensation",
@@ -48,7 +48,7 @@ test("GPG weekly-rest compensation rises to 40% when recovery is after seven day
   const result = resolveHv17PremiumCandidates({
     section: "private-security",
     isWeeklyRest: true,
-    restRecoveryDays: 8
+    consecutiveWorkDaysBeforeRecovery: 8
   });
   assert.equal(result.candidates[0].percentOfDailyPay, 40);
 });
@@ -57,12 +57,12 @@ test("security-services weekly-rest compensation is 10% or 15%, not GPG 35%", ()
   const within = resolveHv17PremiumCandidates({
     section: "security-services",
     isWeeklyRest: true,
-    restRecoveryDays: 4
+    consecutiveWorkDaysBeforeRecovery: 4
   });
   const late = resolveHv17PremiumCandidates({
     section: "security-services",
     isWeeklyRest: true,
-    restRecoveryDays: 9
+    consecutiveWorkDaysBeforeRecovery: 9
   });
   assert.equal(within.candidates[0].percentOfDailyPay, 10);
   assert.equal(late.candidates[0].percentOfDailyPay, 15);
@@ -180,11 +180,11 @@ test("risk and night daily allowances are not automatically summed", () => {
 
 test("weekly-rest recovery premium stays unresolved when recovery timing is missing or invalid", () => {
   for (const section of ["private-security", "security-services"]) {
-    for (const restRecoveryDays of [undefined, null, "", 1.5, -1]) {
+    for (const consecutiveWorkDaysBeforeRecovery of [undefined, null, "", 1.5, -1]) {
       const result = resolveHv17PremiumCandidates({
         section,
         isWeeklyRest: true,
-        restRecoveryDays
+        consecutiveWorkDaysBeforeRecovery
       });
       assert.equal(result.candidates[0].code, "weekly_rest_compensation");
       assert.equal(result.candidates[0].manualReview, true);
@@ -198,12 +198,12 @@ test("weekly-rest recovery premium uses the within-seven-days band only for an e
   const within = resolveHv17PremiumCandidates({
     section: "private-security",
     isWeeklyRest: true,
-    restRecoveryDays: 0
+    consecutiveWorkDaysBeforeRecovery: 0
   });
   const after = resolveHv17PremiumCandidates({
     section: "private-security",
     isWeeklyRest: true,
-    restRecoveryDays: 8
+    consecutiveWorkDaysBeforeRecovery: 8
   });
   assert.equal(within.candidates[0].percentOfDailyPay, 30);
   assert.equal(after.candidates[0].percentOfDailyPay, 40);
@@ -215,7 +215,7 @@ test("fractional recovery timing above seven days is not rounded into a premium 
     const result = resolveHv17PremiumCandidates({
       section,
       isWeeklyRest: true,
-      restRecoveryDays: 7.5
+      consecutiveWorkDaysBeforeRecovery: 7.5
     });
     assert.equal(result.candidates[0].manualReview, true);
     assert.equal(result.candidates[0].percentOfDailyPay, undefined);
