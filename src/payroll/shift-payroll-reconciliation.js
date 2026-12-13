@@ -1,0 +1,116 @@
+import { getShiftDurationMinutes, parseClockMinutes } from "./hv17-engine.js";
+
+const CATEGORIES = ["ordinary", "rest", "holiday", "night", "sunday", "leave", "sickness"];
+const DAY_KINDS = new Set(["ordinary", "rest", "holiday", "leave", "sickness"]);
+
+function validDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value ?? ""));
+  if (!match) return false;
+  const [year, month, day] = match.slice(1).map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+function nightMinutes(startTime, endTime) {
+  const start = parseClockMinutes(startTime);
+  const duration = getShiftDurationMinutes(startTime, endTime);
+  const end = start + duration;
+  let total = 0;
+  for (let day = -1; day <= 2; day += 1) {
+    const nightStart = day * 1440 + 22 * 60;
+    const nightEnd = day * 1440 + 30 * 60;
+    total += Math.max(0, Math.min(end, nightEnd) - Math.max(start, nightStart));
+  }
+  return total;
+}
+
+function roundedHours(minutes) {
+  return Math.round((minutes / 60) * 100) / 100;
+}
+
+/**
+ * Compare independently normalized shift and payroll data.
+ * Categories such as night/Sunday overlap with ordinary/rest/holiday hours:
+ * they are comparison dimensions, never additive totals.
+ * Payroll labels must be mapped explicitly by the caller; unknown lines stay visible.
+ */
+export function compareHv17ShiftsToPayroll({ shifts, payrollItems, toleranceHours = 0.02 }) {
+  if (!Array.isArray(shifts) || !Array.isArray(payrollItems)) {
+    throw new TypeError("Turni e voci cedolino devono essere array");
+  }
+  const tolerance = Number(toleranceHours);
+  if (!Number.isFinite(tolerance) || tolerance < 0) throw new TypeError("Tolleranza non valida");
+
+  const expectedMinutes = Object.fromEntries(CATEGORIES.map(category => [category, 0]));
+  const payrollHours = Object.fromEntries(CATEGORIES.map(category => [category, 0]));
+  const unknownPayrollItems = [];
+  const shiftDetails = [];
+
+  for (const shift of shifts) {
+    if (!validDate(shift?.date)) throw new TypeError("Data turno non valida: " + shift?.date);
+    const kind = String(shift?.kind ?? "");
+    if (!DAY_KINDS.has(kind)) throw new TypeError("Tipo turno non valido: " + kind);
+    const minutes = getShiftDurationMinutes(shift.startTime, shift.endTime);
+    if (kind === "ordinary" || kind === "rest" || kind === "holiday") {
+      expectedMinutes[kind] += minutes;
+    }
+    const night = nightMinutes(shift.startTime, shift.endTime);
+    expectedMinutes.night += night;
+    const date = new Date(shift.date + "T00:00:00Z");
+    if (date.getUTCDay() === 0) expectedMinutes.sunday += minutes;
+    shiftDetails.push({
+      date: shift.date,
+      post: String(shift.post ?? ""),
+      startTime: shift.startTime,
+      endTime: shift.endTime,
+      durationMinutes: minutes,
+      nightMinutes: night,
+      kind
+    });
+  }
+
+  for (const item of payrollItems) {
+    const category = String(item?.category ?? "unknown");
+    const hours = Number(item?.hours ?? 0);
+    if (!Number.isFinite(hours) || hours < 0) throw new TypeError("Ore cedolino non valide");
+    if (!CATEGORIES.includes(category)) {
+      unknownPayrollItems.push({
+        label: String(item?.label ?? ""),
+        code: String(item?.code ?? ""),
+        hours: roundedHours(hours * 60),
+        reason: "Voce non associata a una categoria verificata"
+      });
+      continue;
+    }
+    payrollHours[category] += hours;
+  }
+
+  const comparisons = CATEGORIES.map(category => {
+    const expected = roundedHours(expectedMinutes[category]);
+    const reported = Math.round(payrollHours[category] * 100) / 100;
+    const difference = Math.round((reported - expected) * 100) / 100;
+    const comparable = category !== "leave" && category !== "sickness";
+    let status = "ok";
+    if (Math.abs(difference) > tolerance) status = reported === 0 && expected > 0 ? "missing-payroll-voice" : "hours-mismatch";
+    return {
+      category,
+      expectedHours: expected,
+      payrollHours: reported,
+      differenceHours: difference,
+      status,
+      comparable
+    };
+  });
+
+  const discrepancies = comparisons.filter(item => item.status !== "ok");
+  return {
+    comparisons,
+    discrepancies,
+    unknownPayrollItems,
+    shiftsAnalyzed: shiftDetails.length,
+    shiftDetails,
+    totalsAreNonAdditive: true,
+    monetaryComparisonPerformed: false,
+    note: "Confronto quantitativo preliminare: notte e domenica si sovrappongono alle ore ordinarie/riposo/festive e non vanno sommate. La voce paga va associata manualmente o con una mappatura verificata; importi e maggiorazioni richiedono il calcolo retributivo completo."
+  };
+}
