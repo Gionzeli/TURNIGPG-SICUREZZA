@@ -48,11 +48,11 @@ Quando ti viene preparata una nuova versione:
 - **Nessun limite di utilizzo** per turni, calcoli, calendario, backup cifrato, PIN e guida.
 - **Modalità locale**: se Firebase non è configurato (`firebase-config.js` con `enabled: false`), l'app resta personale e salva i dati nel browser.
 - **Modalità collaboratori Firebase**: imposta la configurazione in `firebase-config.js`, pubblica `firestore.rules` e attiva `enabled: true`. L'accesso è solo email/password, con verifica email e approvazione dell'amministratore `zelanogianfranco@gmail.com`. Ogni account ha i propri dati e riceve notifiche interne all'app.
-- **Lettura attualmente disponibile**: il flusso operativo usa i lettori locali PDF/OCR e mostra un’anteprima prima del salvataggio. La nuova pipeline Gemini è in preparazione e non è ancora collegata ai pulsanti: non invia documenti a Google in questa fase. Prima dell’attivazione deve rasterizzare e oscurare localmente ogni pagina, far controllare visivamente le copie protette, inviare a Gemini soltanto le immagini oscurate e confrontare il risultato con l’OCR locale.
+- **Lettura attualmente disponibile**: il flusso operativo usa i lettori locali PDF/OCR e mostra un’anteprima prima del salvataggio. Gemini è riservato alla fase 2, come consulente del lavoro HV17 separato. Non deve leggere né modificare PDF turni/cedolini e non viene collegato ai lettori operativi.
 
 ## Privacy
 In modalità locale, turni, busta paga e impostazioni restano nel browser del telefono. In modalità Firebase, turni e parametri sono archiviati nel documento privato dell'account; il profilo/PIN resta sul dispositivo. La prima migrazione dei dati locali chiede conferma e non cancella l'archivio originale. L'app non ha pubblicità né strumenti di tracciamento.
-La pipeline Gemini non è ancora attiva nell’interfaccia. Non inviare documenti a Google tramite percorsi esterni o moduli di prova: l’abilitazione richiederà oscuramento locale verificato, revisione visiva, consenso esplicito e invio delle sole pagine rasterizzate protette. Nel livello gratuito Google può usare i contenuti inviati per migliorare i propri prodotti; le quote sono limitate e variabili. Se la quota gratuita termina, l’app non deve passare a un servizio a pagamento. Vedi `docs/gemini-document-privacy.md`.
+Il consulente Gemini fase 2 non è ancora collegato all’interfaccia. Sarà separato dai lettori operativi e non riceverà automaticamente turni, cedolini o dati personali. Se si valuterà in futuro un upload documentale dedicato, dovrà essere una funzione distinta con protezione e consenso propri. Vedi `docs/gemini-document-privacy.md`.
 
 
 ## Configurazione Firebase
