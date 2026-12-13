@@ -13,6 +13,8 @@ const amounts = (overrides = {}) => ({
   withheldEmployeeSocialContribution: 0,
   withheldSubstituteTaxes: 0,
   treatmentIntegrativoPaid: 0,
+  treatmentIntegrativoPreviousEmployersPaid: 0,
+  treatmentIntegrativoPreviousEmployersRecovered: 0,
   ...overrides
 });
 
@@ -71,14 +73,16 @@ test("uses only the annual conguaglio CU when it consolidates a previous employe
         employmentPeriods: [{ start: "2026-01-01", end: "2026-12-31" }],
         amounts: amounts({
           employmentIncome: 14000,
-          treatmentIntegrativoPaid: 800
+          treatmentIntegrativoPaid: 600,
+        treatmentIntegrativoPreviousEmployersPaid: 200,
+        treatmentIntegrativoPreviousEmployersRecovered: 0
         })
       }
     ]
   });
   const result = calculate(aggregated);
   assert.equal(aggregated.amounts.employmentIncome, 14000);
-  assert.equal(aggregated.amounts.treatmentIntegrativoPaid, 800);
+  assert.equal(aggregated.amounts.treatmentIntegrativoEffectivePaid, 800);
   assert.equal(result.alreadyPaid, 800);
   assert.equal(result.balanceToPay, 400);
 });
