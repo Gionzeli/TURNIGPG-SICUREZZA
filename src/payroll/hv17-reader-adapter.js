@@ -12,6 +12,19 @@ function firstQuantityCandidate(evidence) {
   return match ? parseItalianNumber(match[1]) : null;
 }
 
+function parsePayrollAmount(value) {
+  if (value === null || value === undefined || value === "") return null;
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  const raw = String(value).trim().replace(/[€\\s]/g, "");
+  if (/^-?\\d{1,3}(?:\\.\\d{3})+,\\d{1,2}$/.test(raw) || /^-?\\d+,\\d{1,2}$/.test(raw)) {
+    return parseItalianNumber(raw);
+  }
+  if (/^-?\\d{1,3}(?:\\.\\d{3})+$/.test(raw)) return Number(raw.replace(/\\./g, ""));
+  if (/^-?\\d+(?:\\.\\d{1,2})?$/.test(raw)) return Number(raw);
+  if (/^-?\\d+$/.test(raw)) return Number(raw);
+  return null;
+}
+
 
 function payrollQuantityUnit(item, profile) {
   const label = String(item?.label ?? "");
@@ -131,7 +144,20 @@ export function adaptHv17ReaderResults({
     const quantityCandidate = firstQuantityCandidate(item?.evidence);
     const unitInfo = payrollQuantityUnit(item, payrollResult.profile);
     const unit = unitInfo.unit;
-    const amount = item?.competence ?? item?.withholding ?? item?.tax_base ?? item?.benefit ?? null;
+    const amountSource = item?.competence !== null && item?.competence !== undefined
+      ? "competence"
+      : item?.withholding !== null && item?.withholding !== undefined
+        ? "withholding"
+        : item?.tax_base !== null && item?.tax_base !== undefined
+          ? "tax_base"
+          : item?.benefit !== null && item?.benefit !== undefined
+            ? "benefit"
+            : "not-available";
+    const rawAmount = amountSource === "competence" ? item.competence
+      : amountSource === "withholding" ? item.withholding
+        : amountSource === "tax_base" ? item.tax_base
+          : amountSource === "benefit" ? item.benefit : null;
+    const amount = parsePayrollAmount(rawAmount);
     const canCompareHours = Boolean(mapping.category && unit === "hours" && quantityCandidate !== null);
     return {
       code: String(item?.code ?? ""),
@@ -142,16 +168,9 @@ export function adaptHv17ReaderResults({
       quantityUnit: unit,
       quantityUnitSource: unitInfo.source,
       hours: canCompareHours ? quantityCandidate : null,
-      amount: amount === null ? null : Number(amount),
-      amountKind: item?.competence !== null && item?.competence !== undefined
-        ? "competence"
-        : item?.withholding !== null && item?.withholding !== undefined
-          ? "withholding"
-          : item?.tax_base !== null && item?.tax_base !== undefined
-            ? "tax_base"
-            : item?.benefit !== null && item?.benefit !== undefined
-              ? "benefit"
-              : "not-available",
+      amount,
+      amountKind: amountSource,
+      amountParseStatus: rawAmount === null ? "not-available" : amount === null ? "unparsed" : "parsed",
       evidence: String(item?.evidence ?? ""),
       comparisonStatus: canCompareHours ? "candidate" : "manual-review"
     };
