@@ -113,6 +113,7 @@ export function resolveHv17PremiumCandidates({
   isSunday = false,
   isWeeklyRest = false,
   isNight = false,
+  nightAttendanceType = null,
   isOvertime = false,
   weeklyHoursBeforeShift = 0,
   restRecoveryDays = null
@@ -138,6 +139,20 @@ export function resolveHv17PremiumCandidates({
       if (isOvertime) add("overtime_public_holiday", rules.premiums.overtimePublicHoliday, "Straordinario in giorno festivo; cumulo da verificare.");
     } else if (isOvertime) {
       add("ordinary_overtime_weekday", rules.premiums.ordinaryOvertimeWeekday, "Straordinario feriale.");
+    }
+    if (isNight) {
+      const nightRule = nightAttendanceType === "road-or-transport-escort"
+        ? rules.premiums.nightAttendanceAllowance.roadOrTransportEscort
+        : nightAttendanceType === "fixed-post-or-control-room"
+          ? rules.premiums.nightAttendanceAllowance.fixedPostOrControlRoom
+          : null;
+      add(
+        "night_attendance_allowance",
+        nightRule,
+        nightRule
+          ? "Indennità giornaliera notturna per tipologia di servizio dichiarata."
+          : "Indicare se la presenza notturna riguarda zona stradale/trasporto-scorta valori oppure piantonamento fisso/sala conta/centrale operativa."
+      );
     }
     if (isSunday && !isPublicHoliday) add("sunday_hourly_allowance", rules.premiums.sundayHourlyAllowance, "Ore lavorate di domenica.");
   } else {
@@ -179,7 +194,7 @@ export function resolveHv17PremiumCandidates({
     section,
     candidates,
     premiumsSummed: false,
-    requiresManualCumulationCheck: candidates.length > 1 || candidates.some(item => item.code.includes("manual_review")),
+    requiresManualCumulationCheck: candidates.length > 1 || candidates.some(item => item.manualReview),
     note: "Le componenti sono separate; non sommarle automaticamente quando la giornata presenta più qualificazioni (festiva, domenicale, riposo, notturna o straordinaria)."
   };
 }
