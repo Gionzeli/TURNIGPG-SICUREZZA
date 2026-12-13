@@ -13,8 +13,8 @@ test("calculates standard employee deduction up to 15000 with annual work period
   });
   assert.equal(result.employmentDeduction.proratedAmount, 1955);
   assert.equal(result.additionalEmploymentDeduction.proratedAmount, 0);
-  assert.equal(result.nonTaxableEmploymentSum.ratePercent, 4.8);
-  assert.equal(result.nonTaxableEmploymentSum.amount, 672);
+  assert.equal(result.nonTaxableEmploymentSum.ratePercent, 5.3);
+  assert.equal(result.nonTaxableEmploymentSum.amount, 742);
 });
 
 test("prorates ordinary employee deduction for a part-year employment", () => {
@@ -24,7 +24,7 @@ test("prorates ordinary employee deduction for a part-year employment", () => {
     employmentDays: 182,
     employeeCategoryEligible: eligible
   });
-  assert.equal(result.employmentDeduction.proratedAmount, 974.74);
+  assert.equal(result.employmentDeduction.proratedAmount, 974.82);
   assert.equal(result.nonTaxableEmploymentSum.ratePercent, 7.1);
   assert.equal(result.nonTaxableEmploymentSum.amount, 248.5);
 });
