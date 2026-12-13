@@ -108,10 +108,10 @@ test("GPG night attendance allowance requires the declared service type", () => 
     nightAttendanceType: "fixed-post-or-control-room"
   });
   assert.equal(road.candidates[0].code, "night_attendance_allowance");
-  assert.equal(road.candidates[0].amount, 5.61);
-  assert.equal(road.candidates[0].unit, "EUR/attendance");
-  assert.equal(fixed.candidates[0].amount, 4.18);
-  assert.equal(fixed.candidates[0].unit, "EUR/attendance");
+  assert.equal(road.candidates[0].manualReview, true);
+  assert.equal(road.candidates[0].amount, undefined);
+  assert.equal(fixed.candidates[0].manualReview, true);
+  assert.equal(fixed.candidates[0].amount, undefined);
 });
 
 test("GPG night attendance allowance is held for review when the service type is unknown", () => {
@@ -133,7 +133,7 @@ test("GPG daytime shifts do not receive the night attendance allowance", () => {
   assert.equal(result.candidates.some(item => item.code === "night_attendance_allowance"), false);
 });
 
-test("GPG daily risk allowance requires an explicit service type and prices the correct amount", () => {
+test("GPG daily risk allowance requires an explicit service type but does not apply unverified historical amounts", () => {
   const road = resolveHv17PremiumCandidates({
     section: "private-security",
     isRiskService: true,
@@ -145,10 +145,10 @@ test("GPG daily risk allowance requires an explicit service type and prices the 
     riskAttendanceType: "fixed-post-or-control-room"
   });
   assert.equal(road.candidates[0].code, "risk_attendance_allowance");
-  assert.equal(road.candidates[0].amount, 3.12);
-  assert.equal(road.candidates[0].unit, "EUR/attendance");
-  assert.equal(fixed.candidates[0].amount, 0.65);
-  assert.equal(fixed.candidates[0].unit, "EUR/attendance");
+  assert.equal(road.candidates[0].manualReview, true);
+  assert.equal(road.candidates[0].amount, undefined);
+  assert.equal(fixed.candidates[0].manualReview, true);
+  assert.equal(fixed.candidates[0].amount, undefined);
 });
 
 test("GPG daily risk allowance stays in manual review if the service type is unknown", () => {
