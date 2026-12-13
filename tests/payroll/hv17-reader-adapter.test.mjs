@@ -396,3 +396,47 @@ test("G4 accounting mappings require exact company, code and label", () => {
   assert.equal(result.payrollLines[0].accountingCategory, null);
   assert.equal(result.payrollLines[1].payrollRole, null);
 });
+
+
+test("extracts G4 printed quantities and unit rates only from exact verified line evidence", () => {
+  const rows = [
+    { code: "8002", label: "LAVORO ORDINARIO (giorni)", competence: "1.296,43", evidence: "8002 LAVORO ORDINARIO (giorni) 22,00 58,92864 1.296,43" },
+    { code: "8016", label: "STRAOR. DOMEN./FEST. 50%", competence: "44,96", evidence: "8016 STRAOR. DOMEN./FEST. 50% 4,00 11,24072 44,96" },
+    { code: "8034", label: "LAV.DOMEN. solo magg. 15%", competence: "35,97", evidence: "8034 LAV.DOMEN. solo magg. 15% 32,00 1,12407 35,97" },
+    { code: "8019", label: "LAV. STRAORD. NOTT.35%", competence: "80,93", evidence: "8019 LAV. STRAORD. NOTT.35% 8,00 10,11665 80,93" },
+    { code: "866", label: "INDENNITA' SESTO GIORNO", competence: "17,68", evidence: "866 INDENNITA' SESTO GIORNO 3,00 5,89286 17,68" },
+    { code: "8025", label: "LAVORO STRAORD. 25%", competence: "9,37", evidence: "8025 LAVORO STRAORD. 25% 1,00 9,36727 9,37" }
+  ];
+  const result = adaptHv17ReaderResults(inputs({
+    profile: { company: "G4 VIGILANZA" },
+    payroll_items: rows
+  }));
+  const byCode = Object.fromEntries(result.payrollLines.map(line => [line.code, line]));
+  for (const code of ["8002", "8016", "8034", "8019", "866", "8025"]) {
+    assert.equal(byCode[code].calculation.mode, "unit-rate");
+    assert.equal(byCode[code].calculation.quantity, byCode[code].quantity);
+    assert.ok(byCode[code].calculation.base > 0);
+  }
+  assert.equal(byCode["8016"].quantity, 4);
+  assert.equal(byCode["8016"].quantityUnit, "hours");
+  assert.equal(byCode["8034"].quantity, 32);
+  assert.equal(byCode["8034"].hours, 32);
+  assert.equal(byCode["8019"].hours, 8);
+  assert.equal(byCode["8002"].quantity, 22);
+  assert.equal(byCode["8002"].quantityUnit, "days");
+  assert.equal(byCode["8002"].hours, null);
+  assert.equal(byCode["866"].quantityUnit, "days");
+  assert.equal(byCode["8025"].hours, null);
+});
+
+test("does not derive G4 unit-rate calculations when printed amount conflicts with evidence", () => {
+  const result = adaptHv17ReaderResults(inputs({
+    profile: { company: "G4 VIGILANZA" },
+    payroll_items: [{
+      code: "8019", label: "LAV. STRAORD. NOTT.35%", competence: "81,00",
+      evidence: "8019 LAV. STRAORD. NOTT.35% 8,00 10,11665 80,93"
+    }]
+  }));
+  assert.equal(result.payrollLines[0].calculation, null);
+  assert.equal(result.payrollLines[0].quantity, null);
+});
