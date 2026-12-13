@@ -338,3 +338,8 @@ Fonti: Agenzia delle Entrate, Quadro C 730/2026 e istruzioni Redditi PF 2026; Di
 - Aggiunto un wrapper comunale rigoroso: richiede codice e denominazione del Comune, anno 2026, regola aliquota/scaglioni, soglia e modalità di esenzione, fonte della delibera e conferma della verifica. Il semplice valore di aliquota non basta.
 - In entrambi i casi resta da controllare il domicilio fiscale alla data prevista dalla legge. Non si presume che il Comune del luogo di lavoro coincida con quello fiscalmente competente.
 - Il Dipartimento delle Finanze pubblica elenchi comunali distinti per annualità e aggiornati con le delibere; l'aliquota va quindi letta per Comune e anno, non copiata da un anno precedente.
+
+
+### Detrazioni lavoro: controllo reddito effettivo
+
+L'ulteriore detrazione da lavoro dipendente (fasce oltre 20.000 e fino a 40.000 euro) non viene riconosciuta se il reddito da lavoro dipendente è zero o se non risultano giorni di lavoro. La sola presenza di redditi complessivi in quella fascia non è sufficiente. Test di regressione aggiunto per il caso di redditi non da lavoro pari a 30.000 euro e nessun reddito da lavoro dipendente.
