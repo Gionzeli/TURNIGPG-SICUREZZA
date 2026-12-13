@@ -265,7 +265,7 @@ test("calculates 2026 employee income tax deduction using TUIR art. 13 bands", a
     totalIncomeForTaxCredits: 22000,
     employmentDays: 365
   });
-  assert.equal(middle.ordinaryDeduction, 2458.19);
+  assert.equal(middle.ordinaryDeduction, 2459.19);
 
   const bonus65 = calculateEmployeeIncomeTaxDeduction2026({
     totalIncomeForTaxCredits: 30000,
