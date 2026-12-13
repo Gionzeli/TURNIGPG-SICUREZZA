@@ -217,7 +217,6 @@ export function adaptHv17ReaderResults({
     const mapping = payrollCategory(label);
     const quantityInfo = quantityFromEvidence(item?.evidence);
     const explicitQuantity = parseOptionalPayrollNumber(item?.quantity);
-    const quantityCandidate = explicitQuantity ?? quantityInfo.value;
     const explicitUnitToken = String(item?.unit ?? "").trim().toUpperCase();
     const explicitUnit = explicitUnitToken === "ORE" ? "hours"
       : ["GG", "GIORNO", "GIORNI"].includes(explicitUnitToken) ? "days"
@@ -225,6 +224,11 @@ export function adaptHv17ReaderResults({
     const unitInfo = payrollQuantityUnit(item, payrollResult.profile);
     const unit = explicitUnit !== "unknown" ? explicitUnit
       : unitInfo.unit === "unknown" && quantityInfo.unit !== "unknown" ? quantityInfo.unit : unitInfo.unit;
+    // G4 legacy layout has no printed unit token on these exact, verified rows:
+    // only there may the first numeric column be used as quantity.
+    const verifiedG4Quantity = unitInfo.source === "G4-layout-sample-v1"
+      ? firstQuantityCandidate(item?.evidence) : null;
+    const quantityCandidate = explicitQuantity ?? quantityInfo.value ?? verifiedG4Quantity;
     const amountSource = item?.competence !== null && item?.competence !== undefined
       ? "competence"
       : item?.withholding !== null && item?.withholding !== undefined
