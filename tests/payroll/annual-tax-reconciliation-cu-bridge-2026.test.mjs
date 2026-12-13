@@ -13,6 +13,8 @@ const amounts = (overrides = {}) => ({
   withheldEmployeeSocialContribution: 1200,
   withheldSubstituteTaxes: 100,
   treatmentIntegrativoPaid: 700,
+  treatmentIntegrativoPreviousEmployersPaid: 0,
+  treatmentIntegrativoPreviousEmployersRecovered: 0,
   ...overrides
 });
 
@@ -92,4 +94,43 @@ test("does not accept an unverified CU aggregation or missing annual tax amounts
     trattamentoIntegrativoResult: tiResult(),
     expectedAnnualAmounts: incomplete
   }), /Addizionale regionale attesa/);
+});
+
+
+test("reconciles treatment paid by previous employers from a conguaglio CU without adding the excluded CU twice", () => {
+  const aggregatedCertificates = aggregateMultipleEmployerCertificates2026({
+    certificates: [
+      {
+        id: "old-cu",
+        withholdingAgentId: "old-employer",
+        kind: "period",
+        supersedes: [],
+        employmentPeriods: [{ start: "2026-01-01", end: "2026-05-31" }],
+        amounts: amounts({ employmentIncome: 5000, treatmentIntegrativoPaid: 200 })
+      },
+      {
+        id: "current-final-cu",
+        withholdingAgentId: "current-employer",
+        kind: "annual-final",
+        supersedes: [],
+        consolidates: ["old-cu"],
+        employmentPeriods: [{ start: "2026-01-01", end: "2026-12-31" }],
+        amounts: amounts({
+          employmentIncome: 14000,
+          treatmentIntegrativoPaid: 600,
+          treatmentIntegrativoPreviousEmployersPaid: 200,
+          treatmentIntegrativoPreviousEmployersRecovered: 50
+        })
+      }
+    ]
+  });
+  const result = reconcileAnnualPayrollSettlementFromMultipleCU2026({
+    aggregatedCertificates,
+    trattamentoIntegrativoResult: tiResult({ alreadyPaid: 750 }),
+    expectedAnnualAmounts
+  });
+  assert.deepEqual(result.includedCertificateIds, ["current-final-cu"]);
+  assert.deepEqual(result.excludedConsolidatedCertificateIds, ["old-cu"]);
+  assert.equal(result.certificateTreatmentIntegrativoPoint391Total, 600);
+  assert.equal(result.reconciliation.trattamentoIntegrativo.alreadyPaid, 750);
 });
