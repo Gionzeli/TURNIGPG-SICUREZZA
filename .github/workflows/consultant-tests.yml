@@ -1,0 +1,22 @@
+name: Gemini labor consultant tests
+on:
+  pull_request:
+    paths:
+      - "src/consultant/**"
+      - "tests/consultant/**"
+      - ".github/workflows/consultant-tests.yml"
+  push:
+    branches: ["feat/hv17-payroll-engine-foundation"]
+    paths:
+      - "src/consultant/**"
+      - "tests/consultant/**"
+      - ".github/workflows/consultant-tests.yml"
+jobs:
+  consultant:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node --test tests/consultant/*.test.mjs
