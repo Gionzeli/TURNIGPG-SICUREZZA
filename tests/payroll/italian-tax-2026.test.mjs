@@ -290,3 +290,38 @@ test("prorates the 2026 employee deduction and respects fixed-term minimum", asy
     employmentDays: 366
   }), /Giorni di lavoro/);
 });
+
+
+test("applies the 65 euro employment deduction increase only inside the statutory income interval", async () => {
+  const { calculateEmployeeIncomeTaxDeduction2026 } = await import("../../src/payroll/italian-tax-2026.js");
+  const at25000 = calculateEmployeeIncomeTaxDeduction2026({
+    totalIncomeForTaxCredits: 25000,
+    employmentDays: 365
+  });
+  const at25001 = calculateEmployeeIncomeTaxDeduction2026({
+    totalIncomeForTaxCredits: 25001,
+    employmentDays: 365
+  });
+  const at35000 = calculateEmployeeIncomeTaxDeduction2026({
+    totalIncomeForTaxCredits: 35000,
+    employmentDays: 365
+  });
+  const at35001 = calculateEmployeeIncomeTaxDeduction2026({
+    totalIncomeForTaxCredits: 35001,
+    employmentDays: 365
+  });
+  assert.equal(at25000.additional65, 0);
+  assert.equal(at25001.additional65, 65);
+  assert.equal(at35000.additional65, 65);
+  assert.equal(at35001.additional65, 0);
+});
+
+test("uses the first four decimal places for the employment period ratio", async () => {
+  const { calculateEmployeeIncomeTaxDeduction2026 } = await import("../../src/payroll/italian-tax-2026.js");
+  const result = calculateEmployeeIncomeTaxDeduction2026({
+    totalIncomeForTaxCredits: 14000,
+    employmentDays: 1
+  });
+  assert.equal(result.workPeriodRatio, 0.0027);
+  assert.equal(result.ordinaryDeduction, 5.28);
+});
