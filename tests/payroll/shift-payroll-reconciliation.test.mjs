@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { compareHv17ShiftsToPayroll } from "../../src/payroll/shift-payroll-reconciliation.js";
+
+test("reconciles split shifts without merging different posts or time bands", () => {
+  const result = compareHv17ShiftsToPayroll({
+    shifts: [
+      { date: "2026-12-01", startTime: "06:00", endTime: "14:00", post: "RONDA", kind: "ordinary" },
+      { date: "2026-12-01", startTime: "14:00", endTime: "18:00", post: "ENNIO", kind: "ordinary" }
+    ],
+    payrollItems: [{ label: "Ore ordinarie", category: "ordinary", hours: 12 }]
+  });
+  assert.equal(result.shiftsAnalyzed, 2);
+  assert.equal(result.comparisons.find(x => x.category === "ordinary").expectedHours, 12);
+  assert.equal(result.discrepancies.length, 0);
+});
+
+test("flags missing payroll hours and preserves unknown payroll lines", () => {
+  const result = compareHv17ShiftsToPayroll({
+    shifts: [{ date: "2026-12-06", startTime: "06:00", endTime: "14:00", kind: "rest", post: "RONDA" }],
+    payrollItems: [{ label: "Voce non riconosciuta", code: "X99", hours: 2 }]
+  });
+  assert.equal(result.discrepancies.find(x => x.category === "rest").status, "missing-payroll-voice");
+  assert.equal(result.unknownPayrollItems.length, 1);
+  assert.equal(result.unknownPayrollItems[0].code, "X99");
+});
+
+test("calculates night hours across midnight and keeps them as an overlapping dimension", () => {
+  const result = compareHv17ShiftsToPayroll({
+    shifts: [{ date: "2026-12-02", startTime: "22:00", endTime: "06:00", kind: "ordinary" }],
+    payrollItems: [
+      { category: "ordinary", hours: 8 },
+      { category: "night", hours: 8 }
+    ]
+  });
+  assert.equal(result.comparisons.find(x => x.category === "ordinary").expectedHours, 8);
+  assert.equal(result.comparisons.find(x => x.category === "night").expectedHours, 8);
+  assert.equal(result.totalsAreNonAdditive, true);
+});
+
+test("detects Sunday hours separately from ordinary hours", () => {
+  const result = compareHv17ShiftsToPayroll({
+    shifts: [{ date: "2026-12-13", startTime: "06:00", endTime: "14:00", kind: "ordinary" }],
+    payrollItems: [
+      { category: "ordinary", hours: 8 },
+      { category: "sunday", hours: 8 }
+    ]
+  });
+  assert.equal(result.comparisons.find(x => x.category === "sunday").expectedHours, 8);
+  assert.equal(result.discrepancies.length, 0);
+});
+
+test("rejects malformed shifts and payroll hours", () => {
+  assert.throws(() => compareHv17ShiftsToPayroll({
+    shifts: [{ date: "bad", startTime: "06:00", endTime: "14:00", kind: "ordinary" }],
+    payrollItems: []
+  }), /Data turno non valida/);
+  assert.throws(() => compareHv17ShiftsToPayroll({
+    shifts: [],
+    payrollItems: [{ category: "ordinary", hours: -1 }]
+  }), /Ore cedolino non valide/);
+});
