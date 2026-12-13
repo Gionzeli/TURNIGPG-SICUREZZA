@@ -68,7 +68,9 @@ export const HV17_RULES = Object.freeze({
           fixedPostOrControlRoom: { amount: 0.65, unit: "EUR/attendance" },
           source: "HV17, indennità di rischio: valori e ambiti riportati nella scheda FISASCAT CISL aggiornata al periodo contrattuale 01/06/2023–31/12/2026.",
           applicabilityVerified: true,
-          conditions: "Importo giornaliero per presenza in servizio diurna nelle tipologie indicate; non cumulabile con l'indennità per lavoro notturno; computabile soltanto ai fini della tredicesima."
+          conditions: "Importo giornaliero per presenza in servizio diurna nelle tipologie indicate; non cumulabile con l'indennità per lavoro notturno; computabile soltanto ai fini della tredicesima.",
+          thirteenthOnly: true,
+          excludedFromHourlyRate: true
         }
       },
       ordinarySchedules: {
