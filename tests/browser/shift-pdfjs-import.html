@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test PDF.js e importazione turni</title>
+</head>
+<body>
+  <h1>Test sintetico PDF.js → lettore turni</h1>
+  <p>Documento PDF creato in memoria con dati inventati. Nessun archivio o servizio remoto riceve il documento.</p>
+  <button id="run" type="button">Esegui test PDF</button>
+  <p id="status" role="status">In attesa</p>
+  <pre id="result"></pre>
+  <script type="module">
+    import { readLocalDocument } from "../../shift-document-reader.js";
+    const status = document.querySelector("#status");
+    const result = document.querySelector("#result");
+    function makePdf(lines) {
+      const escapePdf = value => value.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+      const commands = ["BT", "/F1 11 Tf", "50 760 Td"];
+      lines.forEach((line, index) => {
+        if (index) commands.push("0 -22 Td");
+        commands.push("(" + escapePdf(line) + ") Tj");
+      });
+      commands.push("ET");
+      const stream = commands.join("\n");
+      const objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        "<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream"
+      ];
+      let pdf = "%PDF-1.4\n";
+      const offsets = [0];
+      for (let i = 0; i < objects.length; i++) {
+        offsets.push(new TextEncoder().encode(pdf).length);
+        pdf += (i + 1) + " 0 obj\n" + objects[i] + "\nendobj\n";
+      }
+      const xref = new TextEncoder().encode(pdf).length;
+      pdf += "xref\n0 " + (objects.length + 1) + "\n0000000000 65535 f \n";
+      for (const offset of offsets.slice(1)) pdf += String(offset).padStart(10, "0") + " 00000 n \n";
+      pdf += "trailer\n<< /Size " + (objects.length + 1) + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
+      return new TextEncoder().encode(pdf);
+    }
+    document.querySelector("#run").addEventListener("click", async () => {
+      status.textContent = "In esecuzione…";
+      result.textContent = "";
+      try {
+        const bytes = makePdf([
+          "PERIODO: 01/12/2026 - 31/12/2026",
+          "01/12/2026 06:00 - 14:00 RONDA ISPETTIVA",
+          "02/12/2026 14:00 - 22:00 VARCO ENNIO",
+          "03/12/2026 PERMESSO LEGGE 104 giornata intera",
+          "04/12/2026 104 ORE 4 ORE PERMESSO LEGGE 104",
+          "05/12/2026 CONGEDO PARENTALE giornata intera",
+          "06/12/2026 06:00 - 14:00 PRONTO SOCCORSO",
+          "07/12/2026 RIPOSO SETTIMANALE"
+        ]);
+        const file = new File([bytes], "facsimile-turni.pdf", { type: "application/pdf" });
+        const parsed = await readLocalDocument(file, "s", status);
+        const shifts = parsed.shifts;
+        const byType = type => shifts.filter(item => item.type === type);
+        const has = (type, date, hours) => shifts.some(item => item.type === type && item.date === date && (hours === undefined || item.hours === hours));
+        if (parsed.source !== "PDF testuale" || parsed.pageCount !== 1) throw new Error("PDF.js non ha restituito una pagina testuale: " + JSON.stringify({source:parsed.source,pages:parsed.pageCount}));
+        if (!has("turno", "2026-12-01") || !has("turno", "2026-12-02")) throw new Error("Turni ordinari non riconosciuti: " + JSON.stringify(shifts));
+        if (!has("permesso_104", "2026-12-03") || !has("permesso_104", "2026-12-04", 4)) throw new Error("Permessi 104 non riconosciuti correttamente: " + JSON.stringify(shifts));
+        if (!has("congedo_parentale", "2026-12-05")) throw new Error("Congedo parentale non riconosciuto: " + JSON.stringify(shifts));
+        if (!has("riposo", "2026-12-07")) throw new Error("Riposo non riconosciuto: " + JSON.stringify(shifts));
+        if (byType("turno").length !== 3 || shifts.length !== 7) throw new Error("Numero di record inatteso: " + JSON.stringify(shifts));
+        status.textContent = "PASS — PDF.js, estrazione e lettura turni";
+        result.textContent = JSON.stringify({ source: parsed.source, pages: parsed.pageCount, shifts }, null, 2);
+      } catch (error) {
+        status.textContent = "FAIL — " + (error?.message || String(error));
+        result.textContent = error?.stack || String(error);
+      }
+    });
+  </script>
+</body>
+</html>
