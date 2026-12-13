@@ -15,6 +15,7 @@ function classifyAbsence(row) {
   if (/^(?:permesso|permessi|rol)$/.test(type)) return "permessi";
   if (/^malattia$/.test(type)) return "malattia";
   if (/^riposo$/.test(type)) return "riposo";
+  if (/^riposo_compensativo$/.test(type)) return "riposo_compensativo";
   return null;
 }
 
