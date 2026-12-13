@@ -36,3 +36,8 @@ Il testo consolidato HV17 è presentato come basato sul CCNL dell'8 aprile 2013 
 - Accordo economico del 16 febbraio 2024: https://www.confcommercio.it/approfondimenti/contratto-univ-sicurezza
 
 Questa nota documenta una regola software basata sul testo contrattuale consultato; non costituisce parere legale né certificazione dell'applicabilità al singolo rapporto.
+
+
+## Verifica separata — Servizi di Sicurezza/Fiduciari HV17
+
+La scheda FISASCAT CISL specifica per i Servizi Fiduciari HV17 indica validità 01/06/2023–31/12/2026 e distingue espressamente la sezione dai rapporti GPG. Per il periodo verificato riporta: lavoro festivo 40% diurno e 50% notturno; lavoro domenicale 15% diurno e 20% notturno dal 01/01/2025; straordinario feriale diurno 25% fino alla 48ª ora e 30% dalla 49ª, feriale notturno 35%, festivo/domenicale diurno 50% e notturno 60%. Il motore mantiene separate la maggiorazione ordinaria e quella di straordinario e non le somma automaticamente. Fonte: https://fisascatcislromaelazio.it/contratti/servizi-fiduciari. La scheda è una sintesi sindacale del CCNL: il software richiede comunque la conferma della sezione contrattuale applicata e delle condizioni individuali.
