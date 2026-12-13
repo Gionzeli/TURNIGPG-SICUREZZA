@@ -82,7 +82,7 @@ test("G4 sample payroll labels remain conservative: days are not converted into 
   assert.equal(result.comparisonReady, false);
   assert.equal(result.monetaryComparisonPerformed, false);
   assert.equal(result.payrollLedger.totals.competence.includedRows, 8);
-  assert.equal(result.payrollLedger.totals.withholding.includedRows, 4);
+  assert.equal(result.payrollLedger.totals.withholding.includedRows, 5);
   assert.equal(result.payrollLedger.totals["employer-contribution"].amount, 10);
   assert.equal(result.payrollLedger.totals["tax-base"].includedRows, 2);
   assert.equal(result.payrollLedger.netPay, null);
