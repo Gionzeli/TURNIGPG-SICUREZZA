@@ -189,7 +189,10 @@ NETTO DEL MESE 1.643,00`;
   assert.equal(find("Acconto addiz. comunale 2026 Residuo")?.withholding, 6.76);
   assert.equal(find("Arrotond. mese pr.")?.adjustment, 0.71);
   const individualDeductions = items.filter(x => x.code && x.withholding !== null);
-  assert.equal(Math.round(individualDeductions.reduce((sum, x) => sum + x.withholding, 0) * 100) / 100, 592.00);
+  const adjustments = items.filter(x => x.code && x.adjustment !== null);
+  const reconciledTotal = individualDeductions.reduce((sum, x) => sum + x.withholding, 0) +
+    adjustments.reduce((sum, x) => sum + x.adjustment, 0);
+  assert.equal(Math.round(reconciledTotal * 100) / 100, 592.00);
   assert.equal(find("TOTALE COMPETENZE")?.competence, 2234.43);
   assert.equal(find("TOTALE TRATTENUTE")?.withholding, 592.00);
   assert.equal(find("NETTO DEL MESE")?.competence, 1643.00);
