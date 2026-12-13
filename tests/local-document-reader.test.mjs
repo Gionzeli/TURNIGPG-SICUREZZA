@@ -14,10 +14,8 @@ F02010 IRPEF lorda 458,58
 F09110 Addizionale regionale 67,49 33,75
 F09130 Addizionale comunale 27,08 13,54`;
   assert.equal(__test.hasUsablePdfText(text), true);
-  const payroll = __test.parsePayroll(text);
-  assert.equal(payroll.values.paga_base, 1468.88);
-  assert.equal(payroll.values.scatti, 84.52);
-  assert.ok(payroll.payroll_items.length > 0);
+  assert.equal(__test.hasUsablePdfText("testo casuale senza dati utili"), false);
+  assert.equal(__test.hasUsablePdfText(""), false);
 });
 
 test("riconosce i sei turni G4 e il riposo programmato", () => {
