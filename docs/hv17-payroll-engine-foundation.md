@@ -56,11 +56,19 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 - INPS lavoratore: funzione disponibile solo se viene fornita l'aliquota corretta e l'eventuale massimale. Nessuna aliquota generica è inventata.
 - Addizionale comunale, detrazioni lavoro/familiari e IRPEF netta restano da configurare e validare prima di qualsiasi stima del netto.
 
+## Confronto turni/cedolino — adattatore isolato
+- Accetta turni già normalizzati e voci cedolino con categoria esplicita.
+- Confronta separatamente ore ordinarie, riposo, festivo, notturno e domenicale.
+- Le ore notturne e domenicali sono dimensioni sovrapposte, non totali da sommare alle ore ordinarie.
+- Le voci cedolino non mappate restano in elenco e non vengono scartate.
+- Gestisce turni notturni oltre mezzanotte e quota domenicale effettiva del turno.
+- Non modifica i lettori PDF protetti e non salva né corregge automaticamente il cedolino.
+
 ## Non ancora implementato
 - Ratei automatici e trattamento delle frazioni di mese per ferie/permessi, per ciascuna tipologia di rapporto.
 - Trattamento completo di infortunio, maternità, congedi e assenze protette.
 - INPS, IRPEF, addizionali territoriali, detrazioni, TFR e netto.
-- Confronto automatico turni/cedolino.
+- Adattatore isolato di confronto turni/cedolino: confronta ore ordinarie, riposo, festivo, notturno e domenicale; mantiene le voci non riconosciute in evidenza. Non è ancora collegato ai lettori PDF né alla UI e non confronta ancora gli importi.
 - Integrazione UI e persistenza.
 
 ## Salvaguardie
