@@ -162,3 +162,25 @@ test("ignores absent page text safely for non-Securpol or missing page input", (
   assert.equal(result.fixedPayExtraction, null);
   assert.equal(result.fixedPayReview, null);
 });
+
+
+test("exposes G4 printed fixed-pay header separately without treating P.B.T.C. as a verified minimum", () => {
+  const pageText = `
+    RETRIBUZIONE DI FATTO          1.296,43
+    QUAL. QUALIFICA PORTIERE PRIVATO
+    P.B.T.C.                       1.281,43
+    SCATTI ANZ                     15,00
+  `;
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [] },
+    payrollResult: { profile: { company: "G4 VIGILANZA" }, payroll_items: [] },
+    payrollPageTexts: [{ pageNumber: 1, text: pageText }]
+  });
+  assert.equal(result.g4FixedPayExtraction.status, "extracted");
+  assert.deepEqual(result.g4FixedPayExtraction.printedValues, {
+    retribuzioneDiFatto: 1296.43,
+    pbtc: 1281.43,
+    scattiAnzianita: 15
+  });
+  assert.equal(result.fixedPayReview, null);
+});
