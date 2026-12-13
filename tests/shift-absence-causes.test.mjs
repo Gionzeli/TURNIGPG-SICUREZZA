@@ -66,7 +66,7 @@ PRONTO SOCCORSO
 lun 07/12/2026
 —
 RIPOSO SETTIMANALE`;
-  const rows = __test.parseShifts("PERIODO 01/12/2026 - 07/12/2026\\n"+extracted);
+  const rows = __test.parseShifts("PERIODO 01/12/2026 - 07/12/2026\n"+extracted);
   assert.equal(rows.filter(x=>x.type==="turno").length, 4);
   assert.equal(rows.find(x=>x.type==="permesso_104" && x.date==="2026-12-03").durationUnit, "days-unquantified");
   assert.equal(rows.find(x=>x.type==="permesso_104" && x.date==="2026-12-04").hours, 4);
@@ -99,7 +99,7 @@ VARCO PRINCIPALE
 lun 14/12/2026
 —
 RIPOSO`;
-  const rows = __test.parseShifts("PERIODO 08/12/2026 - 14/12/2026\\n"+extracted);
+  const rows = __test.parseShifts("PERIODO 08/12/2026 - 14/12/2026\n"+extracted);
   assert.equal(rows.find(x=>x.type==="permesso_104").hours, 3);
   assert.ok(rows.some(x=>x.type==="congedo_parentale"));
   assert.ok(rows.some(x=>x.type==="riposo_compensativo"));
