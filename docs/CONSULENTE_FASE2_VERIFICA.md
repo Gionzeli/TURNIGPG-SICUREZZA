@@ -173,7 +173,7 @@ Il riscontro conferma i valori dei minimi presenti in questo snapshot. Non equiv
 ## Aggiornamento: validazione rigorosa dei dati per le maggiorazioni
 
 Ulteriore protezione del risolutore HV17:
-- il recupero del riposo settimanale seleziona la fascia oltre sette giorni soltanto con un numero intero esplicito maggiore di 7; valori frazionari, mancanti o non validi restano in revisione manuale;
+- il recupero del riposo settimanale seleziona la fascia prevista dopo sette giorni consecutivi di lavoro effettivo quando il conteggio esplicito raggiunge 7; 6 giorni restano nella fascia entro il settimo giorno; valori frazionari, mancanti o non validi restano in revisione manuale;
 - per lo straordinario diurno dei Servizi di sicurezza è obbligatorio il monte ore settimanale precedente, numerico, finito e non negativo; se manca o è invalido non viene scelta automaticamente la fascia 25%/30%;
 - lo straordinario notturno continua a usare la regola specifica del 35%, senza richiedere la fascia diurna.
 
@@ -198,3 +198,12 @@ Per evitare ambiguità, il parametro del motore è stato rinominato `consecutive
 L'art. 15 della sezione Servizi di sicurezza definisce lavoro notturno la prestazione effettuata tra le 22:00 e le 06:00. Questo riferimento serve a classificare le ore; non autorizza da solo ad applicare una percentuale economica a tutte le ore notturne. Le maggiorazioni dipendono dalla fattispecie (ordinario, straordinario, domenicale, festivo o riposo) e dalla regola applicabile.
 
 Fonte di consultazione: https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-15
+
+
+## Correzione del confine del riposo settimanale
+
+Il parametro `consecutiveWorkDaysBeforeRecovery` misura i giorni consecutivi di lavoro effettivo prima del recupero. Il passaggio alla fascia superiore avviene a 7 giorni consecutivi (non soltanto a 8): il motore applica quindi la fascia ordinaria a 6 e quella prevista dopo sette giorni effettivi a 7. Sono stati aggiunti test di confine per entrambe le sezioni HV17. Il conteggio deve provenire da turni verificati; assenze, riposi effettivi e interruzioni devono impedire una ricostruzione automatica incerta.
+
+Fonte testuale: art. 73 Vigilanza privata e art. 14 Servizi di sicurezza, trascrizioni collegate all'archivio CNEL:
+- https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-73
+- https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-14-2
