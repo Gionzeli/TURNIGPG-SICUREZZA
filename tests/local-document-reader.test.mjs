@@ -99,12 +99,14 @@ test("classifica separatamente le addizionali regionali e comunali e l'IRPEF", (
 9117 RATA ADDIZ.REGIONALE A.P. 26,27
 9119 RATA ADD.COMUNALE A.P. 10,74
 9120 ADDIZIONALE COMUNALE ACCONTO 5,00
+9121 ADDIZIONALE PROVINCIALE 3,50
 9100 IRPEF ERARIO 120,50`;
   const result = __test.parsePayroll(text);
   assert.deepEqual(result.local_taxes.map(x => [x.code,x.kind,x.amount,x.period]), [
     ["9117","regionale",26.27,"anno precedente"],
     ["9119","comunale",10.74,"anno precedente"],
     ["9120","comunale",5,"acconto"],
+    ["9121","provinciale",3.5,"non specificato"],
     ["9100","irpef",120.5,"non specificato"]
   ]);
 });
