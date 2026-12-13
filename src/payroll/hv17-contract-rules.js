@@ -110,7 +110,7 @@ export function resolveHv17PremiumCandidates({
   const rules = getHv17Rules(section);
   const candidates = [];
   const add = (code, rule, condition) => {
-    if (rule) candidates.push({ code, ...rule, condition });
+    candidates.push({ code, ...(rule || {}), manualReview: !rule, condition });
   };
 
   if (section === "private-security") {
