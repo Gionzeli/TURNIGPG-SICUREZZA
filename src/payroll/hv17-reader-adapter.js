@@ -173,8 +173,9 @@ function verifiedSecurpolPrintedUnitRate(item, profile, parsedAmount) {
   const quantity = parseItalianNumber(match[2]);
   const quantityUnit = /^(ORE)$/i.test(match[3]) ? "hours" : /^(MESE)$/i.test(match[3]) ? "months" : "days";
   const printedEvidenceAmount = parsePayrollAmount(match[4]);
-  if (![unitRate, quantity, printedEvidenceAmount, parsedAmount].every(Number.isFinite) || unitRate < 0 || quantity < 0 || Math.abs(Math.abs(printedEvidenceAmount) - Math.abs(parsedAmount)) > 0.01) return null;
-  return { unitRate, quantity, quantityUnit, amount: printedEvidenceAmount, source: "SECURPOL-ZUCCHETTI-exact-line-evidence-v1" };
+  if (![unitRate, quantity, printedEvidenceAmount, parsedAmount].every(Number.isFinite) || unitRate < 0 || quantity < 0) return null;
+  const amountMatches = Math.abs(Math.abs(printedEvidenceAmount) - Math.abs(parsedAmount)) <= 0.01;
+  return { unitRate: amountMatches ? unitRate : null, quantity, quantityUnit, amount: printedEvidenceAmount, amountMatches, source: "SECURPOL-ZUCCHETTI-exact-line-evidence-v1" };
 }
 function verifiedG4PrintedUnitRate(item, profile, parsedAmount) {
   if (String(profile?.company ?? "").trim().toUpperCase() !== "G4 VIGILANZA") return null;
@@ -377,7 +378,7 @@ export function adaptHv17ReaderResults({
       rate,
       rateRaw: rawRate,
       rateSource,
-      calculation: printedSecurpolLine ? { mode: "unit-rate", quantityUnit: printedSecurpolLine.quantityUnit, base: printedSecurpolLine.unitRate, quantity: printedSecurpolLine.quantity, ratePercent: 0, unitRate: printedSecurpolLine.unitRate } : printedG4Line ? { mode: "unit-rate", quantityUnit: unit, base: printedG4Line.unitRate, quantity: printedG4Line.quantity, ratePercent: 0, unitRate: printedG4Line.unitRate } : item?.calculation && typeof item.calculation === "object" ? {
+      calculation: printedSecurpolLine?.amountMatches ? { mode: "unit-rate", quantityUnit: printedSecurpolLine.quantityUnit, base: printedSecurpolLine.unitRate, quantity: printedSecurpolLine.quantity, ratePercent: 0, unitRate: printedSecurpolLine.unitRate } : printedG4Line ? { mode: "unit-rate", quantityUnit: unit, base: printedG4Line.unitRate, quantity: printedG4Line.quantity, ratePercent: 0, unitRate: printedG4Line.unitRate } : item?.calculation && typeof item.calculation === "object" ? {
         mode: item.calculation.mode ?? null,
         quantityUnit: item.calculation.quantityUnit ?? null,
         base: parseOptionalPayrollNumber(item.calculation.base),
