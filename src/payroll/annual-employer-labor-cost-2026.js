@@ -70,7 +70,11 @@ export function aggregateAnnualEmployerLaborCost2026({ monthlyResults }) {
     };
     for (const [field, label] of Object.entries(fields)) {
       const value = money(result[field], label + " " + periodId);
-      const target = field === "employerInpsContributions" ? "employerInpsContributionsNet" : field;
+      const target = field === "employerInpsContributions"
+        ? "employerInpsContributionsNet"
+        : field === "inpsEmployerContributionsGross"
+          ? "employerInpsContributionsGross"
+          : field;
       totals[target] += value;
     }
 
