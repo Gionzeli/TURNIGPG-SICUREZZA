@@ -37,7 +37,7 @@ test("uses only explicitly supplied weekly-rest dates and keeps absence rows sep
 test("recognizes national holiday and Sunday independently, and keeps 4 November separate", () => {
   const result = adaptHv17ReaderResults(inputs({
     shifts: [
-      { date: "2026-08-15", type: "turno", post: "POSTO FISSO", start_time: "06:00", end_time: "14:00" },
+      { date: "2027-08-15", type: "turno", post: "POSTO FISSO", start_time: "06:00", end_time: "14:00" },
       { date: "2026-11-04", type: "turno", post: "RONDA", start_time: "06:00", end_time: "14:00" }
     ]
   }));
@@ -58,13 +58,13 @@ test("flags a weekly rest coinciding with a public holiday for manual review", (
 });
 
 test("G4 sample payroll labels remain conservative: days are not converted into hours", () => {
-  const result = adaptHv17ReaderResults(inputs({}, [
+  const result = adaptHv17ReaderResults(inputs({ payroll_items: [
     { code: "8002", label: "LAVORO ORDINARIO (giorni)", competence: 1296.43, evidence: "8002 LAVORO ORDINARIO (giorni) 22,00 58,92864 1.296,43" },
     { code: "8016", label: "STRAOR. DOMEN./FEST. 50%", competence: 44.96, evidence: "8016 STRAOR. DOMEN./FEST. 50% 4,00 11,24072 44,96" },
     { code: "8034", label: "LAV.DOMEN. solo magg. 15%", competence: 35.97, evidence: "8034 LAV.DOMEN. solo magg. 15% 32,00 1,12407 35,97" },
     { code: "8019", label: "LAV. STRAORD. NOTT.35%", competence: 80.93, evidence: "8019 LAV. STRAORD. NOTT.35% 8,00 10,11665 80,93" },
     { code: "866", label: "INDENNITA' SESTO GIORNO", competence: 17.68, evidence: "866 INDENNITA' SESTO GIORNO 3,00 5,89286 17,68" }
-  ]));
+  ] }));
   assert.equal(result.payrollLines[0].category, "ordinary");
   assert.equal(result.payrollLines[0].quantityCandidate, 22);
   assert.equal(result.payrollLines[0].quantityUnit, "days");
@@ -80,9 +80,9 @@ test("G4 sample payroll labels remain conservative: days are not converted into 
 });
 
 test("preserves unknown payroll lines instead of dropping or guessing them", () => {
-  const result = adaptHv17ReaderResults(inputs({}, [
+  const result = adaptHv17ReaderResults(inputs({ payroll_items: [
     { code: "X99", label: "VOCE NON RICONOSCIUTA", competence: 12.34, evidence: "X99 VOCE NON RICONOSCIUTA 12,34" }
-  ]));
+  ] }));
   assert.equal(result.unknownPayrollItems.length, 1);
   assert.equal(result.unknownPayrollItems[0].label, "VOCE NON RICONOSCIUTA");
   assert.equal(result.unknownPayrollItems[0].amount, 12.34);
