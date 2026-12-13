@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.459",
+    "d": "2026-12-13",
+    "t": "Allineamento completo versione PWA e lettore turni Securpol",
+    "b": "Allineati versione dell’app, lettore cedolini, lettore turni, cache e registrazione del Service Worker a 3.459. Il lettore turni recupera anche il testo originale estratto dal PDF quando la ricostruzione geometrica produce meno turni completi. Verificati i controlli automatici; resta da confermare la lettura sul telefono con il PDF reale."
+  },
+  {
     "v": "3.457",
     "d": "2026-12-12",
     "t": "Ripristino lettore turni stabile 3.444",
