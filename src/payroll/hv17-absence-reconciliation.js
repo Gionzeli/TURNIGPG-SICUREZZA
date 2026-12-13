@@ -20,11 +20,14 @@ function classifyAbsence(row) {
 }
 
 function attendanceAbsenceTypes(day) {
-  const codes = Array.isArray(day?.codes) ? day.codes.map(x => String(x).toUpperCase()) : [];
+  const codes = Array.isArray(day?.codes) ? day.codes.map(x => String(x).trim().toUpperCase()) : [];
   const found = [];
   for (const [type, accepted] of Object.entries(ABSENCE_CODES)) {
     if (codes.some(code => accepted.has(code))) found.push(type);
   }
+  const explicitType = String(day?.absence_type ?? day?.type ?? "").trim().toLowerCase();
+  const explicitCategory = classifyAbsence({ type: explicitType });
+  if (explicitCategory && !found.includes(explicitCategory)) found.push(explicitCategory);
   if (Number(day?.ferie_hours) > 0 && !found.includes("ferie")) found.push("ferie");
   return found;
 }
@@ -86,15 +89,30 @@ export function reconcileHv17Absences({ shiftResult, payrollResult }) {
     payrollByDate.set(key, (payrollByDate.get(key) ?? 0) + 1);
   }
 
+  const duplicateEvidence = [];
+  for (const [key, count] of shiftByDate) {
+    if (count > 1) duplicateEvidence.push({ source: "turni PDF", key, count });
+  }
+  for (const [key, count] of payrollByDate) {
+    if (count > 1) duplicateEvidence.push({ source: "presenze cedolino", key, count });
+  }
+  if (duplicateEvidence.length) {
+    warnings.push({
+      source: "riconciliazione assenze",
+      reason: "Rilevate causali duplicate nella stessa data: il confronto usa la presenza della causale, non il numero di righe; verificare i duplicati prima della quadratura.",
+      duplicates: duplicateEvidence
+    });
+  }
+
   const allKeys = new Set([...shiftByDate.keys(), ...payrollByDate.keys()]);
   const dailyComparison = [...allKeys].sort().map(key => {
     const [date, category] = key.split("|");
-    const inShifts = shiftByDate.get(key) ?? 0;
-    const inPayroll = payrollByDate.get(key) ?? 0;
+    const inShifts = (shiftByDate.get(key) ?? 0) > 0;
+    const inPayroll = (payrollByDate.get(key) ?? 0) > 0;
     return {
       date, category,
-      inShiftPdf: inShifts > 0,
-      inPayrollAttendance: inPayroll > 0,
+      inShiftPdf: inShifts,
+      inPayrollAttendance: inPayroll,
       status: inShifts === inPayroll ? "match" : inShifts ? "missing-from-payroll" : "missing-from-shifts"
     };
   });
@@ -141,7 +159,8 @@ export function reconcileHv17Absences({ shiftResult, payrollResult }) {
     dailyComparison,
     discrepancies,
     leaveBalances,
-    comparisonComplete: attendanceDays.length > 0 && discrepancies.length === 0,
+    duplicateEvidence,
+    comparisonComplete: attendanceDays.length > 0 && discrepancies.length === 0 && duplicateEvidence.length === 0,
     monetaryCalculationPerformed: false,
     hoursConversionPerformed: false,
     warnings
