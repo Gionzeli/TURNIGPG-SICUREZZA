@@ -136,12 +136,15 @@ export function calculate2026SubstituteTax({
   renewalContractSignedDate = null,
   qualifyingRenewalIncreaseConfirmed = false,
   qualifyingShiftAndPremiums = 0,
+  shiftAndPremiumsAlreadyTaxedYtd = 0,
   writtenWaiverOfShiftRelief = false,
   specialTourismSupplementReceived = false
 }) {
   const priorIncome = positiveAmount(priorYearEmploymentIncome, "Reddito lavoro dipendente anno precedente");
   const renewalAmount = positiveAmount(qualifyingRenewalIncrease, "Incrementi da rinnovo");
-  const shiftAmount = positiveAmount(qualifyingShiftAndPremiums, "Maggiorazioni e indennità di turno");
+  const shiftAmount = positiveAmount(qualifyingShiftAndPremiums, "Maggiorazioni e indennità di turno del periodo");
+  const shiftAlreadyTaxed = positiveAmount(shiftAndPremiumsAlreadyTaxedYtd, "Maggiorazioni già agevolate nell'anno");
+  if (shiftAlreadyTaxed > 1500) throw new TypeError("Importo già agevolato superiore al limite annuo di 1.500 euro");
   if (!["private", "public"].includes(employmentSector)) {
     throw new TypeError("Settore del datore di lavoro obbligatorio: private/public");
   }
@@ -165,7 +168,8 @@ export function calculate2026SubstituteTax({
   const shiftEligible = privateSector && priorIncome <= 40000 &&
     !writtenWaiverOfShiftRelief && !specialTourismSupplementReceived;
   const renewalTaxable = renewalEligible ? renewalAmount : 0;
-  const shiftTaxable = shiftEligible ? Math.min(shiftAmount, 1500) : 0;
+  const shiftLimitRemaining = Math.max(0, 1500 - shiftAlreadyTaxed);
+  const shiftTaxable = shiftEligible ? Math.min(shiftAmount, shiftLimitRemaining) : 0;
   const shiftOrdinaryTaxable = shiftAmount - shiftTaxable;
   return {
     renewal: {
@@ -180,6 +184,8 @@ export function calculate2026SubstituteTax({
       taxableAmount: EURO(shiftTaxable),
       ordinaryTaxableExcess: EURO(shiftOrdinaryTaxable),
       annualLimit: 1500,
+      alreadyTaxedYearToDate: EURO(shiftAlreadyTaxed),
+      annualLimitRemainingBeforePeriod: EURO(shiftLimitRemaining),
       substituteRatePercent: shiftEligible ? 15 : null,
       substituteTax: EURO(shiftTaxable * 0.15),
       reason: shiftEligible ? null : "Verificare settore privato, reddito 2025, assenza di rinuncia scritta e cause di esclusione."
