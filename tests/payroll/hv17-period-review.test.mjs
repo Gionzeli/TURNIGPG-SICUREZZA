@@ -256,3 +256,26 @@ test("period review validates Securpol printed unit-rate arithmetic for all samp
   assert.equal(result.readiness.payrollLineArithmeticReviewed, true);
   assert.equal(result.readiness.monetaryComparisonPerformed, false);
 });
+
+
+test("period review reconciles Securpol first-page overtime summary with the payroll line", () => {
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [] },
+    payrollResult: {
+      profile: { company: "SECURPOL SPA" },
+      payroll_items: [{
+        code: "Z40030", label: "Straordinario 30%", competence: "472,75",
+        evidence: "Z40030 Straordinario 30% 11,67295 40,50000 ORE 472,75"
+      }]
+    },
+    payrollPageTexts: [{
+      pageNumber: 1,
+      text: "Ore ordinarie 94,15hm FE FERIE 79,45hm ST STRAORDINARIO 40,30hm"
+    }]
+  });
+  assert.equal(result.securpolAttendanceSummary.status, "extracted");
+  assert.equal(result.securpolAttendanceSummary.values.overtimeHours, 40.5);
+  assert.equal(result.securpolAttendanceOvertimeReview.status, "match");
+  assert.equal(result.securpolAttendanceOvertimeReview.differenceHours, 0);
+  assert.equal(result.readiness.attendanceOvertimeCompared, true);
+});
