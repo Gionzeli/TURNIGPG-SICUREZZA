@@ -114,6 +114,7 @@ test("does not guess missing qualifying deductions for income over 15000", () =>
     alreadyPaid: 0,
     employmentGrossTax: 4140,
     employmentDeduction: 1955,
+    totalGrossTax: 4140,
     qualifyingDeductionsBeyondEmployment: { familyDeductions: 0 }
   }), /Voce di detrazione ammessa mancante/);
 });
