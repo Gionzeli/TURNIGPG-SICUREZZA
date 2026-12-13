@@ -129,6 +129,9 @@ export function compareEmployerCostToMinisterialBenchmark2026({
   const actualGrade = normalizeLevel(actualSection, actualLevel);
   const actualService = requiredText(actualServiceType, "Tipologia di servizio del costo effettivo");
   const actualDate = requiredText(actualReferenceDate, "Data di riferimento del costo effettivo");
+  if (!/^2026-12-(0[1-9]|[12][0-9]|3[01])$/.test(actualDate)) {
+    throw new TypeError("La data del costo effettivo deve essere un giorno valido di dicembre 2026");
+  }
   if (!benchmark || benchmark.taxYear !== 2026 ||
       benchmark.status !== "official-national-average-cost-benchmark-not-individual-cost" ||
       !Number.isFinite(benchmark.hourlyEmployerCostBenchmark) ||
