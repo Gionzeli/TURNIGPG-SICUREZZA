@@ -256,6 +256,7 @@ test("calculates 2026 employee income tax deduction using TUIR art. 13 bands", a
   const { calculateEmployeeIncomeTaxDeduction2026 } = await import("../../src/payroll/italian-tax-2026.js");
   const low = calculateEmployeeIncomeTaxDeduction2026({
     totalIncomeForTaxCredits: 14000,
+    employmentIncome: 14000,
     employmentDays: 365
   });
   assert.equal(low.ordinaryDeduction, 1955);
@@ -263,12 +264,14 @@ test("calculates 2026 employee income tax deduction using TUIR art. 13 bands", a
 
   const middle = calculateEmployeeIncomeTaxDeduction2026({
     totalIncomeForTaxCredits: 22000,
+    employmentIncome: 22000,
     employmentDays: 365
   });
   assert.equal(middle.ordinaryDeduction, 2459.19);
 
   const bonus65 = calculateEmployeeIncomeTaxDeduction2026({
     totalIncomeForTaxCredits: 30000,
+    employmentIncome: 30000,
     employmentDays: 365
   });
   assert.equal(bonus65.ordinaryDeduction, 1736.19);
@@ -280,13 +283,16 @@ test("prorates the 2026 employee deduction and respects fixed-term minimum", asy
   const { calculateEmployeeIncomeTaxDeduction2026 } = await import("../../src/payroll/italian-tax-2026.js");
   const fixed = calculateEmployeeIncomeTaxDeduction2026({
     totalIncomeForTaxCredits: 10000,
+    employmentIncome: 10000,
     employmentDays: 180,
     fixedTermContract: true
   });
-  assert.equal(fixed.ordinaryDeduction, 964.01);
+  assert.equal(fixed.ordinaryDeduction, 1380);
+  assert.equal(fixed.statutoryMinimumApplied, true);
   assert.equal(fixed.workPeriodRatio, 0.4931);
   assert.throws(() => calculateEmployeeIncomeTaxDeduction2026({
     totalIncomeForTaxCredits: 10000,
+    employmentIncome: 10000,
     employmentDays: 366
   }), /Giorni di lavoro/);
 });
@@ -296,18 +302,22 @@ test("applies the 65 euro employment deduction increase only inside the statutor
   const { calculateEmployeeIncomeTaxDeduction2026 } = await import("../../src/payroll/italian-tax-2026.js");
   const at25000 = calculateEmployeeIncomeTaxDeduction2026({
     totalIncomeForTaxCredits: 25000,
+    employmentIncome: 25000,
     employmentDays: 365
   });
   const at25001 = calculateEmployeeIncomeTaxDeduction2026({
     totalIncomeForTaxCredits: 25001,
+    employmentIncome: 25001,
     employmentDays: 365
   });
   const at35000 = calculateEmployeeIncomeTaxDeduction2026({
     totalIncomeForTaxCredits: 35000,
+    employmentIncome: 35000,
     employmentDays: 365
   });
   const at35001 = calculateEmployeeIncomeTaxDeduction2026({
     totalIncomeForTaxCredits: 35001,
+    employmentIncome: 35001,
     employmentDays: 365
   });
   assert.equal(at25000.additional65, 0);
@@ -320,6 +330,7 @@ test("uses the first four decimal places for the employment period ratio", async
   const { calculateEmployeeIncomeTaxDeduction2026 } = await import("../../src/payroll/italian-tax-2026.js");
   const result = calculateEmployeeIncomeTaxDeduction2026({
     totalIncomeForTaxCredits: 14000,
+    employmentIncome: 14000,
     employmentDays: 1
   });
   assert.equal(result.workPeriodRatio, 0.0027);
@@ -331,12 +342,39 @@ test("truncates the income-band ratios to four decimal places as required by TUI
   const { calculateEmployeeIncomeTaxDeduction2026 } = await import("../../src/payroll/italian-tax-2026.js");
   const middleBand = calculateEmployeeIncomeTaxDeduction2026({
     totalIncomeForTaxCredits: 22000,
+    employmentIncome: 22000,
     employmentDays: 365
   });
   const upperBand = calculateEmployeeIncomeTaxDeduction2026({
     totalIncomeForTaxCredits: 40000,
+    employmentIncome: 40000,
     employmentDays: 365
   });
   assert.equal(middleBand.ordinaryDeduction, 2459.19);
   assert.equal(upperBand.ordinaryDeduction, 868.10);
+});
+
+
+test("applies the 690 euro permanent-contract minimum after prorating", async () => {
+  const { calculateEmployeeIncomeTaxDeduction2026 } = await import("../../src/payroll/italian-tax-2026.js");
+  const result = calculateEmployeeIncomeTaxDeduction2026({
+    totalIncomeForTaxCredits: 3000,
+    employmentIncome: 3000,
+    employmentDays: 30
+  });
+  assert.equal(result.workPeriodRatio, 0.0821);
+  assert.equal(result.ordinaryDeductionBeforeMinimum, 160.51);
+  assert.equal(result.ordinaryDeduction, 690);
+});
+
+test("does not grant employee deductions without employment income", async () => {
+  const { calculateEmployeeIncomeTaxDeduction2026 } = await import("../../src/payroll/italian-tax-2026.js");
+  const result = calculateEmployeeIncomeTaxDeduction2026({
+    totalIncomeForTaxCredits: 12000,
+    employmentIncome: 0,
+    employmentDays: 0
+  });
+  assert.equal(result.ordinaryDeduction, 0);
+  assert.equal(result.additional65, 0);
+  assert.equal(result.additionalEmploymentDeduction, 0);
 });
