@@ -283,3 +283,14 @@ Il calcolatore comunale accetta ora, in alternativa all'aliquota unica, una tabe
 - L'IRPEF lorda riportata nelle CU è mantenuta come dato dichiarato per certificato, non trattata come imposta annuale ricalcolata. Il reddito complessivo utile a detrazioni e agevolazioni resta `null` finché non è completata la classificazione delle categorie reddituali.
 - Il modulo non interpreta direttamente i quadri della CU, non decide le agevolazioni, non calcola IRPEF o netto e non stabilisce se una CU sia giuridicamente conguagliata: la classificazione e la mappatura restano conferme necessarie.
 - Test dedicati per due datori, giorni sovrapposti, CU annuali che sostituiscono o consolidano altre CU, doppio conteggio, importi mancanti e casi ambigui.
+
+
+## Trattamento integrativo ordinario 2026 — controllo prudenziale
+- Aggiunto `treatment-integrativo-2026.js`, separato dal calcolo IRPEF e dal netto.
+- Per reddito complessivo rilevante non superiore a €15.000, il modulo confronta l'imposta lorda sui soli redditi di lavoro agevolabili con la detrazione art. 13 ridotta di €75 rapportati ai giorni di lavoro; se la condizione è soddisfatta, calcola il limite annuo di €1.200 rapportato ai giorni.
+- Il reddito utile al beneficio deve essere fornito già classificato: include, quando presenti, le quote esenti dei regimi agevolati per docenti/ricercatori e impatriati e i redditi a cedolare secca, ed esclude abitazione principale e pertinenze. Il modulo non costruisce da solo questa base.
+- Per la fascia oltre €15.000 e fino a €28.000 il risultato resta intenzionalmente non calcolato: occorre verificare l'intero elenco delle detrazioni tassativamente ammesse e confrontarle con l'imposta lorda complessiva. Nessun importo viene stimato in assenza di tale quadro.
+- Oltre €28.000 il trattamento integrativo ordinario è indicato come non spettante; se risulta già erogato, il differenziale è segnalato come possibile recupero, non come debito definitivo.
+- Il valore già erogato viene passato separatamente, coerente con il punto 391 della CU. La funzione aggrega solo il dato effettivamente erogato, non quello riconosciuto ma non pagato. In presenza di più CU non conguagliate, i dati vanno sommati; se una CU conguaglia tutte le precedenti, si usano i dati della CU di conguaglio.
+- Fonti controllate: art. 1, comma 3, L. 207/2024 che modifica il D.L. 3/2020 (soglia €15.000 e riduzione di €75 della detrazione art. 13); istruzioni Agenzia delle Entrate 730/2026, periodo d'imposta 2025, sezione V e istruzioni per CU multiple. La Legge 199/2025 per il 2026 interviene sul trattamento integrativo speciale per il settore turismo, non modifica in questa sezione il trattamento integrativo ordinario. La regola standard è quindi implementata in modo conservativo, con verifica delle fonti prima del rilascio definitivo.
+- Test dedicati per soglia, proporzione giorni, trattamento già pagato, fascia €15.000–€28.000 lasciata in revisione e reddito oltre soglia.
