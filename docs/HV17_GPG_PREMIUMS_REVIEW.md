@@ -2,29 +2,32 @@
 
 Data verifica: 13 dicembre 2026
 
-## Esito prudenziale
+## Esito aggiornato
 
-Le percentuali GPG del 30%, 35% e 40% non vengono restituite dal motore come maggiorazioni automaticamente applicabili finché non è completata la verifica articolo per articolo del testo consolidato. Restano conservate come riferimenti del testo-base 2013-2015, con `applicabilityVerified: false`, e le relative fattispecie richiedono revisione manuale. Precisazione importante: il testo attualmente presentato come consolidato HV17 parte dal CCNL 8 aprile 2013 e dichiara di incorporare accordi fino al 2 dicembre 2024; quindi non è corretto trattare l'intero testo-base come semplicemente abrogato o estraneo al contratto vigente.
+La verifica del testo pubblicato per HV17 ha permesso di confermare le percentuali dell'art. 79 per il personale tecnico-operativo:
+- straordinario feriale: 30%;
+- straordinario nel giorno di riposo settimanale con diritto al recupero: 35%;
+- straordinario nelle festività nazionali e infrasettimanali: 40%.
 
-## Perché
+Queste tre regole sono ora utilizzabili dal motore come candidate contrattuali, sempre subordinatamente alla corretta classificazione del rapporto, del turno e del superamento dell'orario contrattuale. Le maggiorazioni non sono cumulabili: la percentuale maggiore assorbe la minore.
 
-- Il testo storico 2013-2015 riporta all'art. 116: 30% per straordinario feriale, 35% per straordinario oltre il limite giornaliero nel riposo settimanale con recupero, 40% per straordinario oltre il limite giornaliero nei giorni festivi. Lo stesso articolo prevede che le maggiorazioni non siano cumulabili, applicando la maggiore.
-- La pagina del testo consolidato HV17 conferma che il contratto-base 8 aprile 2013 è stato modificato da accordi successivi, inclusi quelli del 30 maggio 2023, 16 febbraio 2024 e 2 dicembre 2024. La sola pagina dell'art. 79 e il riepilogo dell'accordo salariale 2024 non bastano però a dimostrare, in modo affidabile, quali percentuali della vecchia disciplina siano rimaste in vigore dopo il riassetto delle parti generali e speciali.
-- L'accordo del 16 febbraio 2024 depositato nell'archivio CNEL è descritto come raccordo della parte salariale. Le fonti consultate non dimostrano, da sole, la continuità normativa delle percentuali dell'art. 116 del testo 2013-2015 nel testo consolidato HV17 applicabile al singolo rapporto.
+## Distinzioni che restano obbligatorie
 
-## Regole mantenute
-
-- La compensazione per lavoro nel giorno di riposo settimanale GPG resta distinta: 30% della quota giornaliera se il recupero avviene entro il settimo giorno; 40% se avviene dopo sette giorni, subordinatamente ai dati di recupero espliciti.
-- Le indennità giornaliere storiche per notturno, rischio e domenica restano in quarantena e non vengono valorizzate automaticamente.
+- Il 35% e il 40% dell'art. 79 riguardano lo **straordinario** nelle rispettive fattispecie; non sono automaticamente applicati a tutte le ore festive o a tutte le ore lavorate nel giorno di riposo.
+- Il lavoro festivo svolto dentro un turno regolare dal personale tecnico-operativo è descritto nella sintesi del contratto come lavoro normale. Perciò il motore non attribuisce automaticamente una maggiorazione del 35% alle ore festive ordinarie: la fattispecie richiede la regola specifica e la verifica del turno.
+- La compensazione del lavoro nel giorno di riposo settimanale (30%/40% della quota giornaliera in funzione del recupero) è una voce distinta dallo straordinario del 35% e non va sommata automaticamente.
+- Le indennità giornaliere storiche per notturno, rischio e domenica restano in quarantena: non ho ancora trovato una corrispondenza affidabile che ne confermi importo, presupposti e continuità nel testo consolidato.
 - Le regole dei Servizi di Sicurezza/Fiduciari restano in un profilo separato; non vengono trasferite alle GPG.
-- Le maggiorazioni sovrapposte (notturno, domenica, festività, riposo e straordinario) non vengono sommate automaticamente.
+
+## Nota sulla fonte
+
+Il testo consolidato HV17 è presentato come basato sul CCNL dell'8 aprile 2013 e modificato da accordi successivi, inclusi quelli del 30 maggio 2023, 15 giugno 2023, 16 febbraio 2024 e 2 dicembre 2024. La pagina del testo consolidato e la pagina contrattuale che riporta l'art. 79 mostrano la disciplina sopra riportata. Poiché le fonti online hanno metadati editoriali non perfettamente uniformi sulla decorrenza del testo-base, la regola viene ancorata alla clausola e al profilo tecnico-operativo, non a una generica data di rinnovo.
 
 ## Fonti consultate
 
-- Testo storico 2013-2015, art. 116: https://www.anivp.it/wp-content/uploads/2019/09/CCNL-2013-2015-ANIVP-ASSVIGILANZA-UNIV.pdf
-- Testo consolidato HV17 e cronologia degli accordi incorporati: https://ilccnl.it/ccnl/vigilanza-privata/vigilanza-privata?link=75%2F84
-- Panoramica CNEL HV17 e archivio degli accordi: https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/rinnovi
-- Archivio accordi HV17 e accordo 16 febbraio 2024: https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/rinnovi
-- Quadro di rinnovo e distinzione fra ruolo tecnico-operativo e servizi di sicurezza: https://www.confcommercio.it/approfondimenti/contratto-univ-sicurezza
+- Testo HV17 consolidato e cronologia degli accordi incorporati: https://ilccnl.it/ccnl/vigilanza-privata/vigilanza-privata?link=75%2F84
+- Art. 79, straordinario feriale 30%, riposo 35%, festività 40% e non cumulabilità: https://ilccnl.it/contratto/ccnl/vigilanza-privata
+- Panoramica e archivio degli accordi HV17: https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/rinnovi
+- Accordo economico del 16 febbraio 2024: https://www.confcommercio.it/approfondimenti/contratto-univ-sicurezza
 
-Questa nota documenta una scelta di cautela del software; non costituisce parere legale né certificazione dell'applicabilità contrattuale al singolo rapporto.
+Questa nota documenta una regola software basata sul testo contrattuale consultato; non costituisce parere legale né certificazione dell'applicabilità al singolo rapporto.
