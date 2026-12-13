@@ -167,8 +167,8 @@ async function recognizeImage(source, status) {
   }
 }
 function hasUsablePdfText(text) {
-  const markers = /(?:\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|PERIODO\\s+DI\\s+(?:RIFERIMENTO|RETRIBUZIONE)|ELEMENTI\\s+DELLA\\s+RETRIBUZIONE|VOCI\\s+VARIABILI\\s+DEL\\s+MESE|PAGA\\s+BASE|P\\.?\\s*B\\.?\\s*T\\.?\\s*C\\.?|IMPONIBILE\\s+IRPEF|TOTALE\\s+COMPETENZE|TOTALE\\s+TRATTENUTE|ORE\\s+CCNL|CODICE\\s+CNEL)/i;
-  return String(text || "").replace(/\\s/g, "").length >= 35 && markers.test(text);
+  const markers = /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|PERIODO\s+DI\s+(?:RIFERIMENTO|RETRIBUZIONE)|ELEMENTI\s+DELLA\s+RETRIBUZIONE|VOCI\s+VARIABILI\s+DEL\s+MESE|PAGA\s+BASE|P\.?\s*B\.?\s*T\.?\s*C\.?|IMPONIBILE\s+IRPEF|TOTALE\s+COMPETENZE|TOTALE\s+TRATTENUTE|ORE\s+CCNL|CODICE\s+CNEL)/i;
+  return String(text || "").replace(/\s/g, "").length >= 35 && markers.test(text);
 }
 async function extractDocumentText(file, status, kind = "s") {
   const name = String(file.name || "").toLowerCase();
