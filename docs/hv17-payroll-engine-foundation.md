@@ -67,8 +67,10 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 ## Non ancora implementato
 - Ratei automatici e trattamento delle frazioni di mese per ferie/permessi, per ciascuna tipologia di rapporto.
 - Trattamento completo di infortunio, maternità, congedi e assenze protette.
-- INPS, IRPEF, addizionali territoriali, detrazioni, TFR e netto.
-- Adattatore isolato di confronto turni/cedolino: confronta ore ordinarie, riposo, festivo, notturno e domenicale; mantiene le voci non riconosciute in evidenza. Non è ancora collegato ai lettori PDF né alla UI e non confronta ancora gli importi.
+- Calcolo fiscale completo del netto: detrazioni lavoro/familiari, addizionale comunale, ulteriori regole regionali e conguaglio annuale.
+- Calcolo TFR completo, rivalutazione e verifica della retribuzione utile.
+- Collegamento dell'adattatore ai dati reali dei due lettori PDF, con mappatura verificata delle voci cedolino.
+- Confronto degli importi e delle maggiorazioni dopo la verifica della base oraria, aliquote e cumuli.
 - Integrazione UI e persistenza.
 
 ## Salvaguardie
