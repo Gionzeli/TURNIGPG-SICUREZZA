@@ -70,3 +70,28 @@ test("validates the protected reader output contract", () => {
   assert.throws(() => reconcileHv17Absences({ shiftResult: {}, payrollResult: { payroll_items: [] } }), /lettore turni/);
   assert.throws(() => reconcileHv17Absences({ shiftResult: { shifts: [] }, payrollResult: {} }), /lettore cedolino/);
 });
+
+
+test("keeps compensatory rest distinct from ordinary rest", () => {
+  const result = reconcileHv17Absences(input({
+    shifts: [{ date: "2026-12-09", type: "riposo_compensativo", post: "" }],
+    attendance: { days: [{ date: "2026-12-09", codes: [], ferie_hours: null }] }
+  }));
+  assert.equal(result.shiftAbsences[0].category, "riposo_compensativo");
+  assert.equal(result.dailyComparison[0].status, "missing-from-payroll");
+  assert.equal(result.warnings.some(x => x.reason.includes("non riconosciuta")), false);
+});
+
+test("recognizes protected payroll reader absence codes without treating overtime as absence", () => {
+  const result = reconcileHv17Absences(input({
+    attendance: {
+      days: [
+        { date: "2026-12-10", codes: ["PE", "ROL"], ferie_hours: null },
+        { date: "2026-12-11", codes: ["ST"], ferie_hours: null }
+      ]
+    }
+  }));
+  assert.equal(result.payrollAbsences.length, 1);
+  assert.equal(result.payrollAbsences[0].category, "permessi");
+  assert.equal(result.dailyComparison[0].date, "2026-12-10");
+});
