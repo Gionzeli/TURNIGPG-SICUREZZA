@@ -49,7 +49,7 @@ PERIODO: 16/10/2026 - 22/10/2026
 
 
 test("riconosce il cedolino Zucchetti Securpol: paga base, scatti, voci e netto", () => {
-  const text = `PERIODO DI RIFERIMENTO SETTEMBRE 2026
+  const text = `SECURPOL SPA\nPERIODO DI RIFERIMENTO SETTEMBRE 2026
 LIVELLO 4
 GUARDIA PART.GIUR.
 CNEL HV17
