@@ -112,6 +112,15 @@ test("does not accept an unverified CU aggregation or missing annual tax amounts
 });
 
 
+
+test("requires reviewed employee tax reliefs before annual CU reconciliation", () => {
+  assert.throws(() => reconcileAnnualPayrollSettlementFromMultipleCU2026({
+    aggregatedCertificates: aggregate(),
+    trattamentoIntegrativoResult: tiResult(),
+    expectedAnnualAmounts
+  }), /Detrazioni lavoro 2026 non valide/);
+});
+
 test("reconciles treatment paid by previous employers from a conguaglio CU without adding the excluded CU twice", () => {
   const aggregatedCertificates = aggregateMultipleEmployerCertificates2026({
     certificates: [
