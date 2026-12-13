@@ -576,7 +576,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     let label = cleanText(row.text.slice(0,amounts[0].index))
       .replace(/\s*[-–—]\s*(?:COMPETENZE|TRATTENUTE)\s*$/i, "")
       .replace(/\s+/g, " ").slice(0,120);
-    if (!label || /^(?:IMP\.|IMPONIBILE)/i.test(label) || /DATI\s+STATISTICI/i.test(label)) continue;
+    if (!label || /^IMP\./i.test(label) || /DATI\s+STATISTICI/i.test(label)) continue;
     // Voci a carico azienda o importi figurativi non sono trattenute personali.
     if (/C\s*\/\s*(?:DITTA|AZIE)|C\/AZIE|COASCO\s*\(FIG\.\)|FONDO\s+ASSISTENZA\s+SANITARIA/i.test(label)) continue;
     const last = amounts[amounts.length-1].value;
