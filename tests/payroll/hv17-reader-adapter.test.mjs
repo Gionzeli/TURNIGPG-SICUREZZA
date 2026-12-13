@@ -211,3 +211,18 @@ test("Securpol mappings require exact company and exact code-description pair", 
   assert.equal(result.payrollLines[0].quantityCandidate, 40.5);
   assert.equal(result.payrollLines[0].quantityUnit, "hours");
 });
+
+
+test("fixed-pay salary and tax lines do not block an otherwise complete time comparison", () => {
+  const result = adaptHv17ReaderResults(inputs({
+    profile: { company: "SECURPOL SPA" },
+    shifts: [{ date: "2026-12-01", type: "turno", post: "RONDA", start_time: "06:00", end_time: "14:00" }],
+    payroll_items: [
+      { code: "Z00001", label: "Retribuzione", competence: "896,19", evidence: "Z00001 Retribuzione 59,74615 15,00000 GG 896,19" },
+      { code: "F02000", label: "Imponibile IRPEF", tax_base: "1.993,82", evidence: "F02000 Imponibile IRPEF 1.993,82" },
+      { code: "A-ORD", label: "LAVORO ORDINARIO", competence: "100,00", evidence: "LAVORO ORDINARIO 8,00000 ORE 100,00" }
+    ]
+  }));
+  assert.equal(result.comparisonEligibleLines, 1);
+  assert.equal(result.comparisonReady, true);
+});
