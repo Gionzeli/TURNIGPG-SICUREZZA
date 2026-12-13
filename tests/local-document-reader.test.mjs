@@ -74,6 +74,8 @@ TOTALE TRATTENUTE 592,00
 NETTO DEL MESE 1.643,00`;
   const payroll = __test.parsePayroll(text);
   assert.equal(payroll.profile.cnel, "HV17");
+  assert.equal(payroll.profile.company, "SECURPOL");
+  assert.equal(payroll.profile.payroll_month, "SETTEMBRE 2026");
   assert.equal(payroll.profile.level, "4");
   assert.match(payroll.profile.role, /GUARDIA PART/);
   assert.equal(payroll.values.paga_base, 1468.88);
@@ -125,6 +127,8 @@ FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES.
 16,51 8,56 7,95 36,00`;
   const payroll = __test.parsePayroll(text);
   assert.equal(payroll.profile.cnel, "HV17");
+  assert.equal(payroll.profile.company, "G4 VIGILANZA");
+  assert.equal(payroll.profile.payroll_month, "SETTEMBRE 2026");
   assert.equal(payroll.profile.role, "PORTIERE PRIVATO");
   assert.equal(payroll.profile.level, "4");
   assert.equal(payroll.values.ore_mensili, 173);
