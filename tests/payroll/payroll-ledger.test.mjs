@@ -20,8 +20,8 @@ const row = (overrides = {}) => ({
 test("separates competences, employee withholdings and employer contributions", () => {
   const ledger = buildPayrollLedger([
     row({ amount: 1500 }),
-    row({ code: "T1", label: "Cessione", accountingCategory: "withholding", amount: -64, amountKind: "withholding" }),
-    row({ code: "A1", label: "Fondo azienda", accountingCategory: "employer-contribution", amount: 25, amountKind: "benefit" })
+    row({ code: "T1", label: "Cessione", accountingCategory: "withholding", payrollRole: "salary-assignment", amount: -64, amountKind: "withholding" }),
+    row({ code: "A1", label: "Fondo azienda", accountingCategory: "employer-contribution", payrollRole: "employer-health-fund", amount: 25, amountKind: "benefit" })
   ]);
   assert.equal(ledger.totals.competence.amount, 1500);
   assert.equal(ledger.totals.withholding.amount, -64);
