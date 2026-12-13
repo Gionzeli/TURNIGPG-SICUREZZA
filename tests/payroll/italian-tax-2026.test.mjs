@@ -337,6 +337,6 @@ test("truncates the income-band ratios to four decimal places as required by TUI
     totalIncomeForTaxCredits: 40000,
     employmentDays: 365
   });
-  assert.equal(middleBand.ordinaryDeduction, 2458.19);
+  assert.equal(middleBand.ordinaryDeduction, 2459.19);
   assert.equal(upperBand.ordinaryDeduction, 868.10);
 });
