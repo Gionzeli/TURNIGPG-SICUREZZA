@@ -95,6 +95,30 @@ test("rejects an INPS credit entered a second time as another employer credit", 
   }), /Credito già applicato nel calcolo INPS/);
 });
 
+test("marks the estimate incomplete when mandatory TFR or INAIL cost items are absent", () => {
+  const missingInail = structuredClone(base);
+  missingInail.employerCostItems = missingInail.employerCostItems.filter(item => item.type !== "inail");
+  const inailResult = calculateEmployerLaborCost2026(missingInail);
+  assert.equal(inailResult.estimateCompleteness, "incomplete-missing-required-cost-items");
+  assert.deepEqual(inailResult.missingRequiredCostTypes, ["inail"]);
+
+  const missingTfr = structuredClone(base);
+  missingTfr.employerCostItems = missingTfr.employerCostItems.filter(item => item.type !== "tfr_accrual");
+  const tfrResult = calculateEmployerLaborCost2026(missingTfr);
+  assert.deepEqual(tfrResult.missingRequiredCostTypes, ["tfr_accrual"]);
+});
+
+test("accepts an explicit zero amount for a mandatory cost component", () => {
+  const result = calculateEmployerLaborCost2026({
+    ...base,
+    employerCostItems: base.employerCostItems.map(item =>
+      item.type === "inail" ? { ...item, amount: 0 } : item
+    )
+  });
+  assert.equal(result.estimateCompleteness, "complete-required-cost-items");
+  assert.deepEqual(result.missingRequiredCostTypes, []);
+});
+
 test("requires explicit period scope and valid date", () => {
   assert.throws(() => calculateEmployerLaborCost2026({
     ...base,
