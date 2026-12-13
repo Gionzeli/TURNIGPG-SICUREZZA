@@ -97,7 +97,7 @@ test("rejects inconsistent gross-pay scopes across months", () => {
 
 test("requires explicit, non-negative monthly totals and item detail", () => {
   assert.throws(() => aggregateAnnualEmployerLaborCost2026({
-    monthlyResults: [month("2026-01", { employerInpsContributionsNet: undefined })]
+    monthlyResults: [month("2026-01", { employerInpsContributions: undefined })]
   }), /Contributi INPS netti azienda/);
   assert.throws(() => aggregateAnnualEmployerLaborCost2026({
     monthlyResults: [month("2026-01", { otherEmployerCosts: null })]
