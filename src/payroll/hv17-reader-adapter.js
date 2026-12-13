@@ -24,6 +24,26 @@ function firstQuantityCandidate(evidence) {
   return match ? parseItalianNumber(match[1]) : null;
 }
 
+function verifiedSecurpolIvsEvidence(item, profile, parsedAmount) {
+  if (String(profile?.company ?? "").trim().toUpperCase() !== "SECURPOL SPA") return null;
+  if (String(item?.code ?? "").trim() !== "Z00000") return null;
+  if (!/^CONTRIBUTO IVS$/i.test(String(item?.label ?? "").trim())) return null;
+  const evidence = String(item?.evidence ?? "");
+  const match = evidence.match(/CONTRIBUTO IVS\\s+([\\d.]+,\\d{2})\\s+([\\d,]+)%\\s+([\\d.]+,\\d{2})/i);
+  if (!match) return null;
+  const contributionBase = parseItalianNumber(match[1]);
+  const printedRate = parseItalianNumber(match[2]);
+  const printedAmount = parseItalianNumber(match[3]);
+  if (![contributionBase, printedRate, printedAmount].every(Number.isFinite) ||
+      contributionBase <= 0 || printedRate <= 0 || printedRate > 100 ||
+      parsedAmount === null || Math.abs(printedAmount - Math.abs(parsedAmount)) > 0.01) return null;
+  return {
+    base: contributionBase,
+    rate: printedRate,
+    source: "SECURPOL-ZUCCHETTI-IVS-explicit-evidence-v1"
+  };
+}
+
 function parseOptionalPayrollNumber(value) {
   if (value === null || value === undefined || value === "") return null;
   return parsePayrollAmount(value);
@@ -254,8 +274,13 @@ export function adaptHv17ReaderResults({
     // Never infer them from the order of numbers in OCR evidence.
     const rawBase = item?.base ?? item?.calculation_base ?? null;
     const rawRate = item?.rate ?? item?.percentage ?? null;
-    const base = parseOptionalPayrollNumber(rawBase);
-    const rate = parseOptionalPayrollNumber(rawRate);
+    const printedIvs = verifiedSecurpolIvsEvidence(item, payrollResult.profile, amount);
+    const base = parseOptionalPayrollNumber(rawBase) ?? printedIvs?.base ?? null;
+    const rate = parseOptionalPayrollNumber(rawRate) ?? printedIvs?.rate ?? null;
+    const baseSource = rawBase !== null && rawBase !== undefined && rawBase !== ""
+      ? "reader-explicit-field" : printedIvs ? printedIvs.source : "not-available";
+    const rateSource = rawRate !== null && rawRate !== undefined && rawRate !== ""
+      ? "reader-explicit-field" : printedIvs ? printedIvs.source : "not-available";
     const canCompareHours = Boolean(mapping.category && unit === "hours" && quantityCandidate !== null);
     return {
       code: String(item?.code ?? ""),
@@ -270,8 +295,10 @@ export function adaptHv17ReaderResults({
       quantityUnit: unit,
       base,
       baseRaw: rawBase,
+      baseSource,
       rate,
       rateRaw: rawRate,
+      rateSource,
       quantityUnitSource: explicitUnit !== "unknown" ? "reader-explicit-unit" : unitInfo.unit !== "unknown" ? unitInfo.source : quantityInfo.source,
       hours: canCompareHours ? quantityCandidate : null,
       amount,
