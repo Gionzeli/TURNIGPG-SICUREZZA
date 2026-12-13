@@ -206,3 +206,26 @@ test("period review flags arithmetic differences only for explicitly supplied fo
   assert.equal(result.readiness.payrollLineArithmeticReviewed, true);
   assert.equal(result.readiness.monetaryComparisonPerformed, false);
 });
+
+
+test("integrates G4 printed unit-rate arithmetic with Sunday and night shift quantities", () => {
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [
+      { date: "2026-12-13", type: "turno", post: "POSTO FISSO", start_time: "22:00", end_time: "06:00" }
+    ] },
+    payrollResult: {
+      profile: { company: "G4 VIGILANZA" },
+      payroll_items: [
+        { code: "8034", label: "LAV.DOMEN. solo magg. 15%", competence: "2,25", evidence: "8034 LAV.DOMEN. solo magg. 15% 2,00 1,12407 2,25" },
+        { code: "8019", label: "LAV. STRAORD. NOTT.35%", competence: "80,93", evidence: "8019 LAV. STRAORD. NOTT.35% 8,00 10,11665 80,93" }
+      ]
+    }
+  });
+  assert.equal(result.lineArithmeticReview.reviewed.length, 2);
+  assert.equal(result.lineArithmeticReview.discrepancies.length, 0);
+  assert.equal(result.hoursComparison.comparisons.find(row => row.category === "sunday").expectedHours, 2);
+  assert.equal(result.hoursComparison.comparisons.find(row => row.category === "sunday").payrollHours, 2);
+  assert.equal(result.hoursComparison.comparisons.find(row => row.category === "night").expectedHours, 8);
+  assert.equal(result.hoursComparison.comparisons.find(row => row.category === "night").payrollHours, 8);
+  assert.equal(result.readiness.monetaryComparisonPerformed, false);
+});
