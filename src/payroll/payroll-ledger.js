@@ -197,7 +197,7 @@ export function reviewPayrollLineArithmetic(payrollLines = [], toleranceAmount =
   const notComparable = [];
   for (const [index, line] of payrollLines.entries()) {
     const calc = line?.calculation;
-    if (!calc || !["full-rate", "premium-only"].includes(calc.mode) ||
+    if (!calc || !["full-rate", "premium-only", "unit-rate"].includes(calc.mode) ||
         !["hours", "days", "units"].includes(calc.quantityUnit)) {
       notComparable.push({
         index, code: String(line?.code ?? ""), label: String(line?.label ?? ""),
@@ -209,9 +209,10 @@ export function reviewPayrollLineArithmetic(payrollLines = [], toleranceAmount =
     const quantity = Number(calc.quantity);
     const ratePercent = Number(calc.ratePercent);
     const printedAmount = Number(line?.amount);
-    const missingFormulaValue = [calc.base, calc.quantity, calc.ratePercent].some(value =>
+    const missingFormulaValue = [calc.base, calc.quantity].some(value =>
       value === null || value === undefined || value === ""
-    );
+    ) || (calc.mode !== "unit-rate" &&
+      (calc.ratePercent === null || calc.ratePercent === undefined || calc.ratePercent === ""));
     if (missingFormulaValue || ![base, quantity, ratePercent, printedAmount].every(Number.isFinite) ||
         base < 0 || quantity < 0 || ratePercent < 0 ||
         line?.amountParseStatus !== "parsed") {
@@ -221,9 +222,11 @@ export function reviewPayrollLineArithmetic(payrollLines = [], toleranceAmount =
       });
       continue;
     }
-    const raw = calc.mode === "full-rate"
-      ? base * quantity * (1 + ratePercent / 100)
-      : base * quantity * ratePercent / 100;
+    const raw = calc.mode === "unit-rate"
+      ? base * quantity
+      : calc.mode === "full-rate"
+        ? base * quantity * (1 + ratePercent / 100)
+        : base * quantity * ratePercent / 100;
     const expectedAmount = Math.round((raw + Number.EPSILON) * 100) / 100;
     const difference = Math.round((printedAmount - expectedAmount) * 100) / 100;
     reviewed.push({
