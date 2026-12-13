@@ -24,7 +24,7 @@ function fromCents(value) {
 function duplicateKey(row) {
   return [
     String(row.code ?? "").trim().toUpperCase(),
-    String(row.label ?? "").trim().toUpperCase().replace(/\\s+/g, " "),
+    String(row.label ?? "").trim().toUpperCase().replace(/\s+/g, " "),
     row.amountKind ?? "",
     row.amount === null || row.amount === undefined ? "" : cents(Number(row.amount))
   ].join("|");
