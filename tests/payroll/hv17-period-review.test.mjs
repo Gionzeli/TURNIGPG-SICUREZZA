@@ -316,3 +316,24 @@ test("explicit reader leave balances take precedence over G4 page extraction", (
   assert.equal(result.absences.leaveBalances.ferie.accrued, 10);
   assert.equal(result.g4LeaveBalanceExtraction.status, "extracted");
 });
+
+
+test("extracts Securpol vacation balances from the four-column payroll table", () => {
+  const header = "                                                                                                                                                                             Residuo AP                 Maturato                                  Goduto                       Saldo";
+  const row = "                                                                                                                       Ferie                                                 34,25000                   17,25000                                  13,00000                     38,50000        GG.";
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [] },
+    payrollResult: { profile: { company: "SECURPOL SPA" }, payroll_items: [] },
+    payrollPageTexts: [{ pageNumber: 3, text: "page 1\npage 2\n" + header + "\n" + row }]
+  });
+  assert.equal(result.securpolLeaveBalanceExtraction.status, "extracted");
+  assert.equal(result.securpolLeaveBalanceExtraction.pageNumber, 3);
+  assert.equal(result.absences.leaveBalances.ferie.opening, 34.25);
+  assert.equal(result.absences.leaveBalances.ferie.accrued, 17.25);
+  assert.equal(result.absences.leaveBalances.ferie.used, 13);
+  assert.equal(result.absences.leaveBalances.ferie.residual, 38.5);
+  assert.equal(result.absences.leaveBalances.ferie.unit, "days");
+  assert.equal(result.absences.leaveBalances.ferie.balanceFormulaChecked, true);
+  assert.equal(result.absences.leaveBalances.ferie.balanceFormulaStatus, "match");
+  assert.equal(result.readiness.leaveBalancesRead, true);
+});
