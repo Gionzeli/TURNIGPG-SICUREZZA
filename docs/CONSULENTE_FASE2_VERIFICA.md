@@ -161,3 +161,10 @@ Le righe Zucchetti Securpol e G4 che riportano una tariffa per unità (ad esempi
 Il risolutore delle maggiorazioni non considera più automaticamente il recupero del riposo come avvenuto entro sette giorni quando la data/il numero di giorni non è fornito. Il dato deve essere esplicito, intero e non negativo; in caso contrario la voce resta in revisione manuale e non riceve una percentuale presunta. La regola è applicata a entrambe le sezioni HV17. Sono stati aggiunti test per dato assente, nullo, vuoto, negativo e frazionario.
 
 Questo controllo evita di attribuire in automatico il 30%/40% (Vigilanza privata) o il 10%/15% (Servizi di sicurezza) senza conoscere il momento del recupero. Non modifica il lettore né certifica il diritto alla compensazione.
+
+
+## Riscontro delle fonti — tabelle economiche
+
+Il prospetto dei minimi mensili con decorrenza 1 dicembre 2026 per i livelli Q–6 della Vigilanza privata e A–E dei Servizi di sicurezza è stato confrontato con la tabella pubblicata da FILCAMS CGIL nella pagina dell'accordo del 16 febbraio 2024: https://www.filcams.cgil.it/article/vigilanza_privata/vigilanza_privata_e_servizi_di_sicurezza_-_16_febbraio_2024
+
+Il riscontro conferma i valori dei minimi presenti in questo snapshot. Non equivale però a una verifica completa di tutte le percentuali e dei cumuli delle maggiorazioni: questi ultimi restano separati e richiedono il controllo puntuale degli articoli contrattuali e degli accordi applicabili prima di abilitarne il calcolo automatico.
