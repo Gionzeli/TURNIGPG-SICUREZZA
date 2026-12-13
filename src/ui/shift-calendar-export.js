@@ -121,18 +121,39 @@ export function buildShiftCalendarEvent(shift, { now = new Date(), uid = globalT
   return lines.map(foldLine).join("\r\n") + "\r\n";
 }
 
-export function downloadShiftCalendarEvent(shift) {
-  const calendar = buildShiftCalendarEvent(shift);
+async function deliverCalendarFile(calendar, filename) {
   const blob = new Blob([calendar], { type: "text/calendar;charset=utf-8" });
+  if (typeof File !== "undefined" && typeof navigator !== "undefined" &&
+      typeof navigator.share === "function" && typeof navigator.canShare === "function") {
+    const file = new File([blob], filename, { type: "text/calendar" });
+    if (navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: "Turni GPG - Calendario",
+          text: "Scegli il calendario disponibile sul dispositivo per aggiungere i turni."
+        });
+        return { method: "share" };
+      } catch (error) {
+        if (error?.name === "AbortError") return { cancelled: true };
+      }
+    }
+  }
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "turno-" + shift.date + "-" + (shift.start_time || "").replace(":", "") + ".ics";
+  link.download = filename;
   link.hidden = true;
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
+  return { method: "download" };
+}
+
+export function downloadShiftCalendarEvent(shift) {
+  const calendar = buildShiftCalendarEvent(shift);
+  return deliverCalendarFile(calendar, "turno-" + shift.date + "-" + (shift.start_time || "").replace(":", "") + ".ics");
 }
 
 
@@ -176,14 +197,5 @@ export function buildShiftCalendarBatch(entries, { now = new Date() } = {}) {
 
 export function downloadShiftCalendarBatch(entries) {
   const calendar = buildShiftCalendarBatch(entries);
-  const blob = new Blob([calendar], { type: "text/calendar;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "turni-gpg-" + new Date().toISOString().slice(0, 10) + ".ics";
-  link.hidden = true;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  return deliverCalendarFile(calendar, "turni-gpg-" + new Date().toISOString().slice(0, 10) + ".ics");
 }

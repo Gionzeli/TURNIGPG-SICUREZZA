@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.468",
+    "d": "2026-12-13",
+    "t": "Calendario unico: condivisione automatica su iPhone e Android",
+    "b": "Il tasto Trasferisci al calendario prepara un unico file .ics e apre il pannello di condivisione del dispositivo quando supportato. Mantiene gli avvisi a 60 e 15 minuti, gli identificativi stabili e il controllo anti-duplicati. Se la condivisione file non è disponibile, scarica il file .ics."
+  },
+  {
     "v": "3.467",
     "d": "2026-12-13",
     "t": "Cedolino Securpol: anteprima completa e voci fiscali distinte",
