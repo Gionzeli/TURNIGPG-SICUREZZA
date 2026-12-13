@@ -50,11 +50,11 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 
 ## Fiscalità 2026 — funzioni isolate
 - IRPEF lorda progressiva: 23% fino a 28.000 euro; 33% da 28.000 a 50.000; 43% oltre 50.000.
-- Addizionale regionale Emilia-Romagna 2026: 1,33% fino a 15.000; 1,93% da 15.000 a 28.000; 2,78% da 28.000 a 50.000; 3,33% oltre 50.000, applicata per scaglioni.
+- Addizionale regionale Puglia 2026 aggiornata con D.P.G.R. n. 3 del 28/05/2026: 1,33% fino a 15.000; 2,13% oltre 15.000 e fino a 28.000; 3,23% oltre 28.000 e fino a 50.000; 3,33% oltre 50.000, applicata per scaglioni.
 - Agevolazione 2026 del 5% sugli incrementi retributivi da rinnovi contrattuali 2024-2026 per reddito da lavoro dipendente 2025 non superiore a 33.000 euro; le voci agevolabili devono essere identificate dal cedolino.
 - Imposta sostitutiva 15% su maggiorazioni/indennità notturne, festive, riposo e turni fino a 1.500 euro, per reddito da lavoro dipendente 2025 non superiore a 40.000 euro e salvo rinuncia scritta.
 - INPS lavoratore: funzione disponibile solo se viene fornita l'aliquota corretta e l'eventuale massimale. Nessuna aliquota generica è inventata.
-- Addizionale comunale, detrazioni lavoro/familiari e IRPEF netta restano da configurare e validare prima di qualsiasi stima del netto.
+- Addizionale comunale, detrazioni lavoro/familiari e IRPEF netta restano da configurare e validare prima di qualsiasi stima del netto. Il modulo comunale accetta solo aliquota, soglia e modalità di esenzione esplicite; non assume aliquote comunali mancanti.
 
 ## Confronto turni/cedolino — adattatore isolato
 - `hv17-reader-adapter.js` riceve direttamente le strutture restituite dai lettori protetti v3.467: `shifts` e `payroll_items`.
@@ -135,3 +135,12 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 - Art. 3, ultimo comma, L. 297/1982: contributo aggiuntivo 0,50% nei casi previsti.
 - Assolombarda, nota tecnica sul calcolo della rivalutazione TFR: https://www.assolombarda.it/servizi/fisco/documenti/la-rivalutazione-del-tfr
 - Consulenti del Lavoro Milano, materiale tecnico sull'art. 2120 c.c.: https://consulentidellavoro.mi.it/wp-content/uploads/2023/07/4.-Il-Trattamento-di-Fine-Rapporto.pdf
+
+
+## Aggiornamento fiscale territoriale 2026
+- Corretta la tabella regionale: il profilo 2026 Puglia è ora identificato come tale e non viene più etichettato erroneamente come Emilia-Romagna.
+- Aliquote Puglia 2026: 1,33% fino a 15.000 euro; 2,13% oltre 15.000 e fino a 28.000; 3,23% oltre 28.000 e fino a 50.000; 3,33% oltre 50.000.
+- Aggiunta `calculateMunicipalAddizionale`: richiede aliquota, soglia e modalità di esenzione esplicite. Distingue esenzione a soglia piena ("cliff") da tassazione della sola eccedenza.
+- Per Sannicandro di Bari, il portale MEF consultato al 13/12/2026 non mostra ancora una delibera comunale 2026 per l'addizionale IRPEF. La regola comunale resta quindi non configurata: non viene riciclata automaticamente l'aliquota 2025 né viene fatta una stima comunale.
+- Fonti ufficiali: Regione Puglia, aliquote 2026 https://cai.regione.puglia.it/it/web/tributi/addizionale-regionale-irpef/aliquote ; Gazzetta Ufficiale, comunicato 26A02801 https://www.gazzettaufficiale.it/atto/vediMenuHTML?atto.codiceRedazionale=26A02801&atto.dataPubblicazioneGazzetta=2026-06-10&tipoSerie=serie_generale ; MEF, interrogazione addizionale comunale Sannicandro di Bari 2026 https://www1.finanze.gov.it/finanze2/dipartimentopolitichefiscali/fiscalitalocale/nuova_addcomirpef/risultato.htm?cc=I053&lista=1&pagina=puglia.htm&pr=BA&r=1 .
+- Test aggiornati: Puglia per scaglioni e modalità comunali esplicite. L'esecuzione CI sul commit aggiornato è ancora da confermare.
