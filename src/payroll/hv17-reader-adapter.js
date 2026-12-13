@@ -9,7 +9,7 @@ function parseItalianNumber(value) {
 
 function quantityFromEvidence(evidence) {
   const match = String(evidence ?? "").match(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*(ORE|GG|GIORNI|MESE)(?=\s|$)/i);
-  if (!match) return { value: firstQuantityCandidate(evidence), unit: "unknown", source: "fallback" };
+  if (!match) return { value: null, unit: "unknown", source: "no-explicit-unit" };
   const unitToken = match[2].toUpperCase();
   return {
     value: parseItalianNumber(match[1]),
