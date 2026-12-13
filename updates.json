@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.465",
+    "d": "2026-12-13",
+    "t": "Cedolino Securpol: righe economiche accodate e riposi non goduti",
+    "b": "Il lettore busta paga separa le voci economiche quando il PDF accoda il codice successivo subito dopo l’importo precedente. La correzione recupera righe come RIPOSI NON GODUTI e impedisce che una riga contigua contamini quella precedente. Limitata al lettore cedolini; lettore turni invariato. Verifica automatica aggiunta sui dati Securpol."
+  },
+  {
     "v": "3.464",
     "d": "2026-12-13",
     "t": "Correzione ricostruzione orizzontale cedolini Securpol",
