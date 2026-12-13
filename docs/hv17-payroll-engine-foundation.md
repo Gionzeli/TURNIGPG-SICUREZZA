@@ -389,3 +389,11 @@ Fonte primaria: Ministero del Lavoro e delle Politiche Sociali, D.D. n. 50/2024,
 
 
 - Il benchmark accetta i livelli numerici dell'app per la vigilanza (ad esempio `4`) e li associa all'etichetta ministeriale romana corrispondente (`IV`); conserva anche il livello originariamente inserito per tracciabilità.
+
+
+### Salvaguardia del confronto con il benchmark ministeriale
+
+- Il confronto richiede sezione contrattuale, livello, tipologia di servizio e data del costo effettivo, e blocca il calcolo se non coincidono con il profilo e la decorrenza della tabella ministeriale.
+- Il livello numerico vigilanza `4` viene normalizzato in `IV`; la sezione servizi di sicurezza usa livelli letterali da `E` ad `A`.
+- Portierato e sicurezza non armata non vengono convertiti automaticamente nel benchmark servizi di sicurezza: prima va verificato che il contratto individuale e l'inquadramento ricadano effettivamente nella sezione HV17 servizi di sicurezza.
+- Il confronto è matematico e non formula giudizi di legittimità, congruità o correttezza dell'inquadramento.
