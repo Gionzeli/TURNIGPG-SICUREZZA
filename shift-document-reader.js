@@ -274,20 +274,45 @@ function parseShifts(text) {
     const targetDate = block.date;
     const rest = cleanText(block.parts.join(" "));
     if (!rest) continue;
-    // Le causali di assenza sono registrate come giornate senza orari né postazione.
-    if (/\bFERIE\b/i.test(rest)) {
-      result.push({ date: targetDate, type: "ferie", post: "", start_time: "", end_time: "", hours: 0 });
-      continue;
-    }
-    if (/\bPERMESS(?:O|I)\b/i.test(rest)) {
-      result.push({ date: targetDate, type: "permesso", post: "", start_time: "", end_time: "", hours: 0 });
+    // Le causali sono ordinate dalla più specifica alla più generica:
+    // conserva la distinzione tra permessi e congedi, senza attribuire importi.
+    const absenceRules = [
+      { re: /(?:LEGGE\s*104|L\.?\s*104|PERMESS[OI]\s+104|ART\.?\s*33|104\s+ORE)/i, type: "permesso_104" },
+      { re: /CONGEDO\s+PARENTALE/i, type: "congedo_parentale" },
+      { re: /CONGEDO\s+STRAORDINARIO|ART\.?\s*42(?:\s+D\.?LGS\.?\s*151(?:\/2001)?)?/i, type: "congedo_straordinario_151" },
+      { re: /MATERNIT[AÀ]|PATERNIT[AÀ]|CONGEDO\s+OBBLIGATORIO/i, type: "maternita_paternita" },
+      { re: /MALATTIA\s+(?:DEL\s+)?FIGLIO/i, type: "malattia_figlio" },
+      { re: /INFORTUNIO|INAIL/i, type: "infortunio" },
+      { re: /\bMALATTIA\b/i, type: "malattia" },
+      { re: /\bFERIE\b/i, type: "ferie" },
+      { re: /\bPERMESS(?:O|I)\b/i, type: "permesso" }
+    ];
+    const absence = absenceRules.find(rule => rule.re.test(rest));
+    if (absence) {
+      const explicitRange = rest.match(/(\d{1,2})[.:,](\d{2})\s*[-–]\s*(\d{1,2})[.:,](\d{2})/);
+      const explicitHours = rest.match(/(\d{1,2}(?:[.,]\d{1,2})?)\s*ORE\b/i);
+      let hours = 0, startTime = "", endTime = "", durationUnit = "days-unquantified";
+      if (explicitRange) {
+        startTime = normalizeTime(explicitRange[0].split(/[-–]/)[0]);
+        endTime = normalizeTime(explicitRange[0].split(/[-–]/)[1]);
+        if (startTime && endTime && startTime !== endTime) {
+          const a = Number(startTime.slice(0,2))*60 + Number(startTime.slice(3));
+          const b = Number(endTime.slice(0,2))*60 + Number(endTime.slice(3));
+          hours = Math.round(((b > a ? b-a : 1440-a+b)/60)*100)/100;
+          durationUnit = "hours";
+        }
+      } else if (explicitHours) {
+        hours = Number(explicitHours[1].replace(",","."));
+        durationUnit = "hours";
+      }
+      result.push({ date: targetDate, type: absence.type, post: "", start_time: startTime, end_time: endTime, hours, absenceLabel: rest.slice(0,180), durationUnit });
       continue;
     }
     if (/\b(riposo|rip\.?)\b/i.test(rest) && !/\d{1,2}[.:,]\d{2}/.test(rest)) {
       result.push({ date: targetDate, type: /compensativo|recupero/i.test(rest) ? "riposo_compensativo" : "riposo", post: "", start_time: "", end_time: "", hours: 0 });
       continue;
     }
-    const times = [...rest.matchAll(/(\d{1,2}[.:,]\d{2})\s+(\d{1,2}[.:,]\d{2})/g)];
+    const times = [...rest.matchAll(/(\d{1,2}[.:,]\d{2})\s*(?:[-–—]\s*|\s+)(\d{1,2}[.:,]\d{2})/g)];
     if (!times.length) continue;
     for (let i=0;i<times.length;i++) {
       const match = times[i], start = normalizeTime(match[1]), end = normalizeTime(match[2]);

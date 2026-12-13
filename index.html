@@ -530,7 +530,7 @@ details summary{padding:3px 0;font-weight:650}
 <script>
 const APP_VER="3.470",ADMIN_WA="393923801549";
 let SUMALL=false;
-const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo lavorato","tg w"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],malattia:["Malattia","tg b"]};
+const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo lavorato","tg w"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","permesso_lavorato"];
 const FIELDS=[["paga_base","Paga base €"],["scatti","Scatti €"],["altre_fisse","Altre voci fisse €"],["ore_mensili","Ore mensili"],["ore_turno","Ore ordinarie giornaliere"],["straordinario_perc","Straordinario %"],["straordinario_ora","Straordinario €/h"],["notturno_turno","Notturno €/turno"],["piantonato_turno","Piantonato €/turno"],["domenica_ora","Domenica €/h"],["festivo_ora","Festività €/h"],["riposo_non_goduto","Riposo n.g. €"],["buono_pasto","Buono pasto €"],["inps_rate","INPS %"],["irpef_rate","IRPEF %"],["sindacato","Sindacato €"],["cessione","Cessione quinto €"],["addizionale_regionale","Addizionale regionale €"],["addizionale_comunale","Addizionale comunale / provinciale €"],["altre_trattenute","Altre trattenute €"]];
 const DEF={paga_base:0,scatti:0,altre_fisse:0,ore_mensili:0,ore_turno:7.25,straordinario_perc:0,straordinario_ora:0,notturno_turno:0,piantonato_turno:0,domenica_ora:0,festivo_ora:0,riposo_non_goduto:0,buono_pasto:0,inps_rate:0,irpef_rate:0,sindacato:0,cessione:0,addizionale_regionale:0,addizionale_comunale:0,altre_trattenute:0};
@@ -685,8 +685,8 @@ return`<div class="sg"><div class="m">${s.type!=="turno"?`<span class="tg fl" st
 $("list").innerHTML=L.length?Object.keys(gp).sort().map(d=>{const[yy,mm,dd]=d.split("-").map(Number),dt=new Date(yy,mm-1,dd),A=gp[d],sd=dt.getDay()===0,hh=A.reduce((a,s)=>a+(WORK.includes(s.type)?s.hours:0),0),mv=A.some(s=>WORK.includes(s.type)&&s.has_meal_voucher),MT=mergeTurni(A).filter(s=>WORK.includes(s.type)),pairedCount=pair12h(MT).size/2,remainingCount=MT.length-pairedCount*2,mt=(pairedCount?`<span class="tg fl" style="--h:#5E35B1">${pairedCount} turno${pairedCount>1?"i":""} da 12 ore</span>`:"")+MT.map(s=>s._n>1?`<span class="tg fl" style="--h:#1A73E8">${s._n} postazioni = 1 turno ${tClass(s)==="D"?"6/18":"18/6"}</span>`:"").join("")+(remainingCount>1?`<span class="tg fl" style="--h:#5E35B1">${remainingCount} altri turni</span>`:"");
 return`<div class="it" style="align-items:flex-start"><div class="dt">${dt.toLocaleDateString("it-IT",{weekday:"long"}).toUpperCase()}<b>${pad(dd)}</b></div><div class="m">${A.map(s=>seg(s,sd)).join("")}${(mv||mt||(hh>0&&A.length>1))?`<div class="dsum">${hh>0&&A.length>1?`<span>Totale giorno: <b>${hh.toFixed(2)}h</b></span>`:""}${mt}${mv?'<span class="tg fl" style="--h:#1E8E3E">🍽️ Buono pasto (1 al giorno)</span>':""}</div>`:""}</div></div>`}).join(""):`<p class="hint">Nessun turno per questo mese. Aggiungi la prima giornata dal modulo.</p>`}
 const phr=()=>{const v=parseFloat(String($("phrs").value).replace(",","."));return Number.isFinite(v)&&v>0?Math.min(24,v):0};
-function typeUI(){const t=$("type").value,w=WORK.includes(t),tm=w||t==="permesso";
-document.querySelectorAll(".tm").forEach(e=>e.style.display=tm?"":"none");document.querySelector(".wk").style.display=w?"":"none";$("phw").style.display=t==="permesso"?"":"none";
+function typeUI(){const t=$("type").value,w=WORK.includes(t),tm=w||t!=="riposo"&&t!=="riposo_compensativo";
+document.querySelectorAll(".tm").forEach(e=>e.style.display=tm?"":"none");document.querySelector(".wk").style.display=w?"":"none";$("phw").style.display=tm&&!w?"":"none";
 $("postl").textContent=w?"Postazione":"Nota (facoltativa)";$("st").required=$("en").required=$("post").required=w;if(!editId)$("save").textContent="Registra "+TYPES[t][0].toLowerCase()}
 function applyAuto(k){const t=$("type").value;if(!WORK.includes(t))return;const a=auto($("date").value,$("st").value,$("en").value);
 if(k!=="date"&&"is_night"in a)$("is_night").checked=a.is_night;if(k==="date"&&"is_sunday"in a)$("is_sunday").checked=a.is_sunday;const pl=$("piantonatoLabel");if(pl)pl.textContent=$("is_night").checked?"Piantonamento notturno":"Piantonamento diurno"}
@@ -707,10 +707,10 @@ $("params").addEventListener("change",e=>{const k=e.target.dataset.k;if(!k)retur
 $("resetp").onclick=()=>{const before=cloneData(S.params);S.params={...DEF};if(!save()){S.params=before;fillParams();render();return}fillParams();recordChange("params",before,cloneData(S.params),"Ripristino parametri predefiniti");render()};
 const updatePiantonatoLabel=()=>{const el=$("piantonatoLabel");if(el)el.textContent=$("is_night").checked?"Piantonamento notturno":"Piantonamento diurno"}; $("is_night").addEventListener("change",updatePiantonatoLabel); $("type").onchange=()=>{typeUI();applyAuto("date");applyAuto("st");updatePiantonatoLabel()};
 $("date").onchange=()=>applyAuto("date");$("st").onchange=$("en").onchange=()=>applyAuto("st");
-$("f").onsubmit=e=>{e.preventDefault();const t=$("type").value,w=WORK.includes(t),tm=w||t==="permesso";let st=tm?$("st").value:"",en=tm?$("en").value:"";
+$("f").onsubmit=e=>{e.preventDefault();const t=$("type").value,w=WORK.includes(t),tm=w||t!=="riposo"&&t!=="riposo_compensativo";let st=tm?$("st").value:"",en=tm?$("en").value:"";
 if(tm&&!!st!==!!en){st=en=""}
 if(st&&st===en){snack("Ora di inizio e fine non possono coincidere");return}
-const s={id:editId||uid(),date:$("date").value,type:t,post:$("post").value.trim(),address:$("address").value.trim(),start_time:st,end_time:en,is_night:w&&$("is_night").checked,is_sunday:w&&$("is_sunday").checked,is_piantonato:w&&$("is_piantonato").checked,is_rest_not_enjoyed:t==="turno_riposo"||(w&&$("is_rest_not_enjoyed").checked),has_meal_voucher:w&&$("has_meal_voucher").checked,hours:st&&en?hours(st,en):(t==="permesso"?phr():0)};
+const s={id:editId||uid(),date:$("date").value,type:t,post:$("post").value.trim(),address:$("address").value.trim(),start_time:st,end_time:en,is_night:w&&$("is_night").checked,is_sunday:w&&$("is_sunday").checked,is_piantonato:w&&$("is_piantonato").checked,is_rest_not_enjoyed:t==="turno_riposo"||(w&&$("is_rest_not_enjoyed").checked),has_meal_voucher:w&&$("has_meal_voucher").checked,hours:st&&en?hours(st,en):(tm&&!w?phr():0)};
 // Consenti più registrazioni nella stessa giornata, anche con tipo e orari coincidenti: ogni turno mantiene il proprio ID.
 const previous=editId?cloneData(S.shifts.find(x=>x.id===editId)):null;if(editId)S.shifts=S.shifts.map(x=>x.id===editId?s:x);else S.shifts.push(s);if(!save()){if(editId)S.shifts=S.shifts.map(x=>x.id===editId?previous:x);else S.shifts=S.shifts.filter(x=>x.id!==s.id);render();return}const wasEdit=!!editId;recordChange(wasEdit?"turn_edit":"turn_add",previous,s,wasEdit?"Modifica turno · "+s.date:"Aggiunta turno · "+s.date);if(!s.date.startsWith(S.month))S.month=s.date.slice(0,7);snack(wasEdit?"Modifiche salvate":TYPES[t][0]+" registrato");resetForm(true);render();};
 const calendarExportModulePromise=import("./src/ui/shift-calendar-export.js");
@@ -1021,7 +1021,7 @@ else{
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date+"T12:00:00"))){rejected.push("Data non valida");continue}
   if(isWork&&(!post||!start||!end)){rejected.push("Turno incompleto: manca postazione o orario");continue}
   const flags=auto(date,start,end);
-  const incoming={id:"",date,type,post,address:"",start_time:start,end_time:end,is_night:isWork?!!(raw.is_night||flags.is_night):false,is_sunday:!!(raw.is_sunday||flags.is_sunday),is_piantonato:/pianton/i.test(post),is_rest_not_enjoyed:type==="turno_riposo",has_meal_voucher:false,hours:start&&end?hours(start,end):0};
+  const incoming={id:"",date,type,post,address:"",start_time:start,end_time:end,is_night:isWork?!!(raw.is_night||flags.is_night):false,is_sunday:!!(raw.is_sunday||flags.is_sunday),is_piantonato:/pianton/i.test(post),is_rest_not_enjoyed:type==="turno_riposo",has_meal_voucher:false,hours:start&&end?hours(start,end):(Number(raw.hours)||0),absenceLabel:String(raw.absenceLabel||"").slice(0,180),durationUnit:String(raw.durationUnit||"")};
   // La fascia oraria identifica il turno: una postazione corretta nel PDF aggiorna
   // la registrazione esistente; fasce diverse nella stessa giornata restano separate.
   const existing=isWork?staged.find(s=>slotMatch(s,incoming)):staged.find(s=>s.date===date&&!WORK.includes(s.type)&&s.type===type);
@@ -1029,9 +1029,10 @@ else{
    const changed=existing.type!==type||existing.post!==post||existing.start_time!==start||existing.end_time!==end||
     !!existing.is_night!==incoming.is_night||!!existing.is_sunday!==incoming.is_sunday||
     !!existing.is_piantonato!==incoming.is_piantonato||!!existing.is_rest_not_enjoyed!==incoming.is_rest_not_enjoyed||
-    Number(existing.hours||0)!==Number(incoming.hours||0);
+    Number(existing.hours||0)!==Number(incoming.hours||0)||String(existing.absenceLabel||"")!==incoming.absenceLabel||
+    String(existing.durationUnit||"")!==incoming.durationUnit;
    if(changed){
-    Object.assign(existing,{type,post,start_time:start,end_time:end,is_night:incoming.is_night,is_sunday:incoming.is_sunday,is_piantonato:incoming.is_piantonato,is_rest_not_enjoyed:incoming.is_rest_not_enjoyed,hours:incoming.hours});
+    Object.assign(existing,{type,post,start_time:start,end_time:end,is_night:incoming.is_night,is_sunday:incoming.is_sunday,is_piantonato:incoming.is_piantonato,is_rest_not_enjoyed:incoming.is_rest_not_enjoyed,hours:incoming.hours,absenceLabel:incoming.absenceLabel,durationUnit:incoming.durationUnit});
     corrected.push(existing);correctedCount++;
    }else duplicateCount++;
    continue;
