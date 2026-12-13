@@ -87,3 +87,5 @@ Questo confronto non è ancora estratto automaticamente dalle righe del cedolino
 L'orchestratore accetta facoltativamente `payrollPageTexts` (testo già estratto per pagina) e usa questi valori solo se il datore di lavoro dichiarato è SECURPOL SPA. Se sono presenti valori espliciti del profilo, li confronta con quelli estratti e segnala eventuali divergenze. G4 non viene interpretata da questo estrattore. Questo non cambia il lettore PDF e non legge direttamente il file binario: il chiamante deve passare il testo pagina già disponibile.
 
 Il test di integrazione verifica il riquadro campione, la distinzione tra paga base e scatti e il blocco in caso di ambiguità. Non si trasformano le differenze rispetto alla tabella HV17 in un credito automatico.
+
+Test HV17 aggiornati sul commit `71f08a53c7b89fbb629ac06aec3ae2d7893f7b7a`: 268 superati, 0 falliti. Anche la suite Gemini sullo stesso commit è terminata con esito positivo. La documentazione è stata poi aggiornata separatamente; non è stata eseguita una nuova suite sul solo commit documentale.
