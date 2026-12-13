@@ -23,6 +23,11 @@ function firstQuantityCandidate(evidence) {
   return match ? parseItalianNumber(match[1]) : null;
 }
 
+function parseOptionalPayrollNumber(value) {
+  if (value === null || value === undefined || value === "") return null;
+  return parsePayrollAmount(value);
+}
+
 function parsePayrollAmount(value) {
   if (value === null || value === undefined || value === "") return null;
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
@@ -228,6 +233,12 @@ export function adaptHv17ReaderResults({
         : amountSource === "tax_base" ? item.tax_base
           : amountSource === "benefit" ? item.benefit : null;
     const amount = parsePayrollAmount(rawAmount);
+    // Keep base and rate only when the protected reader supplies dedicated fields.
+    // Never infer them from the order of numbers in OCR evidence.
+    const rawBase = item?.base ?? item?.calculation_base ?? null;
+    const rawRate = item?.rate ?? item?.percentage ?? null;
+    const base = parseOptionalPayrollNumber(rawBase);
+    const rate = parseOptionalPayrollNumber(rawRate);
     const canCompareHours = Boolean(mapping.category && unit === "hours" && quantityCandidate !== null);
     return {
       code: String(item?.code ?? ""),
@@ -238,11 +249,17 @@ export function adaptHv17ReaderResults({
       payrollRole: specificMapping?.role ?? null,
       mappingStatus: specificMapping ? "verified-sample" : "unmapped",
       quantityCandidate,
+      quantity: quantityCandidate,
       quantityUnit: unit,
+      base,
+      baseRaw: rawBase,
+      rate,
+      rateRaw: rawRate,
       quantityUnitSource: unitInfo.unit !== "unknown" ? unitInfo.source : quantityInfo.source,
       hours: canCompareHours ? quantityCandidate : null,
       amount,
       amountKind: amountSource,
+      accountingType: specificMapping?.accountingCategory ?? amountSource,
       amountParseStatus: rawAmount === null ? "not-available" : amount === null ? "unparsed" : "parsed",
       evidence: String(item?.evidence ?? ""),
       comparisonStatus: canCompareHours ? "candidate" : "manual-review"
