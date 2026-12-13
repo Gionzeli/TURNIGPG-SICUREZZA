@@ -237,3 +237,11 @@ Test CI aggiornati: 120 superati, 0 falliti (workflow run 159).
 
 - Chiarimento contabile: nel registro `amountKind` identifica la categoria economica effettiva (ad esempio `tax`), mentre `amountSourceField` conserva il campo tecnico da cui il lettore ha estratto il numero (ad esempio `competence`). Un'imposta non viene quindi presentata come competenza solo perché il lettore l'ha memorizzata in quel campo.
 - Verifica CI successiva: 131 test superati, 0 falliti (workflow run 49121614971).
+
+
+## Verifica separazione INPS e addizionali — 13/12/2026
+
+- Nel campione Securpol, IVS dipendente resta nel gruppo contributi dipendente; non viene sommato alle trattenute fiscali.
+- Le addizionali regionale e comunale restano trattenute distinte e non vengono confuse con gli imponibili IRPEF.
+- I contributi non ancora attribuibili con certezza a dipendente o azienda rimangono in revisione; il contributo al fondo sanitario aziendale non entra nelle trattenute del lavoratore.
+- Aggiunti test di regressione sui subtotali letti nel campione: trattenute €361,69; IVS €205,31; contributo aziendale €10,00; imposte €461,97; detrazioni €222,87; imponibili €2.016,45. Sono subtotali per categoria, non un calcolo del netto.
