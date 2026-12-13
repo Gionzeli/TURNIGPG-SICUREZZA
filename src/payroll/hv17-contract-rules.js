@@ -26,7 +26,11 @@ export const HV17_RULES = Object.freeze({
         overtimeWeeklyRest: { percent: 35, source: "HV17 art. straordinario" },
         overtimePublicHoliday: { percent: 40, source: "HV17 art. straordinario" },
         publicHolidayWork: { percent: 35, source: "HV17 art. lavoro festivo" },
-        sundayHourlyAllowance: { amount: 0.71, unit: "EUR/hour", source: "HV17 art. lavoro domenicale" },
+        sundayHourlyAllowance: {
+          historicalReference: { amount: 0.71, unit: "EUR/hour" },
+          source: "Valore del testo previgente 2013-2015; continuità applicativa nel testo HV17 vigente da verificare.",
+          applicabilityVerified: false
+        },
         weeklyRestCompensation: {
           recoveryWithinSevenDays: { percentOfDailyPay: 30 },
           recoveryAfterSevenDays: { percentOfDailyPay: 40 },
@@ -34,14 +38,20 @@ export const HV17_RULES = Object.freeze({
           source: "HV17 art. lavoro nel giorno di riposo settimanale"
         },
         nightAttendanceAllowance: {
-          roadOrTransportEscort: { amount: 5.61, unit: "EUR/attendance" },
-          fixedPostOrControlRoom: { amount: 4.18, unit: "EUR/attendance" },
-          source: "HV17 art. 110 — indennità relative ai servizi prestati"
+          historicalReference: {
+            roadOrTransportEscort: { amount: 5.61, unit: "EUR/attendance" },
+            fixedPostOrControlRoom: { amount: 4.18, unit: "EUR/attendance" }
+          },
+          source: "Valori del testo previgente 2013-2015; articolo e continuità applicativa nel testo HV17 vigente da verificare.",
+          applicabilityVerified: false
         },
         riskAttendanceAllowance: {
-          roadTransportEscortOrAntirapina: { amount: 3.12, unit: "EUR/attendance" },
-          fixedPostOrControlRoom: { amount: 0.65, unit: "EUR/attendance" },
-          source: "HV17 art. 110 — indennità relative ai servizi prestati"
+          historicalReference: {
+            roadTransportEscortOrAntirapina: { amount: 3.12, unit: "EUR/attendance" },
+            fixedPostOrControlRoom: { amount: 0.65, unit: "EUR/attendance" }
+          },
+          source: "Valori del testo previgente 2013-2015; articolo e continuità applicativa nel testo HV17 vigente da verificare.",
+          applicabilityVerified: false
         }
       },
       ordinarySchedules: {
@@ -148,34 +158,28 @@ export function resolveHv17PremiumCandidates({
       add("ordinary_overtime_weekday", rules.premiums.ordinaryOvertimeWeekday, "Straordinario feriale.");
     }
     if (isNight) {
-      const nightRule = nightAttendanceType === "road-or-transport-escort"
-        ? rules.premiums.nightAttendanceAllowance.roadOrTransportEscort
-        : nightAttendanceType === "fixed-post-or-control-room"
-          ? rules.premiums.nightAttendanceAllowance.fixedPostOrControlRoom
-          : null;
+      const nightTypeKnown = nightAttendanceType === "road-or-transport-escort" ||
+        nightAttendanceType === "fixed-post-or-control-room";
       add(
         "night_attendance_allowance",
-        nightRule,
-        nightRule
-          ? "Indennità giornaliera notturna per tipologia di servizio dichiarata."
-          : "Indicare se la presenza notturna riguarda zona stradale/trasporto-scorta valori oppure piantonamento fisso/sala conta/centrale operativa."
+        null,
+        nightTypeKnown
+          ? "Tipologia di servizio indicata, ma importo storico non applicato: continuità nel testo HV17 vigente da verificare."
+          : "Indicare la tipologia di servizio; inoltre l'importo storico non è applicato finché la continuità nel testo HV17 vigente non è verificata."
       );
     }
     if (isRiskService) {
-      const riskRule = riskAttendanceType === "road-transport-escort-or-antirapina"
-        ? rules.premiums.riskAttendanceAllowance.roadTransportEscortOrAntirapina
-        : riskAttendanceType === "fixed-post-or-control-room"
-          ? rules.premiums.riskAttendanceAllowance.fixedPostOrControlRoom
-          : null;
+      const riskTypeKnown = riskAttendanceType === "road-transport-escort-or-antirapina" ||
+        riskAttendanceType === "fixed-post-or-control-room";
       add(
         "risk_attendance_allowance",
-        riskRule,
-        riskRule
-          ? "Indennità giornaliera di rischio per tipologia di servizio dichiarata."
-          : "Indicare se il servizio di rischio riguarda zona stradale/trasporto-scorta valori/antirapina oppure piantonamento fisso/sala conta/centrale operativa."
+        null,
+        riskTypeKnown
+          ? "Tipologia di servizio indicata, ma importo storico non applicato: continuità nel testo HV17 vigente da verificare."
+          : "Indicare la tipologia di servizio; inoltre l'importo storico non è applicato finché la continuità nel testo HV17 vigente non è verificata."
       );
     }
-    if (isSunday && !isPublicHoliday) add("sunday_hourly_allowance", rules.premiums.sundayHourlyAllowance, "Ore lavorate di domenica.");
+    if (isSunday && !isPublicHoliday) add("sunday_hourly_allowance", null, "Valore storico €0,71/ora non applicato: continuità nel testo HV17 vigente da verificare.");
   } else {
     if (isWeeklyRest) {
       const recovery = consecutiveWorkDaysBeforeRecovery === null || consecutiveWorkDaysBeforeRecovery === undefined || consecutiveWorkDaysBeforeRecovery === "" ? Number.NaN : Number(consecutiveWorkDaysBeforeRecovery);
