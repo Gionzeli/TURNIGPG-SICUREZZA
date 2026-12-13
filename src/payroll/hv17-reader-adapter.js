@@ -121,7 +121,7 @@ function payrollCategory(label) {
   if (/DOMEN\w*[./ ]*\s*(?:\/|E|[- ])\s*FEST|FEST\w*[./ ]*\s*(?:\/|E|[- ])\s*DOMEN/.test(value)) {
     return { category: null, reason: "Voce cumulativa domenicale/festiva: non separabile senza dettaglio aggiuntivo." };
   }
-  if (/RIPOSO\s*(?:NON\s*GODUTO|LAVORATO)|LAVORO\s+NEL\s+GIORNO\s+DI\s+RIPOSO/.test(value)) {
+  if (/RIPOS[OI]\s*(?:NON\s*GODUT[OI]|LAVORAT[OI])|LAVORO\s+NEL\s+GIORNO\s+DI\s+RIPOSO/.test(value)) {
     return { category: "rest", reason: null };
   }
   if (/NOTT|NOTTURNO/.test(value)) return { category: "night", reason: null };
