@@ -79,6 +79,8 @@ export function buildPayrollLedger(payrollLines = []) {
       quantityUnit: row?.quantityUnit ?? "unknown",
       base: row?.base !== null && row?.base !== undefined && row?.base !== "" && Number.isFinite(Number(row.base)) ? Number(row.base) : null,
       rate: row?.rate !== null && row?.rate !== undefined && row?.rate !== "" && Number.isFinite(Number(row.rate)) ? Number(row.rate) : null,
+      unitRate: row?.unitRate !== null && row?.unitRate !== undefined && row?.unitRate !== "" && Number.isFinite(Number(row.unitRate)) ? Number(row.unitRate) : null,
+      unitRateSource: row?.unitRateSource ?? "not-available",
       duplicateCandidate: duplicate,
       includedInTotals: parsed && !duplicate,
       reviewRequired: !parsed || duplicate || category === "unclassified"
