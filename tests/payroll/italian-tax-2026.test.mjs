@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   calculateAnnualTax2026,
   calculateEmployeeSocialContribution,
+  calculateObservedEmployeeContributionRate,
   calculateEmployeeAdditionalContribution2026,
   calculateProgressiveTax,
   calculate2026SubstituteTax,
@@ -44,6 +45,19 @@ test("employee INPS contribution requires explicit employee rate", () => {
   });
   assert.equal(result.chargeableBase, 500);
   assert.equal(result.employeeContribution, 45.95);
+  assert.equal(result.requiresClassificationCheck, true);
+});
+
+
+test("observed Securpol IVS rate is diagnostic evidence, not a universal legal default", () => {
+  const result = calculateObservedEmployeeContributionRate({
+    employeeContribution: 205.31,
+    contributionBase: 2234
+  });
+  assert.equal(result.observedRatePercent, 9.19);
+  assert.equal(result.evidenceType, "observed-payslip");
+  assert.equal(result.legalRateInferred, false);
+  assert.equal(result.reusableAsDefault, false);
   assert.equal(result.requiresClassificationCheck, true);
 });
 
