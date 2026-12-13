@@ -71,3 +71,49 @@ test("reports invalid comparison input as a review blocker instead of hiding the
   assert.equal(result.hoursComparison, null);
   assert.ok(result.warnings.some(item => item.source === "dati lettori"));
 });
+
+
+test("compares fixed monthly pay only with an explicit period end and reader values", () => {
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [] },
+    payrollResult: { payroll_items: [] },
+    payrollPeriodEndDate: "2026-12-13",
+    contractProfile: {
+      section: "private-security",
+      level: "4",
+      role: "Guardia particolare giurata",
+      employmentType: "full-time",
+      scheduleType: "6+1+1",
+      weeklyContractMinutes: 2400,
+      effectiveDate: "2026-12-01",
+      seniorityStartDate: "2017-05-10",
+      edrStatus: "unknown",
+      readerValues: { paga_base: 1528.88, scatti: 63.39 }
+    }
+  });
+  assert.equal(result.fixedPayReview.monthlyMinimum, 1528.88);
+  assert.equal(result.fixedPayReview.seniorityTotal, 63.39);
+  assert.equal(result.fixedPayReview.comparisons.pagaBase.status, "match");
+  assert.equal(result.fixedPayReview.comparisons.scatti.status, "match");
+  assert.equal(result.readiness.fixedMonthlyPayReviewed, true);
+});
+
+test("does not run fixed-pay comparison without an explicit payroll period end", () => {
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [] },
+    payrollResult: { payroll_items: [] },
+    contractProfile: {
+      section: "private-security",
+      level: "4",
+      role: "Guardia particolare giurata",
+      employmentType: "full-time",
+      scheduleType: "6+1+1",
+      weeklyContractMinutes: 2400,
+      effectiveDate: "2026-12-01",
+      seniorityStartDate: "2017-05-10",
+      edrStatus: "unknown"
+    }
+  });
+  assert.equal(result.fixedPayReview, null);
+  assert.equal(result.readiness.fixedMonthlyPayReviewed, false);
+});
