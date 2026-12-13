@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildPayrollLedger, reviewPayrollLedgerAmounts } from "../../src/payroll/payroll-ledger.js";
+import { buildPayrollLedger, reviewPayrollLedgerAmounts, reviewPayrollLineArithmetic } from "../../src/payroll/payroll-ledger.js";
 
 const row = (overrides = {}) => ({
   code: "X1",
@@ -115,4 +115,42 @@ test("excludes duplicate monetary rows from the reviewed subtotal", () => {
   assert.equal(review.readableCompetenceSubtotal, null);
   assert.equal(review.duplicateGroups.length, 1);
   assert.equal(review.counts.duplicateCandidates, 2);
+});
+
+
+test("checks payroll arithmetic only from explicit mode, base, quantity and rate", () => {
+  const result = reviewPayrollLineArithmetic([
+    {
+      code: "A1", label: "Straordinario 30%", amount: 65,
+      amountParseStatus: "parsed",
+      calculation: { mode: "premium-only", quantityUnit: "hours", base: 50, quantity: 4, ratePercent: 30 }
+    },
+    {
+      code: "A2", label: "Voce senza formula", amount: 20,
+      amountParseStatus: "parsed", calculation: null
+    }
+  ]);
+  assert.equal(result.reviewed[0].expectedAmount, 60);
+  assert.equal(result.reviewed[0].difference, 5);
+  assert.equal(result.reviewed[0].status, "arithmetic-difference-review");
+  assert.equal(result.discrepancies.length, 1);
+  assert.equal(result.notComparable.length, 1);
+});
+
+test("supports explicitly identified full-rate calculations and blocks invalid formula inputs", () => {
+  const result = reviewPayrollLineArithmetic([
+    {
+      code: "B1", label: "Lavoro con maggiorazione", amount: 130,
+      amountParseStatus: "parsed",
+      calculation: { mode: "full-rate", quantityUnit: "hours", base: 10, quantity: 10, ratePercent: 30 }
+    },
+    {
+      code: "B2", label: "Formula non valida", amount: 100,
+      amountParseStatus: "parsed",
+      calculation: { mode: "mystery", quantityUnit: "hours", base: 10, quantity: 10, ratePercent: 0 }
+    }
+  ]);
+  assert.equal(result.reviewed[0].expectedAmount, 130);
+  assert.equal(result.reviewed[0].status, "arithmetic-match");
+  assert.equal(result.notComparable.length, 1);
 });
