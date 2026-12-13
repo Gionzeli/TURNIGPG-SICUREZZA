@@ -397,3 +397,13 @@ Fonte primaria: Ministero del Lavoro e delle Politiche Sociali, D.D. n. 50/2024,
 - Il livello numerico vigilanza `4` viene normalizzato in `IV`; la sezione servizi di sicurezza usa livelli letterali da `E` ad `A`.
 - Portierato e sicurezza non armata non vengono convertiti automaticamente nel benchmark servizi di sicurezza: prima va verificato che il contratto individuale e l'inquadramento ricadano effettivamente nella sezione HV17 servizi di sicurezza.
 - Il confronto è matematico e non formula giudizi di legittimità, congruità o correttezza dell'inquadramento.
+
+
+### Indennità giornaliera per servizio notturno GPG
+
+- Il resolver HV17 ora propone la voce separata prevista dall'art. 110 soltanto per la sezione vigilanza privata e soltanto quando il servizio notturno è dichiarato.
+- La tipologia di servizio deve essere indicata esplicitamente: zona stradale/trasporto-scorta valori (€ 5,61 per presenza) oppure piantonamento fisso/sala conta/centrale operativa (€ 4,18 per presenza).
+- Se la tipologia non è dichiarata, la voce resta in revisione manuale; non viene scelta in base alla sola postazione o alla mansione generica.
+- Il pricing richiede una quantità esplicita di presenze, non converte le ore notturne in presenze automaticamente.
+- Il resolver segnala la revisione del cumulo quando questa indennità coesiste con altre maggiorazioni. Non presume che sia sempre cumulabile con domenicale, festivo, riposo o straordinario.
+- Non è applicata ai servizi di sicurezza/portierato non armato: la relativa sezione ha regole distinte.
