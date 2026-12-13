@@ -86,7 +86,6 @@ test("reconciles amounts already paid and reports potential recovery separately"
     employmentIncome: 14000,
     employmentDays: 365,
     employmentCategoryEligible: true,
-    alreadyPaid: 0,
     employmentGrossTax: 3220,
     employmentDeduction: 1955,
     alreadyPaid: 800
@@ -98,7 +97,6 @@ test("reconciles amounts already paid and reports potential recovery separately"
     employmentIncome: 12000,
     employmentDays: 365,
     employmentCategoryEligible: true,
-    alreadyPaid: 0,
     employmentGrossTax: 250,
     employmentDeduction: 1955,
     alreadyPaid: 500
@@ -115,19 +113,20 @@ test("does not guess missing qualifying deductions for income over 15000", () =>
     employmentCategoryEligible: true,
     alreadyPaid: 0,
     employmentGrossTax: 4140,
-    employmentDeduction: 1955
+    employmentDeduction: 1955,
+    qualifyingDeductionsBeyondEmployment: { familyDeductions: 0 }
   }), /Voce di detrazione ammessa mancante/);
 });
 
 test("requires explicit eligible employment category and valid days", () => {
   assert.throws(() => calculateTrattamentoIntegrativo2026({
     incomeBaseForTreatmentIntegrativo: 14000,
-    incomeBaseReviewed: true,
     employmentIncome: 14000,
     incomeBaseReviewed: true,
     employmentDays: 365,
     employmentGrossTax: 3220,
-    employmentDeduction: 1955
+    employmentDeduction: 1955,
+    alreadyPaid: 0
   }), /Categoria di reddito ammessa/);
   assert.throws(() => calculateTrattamentoIntegrativo2026({
     incomeBaseForTreatmentIntegrativo: 14000,
