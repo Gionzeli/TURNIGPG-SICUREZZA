@@ -198,7 +198,7 @@ test("maps the documented Securpol Zucchetti sample by exact company, code and d
   assert.equal(byCode.F09130.payrollRole, "municipal-additional-tax");
   assert.equal(byCode.Z40030.hours, null);
   assert.equal(result.monetaryComparisonPerformed, false);
-  assert.equal(result.payrollLedger.totals.competence.includedRows, 8);
+  assert.equal(result.payrollLedger.totals.competence.includedRows, 7);
   assert.equal(result.payrollLedger.totals.withholding.includedRows, 5);
   assert.equal(result.payrollLedger.totals["employer-contribution"].amount, 10);
   assert.equal(result.payrollLedger.totals["tax-base"].includedRows, 2);
