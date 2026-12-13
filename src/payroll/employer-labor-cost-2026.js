@@ -43,6 +43,10 @@ export function calculateEmployerLaborCost2026({
   if (!/^2026-\d{2}-\d{2}$/.test(date)) {
     throw new TypeError("Il calcolo costo lavoro 2026 accetta date dal 2026");
   }
+  const periodId = textValue(payrollPeriodId, "Identificativo periodo paga");
+  if (!/^2026-(0[1-9]|1[0-2])$/.test(periodId) || !date.startsWith(periodId)) {
+    throw new TypeError("Il periodo paga deve corrispondere al mese della data di riferimento");
+  }
   const gross = amount(grossPayrollAmount, "Retribuzione lorda");
   const scope = textValue(grossPayrollScope, "Perimetro della retribuzione lorda");
   if (!inpsContributionResult ||
