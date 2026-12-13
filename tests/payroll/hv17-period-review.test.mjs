@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { reviewHv17PayrollPeriod } from "../../src/payroll/hv17-period-review.js";
+
+function fixture() {
+  return {
+    shiftResult: {
+      shifts: [
+        { date: "2026-12-01", type: "turno", post: "RONDA", start_time: "06:00", end_time: "14:00" },
+        { date: "2026-12-01", type: "turno", post: "ENNIO", start_time: "14:00", end_time: "18:00" },
+        { date: "2026-12-02", type: "ferie", post: "" }
+      ]
+    },
+    payrollResult: {
+      profile: { company: "SECURPOL SPA" },
+      payroll_items: [
+        { code: "Z40030", label: "Straordinario 30%", competence: "50,00",
+          evidence: "Z40030 Straordinario 30% 11,67295 4,00000 ORE 50,00" },
+        { code: "X99", label: "Voce non classificata", competence: "12,00", evidence: "X99 Voce non classificata 12,00" }
+      ],
+      attendance: { days: [{ date: "2026-12-02", codes: ["FE"], ferie_hours: 8 }] }
+    }
+  };
+}
+
+test("creates one period review without mutating reader payloads", () => {
+  const input = fixture();
+  const original = structuredClone(input);
+  const result = reviewHv17PayrollPeriod(input);
+
+  assert.equal(result.shifts.length, 2);
+  assert.deepEqual(result.shifts.map(row => row.post), ["RONDA", "ENNIO"]);
+  assert.equal(result.payrollLines.length, 2);
+  assert.equal(result.payrollLedger.rows.length, 2);
+  assert.equal(result.hoursComparison.shiftsAnalyzed, 2);
+  assert.equal(result.absences.discrepancies.length, 0);
+  assert.equal(result.readiness.readersMutated, false);
+  assert.equal(result.readiness.persistentDataWritten, false);
+  assert.equal(result.readiness.monetaryComparisonPerformed, false);
+  assert.deepEqual(input, original);
+  assert.equal(result.status, "review-requires-manual-review");
+});
+
+test("keeps overlapping night and Sunday hours non-additive in the consolidated result", () => {
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [
+      { date: "2026-12-12", type: "turno", post: "RONDA", start_time: "22:00", end_time: "06:00" }
+    ] },
+    payrollResult: { payroll_items: [
+      { code: "N1", label: "Ore ordinarie", quantity: 8, unit: "ORE", competence: 100 },
+      { code: "N2", label: "Lavoro notturno", quantity: 8, unit: "ORE", competence: 20 }
+    ] }
+  });
+  assert.equal(result.hoursComparison.totalsAreNonAdditive, true);
+  assert.equal(result.readiness.monetaryComparisonPerformed, false);
+  assert.equal(result.shifts[0].durationMinutes, 480);
+});
+
+test("reports invalid comparison input as a review blocker instead of hiding the error", () => {
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [
+      { date: "2026-02-30", type: "turno", post: "POSTO", start_time: "06:00", end_time: "14:00" }
+    ] },
+    payrollResult: { payroll_items: [] }
+  });
+  assert.equal(result.status, "review-blocked-invalid-comparison-input");
+  assert.equal(result.hoursComparison, null);
+  assert.ok(result.warnings.some(item => item.source === "confronto ore"));
+});
