@@ -289,8 +289,8 @@ function parseShifts(text) {
     ];
     const absence = absenceRules.find(rule => rule.re.test(rest));
     if (absence) {
-      const explicitRange = rest.match(/(\\d{1,2})[.:,](\\d{2})\\s*[-–]\\s*(\\d{1,2})[.:,](\\d{2})/);
-      const explicitHours = rest.match(/(\\d{1,2}(?:[.,]\\d{1,2})?)\\s*ORE\\b/i);
+      const explicitRange = rest.match(/(\d{1,2})[.:,](\d{2})\s*[-–]\s*(\d{1,2})[.:,](\d{2})/);
+      const explicitHours = rest.match(/(\d{1,2}(?:[.,]\d{1,2})?)\s*ORE\b/i);
       let hours = 0, startTime = "", endTime = "", durationUnit = "days-unquantified";
       if (explicitRange) {
         startTime = normalizeTime(explicitRange[0].split(/[-–]/)[0]);
@@ -308,7 +308,7 @@ function parseShifts(text) {
       result.push({ date: targetDate, type: absence.type, post: "", start_time: startTime, end_time: endTime, hours, absenceLabel: rest.slice(0,180), durationUnit });
       continue;
     }
-    if (/\\b(riposo|rip\\.?)\\b/i.test(rest) && !/\\d{1,2}[.:,]\\d{2}/.test(rest)) {
+    if (/\b(riposo|rip\.?)\b/i.test(rest) && !/\d{1,2}[.:,]\d{2}/.test(rest)) {
       result.push({ date: targetDate, type: /compensativo|recupero/i.test(rest) ? "riposo_compensativo" : "riposo", post: "", start_time: "", end_time: "", hours: 0 });
       continue;
     }
