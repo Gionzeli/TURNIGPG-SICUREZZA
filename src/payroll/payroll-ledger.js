@@ -181,3 +181,64 @@ export function reviewPayrollLedgerAmounts(ledger) {
   };
   return review;
 }
+
+
+/**
+ * Checks arithmetic only when a caller supplies a fully explicit calculation
+ * contract. "full-rate" means base * quantity * (1 + rate/100);
+ * "premium-only" means base * quantity * rate/100.
+ * No mode, unit, base, rate or quantity is inferred from OCR text.
+ */
+export function reviewPayrollLineArithmetic(payrollLines = [], toleranceAmount = 0.02) {
+  if (!Array.isArray(payrollLines)) throw new TypeError("Voci cedolino non valide");
+  const tolerance = Number(toleranceAmount);
+  if (!Number.isFinite(tolerance) || tolerance < 0) throw new TypeError("Tolleranza importi non valida");
+  const reviewed = [];
+  const notComparable = [];
+  for (const [index, line] of payrollLines.entries()) {
+    const calc = line?.calculation;
+    if (!calc || !["full-rate", "premium-only"].includes(calc.mode) ||
+        !["hours", "days", "units"].includes(calc.quantityUnit)) {
+      notComparable.push({
+        index, code: String(line?.code ?? ""), label: String(line?.label ?? ""),
+        reason: "Manca una base, quantità, unità e modalità di calcolo esplicita e verificata."
+      });
+      continue;
+    }
+    const base = Number(calc.base);
+    const quantity = Number(calc.quantity);
+    const ratePercent = Number(calc.ratePercent);
+    const printedAmount = Number(line?.amount);
+    if (![base, quantity, ratePercent, printedAmount].every(Number.isFinite) ||
+        base < 0 || quantity < 0 || ratePercent < 0 ||
+        line?.amountParseStatus !== "parsed") {
+      notComparable.push({
+        index, code: String(line?.code ?? ""), label: String(line?.label ?? ""),
+        reason: "Uno o più valori della formula non sono validi o non sono stati letti."
+      });
+      continue;
+    }
+    const raw = calc.mode === "full-rate"
+      ? base * quantity * (1 + ratePercent / 100)
+      : base * quantity * ratePercent / 100;
+    const expectedAmount = Math.round((raw + Number.EPSILON) * 100) / 100;
+    const difference = Math.round((printedAmount - expectedAmount) * 100) / 100;
+    reviewed.push({
+      index, code: String(line?.code ?? ""), label: String(line?.label ?? ""),
+      mode: calc.mode, quantityUnit: calc.quantityUnit,
+      base, quantity, ratePercent,
+      expectedAmount, printedAmount, difference,
+      status: Math.abs(difference) <= tolerance ? "arithmetic-match" : "arithmetic-difference-review"
+    });
+  }
+  return {
+    reviewed,
+    discrepancies: reviewed.filter(row => row.status !== "arithmetic-match"),
+    notComparable,
+    toleranceAmount: tolerance,
+    status: notComparable.length || reviewed.some(row => row.status !== "arithmetic-match")
+      ? "arithmetic-review-required"
+      : reviewed.length ? "arithmetic-check-complete" : "no-arithmetic-rows",
+    note: "Controllo aritmetico delle singole righe, non verifica della spettanza contrattuale. Le modalità full-rate e premium-only devono essere fornite esplicitamente; non vengono dedotte dal codice o dalla descrizione."
+  };
+}
