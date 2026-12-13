@@ -33,6 +33,15 @@ function requiredText(value, label) {
   return result;
 }
 
+function normalizeLevel(section, value) {
+  const input = requiredText(value, "Livello contrattuale");
+  if (section === "private-security") {
+    const aliases = { "1": "I", "2": "II", "3": "III", "4": "IV", "5": "V", "6": "VI" };
+    return aliases[input] ?? input;
+  }
+  return input;
+}
+
 /**
  * Official national Ministry of Labour average-cost benchmark for December
  * 2026. This is not an individual employer's actual cost and is not a payroll
@@ -51,10 +60,7 @@ export function getMinisterialLaborCostBenchmark2026({
   }
   const section = requiredText(contractSection, "Sezione contrattuale");
   const gradeInput = requiredText(level, "Livello contrattuale");
-  const numericLevelAliases = {
-    "1": "I", "2": "II", "3": "III", "4": "IV", "5": "V", "6": "VI"
-  };
-  const grade = numericLevelAliases[gradeInput] ?? gradeInput;
+  const grade = normalizeLevel(section, gradeInput);
   let table;
   let index;
 
@@ -104,6 +110,10 @@ export function compareEmployerCostToMinisterialBenchmark2026({
   actualAnnualEmployerCost,
   actualAnnualWorkedHours,
   actualCostScope,
+  actualContractSection,
+  actualLevel,
+  actualServiceType,
+  actualReferenceDate,
   benchmark
 }) {
   const cost = Number(actualAnnualEmployerCost);
@@ -115,11 +125,22 @@ export function compareEmployerCostToMinisterialBenchmark2026({
     throw new TypeError("Ore annue mediamente lavorate effettive devono essere positive");
   }
   const scope = requiredText(actualCostScope, "Perimetro del costo effettivo");
+  const actualSection = requiredText(actualContractSection, "Sezione contrattuale del costo effettivo");
+  const actualGrade = normalizeLevel(actualSection, actualLevel);
+  const actualService = requiredText(actualServiceType, "Tipologia di servizio del costo effettivo");
+  const actualDate = requiredText(actualReferenceDate, "Data di riferimento del costo effettivo");
   if (!benchmark || benchmark.taxYear !== 2026 ||
       benchmark.status !== "official-national-average-cost-benchmark-not-individual-cost" ||
       !Number.isFinite(benchmark.hourlyEmployerCostBenchmark) ||
       !Number.isFinite(benchmark.annualWorkedHoursBenchmark)) {
     throw new TypeError("Benchmark ministeriale 2026 non valido");
+  }
+  if (actualSection !== benchmark.contractSection ||
+      actualGrade !== benchmark.level ||
+      actualService !== benchmark.serviceType ||
+      actualDate < benchmark.effectiveFrom ||
+      actualDate > benchmark.effectiveTo) {
+    throw new TypeError("Profilo, servizio o decorrenza del costo effettivo non coincidono con il benchmark ministeriale");
   }
   const actualHourlyCost = Math.round((cost / hours + Number.EPSILON) * 100) / 100;
   const differencePerHour = Math.round((actualHourlyCost - benchmark.hourlyEmployerCostBenchmark + Number.EPSILON) * 100) / 100;
@@ -130,6 +151,10 @@ export function compareEmployerCostToMinisterialBenchmark2026({
     actualAnnualEmployerCost: Math.round((cost + Number.EPSILON) * 100) / 100,
     actualAnnualWorkedHours: hours,
     actualCostScope: scope,
+    actualContractSection: actualSection,
+    actualLevel: actualGrade,
+    actualServiceType: actualService,
+    actualReferenceDate: actualDate,
     actualHourlyCost,
     benchmarkHourlyCost: benchmark.hourlyEmployerCostBenchmark,
     differencePerHour,
