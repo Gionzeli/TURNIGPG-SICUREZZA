@@ -265,3 +265,15 @@ test("weekly-rest premium changes band after seven consecutive effective workday
     assert.equal(seventhDay.candidates[0].percentOfDailyPay, afterRate);
   }
 });
+
+
+test("GPG Sunday hourly historical amount is not priced until current HV17 applicability is verified", () => {
+  const result = resolveHv17PremiumCandidates({
+    section: "private-security",
+    isSunday: true
+  });
+  const candidate = result.candidates.find(item => item.code === "sunday_hourly_allowance");
+  assert.ok(candidate);
+  assert.equal(candidate.manualReview, true);
+  assert.equal(candidate.amount, undefined);
+});
