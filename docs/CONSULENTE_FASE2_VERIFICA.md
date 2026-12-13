@@ -119,3 +119,19 @@ Importante: il campo `P.B.T.C.` resta nominato come nel documento. Non viene rin
 Le righe senza tutti i dati restano nell'elenco "non confrontabili". Non vengono ricostruite formule dal testo OCR, dal codice voce o dalla sola descrizione. Una differenza aritmetica è una richiesta di verifica, non dimostra che la voce sia dovuta o non dovuta.
 
 **Limite attuale importante:** i lettori congelati non forniscono ancora un contratto `calculation` verificato per le voci variabili Securpol/G4. Quindi questa funzione è pronta e testata con input espliciti, ma non produce ancora automaticamente differenze economiche per i cedolini campione. Il confronto ore/turni rimane distinto dal controllo aritmetico delle singole righe. Lordo e netto non vengono calcolati.
+
+## Aggiornamento: quantità e tariffe unitarie stampate nel cedolino G4
+
+Per sei righe G4 del layout campione è stato aggiunto un parser prudente della terna stampata quantità × tariffa unitaria × importo:
+- 8002 lavoro ordinario (giorni);
+- 8016 straordinario domenicale/festivo 50% (ore, ma resta non classificabile per categoria oraria perché cumulativo);
+- 8034 maggiorazione domenicale 15% (ore);
+- 8019 straordinario notturno 35% (ore);
+- 866 indennità sesto giorno (giorni);
+- 8025 straordinario 25% (ore).
+
+L'estrazione richiede azienda G4, codice e descrizione esatti, riga di evidenza con i tre valori finali e coincidenza dell'importo con quello già letto dal campo competenze. Le tariffe unitarie a cinque decimali sono mantenute senza arrotondamento anticipato. La formula `unit-rate` verifica solo quantità × tariffa unitaria stampata, arrotondata ai centesimi; non ricostruisce la tariffa dal CCNL e non decide la spettanza.
+
+Il confronto ore può quindi usare le quantità orarie verificate delle righe 8034 e 8019. Le quantità in giorni (8002 e 866) non vengono convertite in ore. La riga cumulativa 8016 non viene forzata in domenicale o festiva. Il test integrato usa un turno notturno che attraversa la domenica per verificare 8 ore notturne e 2 ore domenicali come dimensioni sovrapposte, non sommabili.
+
+**Limite che resta:** il controllo verifica la coerenza aritmetica della riga del cedolino e la corrispondenza quantitativa con le ore del turno, ma non calcola ancora l'importo che sarebbe dovuto secondo la tariffa contrattuale applicabile. Per quello servono livello, regime, base oraria, decorrenza e regole di cumulo certificate per ciascuna voce. Nessuna spettanza viene dedotta.
