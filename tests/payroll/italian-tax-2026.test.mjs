@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   calculateAnnualTax2026,
   calculateEmployeeSocialContribution,
+  calculateEmployeeAdditionalContribution2026,
   calculateProgressiveTax,
   calculate2026SubstituteTax,
   PUGLIA_REGIONAL_TAX_2026,
@@ -44,6 +45,35 @@ test("employee INPS contribution requires explicit employee rate", () => {
   assert.equal(result.chargeableBase, 500);
   assert.equal(result.employeeContribution, 45.95);
   assert.equal(result.requiresClassificationCheck, true);
+});
+
+test("2026 additional employee IVS contribution applies only to eligible annual base above 56224", () => {
+  const result = calculateEmployeeAdditionalContribution2026({
+    annualContributionBase: 60000,
+    alreadyContributedBase: 55000,
+    eligible: true,
+    annualContributionCeiling: 122295
+  });
+  assert.equal(result.chargeableBase, 3776);
+  assert.equal(result.employeeContribution, 37.76);
+  const belowThreshold = calculateEmployeeAdditionalContribution2026({
+    annualContributionBase: 55000,
+    alreadyContributedBase: 50000,
+    eligible: true,
+    annualContributionCeiling: 122295
+  });
+  assert.equal(belowThreshold.employeeContribution, 0);
+  const notEligible = calculateEmployeeAdditionalContribution2026({
+    annualContributionBase: 60000,
+    alreadyContributedBase: 55000,
+    eligible: false,
+    annualContributionCeiling: 122295
+  });
+  assert.equal(notEligible.employeeContribution, 0);
+  assert.throws(() => calculateEmployeeAdditionalContribution2026({
+    annualContributionBase: 60000,
+    alreadyContributedBase: 55000
+  }), /applicabilità/);
 });
 
 test("2026 shift premium substitute tax is 15% up to 1500 and requires 2025 income threshold", () => {
