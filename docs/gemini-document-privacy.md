@@ -2,15 +2,10 @@
 
 ## Motore e percorso dati
 
-- Cedolini e turni vengono letti esclusivamente da Gemini Developer API tramite Firebase AI Logic (GoogleAIBackend).
-- Non viene caricato né eseguito alcun motore di lettura locale, modello ONNX o runtime di inferenza sul dispositivo.
-- Il flusso attualmente attivo nell'interfaccia resta il lettore locale protetto: la nuova pipeline Gemini non è ancora collegata ai pulsanti di importazione.
-- `gemini-document-input.js` introduce una preparazione locale per PDF: rasterizzazione pagina per pagina, OCR locale italiano, oscuramento delle righe riconosciute come dati personali, rimozione dei metadati tramite esportazione PNG e rilevamento dei codici QR/barcode quando il browser lo supporta.
-- Se una pagina contiene immagini e il browser non può verificare QR/barcode, oppure l'OCR non fornisce testo sufficiente, la preparazione si interrompe e il documento non viene inviato.
-- La preparazione richiede inoltre una revisione visiva esplicita di tutte le pagine; la conferma è un passaggio separato (`confirmGeminiRedactionReview`). L'interfaccia di anteprima/revisione deve ancora essere implementata.
-- `firebase-ai-reader.js` ora rifiuta il PDF originale e accetta esclusivamente pagine PNG prodotte dalla pipeline locale e registrate come verificate. Il controllo impedisce l'invio accidentale del Blob originale da questo modulo.
-- La rilevazione automatica non può garantire da sola di individuare ogni firma manoscritta o ogni dato personale non etichettato: la revisione visiva è obbligatoria. Fino a quando la UI non mostra tutte le pagine oscurate e non raccoglie la conferma, Gemini non è utilizzabile dall'app.
-- La risposta Gemini deve essere JSON; l'integrazione successiva dovrà confrontarla con OCR locale, mostrare differenze e salvare soltanto dopo conferma.
+- I lettori PDF/OCR operativi per turni e cedolini sono preesistenti e fuori ambito: non vanno modificati, sostituiti, instradati a Gemini né sottoposti a nuove chiamate cloud.
+- Gemini è riservato esclusivamente alla fase 2: consulente del lavoro HV17, interpretazione normativa/contrattuale e spiegazioni. Non deve importare, leggere, riscrivere o salvare i PDF turni/cedolini già gestiti dai lettori.
+- Il modulo `firebase-ai-reader.js` contiene una vecchia capacità di lettura documentale Gemini; non collegarla ai flussi turni/cedolini e non riutilizzarla per il consulente. La nuova esperienza fase 2 dovrà essere un'interfaccia separata, basata su domande e regole/versioni ufficiali, senza modificare i lettori protetti.
+- Non è ancora implementata una UI separata per il consulente Gemini né un flusso di upload documentale privacy-redacted. Nessun oscuramento automatico è da considerare operativo.
 
 ## Piano gratuito e limiti
 
@@ -28,12 +23,10 @@ Firebase continua a gestire autenticazione, membership e le altre funzioni confi
 
 ## Regola di rilascio
 
-Non dichiarare la lettura Gemini attiva finché non sono completati e provati con PDF reali autorizzati di cedolino e turni tutti i passaggi:
-1. anteprima di tutte le pagine rasterizzate e oscurate localmente;
-2. controllo QR/barcode e richiesta di revisione umana per firme o dati personali residui;
-3. blocco certo dell'invio se la protezione non è verificata;
-4. chiamata Gemini con sole pagine PNG protette, mai con il PDF originale;
-5. confronto campo per campo tra OCR locale e Gemini, con conflitti evidenziati e senza sovrascritture silenziose;
-6. gestione esplicita degli errori/quota Google e nessun provider a pagamento;
-7. anteprima e conferma prima del salvataggio;
-8. test Android e iPhone, inclusi PDF testuali e scansioni.
+Non dichiarare attivo il consulente Gemini finché non sono completati e provati i seguenti passaggi:
+1. separazione UI e API dal lettore turni/cedolini;
+2. corpus/versionamento fonti HV17 e riferimenti normativi, con date di efficacia e fonti;
+3. Gemini risponde solo su quesiti di consulenza, espone fonti e segnala quando non può verificare;
+4. nessun accesso automatico ai PDF operativi o ai dati personali del lavoratore;
+5. gestione esplicita quote/errori Google e nessun provider a pagamento;
+6. informativa, consenso e test Android/iPhone.
