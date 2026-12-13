@@ -250,3 +250,14 @@ Test CI aggiornati: 120 superati, 0 falliti (workflow run 159).
 ### Subtotali per singola voce contabile
 
 Il registro espone anche `totalsByRole`: subtotali distinti per ruolo contabile, oltre ai totali per categoria. Nel campione Securpol questo mantiene separati IVS dipendente, IRPEF trattenuta, imposta sostitutiva, addizionale regionale e addizionale comunale. Le addizionali sono importi trattenuti nel cedolino e non vengono sommate all'imponibile IRPEF; l'eventuale residuo stampato nella descrizione non viene interpretato come importo mensile né come debito residuo calcolato. I ruoli senza importo numerico leggibile restano senza totale.
+
+
+### INPS 2026: contributo aggiuntivo dell'1%
+
+È stata aggiunta una funzione separata per il contributo aggiuntivo IVS dell'1% sulla quota annua che supera €56.224 nel 2026. Non si applica automaticamente a ogni dipendente: richiede una conferma esplicita di applicabilità basata sulla posizione assicurativa e riceve il progressivo annuo già utilizzato. Il massimale annuo, quando applicabile, deve essere passato in modo esplicito; €122.295 è il valore 2026 per le posizioni cui si applica quel massimale, non un valore universale per ogni lavoratore. La funzione calcola soltanto la quota incrementale del periodo e non modifica il contributo IVS ordinario. Riferimento: circolare INPS n. 6 del 30 gennaio 2026 e relativa comunicazione INPS sui valori contributivi 2026.
+
+### Fonti normative controllate per le aliquote 2026
+
+- IRPEF nazionale: art. 11 TUIR in vigore dal 1° gennaio 2026, aliquote 23% / 33% / 43%.
+- Addizionale regionale Puglia 2026: D.P.G.R. n. 3 del 28 maggio 2026; aliquote effettive 1,33% / 2,13% / 3,23% / 3,33%. Non usare per il 2026 la tabella precedente 1,33% / 1,43% / 1,63% / 1,85%.
+- Aliquota IVS dipendente: non viene codificata una percentuale universale per il CCNL HV17. La percentuale effettiva dipende dalla classificazione previdenziale dell'azienda e del lavoratore; il valore del cedolino campione resta un riscontro documentale, non una regola generale.
