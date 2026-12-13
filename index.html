@@ -1021,7 +1021,7 @@ else{
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date+"T12:00:00"))){rejected.push("Data non valida");continue}
   if(isWork&&(!post||!start||!end)){rejected.push("Turno incompleto: manca postazione o orario");continue}
   const flags=auto(date,start,end);
-  const incoming={id:"",date,type,post,address:"",start_time:start,end_time:end,is_night:isWork?!!(raw.is_night||flags.is_night):false,is_sunday:!!(raw.is_sunday||flags.is_sunday),is_piantonato:/pianton/i.test(post),is_rest_not_enjoyed:type==="turno_riposo",has_meal_voucher:false,hours:start&&end?hours(start,end):0};
+  const incoming={id:"",date,type,post,address:"",start_time:start,end_time:end,is_night:isWork?!!(raw.is_night||flags.is_night):false,is_sunday:!!(raw.is_sunday||flags.is_sunday),is_piantonato:/pianton/i.test(post),is_rest_not_enjoyed:type==="turno_riposo",has_meal_voucher:false,hours:start&&end?hours(start,end):(Number(raw.hours)||0),absenceLabel:String(raw.absenceLabel||"").slice(0,180),durationUnit:String(raw.durationUnit||"")};
   // La fascia oraria identifica il turno: una postazione corretta nel PDF aggiorna
   // la registrazione esistente; fasce diverse nella stessa giornata restano separate.
   const existing=isWork?staged.find(s=>slotMatch(s,incoming)):staged.find(s=>s.date===date&&!WORK.includes(s.type)&&s.type===type);
