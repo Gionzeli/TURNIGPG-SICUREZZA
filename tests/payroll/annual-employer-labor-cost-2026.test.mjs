@@ -23,6 +23,9 @@ function month(periodId, overrides = {}) {
       { code: "AGEV-1", label: "Credito aziendale", amount: 10 }
     ],
     otherEmployerCreditsTotal: 10,
+    requiredEmployerCostTypes: ["tfr_accrual", "inail"],
+    missingRequiredCostTypes: [],
+    estimateCompleteness: "complete-required-cost-items",
     employerCostBeforeOtherCredits: 2265.48,
     estimatedEmployerLaborCost: 2255.48,
     status: "estimated-from-explicit-verified-cost-items",
@@ -69,6 +72,31 @@ test("marks a year with missing months as partial and lists the missing periods"
     "2026-04", "2026-05", "2026-06", "2026-07", "2026-08",
     "2026-09", "2026-10", "2026-11", "2026-12"
   ]);
+});
+
+test("does not call a full calendar year complete when a mandatory cost item is missing", () => {
+  const result = aggregateAnnualEmployerLaborCost2026({
+    monthlyResults: allMonths().map((item, index) => index === 4
+      ? month("2026-05", {
+          otherEmployerCosts: [
+            { code: "TFR", type: "tfr_accrual", label: "Accantonamento TFR", amount: 133.33 }
+          ],
+          otherEmployerCostsTotal: 133.33,
+          employerCostBeforeOtherCredits: 2240.48,
+          estimatedEmployerLaborCost: 2230.48,
+          missingRequiredCostTypes: ["inail"],
+          estimateCompleteness: "incomplete-missing-required-cost-items"
+        })
+      : item)
+  });
+  assert.equal(result.calendarYearComplete, true);
+  assert.equal(result.costComponentsComplete, false);
+  assert.equal(result.completeYear, false);
+  assert.equal(result.status, "incomplete-year-cost-components-missing");
+  assert.deepEqual(result.missingCostComponents, [{
+    payrollPeriodId: "2026-05",
+    missingTypes: ["inail"]
+  }]);
 });
 
 test("rejects duplicated months", () => {
