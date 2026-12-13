@@ -707,7 +707,7 @@ $("params").addEventListener("change",e=>{const k=e.target.dataset.k;if(!k)retur
 $("resetp").onclick=()=>{const before=cloneData(S.params);S.params={...DEF};if(!save()){S.params=before;fillParams();render();return}fillParams();recordChange("params",before,cloneData(S.params),"Ripristino parametri predefiniti");render()};
 const updatePiantonatoLabel=()=>{const el=$("piantonatoLabel");if(el)el.textContent=$("is_night").checked?"Piantonamento notturno":"Piantonamento diurno"}; $("is_night").addEventListener("change",updatePiantonatoLabel); $("type").onchange=()=>{typeUI();applyAuto("date");applyAuto("st");updatePiantonatoLabel()};
 $("date").onchange=()=>applyAuto("date");$("st").onchange=$("en").onchange=()=>applyAuto("st");
-$("f").onsubmit=e=>{e.preventDefault();const t=$("type").value,w=WORK.includes(t),tm=w||t==="permesso";let st=tm?$("st").value:"",en=tm?$("en").value:"";
+$("f").onsubmit=e=>{e.preventDefault();const t=$("type").value,w=WORK.includes(t),tm=w||t!=="riposo"&&t!=="riposo_compensativo";let st=tm?$("st").value:"",en=tm?$("en").value:"";
 if(tm&&!!st!==!!en){st=en=""}
 if(st&&st===en){snack("Ora di inizio e fine non possono coincidere");return}
 const s={id:editId||uid(),date:$("date").value,type:t,post:$("post").value.trim(),address:$("address").value.trim(),start_time:st,end_time:en,is_night:w&&$("is_night").checked,is_sunday:w&&$("is_sunday").checked,is_piantonato:w&&$("is_piantonato").checked,is_rest_not_enjoyed:t==="turno_riposo"||(w&&$("is_rest_not_enjoyed").checked),has_meal_voucher:w&&$("has_meal_voucher").checked,hours:st&&en?hours(st,en):(tm&&!w?phr():0)};
