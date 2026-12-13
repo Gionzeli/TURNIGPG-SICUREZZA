@@ -79,3 +79,11 @@ Test HV17 sul commit `3b860a5c71b9a2430ba4bbee2d989b686a38e8b4`: 260 superati, 0
 L'orchestratore può ora eseguire `calculateHv17FixedMonthlyPay` quando riceve sia un profilo HV17 valido sia una data finale del periodo esplicita (`payrollPeriodEndDate`). Il confronto di paga base, scatti ed E.D.R. usa soltanto valori cedolino forniti esplicitamente in `contractProfile.readerValues`; se mancano, il risultato li segnala come non presenti. Le differenze sono avvisi di verifica e non vengono trasformate automaticamente in crediti o sottopagamenti.
 
 Questo confronto non è ancora estratto automaticamente dalle righe del cedolino: la mappatura dei campi paga base/scatti deve essere verificata per ciascun layout aziendale prima di automatizzarla. I valori contrattuali restano limitati alla decorrenza delle tabelle presenti nel motore.
+
+## Aggiornamento: estrazione paga base/scatti dal riquadro Securpol
+
+È stato aggiunto `src/payroll/securpol-fixed-pay-extractor.js`. Per il layout Zucchetti Securpol campionato, il riquadro fisso "Paga base / Scatti" è distinto dalle voci variabili: l'estrattore legge il blocco con le due etichette, richiede esattamente due importi e si ferma prima delle sezioni successive. Se trova zero, più di due importi o più pagine candidate, non sceglie un valore: restituisce revisione manuale.
+
+L'orchestratore accetta facoltativamente `payrollPageTexts` (testo già estratto per pagina) e usa questi valori solo se il datore di lavoro dichiarato è SECURPOL SPA. Se sono presenti valori espliciti del profilo, li confronta con quelli estratti e segnala eventuali divergenze. G4 non viene interpretata da questo estrattore. Questo non cambia il lettore PDF e non legge direttamente il file binario: il chiamante deve passare il testo pagina già disponibile.
+
+Il test di integrazione verifica il riquadro campione, la distinzione tra paga base e scatti e il blocco in caso di ambiguità. Non si trasformano le differenze rispetto alla tabella HV17 in un credito automatico.
