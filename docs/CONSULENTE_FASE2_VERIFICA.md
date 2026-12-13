@@ -107,3 +107,15 @@ Fonte tecnica: documento campione anonimizzato già presente nella Library; ness
 È stato aggiunto `src/payroll/g4-fixed-pay-extractor.js` per il riquadro G4 del cedolino campione. Riconosce esclusivamente le etichette stampate `RETRIBUZIONE DI FATTO`, `P.B.T.C.` e `SCATTI ANZ`, conservando i tre importi separati e la pagina sorgente.
 
 Importante: il campo `P.B.T.C.` resta nominato come nel documento. Non viene rinominato automaticamente "paga base" né confrontato con il minimo tabellare HV17: prima serve confermare il significato contrattuale della sigla e l'inquadramento applicabile al profilo G4. Il valore viene esposto separatamente nell'orchestratore come `g4FixedPayExtraction`. Nessun dato personale del campione è incluso nel codice.
+
+## Aggiornamento: controllo aritmetico delle singole voci
+
+È stato aggiunto `reviewPayrollLineArithmetic` e collegato all'orchestratore. Il controllo opera solo se la singola riga porta un oggetto `calculation` esplicito con:
+- modalità `full-rate` (base × quantità × (1 + percentuale/100)) oppure `premium-only` (base × quantità × percentuale/100);
+- unità della quantità dichiarata (ore, giorni o unità);
+- base, quantità e percentuale numeriche;
+- importo letto e validato.
+
+Le righe senza tutti i dati restano nell'elenco "non confrontabili". Non vengono ricostruite formule dal testo OCR, dal codice voce o dalla sola descrizione. Una differenza aritmetica è una richiesta di verifica, non dimostra che la voce sia dovuta o non dovuta.
+
+**Limite attuale importante:** i lettori congelati non forniscono ancora un contratto `calculation` verificato per le voci variabili Securpol/G4. Quindi questa funzione è pronta e testata con input espliciti, ma non produce ancora automaticamente differenze economiche per i cedolini campione. Il confronto ore/turni rimane distinto dal controllo aritmetico delle singole righe. Lordo e netto non vengono calcolati.
