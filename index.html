@@ -1141,7 +1141,7 @@ const _render=render;render=function(){_render();extra()};
 function showCalendarDay(date){
  const list=S.shifts.filter(s=>s.date===date).sort((a,b)=>(a.st||"").localeCompare(b.st||""));
  const label=new Date(date+"T12:00:00").toLocaleDateString("it-IT",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
- const lines=list.length?list.map(s=>'<div class="line"><b>'+esc((s.st||"")+(s.en?"–"+s.en:""))+'</b><span>'+esc((TYPES[s.type]?.[0]||s.type||"Impegno")+(s.post?" · "+s.post:""))+'</span></div>').join(""):'<p class="hint">Nessun turno o impegno registrato per questa giornata.</p>';
+ const lines=list.length?list.map(s=>'<div class="line"><b>'+esc((s.start_time||"")+(s.end_time?"–"+s.end_time:""))+'</b><span>'+esc((TYPES[s.type]?.[0]||s.type||"Impegno")+(s.post?" · "+s.post:""))+'</span></div>').join(""):'<p class="hint">Nessun turno o impegno registrato per questa giornata.</p>';
  $("calDayDetail").innerHTML='<div class="row sp"><h3>'+esc(label)+'</h3><span class="tg">'+list.length+' voci</span></div>'+lines+'<div class="row" style="margin-top:12px"><button class="pri" type="button" id="calAddDay">Aggiungi / modifica giornata</button></div>';
  $("calDayDetail").hidden=false;
  $("calAddDay").onclick=()=>{$("date").value=date;applyAuto("date");$("f").scrollIntoView({behavior:"smooth",block:"start"})};
