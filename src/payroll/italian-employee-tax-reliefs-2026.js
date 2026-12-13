@@ -57,7 +57,14 @@ export function calculateEmployeeTaxReliefs2026({
     ordinaryAnnual = 1910 * fourDecimalRatio((50000 - total) / 22000);
   }
   if (total > 25000 && total <= 35000) ordinaryAnnual += 65;
-  const employmentDeduction = EURO(ordinaryAnnual * ratio);
+  const proratedOrdinaryDeduction = EURO(ordinaryAnnual * ratio);
+  // Art. 13 TUIR: the €690 / €1,380 minimum is a floor on the
+  // effective deduction after the work-period proration, not an annual
+  // amount to prorate a second time.
+  const minimumEmploymentDeduction = total <= 15000 && employment > 0 && ratio > 0
+    ? (employmentType === "fixed-term" ? 1380 : 690)
+    : 0;
+  const employmentDeduction = Math.max(proratedOrdinaryDeduction, minimumEmploymentDeduction);
 
   let additionalAnnual = 0;
   if (total > 20000 && total <= 32000) {
@@ -86,6 +93,9 @@ export function calculateEmployeeTaxReliefs2026({
     employmentType,
     employmentDeduction: {
       annualUnproratedAmount: EURO(ordinaryAnnual),
+      proratedBeforeMinimum: proratedOrdinaryDeduction,
+      statutoryMinimumApplied: minimumEmploymentDeduction > proratedOrdinaryDeduction,
+      statutoryMinimumAmount: minimumEmploymentDeduction || null,
       proratedAmount: employmentDeduction,
       includes65EuroIncrease: total > 25000 && total <= 35000
     },
