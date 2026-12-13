@@ -520,7 +520,7 @@ details summary{padding:3px 0;font-weight:650}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.468",ADMIN_WA="393923801549";
+const APP_VER="3.469",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo lavorato","tg w"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","permesso_lavorato"];
@@ -901,7 +901,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.468":"./shift-document-reader.js?v=3.468");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.469":"./shift-document-reader.js?v=3.469");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   fase="riconoscimento locale e preparazione anteprima";
   let o;
@@ -988,9 +988,16 @@ if(kind==="p"){
 }
 else{
  const source=Array.isArray(o)?o:[];
- const imported=[],seen=new Set(S.shifts.map(s=>[s.date,s.type,s.start_time||"",s.end_time||"",String(s.post||"").toLowerCase()].join("|")));let duplicateCount=0;
- const rejected=[];
+ const imported=[],corrected=[],rejected=[];
  const validTime=v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(String(v||""));
+ const minute=v=>{const p=String(v||"").split(":").map(Number);return p.length===2?p[0]*60+p[1]:-1};
+ const overlaps=(a,b)=>{let as=minute(a.start_time),ae=minute(a.end_time),bs=minute(b.start_time),be=minute(b.end_time);if(as<0||ae<0||bs<0||be<0)return false;if(ae<=as)ae+=1440;if(be<=bs)be+=1440;return Math.max(as,bs)<Math.min(ae,be)};
+ const slotMatch=(a,b)=>a.date===b.date&&WORK.includes(a.type)&&WORK.includes(b.type)&&(
+  (a.start_time===b.start_time&&a.end_time===b.end_time)||
+  ((a.start_time===b.start_time||a.end_time===b.end_time)&&overlaps(a,b))
+ );
+ const staged=S.shifts.map(s=>({...s}));
+ let duplicateCount=0,correctedCount=0;
  for(const raw of source){
   const date=String(raw.date||"");
   let type=String(raw.type||"turno");
@@ -1002,38 +1009,45 @@ else{
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date+"T12:00:00"))){rejected.push("Data non valida");continue}
   if(isWork&&(!post||!start||!end)){rejected.push("Turno incompleto: manca postazione o orario");continue}
   const flags=auto(date,start,end);
-  const key=[date,type,start,end,post.toLowerCase()].join("|");
-  if(seen.has(key)){duplicateCount++;continue;}
-  seen.add(key);
-  imported.push({id:uid(),date,type,post,address:"",start_time:start,end_time:end,is_night:isWork?!!(raw.is_night||flags.is_night):false,is_sunday:!!(raw.is_sunday||flags.is_sunday),is_piantonato:/pianton/i.test(post),is_rest_not_enjoyed:type==="turno_riposo",has_meal_voucher:false,hours:start&&end?hours(start,end):0});
- }
- if(!imported.length){
-  // Una lettura valida composta soltanto da turni già presenti non è un errore:
-  // il controllo anti-duplicati ha completato correttamente il suo lavoro.
-  if(duplicateCount>0&&rejected.length===0){
-   const message="Lettura completata: tutti i "+duplicateCount+" turni riconosciuti risultano già presenti nel calendario. Nessun duplicato creato e nessun dato modificato.";
-   st.textContent=message;
-   if(aiBadge){aiBadge.textContent="Già presenti ✓";aiBadge.className="tg ok"}
-   snack(duplicateCount+" turni già presenti: nessuna modifica necessaria");
-   return;
+  const incoming={id:"",date,type,post,address:"",start_time:start,end_time:end,is_night:isWork?!!(raw.is_night||flags.is_night):false,is_sunday:!!(raw.is_sunday||flags.is_sunday),is_piantonato:/pianton/i.test(post),is_rest_not_enjoyed:type==="turno_riposo",has_meal_voucher:false,hours:start&&end?hours(start,end):0};
+  // La fascia oraria identifica il turno: una postazione corretta nel PDF aggiorna
+  // la registrazione esistente; fasce diverse nella stessa giornata restano separate.
+  const existing=isWork?staged.find(s=>slotMatch(s,incoming)):staged.find(s=>s.date===date&&!WORK.includes(s.type)&&s.type===type);
+  if(existing){
+   const changed=existing.type!==type||existing.post!==post||existing.start_time!==start||existing.end_time!==end||
+    !!existing.is_night!==incoming.is_night||!!existing.is_sunday!==incoming.is_sunday||
+    !!existing.is_piantonato!==incoming.is_piantonato||!!existing.is_rest_not_enjoyed!==incoming.is_rest_not_enjoyed||
+    Number(existing.hours||0)!==Number(incoming.hours||0);
+   if(changed){
+    Object.assign(existing,{type,post,start_time:start,end_time:end,is_night:incoming.is_night,is_sunday:incoming.is_sunday,is_piantonato:incoming.is_piantonato,is_rest_not_enjoyed:incoming.is_rest_not_enjoyed,hours:incoming.hours});
+    corrected.push(existing);correctedCount++;
+   }else duplicateCount++;
+   continue;
   }
-  const reason=rejected.length?rejected.slice(0,5).join("; "):(duplicateCount?"I turni riconosciuti ("+duplicateCount+") risultano già presenti nel calendario; non ho creato duplicati.":"Nessun turno nuovo riconosciuto.");
+  incoming.id=uid();staged.push(incoming);imported.push(incoming);
+ }
+ if(!imported.length&&!corrected.length){
+  if(duplicateCount>0&&rejected.length===0){
+   st.textContent="Lettura completata: "+duplicateCount+" turni già presenti. Nessun duplicato creato e nessun dato modificato.";
+   if(aiBadge){aiBadge.textContent="Già presenti ✓";aiBadge.className="tg ok"}
+   snack(duplicateCount+" turni già presenti: nessuna modifica necessaria");return;
+  }
+  const reason=rejected.length?rejected.slice(0,5).join("; "):"Nessun turno nuovo riconosciuto.";
   throw new Error("lettura locale non ha prodotto turni completi importabili. "+reason);
  }
  const warnings=Array.isArray(lastLocalDocumentResult?.warnings)?lastLocalDocumentResult.warnings.slice(0,8):[];
- const lines=imported.map(s=>new Date(s.date+"T12:00:00").toLocaleDateString("it-IT",{weekday:"short",day:"2-digit",month:"2-digit",year:"2-digit"})+" · "+(s.start_time&&s.end_time?s.start_time+"–"+s.end_time+" · ":"")+TYPES[s.type][0]+(s.post?" · "+s.post:""));
- const preview="TURNI RICONOSCIUTI DAL LETTORE LOCALE: "+imported.length+"\n\n"+lines.join("\n")+(warnings.length?"\n\nAVVISI DEL LETTORE LOCALE:\n"+warnings.join("\n"):"")+(rejected.length?"\n\nRIGHE ESCLUSE: "+rejected.length:"");
- if(!confirm("ANTEPRIMA TURNI — controlla date, orari e postazioni.\n\n"+preview+"\n\nVuoi aggiungere questi turni al calendario? I turni già presenti e identici non vengono duplicati.")){
+ const changes=[...corrected,...imported];
+ const lines=changes.map(s=>new Date(s.date+"T12:00:00").toLocaleDateString("it-IT",{weekday:"short",day:"2-digit",month:"2-digit",year:"2-digit"})+" · "+(s.start_time&&s.end_time?s.start_time+"–"+s.end_time+" · ":"")+TYPES[s.type][0]+(s.post?" · "+s.post:"")+(corrected.includes(s)?" · CORREZIONE":" · NUOVO"));
+ const preview="TURNI DA AGGIORNARE: "+corrected.length+"\nTURNI NUOVI: "+imported.length+"\nGIÀ PRESENTI: "+duplicateCount+"\n\n"+lines.join("\n")+(warnings.length?"\n\nAVVISI DEL LETTORE LOCALE:\n"+warnings.join("\n"):"")+(rejected.length?"\n\nRIGHE ESCLUSE: "+rejected.length:"");
+ if(!confirm("ANTEPRIMA TURNI — controlla date, orari e postazioni.\n\n"+preview+"\n\nConfermi? I turni già presenti saranno corretti senza essere duplicati; le fasce orarie diverse resteranno separate.")){
   st.textContent="Importazione turni annullata: nessuna modifica salvata.";return;
  }
- const before=cloneData(S.shifts);
- S.shifts=[...S.shifts,...imported];
+ const before=cloneData(S.shifts);S.shifts=staged;
  if(!save()){S.shifts=before;save();st.textContent="Salvataggio non riuscito: i turni precedenti sono stati ripristinati.";if(aiBadge){aiBadge.textContent="Dati non importati";aiBadge.className="tg w"}return}
- S.month=imported[imported.length-1].date.slice(0,7);
- render();
- st.textContent=imported.length+" turni/giornate aggiunti al calendario. "+(rejected.length?rejected.length+" righe incomplete escluse.":"");
- if(aiBadge){aiBadge.textContent="Turni importati ✓";aiBadge.className="tg ok"}
- snack(imported.length+" turni importati nel calendario");
+ const lastChanged=changes[changes.length-1];S.month=lastChanged.date.slice(0,7);render();
+ st.textContent=imported.length+" turni nuovi, "+correctedCount+" corretti, "+duplicateCount+" già presenti. "+(rejected.length?rejected.length+" righe incomplete escluse.":"");
+ if(aiBadge){aiBadge.textContent="Turni riconciliati ✓";aiBadge.className="tg ok"}
+ snack(imported.length+" nuovi · "+correctedCount+" corretti · "+duplicateCount+" invariati");
 }
 
  }catch(x){
@@ -1184,7 +1198,7 @@ $("insgo").onclick=()=>{const role=["gpg","sicurezza","portierato"].includes(X.r
 try{window.addEventListener&&window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();DEFI=e;extra();insBar()});window.addEventListener&&window.addEventListener("appinstalled",()=>{DEFI=null;insBar()})}catch(e){}
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-install]")){const role=["gpg","sicurezza","portierato"].includes(X.role)?X.role:"gpg";location.href="install-"+role+".html"}});
 function mergeUpdates(items){const all=[...STATIC_UPD,...(Array.isArray(items)?items:[]).filter(u=>!String(u.id||"").startsWith("s"))],seen=new Set(),ver=u=>String(u.v||"0").split(".").map(n=>parseInt(n,10)||0);UPD=all.filter(u=>{const k=String(u.v||"")+"|"+String(u.t||"");if(seen.has(k))return false;seen.add(k);return true}).sort((x,y)=>{const a=ver(x),b=ver(y);for(let i=0;i<Math.max(a.length,b.length);i++){const d=(b[i]||0)-(a[i]||0);if(d)return d}return(y.d||0)-(x.d||0)}).slice(0,1);renderUpd()}
-async function loadUpd(){try{const r=await fetch("updates.json?rev=20261213-3464",{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);const a=await r.json();if(!Array.isArray(a))throw new Error("Elenco aggiornamenti non valido");STATIC_UPD=a.map((u,i)=>({id:"s"+i,...u}));mergeUpdates(UPD)}catch(e){console.warn("Aggiornamenti locali non caricati",e);mergeUpdates(UPD)}}
+async function loadUpd(){try{const r=await fetch("updates.json?rev=20261213-3469",{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);const a=await r.json();if(!Array.isArray(a))throw new Error("Elenco aggiornamenti non valido");STATIC_UPD=a.map((u,i)=>({id:"s"+i,...u}));mergeUpdates(UPD)}catch(e){console.warn("Aggiornamenti locali non caricati",e);mergeUpdates(UPD)}}
 const ROLES={gpg:"guardia particolare giurata (GPG)",sicurezza:"addetto alla sicurezza",portierato:"addetto al portierato"};
 const roleTxt=()=>ROLES[X.role]||"lavoratore a turni di vigilanza, sicurezza o portierato";
 function applyRole(){
@@ -1269,7 +1283,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.10"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.468").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.469").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
