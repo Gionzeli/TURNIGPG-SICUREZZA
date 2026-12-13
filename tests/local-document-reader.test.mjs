@@ -122,6 +122,27 @@ NETTO DEL MESE 1.643,00`;
   assert.equal(find("NETTO DEL MESE")?.competence, 1643);
 });
 
+test("Securpol: separa le righe economiche accodate e conserva i riposi non goduti senza duplicare lo straordinario", () => {
+  const text = [
+    "SECURPOL SPA",
+    "PERIODO DI RIFERIMENTO SETTEMBRE 2026",
+    "PAGA BASE 1.468,88000 SCATTI 84,52000",
+    "* * Z40030 Straordinario 30% 11,67295 40,50000 ORE 472,75 €Z40030 Straordinario 30% 11,67295 40,50000 ORE 472,75 €",
+    "* * 001367 RIPOSI NON GODUTI 40% 83,64462 2,00000 GG 167,29",
+    "* * Z00001 Retribuzione 59,74615 15,00000 GG 896,19",
+    "TOTALE COMPETENZE 2.234,43"
+  ].join("\n");
+  const payroll = __test.parsePayroll(text);
+  const items = payroll.payroll_items;
+  const riposi = items.filter(x => /RIPOSI NON GODUTI/i.test(x.label));
+  const straordinari = items.filter(x => /STRAORDINARIO 30%/i.test(x.label));
+  assert.equal(riposi.length, 1, JSON.stringify(items, null, 2));
+  assert.equal(riposi[0].code, "001367");
+  assert.equal(riposi[0].competence, 167.29);
+  assert.equal(straordinari.length, 1, JSON.stringify(items, null, 2));
+  assert.equal(straordinari[0].competence, 472.75);
+});
+
 test("classifica separatamente le addizionali regionali e comunali e l'IRPEF", () => {
   const text = `SECURPOL SPA
 9117 RATA ADDIZ.REGIONALE A.P. 26,27
