@@ -89,3 +89,13 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 - Ministero del Lavoro, Legge di Bilancio 2026 (IRPEF 33%, agevolazioni rinnovi e maggiorazioni): https://www.lavoro.gov.it/notizie/pagine/legge-di-bilancio-2026-le-principali-misure-lavoratori-imprese-e-famiglie
 - Regione Emilia-Romagna, aliquote addizionale regionale 2026: https://finanze.regione.emilia-romagna.it/tributi-regionali/imposte/addizionale-irpef/quanto-come-e-quando-si-paga
 - Ministero del Lavoro, Decreto Direttoriale n. 50/2024 e tabelle costo medio orario (da non confondere con la paga base): https://www.lavoro.gov.it/temi-e-priorita-rapporti-di-lavoro-e-relazioni-industriali/focus/decreto-direttoriale-n.-50-dell8
+
+
+## Riconciliazione assenze e saldi — modulo isolato
+- `hv17-absence-reconciliation.js` legge il contratto reale del lettore v3.467: `attendance.days`, `leave.ferie`, `leave.permessi` e `shifts`.
+- Confronta per data le causali esplicite ferie, permesso/ROL e malattia tra calendario turni e calendario presenze del cedolino.
+- Il riposo resta una causale distinta; causali non riconosciute e date non valide generano avvisi e non vengono cancellate.
+- Riporta maturato, goduto e residuo ferie/permessi solo se presenti nel risultato del lettore.
+- Non ricalcola il saldo perché il lettore non fornisce in modo uniforme il saldo iniziale e l'unità; i null restano null e non vengono trasformati in zero.
+- Non converte giorni in ore, non calcola importi e non interpreta l'assenza di una riga come zero ore.
+- Il confronto è isolato e non è ancora collegato alla PWA.
