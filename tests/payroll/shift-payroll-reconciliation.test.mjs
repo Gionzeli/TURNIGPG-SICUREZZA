@@ -95,3 +95,18 @@ test("keeps a category comparable when all its mapped lines have explicit hours"
   assert.equal(ordinary.comparable, false);
   assert.equal(ordinary.status, "incomplete-payroll-data");
 });
+
+
+test("does not call ordinary hours missing when payroll reports ordinary pay by days", () => {
+  const result = compareHv17ShiftsToPayroll({
+    shifts: [{ date: "2026-12-01", startTime: "06:00", endTime: "14:00", kind: "ordinary", post: "RONDA" }],
+    payrollItems: [],
+    categoriesNotSeparatelyReported: ["ordinary"]
+  });
+  const ordinary = result.comparisons.find(row => row.category === "ordinary");
+  assert.equal(ordinary.expectedHours, 8);
+  assert.equal(ordinary.payrollHours, 0);
+  assert.equal(ordinary.status, "not-separately-reported");
+  assert.equal(ordinary.comparable, false);
+  assert.equal(result.discrepancies.some(row => row.category === "ordinary"), false);
+});
