@@ -106,3 +106,17 @@ test("allows multiple premium candidates to total only after explicit confirmati
   assert.equal(result.totalPremiumAmount, 60);
   assert.equal(result.totalStatus, "calculated");
 });
+
+test("prices GPG daily service allowances per explicit attendance", () => {
+  const result = priceHv17PremiumCandidates({
+    candidates: [
+      { code: "night", amount: 5.61, unit: "EUR/attendance" },
+      { code: "risk", amount: 3.12, unit: "EUR/attendance" }
+    ],
+    quantities: { night: 1, risk: 1 }
+  });
+  assert.equal(result.items[0].premiumAmount, 5.61);
+  assert.equal(result.items[1].premiumAmount, 3.12);
+  assert.equal(result.totalPremiumAmount, null);
+  assert.equal(result.totalStatus, "requires-cumulation-review");
+});
