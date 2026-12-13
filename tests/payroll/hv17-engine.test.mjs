@@ -8,7 +8,8 @@ import {
   reconcileHv17PeriodHours,
   suggestHv17SectionForActivity,
   splitHv17SecurityWeekdayOvertimeBands,
-  splitHv17ShiftByCivilDateAndNight
+  splitHv17ShiftByCivilDateAndNight,
+  summarizeHv17PremiumCandidates
 } from "../../src/payroll/hv17-engine.js";
 
 test("parses times and handles overnight shifts", () => {
