@@ -459,6 +459,9 @@ test("extracts Securpol Zucchetti unit rates and quantities from exact printed e
   }));
   for (const line of result.payrollLines) {
     assert.equal(line.calculation.mode, "unit-rate", line.code);
+    assert.equal(line.rate, null, "unit price must not be confused with percentage rate: " + line.code);
+    assert.ok(line.unitRate > 0, line.code);
+    assert.equal(line.unitRateSource, "SECURPOL-ZUCCHETTI-exact-line-evidence-v1");
     assert.ok(line.calculation.base > 0, line.code);
     assert.equal(line.calculation.quantity, line.quantity, line.code);
   }
