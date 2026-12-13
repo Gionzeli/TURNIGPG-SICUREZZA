@@ -1,0 +1,119 @@
+const LEDGER_CATEGORIES = [
+  "competence",
+  "benefit",
+  "withholding",
+  "employee-social-contribution",
+  "employer-contribution",
+  "social-contribution-review",
+  "tax-base",
+  "tax",
+  "tax-deduction",
+  "rounding",
+  "informational",
+  "unclassified"
+];
+
+function cents(value) {
+  return Math.round((value + Number.EPSILON) * 100);
+}
+
+function fromCents(value) {
+  return value / 100;
+}
+
+function duplicateKey(row) {
+  return [
+    String(row.code ?? "").trim().toUpperCase(),
+    String(row.label ?? "").trim().toUpperCase().replace(/\\s+/g, " "),
+    row.amountKind ?? "",
+    row.amount === null || row.amount === undefined ? "" : cents(Number(row.amount))
+  ].join("|");
+}
+
+/**
+ * Builds a cautious accounting ledger from normalized reader rows.
+ * It never derives amounts from OCR evidence, quantities, bases or rates.
+ * Potential exact duplicates are flagged and excluded from totals until reviewed.
+ */
+export function buildPayrollLedger(payrollLines = []) {
+  const rows = Array.isArray(payrollLines) ? payrollLines : [];
+  const keyed = new Map();
+
+  for (const [index, row] of rows.entries()) {
+    if (row?.amountParseStatus !== "parsed" || !Number.isFinite(Number(row.amount))) continue;
+    const key = duplicateKey(row);
+    if (!keyed.has(key)) keyed.set(key, []);
+    keyed.get(key).push(index);
+  }
+
+  const duplicateIndexes = new Set();
+  const duplicateGroups = [];
+  for (const [key, indexes] of keyed.entries()) {
+    if (indexes.length < 2) continue;
+    indexes.forEach(index => duplicateIndexes.add(index));
+    duplicateGroups.push({
+      key,
+      indexes,
+      count: indexes.length,
+      reason: "Possibile duplicato identico: escluso dai totali automatici fino a verifica."
+    });
+  }
+
+  const normalizedRows = rows.map((row, index) => {
+    const category = LEDGER_CATEGORIES.includes(row?.accountingCategory)
+      ? row.accountingCategory
+      : "unclassified";
+    const parsed = row?.amountParseStatus === "parsed" && Number.isFinite(Number(row.amount));
+    const duplicate = duplicateIndexes.has(index);
+    return {
+      index,
+      code: String(row?.code ?? ""),
+      label: String(row?.label ?? ""),
+      category,
+      role: row?.payrollRole ?? null,
+      amount: parsed ? Number(row.amount) : null,
+      amountKind: row?.amountKind ?? "not-available",
+      amountParseStatus: row?.amountParseStatus ?? (row?.amount == null ? "not-available" : "unverified"),
+      quantity: Number.isFinite(Number(row?.quantity)) ? Number(row.quantity) : null,
+      quantityUnit: row?.quantityUnit ?? "unknown",
+      base: Number.isFinite(Number(row?.base)) ? Number(row.base) : null,
+      rate: Number.isFinite(Number(row?.rate)) ? Number(row.rate) : null,
+      duplicateCandidate: duplicate,
+      includedInTotals: parsed && !duplicate,
+      reviewRequired: !parsed || duplicate || category === "unclassified"
+    };
+  });
+
+  const totals = Object.fromEntries(LEDGER_CATEGORIES.map(category => {
+    const selected = normalizedRows.filter(row => row.category === category);
+    const included = selected.filter(row => row.includedInTotals);
+    const centsTotal = included.reduce((sum, row) => sum + cents(row.amount), 0);
+    const hasUnresolved = selected.some(row => row.reviewRequired);
+    return [category, {
+      amount: included.length ? fromCents(centsTotal) : null,
+      includedRows: included.length,
+      excludedRows: selected.length - included.length,
+      status: hasUnresolved ? "partial-review" : included.length ? "complete-from-readable-rows" : "no-readable-rows"
+    }];
+  }));
+
+  const parsedRows = normalizedRows.filter(row => row.amountParseStatus === "parsed");
+  return {
+    rows: normalizedRows,
+    totals,
+    duplicateGroups,
+    counts: {
+      totalRows: normalizedRows.length,
+      parsedAmounts: parsedRows.length,
+      unparsedAmounts: normalizedRows.filter(row => row.amountParseStatus === "unparsed").length,
+      unavailableAmounts: normalizedRows.filter(row => row.amountParseStatus === "not-available").length,
+      duplicateCandidates: duplicateIndexes.size,
+      reviewRequired: normalizedRows.filter(row => row.reviewRequired).length
+    },
+    netPay: null,
+    grossPay: null,
+    status: duplicateGroups.length || normalizedRows.some(row => row.reviewRequired)
+      ? "accounting-ledger-review-required"
+      : "accounting-ledger-rows-classified"
+  };
+}
