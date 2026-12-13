@@ -44,7 +44,8 @@ test("reconciles INPS and substitute taxes independently", () => {
 
 test("treatment integrativo due reduces the total amount still due", () => {
   const result = reconcileAnnualPayrollSettlement2026(base);
-  assert.equal(result.trattamentoIntegrativo.additionalDue, 300);
+  assert.equal(result.trattamentoIntegrativo.creditToWorker, 300);
+  assert.equal(result.trattamentoIntegrativo.amountPotentiallyToRecover, 0);
   assert.equal(result.totalBalance.amount, -250);
   assert.equal(result.totalBalance.credit, 250);
 });
@@ -74,4 +75,16 @@ test("rejects negative monetary values", () => {
     ...base,
     withheldIrpef: -1
   }), /IRPEF trattenuta/);
+});
+
+
+test("treatment integrativo already paid above entitlement is a potential recovery, not tax due", () => {
+  const result = reconcileAnnualPayrollSettlement2026({
+    ...base,
+    treatmentIntegrativoEntitlement: 600,
+    treatmentIntegrativoAlreadyPaid: 900
+  });
+  assert.equal(result.trattamentoIntegrativo.creditToWorker, 0);
+  assert.equal(result.trattamentoIntegrativo.amountPotentiallyToRecover, 300);
+  assert.equal(result.trattamentoIntegrativo.recoveryRequiresWithholdingAndStatutoryChecks, true);
 });
