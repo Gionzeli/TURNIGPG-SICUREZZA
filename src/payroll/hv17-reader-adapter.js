@@ -12,6 +12,29 @@ function firstQuantityCandidate(evidence) {
   return match ? parseItalianNumber(match[1]) : null;
 }
 
+
+function payrollQuantityUnit(item, profile) {
+  const label = String(item?.label ?? "");
+  if (/\(\s*giorni?\s*\)/i.test(label)) return { unit: "days", source: "label" };
+  if (/\bore\b/i.test(label)) return { unit: "hours", source: "label" };
+
+  const company = String(profile?.company ?? "").trim().toUpperCase();
+  if (company === "G4 VIGILANZA") {
+    const code = String(item?.code ?? "").trim();
+    const g4Rows = {
+      "8002": { pattern: /^LAVORO ORDINARIO\s*\(giorni\)$/i, unit: "days" },
+      "8016": { pattern: /^STRAOR\.\s*DOMEN\.\/FEST\.\s*50%$/i, unit: "hours" },
+      "8034": { pattern: /^LAV\.DOMEN\.\s*solo magg\.\s*15%$/i, unit: "hours" },
+      "8019": { pattern: /^LAV\.\s*STRAORD\.\s*NOTT\.35%$/i, unit: "hours" },
+      "866": { pattern: /^INDENNITA'\s*SESTO GIORNO$/i, unit: "days" },
+      "8025": { pattern: /^LAVORO STRAORD\.\s*25%$/i, unit: "hours" }
+    };
+    const rule = g4Rows[code];
+    if (rule?.pattern.test(label)) return { unit: rule.unit, source: "G4-layout-sample-v1" };
+  }
+  return { unit: "unknown", source: "not-verified" };
+}
+
 function payrollCategory(label) {
   const value = String(label ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
   if (/DOMEN\w*[./ ]*\s*(?:\/|E|[- ])\s*FEST|FEST\w*[./ ]*\s*(?:\/|E|[- ])\s*DOMEN/.test(value)) {
@@ -106,11 +129,8 @@ export function adaptHv17ReaderResults({
     const label = String(item?.label ?? "");
     const mapping = payrollCategory(label);
     const quantityCandidate = firstQuantityCandidate(item?.evidence);
-    const unit = /\(\s*giorni?\s*\)/i.test(label)
-      ? "days"
-      : /\bore\b/i.test(label)
-        ? "hours"
-        : "unknown";
+    const unitInfo = payrollQuantityUnit(item, payrollResult.profile);
+    const unit = unitInfo.unit;
     const amount = item?.competence ?? item?.withholding ?? item?.tax_base ?? item?.benefit ?? null;
     const canCompareHours = Boolean(mapping.category && unit === "hours" && quantityCandidate !== null);
     return {
@@ -120,6 +140,7 @@ export function adaptHv17ReaderResults({
       categoryReason: mapping.reason,
       quantityCandidate,
       quantityUnit: unit,
+      quantityUnitSource: unitInfo.source,
       hours: canCompareHours ? quantityCandidate : null,
       amount: amount === null ? null : Number(amount),
       amountKind: item?.competence !== null && item?.competence !== undefined
