@@ -16,7 +16,10 @@ Queste tre regole sono ora utilizzabili dal motore come candidate contrattuali, 
 - Il 35% e il 40% dell'art. 79 riguardano lo **straordinario** nelle rispettive fattispecie; non sono automaticamente applicati a tutte le ore festive o a tutte le ore lavorate nel giorno di riposo.
 - Il lavoro festivo svolto dentro un turno regolare dal personale tecnico-operativo è descritto nella sintesi del contratto come lavoro normale. Perciò il motore non attribuisce automaticamente una maggiorazione del 35% alle ore festive ordinarie: la fattispecie richiede la regola specifica e la verifica del turno.
 - La compensazione del lavoro nel giorno di riposo settimanale (30%/40% della quota giornaliera in funzione del recupero) è una voce distinta dallo straordinario del 35% e non va sommata automaticamente.
-- Le indennità giornaliere storiche per notturno, rischio e domenica restano in quarantena: non ho ancora trovato una corrispondenza affidabile che ne confermi importo, presupposti e continuità nel testo consolidato.
+- La scheda FISASCAT CISL relativa a HV17, valida 01/06/2023–31/12/2026, riporta ancora le indennità GPG: notturno €5,61 (zona stradale/trasporto-scorta valori) o €4,18 (piantonamento fisso/sala conta/centrale operativa); rischio diurno €3,12 o €0,65 per le tipologie indicate; domenicale €0,71 per ogni ora effettiva. Le condizioni sono state riportate nel motore con controlli sul tipo di servizio.
+- L'indennità di rischio non è cumulabile con quella notturna e va trattata come diurna; il motore la sospende se la stessa giornata è marcata notturna.
+- L'art. 73 HV17, indicizzato dall'Archivio CNEL, conferma il 30% della quota giornaliera se il riposo è recuperato entro il settimo giorno e il 40% dopo sette giorni consecutivi di lavoro. La data effettiva del recupero resta necessaria.
+- La scheda FISASCAT conferma che il rischio è computabile soltanto ai fini della tredicesima; il software non deve quindi inserirlo automaticamente nella paga oraria o in altre basi di calcolo.
 - Le regole dei Servizi di Sicurezza/Fiduciari restano in un profilo separato; non vengono trasferite alle GPG.
 
 ## Nota sulla fonte
@@ -27,6 +30,8 @@ Il testo consolidato HV17 è presentato come basato sul CCNL dell'8 aprile 2013 
 
 - Testo HV17 consolidato e cronologia degli accordi incorporati: https://ilccnl.it/ccnl/vigilanza-privata/vigilanza-privata?link=75%2F84
 - Art. 79, straordinario feriale 30%, riposo 35%, festività 40% e non cumulabilità: https://ilccnl.it/contratto/ccnl/vigilanza-privata
+- Scheda FISASCAT CISL Roma e Lazio, CCNL Vigilanza Privata (Armata), validità 01/06/2023–31/12/2026, sezioni rischio/notturno/domenicale/riposo settimanale: https://fisascatcislromaelazio.it/contratti/vigilanza-privata
+- Art. 73 HV17, Archivio nazionale CNEL tramite Osservatorio CCNL: https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-73
 - Panoramica e archivio degli accordi HV17: https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/rinnovi
 - Accordo economico del 16 febbraio 2024: https://www.confcommercio.it/approfondimenti/contratto-univ-sicurezza
 
