@@ -1,8 +1,6 @@
 import { getItalianPublicHolidayInfo } from "./italian-holidays.js";
 import { getShiftDurationMinutes } from "./hv17-engine.js";
 
-const PAYROLL_CATEGORIES = ["ordinary", "rest", "holiday", "night", "sunday"];
-
 function parseItalianNumber(value) {
   const normalized = String(value ?? "").replace(/\./g, "").replace(",", ".");
   const number = Number(normalized);
@@ -139,8 +137,11 @@ export function adaptHv17ReaderResults({
   });
 
   const unknownPayrollItems = payrollLines.filter(item => !item.category || item.quantityUnit === "unknown");
+  const hasIncompleteShift = warnings.some(item => item.source === "lettore turni");
+  const hasOverlappingRestHoliday = shifts.some(item => item.manualReview);
   const comparisonReady = payrollLines.length > 0 &&
-    payrollLines.every(item => item.category && item.quantityUnit === "hours" && item.hours !== null);
+    payrollLines.every(item => item.category && item.quantityUnit === "hours" && item.hours !== null) &&
+    !hasIncompleteShift && !hasOverlappingRestHoliday;
 
   if (unknownPayrollItems.length) {
     warnings.push({
