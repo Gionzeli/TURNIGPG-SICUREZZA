@@ -14,6 +14,10 @@ test("HV17 vigilanza private and security-services have separate dated pay table
   assert.equal(gpg.premiums.overtimePublicHoliday.percent, 40);
   assert.equal(gpg.premiums.publicHolidayWork.historicalReference.percent, 35);
   assert.equal(gpg.premiums.publicHolidayWork.applicabilityVerified, false);
+  assert.equal(gpg.premiums.weeklyRestCompensation.applicabilityVerified, true);
+  assert.equal(gpg.premiums.nightAttendanceAllowance.applicabilityVerified, true);
+  assert.equal(gpg.premiums.riskAttendanceAllowance.applicabilityVerified, true);
+  assert.equal(gpg.premiums.sundayHourlyAllowance.applicabilityVerified, true);
   assert.equal(services.premiums.overtime.weekdayNighttime.percent, 35);
 });
 
@@ -115,10 +119,10 @@ test("GPG night attendance allowance requires the declared service type", () => 
     nightAttendanceType: "fixed-post-or-control-room"
   });
   assert.equal(road.candidates[0].code, "night_attendance_allowance");
-  assert.equal(road.candidates[0].manualReview, true);
-  assert.equal(road.candidates[0].amount, undefined);
-  assert.equal(fixed.candidates[0].manualReview, true);
-  assert.equal(fixed.candidates[0].amount, undefined);
+  assert.equal(road.candidates[0].manualReview, false);
+  assert.equal(road.candidates[0].amount, 5.61);
+  assert.equal(fixed.candidates[0].manualReview, false);
+  assert.equal(fixed.candidates[0].amount, 4.18);
 });
 
 test("GPG night attendance allowance is held for review when the service type is unknown", () => {
@@ -152,10 +156,10 @@ test("GPG daily risk allowance requires an explicit service type but does not ap
     riskAttendanceType: "fixed-post-or-control-room"
   });
   assert.equal(road.candidates[0].code, "risk_attendance_allowance");
-  assert.equal(road.candidates[0].manualReview, true);
-  assert.equal(road.candidates[0].amount, undefined);
-  assert.equal(fixed.candidates[0].manualReview, true);
-  assert.equal(fixed.candidates[0].amount, undefined);
+  assert.equal(road.candidates[0].manualReview, false);
+  assert.equal(road.candidates[0].amount, 3.12);
+  assert.equal(fixed.candidates[0].manualReview, false);
+  assert.equal(fixed.candidates[0].amount, 0.65);
 });
 
 test("GPG daily risk allowance stays in manual review if the service type is unknown", () => {
@@ -274,15 +278,16 @@ test("weekly-rest premium changes band after seven consecutive effective workday
 });
 
 
-test("GPG Sunday hourly historical amount is not priced until current HV17 applicability is verified", () => {
+test("GPG Sunday hourly allowance is 0.71 EUR for each actual Sunday hour", () => {
   const result = resolveHv17PremiumCandidates({
     section: "private-security",
     isSunday: true
   });
   const candidate = result.candidates.find(item => item.code === "sunday_hourly_allowance");
   assert.ok(candidate);
-  assert.equal(candidate.manualReview, true);
-  assert.equal(candidate.amount, undefined);
+  assert.equal(candidate.manualReview, false);
+  assert.equal(candidate.amount, 0.71);
+  assert.equal(candidate.unit, "EUR/hour");
 });
 
 
