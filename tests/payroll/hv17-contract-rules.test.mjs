@@ -10,6 +10,7 @@ test("HV17 vigilanza private and security-services have separate dated pay table
   assert.equal(services.monthlyMinimums.E, 1207.14);
   assert.equal(gpg.premiums.overtimeWeeklyRest.historicalReference.percent, 35);
   assert.equal(gpg.premiums.overtimeWeeklyRest.applicabilityVerified, false);
+  assert.equal(gpg.premiums.overtimeWeeklyRest.reviewStatus, "manual-review-until-consolidated-clause-confirmed");
   assert.equal(gpg.premiums.ordinaryOvertimeWeekday.historicalReference.percent, 30);
   assert.equal(gpg.premiums.publicHolidayWork.historicalReference.percent, 35);
   assert.equal(services.premiums.overtime.weekdayNighttime.percent, 35);
