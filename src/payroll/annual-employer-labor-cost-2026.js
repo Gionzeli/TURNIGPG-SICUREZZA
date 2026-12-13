@@ -57,6 +57,9 @@ export function aggregateAnnualEmployerLaborCost2026({ monthlyResults }) {
     }
     seenPeriods.add(periodId);
     scopes.add(String(result.grossPayrollScope ?? ""));
+    if (!Array.isArray(result.otherEmployerCosts) || !Array.isArray(result.otherEmployerCredits)) {
+      throw new TypeError("Dettaglio costi e crediti mensili mancante: " + periodId);
+    }
     if (!Array.isArray(result.requiredEmployerCostTypes) ||
         !Array.isArray(result.missingRequiredCostTypes) ||
         !["complete-required-cost-items", "incomplete-missing-required-cost-items"].includes(result.estimateCompleteness)) {
