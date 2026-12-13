@@ -38,10 +38,10 @@ export const HV17_RULES = Object.freeze({
           applicabilityVerified: true
         },
         publicHolidayWork: {
-          historicalReference: { percent: 35 },
-          source: "Art. 116 CCNL 2013-2015; continuità applicativa nel testo HV17 consolidato e negli accordi successivi non verificata.",
+          reportedReference: { percent: 35 },
+          source: "Scheda FISASCAT CISL HV17, sezione Lavoro festivo: maggiorazione 35%; la stessa scheda distingue il personale tecnico-operativo e il lavoro su turni. Applicabilità automatica alle ore di turno ordinario da verificare sul testo coordinato e sulla fattispecie concreta.",
           applicabilityVerified: false,
-          reviewStatus: "manual-review-until-consolidated-clause-confirmed"
+          reviewStatus: "manual-review-until-ordinary-shift-scope-confirmed"
         },
         sundayHourlyAllowance: {
           amount: 0.71,
@@ -176,7 +176,7 @@ export function resolveHv17PremiumCandidates({
         "Straordinario nel giorno di riposo settimanale: il 35% dell'art. 79 richiede il diritto al recupero compensativo esplicitamente confermato."
       );
     } else if (isPublicHoliday) {
-      add("public_holiday_work", null, "Maggiorazione storica 35% non applicata: continuità nel testo HV17 vigente da verificare.");
+      add("public_holiday_work", null, "La scheda FISASCAT riporta il 35% per lavoro festivo, ma la classificazione del turno tecnico-operativo ordinario va verificata prima di applicarlo automaticamente.");
       if (isOvertime) add("overtime_public_holiday", rules.premiums.overtimePublicHoliday, "Straordinario in giorno di festività nazionale o infrasettimanale; cumulo da verificare.");
     } else if (isOvertime) {
       add("ordinary_overtime_weekday", rules.premiums.ordinaryOvertimeWeekday, "Straordinario feriale del personale tecnico-operativo.");
