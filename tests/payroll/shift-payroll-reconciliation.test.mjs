@@ -110,3 +110,31 @@ test("does not call ordinary hours missing when payroll reports ordinary pay by 
   assert.equal(ordinary.comparable, false);
   assert.equal(result.discrepancies.some(row => row.category === "ordinary"), false);
 });
+
+
+test("flags overlapping OCR shifts without silently removing or merging either row", () => {
+  const result = compareHv17ShiftsToPayroll({
+    shifts: [
+      { date: "2026-12-01", startTime: "06:00", endTime: "14:00", post: "RONDA", kind: "ordinary" },
+      { date: "2026-12-01", startTime: "12:00", endTime: "18:00", post: "ENNIO", kind: "ordinary" }
+    ],
+    payrollItems: [{ label: "Ore ordinarie", category: "ordinary", hours: 12 }]
+  });
+  assert.equal(result.shiftsAnalyzed, 2);
+  assert.equal(result.hasOverlappingShifts, true);
+  assert.equal(result.overlappingShiftPairs.length, 1);
+  assert.equal(result.overlappingShiftPairs[0].overlapMinutes, 120);
+  assert.equal(result.comparisons.find(row => row.category === "ordinary").expectedHours, 14);
+});
+
+test("flags overlaps across midnight but accepts shifts that only touch at the boundary", () => {
+  const result = compareHv17ShiftsToPayroll({
+    shifts: [
+      { date: "2026-12-01", startTime: "22:00", endTime: "06:00", post: "RONDA", kind: "ordinary" },
+      { date: "2026-12-02", startTime: "05:00", endTime: "09:00", post: "ENNIO", kind: "ordinary" }
+    ],
+    payrollItems: []
+  });
+  assert.equal(result.hasOverlappingShifts, true);
+  assert.equal(result.overlappingShiftPairs[0].overlapMinutes, 60);
+});
