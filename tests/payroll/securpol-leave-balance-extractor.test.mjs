@@ -29,5 +29,5 @@ test("rejects ambiguous or missing Securpol balance grids", () => {
   assert.equal(extractSecurpolLeaveBalancesFromPages(["ordinary text"]).status, "not-found");
   assert.equal(extractSecurpolLeaveBalancesFromPages([]).status, "not-provided");
   assert.equal(extractSecurpolLeaveBalancesFromPages([header + "\n" + row, header + "\n" + row]).status, "ambiguous");
-  assert.equal(extractSecurpolLeaveBalancesFromPages([header + "\nFerie 34,25 17,25 13,00 GG"]).status, "ambiguous");
+  assert.equal(extractSecurpolLeaveBalancesFromPages([header + "\nFerie                 34,25 17,25 13,00 GG"]).status, "ambiguous");
 });
