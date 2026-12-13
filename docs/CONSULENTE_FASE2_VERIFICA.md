@@ -168,3 +168,13 @@ Questo controllo evita di attribuire in automatico il 30%/40% (Vigilanza privata
 Il prospetto dei minimi mensili con decorrenza 1 dicembre 2026 per i livelli Q–6 della Vigilanza privata e A–E dei Servizi di sicurezza è stato confrontato con la tabella pubblicata da FILCAMS CGIL nella pagina dell'accordo del 16 febbraio 2024: https://www.filcams.cgil.it/article/vigilanza_privata/vigilanza_privata_e_servizi_di_sicurezza_-_16_febbraio_2024
 
 Il riscontro conferma i valori dei minimi presenti in questo snapshot. Non equivale però a una verifica completa di tutte le percentuali e dei cumuli delle maggiorazioni: questi ultimi restano separati e richiedono il controllo puntuale degli articoli contrattuali e degli accordi applicabili prima di abilitarne il calcolo automatico.
+
+
+## Aggiornamento: validazione rigorosa dei dati per le maggiorazioni
+
+Ulteriore protezione del risolutore HV17:
+- il recupero del riposo settimanale seleziona la fascia oltre sette giorni soltanto con un numero intero esplicito maggiore di 7; valori frazionari, mancanti o non validi restano in revisione manuale;
+- per lo straordinario diurno dei Servizi di sicurezza è obbligatorio il monte ore settimanale precedente, numerico, finito e non negativo; se manca o è invalido non viene scelta automaticamente la fascia 25%/30%;
+- lo straordinario notturno continua a usare la regola specifica del 35%, senza richiedere la fascia diurna.
+
+I controlli non arrotondano né inventano dati. Le percentuali rimangono candidate contrattuali e i cumuli tra qualificazioni restano non automatici.
