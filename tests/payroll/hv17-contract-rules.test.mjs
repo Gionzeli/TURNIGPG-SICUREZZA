@@ -12,6 +12,22 @@ test("HV17 vigilanza private and security-services have separate dated pay table
   assert.equal(services.premiums.overtime.weekdayNighttime.percent, 35);
 });
 
+test("HV17 December 2026 pay snapshot is valid only within its effective period", () => {
+  assert.equal(getHv17Rules("private-security", "2026-12-01").monthlyMinimums["4"], 1528.88);
+  assert.equal(getHv17Rules("security-services", "2026-12-31").monthlyMinimums.D, 1300);
+  assert.throws(() => getHv17Rules("private-security", "2026-11-30"), /non applicabile alla data/);
+  assert.throws(() => getHv17Rules("private-security", "2027-01-01"), /non applicabile alla data/);
+  assert.throws(() => getHv17Rules("private-security", "invalid-date"), /non applicabile alla data/);
+});
+
+test("premium candidates reject dates outside the verified HV17 snapshot", () => {
+  assert.throws(() => resolveHv17PremiumCandidates({
+    section: "private-security",
+    referenceDate: "2027-01-01",
+    isOvertime: true
+  }), /non applicabile alla data/);
+});
+
 test("GPG weekly-rest overtime is 35%, with a separate recovery compensation", () => {
   const result = resolveHv17PremiumCandidates({
     section: "private-security",
