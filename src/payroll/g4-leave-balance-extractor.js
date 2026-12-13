@@ -59,7 +59,10 @@ export function extractG4LeaveBalancesFromPages(pageTexts = []) {
 
   const candidates = [];
   for (let pageIndex = 0; pageIndex < pageTexts.length; pageIndex += 1) {
-    const lines = String(pageTexts[pageIndex] ?? "").split(/\r?\n/);
+    const page = pageTexts[pageIndex];
+    const pageText = page && typeof page === "object" ? page.text : page;
+    const pageNumber = page && typeof page === "object" && Number.isInteger(page.pageNumber) ? page.pageNumber : pageIndex + 1;
+    const lines = String(pageText ?? "").split(/\r?\n/);
     for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
       const header = lines[lineIndex];
       const columns = [];
@@ -68,7 +71,7 @@ export function extractG4LeaveBalancesFromPages(pageTexts = []) {
         if (match) columns.push({ field, index: match.index });
       }
       if (columns.filter(column => column.field.startsWith("ferie.") || column.field.startsWith("permessi.") || column.field.startsWith("rol.")).length === 12) {
-        candidates.push({ pageNumber: pageIndex + 1, lines, lineIndex, columns });
+        candidates.push({ pageNumber, lines, lineIndex, columns });
       }
     }
   }
