@@ -12,7 +12,7 @@ test("HV17 vigilanza private and security-services have separate dated pay table
   assert.equal(gpg.premiums.overtimeWeeklyRest.applicabilityVerified, true);
   assert.equal(gpg.premiums.ordinaryOvertimeWeekday.percent, 30);
   assert.equal(gpg.premiums.overtimePublicHoliday.percent, 40);
-  assert.equal(gpg.premiums.publicHolidayWork.historicalReference.percent, 35);
+  assert.equal(gpg.premiums.publicHolidayWork.reportedReference.percent, 35);
   assert.equal(gpg.premiums.publicHolidayWork.applicabilityVerified, false);
   assert.equal(gpg.premiums.weeklyRestCompensation.applicabilityVerified, true);
   assert.equal(gpg.premiums.nightAttendanceAllowance.applicabilityVerified, true);
@@ -291,7 +291,7 @@ test("GPG Sunday hourly allowance is 0.71 EUR for each actual Sunday hour", () =
 });
 
 
-test("GPG weekday overtime is 30%, festive overtime 40%, while ordinary festive hours need separate review", () => {
+test("GPG weekday overtime is 30%, festive overtime 40%, and ordinary festive hours remain under manual review", () => {
   const weekday = resolveHv17PremiumCandidates({
     section: "private-security",
     isOvertime: true
@@ -309,6 +309,7 @@ test("GPG weekday overtime is 30%, festive overtime 40%, while ordinary festive 
   assert.equal(weekday.candidates[0].manualReview, false);
   assert.equal(holiday.candidates[0].manualReview, true);
   assert.equal(holiday.candidates[0].percent, undefined);
+  assert.match(holiday.candidates[0].condition, /35%/);
   assert.equal(holidayOvertime.candidates[0].manualReview, true);
   assert.equal(holidayOvertime.candidates[1].percent, 40);
   assert.equal(holidayOvertime.candidates[1].manualReview, false);
