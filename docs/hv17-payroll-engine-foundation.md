@@ -179,3 +179,6 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 - Il modulo non decide aliquote, basi imponibili o detrazioni: tutti gli importi attesi devono provenire da calcoli verificati o documenti. Se manca un dato obbligatorio, il calcolo si ferma.
 - Non restituisce un netto finale: è una riconciliazione annuale, non una busta paga simulata. Evita di sommare due volte trattenute già incluse in altri totali.
 - Test GitHub Actions sul commit codice da confermare dopo completamento della CI.
+
+
+- GitHub Actions sul commit codice `f643c3f242080c79c9c0793e984151c6cfba6510`: 116 test superati, 0 falliti. Il commit documentale successivo non modifica il codice.
