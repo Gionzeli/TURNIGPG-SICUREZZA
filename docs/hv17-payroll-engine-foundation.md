@@ -182,3 +182,12 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 
 
 - GitHub Actions sul commit codice `f643c3f242080c79c9c0793e984151c6cfba6510`: 116 test superati, 0 falliti. Il commit documentale successivo non modifica il codice.
+
+
+## Aggiornamento adattatore cedolino — 13/12/2026
+
+- Gli importi del lettore sono normalizzati senza confondere il formato italiano (es. `1.234,56`), il formato decimale con punto (`1234.56`) e i valori numerici già forniti dal lettore.
+- Un importo non interpretabile resta `null` con stato `unparsed`: non viene trasformato in zero.
+- I codici quantità G4 restano subordinati a società, codice e descrizione esatta. Un codice G4 non viene riutilizzato per Securpol o per una descrizione discordante.
+- Le voci Securpol senza una mappatura documentata restano in revisione manuale; nessun codice è stato inventato.
+- Test CI: 118 superati, 0 falliti (workflow GitHub Actions run 150).
