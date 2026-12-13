@@ -9,6 +9,7 @@ const inpsContributionResult = {
   employerContributionsNet: 307.15,
   employerContributionsGross: 357.15,
   employerCreditsTotal: 50,
+  employerCredits: [{ code: "INPS-ESONERO", amount: 50 }],
   status: "calculated-from-explicit-verified-rates-and-bases"
 };
 
@@ -79,6 +80,19 @@ test("rejects INPS results calculated for a different payroll month", () => {
       payrollPeriod: { id: "2026-11" }
     }
   }), /periodo del calcolo INPS deve coincidere/);
+});
+
+test("rejects an INPS credit entered a second time as another employer credit", () => {
+  assert.throws(() => calculateEmployerLaborCost2026({
+    ...base,
+    otherEmployerCredits: [{
+      code: "INPS-ESONERO",
+      label: "Esonero già conteggiato in INPS",
+      amount: 50,
+      source: "Fonte verificata",
+      rulesVerified: true
+    }]
+  }), /Credito già applicato nel calcolo INPS/);
 });
 
 test("requires explicit period scope and valid date", () => {
