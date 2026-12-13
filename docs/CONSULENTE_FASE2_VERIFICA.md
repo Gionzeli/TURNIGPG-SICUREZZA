@@ -149,3 +149,8 @@ Quando il cedolino riporta esplicitamente la retribuzione ordinaria a giorni (ma
 Il controllo incrocia il totale straordinari del riepilogo con la quantità della voce Securpol `Z40030 Straordinario 30%` nel cedolino, solo se è presente una sola riga riconosciuta e l'unità è ore. Nel campione settembre 2026 il riepilogo riporta 40h30m e il cedolino 40,50000 ORE: il confronto risulta corrispondente. Se il riepilogo è incompleto, duplicato o la voce cedolino è ambigua, il risultato è `manual-review`; non viene mai interpretato come zero.
 
 Sono inoltre state validate aritmeticamente le righe Securpol con quantità e tariffa unitaria stampate, per otto codici del layout campione (retribuzione, ferie godute, straordinario 30%, domenicale, buoni pasto, riposi non goduti, piantone fisso diurno e indennità lavoro notturno a giorni). La verifica controlla quantità × tariffa unitaria contro l'importo stampato; non stabilisce la spettanza contrattuale. Se importo e riga di evidenza non coincidono, la formula viene bloccata ma quantità/unità esplicitamente stampate restano visibili.
+
+
+## Distinzione tra tariffa unitaria e percentuale di maggiorazione
+
+Le righe Zucchetti Securpol e G4 che riportano una tariffa per unità (ad esempio euro/ora o euro/giorno) espongono ora il dato in `unitRate`, con la relativa provenienza `unitRateSource`. Il campo `rate` resta riservato a una percentuale esplicita fornita dal lettore o a una percentuale IVS verificata. In questo modo una tariffa di 11,67295 €/ora non viene confusa con una maggiorazione del 11,67295%. La tariffa stampata resta utilizzabile nel controllo aritmetico della riga, mentre la percentuale contrattuale non viene dedotta.
