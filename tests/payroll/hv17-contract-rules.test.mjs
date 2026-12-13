@@ -80,11 +80,19 @@ test("security-services weekly-rest compensation is 10% or 15%, not GPG 35%", ()
   assert.equal(within.candidates.some(item => item.percent === 35), false);
 });
 
-test("security-services festive day/night percentages differ", () => {
+test("security-services festive day/night and overtime premiums are separately identified", () => {
   const day = resolveHv17PremiumCandidates({ section: "security-services", isPublicHoliday: true });
   const night = resolveHv17PremiumCandidates({ section: "security-services", isPublicHoliday: true, isNight: true });
   assert.equal(day.candidates[0].percent, 40);
   assert.equal(night.candidates[0].percent, 50);
+  assert.equal(day.candidates[0].manualReview, false);
+  assert.equal(night.candidates[0].manualReview, false);
+  const dayOvertime = resolveHv17PremiumCandidates({ section: "security-services", isPublicHoliday: true, isOvertime: true });
+  const nightOvertime = resolveHv17PremiumCandidates({ section: "security-services", isPublicHoliday: true, isOvertime: true, isNight: true });
+  assert.equal(dayOvertime.candidates[1].code, "overtime_holiday");
+  assert.equal(dayOvertime.candidates[1].percent, 50);
+  assert.equal(nightOvertime.candidates[1].percent, 60);
+  assert.equal(dayOvertime.premiumsSummed, false);
 });
 
 test("security-services weekday overtime is 25/30 daytime and 35 nighttime", () => {
