@@ -80,9 +80,12 @@ export function reconcileAnnualPayrollSettlement2026({
     recoveryRequiresWithholdingAndStatutoryChecks: treatmentIntegrativoBalance < 0
   };
 
+  // Only an unpaid entitlement is a worker credit in this settlement.
+  // An overpayment is flagged separately as a possible recovery and must not
+  // be converted automatically into tax/contribution debt.
   const taxAndContributionBalance = EURO(
     irpef.balance + regional.balance + municipal.balance +
-    social.balance + substitute.balance - treatmentIntegrativo.balance
+    social.balance + substitute.balance - treatmentIntegrativo.creditToWorker
   );
   return {
     taxYear: 2026,
