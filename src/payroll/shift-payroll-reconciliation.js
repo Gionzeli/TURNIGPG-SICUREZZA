@@ -47,12 +47,16 @@ function roundedHours(minutes) {
  * they are comparison dimensions, never additive totals.
  * Payroll labels must be mapped explicitly by the caller; unknown lines stay visible.
  */
-export function compareHv17ShiftsToPayroll({ shifts, payrollItems, toleranceHours = 0.02 }) {
+export function compareHv17ShiftsToPayroll({ shifts, payrollItems, toleranceHours = 0.02, categoriesNotSeparatelyReported = [] }) {
   if (!Array.isArray(shifts) || !Array.isArray(payrollItems)) {
     throw new TypeError("Turni e voci cedolino devono essere array");
   }
   const tolerance = Number(toleranceHours);
   if (!Number.isFinite(tolerance) || tolerance < 0) throw new TypeError("Tolleranza non valida");
+  if (!Array.isArray(categoriesNotSeparatelyReported) || categoriesNotSeparatelyReported.some(category => !CATEGORIES.includes(category))) {
+    throw new TypeError("Categorie non rendicontate separatamente non valide");
+  }
+  const notSeparate = new Set(categoriesNotSeparatelyReported);
 
   const expectedMinutes = Object.fromEntries(CATEGORIES.map(category => [category, 0]));
   const payrollHours = Object.fromEntries(CATEGORIES.map(category => [category, 0]));
@@ -119,20 +123,22 @@ export function compareHv17ShiftsToPayroll({ shifts, payrollItems, toleranceHour
     const difference = Math.round((reported - expected) * 100) / 100;
     const comparable = !categoryHasIncompleteHours.has(category);
     let status = comparable ? "ok" : "incomplete-payroll-data";
-    if (comparable && Math.abs(difference) > tolerance) {
+    if (notSeparate.has(category) && reported === 0) {
+      status = "not-separately-reported";
+    } else if (comparable && Math.abs(difference) > tolerance) {
       status = reported === 0 && expected > 0 ? "missing-payroll-voice" : "hours-mismatch";
     }
     return {
       category,
       expectedHours: expected,
       payrollHours: reported,
-      differenceHours: comparable ? difference : null,
+      differenceHours: comparable && !notSeparate.has(category) ? difference : null,
       status,
-      comparable
+      comparable: comparable && !notSeparate.has(category)
     };
   });
 
-  const discrepancies = comparisons.filter(item => item.status !== "ok");
+  const discrepancies = comparisons.filter(item => item.status !== "ok" && item.status !== "not-separately-reported");
 
   return {
     comparisons,
@@ -143,6 +149,7 @@ export function compareHv17ShiftsToPayroll({ shifts, payrollItems, toleranceHour
     shiftDetails,
     totalsAreNonAdditive: true,
     monetaryComparisonPerformed: false,
-    note: "Confronto quantitativo preliminare: le quantità mancanti non sono considerate zero; notte e domenica si sovrappongono alle ore ordinarie/riposo/festive e non vanno sommate. La voce paga va associata manualmente o con una mappatura verificata; assenze, importi e maggiorazioni richiedono moduli separati e il calcolo retributivo completo."
+    categoriesNotSeparatelyReported: [...notSeparate],
+    note: "Confronto quantitativo preliminare: le quantità mancanti non sono considerate zero; notte e domenica si sovrappongono alle ore ordinarie/riposo/festive e non vanno sommate. Le categorie pagate esplicitamente a giorni possono essere escluse dal confronto orario quando non esiste una distinta voce oraria. La voce paga va associata manualmente o con una mappatura verificata; assenze, importi e maggiorazioni richiedono moduli separati e il calcolo retributivo completo."
   };
 }
