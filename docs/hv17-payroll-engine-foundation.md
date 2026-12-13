@@ -386,3 +386,6 @@ Valori di riferimento per i livelli più utili al confronto:
 - Il benchmark ministeriale è un riferimento medio nazionale e non sostituisce il calcolo individuale basato su posizione INPS, PAT/tasso INAIL, TFR, fondi, turnazione e costi effettivi dell'impresa.
 
 Fonte primaria: Ministero del Lavoro e delle Politiche Sociali, D.D. n. 50/2024, tabelle di costo medio orario con decorrenza dicembre 2026. Il decreto determina i valori nazionali e ne precisa le possibili oscillazioni (artt. 1–2).
+
+
+- Il benchmark accetta i livelli numerici dell'app per la vigilanza (ad esempio `4`) e li associa all'etichetta ministeriale romana corrispondente (`IV`); conserva anche il livello originariamente inserito per tracciabilità.
