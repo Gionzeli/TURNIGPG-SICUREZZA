@@ -147,3 +147,13 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 
 
 - Verifica aggiornata GitHub Actions sul commit `1b865ad436529f941895c31e1613d11aad6f51c0`: 89 test superati, 0 falliti (inclusi TFR, aliquote regionali Puglia e calcolo comunale configurabile).
+
+
+## Detrazioni lavoro dipendente e agevolazioni fiscali 2026
+- Nuovo modulo `italian-employee-tax-reliefs-2026.js`: calcola la detrazione ordinaria per lavoro dipendente, la maggiorazione di 65 euro nella fascia prevista, l'ulteriore detrazione fino a 1.000 euro tra 20.000 e 40.000 euro e la somma non imponibile per redditi complessivi fino a 20.000 euro.
+- Le detrazioni ordinarie e ulteriori sono rapportate ai giorni di lavoro effettivi (input annuale 0–365). Le percentuali della somma non imponibile sono selezionate usando il reddito da lavoro rapportato all'intero anno, ma applicate al reddito effettivo.
+- Il modulo richiede conferma esplicita che la categoria di reddito sia ammessa; non attribuisce benefici a pensioni o categorie escluse.
+- Il trattamento integrativo, le detrazioni familiari, gli oneri personali e il conguaglio restano non calcolati: richiedono dati ulteriori e un modulo dedicato. Non è ancora una simulazione del netto.
+- Rafforzato `calculate2026SubstituteTax`: la tassazione al 5% richiede settore privato, reddito da lavoro dipendente 2025 entro 33.000 euro, conferma che l'incremento sia agevolabile e data di rinnovo CCNL compresa tra 2024 e 2026. La tassazione al 15% richiede settore privato, reddito 2025 entro 40.000 euro, assenza di rinuncia scritta e conferma dell'assenza dell'esclusione per trattamento integrativo speciale turistico.
+- Fonti normative: Legge 30 dicembre 2024 n. 207, art. 1 commi 4–9 e art. 13 TUIR vigente nel 2026; Legge 30 dicembre 2025 n. 199 per le misure 2026 su rinnovi e maggiorazioni. Riferimenti: https://www.normattiva.it/eli/id/2024/12/31/24G00229/ORIGINAL ; https://www.normattiva.it/atto/caricaDettaglioAtto?atto.articolo.numero=13&atto.articolo.sottoArticolo=1&atto.articolo.tipoArticolo=0&atto.codiceRedazionale=086U0917&atto.dataPubblicazioneGazzetta=1986-12-31 ; https://lavoro.gov.it/notizie/pagine/legge-di-bilancio-2026-le-principali-misure-lavoratori-imprese-e-famiglie
+- GitHub Actions sul commit codice `84a691395057ff0e9d6afc2ecd901febab17742a`: 100 test superati, 0 falliti. Il successivo aggiornamento della presente documentazione non modifica il codice testato.
