@@ -302,10 +302,10 @@ export function calculateEmployeeIncomeTaxDeduction2026({
     annualAmount = Math.max(1955, fixedTermContract ? 1380 : 690);
   } else if (income <= 28000) {
     band = "15000-to-28000";
-    annualAmount = 1910 + 1190 * ((28000 - income) / 13000);
+    annualAmount = 1910 + 1190 * (Math.floor(((28000 - income) / 13000) * 10000) / 10000);
   } else if (income <= 50000) {
     band = "28000-to-50000";
-    annualAmount = 1910 * ((50000 - income) / 22000);
+    annualAmount = 1910 * (Math.floor(((50000 - income) / 22000) * 10000) / 10000);
   }
 
   const ordinaryDeduction = EURO(annualAmount * ratio);
