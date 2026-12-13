@@ -13,7 +13,7 @@ function formatHours(minutes) {
 }
 
 export function parseClockMinutes(value) {
-  const match = /^(?:([01]\\d|2[0-3])):([0-5]\\d)$/.exec(String(value ?? ""));
+  const match = /^(?:([01]\d|2[0-3])):([0-5]\d)$/.exec(String(value ?? ""));
   if (!match) throw new TypeError("Orario non valido: " + value);
   return Number(match[1]) * 60 + Number(match[2]);
 }
