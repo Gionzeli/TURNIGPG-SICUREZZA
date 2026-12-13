@@ -495,7 +495,11 @@ function parsePayrollAttendanceFromText(text) {
   return { period: month.toUpperCase() + " " + year, totals, days };
 }
 function parsePayroll(text, pdfPages = [], attendanceText = "") {
-  const lines = String(text || "").split(/\r?\n/).map(cleanText).filter(Boolean);
+  // PDF.js può accodare la riga successiva subito dopo il simbolo euro, senza newline.
+  // Se il nuovo codice voce è attaccato all’importo precedente, separiamo le due righe
+  // prima del parser: evita di perdere voci come RIPOSI NON GODUTI e contaminare la voce precedente.
+  const separatedText = String(text || "").replace(/€\s*(?=(?:\*{1,2}\s*)?(?:[A-Z]{1,3}\d{1,6}|\d{1,6})\s+)/gi, "€\n");
+  const lines = separatedText.split(/\r?\n/).map(cleanText).filter(Boolean);
   const raw = lines.join("\n"), flat = raw.replace(/\s+/g," ");
   const profile = {};
   const cnel = flat.match(/(?:Codice\s+)?CNEL\s+([A-Z0-9]+)/i); if (cnel) profile.cnel = cnel[1].toUpperCase(); const employer=flat.match(/\b(SECURPOL(?:\s+SPA)?|G4\s+VIGILANZA(?:\s+S\.?P\.?A\.?)?)\b/i); if(employer) profile.company=/^G4/i.test(employer[1])?"G4 VIGILANZA":"SECURPOL"; const payrollMonth=flat.match(/\b(GENNAIO|FEBBRAIO|MARZO|APRILE|MAGGIO|GIUGNO|LUGLIO|AGOSTO|SETTEMBRE|OTTOBRE|NOVEMBRE|DICEMBRE)\s+(20\d{2})\b/i); if(payrollMonth) profile.payroll_month=payrollMonth[1].toUpperCase()+" "+payrollMonth[2]; const role = flat.match(/\b(PORTIERE\s+PRIVATO|GUARDIA\s+PART\.?\s*GIUR\.?|GUARDIA\s+PARTICOLARE\s+GIURATA|GPG|OPERATORE\s+FIDUCIARIO)(?=\s|$|[.,])/i); if (role) profile.role = role[1].toUpperCase();
