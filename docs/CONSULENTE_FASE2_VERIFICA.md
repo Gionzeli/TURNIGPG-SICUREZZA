@@ -41,3 +41,17 @@ La suite HV17 riporta 255 test totali, 255 superati, 0 falliti nel log del run s
 ## Protezione della PWA
 
 Questa verifica e i relativi moduli restano nel branch di lavoro. Non modificare lettori PDF/OCR, Service Worker, calendario, archiviazione o versione pubblicata. Non unire la PR e non distribuire senza autorizzazione esplicita.
+
+## Aggiornamento: orchestratore unico di periodo
+
+È stato aggiunto `src/payroll/hv17-period-review.js` con test in `tests/payroll/hv17-period-review.test.mjs`. L'orchestratore riunisce in un unico risultato:
+- adattamento conservativo dei risultati già prodotti dai lettori;
+- registro contabile e voci non classificate;
+- confronto ore turni/cedolino con categorie sovrapposte non additive;
+- confronto delle causali di assenza e dei saldi leggibili;
+- validazione opzionale del profilo HV17;
+- avvisi e indicatori espliciti di ciò che non è stato calcolato.
+
+Non modifica i lettori, non scrive dati persistenti, non calcola il netto e non certifica diritti o maggiorazioni. I dati non validi bloccano la verifica con un avviso invece di essere ignorati.
+
+La prima esecuzione della nuova suite ha rilevato che il validatore del calendario interrompeva l'adattamento prima del confronto; è stato aggiunto un blocco sicuro a livello orchestratore e aggiornato il test. Il run CI sul commit `c69a70087069c342439aa5d88187ce12e29e1a90` è in corso al momento dell'aggiornamento: l'esito finale va verificato prima di dichiarare completato il passaggio.
