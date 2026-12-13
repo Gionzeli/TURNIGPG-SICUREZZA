@@ -363,3 +363,26 @@ L'ulteriore detrazione da lavoro dipendente (fasce oltre 20.000 e fino a 40.000 
 - Per il periodo successivo al 31 dicembre 2026 servirà acquisire e verificare il rinnovo o l'eventuale accordo di proroga prima di creare una nuova versione delle regole.
 - Fonti: Archivio nazionale CNEL (fonte ufficiale per i testi contrattuali e codice HV17); accordo economico 16 febbraio 2024 e tabelle retributive con decorrenza 1° dicembre 2026 pubblicate da Filcams CGIL.
 - Fonti INAIL: circolare n. 25 del 28 maggio 2026 sui limiti minimi di retribuzione imponibile; comunicazione del tasso applicabile della PAT 2026; decreto ministeriale 2 aprile 2026 e circolare INAIL n. 28 del 12 giugno 2026 sulle oscillazioni tariffarie.
+
+
+## Benchmark ministeriale del costo del lavoro — dicembre 2026
+
+Aggiunto il modulo isolato `ministerial-labor-cost-benchmark-2026.js`, basato sulle tabelle del D.D. Ministero del Lavoro n. 50/2024 aggiornate con decorrenza dicembre 2026.
+
+Valori di riferimento per i livelli più utili al confronto:
+
+| Sezione / profilo | Livello | Costo annuo ministeriale | Costo orario |
+|---|---:|---:|---:|
+| Vigilanza, tecnico-operativo diurno | IV | € 33.950,74 | € 21,52 |
+| Vigilanza, tecnico-operativo notturno | IV | € 35.378,23 | € 22,42 |
+| Vigilanza, antirapina | IV | € 34.781,35 | € 22,04 |
+| Servizi di sicurezza | D | € 27.695,57 | € 17,27 |
+
+- La tabella memorizza anche i livelli restanti pubblicati dal Ministero per i tre profili della vigilanza e per i servizi di sicurezza.
+- Ore mediamente lavorate riportate dalle tabelle: 1.578 per i profili della vigilanza; 1.604 per i servizi di sicurezza.
+- Il benchmark è disponibile esclusivamente per dicembre 2026: il motore non lo proietta su altri mesi o anni.
+- È stato aggiunto un confronto matematico fra costo effettivo annuo diviso per le ore annue effettivamente lavorate e costo orario ministeriale.
+- Il confronto non costituisce giudizio di conformità, parere di congruità o certificazione del costo. Il decreto ministeriale specifica che i valori possono oscillare per benefici di legge, gestione aziendale, accordi di secondo livello e obblighi di sicurezza; gli integrativi territoriali possono aggiungersi.
+- Il benchmark ministeriale è un riferimento medio nazionale e non sostituisce il calcolo individuale basato su posizione INPS, PAT/tasso INAIL, TFR, fondi, turnazione e costi effettivi dell'impresa.
+
+Fonte primaria: Ministero del Lavoro e delle Politiche Sociali, D.D. n. 50/2024, tabelle di costo medio orario con decorrenza dicembre 2026. Il decreto determina i valori nazionali e ne precisa le possibili oscillazioni (artt. 1–2).
