@@ -480,5 +480,7 @@ test("does not derive Securpol unit-rate arithmetic when printed and parsed amou
     }]
   }));
   assert.equal(result.payrollLines[0].calculation, null);
-  assert.equal(result.payrollLines[0].quantity, null);
+  // Quantity and unit remain explicit in the printed evidence; only the amount formula is blocked.
+  assert.equal(result.payrollLines[0].quantity, 40.5);
+  assert.equal(result.payrollLines[0].hours, 40.5);
 });
