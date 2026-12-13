@@ -148,6 +148,32 @@ function securpolAccountingMapping(item, profile) {
   return rule?.pattern.test(label) ? rule : null;
 }
 
+
+function g4AccountingMapping(item, profile) {
+  if (String(profile?.company ?? "").trim().toUpperCase() !== "G4 VIGILANZA") return null;
+  const code = String(item?.code ?? "").trim();
+  const label = String(item?.label ?? "");
+  const rows = {
+    "8002": { pattern: /^LAVORO ORDINARIO\s*\(giorni\)$/i, role: "ordinary-pay-days", accountingCategory: "competence" },
+    "8016": { pattern: /^STRAOR\.\s*DOMEN\.\/FEST\.\s*50%$/i, role: "sunday-holiday-premium-50", accountingCategory: "competence" },
+    "8034": { pattern: /^LAV\.DOMEN\.\s*solo magg\.\s*15%$/i, role: "sunday-premium-15", accountingCategory: "competence" },
+    "8019": { pattern: /^LAV\.\s*STRAORD\.\s*NOTT\.35%$/i, role: "night-overtime-35", accountingCategory: "competence" },
+    "866": { pattern: /^INDENNITA'\s*SESTO GIORNO$/i, role: "sixth-day-allowance", accountingCategory: "competence" },
+    "8025": { pattern: /^LAVORO STRAORD\.\s*25%$/i, role: "overtime-25", accountingCategory: "competence" },
+    "173": { pattern: /^QUATTORDICESIMA RES\.MESE$/i, role: "fourteenth-month-accrual", accountingCategory: "competence" },
+    "9191": { pattern: /^QUOTA TFR MESE INPS$/i, role: "monthly-tfr-accrual", accountingCategory: "informational" },
+    "9824": { pattern: /^SOMMA ART\.1 C\.4 L\.207\/24$/i, role: "statutory-additional-sum", accountingCategory: "benefit" },
+    "9117": { pattern: /^RATA ADDIZ\.REGIONALE A\.P\.$/i, role: "regional-additional-tax-prior-year", accountingCategory: "withholding" },
+    "9119": { pattern: /^RATA ADD\.COMUNALE A\.P\.$/i, role: "municipal-additional-tax-prior-year", accountingCategory: "withholding" },
+    "9835": { pattern: /^INCREM\. ASSOG\.5% L\.199\/25$/i, role: "substitute-tax-increase-base", accountingCategory: "tax-base" },
+    "9837": { pattern: /^IMPONIBILE 5% L\.199\/25$/i, role: "substitute-taxable-base-5", accountingCategory: "tax-base" },
+    "9838": { pattern: /^IMPOSTA SOST\. 5% L\.199\/25$/i, role: "substitute-tax-5", accountingCategory: "tax" },
+    "9999": { pattern: /^CTR C\/AZIE FASIV antic\. f$/i, role: "fasiv-employer-contribution", accountingCategory: "employer-contribution" }
+  };
+  const rule = rows[code];
+  return rule?.pattern.test(label) ? rule : null;
+}
+
 function payrollCategory(label) {
   const value = String(label ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
   if (/DOMEN\w*[./ ]*\s*(?:\/|E|[- ])\s*FEST|FEST\w*[./ ]*\s*(?:\/|E|[- ])\s*DOMEN/.test(value)) {
@@ -240,7 +266,7 @@ export function adaptHv17ReaderResults({
 
   const payrollLines = payrollResult.payroll_items.map(item => {
     const label = String(item?.label ?? "");
-    const specificMapping = securpolAccountingMapping(item, payrollResult.profile);
+    const specificMapping = securpolAccountingMapping(item, payrollResult.profile) ?? g4AccountingMapping(item, payrollResult.profile);
     const mapping = payrollCategory(label);
     const quantityInfo = quantityFromEvidence(item?.evidence);
     const explicitQuantity = parseOptionalPayrollNumber(item?.quantity);
