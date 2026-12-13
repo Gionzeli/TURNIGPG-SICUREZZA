@@ -135,3 +135,8 @@ L'estrazione richiede azienda G4, codice e descrizione esatti, riga di evidenza 
 Il confronto ore può quindi usare le quantità orarie verificate delle righe 8034 e 8019. Le quantità in giorni (8002 e 866) non vengono convertite in ore. La riga cumulativa 8016 non viene forzata in domenicale o festiva. Il test integrato usa un turno notturno che attraversa la domenica per verificare 8 ore notturne e 2 ore domenicali come dimensioni sovrapposte, non sommabili.
 
 **Limite che resta:** il controllo verifica la coerenza aritmetica della riga del cedolino e la corrispondenza quantitativa con le ore del turno, ma non calcola ancora l'importo che sarebbe dovuto secondo la tariffa contrattuale applicabile. Per quello servono livello, regime, base oraria, decorrenza e regole di cumulo certificate per ciascuna voce. Nessuna spettanza viene dedotta.
+
+
+## Correzione del confronto ore per retribuzione ordinaria a giorni
+
+Quando il cedolino riporta esplicitamente la retribuzione ordinaria a giorni (mappatura verificata Securpol/G4) e non una distinta voce di ore ordinarie, il confronto non segnala più falsamente una voce oraria mancante. La categoria viene marcata `not-separately-reported`, con ore attese visibili ma senza differenza calcolata. Notte e domenica restano confrontabili separatamente quando il cedolino riporta quantità orarie esplicite. Questo evita di confondere i giorni retribuiti con ore non presenti nel cedolino.
