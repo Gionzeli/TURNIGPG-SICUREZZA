@@ -112,3 +112,63 @@ export function reconcileAnnualPayrollSettlement2026({
     note: "Confronto annuale, non calcolo del netto in busta. Verificare che gli importi attesi derivino da basi imponibili e aliquote corrette e che i dati trattenuti provengano da tutti i cedolini/CU dell'anno. Non sommare due volte imposte già incluse in altri totali."
   };
 }
+
+
+/**
+ * Safe adapter from the reviewed employee-relief calculator into the annual
+ * settlement. The ordinary employment deduction supplied by that calculator
+ * already includes the €65 increase where applicable; the separate
+ * additional-employment deduction is passed once, in its own field.
+ *
+ * Callers must not also provide either deduction in annualSettlementAmounts.
+ */
+export function reconcileAnnualPayrollSettlementWithEmployeeReliefs2026({
+  employeeTaxReliefs,
+  annualSettlementAmounts
+}) {
+  if (!employeeTaxReliefs || employeeTaxReliefs.taxYear !== 2026 ||
+      !employeeTaxReliefs.employmentDeduction ||
+      !employeeTaxReliefs.additionalEmploymentDeduction) {
+    throw new TypeError("Detrazioni lavoro 2026 non valide o non verificate");
+  }
+  if (!annualSettlementAmounts || typeof annualSettlementAmounts !== "object" ||
+      Array.isArray(annualSettlementAmounts)) {
+    throw new TypeError("Importi annuali di conguaglio obbligatori");
+  }
+  if (Object.hasOwn(annualSettlementAmounts, "employeeWorkTaxDeduction") ||
+      Object.hasOwn(annualSettlementAmounts, "additionalEmployeeTaxDeduction")) {
+    throw new TypeError("Non inserire manualmente le detrazioni: vengono trasferite dal calcolo fiscale 2026");
+  }
+
+  const ordinary = amount(
+    employeeTaxReliefs.employmentDeduction.proratedAmount,
+    "Detrazione lavoro 2026"
+  );
+  const additional = amount(
+    employeeTaxReliefs.additionalEmploymentDeduction.proratedAmount,
+    "Ulteriore detrazione lavoro 2026"
+  );
+  const declaredTotal = amount(
+    employeeTaxReliefs.totalEmployeeTaxDeductions,
+    "Totale detrazioni lavoro 2026"
+  );
+  if (EURO(ordinary + additional) !== EURO(declaredTotal)) {
+    throw new TypeError("Totale detrazioni non coerente: possibile doppio conteggio o dato incompleto");
+  }
+
+  const reconciliation = reconcileAnnualPayrollSettlement2026({
+    ...annualSettlementAmounts,
+    employeeWorkTaxDeduction: ordinary,
+    additionalEmployeeTaxDeduction: additional
+  });
+  return {
+    ...reconciliation,
+    appliedEmployeeTaxReliefs: {
+      ordinaryDeductionIncludingAny65EuroIncrease: EURO(ordinary),
+      additionalEmploymentDeduction: EURO(additional),
+      total: EURO(declaredTotal),
+      includes65EuroIncrease: employeeTaxReliefs.employmentDeduction.includes65EuroIncrease === true
+    },
+    deductionIntegrationStatus: "reviewed-reliefs-applied-once"
+  };
+}
