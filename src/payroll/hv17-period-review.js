@@ -15,12 +15,43 @@ export function reviewHv17PayrollPeriod({
   contractProfile = null,
   toleranceHours = 0.02
 }) {
-  const adapted = adaptHv17ReaderResults({
-    shiftResult,
-    payrollResult,
-    weeklyRestDates,
-    patronSaintDate: contractProfile?.patronSaintDate ?? null
-  });
+  let adapted;
+  try {
+    adapted = adaptHv17ReaderResults({
+      shiftResult,
+      payrollResult,
+      weeklyRestDates,
+      patronSaintDate: contractProfile?.patronSaintDate ?? null
+    });
+  } catch (error) {
+    return {
+      status: "review-blocked-invalid-reader-data",
+      contractProfile: null,
+      shifts: [],
+      absences: null,
+      payrollLines: [],
+      payrollLedger: null,
+      hoursComparison: null,
+      warnings: [{
+        source: "dati lettori",
+        reason: "Verifica interrotta: " + String(error?.message ?? error)
+      }],
+      readiness: {
+        readerDataAdapted: false,
+        shiftHoursCompared: false,
+        absenceDatesCompared: false,
+        allPayrollLinesClassified: false,
+        contractProfileValidated: false,
+        monetaryComparisonPerformed: false,
+        netPayCalculated: false,
+        legalEntitlementCertified: false,
+        readersMutated: false,
+        persistentDataWritten: false
+      },
+      sourceVersions: null,
+      note: "I dati di origine non sono stati modificati. Correggere il dato non valido e ripetere la verifica."
+    };
+  }
 
   const absences = reconcileHv17Absences({ shiftResult, payrollResult });
 
