@@ -437,7 +437,58 @@ function parsePayrollLeaveFromText(text) {
     permessi: { maturate: null, godute: null, residue: null }
   };
 }
-function parsePayrollAttendanceFromText(text){const raw=String(text||""),lines=raw.split(/\r?\n/).map(cleanText).filter(Boolean),monthEntry=Object.entries(MONTHS).find(([name])=>new RegExp("\\b"+name+"\\b","i").test(raw)),yearMatch=raw.match(/\\b(20\\d{2})\\b/),month=monthEntry?monthEntry[1]:null,year=yearMatch?Number(yearMatch[1]):null;if(!month||!year)return null;const monthNumber=MONTHS[month],toHours=value=>{const m=String(value||"").match(/^(\\d{1,3}),(\\d{2})$/);if(!m||Number(m[2])>59)return null;return Math.round((Number(m[1])*60+Number(m[2]))/60*100)/100},totals={ordinary:null,ferie:null,straordinario:null},totalPatterns=[["ordinary",/ORE\\s+ORDINARIE\\s+(\\d{1,3},\\d{2})\\s*HM/i],["ferie",/FE\\s+FERIE\\s+(\\d{1,3},\\d{2})\\s*HM/i],["straordinario",/ST\\s+STRAORDINARIO\\s+(\\d{1,3},\\d{2})\\s*HM/i]];for(const [key,pattern] of totalPatterns){const m=raw.match(pattern);if(m)totals[key]=toHours(m[1])}const days=[];for(const line of lines){const row=line.match(/^\\s*(LU|MA|ME|GI|VE|SA|DO)\\s+(\\d{1,2})\\b(.*)$/i);if(!row)continue;const day=Number(row[2]),date=new Date(year,monthNumber-1,day);if(date.getFullYear()!==year||date.getMonth()!==monthNumber-1||date.getDate()!==day)continue;const rest=row[3]||"",values=[...rest.matchAll(/\\b(\\d{1,3},\\d{2})\\b/g)].map(m=>toHours(m[1])).filter(v=>v!==null),hasFerie=/\\bFE\\b/i.test(rest),hasOvertime=/\\bST\\b/i.test(rest),ordinary=hasFerie?null:values.length?(hasOvertime?values[0]:values[0]):null,overtime=hasOvertime?(values.length>=2?values[1]:values[0]??null):null,ferieHours=hasFerie?(values[0]??null):null,codes=[...rest.matchAll(/\\b(FE|ST|PE|PR|ROL|MAL|MALATTIA|PERM)\\b/gi)].map(m=>m[1].toUpperCase());days.push({date:year+"-"+String(monthNumber).padStart(2,"0")+"-"+String(day).padStart(2,"0"),weekday:row[1].toUpperCase(),ordinary_hours:ordinary,overtime_hours:overtime,ferie_hours:ferieHours,codes:[...new Set(codes)],status:values.length||codes.length?"presenza o causale registrata":"nessuna presenza o causale indicata"});}if(!days.length&&Object.values(totals).every(v=>v===null))return null;return{period:month.toUpperCase()+" "+year,totals,days};}
+function parsePayrollAttendanceFromText(text) {
+  const raw = String(text || "");
+  const lines = raw.split(/\r?\n/).map(cleanText).filter(Boolean);
+  const monthMatch = raw.match(/\b(GENNAIO|FEBBRAIO|MARZO|APRILE|MAGGIO|GIUGNO|LUGLIO|AGOSTO|SETTEMBRE|OTTOBRE|NOVEMBRE|DICEMBRE)\b/i);
+  const yearMatch = raw.match(/\b(20\d{2})\b/);
+  const month = monthMatch ? monthMatch[1].toLowerCase() : "";
+  const year = yearMatch ? Number(yearMatch[1]) : 0;
+  if (!month || !year || !MONTHS[month]) return null;
+  const monthNumber = MONTHS[month];
+  const toHours = value => {
+    const m = String(value || "").match(/^(\d{1,3}),(\d{2})$/);
+    if (!m || Number(m[2]) > 59) return null;
+    return Math.round((Number(m[1]) * 60 + Number(m[2])) / 60 * 100) / 100;
+  };
+  const totals = { ordinary: null, ferie: null, straordinario: null };
+  const totalPatterns = [
+    ["ordinary", /ORE\s+ORDINARIE\s+(\d{1,3},\d{2})\s*HM/i],
+    ["ferie", /FE\s+FERIE\s+(\d{1,3},\d{2})\s*HM/i],
+    ["straordinario", /ST\s+STRAORDINARIO\s+(\d{1,3},\d{2})\s*HM/i]
+  ];
+  for (const [key, pattern] of totalPatterns) {
+    const m = raw.match(pattern);
+    if (m) totals[key] = toHours(m[1]);
+  }
+  const days = [];
+  for (const line of lines) {
+    const row = line.match(/^\s*(LU|MA|ME|GI|VE|SA|DO)\s+(\d{1,2})\b(.*)$/i);
+    if (!row) continue;
+    const day = Number(row[2]);
+    const date = new Date(year, monthNumber - 1, day);
+    if (date.getFullYear() !== year || date.getMonth() !== monthNumber - 1 || date.getDate() !== day) continue;
+    const rest = row[3] || "";
+    const values = [...rest.matchAll(/\b(\d{1,3},\d{2})\b/g)].map(m => toHours(m[1])).filter(v => v !== null);
+    const hasFerie = /\bFE\b/i.test(rest);
+    const hasOvertime = /\bST\b/i.test(rest);
+    const ordinary = hasFerie || !values.length ? null : values[0];
+    const overtime = hasOvertime ? (values.length >= 2 ? values[1] : (values[0] ?? null)) : null;
+    const ferieHours = hasFerie ? (values[0] ?? null) : null;
+    const codes = [...rest.matchAll(/\b(FE|ST|PE|PR|ROL|MAL|MALATTIA|PERM)\b/gi)].map(m => m[1].toUpperCase());
+    days.push({
+      date: year + "-" + String(monthNumber).padStart(2, "0") + "-" + String(day).padStart(2, "0"),
+      weekday: row[1].toUpperCase(),
+      ordinary_hours: ordinary,
+      overtime_hours: overtime,
+      ferie_hours: ferieHours,
+      codes: [...new Set(codes)],
+      status: values.length || codes.length ? "presenza o causale registrata" : "nessuna presenza o causale indicata"
+    });
+  }
+  if (!days.length && Object.values(totals).every(v => v === null)) return null;
+  return { period: month.toUpperCase() + " " + year, totals, days };
+}
 function parsePayroll(text, pdfPages = [], attendanceText = "") {
   const lines = String(text || "").split(/\r?\n/).map(cleanText).filter(Boolean);
   const raw = lines.join("\n"), flat = raw.replace(/\s+/g," ");
