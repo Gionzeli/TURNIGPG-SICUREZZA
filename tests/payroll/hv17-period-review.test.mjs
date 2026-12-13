@@ -151,3 +151,14 @@ test("uses the Securpol Zucchetti page header as the fixed-pay source when suppl
   assert.equal(result.fixedPayReview.comparisons.scatti.actual, 84.52);
   assert.equal(result.fixedPayReview.comparisons.pagaBase.status, "difference-review");
 });
+
+
+test("ignores absent page text safely for non-Securpol or missing page input", () => {
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [] },
+    payrollResult: { profile: { company: "G4 VIGILANZA" }, payroll_items: [] },
+    payrollPageTexts: null
+  });
+  assert.equal(result.fixedPayExtraction, null);
+  assert.equal(result.fixedPayReview, null);
+});
