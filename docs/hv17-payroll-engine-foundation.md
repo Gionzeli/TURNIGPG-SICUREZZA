@@ -305,3 +305,14 @@ Il calcolatore comunale accetta ora, in alternativa all'aliquota unica, una tabe
 - L'IRPEF lorda dichiarata nelle CU è mostrata come riferimento, non viene trattata automaticamente come IRPEF attesa.
 - Il trattamento integrativo non viene descritto come debito fiscale: un saldo positivo è credito ancora da erogare al lavoratore; un saldo negativo è solo un importo potenzialmente da recuperare, subordinato alle verifiche e alle regole di recupero.
 - Test dedicati per coerenza tra CU, trattamento integrativo, giorni distinti e blocco dei dati discordanti.
+
+
+### Trattamento integrativo e CU di precedenti datori: punti 391, 398 e 400
+
+La mappatura del trattamento integrativo nelle CU conguagliate ora distingue:
+- punto 391: trattamento erogato dal sostituto che rilascia la CU, al netto dei recuperi e degli importi da recuperare indicati nelle istruzioni;
+- punto 398: trattamento erogato dai precedenti sostituti, riportato nella CU finale;
+- punto 400: trattamento dei precedenti sostituti recuperato in sede di conguaglio.
+
+Per le CU attive, l'importo effettivamente pagato usato dal bridge è calcolato come somma del punto 391 più il punto 398 meno il punto 400. Le CU precedenti incluse nel conguaglio vengono comunque escluse dai totali generali: il loro trattamento è recuperato dai campi di dettaglio della CU finale, senza sommare di nuovo la vecchia CU. Il punto 392 (riconosciuto ma non erogato) non entra nel pagato. Se il recupero del punto 400 supera il precedente erogato del punto 398, il dato viene bloccato.
+Fonte: istruzioni Agenzia delle Entrate CU 2026, punti 390-400; la struttura dei campi precedenti sostituti è confermata anche dalla documentazione applicativa paghe.
