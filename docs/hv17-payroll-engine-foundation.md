@@ -343,3 +343,23 @@ Fonti: Agenzia delle Entrate, Quadro C 730/2026 e istruzioni Redditi PF 2026; Di
 ### Detrazioni lavoro: controllo reddito effettivo
 
 L'ulteriore detrazione da lavoro dipendente (fasce oltre 20.000 e fino a 40.000 euro) non viene riconosciuta se il reddito da lavoro dipendente è zero o se non risultano giorni di lavoro. La sola presenza di redditi complessivi in quella fascia non è sufficiente. Test di regressione aggiunto per il caso di redditi non da lavoro pari a 30.000 euro e nessun reddito da lavoro dipendente.
+
+
+## Aggiornamento INAIL e completezza del costo aziendale — 13/12/2026
+
+- Nuovo modulo isolato `inail-premium-engine-2026.js`: calcola il premio soltanto dalla retribuzione imponibile INAIL del periodo e dal tasso applicato per mille comunicato per la PAT.
+- Richiede riferimento PAT, gestione tariffaria, voce, decorrenza del tasso, fonte e conferma separata della verifica di imponibile e aliquota.
+- Non deduce il tasso dal CCNL, dal settore GPG o dal nome dell'azienda; non confonde tasso medio nazionale, tasso applicabile e tasso effettivamente applicato.
+- Non applica automaticamente minimali, oscillazioni, sconti o agevolazioni. Il tasso da inserire deve essere quello applicato per la PAT e il periodo, dopo le rettifiche/agevolazioni già riconosciute dall'INAIL. Il premio restituito diventa una voce `inail` utilizzabile nel prospetto mensile.
+- Il costo mensile segnala come incompleto il prospetto se manca una voce TFR o INAIL. Un importo zero deve essere indicato esplicitamente con fonte e verifica: non equivale a una voce mancante.
+- L'aggregazione annuale distingue anno calendario completo da copertura completa delle componenti. Dodici mesi presenti non bastano a dichiarare il costo annuale completo se anche un solo mese è privo delle componenti obbligatorie.
+- Il TFR corrente e la rivalutazione del fondo pregresso restano righe distinte; le agevolazioni INPS già sottratte dai contributi aziendali netti vengono esposte per controllo ma non sottratte una seconda volta.
+- Test GitHub Actions sul commit `0987135bac09751c5c723cfef920f4917fe0edb7`: 231 test motore payroll superati, 0 falliti; 5 test consulente superati, 0 falliti.
+
+### Decorrenza del tariffario contrattuale HV17
+
+- La tabella economica attualmente codificata è uno snapshot con decorrenza 1° dicembre 2026 e fine validità 31 dicembre 2026.
+- Il motore rifiuta date precedenti al 1° dicembre 2026 e date successive al 31 dicembre 2026: non applica i minimi di dicembre retroattivamente e non li proietta automaticamente nel 2027.
+- Per il periodo successivo al 31 dicembre 2026 servirà acquisire e verificare il rinnovo o l'eventuale accordo di proroga prima di creare una nuova versione delle regole.
+- Fonti: Archivio nazionale CNEL (fonte ufficiale per i testi contrattuali e codice HV17); accordo economico 16 febbraio 2024 e tabelle retributive con decorrenza 1° dicembre 2026 pubblicate da Filcams CGIL.
+- Fonti INAIL: circolare n. 25 del 28 maggio 2026 sui limiti minimi di retribuzione imponibile; comunicazione del tasso applicabile della PAT 2026; decreto ministeriale 2 aprile 2026 e circolare INAIL n. 28 del 12 giugno 2026 sulle oscillazioni tariffarie.
