@@ -229,3 +229,24 @@ test("2026 shift premium relief excludes written waiver and special tourism supp
   assert.equal(result.shiftAndPremiums.eligible, false);
   assert.equal(result.shiftAndPremiums.taxableAmount, 0);
 });
+
+
+test("2026 shift premium relief applies the 1500 euro cap cumulatively across the year", () => {
+  const result = calculate2026SubstituteTax({
+    priorYearEmploymentIncome: 30000,
+    employmentSector: "private",
+    qualifyingShiftAndPremiums: 500,
+    shiftAndPremiumsAlreadyTaxedYtd: 1200,
+    specialTourismSupplementReceived: false
+  });
+  assert.equal(result.shiftAndPremiums.annualLimitRemainingBeforePeriod, 300);
+  assert.equal(result.shiftAndPremiums.taxableAmount, 300);
+  assert.equal(result.shiftAndPremiums.ordinaryTaxableExcess, 200);
+  assert.equal(result.shiftAndPremiums.substituteTax, 45);
+  assert.throws(() => calculate2026SubstituteTax({
+    priorYearEmploymentIncome: 30000,
+    employmentSector: "private",
+    qualifyingShiftAndPremiums: 100,
+    shiftAndPremiumsAlreadyTaxedYtd: 1501
+  }), /superiore al limite annuo/);
+});
