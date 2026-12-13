@@ -46,7 +46,7 @@ export function getMinisterialLaborCostBenchmark2026({
   level
 }) {
   const date = requiredText(referenceDate, "Data di riferimento del benchmark");
-  if (date < "2026-12-01" || date > "2026-12-31") {
+  if (!/^2026-12-(0[1-9]|[12][0-9]|3[01])$/.test(date)) {
     throw new TypeError("Il benchmark ministeriale disponibile è valido soltanto per dicembre 2026");
   }
   const section = requiredText(contractSection, "Sezione contrattuale");
