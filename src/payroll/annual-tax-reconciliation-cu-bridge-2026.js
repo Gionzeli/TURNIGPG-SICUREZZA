@@ -3,7 +3,9 @@ import { reconcileAnnualPayrollSettlement2026 } from "./annual-tax-reconciliatio
 const REQUIRED_WITHHELD_FIELDS = Object.freeze([
   "withheldIrpef",
   "withheldRegionalAddizionale",
-  "withheldMunicipalAddizionale",
+  "withheldMunicipalAddizionaleTaxYearAdvance",
+  "withheldMunicipalAddizionaleTaxYearBalance",
+  "withheldMunicipalAddizionaleFollowingYearAdvance",
   "withheldEmployeeSocialContribution",
   "withheldSubstituteTaxes",
   "treatmentIntegrativoPaid",
@@ -74,7 +76,7 @@ export function reconcileAnnualPayrollSettlementFromMultipleCU2026({
     treatmentIntegrativoEntitlement: trattamentoIntegrativoResult.annualEntitlement,
     withheldIrpef: amounts.withheldIrpef,
     withheldRegionalAddizionale: amounts.withheldRegionalAddizionale,
-    withheldMunicipalAddizionale: amounts.withheldMunicipalAddizionale,
+    withheldMunicipalAddizionale: amounts.withheldMunicipalAddizionaleTaxYearAdvance + amounts.withheldMunicipalAddizionaleTaxYearBalance,
     withheldEmployeeSocialContribution: amounts.withheldEmployeeSocialContribution,
     withheldSubstituteTaxes: amounts.withheldSubstituteTaxes,
     treatmentIntegrativoAlreadyPaid: aggregatedPaid
@@ -87,11 +89,13 @@ export function reconcileAnnualPayrollSettlementFromMultipleCU2026({
     excludedConsolidatedCertificateIds: aggregatedCertificates.excludedConsolidatedCertificateIds,
     distinctEmploymentDays: aggregatedCertificates.distinctEmploymentDays,
     certificateReportedGrossIrpefReference: amounts.reportedGrossIrpef,
+    municipalAddizionaleWithheldForTaxYear: amounts.withheldMunicipalAddizionaleTaxYearAdvance + amounts.withheldMunicipalAddizionaleTaxYearBalance,
+    municipalAddizionaleAdvanceForFollowingYearExcluded: amounts.withheldMunicipalAddizionaleFollowingYearAdvance,
     certificateTreatmentIntegrativoPoint391Total: amounts.treatmentIntegrativoPaid,
     certificateTreatmentIntegrativoPreviousEmployersPaid: amounts.treatmentIntegrativoPreviousEmployersPaid,
     certificateTreatmentIntegrativoPreviousEmployersRecovered: amounts.treatmentIntegrativoPreviousEmployersRecovered,
     reconciliation,
     status: "annual-reconciliation-from-reviewed-cu-values",
-    note: "Le ritenute effettive provengono dalle CU attive dopo esclusione delle CU sostituite/conguagliate. Le imposte attese restano input separati e verificati. Il valore IRPEF lorda riportato dalle CU è mostrato solo come riferimento e non viene usato come imponibile o come imposta attesa. Il trattamento integrativo è confrontato una sola volta con il totale effettivamente erogato (punto 391); il punto 392 non è incluso."
+    note: "Le ritenute effettive provengono dalle CU attive dopo esclusione delle CU sostituite/conguagliate. Le imposte attese restano input separati e verificati. Il valore IRPEF lorda riportato dalle CU è mostrato solo come riferimento e non viene usato come imponibile o come imposta attesa. Il trattamento integrativo è confrontato una sola volta con il totale effettivamente erogato; gli importi riconosciuti ma non erogati sono esclusi. Per l’addizionale comunale, acconto e saldo relativi all’anno d’imposta vengono sommati, mentre l’acconto relativo all’anno successivo è escluso dal conguaglio dell’anno corrente."
   };
 }
