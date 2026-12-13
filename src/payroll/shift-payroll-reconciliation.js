@@ -57,6 +57,8 @@ export function compareHv17ShiftsToPayroll({ shifts, payrollItems, toleranceHour
   const expectedMinutes = Object.fromEntries(CATEGORIES.map(category => [category, 0]));
   const payrollHours = Object.fromEntries(CATEGORIES.map(category => [category, 0]));
   const unknownPayrollItems = [];
+  const incompletePayrollItems = [];
+  const categoryHasIncompleteHours = new Set();
   const shiftDetails = [];
 
   for (const shift of shifts) {
@@ -83,13 +85,27 @@ export function compareHv17ShiftsToPayroll({ shifts, payrollItems, toleranceHour
 
   for (const item of payrollItems) {
     const category = String(item?.category ?? "unknown");
-    const hours = Number(item?.hours ?? 0);
+    const rawHours = item?.hours;
+    if (rawHours === null || rawHours === undefined || rawHours === "") {
+      const row = {
+        label: String(item?.label ?? ""),
+        code: String(item?.code ?? ""),
+        category: CATEGORIES.includes(category) ? category : null,
+        hours: null,
+        reason: "Quantità oraria assente: non viene considerata pari a zero."
+      };
+      incompletePayrollItems.push(row);
+      if (CATEGORIES.includes(category)) categoryHasIncompleteHours.add(category);
+      else unknownPayrollItems.push(row);
+      continue;
+    }
+    const hours = Number(rawHours);
     if (!Number.isFinite(hours) || hours < 0) throw new TypeError("Ore cedolino non valide");
     if (!CATEGORIES.includes(category)) {
       unknownPayrollItems.push({
         label: String(item?.label ?? ""),
         code: String(item?.code ?? ""),
-        hours: roundedHours(hours * 60),
+        hours,
         reason: "Voce non associata a una categoria verificata"
       });
       continue;
@@ -101,28 +117,32 @@ export function compareHv17ShiftsToPayroll({ shifts, payrollItems, toleranceHour
     const expected = roundedHours(expectedMinutes[category]);
     const reported = Math.round(payrollHours[category] * 100) / 100;
     const difference = Math.round((reported - expected) * 100) / 100;
-    const comparable = true;
-    let status = "ok";
-    if (Math.abs(difference) > tolerance) status = reported === 0 && expected > 0 ? "missing-payroll-voice" : "hours-mismatch";
+    const comparable = !categoryHasIncompleteHours.has(category);
+    let status = comparable ? "ok" : "incomplete-payroll-data";
+    if (comparable && Math.abs(difference) > tolerance) {
+      status = reported === 0 && expected > 0 ? "missing-payroll-voice" : "hours-mismatch";
+    }
     return {
       category,
       expectedHours: expected,
       payrollHours: reported,
-      differenceHours: difference,
+      differenceHours: comparable ? difference : null,
       status,
       comparable
     };
   });
 
   const discrepancies = comparisons.filter(item => item.status !== "ok");
+
   return {
     comparisons,
     discrepancies,
     unknownPayrollItems,
+    incompletePayrollItems,
     shiftsAnalyzed: shiftDetails.length,
     shiftDetails,
     totalsAreNonAdditive: true,
     monetaryComparisonPerformed: false,
-    note: "Confronto quantitativo preliminare: notte e domenica si sovrappongono alle ore ordinarie/riposo/festive e non vanno sommate. La voce paga va associata manualmente o con una mappatura verificata; assenze, importi e maggiorazioni richiedono moduli separati e il calcolo retributivo completo."
+    note: "Confronto quantitativo preliminare: le quantità mancanti non sono considerate zero; notte e domenica si sovrappongono alle ore ordinarie/riposo/festive e non vanno sommate. La voce paga va associata manualmente o con una mappatura verificata; assenze, importi e maggiorazioni richiedono moduli separati e il calcolo retributivo completo."
   };
 }
