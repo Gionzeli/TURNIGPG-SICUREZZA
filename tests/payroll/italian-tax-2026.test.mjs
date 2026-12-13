@@ -334,7 +334,8 @@ test("uses the first four decimal places for the employment period ratio", async
     employmentDays: 1
   });
   assert.equal(result.workPeriodRatio, 0.0027);
-  assert.equal(result.ordinaryDeduction, 5.28);
+  assert.equal(result.ordinaryDeductionBeforeMinimum, 5.28);
+  assert.equal(result.ordinaryDeduction, 690);
 });
 
 
