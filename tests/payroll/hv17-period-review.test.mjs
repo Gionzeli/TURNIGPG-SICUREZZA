@@ -63,7 +63,7 @@ test("reports invalid comparison input as a review blocker instead of hiding the
     ] },
     payrollResult: { payroll_items: [] }
   });
-  assert.equal(result.status, "review-blocked-invalid-comparison-input");
+  assert.equal(result.status, "review-blocked-invalid-reader-data");
   assert.equal(result.hoursComparison, null);
-  assert.ok(result.warnings.some(item => item.source === "confronto ore"));
+  assert.ok(result.warnings.some(item => item.source === "dati lettori"));
 });
