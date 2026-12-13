@@ -184,23 +184,35 @@ export function resolveHv17PremiumCandidates({
     if (isNight) {
       const nightTypeKnown = nightAttendanceType === "road-or-transport-escort" ||
         nightAttendanceType === "fixed-post-or-control-room";
+      const nightRule = nightTypeKnown
+        ? (nightAttendanceType === "road-or-transport-escort"
+          ? rules.premiums.nightAttendanceAllowance.roadOrTransportEscort
+          : rules.premiums.nightAttendanceAllowance.fixedPostOrControlRoom)
+        : null;
       add(
         "night_attendance_allowance",
-        null,
+        nightRule,
         nightTypeKnown
-          ? "Tipologia di servizio indicata, ma importo storico non applicato: continuità nel testo HV17 vigente da verificare."
-          : "Indicare la tipologia di servizio; inoltre l'importo storico non è applicato finché la continuità nel testo HV17 vigente non è verificata."
+          ? "Indennità giornaliera per presenza in servizio notturno; verificare la giornata e la tipologia di servizio."
+          : "Indicare la tipologia di servizio notturno: zona stradale/trasporto-scorta valori oppure piantonamento fisso/sala conta/centrale operativa."
       );
     }
     if (isRiskService) {
       const riskTypeKnown = riskAttendanceType === "road-transport-escort-or-antirapina" ||
         riskAttendanceType === "fixed-post-or-control-room";
+      const riskRule = riskTypeKnown && !isNight
+        ? (riskAttendanceType === "road-transport-escort-or-antirapina"
+          ? rules.premiums.riskAttendanceAllowance.roadTransportEscortOrAntirapina
+          : rules.premiums.riskAttendanceAllowance.fixedPostOrControlRoom)
+        : null;
       add(
         "risk_attendance_allowance",
-        null,
-        riskTypeKnown
-          ? "Tipologia di servizio indicata, ma importo storico non applicato: continuità nel testo HV17 vigente da verificare."
-          : "Indicare la tipologia di servizio; inoltre l'importo storico non è applicato finché la continuità nel testo HV17 vigente non è verificata."
+        riskRule,
+        isNight
+          ? "Indennità di rischio non cumulabile con l'indennità notturna: non applicata automaticamente nella stessa giornata."
+          : riskTypeKnown
+            ? "Indennità giornaliera per servizio diurno nella tipologia indicata; computabile soltanto ai fini della tredicesima."
+            : "Indicare la tipologia di servizio diurno e verificare la presenza effettiva."
       );
     }
     if (isSunday && !isPublicHoliday) add("sunday_hourly_allowance", rules.premiums.sundayHourlyAllowance, "€0,71 per ogni ora effettivamente lavorata la domenica; non moltiplicare per ore non lavorate e verificare eventuali accordi aziendali/territoriali.");
