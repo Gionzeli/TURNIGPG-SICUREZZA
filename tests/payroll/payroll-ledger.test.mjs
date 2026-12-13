@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildPayrollLedger } from "../../src/payroll/payroll-ledger.js";
+import { buildPayrollLedger, reviewPayrollLedgerAmounts } from "../../src/payroll/payroll-ledger.js";
 
 const row = (overrides = {}) => ({
   code: "X1",
@@ -82,4 +82,37 @@ test("normalizes whitespace when detecting exact duplicate candidates", () => {
   assert.equal(ledger.duplicateGroups.length, 1);
   assert.equal(ledger.counts.duplicateCandidates, 2);
   assert.equal(ledger.totals.competence.amount, null);
+});
+
+
+test("reviews monetary buckets separately and never derives gross or net pay", () => {
+  const ledger = buildPayrollLedger([
+    row({ amount: 1468.88, payrollRole: "ordinary-pay" }),
+    row({ code: "S1", label: "Straordinario", amount: 50, payrollRole: "overtime", accountingCategory: "competence" }),
+    row({ code: "I1", label: "IVS", amount: -120, payrollRole: "ivs", accountingCategory: "employee-social-contribution", amountKind: "withholding" }),
+    row({ code: "R1", label: "IRPEF", amount: -80, payrollRole: "irpef", accountingCategory: "withholding", amountKind: "withholding" }),
+    row({ code: "B1", label: "Imponibile IRPEF", amount: 1398.88, payrollRole: "taxable-base", accountingCategory: "tax-base" }),
+    row({ code: "T1", label: "IRPEF lorda", amount: 210, payrollRole: "gross-tax", accountingCategory: "tax" }),
+    row({ code: "D1", label: "Detrazioni", amount: -60, payrollRole: "tax-deduction", accountingCategory: "tax-deduction" }),
+    row({ code: "U1", label: "Voce non classificata", accountingCategory: "unclassified", amount: 10 })
+  ]);
+  const review = reviewPayrollLedgerAmounts(ledger);
+  assert.equal(review.readableCompetenceSubtotal, 1518.88);
+  assert.equal(review.employeeWithholdingsSubtotal, -80);
+  assert.equal(review.employeeSocialContributionsSubtotal, -120);
+  assert.equal(review.taxesSubtotal, 210);
+  assert.equal(review.taxDeductionsSubtotal, -60);
+  assert.equal(review.taxableBases.rows.length, 1);
+  assert.equal(review.unclassifiedRows.length, 1);
+  assert.equal(review.grossPay, null);
+  assert.equal(review.netPay, null);
+  assert.equal(review.totalsAreNonAdditive, true);
+});
+
+test("excludes duplicate monetary rows from the reviewed subtotal", () => {
+  const ledger = buildPayrollLedger([row({ amount: 100 }), row({ amount: 100 })]);
+  const review = reviewPayrollLedgerAmounts(ledger);
+  assert.equal(review.readableCompetenceSubtotal, null);
+  assert.equal(review.duplicateGroups.length, 1);
+  assert.equal(review.counts.duplicateCandidates, 2);
 });
