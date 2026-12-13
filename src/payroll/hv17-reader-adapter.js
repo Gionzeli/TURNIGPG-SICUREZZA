@@ -254,8 +254,10 @@ export function adaptHv17ReaderResults({
   );
   const hasIncompleteShift = warnings.some(item => item.source === "lettore turni");
   const hasOverlappingRestHoliday = shifts.some(item => item.manualReview);
-  const comparisonReady = payrollLines.length > 0 &&
-    payrollLines.every(item => item.category && item.quantityUnit === "hours" && item.hours !== null) &&
+  const comparisonEligibleLines = payrollLines.filter(item => item.category !== null);
+  const comparisonReady = comparisonEligibleLines.length > 0 &&
+    comparisonEligibleLines.every(item => item.quantityUnit === "hours" && item.hours !== null) &&
+    unknownPayrollItems.length === 0 &&
     !hasIncompleteShift && !hasOverlappingRestHoliday;
 
   if (unknownPayrollItems.length) {
@@ -267,7 +269,7 @@ export function adaptHv17ReaderResults({
   }
   if (!comparisonReady) {
     warnings.push({
-      reason: "Il lettore protetto non espone sempre quantità e unità di misura separate. Il confronto ore/cedolino resta sospeso per evitare deduzioni da importi o giorni.",
+      reason: "Il confronto usa soltanto voci con categoria e quantità oraria esplicite; importi, giorni e voci non mappate restano fuori per evitare deduzioni improprie.",
       source: "contratto dati lettore v3.467"
     });
   }
@@ -278,6 +280,7 @@ export function adaptHv17ReaderResults({
     payrollLines,
     unknownPayrollItems,
     comparisonReady,
+    comparisonEligibleLines: comparisonEligibleLines.length,
     warnings,
     sourceVersions: { shiftReader: "v3.467", payrollReader: "v3.467" },
     readersMutated: false,
