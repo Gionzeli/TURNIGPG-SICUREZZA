@@ -1,6 +1,6 @@
 import { getHv17Rules } from "./hv17-contract-rules.js";
 
-const ISO_DATE = /^\\d{4}-\\d{2}-\\d{2}$/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function validIsoDate(value) {
   if (!ISO_DATE.test(String(value ?? ""))) return false;
