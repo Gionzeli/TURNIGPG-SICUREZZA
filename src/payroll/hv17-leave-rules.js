@@ -41,13 +41,21 @@ export function getHv17LeaveEntitlements({ section, scheduleType, workdaysPerWee
         notes: ["Schema amministrativo 5+2, giornata ordinaria di 8 ore."]
       }
     };
+    if (scheduleType === "weekly40") {
+      return {
+        section, scheduleType, vacationDays: null, rolDays: 6,
+        exHolidayDays: 6, fourthNovemberDays: 1,
+        requiresManualConfiguration: true,
+        notes: ["Per il personale tecnico-operativo a 40 ore: 6 giorni ROL e 6 giorni ex festività/Santo Patrono; conversione in ore e 4 novembre da verificare sulla distribuzione individuale."]
+      };
+    }
     const entitlement = bySchedule[scheduleType];
     if (!entitlement) {
       return {
         section, scheduleType, vacationDays: null, rolDays: null,
         exHolidayDays: null, fourthNovemberDays: null,
         requiresManualConfiguration: true,
-        notes: ["Per il personale tecnico-operativo a 40 ore senza schema 5+1/6+1+1 occorre verificare la distribuzione individuale."]
+        notes: ["Distribuzione individuale da verificare."]
       };
     }
     return {
