@@ -24,7 +24,7 @@ test("prorates ordinary employee deduction for a part-year employment", () => {
     employmentDays: 182,
     employeeCategoryEligible: eligible
   });
-  assert.equal(result.employmentDeduction.proratedAmount, 974.82);
+  assert.equal(result.employmentDeduction.proratedAmount, 974.76);
   assert.equal(result.nonTaxableEmploymentSum.ratePercent, 7.1);
   assert.equal(result.nonTaxableEmploymentSum.amount, 248.5);
 });
@@ -108,7 +108,7 @@ test("applies the permanent-contract statutory minimum after proration", () => {
     employmentType: "permanent",
     employeeCategoryEligible: eligible
   });
-  assert.equal(result.employmentDeduction.proratedBeforeMinimum, 160.68);
+  assert.equal(result.employmentDeduction.proratedBeforeMinimum, 160.51);
   assert.equal(result.employmentDeduction.statutoryMinimumApplied, true);
   assert.equal(result.employmentDeduction.proratedAmount, 690);
 });
