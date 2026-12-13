@@ -52,7 +52,7 @@ Quando ti viene preparata una nuova versione:
 
 ## Privacy
 In modalità locale, turni, busta paga e impostazioni restano nel browser del telefono. In modalità Firebase, turni e parametri sono archiviati nel documento privato dell'account; il profilo/PIN resta sul dispositivo. La prima migrazione dei dati locali chiede conferma e non cancella l'archivio originale. L'app non ha pubblicità né strumenti di tracciamento.
-Il consulente Gemini fase 2 non è ancora collegato all’interfaccia. Sarà separato dai lettori operativi e non riceverà automaticamente turni, cedolini o dati personali. Se si valuterà in futuro un upload documentale dedicato, dovrà essere una funzione distinta con protezione e consenso propri. Vedi `docs/gemini-document-privacy.md`.
+Il consulente Gemini fase 2 è in sviluppo in una pagina autonoma di prova (`consulente.html`), non ancora collegata alla schermata principale PWA. È separato dai lettori operativi e non riceve automaticamente turni, cedolini o dati personali. Se si valuterà in futuro un upload documentale dedicato, dovrà essere una funzione distinta con protezione e consenso propri. Vedi `docs/gemini-document-privacy.md`.
 
 
 ## Configurazione Firebase
