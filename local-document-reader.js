@@ -538,24 +538,54 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
   }
   const deduction = /tratten|rata\s+add(?:iz|\.)|addiz(?:ionale)?\.?|add\.\s*(?:com|reg|prov)|provinc(?:iale)?|irpef|contribut|\bFIS\b|cessione|sindacal|imposta|pignor|prestito|ritenut|acconto|buoni\s+pasto/i;
   const competence = /lavoro\s+ordinario|retribuzione|ferie|permess|rol\b|lav\.?\s*(?:domen|straor|not|fest)|straor|straord|domen|fest|magg|notturn|nott\.?|ind(?:ennit|\.?\s*lav)|piant(?:onato|\.?\s*fisso)|quattordicesima|tredicesima|riposo|premio|somma|increm|assog|trasfert|reperibil|rimborso|riposi|sesto\s+giorno|malattia/i;
-  for (const line of lines) {
-    const row = line.match(/^\s*(?:\*\s*){0,2}((?:[A-Z]{1,3}\d{1,6})|(?:\d{1,6}))\s+(.+)$/i);    if (!row) continue;
-    const amounts = [...row[2].matchAll(moneyRx)].map(m=>({value:money(m[0]),raw:m[0],index:m.index}));
+  // Una voce Zucchetti può essere spezzata su più righe: codice/descrizione,
+  // poi "Competenze" o "Trattenute" e importo sulla riga successiva.
+  // Ricomponiamo soltanto le continuazioni riconoscibili, senza inglobare la voce seguente.
+  const codeRow = /^\s*(?:\*\s*){0,2}((?:[A-Z]{1,3}\d{1,6})|(?:\d{1,6}))\s+(.+)$/i;
+  const continuations = [];
+  for (let i = 0; i < lines.length; i++) {
+    const row = lines[i].match(codeRow);
+    if (!row) continue;
+    const parts = [row[2]];
+    for (let j = i + 1; j < lines.length && !codeRow.test(lines[j]); j++) {
+      const next = cleanText(lines[j]);
+      if (/^(?:[-–—]\s*)?(?:COMPETENZE|TRATTENUTE|VALORE\s+BUONI\s+PASTO)\b/i.test(next) &&
+          moneyRx.test(next)) {
+        parts.push(next);
+        i = j;
+      } else {
+        moneyRx.lastIndex = 0;
+        // PDF.js può isolare anche il solo importo/valore nella riga seguente.
+        if (/^(?:[-–—]\s*)?(?:€\s*)?\d{1,3}(?:\.\d{3})*,\d{2,5}\s*€?$/i.test(next)) {
+          parts.push(next);
+          i = j;
+        } else if (/^(?:ORE|GG|HM)\b/i.test(next)) {
+          parts.push(next);
+          i = j;
+        } else break;
+      }
+    }
+    continuations.push({ code: row[1], text: parts.join(" ") });
+  }
+  for (const row of continuations) {
+    const amounts = [...row.text.matchAll(moneyRx)].map(m=>({value:money(m[0]),raw:m[0],index:m.index}));
     if (!amounts.length) continue;
-    const label = cleanText(row[2].slice(0,amounts[0].index)).slice(0,120);
+    let label = cleanText(row.text.slice(0,amounts[0].index))
+      .replace(/\s*[-–—]\s*(?:COMPETENZE|TRATTENUTE)\s*$/i, "")
+      .replace(/\s+/g, " ").slice(0,120);
     if (!label || /^(?:IMP\.|IMPONIBILE)/i.test(label) || /DATI\s+STATISTICI/i.test(label)) continue;
     // Voci a carico azienda o importi figurativi non sono trattenute personali.
     if (/C\s*\/\s*(?:DITTA|AZIE)|C\/AZIE|COASCO\s*\(FIG\.\)|FONDO\s+ASSISTENZA\s+SANITARIA/i.test(label)) continue;
     const last = amounts[amounts.length-1].value;
     if (last === null) continue;
-    const item = { code: row[1], label, withholding: null, competence: null, benefit: null, evidence: line.slice(0,240) };
+    const item = { code: row.code, label, withholding: null, competence: null, benefit: null, evidence: row.text.slice(0,240) };
     // IRPEF lorda è un importo di calcolo nella colonna base, non una trattenuta netta.
     if (/\birpef\s+lorda\b/i.test(label)) {
       item.tax_base = last;
       payrollItems.push(item);
       continue;
     }
-    // I buoni pasto tra parentesi sono un valore separato, non una trattenuta personale.
+    // I buoni pasto sono un valore separato, non una trattenuta personale.
     if (/\bbuoni\s+pasto\b/i.test(label)) item.benefit = Math.abs(last);
     else if (deduction.test(label)) item.withholding = last;
     else if (competence.test(label)) item.competence = last;
