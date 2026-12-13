@@ -140,6 +140,13 @@ export function aggregateMultipleEmployerCertificates2026({ certificates }) {
     }
     finalByAgent.set(certificate.withholdingAgentId, certificate.id);
   }
+  for (const certificate of active) {
+    if (certificate.kind === "period" && finalByAgent.has(certificate.withholdingAgentId)) {
+      throw new TypeError(
+        "CU periodica non inclusa nell'elenco delle CU sostituite dalla CU annuale: verifica necessaria"
+      );
+    }
+  }
 
   const totalsInCents = Object.fromEntries(MONEY_FIELDS.map(field => [field, 0]));
   const employmentPeriods = [];
