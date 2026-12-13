@@ -21,10 +21,10 @@ Fondazione tecnica isolata, non ancora collegata ai calcoli della PWA e non util
 
 ## Ferie e permessi annuali (giorni lavorativi)
 ### Vigilanza privata / GPG
-- Sistema 5+1: 25 giorni ferie; 7 giorni permesso conguaglio/ROL (un solo plafond); 6 giorni ex festività/Santo Patrono; permesso 4 novembre separato.
-- Sistema 6+1+1: 23 giorni ferie; ROL/conguaglio ed ex festività assorbiti dallo schema orario; non creare saldi aggiuntivi.
-- Amministrativi 5+2: 22 giorni ferie; 3 giorni ROL; 6 giorni ex festività/Santo Patrono.
-- Tecnico-operativi a 40 ore senza schema 5+1/6+1+1: entitlement non dedotto automaticamente, richiede distribuzione oraria individuale.
+- Sistema 5+1: 25 giorni ferie; 7 giorni di permesso di conguaglio/ROL; 6 giorni ex festività (5 festività soppresse + Santo Patrono); 1 giornata retribuita per il 4 novembre.
+- Sistema 6+1+1: 23 giorni ferie; ROL/conguaglio, 6 giorni ex festività e permesso 4 novembre assorbiti dallo schema orario; non creare saldi aggiuntivi.
+- Amministrativi 5+2: 22 giorni ferie; 3 giorni ROL; 6 giorni ex festività (5 festività soppresse + Santo Patrono); 1 giornata retribuita per il 4 novembre.
+- Tecnico-operativi a 40 ore senza schema 5+1/6+1+1: 6 giorni ROL e 6 giorni ex festività; conversione in ore e permesso 4 novembre da verificare sulla distribuzione individuale.
 
 ### Servizi di sicurezza / fiduciari
 - 22 giorni ferie su 5 giorni lavorativi; 26 giorni su 6 giorni lavorativi.
@@ -47,6 +47,14 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 - GPG: straordinario feriale 30%, nel riposo 35%, festivo 40%; lavoro festivo 35%; domenicale 0,71 euro/ora; riposo lavorato con recupero e compenso 30%/40%.
 - Servizi di sicurezza: festivo 40% diurno/50% notturno; domenicale 15%/20%; riposo lavorato 10%/15%; sesto giorno 10%; straordinario secondo fasce contrattuali.
 - Le componenti di maggiorazione restano separate: cumuli e casi non risolti dalle fonti richiedono revisione.
+
+## Fiscalità 2026 — funzioni isolate
+- IRPEF lorda progressiva: 23% fino a 28.000 euro; 33% da 28.000 a 50.000; 43% oltre 50.000.
+- Addizionale regionale Emilia-Romagna 2026: 1,33% fino a 15.000; 1,93% da 15.000 a 28.000; 2,78% da 28.000 a 50.000; 3,33% oltre 50.000, applicata per scaglioni.
+- Agevolazione 2026 del 5% sugli incrementi retributivi da rinnovi contrattuali 2024-2026 per reddito da lavoro dipendente 2025 non superiore a 33.000 euro; le voci agevolabili devono essere identificate dal cedolino.
+- Imposta sostitutiva 15% su maggiorazioni/indennità notturne, festive, riposo e turni fino a 1.500 euro, per reddito da lavoro dipendente 2025 non superiore a 40.000 euro e salvo rinuncia scritta.
+- INPS lavoratore: funzione disponibile solo se viene fornita l'aliquota corretta e l'eventuale massimale. Nessuna aliquota generica è inventata.
+- Addizionale comunale, detrazioni lavoro/familiari e IRPEF netta restano da configurare e validare prima di qualsiasi stima del netto.
 
 ## Non ancora implementato
 - Ratei automatici e trattamento delle frazioni di mese per ferie/permessi, per ciascuna tipologia di rapporto.
