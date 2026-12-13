@@ -352,9 +352,11 @@ test("HV17 vacation and paid-leave entitlements remain distinct by section and w
   const gpg = getHv17Rules("private-security", "2026-12-13").leaveEntitlements;
   const fiduciary = getHv17Rules("security-services", "2026-12-13").leaveEntitlements;
   assert.deepEqual(gpg.vacationDaysPerYear, { "5+1": 25, "6+1+1": 23, "5+2": 22 });
-  assert.equal(gpg.paidLeaveDaysPerYear.technicalOperational["5+1"].total, 13);
+  assert.equal(gpg.paidLeaveDaysPerYear.technicalOperational["5+1"].fourthNovember, 1);
+  assert.equal(gpg.paidLeaveDaysPerYear.technicalOperational["5+1"].total, 14);
   assert.equal(gpg.paidLeaveDaysPerYear.technicalOperational["6+1+1"].absorbedBySchedule, true);
-  assert.equal(gpg.paidLeaveDaysPerYear.administrative.total, 9);
+  assert.equal(gpg.paidLeaveDaysPerYear.administrative.fourthNovember, 1);
+  assert.equal(gpg.paidLeaveDaysPerYear.administrative.total, 10);
   assert.deepEqual(fiduciary.vacationDaysPerYear, { "5-day-week": 22, "6-day-week": 26 });
   assert.equal(fiduciary.paidLeaveDaysPerYear.exFestivities, 5);
   assert.equal(gpg.applicabilityVerified, true);
