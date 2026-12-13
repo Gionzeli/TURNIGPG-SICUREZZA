@@ -1,0 +1,266 @@
+const EURO = value => Math.round((value + Number.EPSILON) * 100) / 100;
+
+function positiveAmount(value, label) {
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0) throw new TypeError(label + " non valido");
+  return number;
+}
+
+/** Generic marginal-bracket calculator. Each bracket has upperBound and rate. */
+export function calculateProgressiveTax(taxableIncome, brackets) {
+  const income = positiveAmount(taxableIncome, "Imponibile");
+  if (!Array.isArray(brackets) || brackets.length === 0) throw new TypeError("Scaglioni obbligatori");
+  let lower = 0;
+  let tax = 0;
+  for (const bracket of brackets) {
+    const upper = bracket.upperBound === null ? Infinity : Number(bracket.upperBound);
+    const rate = Number(bracket.rate);
+    if (!(upper > lower) || !Number.isFinite(rate) || rate < 0 || rate > 1) {
+      throw new TypeError("Scaglione fiscale non valido");
+    }
+    tax += Math.max(0, Math.min(income, upper) - lower) * rate;
+    lower = upper;
+    if (income <= upper) break;
+  }
+  if (income > lower && Number.isFinite(lower)) throw new TypeError("Scaglioni incompleti: manca lo scaglione finale");
+  return EURO(tax);
+}
+
+export const IRPEF_BRACKETS_2026 = Object.freeze([
+  Object.freeze({ upperBound: 28000, rate: 0.23 }),
+  Object.freeze({ upperBound: 50000, rate: 0.33 }),
+  Object.freeze({ upperBound: null, rate: 0.43 })
+]);
+
+// Puglia D.P.G.R. n. 3/2026 (28 May 2026): rates effective for tax year 2026.
+export const PUGLIA_REGIONAL_TAX_2026 = Object.freeze([
+  Object.freeze({ upperBound: 15000, rate: 0.0133 }),
+  Object.freeze({ upperBound: 28000, rate: 0.0213 }),
+  Object.freeze({ upperBound: 50000, rate: 0.0323 }),
+  Object.freeze({ upperBound: null, rate: 0.0333 })
+]);
+
+/**
+ * Calculate the employee-side social contribution only when the exact
+ * employee rate and annual ceiling are supplied from a verified payslip/
+ * INPS classification. No generic percentage is assumed for HV17.
+ */
+export function calculateEmployeeSocialContribution({ taxableContributionBase, employeeRatePercent, annualContributionCeiling = null, alreadyContributedBase = 0 }) {
+  const base = positiveAmount(taxableContributionBase, "Imponibile contributivo");
+  const rate = positiveAmount(employeeRatePercent, "Aliquota lavoratore");
+  const previous = positiveAmount(alreadyContributedBase, "Imponibile contributivo già utilizzato");
+  if (rate > 100) throw new TypeError("Aliquota lavoratore non valida");
+  const ceiling = annualContributionCeiling === null ? Infinity : positiveAmount(annualContributionCeiling, "Massimale contributivo");
+  const remaining = Math.max(0, ceiling - previous);
+  const chargeableBase = Math.min(base, remaining);
+  return {
+    chargeableBase: EURO(chargeableBase),
+    employeeRatePercent: rate,
+    employeeContribution: EURO(chargeableBase * rate / 100),
+    annualCeilingApplied: Number.isFinite(ceiling),
+    requiresClassificationCheck: true
+  };
+}
+
+/**
+ * Derive a diagnostic rate from an explicitly read payslip IVS amount and
+ * contribution base. This is evidence from one payroll period, never a legal
+ * default for the employer, CCNL, or worker.
+ */
+export function calculateObservedEmployeeContributionRate({
+  employeeContribution,
+  contributionBase
+}) {
+  const contribution = positiveAmount(employeeContribution, "Contributo IVS dipendente");
+  const base = positiveAmount(contributionBase, "Imponibile contributivo");
+  if (base === 0) throw new TypeError("Imponibile contributivo nullo");
+  return {
+    observedRatePercent: EURO(contribution / base * 100),
+    employeeContribution: EURO(contribution),
+    contributionBase: EURO(base),
+    evidenceType: "observed-payslip",
+    legalRateInferred: false,
+    reusableAsDefault: false,
+    requiresClassificationCheck: true
+  };
+}
+
+/**
+ * 2026 employee additional IVS contribution (1%) above the first pensionable
+ * band. Eligibility and any applicable annual ceiling must come from the
+ * worker's actual INPS insurance position; they are never inferred from CCNL.
+ * The caller supplies the annual contribution base reached in this pay period
+ * and the base already used before this period, so only the incremental
+ * portion in the 2026 band is calculated.
+ */
+export function calculateEmployeeAdditionalContribution2026({
+  annualContributionBase,
+  alreadyContributedBase = 0,
+  eligible,
+  annualContributionCeiling = null
+}) {
+  const current = positiveAmount(annualContributionBase, "Imponibile contributivo annuo progressivo");
+  const previous = positiveAmount(alreadyContributedBase, "Imponibile contributivo precedente");
+  if (typeof eligible !== "boolean") {
+    throw new TypeError("Verifica di applicabilità del contributo aggiuntivo obbligatoria");
+  }
+  const ceiling = annualContributionCeiling === null
+    ? Infinity
+    : positiveAmount(annualContributionCeiling, "Massimale contributivo annuo");
+  if (Number.isFinite(ceiling) && ceiling < 56224) {
+    throw new TypeError("Massimale contributivo inferiore alla prima fascia 2026");
+  }
+  const chargeableBase = eligible
+    ? Math.max(0, Math.min(current, ceiling) - Math.max(previous, 56224))
+    : 0;
+  return {
+    threshold2026: 56224,
+    annualContributionCeiling: Number.isFinite(ceiling) ? EURO(ceiling) : null,
+    eligible,
+    chargeableBase: EURO(chargeableBase),
+    employeeRatePercent: eligible ? 1 : 0,
+    employeeContribution: EURO(chargeableBase * 0.01),
+    requiresClassificationCheck: true
+  };
+}
+
+/**
+ * 2026 substitute-tax candidates. Legal eligibility is not inferred from an
+ * amount or job title: private-sector status, qualifying CCNL renewal and
+ * statutory exclusions must be explicitly confirmed by the caller.
+ */
+export function calculate2026SubstituteTax({
+  priorYearEmploymentIncome,
+  employmentSector,
+  qualifyingRenewalIncrease = 0,
+  renewalContractSignedDate = null,
+  qualifyingRenewalIncreaseConfirmed = false,
+  qualifyingShiftAndPremiums = 0,
+  writtenWaiverOfShiftRelief = false,
+  specialTourismSupplementReceived = false
+}) {
+  const priorIncome = positiveAmount(priorYearEmploymentIncome, "Reddito lavoro dipendente anno precedente");
+  const renewalAmount = positiveAmount(qualifyingRenewalIncrease, "Incrementi da rinnovo");
+  const shiftAmount = positiveAmount(qualifyingShiftAndPremiums, "Maggiorazioni e indennità di turno");
+  if (!["private", "public"].includes(employmentSector)) {
+    throw new TypeError("Settore del datore di lavoro obbligatorio: private/public");
+  }
+  if (typeof qualifyingRenewalIncreaseConfirmed !== "boolean" ||
+      typeof writtenWaiverOfShiftRelief !== "boolean" ||
+      typeof specialTourismSupplementReceived !== "boolean") {
+    throw new TypeError("Conferme di ammissibilità fiscale non valide");
+  }
+
+  let renewalDateEligible = false;
+  if (renewalContractSignedDate !== null) {
+    const date = String(renewalContractSignedDate);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + "T00:00:00Z"))) {
+      throw new TypeError("Data sottoscrizione rinnovo CCNL non valida");
+    }
+    renewalDateEligible = date >= "2024-01-01" && date <= "2026-12-31";
+  }
+  const privateSector = employmentSector === "private";
+  const renewalEligible = privateSector && priorIncome <= 33000 &&
+    qualifyingRenewalIncreaseConfirmed && renewalDateEligible;
+  const shiftEligible = privateSector && priorIncome <= 40000 &&
+    !writtenWaiverOfShiftRelief && !specialTourismSupplementReceived;
+  const renewalTaxable = renewalEligible ? renewalAmount : 0;
+  const shiftTaxable = shiftEligible ? Math.min(shiftAmount, 1500) : 0;
+  const shiftOrdinaryTaxable = shiftAmount - shiftTaxable;
+  return {
+    renewal: {
+      eligible: renewalEligible,
+      taxableAmount: EURO(renewalTaxable),
+      substituteRatePercent: renewalEligible ? 5 : null,
+      substituteTax: EURO(renewalTaxable * 0.05),
+      reason: renewalEligible ? null : "Verificare settore privato, reddito 2025, rinnovo CCNL 2024-2026 e incremento effettivamente agevolabile."
+    },
+    shiftAndPremiums: {
+      eligible: shiftEligible,
+      taxableAmount: EURO(shiftTaxable),
+      ordinaryTaxableExcess: EURO(shiftOrdinaryTaxable),
+      annualLimit: 1500,
+      substituteRatePercent: shiftEligible ? 15 : null,
+      substituteTax: EURO(shiftTaxable * 0.15),
+      reason: shiftEligible ? null : "Verificare settore privato, reddito 2025, assenza di rinuncia scritta e cause di esclusione."
+    },
+    note: "Importi ammissibili da verificare voce per voce. La soglia di 1.500 euro è annuale e riguarda l'imponibile agevolabile; non identificare automaticamente tutte le maggiorazioni come agevolate."
+  };
+}
+
+/**
+ * Annual gross IRPEF and regional add-on. Employment deductions, family
+ * credits, tax-credit caps, municipal tax and special-tax items are returned
+ * separately/not inferred; the result is not a net-pay estimate.
+ */
+export function calculateAnnualTax2026({ taxableIncome, regionalBrackets = null, regionalTaxableIncome = null }) {
+  const income = positiveAmount(taxableIncome, "Reddito imponibile IRPEF");
+  const irpefGross = calculateProgressiveTax(income, IRPEF_BRACKETS_2026);
+  const regional = regionalBrackets
+    ? calculateProgressiveTax(regionalTaxableIncome ?? income, regionalBrackets)
+    : null;
+  return {
+    taxYear: 2026,
+    taxableIncome: EURO(income),
+    irpefGrossBeforeDeductions: irpefGross,
+    regionalAddizionale: regional,
+    municipalAddizionale: null,
+    employmentAndFamilyTaxCredits: null,
+    netIrpef: null,
+    requiresMunicipalityConfiguration: true,
+    requiresTaxCreditCalculation: true
+  };
+}
+
+
+/**
+ * Municipal addizionale requires a municipality/year-specific rate and
+ * exemption rule. The exemption mode must be explicit because some thresholds
+ * are cliff exemptions (tax on the full base after threshold) and others are
+ * structured differently.
+ */
+export function calculateMunicipalAddizionale({
+  taxableIncome,
+  ratePercent = null,
+  brackets = null,
+  exemptionThreshold = 0,
+  exemptionMode = "none"
+}) {
+  const income = positiveAmount(taxableIncome, "Imponibile comunale");
+  const threshold = positiveAmount(exemptionThreshold, "Soglia di esenzione");
+  if (!["none", "full-base-if-exceeded", "excess-only"].includes(exemptionMode)) {
+    throw new TypeError("Modalità di esenzione comunale non valida");
+  }
+  const usesBrackets = Array.isArray(brackets) && brackets.length > 0;
+  if (!usesBrackets && brackets !== null) {
+    throw new TypeError("Scaglioni comunali non validi");
+  }
+  const rate = ratePercent === null ? null : positiveAmount(ratePercent, "Aliquota comunale");
+  if (usesBrackets && rate !== null) {
+    throw new TypeError("Specificare aliquota unica oppure scaglioni comunali, non entrambi");
+  }
+  if (!usesBrackets && rate === null) {
+    throw new TypeError("Aliquota unica o scaglioni comunali obbligatori");
+  }
+  if (rate !== null && rate > 100) throw new TypeError("Aliquota comunale non valida");
+  const exempt = exemptionMode !== "none" && income <= threshold;
+  const taxableBase = exempt
+    ? 0
+    : exemptionMode === "excess-only"
+      ? Math.max(0, income - threshold)
+      : income;
+  const tax = usesBrackets
+    ? calculateProgressiveTax(taxableBase, brackets)
+    : EURO(taxableBase * rate / 100);
+  return {
+    taxableIncome: EURO(income),
+    ratePercent: rate,
+    brackets: usesBrackets ? brackets : null,
+    exemptionThreshold: threshold,
+    exemptionMode,
+    exempt,
+    taxableBase: EURO(taxableBase),
+    municipalAddizionale: tax,
+    requiresMunicipalityYearVerification: true
+  };
+}
