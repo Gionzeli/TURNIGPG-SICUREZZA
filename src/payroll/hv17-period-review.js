@@ -112,8 +112,12 @@ export function reviewHv17PayrollPeriod({
   let hoursComparison = null;
   let comparisonError = null;
   try {
+    const categoriesNotSeparatelyReported = adapted.payrollLines.some(line =>
+      (line.payrollRole === "ordinary-pay-days" || line.payrollRole === "ordinary-pay") && line.quantityUnit === "days"
+    ) ? ["ordinary"] : [];
     hoursComparison = compareHv17ShiftsToPayroll({
       shifts: adapted.shifts,
+      categoriesNotSeparatelyReported,
       payrollItems: adapted.payrollLines.map(line => ({
         code: line.code,
         label: line.label,
