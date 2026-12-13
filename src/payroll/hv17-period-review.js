@@ -5,6 +5,7 @@ import { normalizeHv17EmploymentProfile } from "./hv17-profile.js";
 import { reviewPayrollLedgerAmounts } from "./payroll-ledger.js";
 import { calculateHv17FixedMonthlyPay } from "./hv17-fixed-monthly-pay.js";
 import { extractSecurpolFixedPayFromPages } from "./securpol-fixed-pay-extractor.js";
+import { extractG4FixedPayHeader } from "./g4-fixed-pay-extractor.js";
 
 /**
  * Single conservative entry point for a monthly reader-to-review workflow.
@@ -64,6 +65,10 @@ export function reviewHv17PayrollPeriod({
   const hasPayrollPageTexts = Array.isArray(payrollPageTexts) && payrollPageTexts.length > 0;
   const fixedPayExtraction = isSecurpol && hasPayrollPageTexts
     ? extractSecurpolFixedPayFromPages(payrollPageTexts)
+    : null;
+  const isG4 = String(payrollResult?.profile?.company ?? "").trim().toUpperCase() === "G4 VIGILANZA";
+  const g4FixedPayExtraction = isG4 && hasPayrollPageTexts
+    ? extractG4FixedPayHeader(payrollPageTexts)
     : null;
 
   let normalizedProfile = null;
@@ -159,6 +164,13 @@ export function reviewHv17PayrollPeriod({
       status: fixedPayExtraction.status,
       pageNumber: fixedPayExtraction.pageNumber ?? null,
       source: fixedPayExtraction.source ?? null
+    } : null,
+    g4FixedPayExtraction: g4FixedPayExtraction ? {
+      status: g4FixedPayExtraction.status,
+      pageNumber: g4FixedPayExtraction.pageNumber ?? null,
+      printedValues: g4FixedPayExtraction.printedValues,
+      source: g4FixedPayExtraction.source ?? null,
+      reason: g4FixedPayExtraction.reason ?? null
     } : null,
     shifts: adapted.shifts,
     absences,
