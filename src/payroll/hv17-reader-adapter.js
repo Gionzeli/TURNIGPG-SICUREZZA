@@ -97,7 +97,7 @@ function securpolAccountingMapping(item, profile) {
     "400033": { pattern: /^CESSIONE SALARI$/i, role: "salary-assignment", accountingCategory: "withholding" },
     "ZP9960": { pattern: /^ARROTOND\. MESE PR\.$/i, role: "previous-month-rounding", accountingCategory: "rounding" },
     "ZPS000": { pattern: /^TRATTENUTA SINDACALE$/i, role: "union-dues", accountingCategory: "withholding" },
-    "000729": { pattern: /^FONDO ASSITENZA SANITARIA$/i, role: "employer-health-fund", accountingCategory: "employer-contribution" },
+    "000729": { pattern: /^FONDO ASSI(?:S)?TENZA SANITARIA$/i, role: "employer-health-fund", accountingCategory: "employer-contribution" },
     "Z00000": { pattern: /^CONTRIBUTO IVS$/i, role: "ivs-employee-contribution", accountingCategory: "employee-social-contribution" },
     "Z00055": { pattern: /^FIS D\.LGS\.148\/2015 OLTRE 15DIP$/i, role: "fis-contribution", accountingCategory: "social-contribution-review" },
     "Z00071": { pattern: /^CONTRIBUTO CIGS$/i, role: "cigs-contribution", accountingCategory: "social-contribution-review" },
