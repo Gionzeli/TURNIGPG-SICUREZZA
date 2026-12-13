@@ -1,0 +1,123 @@
+const EURO = value => Math.round((value + Number.EPSILON) * 100) / 100;
+
+function money(value, label) {
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0) {
+    throw new TypeError(label + " deve essere un importo non negativo esplicito");
+  }
+  return number;
+}
+
+const MONTHS = Array.from({ length: 12 }, (_, index) =>
+  "2026-" + String(index + 1).padStart(2, "0")
+);
+
+/**
+ * Aggregates monthly, independently reviewed employer-cost calculations into
+ * a 2026 year-to-date or full-year summary. It never recalculates rates,
+ * contribution bases, TFR or INAIL: it only sums validated monthly results.
+ *
+ * The INPS employer credit is already included in employerContributionsNet.
+ * It is reported for audit but is NOT subtracted again. Other employer credits
+ * are separate and are applied once through estimatedEmployerLaborCost.
+ */
+export function aggregateAnnualEmployerLaborCost2026({ monthlyResults }) {
+  if (!Array.isArray(monthlyResults) || monthlyResults.length === 0) {
+    throw new TypeError("Servono almeno un risultato mensile del costo del lavoro");
+  }
+
+  const seenPeriods = new Set();
+  const scopes = new Set();
+  const totals = {
+    grossPayrollAmount: 0,
+    employerInpsContributionsGross: 0,
+    inpsEmployerCreditsApplied: 0,
+    employerInpsContributionsNet: 0,
+    employeeInpsWithheldExcludedFromEmployerCost: 0,
+    otherEmployerCostsTotal: 0,
+    otherEmployerCreditsTotal: 0,
+    employerCostBeforeOtherCredits: 0,
+    estimatedEmployerLaborCost: 0
+  };
+  const costsByType = new Map();
+  const creditsByCode = new Map();
+
+  for (const [index, result] of monthlyResults.entries()) {
+    if (!result || result.taxYear !== 2026 ||
+        result.status !== "estimated-from-explicit-verified-cost-items") {
+      throw new TypeError("Risultato costo lavoro mensile 2026 non valido alla posizione " + index);
+    }
+    const periodId = String(result.payrollPeriodId ?? "");
+    if (!MONTHS.includes(periodId) || !String(result.referenceDate ?? "").startsWith(periodId)) {
+      throw new TypeError("Periodo mensile non valido o data non corrispondente: " + periodId);
+    }
+    if (seenPeriods.has(periodId)) {
+      throw new TypeError("Periodo mensile duplicato: " + periodId);
+    }
+    seenPeriods.add(periodId);
+    scopes.add(String(result.grossPayrollScope ?? ""));
+
+    const fields = {
+      grossPayrollAmount: "Retribuzione lorda",
+      employerInpsContributions: "Contributi INPS netti azienda",
+      inpsEmployerContributionsGross: "Contributi INPS lordi azienda",
+      inpsEmployerCreditsApplied: "Agevolazioni INPS applicate",
+      employeeInpsWithheldExcludedFromEmployerCost: "Contributi lavoratore esclusi",
+      otherEmployerCostsTotal: "Altri costi aziendali",
+      otherEmployerCreditsTotal: "Altri crediti aziendali",
+      employerCostBeforeOtherCredits: "Costo aziendale prima degli altri crediti",
+      estimatedEmployerLaborCost: "Costo aziendale stimato"
+    };
+    for (const [field, label] of Object.entries(fields)) {
+      const value = money(result[field], label + " " + periodId);
+      const target = field === "employerInpsContributions" ? "employerInpsContributionsNet" : field;
+      totals[target] += value;
+    }
+
+    if (!Array.isArray(result.otherEmployerCosts) ||
+        !Array.isArray(result.otherEmployerCredits)) {
+      throw new TypeError("Dettaglio costi e crediti mensili mancante: " + periodId);
+    }
+    for (const item of result.otherEmployerCosts) {
+      const type = String(item?.type ?? "");
+      const code = String(item?.code ?? "");
+      if (!type || !code) throw new TypeError("Voce di costo senza tipo o codice: " + periodId);
+      const amount = money(item.amount, "Voce " + code + " " + periodId);
+      const key = type + "::" + code;
+      const previous = costsByType.get(key) ?? { type, code, label: item.label, amount: 0 };
+      previous.amount += amount;
+      costsByType.set(key, previous);
+    }
+    for (const item of result.otherEmployerCredits) {
+      const code = String(item?.code ?? "");
+      if (!code) throw new TypeError("Credito aziendale senza codice: " + periodId);
+      const amount = money(item.amount, "Credito " + code + " " + periodId);
+      const previous = creditsByCode.get(code) ?? { code, label: item.label, amount: 0 };
+      previous.amount += amount;
+      creditsByCode.set(code, previous);
+    }
+  }
+
+  const periods = [...seenPeriods].sort();
+  const missingMonths = MONTHS.filter(month => !seenPeriods.has(month));
+  const scopeConsistent = scopes.size === 1 && !scopes.has("");
+  if (!scopeConsistent) {
+    throw new TypeError("Il perimetro della retribuzione lorda deve essere identico in tutti i mesi aggregati");
+  }
+
+  for (const key of Object.keys(totals)) totals[key] = EURO(totals[key]);
+  const completeYear = missingMonths.length === 0;
+  return {
+    taxYear: 2026,
+    periodsIncluded: periods,
+    periodsCount: periods.length,
+    missingMonths,
+    completeYear,
+    grossPayrollScope: [...scopes][0],
+    totals,
+    otherEmployerCostsByType: [...costsByType.values()].map(item => ({ ...item, amount: EURO(item.amount) })),
+    otherEmployerCreditsByCode: [...creditsByCode.values()].map(item => ({ ...item, amount: EURO(item.amount) })),
+    status: completeYear ? "complete-year-employer-cost-estimate" : "partial-year-employer-cost-estimate",
+    note: "Aggregazione aritmetica dei periodi forniti. Le agevolazioni INPS sono già incluse nei contributi aziendali netti e sono mostrate solo a fini di controllo; non vengono sottratte di nuovo. Il risultato è un anno completo solo se sono presenti tutti i 12 mesi. Verificare che ogni periodo sia stato chiuso e che le voci non siano già incluse nella retribuzione lorda."
+  };
+}
