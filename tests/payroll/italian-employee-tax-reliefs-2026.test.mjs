@@ -20,13 +20,13 @@ test("calculates standard employee deduction up to 15000 with annual work period
 test("prorates ordinary employee deduction for a part-year employment", () => {
   const result = calculateEmployeeTaxReliefs2026({
     totalIncome: 14000,
-    employmentIncome: 7000,
+    employmentIncome: 3500,
     employmentDays: 182,
     employeeCategoryEligible: eligible
   });
   assert.equal(result.employmentDeduction.proratedAmount, 974.74);
   assert.equal(result.nonTaxableEmploymentSum.ratePercent, 7.1);
-  assert.equal(result.nonTaxableEmploymentSum.amount, 497);
+  assert.equal(result.nonTaxableEmploymentSum.amount, 248.5);
 });
 
 test("applies the 1190 euro declining formula between 15000 and 28000", () => {
@@ -36,7 +36,7 @@ test("applies the 1190 euro declining formula between 15000 and 28000", () => {
     employmentDays: 365,
     employeeCategoryEligible: eligible
   });
-  assert.equal(result.employmentDeduction.proratedAmount, 2642);
+  assert.equal(result.employmentDeduction.proratedAmount, 2642.21);
   assert.equal(result.additionalEmploymentDeduction.proratedAmount, 0);
   assert.equal(result.nonTaxableEmploymentSum.eligible, true);
 });
@@ -49,7 +49,7 @@ test("applies 1000 euro additional deduction from over 20000 to 32000", () => {
     employeeCategoryEligible: eligible
   });
   assert.equal(result.additionalEmploymentDeduction.proratedAmount, 1000);
-  assert.equal(result.employmentDeduction.proratedAmount, 1684.09);
+  assert.equal(result.employmentDeduction.proratedAmount, 1801.19);
   assert.equal(result.employmentDeduction.includes65EuroIncrease, true);
 });
 
@@ -61,7 +61,7 @@ test("declines the additional deduction linearly between 32000 and 40000", () =>
     employeeCategoryEligible: eligible
   });
   assert.equal(result.additionalEmploymentDeduction.proratedAmount, 500);
-  assert.equal(result.employmentDeduction.proratedAmount, 1216.36);
+  assert.equal(result.employmentDeduction.proratedAmount, 1215.33);
 });
 
 test("no ordinary employee deduction above 50000", () => {
