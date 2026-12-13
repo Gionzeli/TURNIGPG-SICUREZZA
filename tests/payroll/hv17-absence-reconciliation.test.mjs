@@ -1,0 +1,70 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { reconcileHv17Absences } from "../../src/payroll/hv17-absence-reconciliation.js";
+
+function input({ shifts = [], attendance = null, leave = null } = {}) {
+  return {
+    shiftResult: { shifts },
+    payrollResult: { payroll_items: [], attendance, leave }
+  };
+}
+
+test("matches explicit vacation days between shift PDF and payroll attendance", () => {
+  const result = reconcileHv17Absences(input({
+    shifts: [{ date: "2026-12-03", type: "ferie", post: "" }],
+    attendance: {
+      days: [{ date: "2026-12-03", ordinary_hours: null, overtime_hours: null, ferie_hours: 7, codes: ["FE"] }]
+    },
+    leave: { ferie: { maturate: 18, godute: 3, residue: 15 }, permessi: { maturate: null, godute: null, residue: null } }
+  }));
+  assert.equal(result.dailyComparison[0].status, "match");
+  assert.equal(result.discrepancies.length, 0);
+  assert.equal(result.leaveBalances.ferie.accrued, 18);
+  assert.equal(result.leaveBalances.ferie.balanceFormulaChecked, false);
+  assert.equal(result.hoursConversionPerformed, false);
+});
+
+test("flags absence present in shifts but absent from payroll attendance", () => {
+  const result = reconcileHv17Absences(input({
+    shifts: [{ date: "2026-12-04", type: "permesso", post: "" }],
+    attendance: { days: [{ date: "2026-12-04", codes: [], ferie_hours: null }] }
+  }));
+  assert.equal(result.discrepancies[0].status, "missing-from-payroll");
+});
+
+test("flags absence present in payroll but absent from shift PDF", () => {
+  const result = reconcileHv17Absences(input({
+    shifts: [],
+    attendance: { days: [{ date: "2026-12-05", codes: ["MAL"], ferie_hours: null }] }
+  }));
+  assert.equal(result.discrepancies[0].category, "malattia");
+  assert.equal(result.discrepancies[0].status, "missing-from-shifts");
+});
+
+test("does not interpret missing attendance calendar as zero absences", () => {
+  const result = reconcileHv17Absences(input({
+    shifts: [{ date: "2026-12-06", type: "ferie", post: "" }]
+  }));
+  assert.equal(result.comparisonComplete, false);
+  assert.equal(result.dailyComparison.length, 0);
+  assert.ok(result.warnings.some(x => x.reason.includes("calendario presenze")));
+});
+
+test("preserves rest days separately and rejects malformed rows without dropping evidence", () => {
+  const result = reconcileHv17Absences(input({
+    shifts: [
+      { date: "2026-12-07", type: "riposo", post: "" },
+      { date: "bad-date", type: "ferie", post: "" },
+      { date: "2026-12-08", type: "permesso speciale", post: "" }
+    ],
+    attendance: { days: [] }
+  }));
+  assert.equal(result.shiftAbsences.length, 1);
+  assert.equal(result.shiftAbsences[0].category, "riposo");
+  assert.equal(result.warnings.length >= 2, true);
+});
+
+test("validates the protected reader output contract", () => {
+  assert.throws(() => reconcileHv17Absences({ shiftResult: {}, payrollResult: { payroll_items: [] } }), /lettore turni/);
+  assert.throws(() => reconcileHv17Absences({ shiftResult: { shifts: [] }, payrollResult: {} }), /lettore cedolino/);
+});
