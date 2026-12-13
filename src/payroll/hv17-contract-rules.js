@@ -90,8 +90,8 @@ export const HV17_RULES = Object.freeze({
       edrCondition: "Non erogato dalle imprese in regola con i versamenti al Fondo di assistenza sanitaria integrativa.",
       levelEInitialMonths: 9,
       premiums: {
-        publicHolidayWork: { daytimePercent: 40, nighttimePercent: 50, source: "HV17 servizi fiduciari art. lavoro festivo" },
-        sundayWork: { daytimePercent: 15, nighttimePercent: 20, effectiveFrom: "2025-01-01", source: "HV17 servizi fiduciari art. lavoro domenicale" },
+        publicHolidayWork: { daytimePercent: 40, nighttimePercent: 50, source: "Scheda FISASCAT CISL HV17 Servizi Fiduciari: lavoro festivo 40% diurno e 50% notturno; validità 01/06/2023–31/12/2026.", sourceUrl: "https://fisascatcislromaelazio.it/contratti/servizi-fiduciari", applicabilityVerified: true },
+        sundayWork: { daytimePercent: 15, nighttimePercent: 20, effectiveFrom: "2025-01-01", effectiveTo: "2026-12-31", source: "Scheda FISASCAT CISL HV17 Servizi Fiduciari: lavoro domenicale 15% diurno e 20% notturno dal 01/01/2025.", sourceUrl: "https://fisascatcislromaelazio.it/contratti/servizi-fiduciari", applicabilityVerified: true },
         weeklyRestCompensation: {
           recoveryWithinSevenDays: { percentOfDailyPay: 10 },
           recoveryAfterSevenDays: { percentOfDailyPay: 15 },
@@ -106,7 +106,7 @@ export const HV17_RULES = Object.freeze({
           holidayOrSundayDaytime: { percent: 50 },
           holidayOrSundayNighttime: { percent: 60 },
           weeklyRestSpecificRate: null,
-          source: "HV17 servizi fiduciari art. lavoro straordinario"
+          source: "Scheda FISASCAT CISL HV17 Servizi Fiduciari: straordinario feriale diurno 25% fino alla 48ª ora e 30% dalla 49ª; notturno 35%; festivo/domenicale diurno 50% e notturno 60%.", sourceUrl: "https://fisascatcislromaelazio.it/contratti/servizi-fiduciari", applicabilityVerified: true
         }
       },
       ordinarySchedules: {
@@ -230,7 +230,7 @@ export function resolveHv17PremiumCandidates({
       add("public_holiday_work", {
         percent: isNight ? rules.premiums.publicHolidayWork.nighttimePercent : rules.premiums.publicHolidayWork.daytimePercent
       }, "Lavoro festivo " + (isNight ? "notturno" : "diurno") + ".");
-      if (isOvertime) add("overtime_holiday_manual_review", null, "Straordinario festivo: verificare l'eventuale concorso con la maggiorazione festiva.");
+      if (isOvertime) add("overtime_holiday", { percent: isNight ? rules.premiums.overtime.holidayOrSundayNighttime : rules.premiums.overtime.holidayOrSundayDaytime }, "Straordinario festivo " + (isNight ? "notturno" : "diurno") + "; non sommare automaticamente la maggiorazione festiva ordinaria.");
     } else if (isSunday) {
       add("sunday_work", {
         percent: isNight ? rules.premiums.sundayWork.nighttimePercent : rules.premiums.sundayWork.daytimePercent
