@@ -168,7 +168,7 @@ function verifiedG4PrintedUnitRate(item, profile, parsedAmount) {
   const match = /(?:^|\s)(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})\s+(\d{1,3}(?:\.\d{3})*,\d{2,5}|\d+,\d{2,5})\s+(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})$/.exec(evidence);
   if (!match) return null;
   const quantity = parsePayrollAmount(match[1]);
-  const unitRate = parsePayrollAmount(match[2]);
+  const unitRate = parseItalianNumber(match[2]);
   const printedEvidenceAmount = parsePayrollAmount(match[3]);
   if (![quantity, unitRate, printedEvidenceAmount, parsedAmount].every(Number.isFinite) || quantity < 0 || unitRate < 0 || Math.abs(printedEvidenceAmount - Math.abs(parsedAmount)) > 0.01) return null;
   return { quantity, unitRate, amount: printedEvidenceAmount, source: "G4-exact-line-evidence-v1" };
