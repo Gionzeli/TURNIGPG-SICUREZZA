@@ -149,6 +149,30 @@ function securpolAccountingMapping(item, profile) {
 }
 
 
+function verifiedG4PrintedUnitRate(item, profile, parsedAmount) {
+  if (String(profile?.company ?? "").trim().toUpperCase() !== "G4 VIGILANZA") return null;
+  const code = String(item?.code ?? "").trim();
+  const label = String(item?.label ?? "").trim();
+  const supported = {
+    "8002": /^LAVORO ORDINARIO\s*\(giorni\)$/i,
+    "8016": /^STRAOR\.\s*DOMEN\.\/FEST\.\s*50%$/i,
+    "8034": /^LAV\.DOMEN\.\s*solo magg\.\s*15%$/i,
+    "8019": /^LAV\.\s*STRAORD\.\s*NOTT\.35%$/i,
+    "866": /^INDENNITA'\s*SESTO GIORNO$/i,
+    "8025": /^LAVORO STRAORD\.\s*25%$/i
+  };
+  if (!supported[code]?.test(label)) return null;
+  const evidence = String(item?.evidence ?? "").trim();
+  const prefix = (code + " " + label).toUpperCase().replace(/\s+/g, " ");
+  if (!evidence.toUpperCase().replace(/\s+/g, " ").startsWith(prefix + " ")) return null;
+  const match = /(?:^|\s)(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})\s+(\d{1,3}(?:\.\d{3})*,\d{2,5}|\d+,\d{2,5})\s+(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})$/.exec(evidence);
+  if (!match) return null;
+  const quantity = parsePayrollAmount(match[1]);
+  const unitRate = parsePayrollAmount(match[2]);
+  const printedEvidenceAmount = parsePayrollAmount(match[3]);
+  if (![quantity, unitRate, printedEvidenceAmount, parsedAmount].every(Number.isFinite) || quantity < 0 || unitRate < 0 || Math.abs(printedEvidenceAmount - Math.abs(parsedAmount)) > 0.01) return null;
+  return { quantity, unitRate, amount: printedEvidenceAmount, source: "G4-exact-line-evidence-v1" };
+}
 function g4AccountingMapping(item, profile) {
   if (String(profile?.company ?? "").trim().toUpperCase() !== "G4 VIGILANZA") return null;
   const code = String(item?.code ?? "").trim();
@@ -281,7 +305,7 @@ export function adaptHv17ReaderResults({
     // only there may the first numeric column be used as quantity.
     const verifiedG4Quantity = unitInfo.source === "G4-layout-sample-v1"
       ? firstQuantityCandidate(item?.evidence) : null;
-    const quantityCandidate = explicitQuantity ?? quantityInfo.value ?? verifiedG4Quantity;
+    const quantityCandidate = explicitQuantity ?? quantityInfo.value ?? printedG4Line?.quantity ?? verifiedG4Quantity;
     const amountSource = item?.competence !== null && item?.competence !== undefined
       ? "competence"
       : item?.withholding !== null && item?.withholding !== undefined
@@ -301,8 +325,9 @@ export function adaptHv17ReaderResults({
     const rawBase = item?.base ?? item?.calculation_base ?? null;
     const rawRate = item?.rate ?? item?.percentage ?? null;
     const printedIvs = verifiedSecurpolIvsEvidence(item, payrollResult.profile, amount);
+    const printedG4Line = verifiedG4PrintedUnitRate(item, payrollResult.profile, amount);
     const base = parseOptionalPayrollNumber(rawBase) ?? printedIvs?.base ?? null;
-    const rate = parseOptionalPayrollNumber(rawRate) ?? printedIvs?.rate ?? null;
+    const rate = parseOptionalPayrollNumber(rawRate) ?? printedIvs?.rate ?? printedG4Line?.unitRate ?? null;
     const baseSource = rawBase !== null && rawBase !== undefined && rawBase !== ""
       ? "reader-explicit-field" : printedIvs ? printedIvs.source : "not-available";
     const rateSource = rawRate !== null && rawRate !== undefined && rawRate !== ""
@@ -325,7 +350,7 @@ export function adaptHv17ReaderResults({
       rate,
       rateRaw: rawRate,
       rateSource,
-      calculation: item?.calculation && typeof item.calculation === "object" ? {
+      calculation: printedG4Line ? { mode: "unit-rate", quantityUnit: unit, base: printedG4Line.unitRate, quantity: printedG4Line.quantity, ratePercent: 0, unitRate: printedG4Line.unitRate } : item?.calculation && typeof item.calculation === "object" ? {
         mode: item.calculation.mode ?? null,
         quantityUnit: item.calculation.quantityUnit ?? null,
         base: parseOptionalPayrollNumber(item.calculation.base),
