@@ -7,7 +7,9 @@ const MONEY_FIELDS = Object.freeze([
   "withheldMunicipalAddizionale",
   "withheldEmployeeSocialContribution",
   "withheldSubstituteTaxes",
-  "treatmentIntegrativoPaid"
+  "treatmentIntegrativoPaid",
+  "treatmentIntegrativoPreviousEmployersPaid",
+  "treatmentIntegrativoPreviousEmployersRecovered"
 ]);
 
 const EURO = cents => cents / 100;
@@ -76,7 +78,7 @@ function unionEmploymentDays(periods) {
  *
  * Concurrent employment periods are unioned so the same calendar day is not
  * counted twice for prorated employee tax reliefs. Amounts are summed in cents.
- * No tax base, legal eligibility, tax, or net pay is inferred here.
+ * No tax base, legal eligibility, tax, or net pay is inferred here. The effective treatment-integrativo paid amount includes point 391 plus point 398 from previous employers, minus point 400 recovered from those previous employers.
  */
 export function aggregateMultipleEmployerCertificates2026({ certificates }) {
   if (!Array.isArray(certificates) || certificates.length === 0) {
@@ -178,6 +180,11 @@ export function aggregateMultipleEmployerCertificates2026({ certificates }) {
     if (!certificate.amounts || typeof certificate.amounts !== "object") {
       throw new TypeError("Importi CU mancanti per " + certificate.id);
     }
+    const previousTreatmentPaid = toCents(certificate.amounts.treatmentIntegrativoPreviousEmployersPaid, "Trattamento integrativo erogato da precedenti sostituti nella CU " + certificate.id);
+    const previousTreatmentRecovered = toCents(certificate.amounts.treatmentIntegrativoPreviousEmployersRecovered, "Trattamento integrativo recuperato da precedenti sostituti nella CU " + certificate.id);
+    if (previousTreatmentRecovered > previousTreatmentPaid) {
+      throw new TypeError("Il trattamento recuperato da precedenti sostituti supera quello erogato nella CU " + certificate.id);
+    }
     for (const field of MONEY_FIELDS) {
       if (!Object.prototype.hasOwnProperty.call(certificate.amounts, field)) {
         throw new TypeError("Importo " + field + " mancante nella CU " + certificate.id);
@@ -199,6 +206,11 @@ export function aggregateMultipleEmployerCertificates2026({ certificates }) {
   if (employmentDays > 365) throw new TypeError("I giorni di lavoro distinti superano il massimo annuale 2026");
 
   const amounts = Object.fromEntries(MONEY_FIELDS.map(field => [field, EURO(totalsInCents[field])]));
+  amounts.treatmentIntegrativoEffectivePaid = EURO(
+    totalsInCents.treatmentIntegrativoPaid +
+    totalsInCents.treatmentIntegrativoPreviousEmployersPaid -
+    totalsInCents.treatmentIntegrativoPreviousEmployersRecovered
+  );
   return {
     taxYear: 2026,
     includedCertificateIds,
