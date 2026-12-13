@@ -5,7 +5,7 @@ import { aggregateMultipleEmployerCertificates2026 } from "../../src/payroll/mul
 const amounts = (overrides = {}) => ({
   employmentIncome: 0,
   otherTaxableIncome: 0,
-  grossIrpef: 0,
+  reportedGrossIrpef: 0,
   withheldIrpef: 0,
   withheldRegionalAddizionale: 0,
   withheldMunicipalAddizionale: 0,
@@ -29,18 +29,18 @@ test("sums explicit values from two employers and deduplicates overlapping work 
     certificates: [
       period("cu-a", "employer-a", "2026-01-01", "2026-06-30", {
         employmentIncome: 12000,
-        grossIrpef: 2760,
+        reportedGrossIrpef: 2760,
         withheldIrpef: 1000
       }),
       period("cu-b", "employer-b", "2026-06-01", "2026-12-31", {
         employmentIncome: 14000,
-        grossIrpef: 3220,
+        reportedGrossIrpef: 3220,
         withheldIrpef: 1500
       })
     ]
   });
   assert.equal(result.amounts.employmentIncome, 26000);
-  assert.equal(result.amounts.grossIrpef, 5980);
+  assert.equal(result.amounts.reportedGrossIrpef, 5980);
   assert.equal(result.amounts.withheldIrpef, 2500);
   assert.equal(result.distinctEmploymentDays, 365);
   assert.deepEqual(result.includedCertificateIds, ["cu-a", "cu-b"]);
@@ -76,6 +76,57 @@ test("a conguagliata annual CU replaces the explicitly listed period CUs of that
   assert.deepEqual(result.includedCertificateIds, ["employer-a-final", "employer-b"]);
   assert.deepEqual(result.excludedSupersededCertificateIds, ["employer-a-h1", "employer-a-h2"]);
   assert.equal(result.distinctEmploymentDays, 365);
+});
+
+test("a conguaglio that includes a previous employer CU excludes that CU from totals", () => {
+  const result = aggregateMultipleEmployerCertificates2026({
+    certificates: [
+      period("previous-employer-cu", "employer-old", "2026-01-01", "2026-05-31", {
+        employmentIncome: 8000,
+        withheldIrpef: 600
+      }),
+      {
+        id: "current-employer-final",
+        withholdingAgentId: "employer-current",
+        kind: "annual-final",
+        supersedes: [],
+        consolidates: ["previous-employer-cu"],
+        employmentPeriods: [{ start: "2026-01-01", end: "2026-12-31" }],
+        amounts: amounts({ employmentIncome: 26000, withheldIrpef: 2800 })
+      }
+    ]
+  });
+  assert.equal(result.amounts.employmentIncome, 26000);
+  assert.equal(result.amounts.withheldIrpef, 2800);
+  assert.deepEqual(result.excludedConsolidatedCertificateIds, ["previous-employer-cu"]);
+  assert.deepEqual(result.includedCertificateIds, ["current-employer-final"]);
+  assert.equal(result.distinctEmploymentDays, 365);
+  assert.equal(result.totalIncomeForTaxCredits, null);
+});
+
+test("rejects cross-employer consolidation when the previous employer also has an active annual CU", () => {
+  assert.throws(() => aggregateMultipleEmployerCertificates2026({
+    certificates: [
+      period("old-period", "employer-old", "2026-01-01", "2026-06-30"),
+      {
+        id: "old-final",
+        withholdingAgentId: "employer-old",
+        kind: "annual-final",
+        supersedes: ["old-period"],
+        employmentPeriods: [{ start: "2026-01-01", end: "2026-06-30" }],
+        amounts: amounts()
+      },
+      {
+        id: "new-final",
+        withholdingAgentId: "employer-new",
+        kind: "annual-final",
+        supersedes: [],
+        consolidates: ["old-period"],
+        employmentPeriods: [{ start: "2026-01-01", end: "2026-12-31" }],
+        amounts: amounts()
+      }
+    ]
+  }), /CU consolidata di un sostituto/);
 });
 
 test("requires every money field, including explicit zero values", () => {
