@@ -154,3 +154,10 @@ Sono inoltre state validate aritmeticamente le righe Securpol con quantità e ta
 ## Distinzione tra tariffa unitaria e percentuale di maggiorazione
 
 Le righe Zucchetti Securpol e G4 che riportano una tariffa per unità (ad esempio euro/ora o euro/giorno) espongono ora il dato in `unitRate`, con la relativa provenienza `unitRateSource`. Il campo `rate` resta riservato a una percentuale esplicita fornita dal lettore o a una percentuale IVS verificata. In questo modo una tariffa di 11,67295 €/ora non viene confusa con una maggiorazione del 11,67295%. La tariffa stampata resta utilizzabile nel controllo aritmetico della riga, mentre la percentuale contrattuale non viene dedotta.
+
+
+## Aggiornamento: verifica del recupero del riposo settimanale
+
+Il risolutore delle maggiorazioni non considera più automaticamente il recupero del riposo come avvenuto entro sette giorni quando la data/il numero di giorni non è fornito. Il dato deve essere esplicito, intero e non negativo; in caso contrario la voce resta in revisione manuale e non riceve una percentuale presunta. La regola è applicata a entrambe le sezioni HV17. Sono stati aggiunti test per dato assente, nullo, vuoto, negativo e frazionario.
+
+Questo controllo evita di attribuire in automatico il 30%/40% (Vigilanza privata) o il 10%/15% (Servizi di sicurezza) senza conoscere il momento del recupero. Non modifica il lettore né certifica il diritto alla compensazione.
