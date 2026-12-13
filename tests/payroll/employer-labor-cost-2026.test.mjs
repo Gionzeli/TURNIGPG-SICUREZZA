@@ -11,6 +11,7 @@ const inpsContributionResult = {
 
 const base = {
   referenceDate: "2026-12-01",
+  payrollPeriodId: "2026-12",
   grossPayrollAmount: 1800,
   grossPayrollScope: "Retribuzione lorda mensile; ratei separati",
   inpsContributionResult,
