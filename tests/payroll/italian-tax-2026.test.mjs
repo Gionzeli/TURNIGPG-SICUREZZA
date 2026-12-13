@@ -49,6 +49,8 @@ test("employee INPS contribution requires explicit employee rate", () => {
 test("2026 shift premium substitute tax is 15% up to 1500 and requires 2025 income threshold", () => {
   const result = calculate2026SubstituteTax({
     priorYearEmploymentIncome: 40000,
+    employmentSector: "private",
+    specialTourismSupplementReceived: false,
     qualifyingShiftAndPremiums: 1800
   });
   assert.equal(result.shiftAndPremiums.taxableAmount, 1500);
@@ -61,9 +63,13 @@ test("2026 shift premium substitute tax is 15% up to 1500 and requires 2025 inco
 test("2026 substitute relief rejects threshold excess and honors written waiver", () => {
   const result = calculate2026SubstituteTax({
     priorYearEmploymentIncome: 40001,
+    employmentSector: "private",
     qualifyingRenewalIncrease: 1000,
+    renewalContractSignedDate: "2025-06-01",
+    qualifyingRenewalIncreaseConfirmed: true,
     qualifyingShiftAndPremiums: 900,
-    writtenWaiverOfShiftRelief: true
+    writtenWaiverOfShiftRelief: true,
+    specialTourismSupplementReceived: false
   });
   assert.equal(result.renewal.eligible, false);
   assert.equal(result.shiftAndPremiums.eligible, false);
@@ -78,7 +84,11 @@ test("rejects incomplete or malformed tax brackets", () => {
 test("2026 renewal increase relief applies at the 33000-euro prior-year threshold", () => {
   const result = calculate2026SubstituteTax({
     priorYearEmploymentIncome: 33000,
-    qualifyingRenewalIncrease: 1200
+    employmentSector: "private",
+    qualifyingRenewalIncrease: 1200,
+    renewalContractSignedDate: "2025-06-01",
+    qualifyingRenewalIncreaseConfirmed: true,
+    specialTourismSupplementReceived: false
   });
   assert.equal(result.renewal.eligible, true);
   assert.equal(result.renewal.substituteRatePercent, 5);
@@ -115,4 +125,46 @@ test("municipal addizionale requires explicit valid exemption mode", () => {
     ratePercent: 0.75,
     exemptionMode: "guess"
   }), /Modalità di esenzione/);
+});
+
+test("2026 substitute taxes require explicit sector and qualifying renewal conditions", () => {
+  assert.throws(() => calculate2026SubstituteTax({
+    priorYearEmploymentIncome: 30000,
+    qualifyingShiftAndPremiums: 500
+  }), /Settore del datore/);
+  const publicEmployee = calculate2026SubstituteTax({
+    priorYearEmploymentIncome: 30000,
+    employmentSector: "public",
+    qualifyingRenewalIncrease: 500,
+    renewalContractSignedDate: "2025-06-01",
+    qualifyingRenewalIncreaseConfirmed: true,
+    qualifyingShiftAndPremiums: 500,
+    specialTourismSupplementReceived: false
+  });
+  assert.equal(publicEmployee.renewal.eligible, false);
+  assert.equal(publicEmployee.shiftAndPremiums.eligible, false);
+});
+
+test("2026 renewal relief rejects a missing or out-of-period CCNL renewal date", () => {
+  const result = calculate2026SubstituteTax({
+    priorYearEmploymentIncome: 30000,
+    employmentSector: "private",
+    qualifyingRenewalIncrease: 500,
+    renewalContractSignedDate: "2023-12-31",
+    qualifyingRenewalIncreaseConfirmed: true,
+    specialTourismSupplementReceived: false
+  });
+  assert.equal(result.renewal.eligible, false);
+});
+
+test("2026 shift premium relief excludes written waiver and special tourism supplement recipients", () => {
+  const result = calculate2026SubstituteTax({
+    priorYearEmploymentIncome: 30000,
+    employmentSector: "private",
+    qualifyingShiftAndPremiums: 500,
+    writtenWaiverOfShiftRelief: false,
+    specialTourismSupplementReceived: true
+  });
+  assert.equal(result.shiftAndPremiums.eligible, false);
+  assert.equal(result.shiftAndPremiums.taxableAmount, 0);
 });
