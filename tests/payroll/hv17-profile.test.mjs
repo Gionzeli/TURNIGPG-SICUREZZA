@@ -21,6 +21,7 @@ test("normalizes a complete GPG profile without inferring the contract section",
   assert.equal(profile.ccnl, "HV17");
   assert.equal(profile.level, "4");
   assert.equal(profile.partTimeRatio, 1);
+  assert.equal(profile.dailyOrdinaryMinutes, 435);
   assert.equal(profile.warnings.length, 0);
 });
 
