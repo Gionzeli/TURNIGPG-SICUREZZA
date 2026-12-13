@@ -536,7 +536,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
       evidence.scatti = "Scatti · " + baseAmounts[1];
     }
   }
-  const deduction = /tratten|rata\s+add(?:iz|\.)|addiz(?:ionale)?\.?|add\.\s*(?:com|reg|prov)|provinc(?:iale)?|irpef|contribut|\bFIS\b|cessione|sindacal|imposta|pignor|prestito|ritenut|acconto|buoni\s+pasto/i;
+  const deduction = /tratten|rata\s+add(?:iz|\.)|addiz(?:ionale)?\.?|add\.\s*(?:com|reg|prov)|provinc(?:iale)?|irpef|contribut|\bcontr\b|\bcigs\b|\bFIS\b|cessione|sindacal|imposta|pignor|prestito|ritenut|acconto|buoni\s+pasto/i;
   const competence = /lavoro\s+ordinario|retribuzione|ferie|permess|rol\b|lav\.?\s*(?:domen|straor|not|fest)|straor|straord|domen|fest|magg|notturn|nott\.?|ind(?:ennit|\.?\s*lav)|piant(?:onato|\.?\s*fisso)|quattordicesima|tredicesima|riposo|premio|somma|increm|assog|trasfert|reperibil|rimborso|riposi|sesto\s+giorno|malattia/i;
   // Una voce Zucchetti può essere spezzata su più righe: codice/descrizione,
   // poi "Competenze" o "Trattenute" e importo sulla riga successiva.
@@ -581,10 +581,22 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     if (/C\s*\/\s*(?:DITTA|AZIE)|C\/AZIE|COASCO\s*\(FIG\.\)|FONDO\s+ASSISTENZA\s+SANITARIA/i.test(label)) continue;
     const last = amounts[amounts.length-1].value;
     if (last === null) continue;
-    const item = { code: row.code, label, withholding: null, competence: null, benefit: null, evidence: row.text.slice(0,240) };
-    // IRPEF lorda è un importo di calcolo nella colonna base, non una trattenuta netta.
-    if (/\birpef\s+lorda\b/i.test(label)) {
+    const item = { code: row.code, label, withholding: null, competence: null, benefit: null, tax_base: null, tax_deduction: null, adjustment: null, evidence: row.text.slice(0,240) };
+    // Imponibili e IRPEF lorda sono basi/valori fiscali informativi, non trattenute nette.
+    if (/\birpef\s+lorda\b|\bimponibile\s+(?:irpef|magg\s*\/\s*ind)\b/i.test(label)) {
       item.tax_base = last;
+      payrollItems.push(item);
+      continue;
+    }
+    // Le detrazioni fiscali restano separate dalle ritenute effettive.
+    if (/\bdetrazion/i.test(label)) {
+      item.tax_deduction = last;
+      payrollItems.push(item);
+      continue;
+    }
+    // L'arrotondamento viene conservato senza sommarlo alle trattenute.
+    if (/\barrotond/i.test(label)) {
+      item.adjustment = last;
       payrollItems.push(item);
       continue;
     }
