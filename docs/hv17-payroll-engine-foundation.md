@@ -109,3 +109,13 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 - L'E.D.R. fiduciario non viene incluso se lo stato del Fondo è ignoto.
 - Il modulo restituisce lordo fisso mensile e annualizzazione su 14 mensilità; non calcola straordinari, indennità variabili, imponibili, contributi, IRPEF o netto.
 - Test GitHub Actions sul commit `bb8a369bc6d4a3a6a223affdf76cab14ad27f070`: 73 test superati, 0 falliti.
+
+
+## Maggiorazioni economiche — modulo di valorizzazione isolato
+- `hv17-premium-pricing.js` valorizza i candidati contrattuali già risolti soltanto quando sono espliciti paga oraria/giornaliera di riferimento e quantità (ore o eventi).
+- Per le maggiorazioni percentuali calcola esclusivamente l'incremento, senza duplicare la paga base.
+- Supporta percentuali su base oraria, percentuali su paga giornaliera, indennità fisse per ora e importi per presenza.
+- Se manca una quantità, una base o una regola verificata, l'importo resta nullo e la voce viene segnalata per revisione.
+- Il totale resta nullo se anche una sola voce richiesta non è valorizzabile; i candidati sovrapposti non vengono cumulati automaticamente.
+- Non determina autonomamente le ore straordinarie, la fascia notturna, la qualifica del giorno o i cumuli: questi dati devono provenire dal confronto turni/cedolino e dal profilo contrattuale verificato.
+- Test GitHub Actions sul commit `df4c88d570d20adb8633c404b1b4322e9db16742`: 80 test superati, 0 falliti.
