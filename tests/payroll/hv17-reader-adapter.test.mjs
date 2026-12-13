@@ -339,3 +339,60 @@ test("Securpol IVS evidence is accepted only when company, code, label and print
   assert.equal(otherCompany.payrollLines[0].base, null);
   assert.equal(otherCompany.payrollLines[0].rate, null);
 });
+
+
+test("maps exact G4 sample payroll rows into separate accounting roles", () => {
+  const rows = [
+    { code: "8002", label: "LAVORO ORDINARIO (giorni)", competence: "1.296,43", evidence: "8002 LAVORO ORDINARIO (giorni) 22,00 58,92864 1.296,43" },
+    { code: "8016", label: "STRAOR. DOMEN./FEST. 50%", competence: "44,96", evidence: "8016 STRAOR. DOMEN./FEST. 50% 4,00 11,24072 44,96" },
+    { code: "8034", label: "LAV.DOMEN. solo magg. 15%", competence: "35,97", evidence: "8034 LAV.DOMEN. solo magg. 15% 32,00 1,12407 35,97" },
+    { code: "8019", label: "LAV. STRAORD. NOTT.35%", competence: "80,93", evidence: "8019 LAV. STRAORD. NOTT.35% 8,00 10,11665 80,93" },
+    { code: "866", label: "INDENNITA' SESTO GIORNO", competence: "17,68", evidence: "866 INDENNITA' SESTO GIORNO 3,00 5,89286 17,68" },
+    { code: "8025", label: "LAVORO STRAORD. 25%", competence: "9,37", evidence: "8025 LAVORO STRAORD. 25% 1,00 9,36727 9,37" },
+    { code: "173", label: "QUATTORDICESIMA RES.MESE", competence: "108,04", evidence: "173 QUATTORDICESIMA RES.MESE 1,00 108,03583 108,04" },
+    { code: "9191", label: "QUOTA TFR MESE INPS", evidence: "9191 QUOTA TFR MESE INPS 96,07" },
+    { code: "9824", label: "SOMMA ART.1 C.4 L.207/24", competence: "56,83", evidence: "9824 SOMMA ART.1 C.4 L.207/24 56,83" },
+    { code: "9117", label: "RATA ADDIZ.REGIONALE A.P.", withholding: "26,27", evidence: "9117 RATA ADDIZ.REGIONALE A.P. 26,27" },
+    { code: "9119", label: "RATA ADD.COMUNALE A.P.", withholding: "10,74", evidence: "9119 RATA ADD.COMUNALE A.P. 10,74" },
+    { code: "9835", label: "INCREM. ASSOG.5% L.199/25", tax_base: "253,97", evidence: "9835 INCREM. ASSOG.5% L.199/25 253,97" },
+    { code: "9837", label: "IMPONIBILE 5% L.199/25", tax_base: "253,97", evidence: "9837 IMPONIBILE 5% L.199/25 253,97" },
+    { code: "9838", label: "IMPOSTA SOST. 5% L.199/25", withholding: "12,70", evidence: "9838 IMPOSTA SOST. 5% L.199/25 12,70" },
+    { code: "9999", label: "CTR C/AZIE FASIV antic. f", competence: "10,00", evidence: "9999 CTR C/AZIE FASIV antic. f 10,00" }
+  ];
+  const result = adaptHv17ReaderResults(inputs({
+    profile: { company: "G4 VIGILANZA" },
+    payroll_items: rows
+  }));
+  const byCode = Object.fromEntries(result.payrollLines.map(line => [line.code, line]));
+  assert.equal(byCode["8002"].payrollRole, "ordinary-pay-days");
+  assert.equal(byCode["8002"].accountingCategory, "competence");
+  assert.equal(byCode["8016"].payrollRole, "sunday-holiday-premium-50");
+  assert.equal(byCode["8016"].category, null);
+  assert.equal(byCode["8034"].payrollRole, "sunday-premium-15");
+  assert.equal(byCode["8019"].payrollRole, "night-overtime-35");
+  assert.equal(byCode["866"].payrollRole, "sixth-day-allowance");
+  assert.equal(byCode["8025"].payrollRole, "overtime-25");
+  assert.equal(byCode["173"].payrollRole, "fourteenth-month-accrual");
+  assert.equal(byCode["9191"].accountingCategory, "informational");
+  assert.equal(byCode["9824"].accountingCategory, "benefit");
+  assert.equal(byCode["9117"].payrollRole, "regional-additional-tax-prior-year");
+  assert.equal(byCode["9119"].payrollRole, "municipal-additional-tax-prior-year");
+  assert.equal(byCode["9835"].accountingCategory, "tax-base");
+  assert.equal(byCode["9837"].accountingCategory, "tax-base");
+  assert.equal(byCode["9838"].accountingCategory, "tax");
+  assert.equal(byCode["9999"].accountingCategory, "employer-contribution");
+  assert.equal(result.unknownPayrollItems.length, 0);
+});
+
+test("G4 accounting mappings require exact company, code and label", () => {
+  const result = adaptHv17ReaderResults(inputs({
+    profile: { company: "G4 VIGILANZA" },
+    payroll_items: [
+      { code: "8019", label: "STRAORDINARIO NON VERIFICATO", competence: "80,93" },
+      { code: "8002", label: "LAVORO ORDINARIO", competence: "1.296,43" }
+    ]
+  }));
+  assert.equal(result.payrollLines[0].payrollRole, null);
+  assert.equal(result.payrollLines[0].accountingCategory, null);
+  assert.equal(result.payrollLines[1].payrollRole, null);
+});
