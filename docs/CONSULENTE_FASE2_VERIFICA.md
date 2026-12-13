@@ -1,0 +1,43 @@
+# Verifica complessiva — Consulente del lavoro (fase 2)
+
+Data verifica: 13 dicembre 2026  
+Branch: `consultant-phase2-rebased`  
+Commit verificato: `fb93f10e2f8e708d86e81a8702454740dc7ab1e7`
+
+## Esito sintetico
+
+La fase 2 contiene un insieme consistente di moduli indipendenti e testati, ma **non è ancora un consulente del lavoro integrato e pronto all'uso**. La pagina `consulente.html` è esplicitamente separata dai lettori turni/cedolini; non esiste ancora un flusso completo che acquisisca i risultati dei lettori, verifichi il profilo contrattuale, componga tutte le voci e produca un esito unico.
+
+## Inventario funzionale
+
+| Area | Stato verificato nel codice | Limite da risolvere |
+|---|---|---|
+| Regole HV17 | Tabelle distinte per vigilanza privata e servizi di sicurezza/fiduciari; decorrenza esplicita | Snapshot disponibile solo dal 01/12/2026 al 31/12/2026; servono versioni storiche e successive, con fonti documentate |
+| Profilo e paga fissa | Minimo, scatti, EDR condizionato e confronto con valori letti | Non comprende superminimi, assorbimenti, arretrati e tutte le condizioni individuali |
+| Maggiorazioni | Candidati separati e motore di prezzo per quantità/base esplicite | Cumuli non automatizzati; varie fattispecie richiedono classificazione o revisione manuale |
+| Turni e cedolino | Confronto quantitativo per ore, con categorie sovrapposte non sommate | Mappatura delle voci cedolino non completamente automatica; confronto monetario non eseguito dal modulo |
+| Assenze | Modulo dedicato di riconciliazione | Va completato il collegamento con tutte le causali e le regole applicabili al profilo |
+| Fisco e contributi | Funzioni per IRPEF, addizionali, contributi e alcuni trattamenti 2026 | Non costituisce ancora un cedolino fiscale completo: aliquote e condizioni individuali richiedono fonti e dati verificati |
+| Gemini | Q&A testuale con Google Search grounding e limiti dichiarati | Chiave API inserita nel browser; non è un backend protetto. Nessun PDF, OCR o dato del lettore viene integrato |
+| Privacy documenti | La pagina vieta di inviare PDF, immagini e dati identificativi | Oscuramento locale verificato e flusso documentale protetto non implementati |
+| Integrazione PWA | Pagina autonoma `consulente.html` | Nessun collegamento operativo ai lettori o salvataggio dei risultati; scelta intenzionale per non alterare la PWA |
+
+## Correzione tecnica verificata
+
+La funzione `splitHv17ShiftByCivilDateAndNight` respingeva date valide per una regex di validazione errata. La regex è stata corretta nel commit indicato. I test automatici successivi sullo stesso commit risultano entrambi **success**:
+- HV17 payroll engine tests
+- Gemini labor consultant tests
+
+La suite HV17 riporta 255 test totali, 255 superati, 0 falliti nel log del run successivo alla correzione.
+
+## Prossimo lavoro necessario (ordine vincolante)
+
+1. **Consolidare il motore**: un solo orchestratore che riceva dati già letti, applichi regole versionate, colleghi quantità/importi e restituisca voci verificate, discrepanze e dati mancanti. Nessuna modifica ai lettori esistenti.
+2. **Chiudere le regole contrattuali**: archivio per periodo, sezione, livello, orario, regime part-time e accordi applicabili; ogni regola deve avere fonte e decorrenza. Nessun cumulo presunto.
+3. **Completare il confronto economico**: paga fissa, scatti, indennità, straordinari, notturni, domeniche/festivi, riposi, assenze e trattenute, evitando doppi conteggi.
+4. **Rendere sicuro Gemini**: spostare la chiamata API dietro un backend con segreto non esposto al browser; mantenere il divieto di invio documenti finché oscuramento locale e consenso verificabile non sono implementati.
+5. **Solo dopo** progettare un'integrazione PWA separata, con test di regressione e autorizzazione esplicita prima di qualsiasi pubblicazione.
+
+## Protezione della PWA
+
+Questa verifica e i relativi moduli restano nel branch di lavoro. Non modificare lettori PDF/OCR, Service Worker, calendario, archiviazione o versione pubblicata. Non unire la PR e non distribuire senza autorizzazione esplicita.
