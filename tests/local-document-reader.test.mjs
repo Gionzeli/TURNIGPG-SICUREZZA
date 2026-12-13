@@ -852,8 +852,8 @@ Trattenute 13,54 €`;
   assert.equal(find("IRPEF lorda")?.tax_base, 458.58);
   assert.equal(find("Ritenute IRPEF")?.withholding, 235.71);
   assert.equal(find("Imposta sostitutiva L.199/25 c10")?.withholding, 3.39);
-  assert.equal(find("Addizionale regionale 2025 PUGLIA residuo 67,49")?.withholding, 33.75);
-  assert.equal(find("Addizionale comunale 2025 SANNICANDRO DI BAR residuo 27,08")?.withholding, 13.54);
+  assert.equal(find("Addizionale regionale 2025 PUGLIA residuo")?.withholding, 33.75);
+  assert.equal(find("Addizionale comunale 2025 SANNICANDRO DI BAR residuo")?.withholding, 13.54);
   assert.deepEqual(result.local_taxes.map(x => [x.kind,x.amount]), [
     ["irpef",458.58],["irpef",235.71],["regionale",33.75],["comunale",13.54]
   ]);
