@@ -157,17 +157,17 @@ function verifiedSecurpolPrintedUnitRate(item, profile, parsedAmount) {
     "Z00001": /^RETRIBUZIONE$/i,
     "Z00250": /^FERIE GODUTE$/i,
     "Z40030": /^STRAORDINARIO 30%$/i,
-    "000293": /^IND\\.?LAV\\.?DOMENICA$/i,
+    "000293": /^IND\.?LAV\.?DOMENICA$/i,
     "001226": /^BUONI PASTO CIT BARI BAT$/i,
     "001367": /^RIPOSI NON GODUTI 40%$/i,
-    "004095": /^PIANT\\.?FISSO DIURNO$/i,
-    "004096": /^IND\\.?LAV\\.?NOTT\\.? \\(SNPF\\)$/i
+    "004095": /^PIANT\.?FISSO DIURNO$/i,
+    "004096": /^IND\.?LAV\.?NOTT\.? \(SNPF\)$/i
   };
   if (!supported[code]?.test(label)) return null;
   const evidence = String(item?.evidence ?? "").trim();
-  const prefix = (code + " " + label).toUpperCase().replace(/\\s+/g, " ");
-  if (!evidence.toUpperCase().replace(/\\s+/g, " ").startsWith(prefix + " ")) return null;
-  const match = /(?:^|\\s)(\\d{1,3}(?:\\.\\d{3})*,\\d{2,5}|\\d+,\\d{2,5})\\s+(\\d+(?:,\\d{1,5})?)\\s+(ORE|GG|GIORNI|MESE)\\s+(\\(?-?\\d{1,3}(?:\\.\\d{3})*,\\d{2}\\)?|\\(?-?\\d+,\\d{2}\\)?)$/i.exec(evidence);
+  const prefix = (code + " " + label).toUpperCase().replace(/\s+/g, " ");
+  if (!evidence.toUpperCase().replace(/\s+/g, " ").startsWith(prefix + " ")) return null;
+  const match = /(?:^|\s)(\d{1,3}(?:\.\d{3})*,\d{2,5}|\d+,\d{2,5})\s+(\d+(?:,\d{1,5})?)\s+(ORE|GG|GIORNI|MESE)\s+(\(?-?\d{1,3}(?:\.\d{3})*,\d{2}\)?|\(?-?\d+,\d{2}\)?)$/i.exec(evidence);
   if (!match) return null;
   const unitRate = parseItalianNumber(match[1]);
   const quantity = parseItalianNumber(match[2]);
