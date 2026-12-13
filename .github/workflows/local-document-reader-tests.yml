@@ -6,6 +6,7 @@ on:
       - "shift-document-reader.js"
       - "index.html"
       - "tests/local-document-reader.test.mjs"
+      - "tests/shift-absence-causes.test.mjs"
       - ".github/workflows/local-document-reader-tests.yml"
   push:
     branches:
@@ -29,7 +30,7 @@ jobs:
           cp local-document-reader.js local-document-reader.mjs
           node --check local-document-reader.mjs
       - name: Run document parser tests
-        run: node --test tests/local-document-reader.test.mjs
+        run: node --test tests/local-document-reader.test.mjs tests/shift-absence-causes.test.mjs
       - name: Check inline application scripts
         run: |
           python3 - <<'PY'
