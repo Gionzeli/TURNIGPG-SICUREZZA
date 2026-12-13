@@ -6,7 +6,8 @@ const REQUIRED_WITHHELD_FIELDS = Object.freeze([
   "withheldMunicipalAddizionale",
   "withheldEmployeeSocialContribution",
   "withheldSubstituteTaxes",
-  "treatmentIntegrativoPaid"
+  "treatmentIntegrativoPaid",
+  "treatmentIntegrativoEffectivePaid"
 ]);
 
 function explicitAmount(value, label) {
@@ -54,7 +55,7 @@ export function reconcileAnnualPayrollSettlementFromMultipleCU2026({
   for (const field of REQUIRED_WITHHELD_FIELDS) {
     explicitAmount(amounts[field], "Totale CU " + field);
   }
-  const aggregatedPaid = explicitAmount(amounts.treatmentIntegrativoPaid, "Trattamento integrativo pagato nelle CU");
+  const aggregatedPaid = explicitAmount(amounts.treatmentIntegrativoEffectivePaid, "Trattamento integrativo effettivamente pagato nelle CU");
   const resultPaid = explicitAmount(trattamentoIntegrativoResult.alreadyPaid, "Trattamento integrativo già pagato");
   const aggregatedEmploymentIncome = explicitAmount(amounts.employmentIncome, "Reddito lavoro dipendente CU");
   const resultEmploymentIncome = explicitAmount(trattamentoIntegrativoResult.employmentIncome, "Reddito lavoro del calcolo TI");
@@ -86,6 +87,9 @@ export function reconcileAnnualPayrollSettlementFromMultipleCU2026({
     excludedConsolidatedCertificateIds: aggregatedCertificates.excludedConsolidatedCertificateIds,
     distinctEmploymentDays: aggregatedCertificates.distinctEmploymentDays,
     certificateReportedGrossIrpefReference: amounts.reportedGrossIrpef,
+    certificateTreatmentIntegrativoPoint391Total: amounts.treatmentIntegrativoPaid,
+    certificateTreatmentIntegrativoPreviousEmployersPaid: amounts.treatmentIntegrativoPreviousEmployersPaid,
+    certificateTreatmentIntegrativoPreviousEmployersRecovered: amounts.treatmentIntegrativoPreviousEmployersRecovered,
     reconciliation,
     status: "annual-reconciliation-from-reviewed-cu-values",
     note: "Le ritenute effettive provengono dalle CU attive dopo esclusione delle CU sostituite/conguagliate. Le imposte attese restano input separati e verificati. Il valore IRPEF lorda riportato dalle CU è mostrato solo come riferimento e non viene usato come imponibile o come imposta attesa. Il trattamento integrativo è confrontato una sola volta con il totale effettivamente erogato (punto 391); il punto 392 non è incluso."
