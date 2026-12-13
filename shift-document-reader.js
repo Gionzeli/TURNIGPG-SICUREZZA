@@ -277,15 +277,15 @@ function parseShifts(text) {
     // Le causali sono ordinate dalla più specifica alla più generica:
     // conserva la distinzione tra permessi e congedi, senza attribuire importi.
     const absenceRules = [
-      { re: /(?:LEGGE\\s*104|L\\.?\\s*104|PERMESS[OI]\\s+104|ART\\.?\\s*33|104\\s+ORE)/i, type: "permesso_104" },
-      { re: /CONGEDO\\s+PARENTALE/i, type: "congedo_parentale" },
-      { re: /CONGEDO\\s+STRAORDINARIO|ART\\.?\\s*42(?:\\s+D\\.?LGS\\.?\\s*151(?:\\/2001)?)?/i, type: "congedo_straordinario_151" },
-      { re: /MATERNIT[AÀ]|PATERNIT[AÀ]|CONGEDO\\s+OBBLIGATORIO/i, type: "maternita_paternita" },
-      { re: /MALATTIA\\s+(?:DEL\\s+)?FIGLIO/i, type: "malattia_figlio" },
+      { re: /(?:LEGGE\s*104|L\.?\s*104|PERMESS[OI]\s+104|ART\.?\s*33|104\s+ORE)/i, type: "permesso_104" },
+      { re: /CONGEDO\s+PARENTALE/i, type: "congedo_parentale" },
+      { re: /CONGEDO\s+STRAORDINARIO|ART\.?\s*42(?:\s+D\.?LGS\.?\s*151(?:\/2001)?)?/i, type: "congedo_straordinario_151" },
+      { re: /MATERNIT[AÀ]|PATERNIT[AÀ]|CONGEDO\s+OBBLIGATORIO/i, type: "maternita_paternita" },
+      { re: /MALATTIA\s+(?:DEL\s+)?FIGLIO/i, type: "malattia_figlio" },
       { re: /INFORTUNIO|INAIL/i, type: "infortunio" },
-      { re: /\\bMALATTIA\\b/i, type: "malattia" },
-      { re: /\\bFERIE\\b/i, type: "ferie" },
-      { re: /\\bPERMESS(?:O|I)\\b/i, type: "permesso" }
+      { re: /\bMALATTIA\b/i, type: "malattia" },
+      { re: /\bFERIE\b/i, type: "ferie" },
+      { re: /\bPERMESS(?:O|I)\b/i, type: "permesso" }
     ];
     const absence = absenceRules.find(rule => rule.re.test(rest));
     if (absence) {
