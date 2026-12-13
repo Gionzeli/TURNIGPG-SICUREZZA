@@ -6,6 +6,7 @@ import { reviewPayrollLedgerAmounts, reviewPayrollLineArithmetic } from "./payro
 import { calculateHv17FixedMonthlyPay } from "./hv17-fixed-monthly-pay.js";
 import { extractSecurpolFixedPayFromPages } from "./securpol-fixed-pay-extractor.js";
 import { extractG4FixedPayHeader } from "./g4-fixed-pay-extractor.js";
+import { extractSecurpolAttendanceSummary, compareSecurpolAttendanceOvertime } from "./securpol-attendance-summary.js";
 
 /**
  * Single conservative entry point for a monthly reader-to-review workflow.
@@ -70,6 +71,12 @@ export function reviewHv17PayrollPeriod({
   const isG4 = String(payrollResult?.profile?.company ?? "").trim().toUpperCase() === "G4 VIGILANZA";
   const g4FixedPayExtraction = isG4 && hasPayrollPageTexts
     ? extractG4FixedPayHeader(payrollPageTexts)
+    : null;
+  const securpolAttendanceSummary = isSecurpol && hasPayrollPageTexts
+    ? extractSecurpolAttendanceSummary(payrollPageTexts)
+    : null;
+  const securpolAttendanceOvertimeReview = securpolAttendanceSummary
+    ? compareSecurpolAttendanceOvertime({ attendanceSummary: securpolAttendanceSummary, payrollLines: adapted.payrollLines, toleranceHours })
     : null;
 
   let normalizedProfile = null;
@@ -148,6 +155,12 @@ export function reviewHv17PayrollPeriod({
       count: hoursComparison.discrepancies.length
     });
   }
+  if (securpolAttendanceOvertimeReview && securpolAttendanceOvertimeReview.status !== "match") {
+    warnings.push({
+      source: "statino presenze / cedolino Securpol",
+      reason: securpolAttendanceOvertimeReview.reason ?? "Confronto straordinario da verificare."
+    });
+  }
 
   const allShiftRowsComplete = !adapted.warnings.some(item =>
     item.source === "lettore turni" && String(item.reason ?? "").includes("incompleto")
@@ -177,6 +190,14 @@ export function reviewHv17PayrollPeriod({
       source: g4FixedPayExtraction.source ?? null,
       reason: g4FixedPayExtraction.reason ?? null
     } : null,
+    securpolAttendanceSummary: securpolAttendanceSummary ? {
+      status: securpolAttendanceSummary.status,
+      pageNumber: securpolAttendanceSummary.pageNumber ?? null,
+      values: securpolAttendanceSummary.values ?? null,
+      raw: securpolAttendanceSummary.raw ?? null,
+      reason: securpolAttendanceSummary.reason ?? null
+    } : null,
+    securpolAttendanceOvertimeReview,
     shifts: adapted.shifts,
     absences,
     payrollLines: adapted.payrollLines,
@@ -194,6 +215,7 @@ export function reviewHv17PayrollPeriod({
       fixedMonthlyPayReviewed: fixedPayReview !== null,
       monetaryRowsReviewed: true,
       payrollLineArithmeticReviewed: true,
+      attendanceOvertimeCompared: Boolean(securpolAttendanceOvertimeReview && ["match", "hours-mismatch"].includes(securpolAttendanceOvertimeReview.status)),
       monetaryComparisonPerformed: false,
       netPayCalculated: false,
       legalEntitlementCertified: false,
