@@ -316,3 +316,16 @@ La mappatura del trattamento integrativo nelle CU conguagliate ora distingue:
 
 Per le CU attive, l'importo effettivamente pagato usato dal bridge è calcolato come somma del punto 391 più il punto 398 meno il punto 400. Le CU precedenti incluse nel conguaglio vengono comunque escluse dai totali generali: il loro trattamento è recuperato dai campi di dettaglio della CU finale, senza sommare di nuovo la vecchia CU. Il punto 392 (riconosciuto ma non erogato) non entra nel pagato. Se il recupero del punto 400 supera il precedente erogato del punto 398, il dato viene bloccato.
 Fonte: istruzioni Agenzia delle Entrate CU 2026, punti 390-400 (modello riferito al periodo d'imposta 2025). La struttura dei campi è usata qui come schema di mappatura; per il conguaglio definitivo dell'anno d'imposta 2026 andranno verificate le istruzioni CU 2027 e le eventuali modifiche. La documentazione applicativa paghe conferma la distinzione tra punti 391, 398 e 400.
+
+
+## Addizionale comunale: separazione acconto/saldo e anno di competenza — 13/12/2026
+
+Il totale comunale non viene più trattato come un unico importo indistinto. L'aggregazione richiede tre campi semantici separati:
+- `withheldMunicipalAddizionaleTaxYearAdvance`: acconto riferito all'anno d'imposta oggetto del conguaglio;
+- `withheldMunicipalAddizionaleTaxYearBalance`: saldo riferito allo stesso anno d'imposta;
+- `withheldMunicipalAddizionaleFollowingYearAdvance`: acconto relativo all'anno successivo.
+
+Il conguaglio annuale somma solo acconto e saldo dell'anno corrente; l'acconto dell'anno successivo resta esposto separatamente e non viene sottratto dall'imposta dell'anno precedente. Tutti e tre gli importi sono obbligatori, anche se pari a zero: il mapping deve essere verificato sul modello CU effettivamente applicabile all'anno. Non si presume che i numeri dei punti CU restino invariati tra annualità.
+
+La distinzione è coerente con le istruzioni 730/2026, che separano le ritenute di acconto comunale, saldo e acconto dell'anno successivo (C11, C12 e C13; dati CU 26, 27 e 29). Queste istruzioni riguardano il periodo d'imposta 2025: prima di mappare le CU relative al 2026 occorrerà verificare il modello e le istruzioni CU 2027.
+Fonti: Agenzia delle Entrate, Quadro C 730/2026 e istruzioni Redditi PF 2026; Dipartimento delle Finanze, archivio aliquote comunali per anno.
