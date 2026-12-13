@@ -133,10 +133,10 @@ export function resolveHv17PremiumCandidates({
 
   if (section === "private-security") {
     if (isWeeklyRest) {
-      const recovery = Number(restRecoveryDays);
+      const recovery = restRecoveryDays === null || restRecoveryDays === undefined || restRecoveryDays === "" ? Number.NaN : Number(restRecoveryDays);
       const restRule = recovery > 7
         ? rules.premiums.weeklyRestCompensation.recoveryAfterSevenDays
-        : recovery >= 0
+        : Number.isInteger(recovery) && recovery >= 0
           ? rules.premiums.weeklyRestCompensation.recoveryWithinSevenDays
           : null;
       add("weekly_rest_compensation", restRule, "Recupero del riposo settimanale; data recupero necessaria.");
@@ -178,10 +178,10 @@ export function resolveHv17PremiumCandidates({
     if (isSunday && !isPublicHoliday) add("sunday_hourly_allowance", rules.premiums.sundayHourlyAllowance, "Ore lavorate di domenica.");
   } else {
     if (isWeeklyRest) {
-      const recovery = Number(restRecoveryDays);
+      const recovery = restRecoveryDays === null || restRecoveryDays === undefined || restRecoveryDays === "" ? Number.NaN : Number(restRecoveryDays);
       const restRule = recovery > 7
         ? rules.premiums.weeklyRestCompensation.recoveryAfterSevenDays
-        : recovery >= 0
+        : Number.isInteger(recovery) && recovery >= 0
           ? rules.premiums.weeklyRestCompensation.recoveryWithinSevenDays
           : null;
       add("weekly_rest_compensation", restRule, "Recupero del riposo settimanale; data recupero necessaria.");
