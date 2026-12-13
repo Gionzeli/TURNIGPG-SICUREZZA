@@ -61,7 +61,8 @@ export function reviewHv17PayrollPeriod({
   const absences = reconcileHv17Absences({ shiftResult, payrollResult });
   const monetaryReview = reviewPayrollLedgerAmounts(adapted.payrollLedger);
   const isSecurpol = String(payrollResult?.profile?.company ?? "").trim().toUpperCase() === "SECURPOL SPA";
-  const fixedPayExtraction = isSecurpol && payrollPageTexts.length
+  const hasPayrollPageTexts = Array.isArray(payrollPageTexts) && payrollPageTexts.length > 0;
+  const fixedPayExtraction = isSecurpol && hasPayrollPageTexts
     ? extractSecurpolFixedPayFromPages(payrollPageTexts)
     : null;
 
