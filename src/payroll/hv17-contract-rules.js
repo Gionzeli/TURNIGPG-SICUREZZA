@@ -122,7 +122,7 @@ export function resolveHv17PremiumCandidates({
   isRiskService = false,
   riskAttendanceType = null,
   isOvertime = false,
-  weeklyHoursBeforeShift = 0,
+  weeklyHoursBeforeShift = null,
   restRecoveryDays = null
 }) {
   const rules = getHv17Rules(section, referenceDate);
@@ -134,7 +134,7 @@ export function resolveHv17PremiumCandidates({
   if (section === "private-security") {
     if (isWeeklyRest) {
       const recovery = restRecoveryDays === null || restRecoveryDays === undefined || restRecoveryDays === "" ? Number.NaN : Number(restRecoveryDays);
-      const restRule = recovery > 7
+      const restRule = Number.isInteger(recovery) && recovery > 7
         ? rules.premiums.weeklyRestCompensation.recoveryAfterSevenDays
         : Number.isInteger(recovery) && recovery >= 0
           ? rules.premiums.weeklyRestCompensation.recoveryWithinSevenDays
@@ -179,7 +179,7 @@ export function resolveHv17PremiumCandidates({
   } else {
     if (isWeeklyRest) {
       const recovery = restRecoveryDays === null || restRecoveryDays === undefined || restRecoveryDays === "" ? Number.NaN : Number(restRecoveryDays);
-      const restRule = recovery > 7
+      const restRule = Number.isInteger(recovery) && recovery > 7
         ? rules.premiums.weeklyRestCompensation.recoveryAfterSevenDays
         : Number.isInteger(recovery) && recovery >= 0
           ? rules.premiums.weeklyRestCompensation.recoveryWithinSevenDays
@@ -202,12 +202,18 @@ export function resolveHv17PremiumCandidates({
         add("overtime_sunday_manual_review", overtime, "Straordinario domenicale; cumulo da verificare.");
       }
     } else if (isOvertime) {
+      const weeklyHours = weeklyHoursBeforeShift === null || weeklyHoursBeforeShift === undefined || weeklyHoursBeforeShift === ""
+        ? Number.NaN
+        : Number(weeklyHoursBeforeShift);
+      const weeklyHoursValid = Number.isFinite(weeklyHours) && weeklyHours >= 0;
       const overtime = isNight
         ? rules.premiums.overtime.weekdayNighttime
-        : Number(weeklyHoursBeforeShift) >= 48
-          ? rules.premiums.overtime.weekdayDaytimeFrom49thWeeklyHour
-          : rules.premiums.overtime.weekdayDaytimeUpTo48thWeeklyHour;
-      add("ordinary_overtime_weekday", overtime, "Straordinario feriale " + (isNight ? "notturno" : "diurno") + ".");
+        : weeklyHoursValid
+          ? weeklyHours >= 48
+            ? rules.premiums.overtime.weekdayDaytimeFrom49thWeeklyHour
+            : rules.premiums.overtime.weekdayDaytimeUpTo48thWeeklyHour
+          : null;
+      add("ordinary_overtime_weekday", overtime, "Straordinario feriale " + (isNight ? "notturno" : "diurno") + (isNight ? "." : "; monte ore settimanale precedente necessario."));
     }
   }
 
