@@ -216,9 +216,15 @@ export function adaptHv17ReaderResults({
     const specificMapping = securpolAccountingMapping(item, payrollResult.profile);
     const mapping = payrollCategory(label);
     const quantityInfo = quantityFromEvidence(item?.evidence);
-    const quantityCandidate = quantityInfo.value;
+    const explicitQuantity = parseOptionalPayrollNumber(item?.quantity);
+    const quantityCandidate = explicitQuantity ?? quantityInfo.value;
+    const explicitUnitToken = String(item?.unit ?? "").trim().toUpperCase();
+    const explicitUnit = explicitUnitToken === "ORE" ? "hours"
+      : ["GG", "GIORNO", "GIORNI"].includes(explicitUnitToken) ? "days"
+        : explicitUnitToken === "MESE" ? "months" : "unknown";
     const unitInfo = payrollQuantityUnit(item, payrollResult.profile);
-    const unit = unitInfo.unit === "unknown" && quantityInfo.unit !== "unknown" ? quantityInfo.unit : unitInfo.unit;
+    const unit = explicitUnit !== "unknown" ? explicitUnit
+      : unitInfo.unit === "unknown" && quantityInfo.unit !== "unknown" ? quantityInfo.unit : unitInfo.unit;
     const amountSource = item?.competence !== null && item?.competence !== undefined
       ? "competence"
       : item?.withholding !== null && item?.withholding !== undefined
@@ -255,7 +261,7 @@ export function adaptHv17ReaderResults({
       baseRaw: rawBase,
       rate,
       rateRaw: rawRate,
-      quantityUnitSource: unitInfo.unit !== "unknown" ? unitInfo.source : quantityInfo.source,
+      quantityUnitSource: explicitUnit !== "unknown" ? "reader-explicit-unit" : unitInfo.unit !== "unknown" ? unitInfo.source : quantityInfo.source,
       hours: canCompareHours ? quantityCandidate : null,
       amount,
       amountKind: amountSource,
