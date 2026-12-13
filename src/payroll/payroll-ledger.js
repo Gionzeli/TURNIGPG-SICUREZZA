@@ -158,7 +158,6 @@ export function reviewPayrollLedgerAmounts(ledger) {
     employerContributionsSubtotal: amount("employer-contribution"),
     socialContributionsToReviewSubtotal: amount("social-contribution-review"),
     taxableBases: {
-      incomeTax: amount("tax-base") === null ? null : null,
       rows: rowsFor("tax-base").map(row => ({
         code: row.code, label: row.label, amount: row.amount,
         includedInTotals: row.includedInTotals, reviewRequired: row.reviewRequired
