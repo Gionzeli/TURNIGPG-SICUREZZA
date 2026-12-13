@@ -26,7 +26,7 @@ export function calculateTrattamentoIntegrativoFromMultipleCU2026({
   }
 
   const employmentIncome = Number(aggregatedCertificates.amounts.employmentIncome);
-  const alreadyPaid = Number(aggregatedCertificates.amounts.treatmentIntegrativoPaid);
+  const alreadyPaid = Number(aggregatedCertificates.amounts.treatmentIntegrativoEffectivePaid);
   if (!Number.isFinite(employmentIncome) || employmentIncome < 0 ||
       !Number.isFinite(alreadyPaid) || alreadyPaid < 0) {
     throw new TypeError("Importi aggregati delle CU non validi");
