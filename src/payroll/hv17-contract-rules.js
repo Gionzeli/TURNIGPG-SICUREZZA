@@ -44,34 +44,31 @@ export const HV17_RULES = Object.freeze({
           reviewStatus: "manual-review-until-consolidated-clause-confirmed"
         },
         sundayHourlyAllowance: {
-          historicalReference: { amount: 0.71, unit: "EUR/hour" },
-          source: "Valore del testo previgente 2013-2015; continuità applicativa nel testo HV17 vigente da verificare.",
-          applicabilityVerified: false,
-          reviewStatus: "manual-review-until-consolidated-clause-confirmed"
+          amount: 0.71,
+          unit: "EUR/hour",
+          source: "HV17, lavoro domenicale: €0,71 per ogni ora effettivamente lavorata dalle 00:00 alle 24:00 della domenica, confermato nella scheda FISASCAT CISL aggiornata al periodo 01/06/2023–31/12/2026.",
+          applicabilityVerified: true
         },
         weeklyRestCompensation: {
           recoveryWithinSevenDays: { percentOfDailyPay: 30 },
           recoveryAfterSevenDays: { percentOfDailyPay: 40 },
           compensatoryRestRequired: true,
-          source: "HV17 art. lavoro nel giorno di riposo settimanale"
+          source: "HV17 art. 73: lavoro nel giorno di riposo settimanale; 30% se recupero entro il settimo giorno, 40% dopo sette giorni consecutivi di lavoro.",
+          applicabilityVerified: true
         },
         nightAttendanceAllowance: {
-          historicalReference: {
-            roadOrTransportEscort: { amount: 5.61, unit: "EUR/attendance" },
-            fixedPostOrControlRoom: { amount: 4.18, unit: "EUR/attendance" }
-          },
-          source: "Valori del testo previgente 2013-2015; articolo e continuità applicativa nel testo HV17 vigente da verificare.",
-          applicabilityVerified: false,
-          reviewStatus: "manual-review-until-consolidated-clause-confirmed"
+          roadOrTransportEscort: { amount: 5.61, unit: "EUR/attendance" },
+          fixedPostOrControlRoom: { amount: 4.18, unit: "EUR/attendance" },
+          source: "HV17, indennità per lavoro notturno: valori riportati nella scheda FISASCAT CISL aggiornata al periodo contrattuale 01/06/2023–31/12/2026.",
+          applicabilityVerified: true,
+          conditions: "Importo giornaliero per giornata di presenza in servizio notturno; zona stradale/trasporto-scorta valori oppure piantonamento fisso/sala conta/centrale operativa."
         },
         riskAttendanceAllowance: {
-          historicalReference: {
-            roadTransportEscortOrAntirapina: { amount: 3.12, unit: "EUR/attendance" },
-            fixedPostOrControlRoom: { amount: 0.65, unit: "EUR/attendance" }
-          },
-          source: "Valori del testo previgente 2013-2015; articolo e continuità applicativa nel testo HV17 vigente da verificare.",
-          applicabilityVerified: false,
-          reviewStatus: "manual-review-until-consolidated-clause-confirmed"
+          roadTransportEscortOrAntirapina: { amount: 3.12, unit: "EUR/attendance" },
+          fixedPostOrControlRoom: { amount: 0.65, unit: "EUR/attendance" },
+          source: "HV17, indennità di rischio: valori e ambiti riportati nella scheda FISASCAT CISL aggiornata al periodo contrattuale 01/06/2023–31/12/2026.",
+          applicabilityVerified: true,
+          conditions: "Importo giornaliero per presenza in servizio diurna nelle tipologie indicate; non cumulabile con l'indennità per lavoro notturno; computabile soltanto ai fini della tredicesima."
         }
       },
       ordinarySchedules: {
@@ -204,7 +201,7 @@ export function resolveHv17PremiumCandidates({
           : "Indicare la tipologia di servizio; inoltre l'importo storico non è applicato finché la continuità nel testo HV17 vigente non è verificata."
       );
     }
-    if (isSunday && !isPublicHoliday) add("sunday_hourly_allowance", null, "Valore storico €0,71/ora non applicato: continuità nel testo HV17 vigente da verificare.");
+    if (isSunday && !isPublicHoliday) add("sunday_hourly_allowance", rules.premiums.sundayHourlyAllowance, "€0,71 per ogni ora effettivamente lavorata la domenica; non moltiplicare per ore non lavorate e verificare eventuali accordi aziendali/territoriali.");
   } else {
     if (isWeeklyRest) {
       const recovery = consecutiveWorkDaysBeforeRecovery === null || consecutiveWorkDaysBeforeRecovery === undefined || consecutiveWorkDaysBeforeRecovery === "" ? Number.NaN : Number(consecutiveWorkDaysBeforeRecovery);
