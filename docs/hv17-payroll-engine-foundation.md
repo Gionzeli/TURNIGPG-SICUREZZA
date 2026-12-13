@@ -61,6 +61,7 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 - Confronta separatamente ore ordinarie, riposo, festivo, notturno e domenicale.
 - Le ore notturne e domenicali sono dimensioni sovrapposte, non totali da sommare alle ore ordinarie.
 - Le voci cedolino non mappate restano in elenco e non vengono scartate.
+- Ferie, ROL, permessi e malattia non vengono confusi con ore lavorate: avranno un confronto assenze separato.
 - Gestisce turni notturni oltre mezzanotte e quota domenicale effettiva del turno.
 - Non modifica i lettori PDF protetti e non salva né corregge automaticamente il cedolino.
 
