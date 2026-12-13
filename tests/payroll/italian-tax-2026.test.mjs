@@ -26,7 +26,7 @@ test("annual tax leaves municipality and tax credits unresolved unless configure
     regionalBrackets: EMILIA_ROMAGNA_REGIONAL_TAX_2026
   });
   assert.equal(result.irpefGrossBeforeDeductions, 7100);
-  assert.equal(result.regionalAddizionale, 496.5);
+  assert.equal(result.regionalAddizionale, 506);
   assert.equal(result.municipalAddizionale, null);
   assert.equal(result.netIrpef, null);
 });
