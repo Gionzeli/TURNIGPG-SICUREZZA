@@ -32,10 +32,10 @@ export const IRPEF_BRACKETS_2026 = Object.freeze([
   Object.freeze({ upperBound: null, rate: 0.43 })
 ]);
 
-export const EMILIA_ROMAGNA_REGIONAL_TAX_2026 = Object.freeze([
+export const PUGLIA_REGIONAL_TAX_2026 = Object.freeze([
   Object.freeze({ upperBound: 15000, rate: 0.0133 }),
-  Object.freeze({ upperBound: 28000, rate: 0.0193 }),
-  Object.freeze({ upperBound: 50000, rate: 0.0278 }),
+  Object.freeze({ upperBound: 28000, rate: 0.0213 }),
+  Object.freeze({ upperBound: 50000, rate: 0.0323 }),
   Object.freeze({ upperBound: null, rate: 0.0333 })
 ]);
 
@@ -119,5 +119,43 @@ export function calculateAnnualTax2026({ taxableIncome, regionalBrackets = null,
     netIrpef: null,
     requiresMunicipalityConfiguration: true,
     requiresTaxCreditCalculation: true
+  };
+}
+
+
+/**
+ * Municipal addizionale requires a municipality/year-specific rate and
+ * exemption rule. The exemption mode must be explicit because some thresholds
+ * are cliff exemptions (tax on the full base after threshold) and others are
+ * structured differently.
+ */
+export function calculateMunicipalAddizionale({
+  taxableIncome,
+  ratePercent,
+  exemptionThreshold = 0,
+  exemptionMode = "none"
+}) {
+  const income = positiveAmount(taxableIncome, "Imponibile comunale");
+  const rate = positiveAmount(ratePercent, "Aliquota comunale");
+  const threshold = positiveAmount(exemptionThreshold, "Soglia di esenzione");
+  if (rate > 100) throw new TypeError("Aliquota comunale non valida");
+  if (!["none", "full-base-if-exceeded", "excess-only"].includes(exemptionMode)) {
+    throw new TypeError("Modalità di esenzione comunale non valida");
+  }
+  const exempt = exemptionMode !== "none" && income <= threshold;
+  const taxableBase = exempt
+    ? 0
+    : exemptionMode === "excess-only"
+      ? Math.max(0, income - threshold)
+      : income;
+  return {
+    taxableIncome: EURO(income),
+    ratePercent: rate,
+    exemptionThreshold: threshold,
+    exemptionMode,
+    exempt,
+    taxableBase: EURO(taxableBase),
+    municipalAddizionale: EURO(taxableBase * rate / 100),
+    requiresMunicipalityYearVerification: true
   };
 }
