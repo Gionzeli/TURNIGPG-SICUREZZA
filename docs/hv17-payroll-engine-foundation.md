@@ -245,3 +245,8 @@ Test CI aggiornati: 120 superati, 0 falliti (workflow run 159).
 - Le addizionali regionale e comunale restano trattenute distinte e non vengono confuse con gli imponibili IRPEF.
 - I contributi non ancora attribuibili con certezza a dipendente o azienda rimangono in revisione; il contributo al fondo sanitario aziendale non entra nelle trattenute del lavoratore.
 - Aggiunti test di regressione sui subtotali letti nel campione: trattenute €361,69; IVS €205,31; contributo aziendale €10,00; imposte €461,97; detrazioni €222,87; imponibili €2.016,45. Sono subtotali per categoria, non un calcolo del netto.
+
+
+### Subtotali per singola voce contabile
+
+Il registro espone anche `totalsByRole`: subtotali distinti per ruolo contabile, oltre ai totali per categoria. Nel campione Securpol questo mantiene separati IVS dipendente, IRPEF trattenuta, imposta sostitutiva, addizionale regionale e addizionale comunale. Le addizionali sono importi trattenuti nel cedolino e non vengono sommate all'imponibile IRPEF; l'eventuale residuo stampato nella descrizione non viene interpretato come importo mensile né come debito residuo calcolato. I ruoli senza importo numerico leggibile restano senza totale.
