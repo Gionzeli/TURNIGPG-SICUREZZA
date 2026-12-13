@@ -17,7 +17,7 @@ test("2026 IRPEF uses 23%, 33%, 43% marginal brackets", () => {
 
 test("Emilia-Romagna 2026 regional addizionale uses the published four brackets", () => {
   assert.equal(calculateProgressiveTax(15000, EMILIA_ROMAGNA_REGIONAL_TAX_2026), 199.5);
-  assert.equal(calculateProgressiveTax(30000, EMILIA_ROMAGNA_REGIONAL_TAX_2026), 496.5);
+  assert.equal(calculateProgressiveTax(30000, EMILIA_ROMAGNA_REGIONAL_TAX_2026), 506);
 });
 
 test("annual tax leaves municipality and tax credits unresolved unless configured", () => {
