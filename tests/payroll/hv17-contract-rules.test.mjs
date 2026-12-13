@@ -1,0 +1,81 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { getHv17Rules, resolveHv17PremiumCandidates } from "../../src/payroll/hv17-contract-rules.js";
+
+test("HV17 vigilanza private and security-services have separate dated pay tables", () => {
+  const gpg = getHv17Rules("private-security");
+  const services = getHv17Rules("security-services");
+  assert.equal(gpg.monthlyMinimums["4"], 1528.88);
+  assert.equal(services.monthlyMinimums.D, 1300.00);
+  assert.equal(services.monthlyMinimums.E, 1207.14);
+  assert.equal(gpg.premiums.overtimeWeeklyRest.percent, 35);
+  assert.equal(services.premiums.overtime.weekdayNighttime.percent, 35);
+});
+
+test("GPG weekly-rest overtime is 35%, with a separate recovery compensation", () => {
+  const result = resolveHv17PremiumCandidates({
+    section: "private-security",
+    isWeeklyRest: true,
+    isOvertime: true,
+    restRecoveryDays: 5
+  });
+  assert.deepEqual(result.candidates.map(item => item.code), [
+    "weekly_rest_compensation",
+    "overtime_weekly_rest"
+  ]);
+  assert.equal(result.candidates[0].percentOfDailyPay, 30);
+  assert.equal(result.candidates[1].percent, 35);
+  assert.equal(result.premiumsSummed, false);
+});
+
+test("GPG weekly-rest compensation rises to 40% when recovery is after seven days", () => {
+  const result = resolveHv17PremiumCandidates({
+    section: "private-security",
+    isWeeklyRest: true,
+    restRecoveryDays: 8
+  });
+  assert.equal(result.candidates[0].percentOfDailyPay, 40);
+});
+
+test("security-services weekly-rest compensation is 10% or 15%, not GPG 35%", () => {
+  const within = resolveHv17PremiumCandidates({
+    section: "security-services",
+    isWeeklyRest: true,
+    restRecoveryDays: 4
+  });
+  const late = resolveHv17PremiumCandidates({
+    section: "security-services",
+    isWeeklyRest: true,
+    restRecoveryDays: 9
+  });
+  assert.equal(within.candidates[0].percentOfDailyPay, 10);
+  assert.equal(late.candidates[0].percentOfDailyPay, 15);
+  assert.equal(within.candidates.some(item => item.percent === 35), false);
+});
+
+test("security-services festive day/night percentages differ", () => {
+  const day = resolveHv17PremiumCandidates({ section: "security-services", isPublicHoliday: true });
+  const night = resolveHv17PremiumCandidates({ section: "security-services", isPublicHoliday: true, isNight: true });
+  assert.equal(day.candidates[0].percent, 40);
+  assert.equal(night.candidates[0].percent, 50);
+});
+
+test("security-services weekday overtime is 25/30 daytime and 35 nighttime", () => {
+  const first = resolveHv17PremiumCandidates({ section: "security-services", isOvertime: true, weeklyHoursBeforeShift: 47 });
+  const after = resolveHv17PremiumCandidates({ section: "security-services", isOvertime: true, weeklyHoursBeforeShift: 48 });
+  const night = resolveHv17PremiumCandidates({ section: "security-services", isOvertime: true, isNight: true });
+  assert.equal(first.candidates[0].percent, 25);
+  assert.equal(after.candidates[0].percent, 30);
+  assert.equal(night.candidates[0].percent, 35);
+});
+
+test("does not automatically stack Sunday and public holiday premiums", () => {
+  const result = resolveHv17PremiumCandidates({
+    section: "private-security",
+    isSunday: true,
+    isPublicHoliday: true,
+    isOvertime: true
+  });
+  assert.equal(result.candidates.some(item => item.code === "sunday_hourly_allowance"), false);
+  assert.equal(result.premiumsSummed, false);
+});
