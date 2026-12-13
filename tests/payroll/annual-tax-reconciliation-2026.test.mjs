@@ -87,4 +87,7 @@ test("treatment integrativo already paid above entitlement is a potential recove
   assert.equal(result.trattamentoIntegrativo.creditToWorker, 0);
   assert.equal(result.trattamentoIntegrativo.amountPotentiallyToRecover, 300);
   assert.equal(result.trattamentoIntegrativo.recoveryRequiresWithholdingAndStatutoryChecks, true);
+  // A possible TI recovery is not automatically included as tax debt.
+  assert.equal(result.totalBalance.amount, -250);
+  assert.equal(result.totalBalance.credit, 250);
 });
