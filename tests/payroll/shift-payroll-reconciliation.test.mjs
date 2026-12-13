@@ -68,3 +68,30 @@ test("counts only the Sunday portion of a Saturday overnight shift", () => {
   });
   assert.equal(result.comparisons.find(x => x.category === "sunday").expectedHours, 6);
 });
+
+
+test("does not interpret missing payroll hours as zero or report a false missing-payroll voice", () => {
+  const result = compareHv17ShiftsToPayroll({
+    shifts: [{ date: "2026-12-06", startTime: "06:00", endTime: "14:00", kind: "rest", post: "RONDA" }],
+    payrollItems: [{ label: "Riposi non goduti", code: "001367", category: "rest", hours: null }]
+  });
+  const rest = result.comparisons.find(x => x.category === "rest");
+  assert.equal(rest.comparable, false);
+  assert.equal(rest.status, "incomplete-payroll-data");
+  assert.equal(rest.differenceHours, null);
+  assert.equal(result.incompletePayrollItems.length, 1);
+  assert.equal(result.incompletePayrollItems[0].hours, null);
+});
+
+test("keeps a category comparable when all its mapped lines have explicit hours", () => {
+  const result = compareHv17ShiftsToPayroll({
+    shifts: [{ date: "2026-12-01", startTime: "06:00", endTime: "14:00", kind: "ordinary", post: "RONDA" }],
+    payrollItems: [
+      { label: "Ore ordinarie", category: "ordinary", hours: 8 },
+      { label: "Altra voce", category: "ordinary", hours: null }
+    ]
+  });
+  const ordinary = result.comparisons.find(x => x.category === "ordinary");
+  assert.equal(ordinary.comparable, false);
+  assert.equal(ordinary.status, "incomplete-payroll-data");
+});
