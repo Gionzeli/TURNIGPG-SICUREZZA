@@ -119,3 +119,19 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 - Il totale resta nullo se anche una sola voce richiesta non è valorizzabile; i candidati sovrapposti non vengono cumulati automaticamente.
 - Non determina autonomamente le ore straordinarie, la fascia notturna, la qualifica del giorno o i cumuli: questi dati devono provenire dal confronto turni/cedolino e dal profilo contrattuale verificato.
 - Test GitHub Actions sul commit `df4c88d570d20adb8633c404b1b4322e9db16742`: 80 test superati, 0 falliti.
+
+
+## TFR — quota corrente e rivalutazione isolate
+- `italian-tfr.js` calcola la quota corrente dalla retribuzione utile esplicitamente fornita divisa per 13,5.
+- L'eventuale contributo IVS dello 0,50% viene sottratto soltanto se l'applicabilità è confermata e viene fornito il relativo imponibile; non viene applicato automaticamente a tutti.
+- I mesi maturati sono un dato esplicito: il modulo non deduce frazioni di mese da date incomplete.
+- La rivalutazione usa il coefficiente percentuale ufficiale del periodo passato in input; non inventa un indice ISTAT mancante. La tassazione sostitutiva sulla rivalutazione è separata e predefinita al 17%, ma modificabile solo con input esplicito.
+- Il saldo finale considera fondo iniziale, quota maturata, rivalutazione netta, anticipazioni e trasferimenti espliciti.
+- Non calcola la tassazione separata finale, non decide la retribuzione utile, non ricostruisce anticipazioni non lette e non presume che il TFR sia rimasto in azienda anziché essere destinato a fondo pensione/Fondo Tesoreria.
+- Test GitHub Actions sul commit `be9514478f188ce6383bb97171b6bb3c997e04f9`: 87 test superati, 0 falliti.
+
+### Riferimenti metodologici TFR
+- Art. 2120 c.c.: quota annua pari alla retribuzione utile divisa per 13,5; rivalutazione del fondo pregresso con 1,5% fisso più 75% della variazione FOI; frazioni di anno secondo le regole applicabili.
+- Art. 3, ultimo comma, L. 297/1982: contributo aggiuntivo 0,50% nei casi previsti.
+- Assolombarda, nota tecnica sul calcolo della rivalutazione TFR: https://www.assolombarda.it/servizi/fisco/documenti/la-rivalutazione-del-tfr
+- Consulenti del Lavoro Milano, materiale tecnico sull'art. 2120 c.c.: https://consulentidellavoro.mi.it/wp-content/uploads/2023/07/4.-Il-Trattamento-di-Fine-Rapporto.pdf
