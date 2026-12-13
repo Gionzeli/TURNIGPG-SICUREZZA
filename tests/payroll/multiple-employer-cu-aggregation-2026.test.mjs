@@ -126,7 +126,7 @@ test("rejects cross-employer consolidation when the previous employer also has a
         amounts: amounts()
       }
     ]
-  }), /CU consolidata di un sostituto/);
+  }), /già stata esclusa da un altro conguaglio/);
 });
 
 test("requires every money field, including explicit zero values", () => {
