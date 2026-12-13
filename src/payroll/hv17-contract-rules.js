@@ -152,6 +152,7 @@ export function resolveHv17PremiumCandidates({
   isRiskService = false,
   riskAttendanceType = null,
   isOvertime = false,
+  weeklyRestRecoveryConfirmed = false,
   weeklyHoursBeforeShift = null,
   consecutiveWorkDaysBeforeRecovery = null
 }) {
@@ -170,7 +171,11 @@ export function resolveHv17PremiumCandidates({
           ? rules.premiums.weeklyRestCompensation.recoveryWithinSevenDays
           : null;
       add("weekly_rest_compensation", restRule, "Recupero del riposo settimanale; data recupero necessaria.");
-      if (isOvertime) add("overtime_weekly_rest", rules.premiums.overtimeWeeklyRest, "Straordinario nel giorno di riposo settimanale con diritto al recupero.");
+      if (isOvertime) add(
+        "overtime_weekly_rest",
+        weeklyRestRecoveryConfirmed === true ? rules.premiums.overtimeWeeklyRest : null,
+        "Straordinario nel giorno di riposo settimanale: il 35% dell'art. 79 richiede il diritto al recupero compensativo esplicitamente confermato."
+      );
     } else if (isPublicHoliday) {
       add("public_holiday_work", null, "Maggiorazione storica 35% non applicata: continuità nel testo HV17 vigente da verificare.");
       if (isOvertime) add("overtime_public_holiday", rules.premiums.overtimePublicHoliday, "Straordinario in giorno di festività nazionale o infrasettimanale; cumulo da verificare.");
