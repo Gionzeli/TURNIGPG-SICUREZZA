@@ -5,7 +5,8 @@ import {
   calculateEmployeeSocialContribution,
   calculateProgressiveTax,
   calculate2026SubstituteTax,
-  EMILIA_ROMAGNA_REGIONAL_TAX_2026,
+  PUGLIA_REGIONAL_TAX_2026,
+  calculateMunicipalAddizionale,
   IRPEF_BRACKETS_2026
 } from "../../src/payroll/italian-tax-2026.js";
 
@@ -15,18 +16,19 @@ test("2026 IRPEF uses 23%, 33%, 43% marginal brackets", () => {
   assert.equal(calculateProgressiveTax(60000, IRPEF_BRACKETS_2026), 18000);
 });
 
-test("Emilia-Romagna 2026 regional addizionale uses the published four brackets", () => {
-  assert.equal(calculateProgressiveTax(15000, EMILIA_ROMAGNA_REGIONAL_TAX_2026), 199.5);
-  assert.equal(calculateProgressiveTax(30000, EMILIA_ROMAGNA_REGIONAL_TAX_2026), 506);
+test("Puglia 2026 regional addizionale uses the updated four brackets", () => {
+  assert.equal(calculateProgressiveTax(15000, PUGLIA_REGIONAL_TAX_2026), 199.5);
+  assert.equal(calculateProgressiveTax(30000, PUGLIA_REGIONAL_TAX_2026), 536.5);
+  assert.equal(calculateProgressiveTax(60000, PUGLIA_REGIONAL_TAX_2026), 1691.5);
 });
 
 test("annual tax leaves municipality and tax credits unresolved unless configured", () => {
   const result = calculateAnnualTax2026({
     taxableIncome: 30000,
-    regionalBrackets: EMILIA_ROMAGNA_REGIONAL_TAX_2026
+    regionalBrackets: PUGLIA_REGIONAL_TAX_2026
   });
   assert.equal(result.irpefGrossBeforeDeductions, 7100);
-  assert.equal(result.regionalAddizionale, 506);
+  assert.equal(result.regionalAddizionale, 536.5);
   assert.equal(result.municipalAddizionale, null);
   assert.equal(result.netIrpef, null);
 });
@@ -81,4 +83,36 @@ test("2026 renewal increase relief applies at the 33000-euro prior-year threshol
   assert.equal(result.renewal.eligible, true);
   assert.equal(result.renewal.substituteRatePercent, 5);
   assert.equal(result.renewal.substituteTax, 60);
+});
+
+test("municipal addizionale supports explicit cliff exemption and excess-only modes", () => {
+  const exempt = calculateMunicipalAddizionale({
+    taxableIncome: 10000,
+    ratePercent: 0.75,
+    exemptionThreshold: 10000,
+    exemptionMode: "full-base-if-exceeded"
+  });
+  const cliff = calculateMunicipalAddizionale({
+    taxableIncome: 10001,
+    ratePercent: 0.75,
+    exemptionThreshold: 10000,
+    exemptionMode: "full-base-if-exceeded"
+  });
+  const excess = calculateMunicipalAddizionale({
+    taxableIncome: 10001,
+    ratePercent: 0.75,
+    exemptionThreshold: 10000,
+    exemptionMode: "excess-only"
+  });
+  assert.equal(exempt.municipalAddizionale, 0);
+  assert.equal(cliff.municipalAddizionale, 75.01);
+  assert.equal(excess.municipalAddizionale, 0.01);
+});
+
+test("municipal addizionale requires explicit valid exemption mode", () => {
+  assert.throws(() => calculateMunicipalAddizionale({
+    taxableIncome: 20000,
+    ratePercent: 0.75,
+    exemptionMode: "guess"
+  }), /Modalità di esenzione/);
 });
