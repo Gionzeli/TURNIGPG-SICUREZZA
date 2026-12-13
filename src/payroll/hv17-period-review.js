@@ -148,6 +148,13 @@ export function reviewHv17PayrollPeriod({
       reason: "Confronto non eseguito: " + comparisonError
     });
   }
+  if (hoursComparison?.hasOverlappingShifts) {
+    warnings.push({
+      source: "confronto turni",
+      reason: "Rilevate sovrapposizioni temporali tra turni: verificare duplicati OCR o turni simultanei prima di validare i totali.",
+      count: hoursComparison.overlappingShiftPairs.length
+    });
+  }
   if (hoursComparison?.discrepancies.length) {
     warnings.push({
       source: "confronto ore",
