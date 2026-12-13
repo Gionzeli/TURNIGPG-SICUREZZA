@@ -97,11 +97,13 @@ test("does not mark comparison ready when a shift is incomplete or rest overlaps
     evidence: "H01 LAVORO ORDINARIO ORE 8,00 12,50 100,00"
   }];
   const overlap = adaptHv17ReaderResults(inputs({
-    shifts: [{ date: "2026-12-25", type: "turno", post: "RONDA", start_time: "06:00", end_time: "14:00" }]
+    shifts: [{ date: "2026-12-25", type: "turno", post: "RONDA", start_time: "06:00", end_time: "14:00" }],
+    payroll_items: validPayroll
   }, ["2026-12-25"]));
   assert.equal(overlap.comparisonReady, false);
   const incomplete = adaptHv17ReaderResults(inputs({
-    shifts: [{ date: "2026-12-01", type: "turno", post: "", start_time: "06:00", end_time: "14:00" }]
+    shifts: [{ date: "2026-12-01", type: "turno", post: "", start_time: "06:00", end_time: "14:00" }],
+    payroll_items: validPayroll
   }));
   assert.equal(incomplete.comparisonReady, false);
 });
