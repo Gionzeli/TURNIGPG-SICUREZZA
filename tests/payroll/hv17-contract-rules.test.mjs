@@ -31,7 +31,7 @@ test("premium candidates reject dates outside the verified HV17 snapshot", () =>
   }), /non applicabile alla data/);
 });
 
-test("GPG weekly-rest overtime is 35%, with a separate recovery compensation", () => {
+test("GPG weekly-rest recovery compensation is separate from unverified overtime premium", () => {
   const result = resolveHv17PremiumCandidates({
     section: "private-security",
     isWeeklyRest: true,
