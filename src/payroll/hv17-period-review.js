@@ -2,6 +2,7 @@ import { adaptHv17ReaderResults } from "./hv17-reader-adapter.js";
 import { reconcileHv17Absences } from "./hv17-absence-reconciliation.js";
 import { compareHv17ShiftsToPayroll } from "./shift-payroll-reconciliation.js";
 import { normalizeHv17EmploymentProfile } from "./hv17-profile.js";
+import { reviewPayrollLedgerAmounts } from "./payroll-ledger.js";
 
 /**
  * Single conservative entry point for a monthly reader-to-review workflow.
@@ -54,6 +55,7 @@ export function reviewHv17PayrollPeriod({
   }
 
   const absences = reconcileHv17Absences({ shiftResult, payrollResult });
+  const monetaryReview = reviewPayrollLedgerAmounts(adapted.payrollLedger);
 
   let normalizedProfile = null;
   const profileWarnings = [];
@@ -123,6 +125,7 @@ export function reviewHv17PayrollPeriod({
     absences,
     payrollLines: adapted.payrollLines,
     payrollLedger: adapted.payrollLedger,
+    monetaryReview,
     hoursComparison,
     warnings,
     readiness: {
@@ -131,6 +134,7 @@ export function reviewHv17PayrollPeriod({
       absenceDatesCompared: absences.dailyComparison.length > 0,
       allPayrollLinesClassified: adapted.unknownPayrollItems.length === 0,
       contractProfileValidated: profileValid && normalizedProfile !== null,
+      monetaryRowsReviewed: true,
       monetaryComparisonPerformed: false,
       netPayCalculated: false,
       legalEntitlementCertified: false,
