@@ -72,7 +72,7 @@ export function calculateTreatmentIntegrativo2026({
   let reason = null;
 
   if (income <= 15000) {
-    const workRatio = Math.floor((days / 365) * 10000) / 10000;
+    const workRatio = days / 365;
     thresholdForLowIncome = Math.max(0, deduction - 75 * workRatio);
     const conditionMet = grossTax > thresholdForLowIncome;
     entitlement = conditionMet ? EURO(1200 * workRatio) : 0;
