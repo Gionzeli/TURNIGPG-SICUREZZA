@@ -191,3 +191,18 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 - I codici quantità G4 restano subordinati a società, codice e descrizione esatta. Un codice G4 non viene riutilizzato per Securpol o per una descrizione discordante.
 - Le voci Securpol senza una mappatura documentata restano in revisione manuale; nessun codice è stato inventato.
 - Test CI: 118 superati, 0 falliti (workflow GitHub Actions run 150).
+
+
+## Mappatura campione Securpol / Zucchetti — 13/12/2026
+
+La mappatura è basata sul cedolino Securpol Zucchetti presente nell'archivio, periodo settembre 2026. Si attiva soltanto con azienda `SECURPOL SPA` e corrispondenza esatta codice + descrizione; le varianti OCR non verificate restano manuali.
+
+- Quantità e unità: `Z00001` retribuzione (giorni); `Z00250` ferie godute (giorni); `Z40030` straordinario 30% (ore); `000293` indennità lavoro domenicale (ore); `001226` buoni pasto (giorni); `001367` riposi non goduti 40% (giorni); `004095` piantonamento fisso diurno (giorni); `004096` indennità lavoro notturno SNPF (giorni); `004101` contributo COASCO figurativo (mese).
+- Trattenute/altre voci: `400033` cessione salari; `ZPS000` trattenuta sindacale; `ZP9960` arrotondamento mese precedente.
+- Contributi: `Z00000` IVS; `Z00055` FIS; `Z00071` CIGS; `000097` COASCO. La ripartizione non certa resta esplicitamente in revisione.
+- Fondo sanitario `000729` è marcato come contributo a carico ditta, non trattenuta del lavoratore.
+- Fiscalità: `F02000` imponibile IRPEF; `F02010` IRPEF lorda; `F02500` detrazioni lavoro dipendente; `F02801` ulteriore detrazione; `F03020` ritenute IRPEF; `F03321` imponibile sostitutiva; `F03326` imposta sostitutiva; `F09110` addizionale regionale; `F09130` addizionale comunale.
+- Il parser legge la quantità immediatamente associata all'unità esplicita `ORE`, `GG` o `MESE`, anche quando il documento stampa cinque decimali (es. `40,50000 ORE`). Non scambia la base di calcolo per la quantità.
+- Le ore straordinarie sono esposte come ruolo separato e non sommate alle ore ordinarie nel confronto grezzo; importi, aliquote e cumuli non sono ancora convalidati automaticamente.
+
+Test CI aggiornati: 120 superati, 0 falliti (workflow run 159).
