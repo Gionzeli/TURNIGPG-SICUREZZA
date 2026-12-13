@@ -71,4 +71,6 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 ## Fonti contrattuali consultate
 - FISASCAT CISL Roma e Lazio, CCNL Vigilanza Privata (HV17): https://fisascatcislromaelazio.it/contratti/vigilanza-privata
 - FISASCAT CISL Roma e Lazio, CCNL Servizi Fiduciari (HV17): https://fisascatcislromaelazio.it/contratti/servizi-fiduciari
+- Ministero del Lavoro, Legge di Bilancio 2026 (IRPEF 33%, agevolazioni rinnovi e maggiorazioni): https://www.lavoro.gov.it/notizie/pagine/legge-di-bilancio-2026-le-principali-misure-lavoratori-imprese-e-famiglie
+- Regione Emilia-Romagna, aliquote addizionale regionale 2026: https://finanze.regione.emilia-romagna.it/tributi-regionali/imposte/addizionale-irpef/quanto-come-e-quando-si-paga
 - Ministero del Lavoro, Decreto Direttoriale n. 50/2024 e tabelle costo medio orario (da non confondere con la paga base): https://www.lavoro.gov.it/temi-e-priorita-rapporti-di-lavoro-e-relazioni-industriali/focus/decreto-direttoriale-n.-50-dell8
