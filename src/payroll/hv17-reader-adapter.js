@@ -31,14 +31,20 @@ function parseOptionalPayrollNumber(value) {
 function parsePayrollAmount(value) {
   if (value === null || value === undefined || value === "") return null;
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  const raw = String(value).trim().replace(/[€\s]/g, "");
-  if (/^-?\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(raw) || /^-?\d+,\d{1,2}$/.test(raw)) {
-    return parseItalianNumber(raw);
+  const source = String(value).trim().replace(/[€\\s]/g, "");
+  const parenthesized = /^\\(.*\\)$/.test(source);
+  const raw = parenthesized ? source.slice(1, -1) : source;
+  let parsed = null;
+  if (/^-?\\d{1,3}(?:\\.\\d{3})+,\\d{1,2}$/.test(raw) || /^-?\\d+,\\d{1,2}$/.test(raw)) {
+    parsed = parseItalianNumber(raw);
+  } else if (/^-?\\d{1,3}(?:\\.\\d{3})+$/.test(raw)) {
+    parsed = Number(raw.replace(/\\./g, ""));
+  } else if (/^-?\\d+(?:\\.\\d{1,2})?$/.test(raw) || /^-?\\d+$/.test(raw)) {
+    parsed = Number(raw);
   }
-  if (/^-?\d{1,3}(?:\.\d{3})+$/.test(raw)) return Number(raw.replace(/\./g, ""));
-  if (/^-?\d+(?:\.\d{1,2})?$/.test(raw)) return Number(raw);
-  if (/^-?\d+$/.test(raw)) return Number(raw);
-  return null;
+  if (!Number.isFinite(parsed)) return null;
+  // Parentheses are a conventional accounting negative sign; never discard it.
+  return parenthesized ? -Math.abs(parsed) : parsed;
 }
 
 
