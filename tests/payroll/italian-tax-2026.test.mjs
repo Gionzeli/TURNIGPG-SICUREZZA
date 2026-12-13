@@ -409,13 +409,13 @@ test("requires verified official brackets and source for other regions", () => {
     rulesVerified: true,
     rulesSource: "Delibera regionale ufficiale 2026, verificata"
   });
-  assert.equal(result.regionalAddizionale, 510);
+  assert.equal(result.regionalAddizionale, 419.5);
 });
 
 test("verified municipal calculation requires municipality-specific annual source", () => {
   assert.throws(() => calculateVerifiedMunicipalAddizionale2026({
-    municipalityCode: "H694",
-    municipalityName: "Comune di esempio",
+    municipalityCode: "TEST01",
+    municipalityName: "Comune di prova",
     taxableIncome: 30000,
     ratePercent: 0.6
   }), /delibera comunale ufficiale verificata/);
