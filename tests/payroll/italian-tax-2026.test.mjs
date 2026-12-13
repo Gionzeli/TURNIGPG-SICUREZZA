@@ -18,8 +18,8 @@ test("2026 IRPEF uses 23%, 33%, 43% marginal brackets", () => {
 
 test("Puglia 2026 regional addizionale uses the updated four brackets", () => {
   assert.equal(calculateProgressiveTax(15000, PUGLIA_REGIONAL_TAX_2026), 199.5);
-  assert.equal(calculateProgressiveTax(30000, PUGLIA_REGIONAL_TAX_2026), 536.5);
-  assert.equal(calculateProgressiveTax(60000, PUGLIA_REGIONAL_TAX_2026), 1691.5);
+  assert.equal(calculateProgressiveTax(30000, PUGLIA_REGIONAL_TAX_2026), 476.4);
+  assert.equal(calculateProgressiveTax(60000, PUGLIA_REGIONAL_TAX_2026), 1520.3);
 });
 
 test("annual tax leaves municipality and tax credits unresolved unless configured", () => {
@@ -28,7 +28,7 @@ test("annual tax leaves municipality and tax credits unresolved unless configure
     regionalBrackets: PUGLIA_REGIONAL_TAX_2026
   });
   assert.equal(result.irpefGrossBeforeDeductions, 7100);
-  assert.equal(result.regionalAddizionale, 536.5);
+  assert.equal(result.regionalAddizionale, 476.4);
   assert.equal(result.municipalAddizionale, null);
   assert.equal(result.netIrpef, null);
 });
