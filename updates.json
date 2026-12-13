@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.461",
+    "d": "2026-12-13",
+    "t": "Busta paga: voci riconosciute conservate e consultabili",
+    "b": "La sezione Busta paga mostra le voci economiche riconosciute dal cedolino, conserva importi e prove di lettura dopo il salvataggio e include questi dati nei backup. Il lettore identifica anche azienda e mese per distinguere i modelli Securpol e G4. La sezione Turni e il relativo lettore restano separati. Versione PWA e cache allineate a 3.461."
+  },
+  {
     "v": "3.460",
     "d": "2026-12-13",
     "t": "Corretto esito importazione quando i turni sono già presenti",
