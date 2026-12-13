@@ -420,8 +420,8 @@ test("verified municipal calculation requires municipality-specific annual sourc
     ratePercent: 0.6
   }), /delibera comunale ufficiale verificata/);
   const result = calculateVerifiedMunicipalAddizionale2026({
-    municipalityCode: "H694",
-    municipalityName: "Comune di esempio",
+    municipalityCode: "TEST01",
+    municipalityName: "Comune di prova",
     taxableIncome: 30000,
     ratePercent: 0.6,
     exemptionThreshold: 10000,
