@@ -37,6 +37,7 @@ export function calculateEmployerLaborCost2026({
   grossPayrollScope,
   inpsContributionResult,
   employerCostItems,
+  requiredEmployerCostTypes = ["tfr_accrual", "inail"],
   otherEmployerCredits = []
 }) {
   const date = textValue(referenceDate, "Data di riferimento");
@@ -115,6 +116,18 @@ export function calculateEmployerLaborCost2026({
     };
   });
 
+  if (!Array.isArray(requiredEmployerCostTypes) || requiredEmployerCostTypes.length === 0) {
+    throw new TypeError("Le componenti obbligatorie del costo aziendale devono essere esplicite");
+  }
+  const requiredTypes = [...new Set(requiredEmployerCostTypes.map((type, index) => {
+    const value = textValue(type, "Tipo costo obbligatorio " + (index + 1));
+    if (!ALLOWED_COST_TYPES.has(value)) {
+      throw new TypeError("Tipo costo obbligatorio non riconosciuto: " + value);
+    }
+    return value;
+  }))];
+  const presentTypes = new Set(costs.map(item => item.type));
+  const missingRequiredCostTypes = requiredTypes.filter(type => !presentTypes.has(type));
   const otherCostsTotal = EURO(costs.reduce((sum, item) => sum + item.amount, 0));
   const otherCreditsTotal = EURO(credits.reduce((sum, item) => sum + item.amount, 0));
   const grossCost = EURO(gross + employerInps + otherCostsTotal);
@@ -139,9 +152,12 @@ export function calculateEmployerLaborCost2026({
     otherEmployerCostsTotal: otherCostsTotal,
     otherEmployerCredits: credits,
     otherEmployerCreditsTotal: otherCreditsTotal,
+    requiredEmployerCostTypes: requiredTypes,
+    missingRequiredCostTypes,
+    estimateCompleteness: missingRequiredCostTypes.length === 0 ? "complete-required-cost-items" : "incomplete-missing-required-cost-items",
     employerCostBeforeOtherCredits: grossCost,
     estimatedEmployerLaborCost: netCost,
     status: "estimated-from-explicit-verified-cost-items",
-    note: "Stima costruita solo dagli importi forniti. Non calcola automaticamente imponibile lordo, INAIL, TFR, ratei di tredicesima/quattordicesima, fondi, agevolazioni o costo annuo. Verificare che ogni voce sia riferita allo stesso periodo e che la retribuzione lorda non includa già componenti conteggiate separatamente."
+    note: "Stima costruita solo dagli importi forniti. Non calcola automaticamente imponibile lordo, INAIL, TFR, ratei di tredicesima/quattordicesima, fondi, agevolazioni o costo annuo. Il totale non è completo se mancano le componenti obbligatorie indicate. Verificare che ogni voce sia riferita allo stesso periodo e che la retribuzione lorda non includa già componenti conteggiate separatamente."
   };
 }
