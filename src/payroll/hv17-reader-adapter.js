@@ -7,6 +7,17 @@ function parseItalianNumber(value) {
   return Number.isFinite(number) ? number : null;
 }
 
+function quantityFromEvidence(evidence) {
+  const match = String(evidence ?? "").match(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*(ORE|GG|GIORNI|MESE)(?=\s|$)/i);
+  if (!match) return { value: firstQuantityCandidate(evidence), unit: "unknown", source: "fallback" };
+  const unitToken = match[2].toUpperCase();
+  return {
+    value: parseItalianNumber(match[1]),
+    unit: unitToken === "ORE" ? "hours" : unitToken === "MESE" ? "months" : "days",
+    source: "explicit-evidence-unit"
+  };
+}
+
 function firstQuantityCandidate(evidence) {
   const match = String(evidence ?? "").match(/(?:^|\s)(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})(?=\s|$)/);
   return match ? parseItalianNumber(match[1]) : null;
@@ -28,12 +39,30 @@ function parsePayrollAmount(value) {
 
 function payrollQuantityUnit(item, profile) {
   const label = String(item?.label ?? "");
-  if (/\(\s*giorni?\s*\)/i.test(label)) return { unit: "days", source: "label" };
-  if (/\bore\b/i.test(label)) return { unit: "hours", source: "label" };
-
   const company = String(profile?.company ?? "").trim().toUpperCase();
+  const code = String(item?.code ?? "").trim();
+
+  if (company === "SECURPOL SPA") {
+    const rows = {
+      "Z00001": { pattern: /^RETRIBUZIONE$/i, unit: "days" },
+      "Z00250": { pattern: /^FERIE GODUTE$/i, unit: "days" },
+      "Z40030": { pattern: /^STRAORDINARIO 30%$/i, unit: "hours" },
+      "000293": { pattern: /^IND\.?LAV\.?DOMENICA$/i, unit: "hours" },
+      "001226": { pattern: /^BUONI PASTO CIT BARI BAT$/i, unit: "days" },
+      "001367": { pattern: /^RIPOSI NON GODUTI 40%$/i, unit: "days" },
+      "004095": { pattern: /^PIANT\.?FISSO DIURNO$/i, unit: "days" },
+      "004096": { pattern: /^IND\.?LAV\.?NOTT\.? \(SNPF\)$/i, unit: "days" },
+      "004101": { pattern: /^CONTRIBUTO COASCO \(FIG\.\)$/i, unit: "months" },
+      "Z00000": { pattern: /^CONTRIBUTO IVS$/i, unit: "unknown" },
+      "Z00055": { pattern: /^FIS D\.LGS\.148\/2015 OLTRE 15DIP$/i, unit: "unknown" },
+      "Z00071": { pattern: /^CONTRIBUTO CIGS$/i, unit: "unknown" },
+      "000097": { pattern: /^CONTR COASCO$/i, unit: "unknown" }
+    };
+    const rule = rows[code];
+    if (rule?.pattern.test(label)) return { unit: rule.unit, source: "SECURPOL-ZUCCHETTI-sample-v1" };
+  }
+
   if (company === "G4 VIGILANZA") {
-    const code = String(item?.code ?? "").trim();
     const g4Rows = {
       "8002": { pattern: /^LAVORO ORDINARIO\s*\(giorni\)$/i, unit: "days" },
       "8016": { pattern: /^STRAOR\.\s*DOMEN\.\/FEST\.\s*50%$/i, unit: "hours" },
@@ -45,7 +74,46 @@ function payrollQuantityUnit(item, profile) {
     const rule = g4Rows[code];
     if (rule?.pattern.test(label)) return { unit: rule.unit, source: "G4-layout-sample-v1" };
   }
+
+  if (/\(\s*giorni?\s*\)/i.test(label)) return { unit: "days", source: "label" };
+  if (/\bore\b/i.test(label)) return { unit: "hours", source: "label" };
   return { unit: "unknown", source: "not-verified" };
+}
+
+function securpolAccountingMapping(item, profile) {
+  if (String(profile?.company ?? "").trim().toUpperCase() !== "SECURPOL SPA") return null;
+  const code = String(item?.code ?? "").trim();
+  const label = String(item?.label ?? "");
+  const rows = {
+    "Z00001": { pattern: /^RETRIBUZIONE$/i, role: "ordinary-pay", accountingCategory: "competence" },
+    "Z00250": { pattern: /^FERIE GODUTE$/i, role: "vacation-paid", accountingCategory: "competence" },
+    "Z40030": { pattern: /^STRAORDINARIO 30%$/i, role: "overtime-30", accountingCategory: "competence" },
+    "000293": { pattern: /^IND\.?LAV\.?DOMENICA$/i, role: "sunday-work-allowance", accountingCategory: "competence" },
+    "001226": { pattern: /^BUONI PASTO CIT BARI BAT$/i, role: "meal-voucher", accountingCategory: "benefit" },
+    "001367": { pattern: /^RIPOSI NON GODUTI 40%$/i, role: "weekly-rest-not-recovered-40", accountingCategory: "competence" },
+    "004095": { pattern: /^PIANT\.?FISSO DIURNO$/i, role: "fixed-day-post-allowance", accountingCategory: "competence" },
+    "004096": { pattern: /^IND\.?LAV\.?NOTT\.? \(SNPF\)$/i, role: "night-work-allowance-snpf", accountingCategory: "competence" },
+    "004101": { pattern: /^CONTRIBUTO COASCO \(FIG\.\)$/i, role: "coasco-figurative", accountingCategory: "informational" },
+    "400033": { pattern: /^CESSIONE SALARI$/i, role: "salary-assignment", accountingCategory: "withholding" },
+    "ZP9960": { pattern: /^ARROTOND\. MESE PR\.$/i, role: "previous-month-rounding", accountingCategory: "rounding" },
+    "ZPS000": { pattern: /^TRATTENUTA SINDACALE$/i, role: "union-dues", accountingCategory: "withholding" },
+    "000729": { pattern: /^FONDO ASSITENZA SANITARIA$/i, role: "employer-health-fund", accountingCategory: "employer-contribution" },
+    "Z00000": { pattern: /^CONTRIBUTO IVS$/i, role: "ivs-employee-contribution", accountingCategory: "employee-social-contribution" },
+    "Z00055": { pattern: /^FIS D\.LGS\.148\/2015 OLTRE 15DIP$/i, role: "fis-contribution", accountingCategory: "social-contribution-review" },
+    "Z00071": { pattern: /^CONTRIBUTO CIGS$/i, role: "cigs-contribution", accountingCategory: "social-contribution-review" },
+    "000097": { pattern: /^CONTR COASCO$/i, role: "coasco-contribution-review", accountingCategory: "social-contribution-review" },
+    "F02000": { pattern: /^IMPONIBILE IRPEF$/i, role: "income-taxable-base", accountingCategory: "tax-base" },
+    "F02010": { pattern: /^IRPEF LORDA$/i, role: "gross-irpef", accountingCategory: "tax" },
+    "F02500": { pattern: /^DETRAZIONI LAV\.DIP\.$/i, role: "employee-tax-deduction", accountingCategory: "tax-deduction" },
+    "F02801": { pattern: /^ULTERIORE DETRAZIONE L\.207\/24$/i, role: "additional-tax-deduction", accountingCategory: "tax-deduction" },
+    "F03020": { pattern: /^RITENUTE IRPEF$/i, role: "net-irpef-withheld", accountingCategory: "withholding" },
+    "F03321": { pattern: /^IMPONIBILE MAGG\/IND\. L\.199\/25 C10$/i, role: "substitute-tax-base", accountingCategory: "tax-base" },
+    "F03326": { pattern: /^IMPOSTA SOSTITUTIVA L\.199\/25 C10$/i, role: "substitute-tax", accountingCategory: "tax" },
+    "F09110": { pattern: /^ADDIZIONALE REGIONALE$/i, role: "regional-additional-tax", accountingCategory: "withholding" },
+    "F09130": { pattern: /^ADDIZIONALE COMUNALE$/i, role: "municipal-additional-tax", accountingCategory: "withholding" }
+  };
+  const rule = rows[code];
+  return rule?.pattern.test(label) ? rule : null;
 }
 
 function payrollCategory(label) {
@@ -140,10 +208,12 @@ export function adaptHv17ReaderResults({
 
   const payrollLines = payrollResult.payroll_items.map(item => {
     const label = String(item?.label ?? "");
+    const specificMapping = securpolAccountingMapping(item, payrollResult.profile);
     const mapping = payrollCategory(label);
-    const quantityCandidate = firstQuantityCandidate(item?.evidence);
+    const quantityInfo = quantityFromEvidence(item?.evidence);
+    const quantityCandidate = quantityInfo.value;
     const unitInfo = payrollQuantityUnit(item, payrollResult.profile);
-    const unit = unitInfo.unit;
+    const unit = unitInfo.unit === "unknown" && quantityInfo.unit !== "unknown" ? quantityInfo.unit : unitInfo.unit;
     const amountSource = item?.competence !== null && item?.competence !== undefined
       ? "competence"
       : item?.withholding !== null && item?.withholding !== undefined
@@ -164,9 +234,12 @@ export function adaptHv17ReaderResults({
       label,
       category: mapping.category,
       categoryReason: mapping.reason,
+      accountingCategory: specificMapping?.accountingCategory ?? null,
+      payrollRole: specificMapping?.role ?? null,
+      mappingStatus: specificMapping ? "verified-sample" : "unmapped",
       quantityCandidate,
       quantityUnit: unit,
-      quantityUnitSource: unitInfo.source,
+      quantityUnitSource: unitInfo.unit !== "unknown" ? unitInfo.source : quantityInfo.source,
       hours: canCompareHours ? quantityCandidate : null,
       amount,
       amountKind: amountSource,
