@@ -700,6 +700,28 @@ test("LETTore turni congelato 3.444: PDF Securpol 11-17 dicembre, 5 turni e 2 ri
   assert.deepEqual([shifts[6].start_time, shifts[6].end_time], ["06:00","14:00"]);
 });
 
-// Test branch: reader turni 3.444 isolato dal lettore cedolini moderno.
+
+
+test("Securpol: usa il testo PDF originale come seconda via se la ricostruzione colonne perde i turni", () => {
+  const primary = "11/12/26 VEN 6,00 18,00";
+  const raw = `PERIODO: 11/12/2026 - 17/12/2026
+11/12/26 VEN 6,00 18,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA
+12/12/26 SAB 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA
+13/12/26 DOM 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA
+14/12/26 LUN 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA
+15/12/26 MAR TURNO DI RIPOSO
+16/12/26 MER RIPOSO COMPENSATIVO (6+1+
+17/12/26 GIO 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI RONDA ISPETTIVA VIA G. AMENDOLA SNC BARI 70100 BA`;
+  const shifts = shift444.parseShiftCandidates(primary, raw);
+  assert.equal(shifts.length, 7);
+  assert.deepEqual(shifts.map(x => x.type), ["turno","turno","turno","turno","riposo","riposo_compensativo","turno"]);
+  assert.deepEqual(shifts.slice(0, 4).map(x => [x.start_time, x.end_time]), [
+    ["06:00","18:00"],["06:00","14:00"],["06:00","14:00"],["06:00","14:00"]
+  ]);
+  assert.equal(shifts[6].date, "2026-12-17");
+  assert.match(shifts[6].post, /RONDA ISPETTIVA/);
+});
+
+// Test branch: reader turni isolato dal lettore cedolini moderno.
 
 // Avvio verifica isolata dopo aver registrato il workflow sul repository.
