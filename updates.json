@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.470",
+    "d": "2026-12-13",
+    "t": "Calcolo HV17: saldo ore, riposo e festività separati",
+    "b": "Il saldo delle carenze orarie compensa lo straordinario feriale del periodo; le ore di riposo lavorato sono separate e non diventano automaticamente straordinario. L'indennità del riposo è conteggiata una sola volta per giornata. Domeniche e festività nazionali hanno parametri distinti; se una festività cade di domenica non si sommano automaticamente le due maggiorazioni."
+  },
+  {
     "v": "3.469",
     "d": "2026-12-13",
     "t": "Importazione turni senza duplicati e correzione delle giornate esistenti",
