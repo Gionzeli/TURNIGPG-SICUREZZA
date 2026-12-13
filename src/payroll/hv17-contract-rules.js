@@ -36,7 +36,7 @@ export const HV17_RULES = Object.freeze({
         nightAttendanceAllowance: {
           roadOrTransportEscort: { amount: 5.61, unit: "EUR/attendance" },
           fixedPostOrControlRoom: { amount: 4.18, unit: "EUR/attendance" },
-          source: "HV17 art. lavoro notturno"
+          source: "HV17 art. 110 — indennità relative ai servizi prestati"
         }
       },
       ordinarySchedules: {
