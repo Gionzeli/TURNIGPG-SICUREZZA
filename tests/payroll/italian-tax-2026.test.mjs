@@ -1,0 +1,231 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  calculateAnnualTax2026,
+  calculateEmployeeSocialContribution,
+  calculateObservedEmployeeContributionRate,
+  calculateEmployeeAdditionalContribution2026,
+  calculateProgressiveTax,
+  calculate2026SubstituteTax,
+  PUGLIA_REGIONAL_TAX_2026,
+  calculateMunicipalAddizionale,
+  IRPEF_BRACKETS_2026
+} from "../../src/payroll/italian-tax-2026.js";
+
+test("2026 IRPEF uses 23%, 33%, 43% marginal brackets", () => {
+  assert.equal(calculateProgressiveTax(28000, IRPEF_BRACKETS_2026), 6440);
+  assert.equal(calculateProgressiveTax(50000, IRPEF_BRACKETS_2026), 13700);
+  assert.equal(calculateProgressiveTax(60000, IRPEF_BRACKETS_2026), 18000);
+});
+
+test("Puglia 2026 regional addizionale uses the updated four brackets", () => {
+  assert.equal(calculateProgressiveTax(15000, PUGLIA_REGIONAL_TAX_2026), 199.5);
+  assert.equal(calculateProgressiveTax(30000, PUGLIA_REGIONAL_TAX_2026), 541);
+  assert.equal(calculateProgressiveTax(60000, PUGLIA_REGIONAL_TAX_2026), 1520);
+});
+
+test("annual tax leaves municipality and tax credits unresolved unless configured", () => {
+  const result = calculateAnnualTax2026({
+    taxableIncome: 30000,
+    regionalBrackets: PUGLIA_REGIONAL_TAX_2026
+  });
+  assert.equal(result.irpefGrossBeforeDeductions, 7100);
+  assert.equal(result.regionalAddizionale, 541);
+  assert.equal(result.municipalAddizionale, null);
+  assert.equal(result.netIrpef, null);
+});
+
+test("employee INPS contribution requires explicit employee rate", () => {
+  assert.throws(() => calculateEmployeeSocialContribution({ taxableContributionBase: 1000 }), /Aliquota lavoratore non valido/);
+  const result = calculateEmployeeSocialContribution({
+    taxableContributionBase: 2000,
+    employeeRatePercent: 9.19,
+    annualContributionCeiling: 10000,
+    alreadyContributedBase: 9500
+  });
+  assert.equal(result.chargeableBase, 500);
+  assert.equal(result.employeeContribution, 45.95);
+  assert.equal(result.requiresClassificationCheck, true);
+});
+
+
+test("observed Securpol IVS rate is diagnostic evidence, not a universal legal default", () => {
+  const result = calculateObservedEmployeeContributionRate({
+    employeeContribution: 205.31,
+    contributionBase: 2234
+  });
+  assert.equal(result.observedRatePercent, 9.19);
+  assert.equal(result.evidenceType, "observed-payslip");
+  assert.equal(result.legalRateInferred, false);
+  assert.equal(result.reusableAsDefault, false);
+  assert.equal(result.requiresClassificationCheck, true);
+});
+
+test("2026 additional employee IVS contribution applies only to eligible annual base above 56224", () => {
+  const result = calculateEmployeeAdditionalContribution2026({
+    annualContributionBase: 60000,
+    alreadyContributedBase: 55000,
+    eligible: true,
+    annualContributionCeiling: 122295
+  });
+  assert.equal(result.chargeableBase, 3776);
+  assert.equal(result.employeeContribution, 37.76);
+  const belowThreshold = calculateEmployeeAdditionalContribution2026({
+    annualContributionBase: 55000,
+    alreadyContributedBase: 50000,
+    eligible: true,
+    annualContributionCeiling: 122295
+  });
+  assert.equal(belowThreshold.employeeContribution, 0);
+  const notEligible = calculateEmployeeAdditionalContribution2026({
+    annualContributionBase: 60000,
+    alreadyContributedBase: 55000,
+    eligible: false,
+    annualContributionCeiling: 122295
+  });
+  assert.equal(notEligible.employeeContribution, 0);
+  assert.throws(() => calculateEmployeeAdditionalContribution2026({
+    annualContributionBase: 60000,
+    alreadyContributedBase: 55000
+  }), /applicabilità/);
+});
+
+test("2026 shift premium substitute tax is 15% up to 1500 and requires 2025 income threshold", () => {
+  const result = calculate2026SubstituteTax({
+    priorYearEmploymentIncome: 40000,
+    employmentSector: "private",
+    specialTourismSupplementReceived: false,
+    qualifyingShiftAndPremiums: 1800
+  });
+  assert.equal(result.shiftAndPremiums.taxableAmount, 1500);
+  assert.equal(result.shiftAndPremiums.ordinaryTaxableExcess, 300);
+  assert.equal(result.shiftAndPremiums.substituteTax, 225);
+  assert.equal(result.renewal.eligible, false);
+  assert.equal(result.shiftAndPremiums.substituteRatePercent, 15);
+});
+
+test("2026 substitute relief rejects threshold excess and honors written waiver", () => {
+  const result = calculate2026SubstituteTax({
+    priorYearEmploymentIncome: 40001,
+    employmentSector: "private",
+    qualifyingRenewalIncrease: 1000,
+    renewalContractSignedDate: "2025-06-01",
+    qualifyingRenewalIncreaseConfirmed: true,
+    qualifyingShiftAndPremiums: 900,
+    writtenWaiverOfShiftRelief: true,
+    specialTourismSupplementReceived: false
+  });
+  assert.equal(result.renewal.eligible, false);
+  assert.equal(result.shiftAndPremiums.eligible, false);
+  assert.equal(result.shiftAndPremiums.ordinaryTaxableExcess, 900);
+});
+
+test("rejects incomplete or malformed tax brackets", () => {
+  assert.throws(() => calculateProgressiveTax(1000, [{ upperBound: 500, rate: 0.1 }]), /Scaglioni incompleti/);
+  assert.throws(() => calculateAnnualTax2026({ taxableIncome: -1 }), /non valido/);
+});
+
+test("2026 renewal increase relief applies at the 33000-euro prior-year threshold", () => {
+  const result = calculate2026SubstituteTax({
+    priorYearEmploymentIncome: 33000,
+    employmentSector: "private",
+    qualifyingRenewalIncrease: 1200,
+    renewalContractSignedDate: "2025-06-01",
+    qualifyingRenewalIncreaseConfirmed: true,
+    specialTourismSupplementReceived: false
+  });
+  assert.equal(result.renewal.eligible, true);
+  assert.equal(result.renewal.substituteRatePercent, 5);
+  assert.equal(result.renewal.substituteTax, 60);
+});
+
+test("municipal addizionale supports explicit cliff exemption and excess-only modes", () => {
+  const exempt = calculateMunicipalAddizionale({
+    taxableIncome: 10000,
+    ratePercent: 0.75,
+    exemptionThreshold: 10000,
+    exemptionMode: "full-base-if-exceeded"
+  });
+  const cliff = calculateMunicipalAddizionale({
+    taxableIncome: 10001,
+    ratePercent: 0.75,
+    exemptionThreshold: 10000,
+    exemptionMode: "full-base-if-exceeded"
+  });
+  const excess = calculateMunicipalAddizionale({
+    taxableIncome: 10001,
+    ratePercent: 0.75,
+    exemptionThreshold: 10000,
+    exemptionMode: "excess-only"
+  });
+  assert.equal(exempt.municipalAddizionale, 0);
+  assert.equal(cliff.municipalAddizionale, 75.01);
+  assert.equal(excess.municipalAddizionale, 0.01);
+});
+
+test("municipal addizionale supports explicit progressive brackets with a cliff exemption", () => {
+  const result = calculateMunicipalAddizionale({
+    taxableIncome: 30000,
+    brackets: [
+      { upperBound: 15000, rate: 0.005 },
+      { upperBound: 28000, rate: 0.006 },
+      { upperBound: null, rate: 0.008 }
+    ],
+    exemptionThreshold: 10000,
+    exemptionMode: "full-base-if-exceeded"
+  });
+  assert.equal(result.taxableBase, 30000);
+  assert.equal(result.municipalAddizionale, 169);
+  assert.equal(result.ratePercent, null);
+  assert.equal(result.requiresMunicipalityYearVerification, true);
+});
+
+test("municipal addizionale requires explicit valid exemption mode", () => {
+  assert.throws(() => calculateMunicipalAddizionale({
+    taxableIncome: 20000,
+    ratePercent: 0.75,
+    exemptionMode: "guess"
+  }), /Modalità di esenzione/);
+});
+
+test("2026 substitute taxes require explicit sector and qualifying renewal conditions", () => {
+  assert.throws(() => calculate2026SubstituteTax({
+    priorYearEmploymentIncome: 30000,
+    qualifyingShiftAndPremiums: 500
+  }), /Settore del datore/);
+  const publicEmployee = calculate2026SubstituteTax({
+    priorYearEmploymentIncome: 30000,
+    employmentSector: "public",
+    qualifyingRenewalIncrease: 500,
+    renewalContractSignedDate: "2025-06-01",
+    qualifyingRenewalIncreaseConfirmed: true,
+    qualifyingShiftAndPremiums: 500,
+    specialTourismSupplementReceived: false
+  });
+  assert.equal(publicEmployee.renewal.eligible, false);
+  assert.equal(publicEmployee.shiftAndPremiums.eligible, false);
+});
+
+test("2026 renewal relief rejects a missing or out-of-period CCNL renewal date", () => {
+  const result = calculate2026SubstituteTax({
+    priorYearEmploymentIncome: 30000,
+    employmentSector: "private",
+    qualifyingRenewalIncrease: 500,
+    renewalContractSignedDate: "2023-12-31",
+    qualifyingRenewalIncreaseConfirmed: true,
+    specialTourismSupplementReceived: false
+  });
+  assert.equal(result.renewal.eligible, false);
+});
+
+test("2026 shift premium relief excludes written waiver and special tourism supplement recipients", () => {
+  const result = calculate2026SubstituteTax({
+    priorYearEmploymentIncome: 30000,
+    employmentSector: "private",
+    qualifyingShiftAndPremiums: 500,
+    writtenWaiverOfShiftRelief: false,
+    specialTourismSupplementReceived: true
+  });
+  assert.equal(result.shiftAndPremiums.eligible, false);
+  assert.equal(result.shiftAndPremiums.taxableAmount, 0);
+});
