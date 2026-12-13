@@ -1,4 +1,4 @@
-import { reconcileAnnualPayrollSettlement2026 } from "./annual-tax-reconciliation-2026.js";
+import { reconcileAnnualPayrollSettlementWithEmployeeReliefs2026 } from "./annual-tax-reconciliation-2026.js";
 
 const REQUIRED_WITHHELD_FIELDS = Object.freeze([
   "withheldIrpef",
@@ -33,6 +33,7 @@ function explicitAmount(value, label) {
 export function reconcileAnnualPayrollSettlementFromMultipleCU2026({
   aggregatedCertificates,
   trattamentoIntegrativoResult,
+  employeeTaxReliefs,
   expectedAnnualAmounts
 }) {
   if (!aggregatedCertificates ||
@@ -71,15 +72,18 @@ export function reconcileAnnualPayrollSettlementFromMultipleCU2026({
     throw new TypeError("Giorni di lavoro del trattamento integrativo non coincidono con le CU aggregate");
   }
 
-  const reconciliation = reconcileAnnualPayrollSettlement2026({
-    ...expectedAnnualAmounts,
+  const reconciliation = reconcileAnnualPayrollSettlementWithEmployeeReliefs2026({
+    employeeTaxReliefs,
+    annualSettlementAmounts: {
+      ...expectedAnnualAmounts,
     treatmentIntegrativoEntitlement: trattamentoIntegrativoResult.annualEntitlement,
     withheldIrpef: amounts.withheldIrpef,
     withheldRegionalAddizionale: amounts.withheldRegionalAddizionale,
     withheldMunicipalAddizionale: amounts.withheldMunicipalAddizionaleTaxYearAdvance + amounts.withheldMunicipalAddizionaleTaxYearBalance,
     withheldEmployeeSocialContribution: amounts.withheldEmployeeSocialContribution,
     withheldSubstituteTaxes: amounts.withheldSubstituteTaxes,
-    treatmentIntegrativoAlreadyPaid: aggregatedPaid
+      treatmentIntegrativoAlreadyPaid: aggregatedPaid
+    }
   });
 
   return {
