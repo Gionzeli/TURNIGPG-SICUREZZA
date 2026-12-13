@@ -124,3 +124,18 @@ test("applies the fixed-term statutory minimum after proration", () => {
   assert.equal(result.employmentDeduction.statutoryMinimumApplied, true);
   assert.equal(result.employmentDeduction.proratedAmount, 1380);
 });
+
+
+test("does not grant employee deductions when there is no employment income", () => {
+  const result = calculateEmployeeTaxReliefs2026({
+    totalIncome: 12000,
+    employmentIncome: 0,
+    employmentDays: 0,
+    employeeCategoryEligible: eligible
+  });
+  assert.equal(result.employmentDeduction.annualUnproratedAmount, 0);
+  assert.equal(result.employmentDeduction.proratedAmount, 0);
+  assert.equal(result.employmentDeduction.includes65EuroIncrease, false);
+  assert.equal(result.additionalEmploymentDeduction.proratedAmount, 0);
+  assert.equal(result.nonTaxableEmploymentSum.amount, 0);
+});
