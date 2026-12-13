@@ -184,3 +184,31 @@ test("requires explicit calendar classification and rejects invalid or overlong 
     ...base, startDate: "2026-02-30"
   }), /Data turno non valida/);
 });
+
+
+test("summarizes night, Sunday, holiday and weekly-rest candidates without additive double counting", () => {
+  const result = summarizeHv17PremiumCandidates([
+    { durationMinutes: 120, isNight: true, classification: { isSunday: true, isPublicHoliday: false, isWeeklyRest: false } },
+    { durationMinutes: 60, isNight: true, classification: { isSunday: false, isPublicHoliday: true, isWeeklyRest: true } },
+    { durationMinutes: 180, isNight: false, classification: { isSunday: false, isPublicHoliday: false, isWeeklyRest: false } }
+  ]);
+  assert.equal(result.totalMinutes, 360);
+  assert.equal(result.nightMinutes, 180);
+  assert.equal(result.sundayMinutes, 120);
+  assert.equal(result.publicHolidayMinutes, 60);
+  assert.equal(result.weeklyRestMinutes, 60);
+  assert.equal(result.nightAndSundayMinutes, 120);
+  assert.equal(result.nightAndHolidayMinutes, 60);
+  assert.equal(result.nightAndWeeklyRestMinutes, 60);
+  assert.equal(result.multipleClassificationMinutes, 180);
+  assert.equal(result.overlapBucketsAreNonAdditive, true);
+  assert.equal(result.legalCumulationDetermined, false);
+  assert.equal(result.status, "requires-cumulation-review");
+});
+
+test("requires explicit boolean classification for every premium dimension", () => {
+  assert.throws(() => summarizeHv17PremiumCandidates([
+    { durationMinutes: 60, isNight: true, classification: { isSunday: false, isPublicHoliday: false } }
+  ]), /Classificazione weeklyRest obbligatoria/);
+  assert.throws(() => summarizeHv17PremiumCandidates([{ durationMinutes: -1 }]), /Durata segmento non valida/);
+});
