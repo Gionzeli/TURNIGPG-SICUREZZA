@@ -54,11 +54,14 @@ let history=[];
 function ready(){send.disabled=!(key.value.trim()&&consent.checked&&question.value.trim().length>=3)}
 [key,consent,question].forEach(el=>el.addEventListener("input",ready));
 consent.addEventListener("change",ready);
-function addMessage(role,text){const item=document.createElement("div");item.className="msg "+(role==="Tu"?"user":"");const title=document.createElement("b");title.textContent=role;const body=document.createElement("div");body.textContent=text;item.append(title,body);chat.append(item)}
+function addMessage(role,text,result=null){const item=document.createElement("div");item.className="msg "+(role==="Tu"?"user":"");const title=document.createElement("b");title.textContent=role;const body=document.createElement("div");body.textContent=text;item.append(title,body);
+ if(result?.sources?.length){const heading=document.createElement("b");heading.textContent="Fonti consultate";item.append(heading);const list=document.createElement("ul");for(const source of result.sources){try{const u=new URL(source.uri);if(u.protocol!=="https:")continue;const li=document.createElement("li");const a=document.createElement("a");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=source.title+(source.domain?" ("+source.domain+")":"");li.append(a);list.append(li)}catch{}}item.append(list)}
+ if(result?.searchQueries?.length){const note=document.createElement("div");note.className="small";note.textContent="Ricerche Google: "+result.searchQueries.join(" · ");item.append(note)}
+ chat.append(item)}
 send.addEventListener("click",async()=>{
  const q=question.value.trim();if(!q||!consent.checked||!key.value.trim())return;
  send.disabled=true;status.textContent="Gemini sta elaborando…";addMessage("Tu",q);question.value="";
- try{const result=await askLaborConsultant({apiKey:key.value,question:q,history});addMessage("Consulente",result.answer);history.push({role:"user",text:q},{role:"model",text:result.answer});history=history.slice(-16);status.textContent=result.disclaimer;}
+ try{const result=await askLaborConsultant({apiKey:key.value,question:q,history});addMessage("Consulente",result.answer,result);history.push({role:"user",text:q},{role:"model",text:result.answer});history=history.slice(-16);status.textContent=result.disclaimer;}
  catch(error){status.textContent="Errore: "+(error?.message||"richiesta non riuscita");}
  finally{ready()}
 });
