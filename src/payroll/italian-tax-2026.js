@@ -63,6 +63,29 @@ export function calculateEmployeeSocialContribution({ taxableContributionBase, e
 }
 
 /**
+ * Derive a diagnostic rate from an explicitly read payslip IVS amount and
+ * contribution base. This is evidence from one payroll period, never a legal
+ * default for the employer, CCNL, or worker.
+ */
+export function calculateObservedEmployeeContributionRate({
+  employeeContribution,
+  contributionBase
+}) {
+  const contribution = positiveAmount(employeeContribution, "Contributo IVS dipendente");
+  const base = positiveAmount(contributionBase, "Imponibile contributivo");
+  if (base === 0) throw new TypeError("Imponibile contributivo nullo");
+  return {
+    observedRatePercent: EURO(contribution / base * 100),
+    employeeContribution: EURO(contribution),
+    contributionBase: EURO(base),
+    evidenceType: "observed-payslip",
+    legalRateInferred: false,
+    reusableAsDefault: false,
+    requiresClassificationCheck: true
+  };
+}
+
+/**
  * 2026 employee additional IVS contribution (1%) above the first pensionable
  * band. Eligibility and any applicable annual ceiling must come from the
  * worker's actual INPS insurance position; they are never inferred from CCNL.
