@@ -215,3 +215,12 @@ Test CI aggiornati: 120 superati, 0 falliti (workflow run 159).
 - Le righe retributive, fiscali e contributive fisse non bloccano da sole la verifica delle ore: il gate considera soltanto righe con categoria temporale.
 - Le categorie non mappate restano fuori dal confronto e vengono elencate per revisione.
 - Test CI aggiornati: 123 superati, 0 falliti (workflow run 174).
+
+
+## Segni contabili e importi — 13/12/2026
+
+- Gli importi tra parentesi vengono interpretati come negativi (es. `(64,00)` → `-64,00`), preservando i valori già negativi.
+- La conversione non trasforma in importo numerico stringhe non riconosciute: restano `null` e `amountParseStatus: unparsed`.
+- Importo, quantità, base e aliquota restano campi distinti. La base imponibile non viene sommata alle competenze o alle trattenute.
+- Non viene prodotto un totale netto o lordo aggregato: le righe contabili non sono ancora riconciliate per periodo e per segno economico.
+- Ultima verifica CI: 125 test superati, 0 falliti (workflow run 49120651001).
