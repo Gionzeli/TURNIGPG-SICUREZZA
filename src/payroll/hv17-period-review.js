@@ -6,6 +6,7 @@ import { reviewPayrollLedgerAmounts, reviewPayrollLineArithmetic } from "./payro
 import { calculateHv17FixedMonthlyPay } from "./hv17-fixed-monthly-pay.js";
 import { extractSecurpolFixedPayFromPages } from "./securpol-fixed-pay-extractor.js";
 import { extractG4FixedPayHeader } from "./g4-fixed-pay-extractor.js";
+import { extractG4LeaveBalancesFromPages } from "./g4-leave-balance-extractor.js";
 import { extractSecurpolAttendanceSummary, compareSecurpolAttendanceOvertime } from "./securpol-attendance-summary.js";
 
 /**
@@ -60,15 +61,21 @@ export function reviewHv17PayrollPeriod({
     };
   }
 
-  const absences = reconcileHv17Absences({ shiftResult, payrollResult });
+  const isSecurpol = String(payrollResult?.profile?.company ?? "").trim().toUpperCase() === "SECURPOL SPA";
+  const isG4 = String(payrollResult?.profile?.company ?? "").trim().toUpperCase() === "G4 VIGILANZA";
+  const hasPayrollPageTexts = Array.isArray(payrollPageTexts) && payrollPageTexts.length > 0;
+  const g4LeaveBalanceExtraction = isG4 && hasPayrollPageTexts
+    ? extractG4LeaveBalancesFromPages(payrollPageTexts)
+    : null;
+  const payrollResultForAbsences = !payrollResult.leave && g4LeaveBalanceExtraction?.status === "extracted"
+    ? { ...payrollResult, leave: g4LeaveBalanceExtraction.leave }
+    : payrollResult;
+  const absences = reconcileHv17Absences({ shiftResult, payrollResult: payrollResultForAbsences });
   const monetaryReview = reviewPayrollLedgerAmounts(adapted.payrollLedger);
   const lineArithmeticReview = reviewPayrollLineArithmetic(adapted.payrollLines);
-  const isSecurpol = String(payrollResult?.profile?.company ?? "").trim().toUpperCase() === "SECURPOL SPA";
-  const hasPayrollPageTexts = Array.isArray(payrollPageTexts) && payrollPageTexts.length > 0;
   const fixedPayExtraction = isSecurpol && hasPayrollPageTexts
     ? extractSecurpolFixedPayFromPages(payrollPageTexts)
     : null;
-  const isG4 = String(payrollResult?.profile?.company ?? "").trim().toUpperCase() === "G4 VIGILANZA";
   const g4FixedPayExtraction = isG4 && hasPayrollPageTexts
     ? extractG4FixedPayHeader(payrollPageTexts)
     : null;
@@ -142,6 +149,12 @@ export function reviewHv17PayrollPeriod({
     ...absences.warnings,
     ...profileWarnings.map(reason => ({ source: "profilo contrattuale", reason }))
   ];
+  if (g4LeaveBalanceExtraction && g4LeaveBalanceExtraction.status !== "extracted") {
+    warnings.push({
+      source: "saldi ferie/permessi G4",
+      reason: g4LeaveBalanceExtraction.reason ?? "Griglia saldi G4 non estratta: revisione manuale."
+    });
+  }
   if (comparisonError) {
     warnings.push({
       source: "confronto ore",
@@ -190,6 +203,14 @@ export function reviewHv17PayrollPeriod({
       pageNumber: fixedPayExtraction.pageNumber ?? null,
       source: fixedPayExtraction.source ?? null
     } : null,
+    g4LeaveBalanceExtraction: g4LeaveBalanceExtraction ? {
+      status: g4LeaveBalanceExtraction.status,
+      pageNumber: g4LeaveBalanceExtraction.pageNumber ?? null,
+      mappedCount: g4LeaveBalanceExtraction.mappedCount ?? 0,
+      balances: g4LeaveBalanceExtraction.balances ?? null,
+      reason: g4LeaveBalanceExtraction.reason ?? null,
+      unit: g4LeaveBalanceExtraction.unit ?? "reader-unit-unverified"
+    } : null,
     g4FixedPayExtraction: g4FixedPayExtraction ? {
       status: g4FixedPayExtraction.status,
       pageNumber: g4FixedPayExtraction.pageNumber ?? null,
@@ -217,6 +238,7 @@ export function reviewHv17PayrollPeriod({
       readerDataAdapted: true,
       shiftHoursCompared: hoursComparison !== null,
       absenceDatesCompared: absences.dailyComparison.length > 0,
+      leaveBalancesRead: Boolean(g4LeaveBalanceExtraction?.status === "extracted" || payrollResult.leave),
       allPayrollLinesClassified: adapted.unknownPayrollItems.length === 0,
       contractProfileValidated: profileValid && normalizedProfile !== null,
       fixedMonthlyPayReviewed: fixedPayReview !== null,
