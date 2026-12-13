@@ -237,3 +237,86 @@ export function splitHv17SecurityWeekdayOvertimeBands({
     note: "Ripartizione quantitativa, non determina da sola il diritto allo straordinario né il cumulo con altre maggiorazioni."
   };
 }
+
+
+/**
+ * Splits a shift into civil-date segments and explicit day/night intervals.
+ * Dates/clocks are interpreted as local wall-clock values (UTC arithmetic is
+ * used only as a DST-neutral calendar ruler). Caller must supply the contract's
+ * verified night window and per-date classifications; this helper does not
+ * decide premiums or legal qualification. Maximum span: 24h.
+ */
+export function splitHv17ShiftByCivilDateAndNight({
+  startDate,
+  startTime,
+  endDate,
+  endTime,
+  nightWindowStart,
+  nightWindowEnd,
+  dayClassificationByDate
+}) {
+  const validDate = value => {
+    const s = String(value ?? "");
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(s)) return null;
+    const d = new Date(s + "T00:00:00Z");
+    return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s ? null : d;
+  };
+  const startDay = validDate(startDate);
+  const endDay = validDate(endDate);
+  if (!startDay || !endDay) throw new TypeError("Data turno non valida (AAAA-MM-GG)");
+  const startClock = parseClockMinutes(startTime);
+  const endClock = parseClockMinutes(endTime);
+  const start = startDay.getTime() / 60000 + startClock;
+  const end = endDay.getTime() / 60000 + endClock;
+  if (end <= start || end - start > 1440) throw new TypeError("Intervallo turno non valido: durata massima 24 ore");
+  const nightStart = parseClockMinutes(nightWindowStart);
+  const nightEnd = parseClockMinutes(nightWindowEnd);
+  if (nightStart === nightEnd) throw new TypeError("Fascia notturna non valida");
+  if (!dayClassificationByDate || typeof dayClassificationByDate !== "object" || Array.isArray(dayClassificationByDate)) {
+    throw new TypeError("Classificazione calendario per data obbligatoria");
+  }
+
+  const isNightMinute = minuteOfDay => nightStart < nightEnd
+    ? minuteOfDay >= nightStart && minuteOfDay < nightEnd
+    : minuteOfDay >= nightStart || minuteOfDay < nightEnd;
+  const boundaries = new Set([start, end]);
+  const firstDay = Math.floor(start / 1440);
+  const lastDay = Math.floor((end - 1) / 1440);
+  for (let day = firstDay; day <= lastDay; day++) {
+    const base = day * 1440;
+    boundaries.add(base);
+    boundaries.add(base + 1440);
+    for (const edge of [nightStart, nightEnd]) {
+      let point = base + edge;
+      if (edge === 0) point = base;
+      if (point > start && point < end) boundaries.add(point);
+    }
+  }
+  const sorted = [...boundaries].filter(x => x >= start && x <= end).sort((a,b)=>a-b);
+  const segments = [];
+  for (let i=0;i<sorted.length-1;i++) {
+    const a=sorted[i], b=sorted[i+1];
+    if (b<=a) continue;
+    const dayIndex=Math.floor(a/1440);
+    const date=new Date(dayIndex*1440*60000).toISOString().slice(0,10);
+    const classification=dayClassificationByDate[date];
+    if (!classification || typeof classification !== "object") {
+      throw new TypeError("Classificazione calendario mancante per " + date);
+    }
+    const minuteOfDay=((Math.floor(a)%1440)+1440)%1440;
+    segments.push({
+      date,
+      startMinute: minuteOfDay,
+      endMinute: ((Math.floor(b)%1440)+1440)%1440,
+      durationMinutes: Math.round(b-a),
+      isNight: isNightMinute(minuteOfDay),
+      classification: { ...classification }
+    });
+  }
+  return {
+    segments,
+    totalMinutes: Math.round(end-start),
+    premiumsPriced: false,
+    note: "Segmentazione temporale; fascia notturna e classificazioni sono input espliciti da verificare sul CCNL/calendario. Nessuna maggiorazione o cumulo viene dedotto."
+  };
+}
