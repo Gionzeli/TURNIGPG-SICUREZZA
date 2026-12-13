@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "local-document-reader.js"
+      - "shift-document-reader.js"
       - "index.html"
       - "tests/local-document-reader.test.mjs"
       - ".github/workflows/local-document-reader-tests.yml"
