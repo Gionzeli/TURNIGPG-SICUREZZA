@@ -16,6 +16,7 @@ function textValue(value, label) {
 
 const ALLOWED_COST_TYPES = new Set([
   "tfr_accrual",
+  "tfr_revaluation",
   "inail",
   "thirteenth_accrual",
   "fourteenth_accrual",
@@ -31,6 +32,7 @@ const ALLOWED_COST_TYPES = new Set([
  */
 export function calculateEmployerLaborCost2026({
   referenceDate,
+  payrollPeriodId,
   grossPayrollAmount,
   grossPayrollScope,
   inpsContributionResult,
@@ -113,6 +115,13 @@ export function calculateEmployerLaborCost2026({
     employeeInpsWithheldExcludedFromEmployerCost: EURO(
       amount(inpsContributionResult.employeeContributionWithheld, "Contributi INPS trattenuti al lavoratore")
     ),
+    inpsEmployerContributionsGross: EURO(
+      amount(inpsContributionResult.employerContributionsGross, "Contributi INPS lordi a carico azienda")
+    ),
+    inpsEmployerCreditsApplied: EURO(
+      amount(inpsContributionResult.employerCreditsTotal, "Agevolazioni INPS già applicate")
+    ),
+    payrollPeriodId: periodId,
     otherEmployerCosts: costs,
     otherEmployerCostsTotal: otherCostsTotal,
     otherEmployerCredits: credits,
