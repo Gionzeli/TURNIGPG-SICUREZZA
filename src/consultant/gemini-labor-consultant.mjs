@@ -41,7 +41,8 @@ export async function askLaborConsultant({ apiKey, question, history = [], model
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
       contents: buildConsultantContents(question, history),
-      generationConfig: { temperature: 0.2, maxOutputTokens: 1800 }
+      generationConfig: { temperature: 0.2, maxOutputTokens: 1800 },
+      tools: [{ googleSearch: {} }]
     })
   });
   const payload = await response.json().catch(() => ({}));
@@ -51,7 +52,13 @@ export async function askLaborConsultant({ apiKey, question, history = [], model
   }
   const answer = (payload?.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("\n").trim();
   if (!answer) throw new Error("Gemini non ha restituito una risposta testuale.");
-  return { answer, model, disclaimer: "Risposta informativa: verifica fonte, decorrenza e applicabilità al caso concreto." };
+  const grounding = payload?.candidates?.[0]?.groundingMetadata || {};
+  const sources = (grounding.groundingChunks || []).map(x => x?.web).filter(x => x?.uri).map(x => ({
+    title: String(x.title || x.uri).slice(0, 180), uri: String(x.uri), domain: String(x.domain || "")
+  })).slice(0, 12);
+  const searchQueries = (grounding.webSearchQueries || []).map(x => String(x).slice(0, 180)).slice(0, 8);
+  return { answer, model, sources, searchQueries, grounded: sources.length > 0,
+    disclaimer: sources.length ? "Risposta informativa con fonti di ricerca: controlla sempre decorrenza e applicabilità al caso concreto." : "Attenzione: Gemini non ha restituito fonti verificabili per questa risposta. Non considerarla una conclusione contrattuale certa." };
 }
 
 export function consultantPrivacyNotice() {
