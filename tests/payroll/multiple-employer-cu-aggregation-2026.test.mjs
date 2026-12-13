@@ -12,6 +12,8 @@ const amounts = (overrides = {}) => ({
   withheldEmployeeSocialContribution: 0,
   withheldSubstituteTaxes: 0,
   treatmentIntegrativoPaid: 0,
+  treatmentIntegrativoPreviousEmployersPaid: 0,
+  treatmentIntegrativoPreviousEmployersRecovered: 0,
   ...overrides
 });
 
@@ -211,4 +213,43 @@ test("does not claim to calculate legal eligibility or tax", () => {
   assert.equal(result.legalEligibilityDetermined, false);
   assert.equal(result.taxCalculated, false);
   assert.equal(result.status, "aggregated-explicit-cu-values-review-required");
+});
+
+
+test("includes previous-employer treatment paid and subtracts recovery when a final CU consolidates that employer", () => {
+  const result = aggregateMultipleEmployerCertificates2026({
+    certificates: [
+      period("previous-employer-cu", "employer-old", "2026-01-01", "2026-05-31", {
+        employmentIncome: 5000,
+        treatmentIntegrativoPaid: 200
+      }),
+      {
+        id: "final-cu",
+        withholdingAgentId: "employer-current",
+        kind: "annual-final",
+        supersedes: [],
+        consolidates: ["previous-employer-cu"],
+        employmentPeriods: [{ start: "2026-01-01", end: "2026-12-31" }],
+        amounts: amounts({
+          employmentIncome: 14000,
+          treatmentIntegrativoPaid: 600,
+          treatmentIntegrativoPreviousEmployersPaid: 200,
+          treatmentIntegrativoPreviousEmployersRecovered: 50
+        })
+      }
+    ]
+  });
+  assert.equal(result.amounts.treatmentIntegrativoPaid, 600);
+  assert.equal(result.amounts.treatmentIntegrativoPreviousEmployersPaid, 200);
+  assert.equal(result.amounts.treatmentIntegrativoPreviousEmployersRecovered, 50);
+  assert.equal(result.amounts.treatmentIntegrativoEffectivePaid, 750);
+});
+
+test("rejects previous-employer treatment recovery greater than the amount paid", () => {
+  assert.throws(() => aggregateMultipleEmployerCertificates2026({
+    certificates: [period("cu-a", "employer-a", "2026-01-01", "2026-12-31", {
+      treatmentIntegrativoPreviousEmployersPaid: 100,
+      treatmentIntegrativoPreviousEmployersRecovered: 101
+    })]
+  }), /supera quello erogato/);
 });
