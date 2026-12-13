@@ -95,7 +95,6 @@ function securpolAccountingMapping(item, profile) {
     "004096": { pattern: /^IND\.?LAV\.?NOTT\.? \(SNPF\)$/i, role: "night-work-allowance-snpf", accountingCategory: "competence" },
     "004101": { pattern: /^CONTRIBUTO COASCO \(FIG\.\)$/i, role: "coasco-figurative", accountingCategory: "informational" },
     "400033": { pattern: /^CESSIONE SALARI$/i, role: "salary-assignment", accountingCategory: "withholding" },
-    "ZP9960": { pattern: /^ARROTOND\\. MESE PR\\.$/i, role: "previous-month-rounding", accountingCategory: "rounding" },
     "ZP9960": { pattern: /^ARROTOND\. MESE PR\.$/i, role: "previous-month-rounding", accountingCategory: "rounding" },
     "ZPS000": { pattern: /^TRATTENUTA SINDACALE$/i, role: "union-dues", accountingCategory: "withholding" },
     "000729": { pattern: /^FONDO ASSI(?:S)?TENZA SANITARIA$/i, role: "employer-health-fund", accountingCategory: "employer-contribution" },
