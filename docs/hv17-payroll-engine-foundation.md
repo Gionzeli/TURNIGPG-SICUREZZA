@@ -417,3 +417,12 @@ Fonte primaria: Ministero del Lavoro e delle Politiche Sociali, D.D. n. 50/2024,
 - Se coesiste con l'indennità notturna o altre maggiorazioni, il totale rimane sospeso fino alla verifica del cumulo. Il motore mostra le singole voci senza sommarle automaticamente.
 - Queste indennità appartengono alla sezione Vigilanza privata e non vengono trasferite ai servizi di sicurezza/portierato.
 - Riferimento testuale: CCNL HV17, art. 110; tabella economica Filcams CGIL vigilanza privata, accordo 16 febbraio 2024, con importi giornalieri dei servizi prestati.
+
+
+### Distinzione guidata tra portierato e vigilanza privata
+
+- Aggiunta `suggestHv17SectionForActivity`: propone una sezione soltanto dopo aver raccolto due informazioni esplicite, cioè se il servizio richiede decreto GPG e se presenta speciali esigenze di sicurezza.
+- Portierato, reception e controllo accessi senza decreto GPG e senza speciali esigenze possono essere candidati alla sezione Servizi di sicurezza; il suggerimento non sostituisce la verifica del contratto individuale e delle attività effettive.
+- Se il decreto GPG è richiesto, viene proposto come candidato Vigilanza privata, sempre con conferma contrattuale.
+- Dati mancanti, incoerenti o attività non riconosciute producono revisione manuale; nessuna sezione viene assegnata automaticamente.
+- La distinzione è coerente con la sfera applicativa HV17 che ricomprende il controllo accessi e i servizi di portierato/reception tra i servizi di sicurezza quando non ricorrono le condizioni che richiedono l'impiego di GPG. Fonti: testo consolidato HV17, sfera applicativa; FISASCAT CISL, CCNL Servizi Fiduciari, campo di applicazione.
