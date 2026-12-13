@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - feat/hv17-payroll-engine-foundation
+      - consultant-phase2-rebased
     paths:
       - "src/payroll/**"
       - "tests/payroll/**"
