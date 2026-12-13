@@ -60,3 +60,11 @@ test("rejects malformed shifts and payroll hours", () => {
     payrollItems: [{ category: "ordinary", hours: -1 }]
   }), /Ore cedolino non valide/);
 });
+
+test("counts only the Sunday portion of a Saturday overnight shift", () => {
+  const result = compareHv17ShiftsToPayroll({
+    shifts: [{ date: "2026-12-12", startTime: "22:00", endTime: "06:00", kind: "ordinary" }],
+    payrollItems: [{ category: "sunday", hours: 6 }]
+  });
+  assert.equal(result.comparisons.find(x => x.category === "sunday").expectedHours, 6);
+});
