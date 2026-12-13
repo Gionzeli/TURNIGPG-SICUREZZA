@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.463",
+    "d": "2026-12-13",
+    "t": "Corretto riconoscimento del cedolino Securpol",
+    "b": "Il lettore busta paga riconosce il testo nativo dei PDF Securpol Zucchetti con intestazioni come PERIODO DI RIFERIMENTO ed ELEMENTI DELLA RETRIBUZIONE, evitando di avviare OCR quando il testo è già disponibile. Il lettore turni resta invariato. Controlli automatici superati; da confermare con il cedolino reale sul telefono."
+  },
+  {
     "v": "3.462",
     "d": "2026-12-13",
     "t": "Busta paga: addizionali regionali e comunali separate",
