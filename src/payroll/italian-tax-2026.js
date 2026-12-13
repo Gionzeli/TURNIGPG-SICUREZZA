@@ -349,3 +349,91 @@ export function calculateEmployeeIncomeTaxDeduction2026({
     note: "Calcolo preliminare. Il reddito complessivo e il reddito da lavoro devono essere classificati e verificati separatamente. La detrazione minima di 690/1.380 euro si applica dopo la proporzione per il periodo di lavoro. L'ulteriore detrazione L. 207/2024 è esposta a parte; non confonderla con la detrazione art. 13. Verificare cumulo rapporti, incapienza e conguaglio."
   };
 }
+
+
+/**
+ * Year-specific regional addizionale. Puglia 2026 is supplied from the
+ * published DPGR 3/2026. Other regions must pass an explicitly reviewed
+ * bracket table and its official source; no national/default rate is guessed.
+ */
+export function calculateRegionalAddizionale2026({
+  taxableIncome,
+  regionCode,
+  regionalBrackets = null,
+  rulesYear = 2026,
+  rulesVerified = false,
+  rulesSource = null
+}) {
+  if (Number(rulesYear) !== 2026) {
+    throw new TypeError("Le regole regionali devono riferirsi all'anno d'imposta 2026");
+  }
+  const code = String(regionCode ?? "").trim().toUpperCase();
+  if (!code) throw new TypeError("Regione di domicilio fiscale obbligatoria");
+  let brackets;
+  let source;
+  if (code === "PUGLIA" || code === "16") {
+    brackets = PUGLIA_REGIONAL_TAX_2026;
+    source = "Regione Puglia, DPGR n. 3 del 28/05/2026, BURP n. 6 straord. del 29/05/2026";
+  } else {
+    if (!Array.isArray(regionalBrackets) || regionalBrackets.length === 0 ||
+        rulesVerified !== true || typeof rulesSource !== "string" || !rulesSource.trim()) {
+      throw new TypeError("Per questa Regione servono scaglioni ufficiali 2026, fonte e verifica esplicita");
+    }
+    brackets = regionalBrackets;
+    source = rulesSource.trim();
+  }
+  const tax = calculateProgressiveTax(taxableIncome, brackets);
+  return {
+    taxYear: 2026,
+    regionCode: code,
+    taxableIncome: EURO(Number(taxableIncome)),
+    regionalAddizionale: tax,
+    brackets,
+    source,
+    rulesVerified: code === "PUGLIA" || code === "16" ? true : rulesVerified,
+    requiresDomicileDateCheck: true
+  };
+}
+
+/**
+ * Strict municipal wrapper. The underlying arithmetic helper remains generic,
+ * but this entry point refuses to calculate without the municipality's
+ * year-specific published resolution/rules being explicitly verified.
+ */
+export function calculateVerifiedMunicipalAddizionale2026({
+  municipalityCode,
+  municipalityName,
+  taxableIncome,
+  ratePercent = null,
+  brackets = null,
+  exemptionThreshold = 0,
+  exemptionMode = "none",
+  rulesYear = 2026,
+  rulesVerified = false,
+  rulesSource = null
+}) {
+  if (!String(municipalityCode ?? "").trim() ||
+      !String(municipalityName ?? "").trim()) {
+    throw new TypeError("Codice e denominazione del Comune obbligatori");
+  }
+  if (Number(rulesYear) !== 2026 || rulesVerified !== true ||
+      typeof rulesSource !== "string" || !rulesSource.trim()) {
+    throw new TypeError("Serve la delibera comunale ufficiale verificata per l'anno 2026");
+  }
+  const calculation = calculateMunicipalAddizionale({
+    taxableIncome,
+    ratePercent,
+    brackets,
+    exemptionThreshold,
+    exemptionMode
+  });
+  return {
+    taxYear: 2026,
+    municipalityCode: String(municipalityCode).trim(),
+    municipalityName: String(municipalityName).trim(),
+    ...calculation,
+    rulesSource: rulesSource.trim(),
+    rulesVerified: true,
+    requiresDomicileDateCheck: true
+  };
+}
