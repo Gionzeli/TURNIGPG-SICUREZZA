@@ -121,10 +121,11 @@ export function reconcileHv17Absences({ shiftResult, payrollResult }) {
     ? payrollResult.leave : null;
   const leaveBalances = {};
   if (leave) {
-    for (const category of ["ferie", "permessi"]) {
+    for (const category of ["ferie", "permessi", "rol", "exFestivities", "flexibility", "bankHours"]) {
       const row = leave[category];
       if (!row || typeof row !== "object") continue;
       leaveBalances[category] = {
+        opening: row.apertura !== null && row.apertura !== undefined && Number.isFinite(Number(row.apertura)) ? Number(row.apertura) : null,
         accrued: row.maturate !== null && row.maturate !== undefined && Number.isFinite(Number(row.maturate)) ? Number(row.maturate) : null,
         used: row.godute !== null && row.godute !== undefined && Number.isFinite(Number(row.godute)) ? Number(row.godute) : null,
         residual: row.residue !== null && row.residue !== undefined && Number.isFinite(Number(row.residue)) ? Number(row.residue) : null,
