@@ -176,14 +176,16 @@ async function extractDocumentText(file, status) {
   if (!pdf.numPages) throw new Error("Il PDF non contiene pagine.");
   if (pdf.numPages > 20) throw new Error("Il PDF contiene più di 20 pagine. Dividilo in documenti più piccoli.");
   const textPages = [];
+  const rawTextPages = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
     status && (status.textContent = "Lettura locale PDF: pagina " + pageNumber + " di " + pdf.numPages + "…");
     const page = await pdf.getPage(pageNumber);
     const content = await page.getTextContent();
+    rawTextPages.push((content.items || []).map(item => cleanText(item.str)).filter(Boolean).join("\n"));
     textPages.push(textItemsToLines(content.items, page.rotate).join("\n"));
   }
   let text = textPages.join("\n\n");
-  if (text.replace(/\s/g,"").length >= 35 && /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|ORE CCNL|CODICE CNEL)/i.test(text)) return { text, pages: pdf.numPages, source: "PDF testuale" };
+  if (text.replace(/\s/g,"").length >= 35 && /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|ORE CCNL|CODICE CNEL)/i.test(text)) return { text, rawText: rawTextPages.join("\n\n"), pages: pdf.numPages, source: "PDF testuale" };
   status && (status.textContent = "PDF scansionato: avvio OCR italiano sul dispositivo…");
   const ocrPages = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
@@ -310,6 +312,22 @@ function parseShifts(text) {
     seen.add(key); return true;
   });
 }
+function parseShiftCandidates(primaryText, fallbackText = "") {
+  const primary = parseShifts(primaryText);
+  if (!fallbackText || fallbackText === primaryText) return primary;
+  const fallback = parseShifts(fallbackText);
+  const score = shifts => [
+    shifts.length,
+    shifts.filter(item => item.type === "turno").length,
+    shifts.filter(item => item.type === "turno" && item.post && item.start_time && item.end_time).length
+  ];
+  const a = score(primary), b = score(fallback);
+  for (let i = 0; i < a.length; i++) {
+    if (b[i] > a[i]) return fallback;
+    if (b[i] < a[i]) return primary;
+  }
+  return primary;
+}
 function money(value) {
   const s = String(value || "").replace(/\s/g,"");
   if (!s) return null;
@@ -392,7 +410,7 @@ export async function readLocalDocument(file, kind, status) {
   const extracted = await extractDocumentText(file,status);
   status && (status.textContent = "Testo estratto localmente: riconoscimento dei campi…");
   if (kind === "s") {
-    const shifts = parseShifts(extracted.text);
+    const shifts = parseShiftCandidates(extracted.text, extracted.rawText || "");
     if (!shifts.length) throw new Error("Non ho riconosciuto turni completi con data, orario e postazione. Nessun dato è stato modificato.");
     return { shifts, warnings: [], source: extracted.source, pageCount: extracted.pages };
   }
@@ -402,4 +420,4 @@ export async function readLocalDocument(file, kind, status) {
   }
   return { ...payroll, source: extracted.source, pageCount: extracted.pages };
 }
-export const __test = { textItemsToLines, findPeriod, parseShifts, parsePayroll, normalizeTime };
+export const __test = { textItemsToLines, findPeriod, parseShifts, parseShiftCandidates, parsePayroll, normalizeTime };
