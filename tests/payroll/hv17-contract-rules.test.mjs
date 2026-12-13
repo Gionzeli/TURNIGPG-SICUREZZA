@@ -346,3 +346,28 @@ test("GPG weekly-rest overtime 35% requires explicit compensatory-rest confirmat
   assert.equal(overtime.percent, 35);
   assert.equal(overtime.manualReview, false);
 });
+
+
+test("HV17 vacation and paid-leave entitlements remain distinct by section and work schedule", () => {
+  const gpg = getHv17Rules("private-security", "2026-12-13").leaveEntitlements;
+  const fiduciary = getHv17Rules("security-services", "2026-12-13").leaveEntitlements;
+  assert.deepEqual(gpg.vacationDaysPerYear, { "5+1": 25, "6+1+1": 23, "5+2": 22 });
+  assert.equal(gpg.paidLeaveDaysPerYear.technicalOperational["5+1"].total, 13);
+  assert.equal(gpg.paidLeaveDaysPerYear.technicalOperational["6+1+1"].absorbedBySchedule, true);
+  assert.equal(gpg.paidLeaveDaysPerYear.administrative.total, 9);
+  assert.deepEqual(fiduciary.vacationDaysPerYear, { "5-day-week": 22, "6-day-week": 26 });
+  assert.equal(fiduciary.paidLeaveDaysPerYear.exFestivities, 5);
+  assert.equal(gpg.applicabilityVerified, true);
+  assert.equal(fiduciary.applicabilityVerified, true);
+});
+
+test("HV17 sickness rules are versioned separately for GPG and fiduciary profiles", () => {
+  for (const section of ["private-security", "security-services"]) {
+    const sickness = getHv17Rules(section, "2026-12-13").sickness;
+    assert.equal(sickness.comportoDays.multipleEpisodesCalendarYear, 240);
+    assert.equal(sickness.comportoDays.singleEpisodeCalendarYear, 300);
+    assert.equal(sickness.treatment.firstThreeDaysPercent, 100);
+    assert.equal(sickness.treatment.integrationThroughDay, 180);
+    assert.ok(sickness.sourceUrl);
+  }
+});
