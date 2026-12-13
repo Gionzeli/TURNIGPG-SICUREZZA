@@ -136,6 +136,23 @@ test("rejects malformed or out-of-year employment periods", () => {
   }), /invertito/);
 });
 
+test("blocks an unlisted period CU from the same issuer as an annual-final CU", () => {
+  assert.throws(() => aggregateMultipleEmployerCertificates2026({
+    certificates: [
+      period("period-included", "employer-a", "2026-01-01", "2026-06-30"),
+      period("period-not-listed", "employer-a", "2026-07-01", "2026-12-31"),
+      {
+        id: "annual-final",
+        withholdingAgentId: "employer-a",
+        kind: "annual-final",
+        supersedes: ["period-included"],
+        employmentPeriods: [{ start: "2026-01-01", end: "2026-12-31" }],
+        amounts: amounts()
+      }
+    ]
+  }), /CU periodica non inclusa/);
+});
+
 test("does not claim to calculate legal eligibility or tax", () => {
   const result = aggregateMultipleEmployerCertificates2026({
     certificates: [period("cu-a", "employer-a", "2026-01-01", "2026-12-31")]
