@@ -24,6 +24,19 @@ function nightMinutes(startTime, endTime) {
   return total;
 }
 
+function sundayMinutes(dateValue, startTime, endTime) {
+  const midnight = Date.parse(dateValue + "T00:00:00Z") / 60000;
+  const start = midnight + parseClockMinutes(startTime);
+  const end = start + getShiftDurationMinutes(startTime, endTime);
+  let total = 0;
+  for (let day = 0; day <= 2; day += 1) {
+    const dayStart = midnight + day * 1440;
+    const weekday = new Date((dayStart) * 60000).getUTCDay();
+    if (weekday === 0) total += Math.max(0, Math.min(end, dayStart + 1440) - Math.max(start, dayStart));
+  }
+  return total;
+}
+
 function roundedHours(minutes) {
   return Math.round((minutes / 60) * 100) / 100;
 }
@@ -56,8 +69,7 @@ export function compareHv17ShiftsToPayroll({ shifts, payrollItems, toleranceHour
     }
     const night = nightMinutes(shift.startTime, shift.endTime);
     expectedMinutes.night += night;
-    const date = new Date(shift.date + "T00:00:00Z");
-    if (date.getUTCDay() === 0) expectedMinutes.sunday += minutes;
+    expectedMinutes.sunday += sundayMinutes(shift.date, shift.startTime, shift.endTime);
     shiftDetails.push({
       date: shift.date,
       post: String(shift.post ?? ""),
