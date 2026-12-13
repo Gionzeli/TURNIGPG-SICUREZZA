@@ -52,7 +52,7 @@ test("2026 shift premium substitute tax is 15% up to 1500 and requires 2025 inco
   assert.equal(result.shiftAndPremiums.taxableAmount, 1500);
   assert.equal(result.shiftAndPremiums.ordinaryTaxableExcess, 300);
   assert.equal(result.shiftAndPremiums.substituteTax, 225);
-  assert.equal(result.renewal.substituteRatePercent, 5);
+  assert.equal(result.renewal.eligible, false);\n  assert.equal(result.shiftAndPremiums.substituteRatePercent, 15);
 });
 
 test("2026 substitute relief rejects threshold excess and honors written waiver", () => {
@@ -70,4 +70,14 @@ test("2026 substitute relief rejects threshold excess and honors written waiver"
 test("rejects incomplete or malformed tax brackets", () => {
   assert.throws(() => calculateProgressiveTax(1000, [{ upperBound: 500, rate: 0.1 }]), /Scaglioni incompleti/);
   assert.throws(() => calculateAnnualTax2026({ taxableIncome: -1 }), /non valido/);
+});
+
+test("2026 renewal increase relief applies at the 33000-euro prior-year threshold", () => {
+  const result = calculate2026SubstituteTax({
+    priorYearEmploymentIncome: 33000,
+    qualifyingRenewalIncrease: 1200
+  });
+  assert.equal(result.renewal.eligible, true);
+  assert.equal(result.renewal.substituteRatePercent, 5);
+  assert.equal(result.renewal.substituteTax, 60);
 });
