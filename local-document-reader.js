@@ -461,7 +461,8 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
   }
   setValue("ore_mensili", /ORE\s+CCNL[\s\S]{0,220}?\b((?:1\d{2}|2[0-4]\d),\d{2})\b/i);
   const payrollItems = [];
-  const leave = parsePayrollLeaveFromPdfPages(pdfPages) || parsePayrollLeaveFromText(text);\n  const attendance=parsePayrollAttendanceFromText(attendanceText);
+  const leave = parsePayrollLeaveFromPdfPages(pdfPages) || parsePayrollLeaveFromText(text);
+  const attendance=parsePayrollAttendanceFromText(attendanceText);
   const moneyRx = /(?<![\w/])(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5}(?!\w)/g;
 
   const baseHeader = lines.findIndex(line => /PAGA\s+BASE/i.test(line) && /SCATTI/i.test(line));
