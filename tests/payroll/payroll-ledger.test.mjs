@@ -26,6 +26,9 @@ test("separates competences, employee withholdings and employer contributions", 
   assert.equal(ledger.totals.competence.amount, 1500);
   assert.equal(ledger.totals.withholding.amount, -64);
   assert.equal(ledger.totals["employer-contribution"].amount, 25);
+  assert.equal(ledger.totalsByRole["ordinary-pay"].amount, 1500);
+  assert.equal(ledger.totalsByRole["salary-assignment"].amount, -64);
+  assert.equal(ledger.totalsByRole["employer-health-fund"].amount, 25);
   assert.equal(ledger.netPay, null);
 });
 
