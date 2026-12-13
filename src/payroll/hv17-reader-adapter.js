@@ -305,7 +305,7 @@ export function adaptHv17ReaderResults({
     // only there may the first numeric column be used as quantity.
     const verifiedG4Quantity = unitInfo.source === "G4-layout-sample-v1"
       ? firstQuantityCandidate(item?.evidence) : null;
-    const quantityCandidate = explicitQuantity ?? quantityInfo.value ?? printedG4Line?.quantity ?? verifiedG4Quantity;
+    const quantityCandidateBase = explicitQuantity ?? quantityInfo.value ?? verifiedG4Quantity;
     const amountSource = item?.competence !== null && item?.competence !== undefined
       ? "competence"
       : item?.withholding !== null && item?.withholding !== undefined
@@ -326,6 +326,7 @@ export function adaptHv17ReaderResults({
     const rawRate = item?.rate ?? item?.percentage ?? null;
     const printedIvs = verifiedSecurpolIvsEvidence(item, payrollResult.profile, amount);
     const printedG4Line = verifiedG4PrintedUnitRate(item, payrollResult.profile, amount);
+    const quantityCandidate = quantityCandidateBase ?? printedG4Line?.quantity;
     const base = parseOptionalPayrollNumber(rawBase) ?? printedIvs?.base ?? null;
     const rate = parseOptionalPayrollNumber(rawRate) ?? printedIvs?.rate ?? printedG4Line?.unitRate ?? null;
     const baseSource = rawBase !== null && rawBase !== undefined && rawBase !== ""
