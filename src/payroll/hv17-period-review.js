@@ -2,7 +2,7 @@ import { adaptHv17ReaderResults } from "./hv17-reader-adapter.js";
 import { reconcileHv17Absences } from "./hv17-absence-reconciliation.js";
 import { compareHv17ShiftsToPayroll } from "./shift-payroll-reconciliation.js";
 import { normalizeHv17EmploymentProfile } from "./hv17-profile.js";
-import { reviewPayrollLedgerAmounts } from "./payroll-ledger.js";
+import { reviewPayrollLedgerAmounts, reviewPayrollLineArithmetic } from "./payroll-ledger.js";
 import { calculateHv17FixedMonthlyPay } from "./hv17-fixed-monthly-pay.js";
 import { extractSecurpolFixedPayFromPages } from "./securpol-fixed-pay-extractor.js";
 import { extractG4FixedPayHeader } from "./g4-fixed-pay-extractor.js";
@@ -61,6 +61,7 @@ export function reviewHv17PayrollPeriod({
 
   const absences = reconcileHv17Absences({ shiftResult, payrollResult });
   const monetaryReview = reviewPayrollLedgerAmounts(adapted.payrollLedger);
+  const lineArithmeticReview = reviewPayrollLineArithmetic(adapted.payrollLines);
   const isSecurpol = String(payrollResult?.profile?.company ?? "").trim().toUpperCase() === "SECURPOL SPA";
   const hasPayrollPageTexts = Array.isArray(payrollPageTexts) && payrollPageTexts.length > 0;
   const fixedPayExtraction = isSecurpol && hasPayrollPageTexts
@@ -177,6 +178,7 @@ export function reviewHv17PayrollPeriod({
     payrollLines: adapted.payrollLines,
     payrollLedger: adapted.payrollLedger,
     monetaryReview,
+    lineArithmeticReview,
     hoursComparison,
     warnings,
     readiness: {
@@ -187,6 +189,7 @@ export function reviewHv17PayrollPeriod({
       contractProfileValidated: profileValid && normalizedProfile !== null,
       fixedMonthlyPayReviewed: fixedPayReview !== null,
       monetaryRowsReviewed: true,
+      payrollLineArithmeticReviewed: true,
       monetaryComparisonPerformed: false,
       netPayCalculated: false,
       legalEntitlementCertified: false,
