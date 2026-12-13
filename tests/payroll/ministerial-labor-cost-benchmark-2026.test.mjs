@@ -187,4 +187,7 @@ test("rejects a comparison when the actual section, level, service or date diffe
   assert.throws(() => compareEmployerCostToMinisterialBenchmark2026({
     ...base, actualReferenceDate: "2027-01-01"
   }), /non coincidono/);
+  assert.throws(() => compareEmployerCostToMinisterialBenchmark2026({
+    ...base, actualReferenceDate: "2026-12-32"
+  }), /giorno valido di dicembre 2026/);
 });
