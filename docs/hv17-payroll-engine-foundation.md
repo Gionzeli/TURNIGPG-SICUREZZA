@@ -206,3 +206,12 @@ La mappatura è basata sul cedolino Securpol Zucchetti presente nell'archivio, p
 - Le ore straordinarie sono esposte come ruolo separato e non sommate alle ore ordinarie nel confronto grezzo; importi, aliquote e cumuli non sono ancora convalidati automaticamente.
 
 Test CI aggiornati: 120 superati, 0 falliti (workflow run 159).
+
+
+## Protezione confronto turni–cedolino — 13/12/2026
+
+- Una voce senza quantità oraria esplicita resta `null`; non viene convertita in zero.
+- La categoria interessata viene marcata `incomplete-payroll-data`, con differenza non calcolata e dettaglio della voce incompleta.
+- Le righe retributive, fiscali e contributive fisse non bloccano da sole la verifica delle ore: il gate considera soltanto righe con categoria temporale.
+- Le categorie non mappate restano fuori dal confronto e vengono elencate per revisione.
+- Test CI aggiornati: 123 superati, 0 falliti (workflow run 174).
