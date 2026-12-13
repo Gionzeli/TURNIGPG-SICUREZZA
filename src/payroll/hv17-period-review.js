@@ -1,0 +1,112 @@
+import { adaptHv17ReaderResults } from "./hv17-reader-adapter.js";
+import { reconcileHv17Absences } from "./hv17-absence-reconciliation.js";
+import { compareHv17ShiftsToPayroll } from "./shift-payroll-reconciliation.js";
+import { normalizeHv17EmploymentProfile } from "./hv17-profile.js";
+
+/**
+ * Single conservative entry point for a monthly reader-to-review workflow.
+ * It composes existing pure modules; it never changes the PDF readers, stores
+ * data, calculates legal entitlement, or treats missing data as zero.
+ */
+export function reviewHv17PayrollPeriod({
+  shiftResult,
+  payrollResult,
+  weeklyRestDates = [],
+  contractProfile = null,
+  toleranceHours = 0.02
+}) {
+  const adapted = adaptHv17ReaderResults({
+    shiftResult,
+    payrollResult,
+    weeklyRestDates,
+    patronSaintDate: contractProfile?.patronSaintDate ?? null
+  });
+
+  const absences = reconcileHv17Absences({ shiftResult, payrollResult });
+
+  let normalizedProfile = null;
+  const profileWarnings = [];
+  if (contractProfile !== null) {
+    try {
+      normalizedProfile = normalizeHv17EmploymentProfile(contractProfile);
+      profileWarnings.push(...normalizedProfile.warnings);
+    } catch (error) {
+      profileWarnings.push("Profilo contrattuale non validato: " + String(error?.message ?? error));
+    }
+  } else {
+    profileWarnings.push("Profilo contrattuale non fornito: nessuna regola economica individuale è stata applicata.");
+  }
+
+  let hoursComparison = null;
+  let comparisonError = null;
+  try {
+    hoursComparison = compareHv17ShiftsToPayroll({
+      shifts: adapted.shifts,
+      payrollItems: adapted.payrollLines.map(line => ({
+        code: line.code,
+        label: line.label,
+        category: line.category,
+        hours: line.hours
+      })),
+      toleranceHours
+    });
+  } catch (error) {
+    comparisonError = String(error?.message ?? error);
+  }
+
+  const warnings = [
+    ...adapted.warnings,
+    ...absences.warnings,
+    ...profileWarnings.map(reason => ({ source: "profilo contrattuale", reason }))
+  ];
+  if (comparisonError) {
+    warnings.push({
+      source: "confronto ore",
+      reason: "Confronto non eseguito: " + comparisonError
+    });
+  }
+  if (hoursComparison?.discrepancies.length) {
+    warnings.push({
+      source: "confronto ore",
+      reason: "Sono presenti differenze o dati incompleti nelle categorie orarie.",
+      count: hoursComparison.discrepancies.length
+    });
+  }
+
+  const allShiftRowsComplete = !adapted.warnings.some(item =>
+    item.source === "lettore turni" && String(item.reason ?? "").includes("incompleto")
+  );
+  const profileValid = contractProfile === null || normalizedProfile !== null;
+  const status = comparisonError
+    ? "review-blocked-invalid-comparison-input"
+    : !profileValid || !allShiftRowsComplete || adapted.unknownPayrollItems.length
+      ? "review-requires-manual-review"
+      : hoursComparison?.discrepancies.length || absences.discrepancies.length
+        ? "review-discrepancies-found"
+        : "review-quantitative-check-complete";
+
+  return {
+    status,
+    contractProfile: normalizedProfile,
+    shifts: adapted.shifts,
+    absences,
+    payrollLines: adapted.payrollLines,
+    payrollLedger: adapted.payrollLedger,
+    hoursComparison,
+    warnings,
+    readiness: {
+      readerDataAdapted: true,
+      shiftHoursCompared: hoursComparison !== null,
+      absenceDatesCompared: absences.dailyComparison.length > 0,
+      allPayrollLinesClassified: adapted.unknownPayrollItems.length === 0,
+      contractProfileValidated: profileValid && normalizedProfile !== null,
+      monetaryComparisonPerformed: false,
+      netPayCalculated: false,
+      legalEntitlementCertified: false,
+      readersMutated: false,
+      persistentDataWritten: false
+    },
+    sourceVersions: adapted.sourceVersions,
+    note: "Quadro unico di verifica quantitativa e contabile preliminare. Non calcola automaticamente il netto, non certifica diritti o maggiorazioni e non sostituisce la verifica delle fonti contrattuali. Le categorie sovrapposte (notte/domenica) non sono sommabili alle ore ordinarie."
+  };
+}
