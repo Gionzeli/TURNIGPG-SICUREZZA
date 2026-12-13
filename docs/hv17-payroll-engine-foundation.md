@@ -144,3 +144,6 @@ Il modulo calcola il saldo soltanto da saldo iniziale, maturato e goduto esplici
 - Per Sannicandro di Bari, il portale MEF consultato al 13/12/2026 non mostra ancora una delibera comunale 2026 per l'addizionale IRPEF. La regola comunale resta quindi non configurata: non viene riciclata automaticamente l'aliquota 2025 né viene fatta una stima comunale.
 - Fonti ufficiali: Regione Puglia, aliquote 2026 https://cai.regione.puglia.it/it/web/tributi/addizionale-regionale-irpef/aliquote ; Gazzetta Ufficiale, comunicato 26A02801 https://www.gazzettaufficiale.it/atto/vediMenuHTML?atto.codiceRedazionale=26A02801&atto.dataPubblicazioneGazzetta=2026-06-10&tipoSerie=serie_generale ; MEF, interrogazione addizionale comunale Sannicandro di Bari 2026 https://www1.finanze.gov.it/finanze2/dipartimentopolitichefiscali/fiscalitalocale/nuova_addcomirpef/risultato.htm?cc=I053&lista=1&pagina=puglia.htm&pr=BA&r=1 .
 - Test aggiornati: Puglia per scaglioni e modalità comunali esplicite. L'esecuzione CI sul commit aggiornato è ancora da confermare.
+
+
+- Verifica aggiornata GitHub Actions sul commit `1b865ad436529f941895c31e1613d11aad6f51c0`: 89 test superati, 0 falliti (inclusi TFR, aliquote regionali Puglia e calcolo comunale configurabile).
