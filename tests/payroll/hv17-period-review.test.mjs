@@ -216,13 +216,15 @@ test("integrates G4 printed unit-rate arithmetic with Sunday and night shift qua
     payrollResult: {
       profile: { company: "G4 VIGILANZA" },
       payroll_items: [
+        { code: "8002", label: "LAVORO ORDINARIO (giorni)", competence: "1.296,43", evidence: "8002 LAVORO ORDINARIO (giorni) 22,00 58,92864 1.296,43" },
         { code: "8034", label: "LAV.DOMEN. solo magg. 15%", competence: "2,25", evidence: "8034 LAV.DOMEN. solo magg. 15% 2,00 1,12407 2,25" },
         { code: "8019", label: "LAV. STRAORD. NOTT.35%", competence: "80,93", evidence: "8019 LAV. STRAORD. NOTT.35% 8,00 10,11665 80,93" }
       ]
     }
   });
-  assert.equal(result.lineArithmeticReview.reviewed.length, 2);
+  assert.equal(result.lineArithmeticReview.reviewed.length, 3);
   assert.equal(result.lineArithmeticReview.discrepancies.length, 0);
+  assert.equal(result.hoursComparison.comparisons.find(row => row.category === "ordinary").status, "not-separately-reported");
   assert.equal(result.hoursComparison.comparisons.find(row => row.category === "sunday").expectedHours, 2);
   assert.equal(result.hoursComparison.comparisons.find(row => row.category === "sunday").payrollHours, 2);
   assert.equal(result.hoursComparison.comparisons.find(row => row.category === "night").expectedHours, 8);
