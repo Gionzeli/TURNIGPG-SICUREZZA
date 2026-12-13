@@ -46,9 +46,8 @@ test("treatment integrativo due reduces the total amount still due", () => {
   const result = reconcileAnnualPayrollSettlement2026(base);
   assert.equal(result.trattamentoIntegrativo.creditToWorker, 300);
   assert.equal(result.trattamentoIntegrativo.amountPotentiallyToRecover, 0);
-  assert.equal(result.totalBalance.amount, 50);
-  assert.equal(result.totalBalance.additionalDue, 50);
-  assert.equal(result.totalBalance.credit, 0);
+  assert.equal(result.totalBalance.amount, -250);
+  assert.equal(result.totalBalance.credit, 250);
 });
 
 test("does not produce a final net-pay amount", () => {
@@ -89,6 +88,7 @@ test("treatment integrativo already paid above entitlement is a potential recove
   assert.equal(result.trattamentoIntegrativo.amountPotentiallyToRecover, 300);
   assert.equal(result.trattamentoIntegrativo.recoveryRequiresWithholdingAndStatutoryChecks, true);
   // A possible TI recovery is not automatically included as tax debt.
-  assert.equal(result.totalBalance.amount, -250);
-  assert.equal(result.totalBalance.credit, 250);
+  assert.equal(result.totalBalance.amount, 50);
+  assert.equal(result.totalBalance.additionalDue, 50);
+  assert.equal(result.totalBalance.credit, 0);
 });
