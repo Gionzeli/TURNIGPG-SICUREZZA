@@ -6,7 +6,8 @@ import {
   getShiftDurationMinutes,
   parseClockMinutes,
   reconcileHv17PeriodHours,
-  suggestHv17SectionForActivity
+  suggestHv17SectionForActivity,
+  splitHv17SecurityWeekdayOvertimeBands
 } from "../../src/payroll/hv17-engine.js";
 
 test("parses times and handles overnight shifts", () => {
@@ -121,4 +122,25 @@ test("does not treat an unrecognized activity as portierato or GPG by guess", ()
   });
   assert.equal(result.suggestedSection, null);
   assert.equal(result.status, "manual-review");
+});
+
+
+test("splits weekday daytime GPG overtime at the 48-hour boundary without pricing it", () => {
+  const result = splitHv17SecurityWeekdayOvertimeBands({ weeklyHoursBeforeShift: 47.5, overtimeHours: 2 });
+  assert.equal(result.hoursUpTo48th, 0.5);
+  assert.equal(result.hoursFrom49th, 1.5);
+  assert.equal(result.totalOvertimeHours, 2);
+  assert.equal(result.premiumsPriced, false);
+  assert.equal(result.requiresApplicabilityConfirmation, true);
+});
+
+test("assigns all weekday overtime to the from-49th band when 48 hours are already completed", () => {
+  const result = splitHv17SecurityWeekdayOvertimeBands({ weeklyHoursBeforeShift: 48, overtimeHours: 3 });
+  assert.equal(result.hoursUpTo48th, 0);
+  assert.equal(result.hoursFrom49th, 3);
+});
+
+test("validates overtime band inputs", () => {
+  assert.throws(() => splitHv17SecurityWeekdayOvertimeBands({ weeklyHoursBeforeShift: -1, overtimeHours: 1 }), /Ore settimanali precedenti non valide/);
+  assert.throws(() => splitHv17SecurityWeekdayOvertimeBands({ weeklyHoursBeforeShift: 40, overtimeHours: -1 }), /Ore straordinarie non valide/);
 });
