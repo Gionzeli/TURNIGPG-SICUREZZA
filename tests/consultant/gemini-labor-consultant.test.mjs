@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildConsultantContents, consultantPrivacyNotice, askLaborConsultant } from "../src/consultant/gemini-labor-consultant.mjs";
+import { buildConsultantContents, consultantPrivacyNotice, askLaborConsultant } from "../../src/consultant/gemini-labor-consultant.mjs";
 
 test("contents are text-only and omit attachments", () => {
   const c=buildConsultantContents("Qual è la decorrenza?");
