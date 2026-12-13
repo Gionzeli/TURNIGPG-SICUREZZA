@@ -163,6 +163,23 @@ test("municipal addizionale supports explicit cliff exemption and excess-only mo
   assert.equal(excess.municipalAddizionale, 0.01);
 });
 
+test("municipal addizionale supports explicit progressive brackets with a cliff exemption", () => {
+  const result = calculateMunicipalAddizionale({
+    taxableIncome: 30000,
+    brackets: [
+      { upperBound: 15000, rate: 0.005 },
+      { upperBound: 28000, rate: 0.006 },
+      { upperBound: null, rate: 0.008 }
+    ],
+    exemptionThreshold: 10000,
+    exemptionMode: "full-base-if-exceeded"
+  });
+  assert.equal(result.taxableBase, 30000);
+  assert.equal(result.municipalAddizionale, 173);
+  assert.equal(result.ratePercent, null);
+  assert.equal(result.requiresMunicipalityYearVerification, true);
+});
+
 test("municipal addizionale requires explicit valid exemption mode", () => {
   assert.throws(() => calculateMunicipalAddizionale({
     taxableIncome: 20000,
