@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.460",
+    "d": "2026-12-13",
+    "t": "Corretto esito importazione quando i turni sono già presenti",
+    "b": "La lettura locale che riconosce turni già presenti nel calendario non viene più segnalata come fallita. L'app mostra una conferma di lettura completata, non crea duplicati e non modifica i dati. Versione PWA e cache Service Worker allineate a 3.460."
+  },
+  {
     "v": "3.459",
     "d": "2026-12-13",
     "t": "Allineamento completo versione PWA e lettore turni Securpol",
