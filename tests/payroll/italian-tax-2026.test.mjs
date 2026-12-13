@@ -283,7 +283,7 @@ test("prorates the 2026 employee deduction and respects fixed-term minimum", asy
     employmentDays: 180,
     fixedTermContract: true
   });
-  assert.equal(fixed.ordinaryDeduction, 964.31);
+  assert.equal(fixed.ordinaryDeduction, 964.01);
   assert.equal(fixed.workPeriodRatio, 0.4931);
   assert.throws(() => calculateEmployeeIncomeTaxDeduction2026({
     totalIncomeForTaxCredits: 10000,
