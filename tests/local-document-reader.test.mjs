@@ -13,7 +13,7 @@ test("Il cedolino forza la ricostruzione orizzontale anche con frammenti PDF ori
     item(110, 480, "84,52000")
   ];
   const lines = __test.textItemsToLines(items, 0, true);
-  assert.match(lines.join("\\n"), /PAGA BASE 1\\.468,88000/);
+  assert.match(lines.join("\n"), /PAGA BASE 1\.468,88000/);
   assert.match(lines.join("\n"), /SCATTI 84,52000/);
 });
 
