@@ -28,6 +28,7 @@ export function aggregateAnnualEmployerLaborCost2026({ monthlyResults }) {
 
   const seenPeriods = new Set();
   const scopes = new Set();
+  const missingCostComponents = [];
   const totals = {
     grossPayrollAmount: 0,
     employerInpsContributionsGross: 0,
@@ -56,6 +57,23 @@ export function aggregateAnnualEmployerLaborCost2026({ monthlyResults }) {
     }
     seenPeriods.add(periodId);
     scopes.add(String(result.grossPayrollScope ?? ""));
+    if (!Array.isArray(result.requiredEmployerCostTypes) ||
+        !Array.isArray(result.missingRequiredCostTypes) ||
+        !["complete-required-cost-items", "incomplete-missing-required-cost-items"].includes(result.estimateCompleteness)) {
+      throw new TypeError("Stato di completezza delle componenti mensili mancante: " + periodId);
+    }
+    const calculatedMissing = result.requiredEmployerCostTypes.filter(type =>
+      !result.otherEmployerCosts?.some(item => item?.type === type)
+    );
+    if (JSON.stringify([...calculatedMissing].sort()) !== JSON.stringify([...result.missingRequiredCostTypes].sort())) {
+      throw new TypeError("Elenco delle componenti mancanti non coerente: " + periodId);
+    }
+    if (result.missingRequiredCostTypes.length > 0) {
+      missingCostComponents.push({
+        payrollPeriodId: periodId,
+        missingTypes: [...result.missingRequiredCostTypes]
+      });
+    }
 
     const fields = {
       grossPayrollAmount: "Retribuzione lorda",
@@ -133,18 +151,23 @@ export function aggregateAnnualEmployerLaborCost2026({ monthlyResults }) {
   }
 
   for (const key of Object.keys(totals)) totals[key] = EURO(totals[key]);
-  const completeYear = missingMonths.length === 0;
+  const calendarYearComplete = missingMonths.length === 0;
+  const costComponentsComplete = missingCostComponents.length === 0;
+  const completeYear = calendarYearComplete && costComponentsComplete;
   return {
     taxYear: 2026,
     periodsIncluded: periods,
     periodsCount: periods.length,
     missingMonths,
     completeYear,
+    calendarYearComplete,
+    costComponentsComplete,
+    missingCostComponents,
     grossPayrollScope: [...scopes][0],
     totals,
     otherEmployerCostsByType: [...costsByType.values()].map(item => ({ ...item, amount: EURO(item.amount) })),
     otherEmployerCreditsByCode: [...creditsByCode.values()].map(item => ({ ...item, amount: EURO(item.amount) })),
-    status: completeYear ? "complete-year-employer-cost-estimate" : "partial-year-employer-cost-estimate",
-    note: "Aggregazione aritmetica dei periodi forniti. Le agevolazioni INPS sono già incluse nei contributi aziendali netti e sono mostrate solo a fini di controllo; non vengono sottratte di nuovo. Il risultato è un anno completo solo se sono presenti tutti i 12 mesi. Verificare che ogni periodo sia stato chiuso e che le voci non siano già incluse nella retribuzione lorda."
+    status: completeYear ? "complete-year-employer-cost-estimate" : calendarYearComplete ? "incomplete-year-cost-components-missing" : "partial-year-employer-cost-estimate",
+    note: "Aggregazione aritmetica dei periodi forniti. Le agevolazioni INPS sono già incluse nei contributi aziendali netti e sono mostrate solo a fini di controllo; non vengono sottratte di nuovo. Il risultato è completo solo se sono presenti tutti i 12 mesi e tutte le componenti obbligatorie richieste per ogni mese. Verificare che ogni periodo sia stato chiuso e che le voci non siano già incluse nella retribuzione lorda."
   };
 }
