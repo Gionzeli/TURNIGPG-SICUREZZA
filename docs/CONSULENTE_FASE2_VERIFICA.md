@@ -259,3 +259,17 @@ L'orchestratore di periodo collega il risultato ai saldi assenze solo quando:
 I saldi G4 restano con unità non verificata (ore/giorni non dedotti), formula di quadratura non verificata e nessuna conversione automatica. Il parser non modifica il lettore PDF né accede direttamente al file binario. Il campione di prova è anonimizzato e non vengono copiati dati identificativi nel codice.
 
 Test CI sul commit codice `7f12a8e230eb420883950d466dad37c065c93857`: motore HV17 **316/316 superati**, 0 falliti, sintassi OK; consulente **5/5 superati**. Totale 321/321. Nessuna modifica ai lettori operativi, OCR, Service Worker, calendario, storage o dati della PWA.
+
+
+## Aggiornamento — saldi ferie Securpol/Zucchetti
+
+Individuato nel campione Securpol il riepilogo di pagina 3 con le colonne Residuo AP, Maturato, Goduto e Saldo e l'unità stampata GG. Aggiunto un estrattore separato che:
+- associa i quattro importi solo se l'intestazione è presente;
+- interpreta GG come giorni e ORE come ore, senza conversioni;
+- conserva i quattro importi stampati;
+- controlla l'identità aritmetica saldo iniziale + maturato - goduto = saldo, segnalando match/mismatch senza correggere il documento;
+- blocca righe incomplete, doppie o ambigue.
+
+L'orchestratore usa l'estrazione Securpol solo con azienda dichiarata SECURPOL SPA e testo pagina fornito; saldi espliciti del lettore hanno precedenza. La formula verificata è un controllo aritmetico, non una certificazione del diritto alle ferie o della correttezza del periodo di maturazione.
+
+CI sul commit codice `8983c4d82066991e85f08659ae8126707dfedf29`: motore HV17 **320/320 superati**, 0 falliti, sintassi OK; consulente **5/5 superati**. Totale 325/325. Nessuna modifica ai lettori operativi, OCR, Service Worker, calendario, storage o dati della PWA.
