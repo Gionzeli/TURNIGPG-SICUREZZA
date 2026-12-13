@@ -89,3 +89,15 @@ L'orchestratore accetta facoltativamente `payrollPageTexts` (testo già estratto
 Il test di integrazione verifica il riquadro campione, la distinzione tra paga base e scatti e il blocco in caso di ambiguità. Non si trasformano le differenze rispetto alla tabella HV17 in un credito automatico.
 
 Test HV17 aggiornati sul commit `71f08a53c7b89fbb629ac06aec3ae2d7893f7b7a`: 268 superati, 0 falliti. Anche la suite Gemini sullo stesso commit è terminata con esito positivo. La documentazione è stata poi aggiornata separatamente; non è stata eseguita una nuova suite sul solo commit documentale.
+
+## Aggiornamento: mappatura contabile G4 dal cedolino campione anonimizzato
+
+È stata aggiunta in `hv17-reader-adapter.js` una mappatura contabile G4 basata sul campione anonimizzato G4 Vigilanza / Servizi Fiduciari, CNEL HV17 (settembre 2026). La mappatura richiede insieme azienda, codice e descrizione esatta: codici o descrizioni difformi restano non classificati.
+
+Voci coperte dal campione:
+- competenze: lavoro ordinario (giorni), straordinario domenicale/festivo 50% (tenuto come voce cumulativa non separabile), maggiorazione domenicale 15%, straordinario notturno 35%, indennità sesto giorno, straordinario 25%, rateo quattordicesima;
+- voci distinte: quota TFR informativa, somma ex art. 1 c. 4 L. 207/24 come benefit da verificare, addizionali regionale/comunale pregresse, basi imponibili e imposta sostitutiva 5%, contributo aziendale FASIV.
+
+Le quantità espresse in giorni non vengono convertite in ore. La voce cumulativa domenicale/festiva 50% resta fuori dal confronto automatico delle ore perché non consente di separare le due causali. Questa mappatura non stabilisce la spettanza legale delle maggiorazioni e non presume cumuli.
+
+Fonte tecnica: documento campione anonimizzato già presente nella Library; nessun dato identificativo viene copiato nel codice. Il test CI per la nuova mappatura è stato avviato sul commit `e146f62715d0e1f02f5a816bff5068f77de7da55`; l'esito va verificato prima di dichiarare concluso il passaggio.
