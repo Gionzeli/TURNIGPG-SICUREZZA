@@ -1,7 +1,7 @@
 import { getShiftDurationMinutes, parseClockMinutes } from "./hv17-engine.js";
 
-const CATEGORIES = ["ordinary", "rest", "holiday", "night", "sunday", "leave", "sickness"];
-const DAY_KINDS = new Set(["ordinary", "rest", "holiday", "leave", "sickness"]);
+const CATEGORIES = ["ordinary", "rest", "holiday", "night", "sunday"];
+const DAY_KINDS = new Set(["ordinary", "rest", "holiday"]);
 
 function validDate(value) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value ?? ""));
@@ -101,7 +101,7 @@ export function compareHv17ShiftsToPayroll({ shifts, payrollItems, toleranceHour
     const expected = roundedHours(expectedMinutes[category]);
     const reported = Math.round(payrollHours[category] * 100) / 100;
     const difference = Math.round((reported - expected) * 100) / 100;
-    const comparable = category !== "leave" && category !== "sickness";
+    const comparable = true;
     let status = "ok";
     if (Math.abs(difference) > tolerance) status = reported === 0 && expected > 0 ? "missing-payroll-voice" : "hours-mismatch";
     return {
@@ -123,6 +123,6 @@ export function compareHv17ShiftsToPayroll({ shifts, payrollItems, toleranceHour
     shiftDetails,
     totalsAreNonAdditive: true,
     monetaryComparisonPerformed: false,
-    note: "Confronto quantitativo preliminare: notte e domenica si sovrappongono alle ore ordinarie/riposo/festive e non vanno sommate. La voce paga va associata manualmente o con una mappatura verificata; importi e maggiorazioni richiedono il calcolo retributivo completo."
+    note: "Confronto quantitativo preliminare: notte e domenica si sovrappongono alle ore ordinarie/riposo/festive e non vanno sommate. La voce paga va associata manualmente o con una mappatura verificata; assenze, importi e maggiorazioni richiedono moduli separati e il calcolo retributivo completo."
   };
 }
