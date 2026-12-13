@@ -279,3 +279,40 @@ test("period review reconciles Securpol first-page overtime summary with the pay
   assert.equal(result.securpolAttendanceOvertimeReview.differenceHours, 0);
   assert.equal(result.readiness.attendanceOvertimeCompared, true);
 });
+
+
+test("extracts G4 leave balances from Cedolino TS and feeds the absence review", () => {
+  const header = "                                                                                                FERIE A.P.            FERIE MAT.      FERIE GOD.            FERIE RES.         PERMESSI A.P.       PERMESSI MAT.     PERMESSI GOD.     PERMESSI RES.      ROL A.P.            ROL MAT.             ROL. GOD.           ROL. RES.";
+  const values = "                                                                                                                          16,51                8,56                7,95                              36,00                                 36,00";
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [] },
+    payrollResult: { profile: { company: "G4 VIGILANZA" }, payroll_items: [] },
+    payrollPageTexts: [{ pageNumber: 2, text: "G4 page 1\n" + header + "\n\n" + values }]
+  });
+  assert.equal(result.g4LeaveBalanceExtraction.status, "extracted");
+  assert.equal(result.g4LeaveBalanceExtraction.pageNumber, 2);
+  assert.equal(result.absences.leaveBalances.ferie.accrued, 16.51);
+  assert.equal(result.absences.leaveBalances.ferie.used, 8.56);
+  assert.equal(result.absences.leaveBalances.ferie.residual, 7.95);
+  assert.equal(result.absences.leaveBalances.permessi.accrued, 36);
+  assert.equal(result.absences.leaveBalances.permessi.residual, 36);
+  assert.equal(result.absences.leaveBalances.rol.accrued, null);
+  assert.equal(result.readiness.leaveBalancesRead, true);
+  assert.equal(result.absences.hoursConversionPerformed, false);
+});
+
+test("explicit reader leave balances take precedence over G4 page extraction", () => {
+  const header = "                                                                                                FERIE A.P.            FERIE MAT.      FERIE GOD.            FERIE RES.         PERMESSI A.P.       PERMESSI MAT.     PERMESSI GOD.     PERMESSI RES.      ROL A.P.            ROL MAT.             ROL. GOD.           ROL. RES.";
+  const values = "                                                                                                                          16,51                8,56                7,95                              36,00                                 36,00";
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [] },
+    payrollResult: {
+      profile: { company: "G4 VIGILANZA" },
+      payroll_items: [],
+      leave: { ferie: { maturate: 10, godute: 2, residue: 8 } }
+    },
+    payrollPageTexts: [{ pageNumber: 2, text: header + "\n" + values }]
+  });
+  assert.equal(result.absences.leaveBalances.ferie.accrued, 10);
+  assert.equal(result.g4LeaveBalanceExtraction.status, "extracted");
+});
