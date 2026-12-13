@@ -164,6 +164,7 @@ test("maps the documented Securpol Zucchetti sample by exact company, code and d
     { code: "004095", label: "PIANT.FISSO DIURNO", competence: "4,55", evidence: "004095 PIANT.FISSO DIURNO 0,65000 7,00000 GG 4,55" },
     { code: "004096", label: "IND.LAV.NOTT. (SNPF)", competence: "25,08", evidence: "004096 IND.LAV.NOTT. (SNPF) 4,18000 6,00000 GG 25,08" },
     { code: "400033", label: "Cessione salari", withholding: "64,00", evidence: "400033 Cessione salari Residuo 5.184,00 64,00" },
+    { code: "ZP9960", label: "Arrotond. mese pr.", competence: "0,71", evidence: "ZP9960 Arrotond. mese pr. 0,71" },
     { code: "ZPS000", label: "Trattenuta sindacale", withholding: "14,69", evidence: "ZPS000 Trattenuta sindacale 1,00000 14,69" },
     { code: "000729", label: "Fondo assistenza sanitaria", benefit: "10,00", evidence: "000729 Fondo assistenza sanitaria C/Ditta (10,00)" },
     { code: "Z00000", label: "Contributo IVS", withholding: "205,31", evidence: "Z00000 Contributo IVS 2.234,00 9,19000% 205,31" },
@@ -188,6 +189,8 @@ test("maps the documented Securpol Zucchetti sample by exact company, code and d
   assert.equal(byCode["001367"].category, "rest");
   assert.equal(byCode["004096"].quantityUnit, "days");
   assert.equal(byCode["400033"].accountingCategory, "withholding");
+  assert.equal(byCode.ZP9960.payrollRole, "previous-month-rounding");
+  assert.equal(result.unknownPayrollItems.length, 0);
   assert.equal(byCode["000729"].accountingCategory, "employer-contribution");
   assert.equal(byCode.F02000.accountingCategory, "tax-base");
   assert.equal(byCode.F03020.accountingCategory, "withholding");
