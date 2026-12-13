@@ -123,7 +123,7 @@ export function resolveHv17PremiumCandidates({
   riskAttendanceType = null,
   isOvertime = false,
   weeklyHoursBeforeShift = null,
-  restRecoveryDays = null
+  consecutiveWorkDaysBeforeRecovery = null
 }) {
   const rules = getHv17Rules(section, referenceDate);
   const candidates = [];
@@ -133,7 +133,7 @@ export function resolveHv17PremiumCandidates({
 
   if (section === "private-security") {
     if (isWeeklyRest) {
-      const recovery = restRecoveryDays === null || restRecoveryDays === undefined || restRecoveryDays === "" ? Number.NaN : Number(restRecoveryDays);
+      const recovery = consecutiveWorkDaysBeforeRecovery === null || consecutiveWorkDaysBeforeRecovery === undefined || consecutiveWorkDaysBeforeRecovery === "" ? Number.NaN : Number(consecutiveWorkDaysBeforeRecovery);
       const restRule = Number.isInteger(recovery) && recovery > 7
         ? rules.premiums.weeklyRestCompensation.recoveryAfterSevenDays
         : Number.isInteger(recovery) && recovery >= 0
@@ -178,7 +178,7 @@ export function resolveHv17PremiumCandidates({
     if (isSunday && !isPublicHoliday) add("sunday_hourly_allowance", rules.premiums.sundayHourlyAllowance, "Ore lavorate di domenica.");
   } else {
     if (isWeeklyRest) {
-      const recovery = restRecoveryDays === null || restRecoveryDays === undefined || restRecoveryDays === "" ? Number.NaN : Number(restRecoveryDays);
+      const recovery = consecutiveWorkDaysBeforeRecovery === null || consecutiveWorkDaysBeforeRecovery === undefined || consecutiveWorkDaysBeforeRecovery === "" ? Number.NaN : Number(consecutiveWorkDaysBeforeRecovery);
       const restRule = Number.isInteger(recovery) && recovery > 7
         ? rules.premiums.weeklyRestCompensation.recoveryAfterSevenDays
         : Number.isInteger(recovery) && recovery >= 0
