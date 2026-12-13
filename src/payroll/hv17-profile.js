@@ -64,6 +64,7 @@ export function normalizeHv17EmploymentProfile(input) {
     partTimeRatio,
     scheduleType,
     weeklyContractMinutes,
+    dailyOrdinaryMinutes: section === "private-security" ? ({ "5+1": 420, "6+1+1": 435, administrative: 480 }[scheduleType] ?? null) : null,
     effectiveDate: input.effectiveDate,
     seniorityStartDate: input.seniorityStartDate,
     edrStatus,
