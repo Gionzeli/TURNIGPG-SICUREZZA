@@ -88,29 +88,34 @@ export function calculateTrattamentoIntegrativo2026({
   let qualifyingExcess = null;
   let qualifyingDeductions = null;
 
+  const comparisonDeduction = Math.max(0, deduction - thresholdAdjustment);
+  const employmentCapienzaConditionMet = employmentTax > comparisonDeduction;
+
   if (total <= 15000) {
     route = "income-up-to-15000";
-    const comparisonDeduction = Math.max(0, deduction - thresholdAdjustment);
-    const conditionMet = employmentTax > comparisonDeduction;
-    annualEntitlement = conditionMet ? 1200 * ratio : 0;
-    reason = conditionMet
+    annualEntitlement = employmentCapienzaConditionMet ? 1200 * ratio : 0;
+    reason = employmentCapienzaConditionMet
       ? null
       : "L'imposta lorda sui redditi agevolabili non supera la detrazione art. 13 ridotta di 75 euro rapportati ai giorni di lavoro.";
   } else if (total <= 28000) {
     route = "income-15000-to-28000";
-    if (totalGrossTax === null) {
-      throw new TypeError("Imposta lorda complessiva obbligatoria per redditi oltre 15.000 euro");
+    if (!employmentCapienzaConditionMet) {
+      reason = "Manca il requisito preliminare di capienza dell'imposta lorda sui redditi di lavoro rispetto alla detrazione art. 13 ridotta di 75 euro rapportati ai giorni.";
+    } else {
+      if (totalGrossTax === null) {
+        throw new TypeError("Imposta lorda complessiva obbligatoria per redditi oltre 15.000 euro");
+      }
+      const grossTax = amount(totalGrossTax, "Imposta lorda complessiva");
+      const otherDeductions = qualifyingDeductionsTotal(qualifyingDeductionsBeyondEmployment);
+      qualifyingDeductions = EURO(deduction + otherDeductions);
+      qualifyingExcess = EURO(qualifyingDeductions - grossTax);
+      annualEntitlement = qualifyingExcess > 0
+        ? Math.min(1200 * ratio, qualifyingExcess)
+        : 0;
+      reason = annualEntitlement > 0
+        ? null
+        : "Le sole detrazioni ammesse non superano l'imposta lorda complessiva.";
     }
-    const grossTax = amount(totalGrossTax, "Imposta lorda complessiva");
-    const otherDeductions = qualifyingDeductionsTotal(qualifyingDeductionsBeyondEmployment);
-    qualifyingDeductions = EURO(deduction + otherDeductions);
-    qualifyingExcess = EURO(qualifyingDeductions - grossTax);
-    annualEntitlement = qualifyingExcess > 0
-      ? Math.min(1200 * ratio, qualifyingExcess)
-      : 0;
-    reason = annualEntitlement > 0
-      ? null
-      : "Le sole detrazioni ammesse non superano l'imposta lorda complessiva.";
   }
 
   annualEntitlement = EURO(annualEntitlement);
@@ -130,6 +135,8 @@ export function calculateTrattamentoIntegrativo2026({
     balance,
     qualifyingDeductions,
     qualifyingDeductionsExcess: qualifyingExcess,
+    employmentCapienzaConditionMet,
+    employmentCapienzaThreshold: EURO(comparisonDeduction),
     recoveryRequiresWithholdingAndStatutoryChecks: balance < 0,
     legalEligibilityDetermined: false,
     note: "Stima annuale/conguaglio preliminare: verificare reddito complessivo fiscale, redditi esclusi/inclusi, imposta lorda corretta e sole detrazioni ammesse. Il trattamento già pagato deve provenire dalle CU effettivamente erogate. Non sostituisce il conguaglio del sostituto d'imposta o la dichiarazione."
