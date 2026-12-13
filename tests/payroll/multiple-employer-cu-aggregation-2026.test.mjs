@@ -1,0 +1,146 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { aggregateMultipleEmployerCertificates2026 } from "../../src/payroll/multiple-employer-cu-aggregation-2026.js";
+
+const amounts = (overrides = {}) => ({
+  employmentIncome: 0,
+  otherTaxableIncome: 0,
+  grossIrpef: 0,
+  withheldIrpef: 0,
+  withheldRegionalAddizionale: 0,
+  withheldMunicipalAddizionale: 0,
+  withheldEmployeeSocialContribution: 0,
+  withheldSubstituteTaxes: 0,
+  treatmentIntegrativoPaid: 0,
+  ...overrides
+});
+
+const period = (id, withholdingAgentId, start, end, values = {}) => ({
+  id,
+  withholdingAgentId,
+  kind: "period",
+  supersedes: [],
+  employmentPeriods: [{ start, end }],
+  amounts: amounts(values)
+});
+
+test("sums explicit values from two employers and deduplicates overlapping work days", () => {
+  const result = aggregateMultipleEmployerCertificates2026({
+    certificates: [
+      period("cu-a", "employer-a", "2026-01-01", "2026-06-30", {
+        employmentIncome: 12000,
+        grossIrpef: 2760,
+        withheldIrpef: 1000
+      }),
+      period("cu-b", "employer-b", "2026-06-01", "2026-12-31", {
+        employmentIncome: 14000,
+        grossIrpef: 3220,
+        withheldIrpef: 1500
+      })
+    ]
+  });
+  assert.equal(result.amounts.employmentIncome, 26000);
+  assert.equal(result.amounts.grossIrpef, 5980);
+  assert.equal(result.amounts.withheldIrpef, 2500);
+  assert.equal(result.distinctEmploymentDays, 365);
+  assert.deepEqual(result.includedCertificateIds, ["cu-a", "cu-b"]);
+});
+
+test("a conguagliata annual CU replaces the explicitly listed period CUs of that employer", () => {
+  const result = aggregateMultipleEmployerCertificates2026({
+    certificates: [
+      period("employer-a-h1", "employer-a", "2026-01-01", "2026-06-30", {
+        employmentIncome: 10000,
+        withheldIrpef: 1000
+      }),
+      period("employer-a-h2", "employer-a", "2026-07-01", "2026-12-31", {
+        employmentIncome: 12000,
+        withheldIrpef: 1200
+      }),
+      {
+        id: "employer-a-final",
+        withholdingAgentId: "employer-a",
+        kind: "annual-final",
+        supersedes: ["employer-a-h1", "employer-a-h2"],
+        employmentPeriods: [{ start: "2026-01-01", end: "2026-12-31" }],
+        amounts: amounts({ employmentIncome: 22000, withheldIrpef: 2200 })
+      },
+      period("employer-b", "employer-b", "2026-04-01", "2026-12-31", {
+        employmentIncome: 9000,
+        withheldIrpef: 700
+      })
+    ]
+  });
+  assert.equal(result.amounts.employmentIncome, 31000);
+  assert.equal(result.amounts.withheldIrpef, 2900);
+  assert.deepEqual(result.includedCertificateIds, ["employer-a-final", "employer-b"]);
+  assert.deepEqual(result.excludedSupersededCertificateIds, ["employer-a-h1", "employer-a-h2"]);
+  assert.equal(result.distinctEmploymentDays, 365);
+});
+
+test("requires every money field, including explicit zero values", () => {
+  const incomplete = period("cu-a", "employer-a", "2026-01-01", "2026-12-31");
+  delete incomplete.amounts.withheldIrpef;
+  assert.throws(() => aggregateMultipleEmployerCertificates2026({
+    certificates: [incomplete]
+  }), /withheldIrpef mancante/);
+});
+
+test("rejects duplicated certificate IDs", () => {
+  const cu = period("same", "employer-a", "2026-01-01", "2026-12-31");
+  assert.throws(() => aggregateMultipleEmployerCertificates2026({
+    certificates: [cu, { ...cu }]
+  }), /Identificativo CU duplicato/);
+});
+
+test("rejects a final certificate that tries to replace another employer's CU", () => {
+  assert.throws(() => aggregateMultipleEmployerCertificates2026({
+    certificates: [
+      period("cu-a", "employer-a", "2026-01-01", "2026-06-30"),
+      {
+        id: "cu-b-final",
+        withholdingAgentId: "employer-b",
+        kind: "annual-final",
+        supersedes: ["cu-a"],
+        employmentPeriods: [{ start: "2026-01-01", end: "2026-12-31" }],
+        amounts: amounts()
+      }
+    ]
+  }), /stesso sostituto/);
+});
+
+test("rejects ambiguous multiple annual-final certificates for one employer", () => {
+  const final = id => ({
+    id,
+    withholdingAgentId: "employer-a",
+    kind: "annual-final",
+    supersedes: ["period"],
+    employmentPeriods: [{ start: "2026-01-01", end: "2026-12-31" }],
+    amounts: amounts()
+  });
+  assert.throws(() => aggregateMultipleEmployerCertificates2026({
+    certificates: [
+      period("period", "employer-a", "2026-01-01", "2026-12-31"),
+      final("final-1"),
+      final("final-2")
+    ]
+  }), /Più CU annuali attive/);
+});
+
+test("rejects malformed or out-of-year employment periods", () => {
+  assert.throws(() => aggregateMultipleEmployerCertificates2026({
+    certificates: [period("cu-a", "employer-a", "2025-12-31", "2026-01-01")]
+  }), /data ISO 2026/);
+  assert.throws(() => aggregateMultipleEmployerCertificates2026({
+    certificates: [period("cu-b", "employer-b", "2026-12-31", "2026-01-01")]
+  }), /invertito/);
+});
+
+test("does not claim to calculate legal eligibility or tax", () => {
+  const result = aggregateMultipleEmployerCertificates2026({
+    certificates: [period("cu-a", "employer-a", "2026-01-01", "2026-12-31")]
+  });
+  assert.equal(result.legalEligibilityDetermined, false);
+  assert.equal(result.taxCalculated, false);
+  assert.equal(result.status, "aggregated-explicit-cu-values-review-required");
+});
