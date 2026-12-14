@@ -470,3 +470,11 @@ La documentazione è stata aggiornata dopo la verifica; nessun codice operativo 
 - Collegamento PDF locale aggiunto: la pagina importa `readLocalDocument` da `local-document-reader.js`, legge il PDF turni con tipo `s` e il PDF cedolino con tipo `p`, quindi passa i risultati direttamente a `reviewHv17PayrollPeriod`. Il testo delle pagine del cedolino viene inoltre estratto localmente con PDF.js e passato agli estrattori delle intestazioni/saldi Securpol e G4. Il pacchetto JSON resta disponibile solo come alternativa/manual fallback. La pagina non accede alla memoria interna della PWA e non salva i risultati nell'app.
 - Nessun documento viene inviato a Gemini; nessun dato viene scritto nell'app o nello storage. Nessuna modifica ai lettori PDF/OCR, `index.html`, Service Worker, calendario o storage.
 - PR #52 resta in bozza, senza merge né deploy. I test CI del commit d'interfaccia devono terminare prima di dichiarare la pagina verificata.
+
+
+### Ricostruzione delle righe PDF del cedolino — 14/12/2026
+
+- La schermata usa `pdfTextItemsToLines` per ricostruire le righe dai punti X/Y restituiti da PDF.js, mantenendo l'ordine visivo dei frammenti.
+- Questo è necessario per gli estrattori delle tabelle ferie/permessi/banca ore, che lavorano su righe separate e non su un'unica stringa appiattita.
+- Aggiunti test unitari per ordine visivo, tolleranza baseline, fallback senza coordinate e input non validi.
+- La ricostruzione non corregge né modifica il PDF originale e non scrive nei dati operativi.
