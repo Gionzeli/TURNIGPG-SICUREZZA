@@ -148,3 +148,12 @@ Fonti consultate: art. 71 (40 ore normali e limite massimo medio), art. 77 (6+1+
 4. Verificare le fonti e le condizioni mancanti per INPS, maggiorazioni e accordi aziendali; le regole non verificate restano disattivate.
 5. Completare la protezione privacy locale e il flusso Gemini con PDF redatto che conserva il layout, consenso e blocco se l'oscuramento non è verificato.
 6. Solo dopo test di regressione e autorizzazione esplicita, pianificare integrazione nella PWA pubblica. Nessun merge o deploy automatico.
+
+
+## Collegamento dei motori all'importazione turni — aggiornamento
+
+Nel percorso effettivo `shift-document-reader.js` la classificazione `gpg-rest-cycle.mjs` viene ora applicata dopo l'estrazione PDF. Il lettore cedolini `local-document-reader.js` resta separato. La fase di importazione in `index.html` conserva anche `rest_role` e `cycle_basis` nei record importati e corretti, senza cambiare causale, orari o postazione originali.
+
+L'anteprima turni richiama i moduli già esistenti `shift-premium-engine.mjs` e `hv17-6-1-1-overtime.mjs`: mostra minuti notturni, minuti domenicali e candidati giornalieri di straordinario per il sistema 6+1+1. Non calcola importi di maggiorazione e avverte che autorizzazioni, pause, recuperi e accordi vanno verificati. La segmentazione temporale non viene duplicata nell'interfaccia.
+
+Verifica automatica GitHub Actions sul commit `4ee993101cd38ddd23c8747e9f357b9e79f29bfa`: 82 test superati, 0 falliti. Il controllo include il test del percorso lettore turni effettivo e la verifica sintattica dell'applicazione. Restano necessari i test manuali su PDF reali Securpol/G4 e la verifica che i dati importati siano coerenti con il cedolino. Nessun merge su `main` e nessun deploy pubblico.
