@@ -478,3 +478,12 @@ La documentazione è stata aggiornata dopo la verifica; nessun codice operativo 
 - Questo è necessario per gli estrattori delle tabelle ferie/permessi/banca ore, che lavorano su righe separate e non su un'unica stringa appiattita.
 - Aggiunti test unitari per ordine visivo, tolleranza baseline, fallback senza coordinate e input non validi.
 - La ricostruzione non corregge né modifica il PDF originale e non scrive nei dati operativi.
+
+
+### Collaudo su cedolino Securpol Zucchetti — settembre 2026
+
+- Nel campione Securpol il riquadro paga base/scatti è ripetuto nelle pagine 2 e 3 con gli stessi importi: paga base 1.468,88 e scatti 84,52. L'estrattore ora accetta le ripetizioni identiche e conserva entrambe le pagine sorgente; se gli importi divergono, blocca l'associazione e richiede revisione.
+- Il riepilogo dello statino in pagina 1 riporta 94,15 ore ordinarie, 79,45 ore ferie e 40,30 ore straordinario nel formato ore/minuti. La conversione attesa è rispettivamente 94,25 h, 79,75 h e 40,50 h decimali.
+- Il riepilogo del cedolino in pagina 2 riporta 94,25 ore ordinarie e 40,50 ore straordinarie. I valori sono coerenti con la conversione dello statino; non vanno sottratti né sommati una seconda volta.
+- La tabella ratei in pagina 3 riporta ferie: residuo AP 34,25 gg, maturato 17,25 gg, goduto 13,00 gg, saldo 38,50 gg. Il controllo aritmetico torna: 34,25 + 17,25 - 13 = 38,50.
+- Il documento non contiene il foglio turni mensile completo abbinato al cedolino: questo controllo verifica l'estrazione del cedolino e la coerenza interna statino/cedolino, non certifica ancora il confronto individuale turni-paga.
