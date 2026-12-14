@@ -5,7 +5,7 @@ import {
   calculateMealVouchers,
   findApplicableRules,
   validateRule
-} from "../src/core/payroll/rule-catalog.js";
+} from "../src/core/payroll/rule-catalog.mjs";
 
 test("GPG receives one meal voucher per unique service date", () => {
   const result = calculateMealVouchers({
