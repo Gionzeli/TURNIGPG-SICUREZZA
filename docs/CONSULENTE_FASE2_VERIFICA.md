@@ -375,3 +375,12 @@ Precisazione tecnica: le voci di straordinario notturno (G4 8019), straordinario
 - Se mancano quantità, unità o il saldo goduto, la riga resta in revisione; giorni e ore non vengono convertiti e i valori mancanti non diventano zero.
 - Test aggiunti per una quadratura in giorni espliciti e per il blocco quando l'unità del saldo non è verificata.
 - Verifica CI del commit `13f65deb28729087b7bce1b7c1a517843d591e04` non ancora restituita da GitHub al momento dell'aggiornamento: non dichiarare il nuovo test superato finché il workflow non termina.
+
+
+## Aggiornamento 14/12/2026 — ROL separati dai permessi
+
+- Corretto il classificatore della riconciliazione: il codice esplicito `ROL` non viene più accorpato alla categoria generica `permessi`.
+- I movimenti ROL sono confrontati con la causale ROL e con il saldo ROL separatamente; quantità e unità sono lette solo dai campi espliciti `rol_hours` / `rol_days`. Nessuna conversione e nessuna equivalenza presunta.
+- Aggiunti test per la coesistenza di PE e ROL nella stessa giornata e per la quadratura mensile ROL in giorni espliciti.
+- GitHub Actions sul precedente commit della PR: entrambi i workflow (motore HV17 e consulente) conclusi con esito **success**. La nuova correzione deve ancora completare i propri workflow.
+- Modifica confinata al modulo consulente, test e documentazione; nessuna modifica ai lettori operativi, OCR, Service Worker, calendario, storage o dati dell'app.
