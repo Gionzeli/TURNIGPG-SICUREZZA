@@ -341,3 +341,10 @@ La proposta non classifica automaticamente buoni pasto o altri benefit: li lasci
 Aggiunta `proposeG4NetLedgerReview` per il layout G4 riconosciuto. Le competenze monetarie dei codici campione (lavoro ordinario, straordinari, maggiorazioni domenicali/festive e notturne, indennità sesto giorno) sono proposte come competenze in denaro; le addizionali dell'anno precedente e l'imposta sostitutiva hanno campi separati.
 
 La quota mensile di quattordicesima e la quota TFR maturata sono informative e non vengono sommate al netto corrente. Per questo la riga G4 173 è stata riclassificata da competenza a informativa. Le basi imponibili restano escluse. La somma L.207/24 (codice 9824) resta da verificare: non viene automaticamente trattata come credito netto. Ruoli nuovi e righe non riconosciute bloccano la proposta. Nessun mapping G4 è generalizzato ad altri layout o datori di lavoro.
+
+
+### Trasparenza sulle voci non confrontabili con le ore dei turni
+
+L'adattatore espone ora `hoursComparisonExcludedItems`: elenca le voci economiche già riconosciute ma non direttamente confrontabili con le ore dei turni perché espresse in giorni, prive di quantità oraria o appartenenti a una categoria non confrontabile. Esempi G4: lavoro ordinario pagato a giorni, straordinario domenicale/festivo con voce cumulativa e indennità del sesto giorno.
+
+Queste righe non sono dichiarate né corrispondenti né errate. Restano visibili con causale, quantità e unità, evitando che una voce nota ma non confrontabile sparisca dal controllo. Il confronto delle ore ordinarie, straordinarie e delle maggiorazioni richiede ancora regole esplicite su orario contrattuale, distribuzione settimanale e causali; non si deduce lo straordinario dal solo totale dei turni.
