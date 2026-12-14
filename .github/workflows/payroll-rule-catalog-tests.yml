@@ -54,7 +54,9 @@ jobs:
         run: node --check src/core/payroll/rule-catalog.mjs
       - name: Run payroll rule catalog tests
         run: node --test tests/payroll-rule-catalog.test.mjs tests/salary-reference.test.mjs tests/payroll-ledger.test.mjs tests/payroll-ledger-adapter.test.mjs tests/tax-rules-2026.test.mjs tests/gpg-rest-cycle.test.mjs tests/local-document-reader.test.mjs tests/shift-premium-engine.test.mjs tests/hv17-6-1-1-overtime.test.mjs tests/labour-consultant-engine.test.mjs tests/expected-vs-paid.test.mjs tests/hv17-salary-tables.test.mjs tests/hv17-gpg-economic-rules.test.mjs tests/hv17-gpg-fixed-allowances.test.mjs tests/hv17-worked-weekly-rest.test.mjs
-      - name: Check worked weekly rest module syntax\n        run: node --check src/core/payroll/hv17-worked-weekly-rest.mjs\n      - name: Check salary reference module syntax
+      - name: Check worked weekly rest module syntax
+        run: node --check src/core/payroll/hv17-worked-weekly-rest.mjs
+      - name: Check salary reference module syntax
         run: node --check src/core/payroll/salary-reference.mjs
       - name: Check payroll ledger module syntax
         run: node --check src/core/payroll/payroll-ledger.mjs
