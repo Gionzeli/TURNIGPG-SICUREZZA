@@ -1154,12 +1154,27 @@ document.addEventListener("click",async e=>{
  try{
   if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=1");
   const section=X.role==="gpg"?"gpg":X.role==="portierato"?"portierato":"security";
-  const level=String(X.payrollItemsMeta?.level||"").trim();
-  if(!level){out.textContent="Livello contrattuale non disponibile: importa un cedolino che riporti il livello, poi ripeti l’analisi. Nessun dato è stato modificato.";return;}
-  const attendance=(X.payrollAttendance?.days||[]).map(d=>({date:d.date,ordinary_hours:d.ordinary_hours,overtime_hours:d.overtime_hours}));
-  const parsedPayroll=Array.isArray(X.payrollItems)?{payroll_items:X.payrollItems}:null;
+  const level=String(X.payrollItemsMeta?.level||S.profile?.level||"").trim();
+  if(!level){out.textContent="Livello contrattuale non disponibile nel cedolino importato. Nessun dato è stato modificato.";return;}
+  const competenceDate=S.month+"-01";
+  const attendanceSource=X.payrollAttendance?.days||X.payrollAttendance?.rows||[];
+  const attendance=attendanceSource.map(d=>({date:d.date,ordinary_hours:d.ordinary_hours,overtime_hours:d.overtime_hours}));
+  const parsedPayroll=Array.isArray(X.payrollItems)?{profile:{cnel:X.payrollItemsMeta?.cnel||"HV17",level},values:{paga_base:S.params.paga_base,scatti:S.params.scatti},payroll_items:X.payrollItems}:null;
+  // Il cedolino importato e confermato fornisce una base osservata per il confronto:
+  // non viene mai presentata come minimo contrattuale verificato.
+  const salaryComponents=[];
+  for(const [code,key,label] of [["base_pay","paga_base","Paga base osservata nel cedolino"],["seniority_step","scatti","Scatti osservati nel cedolino"]]){
+   const amount=Number(S.params?.[key]);
+   if(Number.isFinite(amount)&&amount>0)salaryComponents.push({
+    id:"payslip-"+code+"-"+S.month,ccnl:"HV17",section,level,code,
+    amountCents:Math.round(amount*100),unit:"EUR_PER_MONTH",
+    status:"user_confirmed",sourceType:"payslip_observation",
+    effectiveFrom:competenceDate,effectiveTo:null,
+    evidence:label+" importato e confermato; valore osservato, non prova del minimo CCNL."
+   });
+  }
   const report=labourConsultantEngine.buildLabourConsultantReport({
-   ccnl:"HV17",section,level,competenceDate:S.month+"-01",
+   ccnl:"HV17",section,level,competenceDate,salaryComponents,
    shifts:S.shifts.filter(s=>s.date&&s.date.startsWith(S.month)),
    attendance,parsedPayroll,scheduleSystem:section==="gpg"?"6+1+1":null
   });
