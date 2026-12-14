@@ -41,6 +41,24 @@ function roundedHours(minutes) {
   return Math.round((minutes / 60) * 100) / 100;
 }
 
+function nightOverlapMinutes(start, end) {
+  let total = 0;
+  for (let day = Math.floor(start / 1440) - 1; day <= Math.floor(end / 1440) + 1; day += 1) {
+    total += Math.max(0, Math.min(end, day * 1440 + 30 * 60) - Math.max(start, day * 1440 + 22 * 60));
+  }
+  return total;
+}
+
+function sundayOverlapMinutes(start, end) {
+  let total = 0;
+  for (let day = Math.floor(start / 1440); day <= Math.floor(end / 1440); day += 1) {
+    if (new Date(day * 86400000).getUTCDay() === 0) {
+      total += Math.max(0, Math.min(end, (day + 1) * 1440) - Math.max(start, day * 1440));
+    }
+  }
+  return total;
+}
+
 /**
  * Compare independently normalized shift and payroll data.
  * Categories such as night/Sunday overlap with ordinary/rest/holiday hours:
@@ -91,18 +109,29 @@ export function compareHv17ShiftsToPayroll({ shifts, payrollItems, toleranceHour
   }
 
   const overlappingShiftPairs = [];
+  const overlapAffectedCategories = new Set();
   for (let i = 0; i < shiftIntervals.length; i += 1) {
     for (let j = i + 1; j < shiftIntervals.length; j += 1) {
       const left = shiftIntervals[i];
       const right = shiftIntervals[j];
       const overlapMinutes = Math.max(0, Math.min(left.end, right.end) - Math.max(left.start, right.start));
-      if (overlapMinutes > 0) overlappingShiftPairs.push({
-        firstShiftIndex: left.index, secondShiftIndex: right.index,
-        firstDate: left.date, secondDate: right.date,
-        firstPost: left.post, secondPost: right.post,
-        overlapMinutes,
-        reason: "Due turni si sovrappongono nel tempo: verificare duplicazione OCR o turni simultanei prima di usare i totali."
-      });
+      if (overlapMinutes > 0) {
+        overlapAffectedCategories.add(shifts[left.index].kind);
+        overlapAffectedCategories.add(shifts[right.index].kind);
+        if (nightOverlapMinutes(Math.max(left.start, right.start), Math.min(left.end, right.end)) > 0) {
+          overlapAffectedCategories.add("night");
+        }
+        if (sundayOverlapMinutes(Math.max(left.start, right.start), Math.min(left.end, right.end)) > 0) {
+          overlapAffectedCategories.add("sunday");
+        }
+        overlappingShiftPairs.push({
+          firstShiftIndex: left.index, secondShiftIndex: right.index,
+          firstDate: left.date, secondDate: right.date,
+          firstPost: left.post, secondPost: right.post,
+          overlapMinutes,
+          reason: "Due turni si sovrappongono nel tempo: verificare duplicazione OCR o turni simultanei prima di usare i totali."
+        });
+      }
     }
   }
 
@@ -142,7 +171,9 @@ export function compareHv17ShiftsToPayroll({ shifts, payrollItems, toleranceHour
     const difference = Math.round((reported - expected) * 100) / 100;
     const comparable = !categoryHasIncompleteHours.has(category);
     let status = comparable ? "ok" : "incomplete-payroll-data";
-    if (notSeparate.has(category) && reported === 0) {
+    if (overlapAffectedCategories.has(category)) {
+      status = "overlapping-shifts-review";
+    } else if (notSeparate.has(category) && reported === 0) {
       status = "not-separately-reported";
     } else if (comparable && Math.abs(difference) > tolerance) {
       status = reported === 0 && expected > 0 ? "missing-payroll-voice" : "hours-mismatch";
@@ -151,9 +182,9 @@ export function compareHv17ShiftsToPayroll({ shifts, payrollItems, toleranceHour
       category,
       expectedHours: expected,
       payrollHours: reported,
-      differenceHours: comparable && !notSeparate.has(category) ? difference : null,
+      differenceHours: comparable && !notSeparate.has(category) && !overlapAffectedCategories.has(category) ? difference : null,
       status,
-      comparable: comparable && !notSeparate.has(category)
+      comparable: comparable && !notSeparate.has(category) && !overlapAffectedCategories.has(category)
     };
   });
 
@@ -171,6 +202,7 @@ export function compareHv17ShiftsToPayroll({ shifts, payrollItems, toleranceHour
     totalsAreNonAdditive: true,
     monetaryComparisonPerformed: false,
     categoriesNotSeparatelyReported: [...notSeparate],
-    note: "Confronto quantitativo preliminare: le quantità mancanti non sono considerate zero; le sovrapposizioni tra turni sono segnalate e richiedono verifica; notte e domenica si sovrappongono alle ore ordinarie/riposo/festive e non vanno sommate. Le categorie pagate esplicitamente a giorni possono essere escluse dal confronto orario quando non esiste una distinta voce oraria. La voce paga va associata manualmente o con una mappatura verificata; assenze, importi e maggiorazioni richiedono moduli separati e il calcolo retributivo completo."
+    overlapAffectedCategories: [...overlapAffectedCategories],
+    note: "Confronto quantitativo preliminare: le quantità mancanti non sono considerate zero; le sovrapposizioni tra turni bloccano il confronto delle sole categorie coinvolte finché non vengono verificate; notte e domenica si sovrappongono alle ore ordinarie/riposo/festive e non vanno sommate. Le categorie pagate esplicitamente a giorni possono essere escluse dal confronto orario quando non esiste una distinta voce oraria. La voce paga va associata manualmente o con una mappatura verificata; assenze, importi e maggiorazioni richiedono moduli separati e il calcolo retributivo completo."
   };
 }
