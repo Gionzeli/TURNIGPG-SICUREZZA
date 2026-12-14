@@ -146,3 +146,30 @@ test("reports explicit worked weekly rest as pending when recovery and daily rat
   assert.equal(report.workedWeeklyRest.lines[0].status, "pending_recovery");
   assert.equal(report.workedWeeklyRest.totalCents, 0);
 });
+
+
+test("includes a fully verified worked weekly-rest premium in due-versus-paid comparison", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-01",
+    shifts: [{
+      date: "2026-09-02",
+      type: "riposo_lavorato",
+      start_time: "06:00",
+      end_time: "14:00",
+      hours: 8,
+      post: "Varco",
+      recovery_date: "2026-09-09",
+      daily_rate_cents: 6000
+    }],
+    parsedPayroll: {
+      payroll_items: [{ label: "Maggiorazione riposo settimanale lavorato", competence: 18 }]
+    }
+  });
+  assert.equal(report.workedWeeklyRest.total, 18);
+  const comparison = report.expectedVsPaid.items.find(item => item.code === "worked_weekly_rest_premium");
+  assert.equal(comparison.expected, 18);
+  assert.equal(comparison.paid, 18);
+  assert.equal(comparison.status, "matched");
+});
