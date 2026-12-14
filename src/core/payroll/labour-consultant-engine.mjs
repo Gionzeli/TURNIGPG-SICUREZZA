@@ -14,6 +14,7 @@ import { compareExpectedPayrollItems } from "./expected-vs-paid.mjs";
 import { getHv17SalaryComponents } from "./hv17-salary-tables.mjs";
 import { getHv17GpgEconomicRules } from "./hv17-gpg-economic-rules.mjs";
 import { calculateHv17GpgFixedAllowances } from "./hv17-gpg-fixed-allowances.mjs";
+import { classifyGpgRestDays } from "./gpg-rest-cycle.mjs";
 
 function money(cents) {
   return cents == null ? null : Number((cents / 100).toFixed(2));
@@ -59,6 +60,17 @@ export function buildLabourConsultantReport({
     { ccnl, section, level, date: competenceDate },
     [...catalogComponents, ...usableSuppliedComponents]
   );
+
+  const restCycle = section === "gpg" ? classifyGpgRestDays(shifts) : [];
+  const restSummary = restCycle.reduce((summary, shift) => {
+    const role = shift.rest_role;
+    if (role === "weekly_rest") summary.weeklyRestDays++;
+    else if (role === "smonto") summary.smontoDays++;
+    else if (role === "compensatory_rest") summary.compensatoryRestDays++;
+    if (role === "weekly_rest" && shift.type === "riposo_lavorato") summary.weeklyRestWorkedDays++;
+    if (role === "compensatory_rest" && shift.type === "riposo_compensativo_lavorato") summary.compensatoryRestWorkedDays++;
+    return summary;
+  }, { weeklyRestDays: 0, smontoDays: 0, compensatoryRestDays: 0, weeklyRestWorkedDays: 0, compensatoryRestWorkedDays: 0 });
 
   const shiftDays = shifts.filter(item => item && item.start_time && item.end_time);
   const timeAnalysis = shiftDays.map(shift => ({
@@ -146,6 +158,7 @@ export function buildLabourConsultantReport({
       pendingComponents: salary.pendingComponents
     },
     time: { totals: timeTotals, days: timeAnalysis },
+    restCycle: { days: restCycle, totals: restSummary, rule: "Riposo dopo turno mattutino = riposo settimanale; dopo turno notturno = smonto; il compensativo resta distinto. Nessuna giornata viene creata se non è presente nei turni importati." },
     overtime,
     attendance: attendanceCheck,
     payroll,
