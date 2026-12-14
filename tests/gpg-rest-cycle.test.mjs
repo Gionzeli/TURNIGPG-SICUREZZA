@@ -62,3 +62,12 @@ test("an explicitly labeled smonto in a shift PDF stays smonto", () => {
   assert.equal(classified[0].rest_role, "smonto");
   assert.equal(classified[0].cycle_basis, "explicit_pdf");
 });
+
+test("explicit worked weekly-rest shifts remain weekly rest even after a night shift", () => {
+  const result = classifyGpgRestDays([
+    {date:"2026-09-17",type:"turno",start_time:"22:00",end_time:"06:00",hours:8,post:"Varco"},
+    {date:"2026-09-18",type:"riposo_lavorato",start_time:"06:00",end_time:"14:00",hours:8,post:"Varco"}
+  ]);
+  assert.equal(result[1].rest_role,"weekly_rest");
+  assert.equal(result[1].cycle_basis,"explicit_pdf");
+});
