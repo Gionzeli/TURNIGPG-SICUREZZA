@@ -487,3 +487,69 @@ test("blocks automatic net when a ledger role is not explicitly mapped", () => {
   assert.ok(result.netPayReview.unresolved.some(item => item.includes("non mappata")));
   assert.equal(result.readiness.netPayCalculated, false);
 });
+
+
+test("connects resolved Securpol Sunday premium pricing to the mapped payroll amount", () => {
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [] },
+    payrollResult: {
+      profile: { company: "SECURPOL SPA" },
+      payroll_items: [{
+        code: "000293",
+        label: "IND.LAV.DOMENICA",
+        competence: "1,42",
+        evidence: "000293 IND.LAV.DOMENICA 0,71000 2,00000 ORE 1,42"
+      }]
+    },
+    premiumReviewInput: {
+      section: "private-security",
+      referenceDate: "2026-12-01",
+      hourlyBaseRate: 10,
+      groups: [{
+        date: "2026-12-06",
+        isSunday: true,
+        quantities: { sunday_hourly_allowance: 2 }
+      }],
+      payrollRoleByCandidateCode: {
+        sunday_hourly_allowance: "sunday-work-allowance"
+      }
+    }
+  });
+
+  assert.equal(result.premiumPayrollReview.status, "premium-review-complete");
+  assert.equal(result.premiumPayrollReview.items[0].expectedAmount, 1.42);
+  assert.equal(result.premiumPayrollReview.items[0].actualAmount, 1.42);
+  assert.equal(result.premiumPayrollReview.items[0].difference, 0);
+  assert.equal(result.premiumPayrollReview.items[0].status, "amount-match");
+  assert.equal(result.readiness.premiumPayrollCompared, true);
+  assert.equal(result.readiness.monetaryComparisonPerformed, true);
+});
+
+test("does not compare premium amounts when the payroll ledger flags duplicate evidence", () => {
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [] },
+    payrollResult: {
+      profile: { company: "SECURPOL SPA" },
+      payroll_items: [{
+        code: "000293",
+        label: "IND.LAV.DOMENICA",
+        competence: "1,42",
+        evidence: "000293 IND.LAV.DOMENICA 0,71000 2,00000 ORE 1,42"
+      }]
+    },
+    premiumReviewInput: {
+      section: "private-security",
+      referenceDate: "2026-12-01",
+      groups: [{
+        date: "2026-12-06",
+        isSunday: true,
+        quantities: { sunday_hourly_allowance: 2 }
+      }],
+      payrollRoleByCandidateCode: {
+        sunday_hourly_allowance: "sunday-work-allowance"
+      }
+    }
+  });
+  assert.equal(result.premiumPayrollReview.items[0].actualAmount, null);
+  assert.equal(result.premiumPayrollReview.items[0].status, "duplicate-payroll-evidence-review");
+});
