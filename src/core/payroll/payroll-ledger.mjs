@@ -1,6 +1,7 @@
 /**
  * Payslip ledger and reconciliation.
  * Amounts from OCR are observations, not legal conclusions.
+ * This module is intentionally pure and has no access to local storage or network services.
  * Tax bases, deductions and benefits are never silently added to payroll totals.
  */
 
