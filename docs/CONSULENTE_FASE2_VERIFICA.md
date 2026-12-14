@@ -366,4 +366,4 @@ Precisazione tecnica: le voci di straordinario notturno (G4 8019), straordinario
 - La riconciliazione consulente confronta ora, quando il lettore fornisce la causale in modo esplicito, anche Legge 104, congedo parentale, congedo di maternità/paternità e infortunio.
 - Le nuove categorie vengono confrontate solo per data e presenza della causale tra turni e presenze cedolino. Non viene attribuito alcun trattamento retributivo, contributivo o fiscale automatico e non vengono dedotte causali da codici non verificati.
 - Nessuna modifica al lettore PDF operativo: il riconoscimento è confinato alla fase consulente e usa solo etichette già esplicite nei dati in ingresso.
-- Test di regressione dedicato aggiunto; verifica CI in corso sul commit `0549d74e0d8f26ca39fcd064abef9e84c6f60d4f`.
+- Test di regressione dedicato aggiunto. Dopo una prima esecuzione che ha evidenziato un errore di escape nella normalizzazione delle etichette, la correzione è stata verificata sul commit `3d1e4c14b2dc9e0294af9084a9a1f666db4b9600`: motore HV17 **340/340 superati**; consulente **5/5 superati**; 0 errori.
