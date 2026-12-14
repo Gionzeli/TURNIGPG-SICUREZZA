@@ -10,10 +10,17 @@ function normalizeDate(value) {
 }
 
 function classifyAbsence(row) {
-  const type = String(row?.type ?? "").trim().toLowerCase();
+  const type = String(row?.type ?? "").trim().toLowerCase()
+    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+    .replace(/[\\s.-]+/g, "_");
   if (/^ferie$/.test(type)) return "ferie";
   if (/^(?:permesso|permessi|rol)$/.test(type)) return "permessi";
   if (/^malattia$/.test(type)) return "malattia";
+  if (/^(?:104|l_?104|legge_?104|permesso_?104|perm_?104)$/.test(type)) return "legge_104";
+  if (/^(?:congedo_?parentale|parentale)$/.test(type)) return "congedo_parentale";
+  if (/^(?:congedo_?maternita|maternita)$/.test(type)) return "congedo_maternita";
+  if (/^(?:congedo_?paternita|paternita)$/.test(type)) return "congedo_paternita";
+  if (/^(?:infortunio|infortunio_sul_lavoro)$/.test(type)) return "infortunio";
   if (/^riposo$/.test(type)) return "riposo";
   if (/^riposo_compensativo$/.test(type)) return "riposo_compensativo";
   return null;
