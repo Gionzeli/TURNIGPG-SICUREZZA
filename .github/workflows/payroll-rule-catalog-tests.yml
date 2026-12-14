@@ -13,6 +13,8 @@ on:
       - "tests/tax-rules-2026.test.mjs"
       - "tests/payroll-ledger-adapter.test.mjs"
       - "tests/gpg-rest-cycle.test.mjs"
+      - "src/core/payroll/shift-premium-engine.mjs"
+      - "tests/shift-premium-engine.test.mjs"
       - ".github/workflows/payroll-rule-catalog-tests.yml"
   workflow_dispatch:
 
@@ -33,13 +35,15 @@ jobs:
       - name: Check module syntax
         run: node --check src/core/payroll/rule-catalog.mjs
       - name: Run payroll rule catalog tests
-        run: node --test tests/payroll-rule-catalog.test.mjs tests/salary-reference.test.mjs tests/payroll-ledger.test.mjs tests/payroll-ledger-adapter.test.mjs tests/tax-rules-2026.test.mjs tests/gpg-rest-cycle.test.mjs
+        run: node --test tests/payroll-rule-catalog.test.mjs tests/salary-reference.test.mjs tests/payroll-ledger.test.mjs tests/payroll-ledger-adapter.test.mjs tests/tax-rules-2026.test.mjs tests/gpg-rest-cycle.test.mjs tests/shift-premium-engine.test.mjs
       - name: Check salary reference module syntax
         run: node --check src/core/payroll/salary-reference.mjs
       - name: Check payroll ledger module syntax
         run: node --check src/core/payroll/payroll-ledger.mjs
       - name: Check payroll ledger adapter syntax
         run: node --check src/core/payroll/payroll-ledger-adapter.mjs
+      - name: Check shift premium engine module syntax
+        run: node --check src/core/payroll/shift-premium-engine.mjs
       - name: Check GPG rest cycle module syntax
         run: node --check src/core/payroll/gpg-rest-cycle.mjs
       - name: Check 2026 tax rules module syntax
