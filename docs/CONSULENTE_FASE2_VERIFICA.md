@@ -322,3 +322,8 @@ Test aggiunti: bridge contabile con segni di trattenuta, blocco per causali non 
 
 
 Verifica CI del collegamento registro → netto sul commit codice `ba4f94d9b7535ad6097906dbbc2403aa0970e24b`: motore HV17 **332/332 superati**, 0 falliti, sintassi OK; consulente **5/5 superati**, 0 falliti. Totale **337/337**. La mappatura dei ruoli rimane esplicita e specifica per layout: non è ancora una classificazione universale automatica.
+
+
+### Ulteriore presidio: benefit e buoni pasto
+
+Il bridge netto ora richiede una seconda classificazione esplicita per ogni riga contabile di categoria `benefit`: `non-taxable-reimbursement`, `cash-credit` oppure `non-cash-benefit`. Quest'ultima può essere esclusa dal netto solo con dichiarazione esplicita. Un buono pasto non viene più trattato automaticamente come rimborso monetario o credito netto: senza prova del suo trattamento resta bloccato. Questo evita di gonfiare il netto sommando valori di benefit non monetari.
