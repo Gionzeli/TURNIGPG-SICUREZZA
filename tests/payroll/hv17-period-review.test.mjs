@@ -530,12 +530,17 @@ test("does not compare premium amounts when the payroll ledger flags duplicate e
     shiftResult: { shifts: [] },
     payrollResult: {
       profile: { company: "SECURPOL SPA" },
-      payroll_items: [{
+      payroll_items: [ {
         code: "000293",
         label: "IND.LAV.DOMENICA",
         competence: "1,42",
         evidence: "000293 IND.LAV.DOMENICA 0,71000 2,00000 ORE 1,42"
-      }]
+      }, {
+        code: "000293",
+        label: "IND.LAV.DOMENICA",
+        competence: "1,42",
+        evidence: "000293 IND.LAV.DOMENICA 0,71000 2,00000 ORE 1,42"
+      } ]
     },
     premiumReviewInput: {
       section: "private-security",
