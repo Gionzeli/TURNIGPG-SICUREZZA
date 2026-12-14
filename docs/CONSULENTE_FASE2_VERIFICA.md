@@ -319,3 +319,6 @@ Le trattenute registrate con segno negativo vengono trasformate in importi posit
 L'integrazione non attiva ancora una mappatura automatica universale G4/Securpol: i ruoli vanno configurati e verificati per il layout e per il periodo prima di usarli. Questo evita di scambiare imponibili, detrazioni, contributi aziendali o voci informative per denaro effettivamente pagato al lavoratore.
 
 Test aggiunti: bridge contabile con segni di trattenuta, blocco per causali non mappate, categorie incompatibili, importi mancanti/duplicati e integrazione nel riepilogo Securpol. Nessuna modifica ai lettori operativi, OCR, PWA, Service Worker, calendario o storage.
+
+
+Verifica CI del collegamento registro → netto sul commit codice `ba4f94d9b7535ad6097906dbbc2403aa0970e24b`: motore HV17 **332/332 superati**, 0 falliti, sintassi OK; consulente **5/5 superati**, 0 falliti. Totale **337/337**. La mappatura dei ruoli rimane esplicita e specifica per layout: non è ancora una classificazione universale automatica.
