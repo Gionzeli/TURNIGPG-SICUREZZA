@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildHv17PremiumGroupsFromShifts } from "../../src/payroll/hv17-shift-premium-groups.js";
+import { buildHv17PremiumGroupsFromShifts, mapKnownHv17PremiumCandidateRoles } from "../../src/payroll/hv17-shift-premium-groups.js";
 
 const base = {
   weeklyRestDates: [],
@@ -61,4 +61,26 @@ test("counts a GPG night attendance once per night-service date when its type is
   assert.equal(result.groups.length, 2);
   assert.equal(result.groups.filter(group => group.quantities.night_attendance_allowance === 1).length, 1);
   assert.equal(result.groups.find(group => group.quantities.night_attendance_allowance === 1).date, "2026-12-06");
+});
+
+
+test("maps only the explicit fixed-post daytime risk allowance to its verified ledger role", () => {
+  const result = buildHv17PremiumGroupsFromShifts({
+    ...base,
+    riskAttendanceType: "fixed-post-or-control-room",
+    riskServiceDates: ["2026-12-07"],
+    shifts: [{
+      date: "2026-12-07",
+      startTime: "08:00",
+      endTime: "16:00",
+      post: "POSTO FISSO"
+    }]
+  });
+  const group = result.groups[0];
+  assert.equal(group.quantities.risk_attendance_allowance, 1);
+  assert.deepEqual(mapKnownHv17PremiumCandidateRoles({
+    section: "private-security",
+    groups: result.groups,
+    payrollLines: [{ payrollRole: "fixed-day-post-allowance" }]
+  }), { risk_attendance_allowance: "fixed-day-post-allowance" });
 });
