@@ -11,8 +11,8 @@ function normalizeDate(value) {
 
 function classifyAbsence(row) {
   const type = String(row?.type ?? "").trim().toLowerCase()
-    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
-    .replace(/[\\s.-]+/g, "_");
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\s.-]+/g, "_");
   if (/^ferie$/.test(type)) return "ferie";
   if (/^(?:permesso|permessi|rol)$/.test(type)) return "permessi";
   if (/^malattia$/.test(type)) return "malattia";
