@@ -54,10 +54,9 @@ test("real shift parser output is classified by the integrated 6+1+1 reader", ()
 });
 
 test("an explicitly labeled smonto in a shift PDF stays smonto", () => {
-  const parsed = shiftReaderTest.parseShifts([
-    "17/09/2026 22:00 06:00 VARCO PRINCIPALE",
-    "18/09/2026 SMONTO"
-  ].join("\n"));
+  const parsed = shiftReaderTest.parseShiftCandidates(
+    "17/09/2026 22:00 06:00 VARCO PRINCIPALE\n18/09/2026 SMONTO"
+  );
   const classified = classifyGpgRestDays(parsed);
   assert.equal(classified[1].type, "riposo");
   assert.equal(classified[1].rest_role, "smonto");
