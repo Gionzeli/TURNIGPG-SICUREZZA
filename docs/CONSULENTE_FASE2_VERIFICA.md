@@ -439,3 +439,7 @@ La documentazione è stata aggiornata dopo la verifica; nessun codice operativo 
 - Test di integrazione aggiunti per indennità domenicale Securpol (2 ore × €0,71 = €1,42) e blocco in presenza di duplicati.
 - Limite attuale: il nuovo collegamento è disponibile nell'orchestratore di fase due, ma non è ancora invocato dalla PWA operativa né dalla pagina `consulente.html`. La costruzione dei gruppi classificati e la loro mappatura devono essere collegate alla futura interfaccia; nessun lettore PDF è stato modificato.
 - Verifica CI sul commit finale da attendere; il primo tentativo sul commit `5610fd0` aveva un errore sintattico nel file orchestratore, successivamente corretto.
+
+
+- Esito finale dopo le correzioni: workflow HV17 **350/350 test superati, 0 falliti** sul commit funzionale `024d23e76c1ea0a1f9efd525be0d1c980a6452ee`.
+- Il workflow consulente era già verde (5/5) e non è stato modificato da questo intervento.
