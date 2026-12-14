@@ -62,3 +62,21 @@ Il modulo `src/core/payroll/payroll-ledger.mjs` normalizza le colonne già ricon
 - Le differenze sono mostrate come anomalie da verificare; il motore non modifica il netto o le voci importate.
 
 Il modulo non è ancora collegato all'interfaccia o all'importatore esistente: prima serve confermare che il parser fornisca totali ufficiali e distinguere in modo affidabile le righe di dettaglio dalle righe riepilogative.
+
+
+## Regole fiscali 2026 verificate
+Il modulo `src/core/payroll/tax-rules-2026.mjs` contiene funzioni annuali pure e regole con condizioni esplicite:
+- IRPEF lorda: 23% fino a € 28.000, 33% da € 28.000 a € 50.000, 43% oltre € 50.000.
+- Addizionale regionale Puglia 2026: 1,33% / 2,13% / 3,23% / 3,33% per scaglioni progressivi fino a € 15.000 / € 28.000 / € 50.000 / oltre.
+- Imposta sostitutiva 15% 2026: soltanto per emolumenti qualificati di lavoro notturno, festivo, riposo settimanale e lavoro a turni, entro € 1.500 annui, dipendente del settore privato, reddito da lavoro dipendente 2025 non oltre € 40.000, salvo rinuncia scritta; esclusi gli importi che sostituiscono retribuzione ordinaria. La contribuzione previdenziale ordinaria resta distinta.
+- Imposta sostitutiva 5% 2026 sugli incrementi retributivi derivanti da rinnovi sottoscritti dal 01/01/2024 al 31/12/2026, solo settore privato, reddito da lavoro dipendente 2025 non oltre € 33.000, salvo rinuncia scritta.
+
+**Limiti:** le funzioni calcolano l'IRPEF annuale lorda e le addizionali annuali; non simulano da sole le ritenute mensili, le detrazioni individuali, il conguaglio o i contributi INPS. Le condizioni dei due regimi sostitutivi devono essere fornite e provate: non si applicano automaticamente a ogni voce chiamata “notturno” o “straordinario”.
+
+Fonti normative: Legge 30 dicembre 2025, n. 199, art. 1, commi 3, 7, 10 e 11 (Normattiva); dossier Camera dei deputati sulle aliquote IRPEF; pagina ufficiale Tributi Regione Puglia per le aliquote 2026.
+
+## Addizionale comunale 2026 — non attivata
+Al controllo del 14/12/2026, il portale MEF non espone ancora una delibera 2026 per Sannicandro di Bari. La regola resta `pending_verification`: non si riutilizza automaticamente l'aliquota 2025 prima della scadenza del 20 dicembre e della verifica del dato ufficiale.
+
+## Separazione 2026 / 2027
+Il dossier della Camera segnala che il nuovo Testo unico delle imposte sui redditi (D.Lgs. 117/2026) si applica dal 1° gennaio 2027. Questo modulo è limitato al 2026: le regole 2027 richiederanno un nuovo ruleset e nuova verifica, non un semplice cambio dell'anno.
