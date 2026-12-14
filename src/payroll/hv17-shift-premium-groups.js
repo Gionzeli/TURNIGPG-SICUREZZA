@@ -183,8 +183,8 @@ export function mapKnownHv17PremiumCandidateRoles({ section, groups, payrollLine
     const codes = [];
     if (section === "private-security") {
       if (group.isSunday && !group.isPublicHoliday) codes.push("sunday_hourly_allowance");
-      if (group.isNight) codes.push("night_attendance_allowance");
-      if (group.isRiskService) codes.push("risk_attendance_allowance");
+      if (group.isNight && group.nightAttendanceType === "fixed-post-or-control-room") codes.push("night_attendance_allowance");
+      if (group.isRiskService && group.riskAttendanceType === "fixed-post-or-control-room") codes.push("risk_attendance_allowance");
       if (isWeeklyRest && Number(group.consecutiveWorkDaysBeforeRecovery) >= 7) {
         codes.push("weekly_rest_compensation");
       }
