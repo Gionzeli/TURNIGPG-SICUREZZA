@@ -111,7 +111,16 @@ export function reviewHv17PayrollPeriod({
           weeklyRestRecoveryConfirmedByDate: premiumReviewInput.weeklyRestRecoveryConfirmedByDate ?? {},
           referenceDate: premiumReviewInput.referenceDate
         });
-        const knownRoleMap = mapKnownHv17PremiumCandidateRoles({\n          section,\n          groups: premiumShiftGrouping.groups,\n          payrollLines: adapted.payrollLines\n        });\n        resolvedPremiumInput = {\n          ...premiumReviewInput,\n          groups: premiumShiftGrouping.groups,\n          payrollRoleByCandidateCode: { ...knownRoleMap, ...(premiumReviewInput.payrollRoleByCandidateCode ?? {}) }\n        };
+        const knownRoleMap = mapKnownHv17PremiumCandidateRoles({
+          section,
+          groups: premiumShiftGrouping.groups,
+          payrollLines: adapted.payrollLines
+        });
+        resolvedPremiumInput = {
+          ...premiumReviewInput,
+          groups: premiumShiftGrouping.groups,
+          payrollRoleByCandidateCode: { ...knownRoleMap, ...(premiumReviewInput.payrollRoleByCandidateCode ?? {}) }
+        };
       }
       premiumPayrollReview = reviewHv17PremiumPayroll({
         ...resolvedPremiumInput,
