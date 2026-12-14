@@ -3,7 +3,7 @@
  * Non inventa la sequenza: usa solo giornate esplicite nel PDF e il turno
  * del giorno precedente per distinguere riposo da smonto.
  */
-const ISO = /^\\d{4}-\\d{2}-\\d{2}$/;
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
 function validDate(value) {
   if (!ISO.test(String(value || ""))) return false;
   const d = new Date(value + "T00:00:00.000Z");
@@ -15,8 +15,8 @@ function previousDate(value) {
   return d.toISOString().slice(0, 10);
 }
 function isOvernight(shift) {
-  if (!shift || !/^\\d{2}:\\d{2}$/.test(shift.start_time || "") ||
-      !/^\\d{2}:\\d{2}$/.test(shift.end_time || "")) return false;
+  if (!shift || !/^\d{2}:\d{2}$/.test(shift.start_time || "") ||
+      !/^\d{2}:\d{2}$/.test(shift.end_time || "")) return false;
   return shift.end_time <= shift.start_time;
 }
 
