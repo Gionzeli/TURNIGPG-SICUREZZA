@@ -410,3 +410,12 @@ La documentazione è stata aggiornata successivamente; non cambia il codice veri
 - Dopo la correzione della validazione delle date e della normalizzazione delle causali, CI sul commit `2deb1dfeeacc973cd7f411617821e6e8f3d90702`: motore HV17 **347/347 test superati**, consulente **5/5 superati**, 0 errori.
 - Entrambi i workflow GitHub Actions: **success**.
 - Il controllo è documentale e quantitativo; non certifica il diritto alla maggiorazione né il mancato recupero del riposo.
+
+
+### Aggiornamento — separazione G4 sesto giorno / Securpol riposo non goduto
+
+- La revisione riposi espone ora anche il ruolo G4 `sixth-day-allowance` (codice 866) come evidenza economica separata.
+- La quantità e l'importo stampati vengono mostrati solo se leggibili e non duplicati nel registro contabile.
+- Il ruolo G4 sesto giorno non viene confrontato numericamente con i giorni di riposo settimanale lavorati e non viene equiparato alla voce Securpol `weekly-rest-not-recovered-40`.
+- Il riepilogo conserva il collegamento al recupero come non verificato e non calcola alcun diritto economico.
+- Test aggiunto per garantire la separazione tra le due causali. Esito CI da verificare.
