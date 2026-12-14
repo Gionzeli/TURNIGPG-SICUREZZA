@@ -10,6 +10,7 @@ import { summarizeShiftTime } from "./shift-premium-engine.mjs";
 import { analyzeHv17SixPlusOnePlusOne } from "./hv17-6-1-1-overtime.mjs";
 import { reconcileShiftAttendance } from "./shift-attendance-reconciliation.mjs";
 import { calculateMealVouchersFromShifts } from "./rule-catalog.mjs";
+import { compareExpectedPayrollItems } from "./expected-vs-paid.mjs";
 
 function money(cents) {
   return cents == null ? null : Number((cents / 100).toFixed(2));
@@ -28,6 +29,7 @@ export function buildLabourConsultantReport({
   shifts = [],
   attendance = [],
   parsedPayroll = null,
+  expectedPayrollItems = [],
   scheduleSystem = null,
   authorizedOvertimeDates = [],
   holidays = []
@@ -75,6 +77,13 @@ export function buildLabourConsultantReport({
     ? adaptParsedPayroll(parsedPayroll)
     : { status: "not_provided", reconciliation: null, warnings: [] };
   const mealVouchers = calculateMealVouchersFromShifts({ section, shifts });
+  const expectedItems = [...salary.components, ...expectedPayrollItems];
+  const expectedVsPaid = compareExpectedPayrollItems({
+    expectedItems,
+    paidLines: payroll.lines || [],
+    profile: { ccnl, section, level },
+    competenceDate
+  });
 
   const alerts = [];
   if (salary.status !== "complete") alerts.push("Retribuzione di riferimento incompleta o con componenti da verificare.");
@@ -84,6 +93,7 @@ export function buildLabourConsultantReport({
   }
   if (payroll.reconciliation?.status === "attention") alerts.push("Il cedolino presenta una differenza aritmetica o di dettaglio.");
   if (payroll.reconciliation?.status === "incomplete") alerts.push("Il cedolino non contiene tutti i totali ufficiali necessari.");
+  if (expectedVsPaid.status === "attention") alerts.push("Una o più voci con importo contrattuale verificato non coincidono con il cedolino o non sono presenti.");
   if (timeTotals.nightMinutes || timeTotals.sundayMinutes || timeTotals.holidayMinutes) {
     alerts.push("Le fasce notturne, domenicali e festive sono classificate in minuti; le maggiorazioni economiche restano subordinate a regole verificate.");
   }
@@ -103,6 +113,7 @@ export function buildLabourConsultantReport({
     overtime,
     attendance: attendanceCheck,
     payroll,
+    expectedVsPaid,
     mealVouchers,
     alerts,
     safeguards: {
