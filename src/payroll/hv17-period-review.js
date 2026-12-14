@@ -181,7 +181,7 @@ export function reviewHv17PayrollPeriod({
       payrollItems: adapted.payrollLines.map(line => ({
         code: line.code,
         label: line.label,
-        category: line.category,
+        category: line.hoursComparisonCategory ?? line.category,
         hours: line.hours
       })),
       toleranceHours
