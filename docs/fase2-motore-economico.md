@@ -80,3 +80,7 @@ Al controllo del 14/12/2026, il portale MEF non espone ancora una delibera 2026 
 
 ## Separazione 2026 / 2027
 Il dossier della Camera segnala che il nuovo Testo unico delle imposte sui redditi (D.Lgs. 117/2026) si applica dal 1° gennaio 2027. Questo modulo è limitato al 2026: le regole 2027 richiederanno un nuovo ruleset e nuova verifica, non un semplice cambio dell'anno.
+
+
+## Buono pasto: prestazione effettiva
+Aggiunte funzioni pure per derivare le date dal registro turni. Richiedono sezione GPG, data valida, tipologia effettiva (turno o turno_riposo), ore positive e postazione valorizzata; deduplicano per data. permesso_lavorato, ferie, riposi non lavorati e compensativi senza prestazione non danno diritto automatico. Un riposo settimanale/compensativo lavorato va registrato come prestazione effettiva: resta eleggibile e conta una sola volta nella giornata.
