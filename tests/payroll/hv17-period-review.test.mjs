@@ -337,3 +337,78 @@ test("extracts Securpol vacation balances from the four-column payroll table", (
   assert.equal(result.absences.leaveBalances.ferie.balanceFormulaStatus, "match");
   assert.equal(result.readiness.leaveBalancesRead, true);
 });
+
+
+test("calculates net through the period review only from complete explicit reviewed totals", () => {
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [] },
+    payrollResult: { payroll_items: [] },
+    netCalculationInput: {
+      grossCashCompetences: 2200,
+      nonTaxableReimbursements: 50,
+      employeeSocialContributions: 202.18,
+      irpefWithheld: 180,
+      regionalAddizionaleWithheld: 25,
+      municipalAddizionaleWithheld: 10,
+      substituteTaxesWithheld: 15,
+      otherWithholdings: 20,
+      otherCredits: 5,
+      advancesAlreadyPaid: 100,
+      allPayrollRowsReviewed: true,
+      duplicatesResolved: true
+    }
+  });
+  assert.equal(result.netPayReview.netPay, 1702.82);
+  assert.equal(result.netPayReview.status, "calculated-from-reviewed-explicit-amounts");
+  assert.equal(result.readiness.netPayCalculated, true);
+  assert.equal(result.readiness.monetaryComparisonPerformed, false);
+});
+
+test("keeps net unavailable when payroll rows or duplicates are not confirmed", () => {
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [] },
+    payrollResult: { payroll_items: [] },
+    netCalculationInput: {
+      grossCashCompetences: 2200,
+      nonTaxableReimbursements: 50,
+      employeeSocialContributions: 202.18,
+      irpefWithheld: 180,
+      regionalAddizionaleWithheld: 25,
+      municipalAddizionaleWithheld: 10,
+      substituteTaxesWithheld: 15,
+      otherWithholdings: 20,
+      otherCredits: 5,
+      advancesAlreadyPaid: 100,
+      allPayrollRowsReviewed: false,
+      duplicatesResolved: false
+    }
+  });
+  assert.equal(result.netPayReview.netPay, null);
+  assert.equal(result.netPayReview.status, "review-required");
+  assert.equal(result.readiness.netPayCalculated, false);
+  assert.ok(result.warnings.some(item => item.source === "calcolo aritmetico del netto"));
+});
+
+test("rejects incomplete explicit net inputs without assuming missing values are zero", () => {
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [] },
+    payrollResult: { payroll_items: [] },
+    netCalculationInput: {
+      grossCashCompetences: 2200,
+      nonTaxableReimbursements: 0,
+      employeeSocialContributions: 0,
+      irpefWithheld: 0,
+      regionalAddizionaleWithheld: 0,
+      substituteTaxesWithheld: 0,
+      otherWithholdings: 0,
+      otherCredits: 0,
+      advancesAlreadyPaid: 0,
+      allPayrollRowsReviewed: true,
+      duplicatesResolved: true
+    }
+  });
+  assert.equal(result.netPayReview.netPay, null);
+  assert.equal(result.netPayReview.status, "invalid-explicit-net-input");
+  assert.equal(result.readiness.netPayCalculated, false);
+  assert.ok(result.warnings.some(item => item.source === "calcolo aritmetico del netto"));
+});
