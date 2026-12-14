@@ -166,3 +166,43 @@ export function buildHv17PremiumGroupsFromShifts({
     note: "Domeniche e festività nazionali sono classificate dal calendario italiano; i riposi derivano dalle date esplicitamente fornite. La fascia notturna e le tipologie di servizio sono input espliciti. Lo straordinario non viene dedotto dal totale mensile."
   };
 }
+
+
+/**
+ * Uses only reader-adapter roles already marked as verified sample mappings.
+ * No free-text label matching is performed here.
+ */
+export function mapKnownHv17PremiumCandidateRoles({ section, groups, payrollLines }) {
+  if (!Array.isArray(groups) || !Array.isArray(payrollLines)) {
+    throw new TypeError("Gruppi e righe cedolino richiesti per la mappatura");
+  }
+  const availableRoles = new Set(payrollLines.map(line => line?.payrollRole).filter(Boolean));
+  const map = {};
+  const candidateCodes = new Set(groups.flatMap(group => {
+    const isWeeklyRest = group.isWeeklyRest === true;
+    const codes = [];
+    if (section === "private-security") {
+      if (group.isSunday && !group.isPublicHoliday) codes.push("sunday_hourly_allowance");
+      if (group.isNight) codes.push("night_attendance_allowance");
+      if (group.isRiskService) codes.push("risk_attendance_allowance");
+      if (isWeeklyRest && Number(group.consecutiveWorkDaysBeforeRecovery) >= 7) {
+        codes.push("weekly_rest_compensation");
+      }
+    } else if (section === "security-services") {
+      if (group.isSunday && !group.isPublicHoliday && !group.isNight) codes.push("sunday_work");
+    }
+    return codes;
+  }));
+  const roleByCode = {
+    sunday_hourly_allowance: "sunday-work-allowance",
+    night_attendance_allowance: "night-work-allowance-snpf",
+    risk_attendance_allowance: "fixed-day-post-allowance",
+    weekly_rest_compensation: "weekly-rest-not-recovered-40",
+    sunday_work: "sunday-premium-15"
+  };
+  for (const code of candidateCodes) {
+    const role = roleByCode[code];
+    if (role && availableRoles.has(role)) map[code] = role;
+  }
+  return map;
+}
