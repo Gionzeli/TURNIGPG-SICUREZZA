@@ -9,7 +9,7 @@ import {
 
 test("2026 IRPEF uses 23%, 33%, 43% marginal brackets", () => {
   const result = calculateIrpefGrossAnnual(50000);
-  assert.equal(result.tax, 13340);
+  assert.equal(result.tax, 13700);
   assert.deepEqual(result.breakdown.map(x => x.rate), [0.23, 0.33]);
 });
 
