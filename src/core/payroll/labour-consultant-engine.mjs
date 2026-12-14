@@ -11,6 +11,7 @@ import { analyzeHv17SixPlusOnePlusOne } from "./hv17-6-1-1-overtime.mjs";
 import { reconcileShiftAttendance } from "./shift-attendance-reconciliation.mjs";
 import { calculateMealVouchersFromShifts } from "./rule-catalog.mjs";
 import { compareExpectedPayrollItems } from "./expected-vs-paid.mjs";
+import { getHv17SalaryComponents } from "./hv17-salary-tables.mjs";
 
 function money(cents) {
   return cents == null ? null : Number((cents / 100).toFixed(2));
@@ -45,9 +46,15 @@ export function buildLabourConsultantReport({
     throw new TypeError("shifts, attendance and salaryComponents must be arrays");
   }
 
+  const catalogComponents = ccnl === "HV17"
+    ? getHv17SalaryComponents({ section, level, date: competenceDate })
+    : [];
+  const usableSuppliedComponents = salaryComponents.filter(item =>
+    item && (item.status === "source_verified" || item.status === "pending_verification")
+  );
   const salary = resolveSalaryReference(
     { ccnl, section, level, date: competenceDate },
-    salaryComponents
+    [...catalogComponents, ...usableSuppliedComponents]
   );
 
   const shiftDays = shifts.filter(item => item && item.start_time && item.end_time);
@@ -77,7 +84,11 @@ export function buildLabourConsultantReport({
     ? adaptParsedPayroll(parsedPayroll)
     : { status: "not_provided", reconciliation: null, warnings: [] };
   const mealVouchers = calculateMealVouchersFromShifts({ section, shifts });
-  const expectedItems = [...salary.components, ...expectedPayrollItems];
+  const componentLabels = { base_pay: "Paga base", seniority_step: "Scatti di anzianità", fixed_allowance: "Indennità fissa", personal_allowance: "Superminimo / assegno personale" };
+  const expectedItems = [
+    ...salary.components.map(item => ({ ...item, label: componentLabels[item.code] || item.code })),
+    ...expectedPayrollItems
+  ];
   const expectedVsPaid = compareExpectedPayrollItems({
     expectedItems,
     paidLines: payroll.lines || [],
