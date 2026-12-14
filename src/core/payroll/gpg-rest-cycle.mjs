@@ -1,0 +1,57 @@
+/**
+ * Classificazione prudente dei giorni di riposo nel ciclo GPG 6+1+1.
+ * Non inventa la sequenza: usa solo giornate esplicite nel PDF e il turno
+ * del giorno precedente per distinguere riposo da smonto.
+ */
+const ISO = /^\\d{4}-\\d{2}-\\d{2}$/;
+function validDate(value) {
+  if (!ISO.test(String(value || ""))) return false;
+  const d = new Date(value + "T00:00:00.000Z");
+  return !Number.isNaN(d.valueOf()) && d.toISOString().slice(0, 10) === value;
+}
+function previousDate(value) {
+  const d = new Date(value + "T12:00:00.000Z");
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+function isOvernight(shift) {
+  if (!shift || !/^\\d{2}:\\d{2}$/.test(shift.start_time || "") ||
+      !/^\\d{2}:\\d{2}$/.test(shift.end_time || "")) return false;
+  return shift.end_time <= shift.start_time;
+}
+
+/**
+ * Restituisce una copia dei record con rest_role:
+ * weekly_rest, compensatory_rest oppure smonto.
+ * Un riposo non esplicitamente presente non viene creato.
+ */
+export function classifyGpgRestDays(shifts = []) {
+  if (!Array.isArray(shifts)) throw new TypeError("shifts must be an array");
+  const byDate = new Map();
+  for (const shift of shifts) {
+    if (!shift || !validDate(shift.date)) continue;
+    const list = byDate.get(shift.date) || [];
+    list.push(shift);
+    byDate.set(shift.date, list);
+  }
+  return shifts.map(shift => {
+    if (!shift || !validDate(shift.date)) return { ...shift };
+    const type = String(shift.type || "").toLowerCase();
+    const isRest = type === "riposo" || type === "riposo_compensativo" ||
+      type === "riposo_lavorato" || type === "riposo_compensativo_lavorato";
+    if (!isRest) return { ...shift };
+    if (type.includes("compensativo")) {
+      return { ...shift, rest_role: "compensatory_rest", cycle_basis: "explicit_pdf" };
+    }
+    const previous = byDate.get(previousDate(shift.date)) || [];
+    const followedNight = previous.some(item =>
+      (String(item.type || "").toLowerCase() === "turno" ||
+       String(item.type || "").toLowerCase() === "turno_riposo") && isOvernight(item)
+    );
+    return {
+      ...shift,
+      rest_role: followedNight ? "smonto" : "weekly_rest",
+      cycle_basis: followedNight ? "previous_day_overnight" : "explicit_pdf"
+    };
+  });
+}
