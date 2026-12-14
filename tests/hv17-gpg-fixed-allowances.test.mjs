@@ -49,3 +49,16 @@ test("ignores unworked rest and leave days", () => {
   assert.equal(result.items.length, 0);
   assert.equal(result.totalCents, 0);
 });
+
+
+test("ignores shifts outside the requested competence month", () => {
+  const result = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-09-01",
+    shifts: [
+      { date: "2026-08-30", type: "turno", start_time: "06:00", end_time: "14:00", is_piantonato: true },
+      { date: "2026-09-01", type: "turno", start_time: "06:00", end_time: "14:00", is_piantonato: true }
+    ]
+  });
+  assert.equal(result.items.length, 1);
+  assert.equal(result.items[0].date, "2026-09-01");
+});
