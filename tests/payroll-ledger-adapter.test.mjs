@@ -45,3 +45,19 @@ test("keeps all parser rows and never silently deduplicates possible repeats", (
   assert.equal(result.lines.length, 2);
   assert.equal(result.reconciliation.possibleDuplicates.length, 1);
 });
+
+test("recognizes the actual Securpol/G4 parser summary labels", () => {
+  const result = adaptParsedPayroll({
+    payroll_items: [
+      { label: "TOTALE LORDO", competence: 2234.43 },
+      { label: "TOTALE TRATTENUTE", withholding: 592 },
+      { label: "NETTO BUSTA", competence: 1643 },
+      { label: "Arrotondamento", adjustment: 0.57 }
+    ]
+  });
+  assert.equal(result.summary.grossCompetence, 2234.43);
+  assert.equal(result.summary.totalWithholding, 592);
+  assert.equal(result.summary.netPay, 1643);
+  assert.equal(result.summary.rounding, 0.57);
+  assert.equal(result.reconciliation.arithmetic.status, "balanced");
+});
