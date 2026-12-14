@@ -159,3 +159,72 @@ export function buildMonthlyNetInputFromLedger(
     note: "Bridge contabile prudenziale: ogni causale deve essere mappata esplicitamente; le trattenute con segno contabile negativo sono convertite in importi positivi per il calcolo del netto. I benefit richiedono anche una classificazione esplicita come rimborso non imponibile, credito monetario o benefit non monetario; in assenza di prova restano bloccati."
   };
 }
+
+
+const SECURPOL_NET_ROLE_POLICY = {
+  "ordinary-pay": ["grossCashCompetences"],
+  "vacation-paid": ["grossCashCompetences"],
+  "overtime-30": ["grossCashCompetences"],
+  "sunday-work-allowance": ["grossCashCompetences"],
+  "weekly-rest-not-recovered-40": ["grossCashCompetences"],
+  "fixed-day-post-allowance": ["grossCashCompetences"],
+  "night-work-allowance-snpf": ["grossCashCompetences"],
+  "ivs-employee-contribution": ["employeeSocialContributions"],
+  "net-irpef-withheld": ["irpefWithheld"],
+  "regional-additional-tax": ["regionalAddizionaleWithheld"],
+  "municipal-additional-tax": ["municipalAddizionaleWithheld"],
+  "substitute-tax": ["substituteTaxesWithheld"],
+  "salary-assignment": ["otherWithholdings"],
+  "union-dues": ["otherWithholdings"]
+};
+
+const SECURPOL_EXCLUDED_ROLE_POLICY = new Set([
+  "coasco-figurative", "employer-health-fund", "fis-contribution",
+  "cigs-contribution", "coasco-contribution-review", "income-taxable-base",
+  "gross-irpef", "employee-tax-deduction", "additional-tax-deduction",
+  "substitute-tax-base"
+]);
+
+/**
+ * Creates a review proposal only for the exact Securpol/Zucchetti roles
+ * already recognized by the reader. It never silently classifies benefits,
+ * unknown roles, or G4 rows. Caller must still inspect all rows and explicitly
+ * confirm review and duplicate resolution before calculation.
+ */
+export function proposeSecurpolNetLedgerReview(ledger) {
+  if (!ledger || !Array.isArray(ledger.rows)) {
+    throw new TypeError("Registro contabile non valido");
+  }
+  const roleMap = Object.fromEntries(NET_FIELDS.map(field => [field, []]));
+  const excludedRoles = [];
+  const unresolvedRoles = [];
+  for (const row of ledger.rows) {
+    if (!row.role || row.category === "unclassified") {
+      unresolvedRoles.push({ code: row.code, label: row.label, reason: "Causale non riconosciuta" });
+      continue;
+    }
+    const fields = SECURPOL_NET_ROLE_POLICY[row.role];
+    if (fields) {
+      if (fields.length !== 1) {
+        unresolvedRoles.push({ code: row.code, label: row.label, role: row.role, reason: "Mappatura non univoca" });
+        continue;
+      }
+      roleMap[fields[0]].push(row.role);
+      continue;
+    }
+    if (SECURPOL_EXCLUDED_ROLE_POLICY.has(row.role)) {
+      excludedRoles.push(row.role);
+      continue;
+    }
+    unresolvedRoles.push({ code: row.code, label: row.label, role: row.role, reason: "Ruolo non incluso nella politica prudenziale Securpol" });
+  }
+  for (const field of NET_FIELDS) roleMap[field] = [...new Set(roleMap[field])];
+  return {
+    roleMap,
+    excludedRoles: [...new Set(excludedRoles)],
+    benefitTreatmentByRole: {},
+    unresolvedRoles,
+    status: unresolvedRoles.length ? "review-required" : "proposal-ready-for-human-review",
+    note: "Proposta per il solo layout Securpol/Zucchetti e per i ruoli esatti riconosciuti. Non è un calcolo automatico: verificare tutte le righe, soprattutto i benefit, e confermare manualmente prima di calcolare."
+  };
+}
