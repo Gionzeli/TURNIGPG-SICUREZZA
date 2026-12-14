@@ -57,3 +57,17 @@ test("voucher eligibility requires actual GPG work with positive hours and a pos
  const result=calculateMealVouchersFromShifts({section:"gpg",shifts}); assert.equal(result.count,4); assert.equal(result.total,21.16);
  assert.deepEqual(eligibleMealVoucherDates({section:"security",shifts}),[]);
 });
+
+test("HV17 premium categories remain explicitly pending until their conditions are verified", () => {
+  for (const code of ["overtime","night","sunday","holiday","sixth_day","worked_rest"]) {
+    assert.deepEqual(findApplicableRules({section:"gpg",date:"2026-09-18",code}),[]);
+  }
+  const rules=PAYROLL_RULES.filter(rule=>rule.section==="gpg" && ["overtime","night","sunday","holiday","sixth_day","worked_rest"].includes(rule.code));
+  assert.equal(rules.length,6);
+  for (const rule of rules) {
+    assert.equal(rule.status,"pending_verification");
+    assert.equal(rule.amount,null);
+    assert.ok(rule.conditions.length>0);
+    assert.ok(rule.sourceReferences.length>0);
+  }
+});
