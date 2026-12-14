@@ -45,7 +45,7 @@ test("real shift parser output is classified by the integrated 6+1+1 reader", ()
     "17/09/2026 06:00 14:00 VARCO PRINCIPALE",
     "18/09/2026 RIPOSO",
     "19/09/2026 RIPOSO COMPENSATIVO"
-  ].join("\\n"));
+  ].join("\n"));
   const classified = classifyGpgRestDays(parsed);
   assert.equal(classified[1].rest_role, "weekly_rest");
   assert.equal(classified[2].rest_role, "compensatory_rest");
