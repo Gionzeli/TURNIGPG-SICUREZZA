@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildMonthlyNetInputFromLedger, proposeSecurpolNetLedgerReview } from "../../src/payroll/payroll-net-ledger-bridge.js";
+import { buildMonthlyNetInputFromLedger, proposeSecurpolNetLedgerReview, proposeG4NetLedgerReview } from "../../src/payroll/payroll-net-ledger-bridge.js";
 
 const fields = {
   grossCashCompetences: ["ordinary-pay"],
@@ -133,4 +133,30 @@ test("Securpol proposal never treats tax bases, employer contributions or deduct
   assert.ok(result.excludedRoles.includes("gross-irpef"));
   assert.ok(result.excludedRoles.includes("employee-tax-deduction"));
   assert.ok(result.excludedRoles.includes("employer-health-fund"));
+});
+
+
+test("proposes only verified G4 cash roles and excludes accrued or tax-base items", () => {
+  const result = proposeG4NetLedgerReview({
+    rows: [
+      { code: "8002", label: "LAVORO ORDINARIO (giorni)", role: "ordinary-pay-days", category: "competence" },
+      { code: "8019", label: "LAV. STRAORD. NOTT.35%", role: "night-overtime-35", category: "competence" },
+      { code: "173", label: "QUATTORDICESIMA RES.MESE", role: "fourteenth-month-accrual", category: "informational" },
+      { code: "9191", label: "QUOTA TFR MESE INPS", role: "monthly-tfr-accrual", category: "informational" },
+      { code: "9824", label: "SOMMA ART.1 C.4 L.207/24", role: "statutory-additional-sum", category: "benefit" },
+      { code: "9837", label: "IMPONIBILE 5%", role: "substitute-taxable-base-5", category: "tax-base" },
+      { code: "9838", label: "IMPOSTA SOST. 5%", role: "substitute-tax-5", category: "tax" },
+      { code: "X01", label: "Voce nuova", role: "unknown-g4-role", category: "competence" }
+    ]
+  });
+  assert.equal(result.status, "review-required");
+  assert.ok(result.roleMap.grossCashCompetences.includes("ordinary-pay-days"));
+  assert.ok(result.roleMap.grossCashCompetences.includes("night-overtime-35"));
+  assert.ok(result.excludedRoles.includes("fourteenth-month-accrual"));
+  assert.ok(result.excludedRoles.includes("monthly-tfr-accrual"));
+  assert.ok(result.excludedRoles.includes("substitute-taxable-base-5"));
+  assert.ok(result.roleMap.substituteTaxesWithheld.includes("substitute-tax-5"));
+  assert.ok(result.unresolvedRoles.some(row => row.role === "statutory-additional-sum"));
+  assert.ok(result.unresolvedRoles.some(row => row.role === "unknown-g4-role"));
+  assert.deepEqual(result.benefitTreatmentByRole, {});
 });
