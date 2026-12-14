@@ -39,10 +39,22 @@ test("does not mistake the total row for fixed-pay columns when labels are missi
   assert.equal(result.readerValues, null);
 });
 
-test("requires a single matching page", () => {
+test("accepts identical fixed-pay headers repeated on continuation pages", () => {
   const result = extractSecurpolFixedPayFromPages([
     { pageNumber: 2, text: samplePage },
     { pageNumber: 3, text: samplePage }
+  ]);
+  assert.equal(result.status, "extracted");
+  assert.deepEqual(result.readerValues, { paga_base: 1468.88, scatti: 84.52 });
+  assert.deepEqual(result.pageNumbers, [2, 3]);
+  assert.equal(result.repeatedIdenticalHeader, true);
+});
+
+test("blocks repeated fixed-pay headers when their values disagree", () => {
+  const conflicting = samplePage.replace("1.468,88000                 84,52000", "1.500,00000                 84,52000");
+  const result = extractSecurpolFixedPayFromPages([
+    { pageNumber: 2, text: samplePage },
+    { pageNumber: 3, text: conflicting }
   ]);
   assert.equal(result.status, "manual-review");
   assert.equal(result.readerValues, null);
