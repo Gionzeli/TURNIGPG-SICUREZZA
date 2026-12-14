@@ -9,6 +9,7 @@ import { extractG4FixedPayHeader } from "./g4-fixed-pay-extractor.js";
 import { extractG4LeaveBalancesFromPages } from "./g4-leave-balance-extractor.js";
 import { extractSecurpolLeaveBalancesFromPages } from "./securpol-leave-balance-extractor.js";
 import { extractSecurpolAttendanceSummary, compareSecurpolAttendanceOvertime } from "./securpol-attendance-summary.js";
+import { calculateMonthlyPayslipNet } from "./payslip-net-calculation.js";
 
 /**
  * Single conservative entry point for a monthly reader-to-review workflow.
@@ -22,6 +23,7 @@ export function reviewHv17PayrollPeriod({
   weeklyRestDates = [],
   contractProfile = null,
   payrollPeriodEndDate = null,
+  netCalculationInput = null,
   toleranceHours = 0.02
 }) {
   let adapted;
@@ -52,7 +54,7 @@ export function reviewHv17PayrollPeriod({
         allPayrollLinesClassified: false,
         contractProfileValidated: false,
         monetaryComparisonPerformed: false,
-        netPayCalculated: false,
+        netPayCalculated: netPayReview?.status === "calculated-from-reviewed-explicit-amounts",
         legalEntitlementCertified: false,
         readersMutated: false,
         persistentDataWritten: false
@@ -82,6 +84,21 @@ export function reviewHv17PayrollPeriod({
   const absences = reconcileHv17Absences({ shiftResult, payrollResult: payrollResultForAbsences });
   const monetaryReview = reviewPayrollLedgerAmounts(adapted.payrollLedger);
   const lineArithmeticReview = reviewPayrollLineArithmetic(adapted.payrollLines);
+  let netPayReview = null;
+  let netCalculationError = null;
+  if (netCalculationInput !== null && netCalculationInput !== undefined) {
+    try {
+      netPayReview = calculateMonthlyPayslipNet(netCalculationInput);
+    } catch (error) {
+      netCalculationError = String(error?.message ?? error);
+      netPayReview = {
+        netPay: null,
+        status: "invalid-explicit-net-input",
+        unresolved: [netCalculationError],
+        note: "Netto non calcolato: correggere gli importi e le conferme esplicite."
+      };
+    }
+  }
   const fixedPayExtraction = isSecurpol && hasPayrollPageTexts
     ? extractSecurpolFixedPayFromPages(payrollPageTexts)
     : null;
@@ -170,6 +187,17 @@ export function reviewHv17PayrollPeriod({
       reason: securpolLeaveBalanceExtraction.reason ?? "Tabella saldi Securpol non estratta: revisione manuale."
     });
   }
+  if (netCalculationError) {
+    warnings.push({
+      source: "calcolo aritmetico del netto",
+      reason: "Calcolo non eseguito: " + netCalculationError
+    });
+  } else if (netPayReview?.status === "review-required") {
+    warnings.push({
+      source: "calcolo aritmetico del netto",
+      reason: "Netto non calcolato: tutte le voci devono essere verificate e i duplicati risolti."
+    });
+  }
   if (comparisonError) {
     warnings.push({
       source: "confronto ore",
@@ -253,6 +281,7 @@ export function reviewHv17PayrollPeriod({
     payrollLedger: adapted.payrollLedger,
     monetaryReview,
     lineArithmeticReview,
+    netPayReview,
     hoursComparison,
     warnings,
     readiness: {
@@ -273,6 +302,6 @@ export function reviewHv17PayrollPeriod({
       persistentDataWritten: false
     },
     sourceVersions: adapted.sourceVersions,
-    note: "Quadro unico di verifica quantitativa e contabile preliminare. Non calcola automaticamente il netto, non certifica diritti o maggiorazioni e non sostituisce la verifica delle fonti contrattuali. Le categorie sovrapposte (notte/domenica) non sono sommabili alle ore ordinarie."
+    note: "Quadro unico di verifica quantitativa e contabile preliminare. Il netto viene calcolato soltanto con importi espliciti, tutte le voci verificate e duplicati risolti; non deduce importi o aliquote e non certifica diritti o maggiorazioni. Le categorie sovrapposte (notte/domenica) non sono sommabili alle ore ordinarie."
   };
 }
