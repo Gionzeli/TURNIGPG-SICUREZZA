@@ -34,7 +34,7 @@ const excludedRoles = ["taxable-base"];
 
 test("builds net inputs from explicitly mapped ledger roles and normalizes deduction signs", () => {
   const result = buildMonthlyNetInputFromLedger(ledger, {
-    roleMap: fields, excludedRoles, allPayrollRowsReviewed: true, duplicatesResolved: true
+    roleMap: fields, excludedRoles, benefitTreatmentByRole: { "meal-voucher": "non-taxable-reimbursement" }, allPayrollRowsReviewed: true, duplicatesResolved: true
   });
   assert.equal(result.status, "ready-for-net-calculation");
   assert.equal(result.input.grossCashCompetences, 1500);
@@ -75,4 +75,26 @@ test("blocks category mismatches and negative competence amounts", () => {
   }, { roleMap: fields, excludedRoles, allPayrollRowsReviewed: true, duplicatesResolved: true });
   assert.equal(result.input, null);
   assert.ok(result.unresolved.some(item => item.includes("Categoria contabile incompatibile")));
+});
+
+
+test("blocks meal vouchers and other benefits without an explicit economic treatment", () => {
+  const result = buildMonthlyNetInputFromLedger(ledger, {
+    roleMap: fields, excludedRoles,
+    allPayrollRowsReviewed: true, duplicatesResolved: true
+  });
+  assert.equal(result.input, null);
+  assert.ok(result.unresolved.some(item => item.includes("Trattamento economico/fiscale del benefit non verificato")));
+});
+
+test("allows a non-cash benefit only when explicitly excluded", () => {
+  const roleMap = { ...fields, nonTaxableReimbursements: [] };
+  const excluded = [...excludedRoles, "meal-voucher"];
+  const result = buildMonthlyNetInputFromLedger(ledger, {
+    roleMap, excludedRoles: excluded,
+    benefitTreatmentByRole: { "meal-voucher": "non-cash-benefit" },
+    allPayrollRowsReviewed: true, duplicatesResolved: true
+  });
+  assert.equal(result.status, "ready-for-net-calculation");
+  assert.equal(result.input.nonTaxableReimbursements, 0);
 });
