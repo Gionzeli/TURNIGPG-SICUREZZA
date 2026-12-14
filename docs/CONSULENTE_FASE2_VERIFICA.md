@@ -384,3 +384,12 @@ Precisazione tecnica: le voci di straordinario notturno (G4 8019), straordinario
 - Aggiunti test per la coesistenza di PE e ROL nella stessa giornata e per la quadratura mensile ROL in giorni espliciti.
 - GitHub Actions sul precedente commit della PR: entrambi i workflow (motore HV17 e consulente) conclusi con esito **success**. La nuova correzione deve ancora completare i propri workflow.
 - Modifica confinata al modulo consulente, test e documentazione; nessuna modifica ai lettori operativi, OCR, Service Worker, calendario, storage o dati dell'app.
+
+
+### Esito CI — separazione ROL (14/12/2026)
+
+La modifica funzionale è stata verificata sul commit `c9c6d0ce86101d5ab09016f9f546f4bee363ab24`:
+- Motore HV17: **343/343 test superati**, 0 falliti.
+- Consulente: **5/5 test superati**, 0 falliti.
+- Entrambi i workflow GitHub Actions: **success**.
+La documentazione è stata aggiornata successivamente; non cambia il codice verificato. La PR #52 resta in bozza, non unita e non distribuita.
