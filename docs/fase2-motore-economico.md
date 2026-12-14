@@ -92,3 +92,15 @@ Il modulo isolato `gpg-rest-cycle.mjs` aggiunge una classificazione prudente dei
 - `riposo` dopo un turno del giorno precedente che attraversa la mezzanotte → `smonto`;
 - `riposo` esplicito dopo un turno diurno o senza evidenza di notte → `weekly_rest`.
 Non crea giornate mancanti e non deduce il compensativo dalla sola posizione nel calendario: per riconoscere tutto il ciclo 6+1+1 servono sequenza completa e causali attendibili. La classificazione è per ora isolata e non modifica il parser né i dati salvati.
+
+
+## Segmentazione delle fasce orarie e motore maggiorazioni (struttura tecnica)
+Il modulo `shift-premium-engine.mjs`:
+- divide i turni che attraversano la mezzanotte in segmenti per data di calendario, mantenendo la data iniziale come data di servizio;
+- classifica le fasce notturne con finestra configurabile (default tecnico 22:00–06:00);
+- identifica domeniche e festività sulla data di calendario di ciascun segmento;
+- consente di calcolare una maggiorazione soltanto quando la percentuale arriva da una regola `source_verified` con importo e unità percentuale;
+- lascia le categorie senza regola verificata in stato `pending_verification`, senza stimare importi.
+Le categorie (notturno, domenicale, festivo, straordinario) possono sovrapporsi: il motore conserva i minuti separati e non decide da solo se le maggiorazioni siano cumulabili. I minuti di straordinario devono essere forniti da un calcolo separato basato sul monte ore e sulle soglie contrattuali applicabili: non vengono dedotti da un singolo turno.
+
+**Limite importante:** 22:00–06:00 è una finestra tecnica predefinita, configurabile, non una dichiarazione che quella sia sempre la fascia contrattuale applicabile. Percentuali e condizioni restano da verificare su CCNL HV17 vigente e accordo aziendale.
