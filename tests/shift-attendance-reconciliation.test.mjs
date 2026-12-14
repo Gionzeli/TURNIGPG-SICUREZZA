@@ -64,3 +64,24 @@ test("does not compare dates missing from either source and reports invalid shif
 });
 
 // Regression suite for the isolated phase-2 comparison engine.
+
+test("sums multiple attendance rows for the same service date", () => {
+  const result = reconcileShiftAttendance({
+    shifts: [{ date: "2026-09-21", type: "turno", hours: 8, post: "Post A" }],
+    attendance: [
+      { date: "2026-09-21", ordinary_hours: 4, overtime_hours: 0 },
+      { date: "2026-09-21", ordinary_hours: 4, overtime_hours: 0 }
+    ]
+  });
+  assert.equal(result.status, "matched");
+  assert.equal(result.days[0].attendanceMinutes, 480);
+});
+
+test("falls back to clock times when shift hours are blank", () => {
+  const result = reconcileShiftAttendance({
+    shifts: [{ date: "2026-09-21", type: "turno", hours: "", start_time: "06:00", end_time: "14:00", post: "Post A" }],
+    attendance: [{ date: "2026-09-21", ordinary_hours: 8, overtime_hours: 0 }]
+  });
+  assert.equal(result.status, "matched");
+  assert.equal(result.days[0].shiftMinutes, 480);
+});
