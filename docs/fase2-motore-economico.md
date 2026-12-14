@@ -104,3 +104,22 @@ Il modulo `shift-premium-engine.mjs`:
 Le categorie (notturno, domenicale, festivo, straordinario) possono sovrapporsi: il motore conserva i minuti separati e non decide da solo se le maggiorazioni siano cumulabili. I minuti di straordinario devono essere forniti da un calcolo separato basato sul monte ore e sulle soglie contrattuali applicabili: non vengono dedotti da un singolo turno.
 
 **Limite importante:** 22:00–06:00 è una finestra tecnica predefinita, configurabile, non una dichiarazione che quella sia sempre la fascia contrattuale applicabile. Percentuali e condizioni restano da verificare su CCNL HV17 vigente e accordo aziendale.
+
+
+## Catalogo delle maggiorazioni HV17: categorie e condizioni prima del calcolo
+Il catalogo ora espone separatamente, per GPG, Servizi di sicurezza e Portierato, le categorie straordinario, notturno, domenicale, festivo, sesto giorno e riposo lavorato. Sono tutte `pending_verification`: nessuna percentuale entra nei conteggi finché non è verificata la condizione concreta.
+
+### Precisazioni emerse dal controllo del testo HV17
+- Art. 75: nel ciclo continuo ordinario, domeniche e fascia notturna non generano automaticamente una maggiorazione generica; il testo richiama una disciplina specifica (art. 108). Non si può quindi applicare in automatico una percentuale standard a ogni turno notturno o domenicale.
+- Art. 77: descrive un sistema con sei giornate di lavoro seguite da riposo settimanale e giorno di permesso, con orario giornaliero contrattuale di 7 ore e 15 minuti. Il testo prevede anche una specifica eccezione organizzativa per lo spostamento del riposo all'ottavo giorno, con condizioni.
+- Art. 79: lo straordinario dipende dal superamento dei limiti degli artt. 76/77, secondo il sistema applicato, e richiede autorizzazione aziendale. Non basta che un turno sia lungo o cada di domenica.
+- Il motore conserva la classificazione cronologica dei minuti (notte/domenica/festivo), ma la classificazione temporale non equivale da sola a diritto a una maggiorazione. Il divisore orario, le percentuali e le regole di cumulo devono essere agganciati alla corretta versione del testo e all'accordo aziendale.
+
+Riferimenti di consultazione:
+- [Scheda CCNL HV17 e dati CNEL](https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza)
+- [Art. 75 – Ciclo continuo](https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-75)
+- [Art. 77 – Sistema 6+1+1](https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-77-2)
+- [Art. 79 – Straordinario](https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-79)
+- [Art. 10 – Orario e divisore](https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-10-2)
+
+Queste pagine dichiarano di riprendere il testo e l'archivio CNEL, ma non sostituiscono il testo coordinato ufficiale né l'accordo aziendale applicato al singolo rapporto. Le regole economiche restano disattivate finché tale verifica non è conclusa.
