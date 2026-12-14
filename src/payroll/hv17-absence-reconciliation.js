@@ -1,6 +1,7 @@
 const ABSENCE_CODES = {
   ferie: new Set(["FE", "FERIE"]),
-  permessi: new Set(["PE", "PERM", "PERMESSO", "ROL"]),
+  permessi: new Set(["PE", "PERM", "PERMESSO"]),
+  rol: new Set(["ROL"]),
   malattia: new Set(["MAL", "MALATTIA"])
 };
 
@@ -14,7 +15,8 @@ function classifyAbsence(row) {
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[\s.-]+/g, "_");
   if (/^ferie$/.test(type)) return "ferie";
-  if (/^(?:permesso|permessi|rol)$/.test(type)) return "permessi";
+  if (/^(?:permesso|permessi)$/.test(type)) return "permessi";
+  if (/^rol$/.test(type)) return "rol";
   if (/^malattia$/.test(type)) return "malattia";
   if (/^(?:104|l_?104|legge_?104|permesso_?104|perm_?104)$/.test(type)) return "legge_104";
   if (/^(?:congedo_?parentale|parentale)$/.test(type)) return "congedo_parentale";
@@ -78,6 +80,7 @@ export function reconcileHv17Absences({ shiftResult, payrollResult }) {
       const quantityFields = {
         ferie: ["ferie_hours", "ferie_days"],
         permessi: ["permessi_hours", "permessi_days"],
+        rol: ["rol_hours", "rol_days"],
         malattia: ["malattia_hours", "malattia_days"],
         legge_104: ["legge_104_hours", "legge_104_days"],
         congedo_parentale: ["congedo_parentale_hours", "congedo_parentale_days"],
