@@ -138,3 +138,24 @@ test("flags overlaps across midnight but accepts shifts that only touch at the b
   assert.equal(result.hasOverlappingShifts, true);
   assert.equal(result.overlappingShiftPairs[0].overlapMinutes, 60);
 });
+
+test("blocks only the comparison dimensions affected by overlapping shift intervals", () => {
+  const result = compareHv17ShiftsToPayroll({
+    shifts: [
+      { date: "2026-12-01", startTime: "06:00", endTime: "14:00", post: "RONDA", kind: "ordinary" },
+      { date: "2026-12-01", startTime: "12:00", endTime: "18:00", post: "ENNIO", kind: "ordinary" }
+    ],
+    payrollItems: [
+      { label: "Ore ordinarie", category: "ordinary", hours: 12 },
+      { label: "Ore domenicali", category: "sunday", hours: 0 }
+    ]
+  });
+  const ordinary = result.comparisons.find(row => row.category === "ordinary");
+  const night = result.comparisons.find(row => row.category === "night");
+  const sunday = result.comparisons.find(row => row.category === "sunday");
+  assert.equal(ordinary.status, "overlapping-shifts-review");
+  assert.equal(ordinary.comparable, false);
+  assert.equal(ordinary.differenceHours, null);
+  assert.equal(night.status, "ok");
+  assert.equal(sunday.status, "ok");
+});
