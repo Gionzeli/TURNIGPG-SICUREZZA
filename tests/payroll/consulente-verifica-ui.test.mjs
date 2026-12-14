@@ -11,8 +11,10 @@ test("la schermata consulente periodo carica il motore HV17 e i due lettori PDF 
   const script = match[1].replace(/^import\s+[^;]+;?\s*/gm, "");
   assert.match(script, /reviewHv17PayrollPeriod/);
   assert.match(script, /readLocalDocument/);
+  assert.match(script, /pdfTextItemsToLines/);
   assert.match(script, /extractPayrollPageTexts/);
   assert.match(script, /getTextContent/);
+  assert.match(html, /pdf-page-text.js/);
   assert.match(script, /function render\(r\)/);
   assert.match(html, /id="shiftPdf"/);
   assert.match(html, /id="payrollPdf"/);
