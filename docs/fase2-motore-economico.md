@@ -184,3 +184,22 @@ Completati sul branch:
 Aggiunto `src/core/payroll/shift-attendance-reconciliation.mjs` con test dedicati. Il motore confronta le ore dei turni importati con la somma di ore ordinarie e straordinarie dello statino, ma soltanto per date presenti in entrambe le fonti. Ferie, permessi e riposi non lavorati non vengono conteggiati come servizio. Le date non comuni sono elencate come non confrontabili, non come errori. I turni che attraversano la mezzanotte vengono messi in revisione e non generano una falsa anomalia giornaliera, perché lo statino può attribuire le ore al giorno di calendario successivo. Il motore è puro, non modifica dati e non è ancora collegato all'interfaccia.
 
 Test CI del confronto: workflow `49394606968` completato con successo sul commit `3388ff418ec933652751c8dcaf31acffdd5a1b7d`.
+
+
+## Motore centrale consulente del lavoro — collegamento UI sul branch
+
+Aggiunto `src/core/payroll/labour-consultant-engine.mjs`: coordina in un unico rapporto i moduli già presenti per:
+- riferimento retributivo HV17 per sezione/livello/data;
+- segmentazione di ore lavorate, notturne, domenicali e festive;
+- straordinario candidato nel sistema 6+1+1;
+- confronto turni/statino presenze;
+- quadratura aritmetica del cedolino;
+- buoni pasto GPG per giornate di servizio effettivo.
+
+Il motore non crea importi contrattuali mancanti, non calcola trattenute fiscali mensili, non corregge dati e non salva autonomamente il rapporto. Le regole economiche non verificate restano escluse.
+
+In `index.html`, nella sezione archivio cedolino, è stato aggiunto il pannello **Consulente del lavoro · analisi integrata** con comando di esecuzione. Legge i dati già presenti nell'app (turni del mese, statino, voci cedolino, mansione e livello rilevato) e mostra un rapporto unificato. Se il livello non è disponibile, spiega che serve importare un cedolino con il livello: non lo indovina.
+
+Test dedicati in `tests/labour-consultant-engine.test.mjs`. GitHub Actions workflow `49400785518` completato con successo sul commit `76a00d03b76b89184e5365dcbb04f8428a071ae5`. Questo esito verifica la suite automatica del branch; non sostituisce il test manuale nell'app su documenti reali.
+
+**Stato:** motore e primo collegamento all'interfaccia presenti sul branch `phase2/payroll-rule-catalog`. Nessun merge su `main`, nessun deploy pubblico. Prossimo sviluppo: dettaglio delle differenze economiche e integrazione delle regole fiscali/contributive versionate, senza applicare aliquote o maggiorazioni non verificate.
