@@ -1,0 +1,78 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  makeSalaryComponent,
+  parseItalianMoney,
+  resolveSalaryReference,
+  validateSalaryComponent
+} from "../src/core/payroll/salary-reference.mjs";
+
+const component = (overrides = {}) => ({
+  id: "fixture-base-2026",
+  ccnl: "HV17",
+  section: "gpg",
+  level: "4",
+  code: "base_pay",
+  amountCents: 150000,
+  unit: "EUR_PER_MONTH",
+  status: "source_verified",
+  sourceType: "collective_agreement",
+  effectiveFrom: "2026-01-01",
+  effectiveTo: null,
+  evidence: "Fixture di test: fonte contrattuale identificata",
+  ...overrides
+});
+
+test("Italian euro amounts are parsed into integer cents", () => {
+  assert.equal(parseItalianMoney("1.468,88 €"), 146888);
+  assert.equal(parseItalianMoney("84,52"), 8452);
+  assert.equal(parseItalianMoney(5.29), 529);
+  assert.equal(parseItalianMoney("not-a-number"), null);
+});
+
+test("salary component requires explicit level, dates and evidence", () => {
+  assert.deepEqual(validateSalaryComponent(component()), []);
+  assert.ok(validateSalaryComponent(component({ level: "", evidence: "" })).length >= 2);
+});
+
+test("only exact CCNL, section, level and effective date are selected", () => {
+  const result = resolveSalaryReference(
+    { ccnl: "HV17", section: "gpg", level: "4", date: "2026-09-01" },
+    [component(), component({ id: "other-section", section: "security", amountCents: 200000 })]
+  );
+  assert.equal(result.basePayCents, 150000);
+  assert.equal(result.fixedMonthlyCents, 150000);
+  assert.equal(result.status, "complete");
+  assert.equal(result.canClaimContractualMinimum, true);
+});
+
+test("personal payslip observation can support an estimate but not a contractual-minimum claim", () => {
+  const observed = component({
+    status: "user_confirmed",
+    sourceType: "payslip_observation",
+    evidence: "Importo letto da cedolino di esempio"
+  });
+  const result = resolveSalaryReference({ section: "gpg", level: "4", date: "2026-09-01" }, [observed]);
+  assert.equal(result.canUseAsEstimate, true);
+  assert.equal(result.canClaimContractualMinimum, false);
+});
+
+test("pending component is never applied and leaves the reference partial", () => {
+  const result = resolveSalaryReference(
+    { section: "gpg", level: "4", date: "2026-09-01" },
+    [component(), component({
+      id: "pending-step", code: "seniority_step", amountCents: null,
+      status: "pending_verification", sourceType: null, evidence: ""
+    })]
+  );
+  assert.equal(result.fixedMonthlyCents, 150000);
+  assert.equal(result.pendingComponents.length, 1);
+  assert.equal(result.status, "partial");
+});
+
+test("older overlapping versions are resolved by latest effectiveFrom", () => {
+  const old = component({ id: "old", amountCents: 140000, effectiveFrom: "2025-01-01", effectiveTo: null });
+  const current = component({ id: "current", amountCents: 150000, effectiveFrom: "2026-01-01", effectiveTo: null });
+  const result = resolveSalaryReference({ section: "gpg", level: "4", date: "2026-09-01" }, [old, current]);
+  assert.equal(result.basePayCents, 150000);
+});
