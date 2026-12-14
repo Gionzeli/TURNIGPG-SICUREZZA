@@ -306,3 +306,16 @@ La funzione è isolata nell'orchestratore della fase 2 e non modifica i lettori 
 - Test GitHub Actions sul commit codice `cebac1d6ca46a5c2100a3736623496f05cb5b195`: motore HV17 **326/326 superati**, 0 falliti; consulente **5/5 superati**, 0 falliti. Totale **331/331**.
 - Un primo test ha rilevato un riferimento prematuro allo stato netto nel ramo di input non valido; corretto e rieseguito il workflow. Il commit finale ha superato la suite.
 - Nessuna modifica ai lettori PDF/OCR, `index.html`, Service Worker, calendario, storage o dati operativi. PR #52 resta in bozza, non unita e non distribuita.
+
+
+## Collegamento registro contabile → calcolo netto
+
+Aggiunto il bridge isolato `payroll-net-ledger-bridge.js` e collegato all'orchestratore `reviewHv17PayrollPeriod` tramite il parametro facoltativo `netLedgerReview`.
+
+Il bridge non presume che un ruolo del cedolino sia una trattenuta o una competenza: richiede una mappatura esplicita di ogni ruolo verso una delle dieci componenti del netto oppure un'esclusione esplicita per voci non monetarie/di calcolo (basi imponibili, detrazioni fiscali, contributi aziendali, contributi da verificare, informative e arrotondamenti). Controlla la compatibilità della categoria contabile, la presenza di tutti gli importi, i ruoli non mappati, i duplicati e le conferme di revisione.
+
+Le trattenute registrate con segno negativo vengono trasformate in importi positivi soltanto all'interno del bridge del netto; il registro originale conserva il segno stampato. Competenze, rimborsi e crediti non possono essere negativi. Se anche una sola causale è sconosciuta, non classificata, non leggibile, duplicata o non mappata, il netto resta null e vengono elencati i motivi.
+
+L'integrazione non attiva ancora una mappatura automatica universale G4/Securpol: i ruoli vanno configurati e verificati per il layout e per il periodo prima di usarli. Questo evita di scambiare imponibili, detrazioni, contributi aziendali o voci informative per denaro effettivamente pagato al lavoratore.
+
+Test aggiunti: bridge contabile con segni di trattenuta, blocco per causali non mappate, categorie incompatibili, importi mancanti/duplicati e integrazione nel riepilogo Securpol. Nessuna modifica ai lettori operativi, OCR, PWA, Service Worker, calendario o storage.
