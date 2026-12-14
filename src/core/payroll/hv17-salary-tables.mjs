@@ -62,7 +62,7 @@ export function getHv17SalaryComponents({ section, level, date, senioritySteps =
       ccnl: "HV17", section, level: String(level), code: "seniority_step",
       amount: Number((perStep * senioritySteps).toFixed(2)), status: "source_verified",
       sourceType: "collective_agreement", effectiveFrom: "2014-02-01",
-      evidence: "Valore unitario scatto triennale livello " + level + ": EUR " + perStep.toFixed(2); " + senioritySteps + " scatti dichiarati nel profilo (massimo 6). " + SOURCES.agreement
+      evidence: "Valore unitario scatto triennale livello " + level + ": EUR " + perStep.toFixed(2) + "; " + senioritySteps + " scatti dichiarati nel profilo (massimo 6). " + SOURCES.agreement
     });
     if (!made.errors.length) components.push(made.component);
   }
