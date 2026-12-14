@@ -178,3 +178,9 @@ Completati sul branch:
 3. Definire una persistenza versionata e reversibile del registro e delle evidenze, senza sovrascrivere i dati originali.
 4. Eseguire un collaudo end-to-end con documenti Securpol/G4 già acquisiti, senza ricalcolare manualmente settembre né chiedere nuovamente trascrizioni.
 5. Solo dopo approvazione esplicita, pianificare integrazione nella versione pubblica; nessun merge o deploy è autorizzato da questo aggiornamento.
+
+
+## Confronto turni–statino presenze: primo motore prudente
+Aggiunto `src/core/payroll/shift-attendance-reconciliation.mjs` con test dedicati. Il motore confronta le ore dei turni importati con la somma di ore ordinarie e straordinarie dello statino, ma soltanto per date presenti in entrambe le fonti. Ferie, permessi e riposi non lavorati non vengono conteggiati come servizio. Le date non comuni sono elencate come non confrontabili, non come errori. I turni che attraversano la mezzanotte vengono messi in revisione e non generano una falsa anomalia giornaliera, perché lo statino può attribuire le ore al giorno di calendario successivo. Il motore è puro, non modifica dati e non è ancora collegato all'interfaccia.
+
+Test CI del confronto: workflow `49394606968` completato con successo sul commit `3388ff418ec933652751c8dcaf31acffdd5a1b7d`.
