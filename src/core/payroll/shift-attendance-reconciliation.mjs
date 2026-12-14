@@ -16,7 +16,8 @@ function toMinutes(hours) {
   return Number.isFinite(value) && value >= 0 ? Math.round(value * 60) : null;
 }
 function durationMinutes(shift) {
-  if (Number.isFinite(Number(shift.hours)) && Number(shift.hours) >= 0) {
+  if (shift.hours !== null && shift.hours !== undefined && shift.hours !== "" &&
+      Number.isFinite(Number(shift.hours)) && Number(shift.hours) >= 0) {
     return Math.round(Number(shift.hours) * 60);
   }
   const parse = value => {
@@ -57,7 +58,7 @@ export function reconcileShiftAttendance({ shifts = [], attendance = [], toleran
     const ordinary = toMinutes(day.ordinary_hours);
     const overtime = toMinutes(day.overtime_hours);
     if (ordinary === null && overtime === null) continue;
-    attendanceDays.set(day.date, (ordinary || 0) + (overtime || 0));
+    attendanceDays.set(day.date, (attendanceDays.get(day.date) || 0) + (ordinary || 0) + (overtime || 0));
   }
   const dates = [...shiftDays.keys()].filter(date => attendanceDays.has(date)).sort();
   const compared = dates.map(date => {
