@@ -1,3 +1,4 @@
+      premiumPayrollCompared: premiumPayrollReview !== null,
 import { adaptHv17ReaderResults } from "./hv17-reader-adapter.js";
 import { reconcileHv17Absences } from "./hv17-absence-reconciliation.js";
 import { compareHv17ShiftsToPayroll } from "./shift-payroll-reconciliation.js";
@@ -332,6 +333,7 @@ export function reviewHv17PayrollPeriod({
     payrollLedger: adapted.payrollLedger,
     monetaryReview,
     lineArithmeticReview,
+    premiumPayrollReview,
     netPayReview,
     netLedgerBridge,
     hoursComparison,
