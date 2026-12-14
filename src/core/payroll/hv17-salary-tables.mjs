@@ -39,7 +39,7 @@ export function getHv17SalaryComponents({ section, level, date, senioritySteps =
   if (!["gpg", "security", "portierato"].includes(section)) throw new TypeError("section must be gpg, security or portierato");
   if (!String(level || "").trim()) throw new TypeError("level is required");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ""))) throw new TypeError("date must be YYYY-MM-DD");
-  const rows = section === "gpg" ? HV17_GPG_BASE_PAY : section === "security" ? HV17_SECURITY_BASE_PAY : [];
+  const rows = section === "gpg" ? HV17_GPG_BASE_PAY : (section === "security" || section === "portierato") ? HV17_SECURITY_BASE_PAY : [];
   const row = latestRow(rows, date);
   const values = row?.values || {};
   const components = [];
