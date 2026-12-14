@@ -43,6 +43,7 @@ a{color:var(--blue)}.hidden{display:none!important}
 <div><label for="employment">Rapporto</label><select id="employment"><option value="full-time">Tempo pieno</option><option value="part-time">Part-time</option></select></div>
 <div><label for="schedule">Schema orario</label><select id="schedule"><option value="6+1+1">6+1+1</option><option value="5+1">5+1</option><option value="administrative">Amministrativo</option><option value="weekly40">40 ore settimanali</option></select></div>
 <div><label for="weeklyHours">Ore settimanali contrattuali</label><input id="weeklyHours" type="number" min="1" max="40" step=".5" value="40"></div>
+<div><label for="partTimeRatio">Percentuale part-time (es. 0,5)</label><input id="partTimeRatio" type="number" min=".01" max="1" step=".01" value="1"></div>
 <div><label for="effectiveDate">Decorrenza profilo</label><input id="effectiveDate" type="date" value="2026-12-01"></div>
 <div><label for="seniority">Data inizio anzianità</label><input id="seniority" type="date"></div>
 <div><label for="periodEnd">Fine periodo cedolino</label><input id="periodEnd" type="date"></div>
@@ -75,7 +76,7 @@ a{color:var(--blue)}.hidden{display:none!important}
 import { reviewHv17PayrollPeriod } from "./src/payroll/hv17-period-review.js";
 const $=id=>document.getElementById(id);
 const levelOptions={"private-security":["Q","1","2","3","4","5","6"],"security-services":["A","B","C","D","E"]};
-function refreshLevels(){const section=$("section").value;$("level").replaceChildren(...levelOptions[section].map(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;return o}));$("role").value=section==="private-security"?"Guardia particolare giurata":"Operatore servizi di sicurezza"}
+function refreshLevels(){const section=$("section").value;$("level").replaceChildren(...levelOptions[section].map(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;return o}));$("role").value=section==="private-security"?"Guardia particolare giurata":"Operatore servizi di sicurezza";const schedule=$("schedule");schedule.replaceChildren(...(section==="private-security"?["6+1+1","5+1","administrative"]:["weekly40"]).map(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;return o}));$("weeklyHours").value="40"}
 $("section").addEventListener("change",refreshLevels);refreshLevels();
 $("payloadFile").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{$("payload").value=await f.text();$("status").textContent="Pacchetto JSON caricato in questa pagina."}catch{$("status").textContent="Impossibile leggere il file JSON."}});
 function lines(id){return $(id).value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}
@@ -86,6 +87,8 @@ function makeTable(parent,headers,rows){const t=document.createElement("table"),
 $("run").addEventListener("click",()=>{
  $("status").textContent="";$("results").classList.add("hidden");
  try{
+  if(!$("seniority").value)throw new Error("Inserisci la data di inizio anzianità: il profilo HV17 la richiede.");
+  if(!$("effectiveDate").value)throw new Error("Inserisci la decorrenza del profilo.");
   const payload=JSON.parse($("payload").value);
   if(!payload||!payload.shiftResult||!payload.payrollResult)throw new Error("Il JSON deve contenere shiftResult e payrollResult.");
   const section=$("section").value,employment=$("employment").value;
