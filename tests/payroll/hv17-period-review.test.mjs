@@ -460,7 +460,7 @@ test("blocks automatic net when a ledger role is not explicitly mapped", () => {
       profile: { company: "SECURPOL SPA" },
       payroll_items: [
         { code: "Z00001", label: "Retribuzione", competence: "1.000,00" },
-        { code: "X99", label: "Voce sconosciuta", competence: "10,00" }
+        { code: "000293", label: "IND.LAV.DOMENICA", competence: "10,00" }
       ]
     },
     netLedgerReview: {
