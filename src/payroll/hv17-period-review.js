@@ -54,7 +54,7 @@ export function reviewHv17PayrollPeriod({
         allPayrollLinesClassified: false,
         contractProfileValidated: false,
         monetaryComparisonPerformed: false,
-        netPayCalculated: netPayReview?.status === "calculated-from-reviewed-explicit-amounts",
+        netPayCalculated: false,
         legalEntitlementCertified: false,
         readersMutated: false,
         persistentDataWritten: false
@@ -296,7 +296,7 @@ export function reviewHv17PayrollPeriod({
       payrollLineArithmeticReviewed: true,
       attendanceOvertimeCompared: Boolean(securpolAttendanceOvertimeReview && ["match", "hours-mismatch"].includes(securpolAttendanceOvertimeReview.status)),
       monetaryComparisonPerformed: false,
-      netPayCalculated: false,
+      netPayCalculated: netPayReview?.status === "calculated-from-reviewed-explicit-amounts",
       legalEntitlementCertified: false,
       readersMutated: false,
       persistentDataWritten: false
