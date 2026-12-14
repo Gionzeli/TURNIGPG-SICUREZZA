@@ -125,3 +125,26 @@ test("duplicate absence rows are not misreported as a missing payroll absence", 
   assert.equal(result.comparisonComplete, false);
   assert.ok(result.warnings.some(item => item.reason.includes("duplicat")));
 });
+
+
+test("exposes G4 balance formula status in the monthly absence review", () => {
+  const result = reconcileHv17Absences(input({
+    attendance: { days: [] },
+    leave: {
+      ferie: {
+        apertura: 10, maturate: 5, godute: 3, residue: 15,
+        unit: "reader-unit-unverified",
+        balanceFormulaChecked: true,
+        balanceFormulaStatus: "mismatch"
+      },
+      permessi: {
+        apertura: null, maturate: 4, godute: null, residue: 4,
+        balanceFormulaChecked: false,
+        balanceFormulaStatus: "not-checkable-incomplete-values"
+      }
+    }
+  }));
+  assert.equal(result.leaveBalances.ferie.balanceFormulaStatus, "mismatch");
+  assert.equal(result.leaveBalances.permessi.balanceFormulaStatus, "not-checkable-incomplete-values");
+  assert.ok(result.warnings.some(item => item.formulaMismatches?.includes("ferie")));
+});
