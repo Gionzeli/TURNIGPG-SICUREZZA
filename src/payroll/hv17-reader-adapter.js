@@ -212,7 +212,7 @@ function g4AccountingMapping(item, profile) {
     "8019": { pattern: /^LAV\.\s*STRAORD\.\s*NOTT\.35%$/i, role: "night-overtime-35", accountingCategory: "competence" },
     "866": { pattern: /^INDENNITA'\s*SESTO GIORNO$/i, role: "sixth-day-allowance", accountingCategory: "competence" },
     "8025": { pattern: /^LAVORO STRAORD\.\s*25%$/i, role: "overtime-25", accountingCategory: "competence" },
-    "173": { pattern: /^QUATTORDICESIMA RES\.MESE$/i, role: "fourteenth-month-accrual", accountingCategory: "competence" },
+    "173": { pattern: /^QUATTORDICESIMA RES\.MESE$/i, role: "fourteenth-month-accrual", accountingCategory: "informational" },
     "9191": { pattern: /^QUOTA TFR MESE INPS$/i, role: "monthly-tfr-accrual", accountingCategory: "informational" },
     "9824": { pattern: /^SOMMA ART\.1 C\.4 L\.207\/24$/i, role: "statutory-additional-sum", accountingCategory: "benefit" },
     "9117": { pattern: /^RATA ADDIZ\.REGIONALE A\.P\.$/i, role: "regional-additional-tax-prior-year", accountingCategory: "withholding" },
