@@ -34,7 +34,7 @@ const excludedRoles = ["taxable-base"];
 
 test("builds net inputs from explicitly mapped ledger roles and normalizes deduction signs", () => {
   const result = buildMonthlyNetInputFromLedger(ledger, {
-    roleMap: fields, excludedRoles, benefitTreatmentByRole: { "meal-voucher": "non-taxable-reimbursement" }, allPayrollRowsReviewed: true, duplicatesResolved: true
+    roleMap: fields, excludedRoles, benefitTreatmentByRole: { "meal-voucher": "non-taxable-reimbursement", "other-credit": "cash-credit" }, allPayrollRowsReviewed: true, duplicatesResolved: true
   });
   assert.equal(result.status, "ready-for-net-calculation");
   assert.equal(result.input.grossCashCompetences, 1500);
@@ -92,7 +92,7 @@ test("allows a non-cash benefit only when explicitly excluded", () => {
   const excluded = [...excludedRoles, "meal-voucher"];
   const result = buildMonthlyNetInputFromLedger(ledger, {
     roleMap, excludedRoles: excluded,
-    benefitTreatmentByRole: { "meal-voucher": "non-cash-benefit" },
+    benefitTreatmentByRole: { "meal-voucher": "non-cash-benefit", "other-credit": "cash-credit" },
     allPayrollRowsReviewed: true, duplicatesResolved: true
   });
   assert.equal(result.status, "ready-for-net-calculation");
