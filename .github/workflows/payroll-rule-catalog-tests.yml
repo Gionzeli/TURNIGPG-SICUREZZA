@@ -8,6 +8,7 @@ on:
       - "src/core/payroll/**"
       - "tests/payroll-rule-catalog.test.mjs"
       - "tests/salary-reference.test.mjs"
+      - "tests/payroll-ledger.test.mjs"
       - ".github/workflows/payroll-rule-catalog-tests.yml"
   workflow_dispatch:
 
@@ -28,6 +29,8 @@ jobs:
       - name: Check module syntax
         run: node --check src/core/payroll/rule-catalog.mjs
       - name: Run payroll rule catalog tests
-        run: node --test tests/payroll-rule-catalog.test.mjs tests/salary-reference.test.mjs
+        run: node --test tests/payroll-rule-catalog.test.mjs tests/salary-reference.test.mjs tests/payroll-ledger.test.mjs
       - name: Check salary reference module syntax
         run: node --check src/core/payroll/salary-reference.mjs
+      - name: Check payroll ledger module syntax
+        run: node --check src/core/payroll/payroll-ledger.mjs
