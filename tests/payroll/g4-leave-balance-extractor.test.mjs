@@ -38,7 +38,7 @@ test("rejects values that cannot be mapped to a unique G4 balance column", () =>
 test("checks G4 monthly balance arithmetic only when all four printed columns are explicit", () => {
   const completeHeader = "FERIE A.P.     FERIE MAT.     FERIE GOD.     FERIE RES.     PERMESSI A.P.     PERMESSI MAT.     PERMESSI GOD.     PERMESSI RES.     ROL A.P.     ROL MAT.     ROL. GOD.     ROL. RES.";
   const completeValues = "10,00          5,00           3,00           12,00          0,00               4,00                1,00                3,00";
-  const result = extractG4LeaveBalancesFromPages([completeHeader + "\\n" + completeValues]);
+  const result = extractG4LeaveBalancesFromPages([completeHeader + "\n" + completeValues]);
   assert.equal(result.status, "extracted");
   assert.equal(result.balances.ferie.balanceFormulaChecked, true);
   assert.equal(result.balances.ferie.balanceFormulaStatus, "match");
@@ -49,7 +49,7 @@ test("checks G4 monthly balance arithmetic only when all four printed columns ar
 test("flags G4 monthly balance arithmetic mismatch without changing printed values", () => {
   const completeHeader = "FERIE A.P.     FERIE MAT.     FERIE GOD.     FERIE RES.     PERMESSI A.P.     PERMESSI MAT.     PERMESSI GOD.     PERMESSI RES.     ROL A.P.     ROL MAT.     ROL. GOD.     ROL. RES.";
   const completeValues = "10,00          5,00           3,00           15,00";
-  const result = extractG4LeaveBalancesFromPages([completeHeader + "\\n" + completeValues]);
+  const result = extractG4LeaveBalancesFromPages([completeHeader + "\n" + completeValues]);
   assert.equal(result.status, "extracted");
   assert.equal(result.balances.ferie.residual, 15);
   assert.equal(result.balances.ferie.balanceFormulaChecked, true);
