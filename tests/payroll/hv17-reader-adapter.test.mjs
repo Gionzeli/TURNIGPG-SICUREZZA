@@ -488,3 +488,24 @@ test("does not derive Securpol unit-rate arithmetic when printed and parsed amou
   assert.equal(result.payrollLines[0].quantity, 40.5);
   assert.equal(result.payrollLines[0].hours, null);
 });
+
+
+test("lists recognized G4 pay rows that cannot be compared directly with shift hours", () => {
+  const result = adaptHv17ReaderResults(inputs({
+    profile: { company: "G4 VIGILANZA" },
+    payroll_items: [
+      { code: "8002", label: "LAVORO ORDINARIO (giorni)", competence: 1296.43,
+        evidence: "8002 LAVORO ORDINARIO (giorni) 22,00 58,92864 1.296,43" },
+      { code: "8016", label: "STRAOR. DOMEN./FEST. 50%", competence: 44.96,
+        evidence: "8016 STRAOR. DOMEN./FEST. 50% 4,00 11,24072 44,96" },
+      { code: "8019", label: "LAV. STRAORD. NOTT.35%", competence: 80.93,
+        evidence: "8019 LAV. STRAORD. NOTT.35% 8,00 10,11665 80,93" },
+      { code: "866", label: "INDENNITA' SESTO GIORNO", competence: 17.68,
+        evidence: "866 INDENNITA' SESTO GIORNO 3,00 5,89286 17,68" }
+    ]
+  }));
+  assert.equal(result.hoursComparisonExcludedItems.length, 4);
+  assert.ok(result.hoursComparisonExcludedItems.some(row => row.role === "ordinary-pay-days" && row.quantityUnit === "days"));
+  assert.ok(result.hoursComparisonExcludedItems.some(row => row.role === "night-overtime-35" && row.quantityUnit === "hours"));
+  assert.ok(result.warnings.some(row => row.reason.includes("non sono confrontabili direttamente")));
+});
