@@ -1,0 +1,116 @@
+/**
+ * Central orchestration layer for the Turni GPG labour/payroll consultant.
+ * It composes existing pure engines into one read-only report. It does not
+ * persist, mutate source records, invent missing contractual rates or issue
+ * legal conclusions.
+ */
+import { resolveSalaryReference } from "./salary-reference.mjs";
+import { adaptParsedPayroll } from "./payroll-ledger-adapter.mjs";
+import { summarizeShiftTime } from "./shift-premium-engine.mjs";
+import { analyzeHv17SixPlusOnePlusOne } from "./hv17-6-1-1-overtime.mjs";
+import { reconcileShiftAttendance } from "./shift-attendance-reconciliation.mjs";
+import { calculateMealVouchersFromShifts } from "./rule-catalog.mjs";
+
+function money(cents) {
+  return cents == null ? null : Number((cents / 100).toFixed(2));
+}
+
+/**
+ * Build a unified employment/payroll review.
+ * Required: section, level, competenceDate. Sources are passed in explicitly.
+ */
+export function buildLabourConsultantReport({
+  ccnl = "HV17",
+  section,
+  level,
+  competenceDate,
+  salaryComponents = [],
+  shifts = [],
+  attendance = [],
+  parsedPayroll = null,
+  scheduleSystem = null,
+  authorizedOvertimeDates = [],
+  holidays = []
+} = {}) {
+  if (!["gpg", "security", "portierato"].includes(section)) {
+    throw new TypeError("section must be gpg, security or portierato");
+  }
+  if (!String(level || "").trim()) throw new TypeError("level is required");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(competenceDate || ""))) {
+    throw new TypeError("competenceDate must be YYYY-MM-DD");
+  }
+  if (!Array.isArray(shifts) || !Array.isArray(attendance) || !Array.isArray(salaryComponents)) {
+    throw new TypeError("shifts, attendance and salaryComponents must be arrays");
+  }
+
+  const salary = resolveSalaryReference(
+    { ccnl, section, level, date: competenceDate },
+    salaryComponents
+  );
+
+  const shiftDays = shifts.filter(item => item && item.start_time && item.end_time);
+  const timeAnalysis = shiftDays.map(shift => ({
+    date: shift.date,
+    post: shift.post || "",
+    type: shift.type || "turno",
+    ...summarizeShiftTime(shift, { holidays })
+  }));
+  const timeTotals = timeAnalysis.reduce((totals, day) => {
+    totals.workedMinutes += day.totalMinutes;
+    totals.nightMinutes += day.nightMinutes;
+    totals.sundayMinutes += day.sundayMinutes;
+    totals.holidayMinutes += day.holidayMinutes;
+    return totals;
+  }, { workedMinutes: 0, nightMinutes: 0, sundayMinutes: 0, holidayMinutes: 0 });
+
+  const overtime = analyzeHv17SixPlusOnePlusOne({
+    shifts,
+    scheduleSystem,
+    authorizedOvertimeDates
+  });
+  const attendanceCheck = attendance.length
+    ? reconcileShiftAttendance({ shifts, attendance })
+    : { status: "not_provided", comparedDayCount: 0, days: [], totals: null };
+  const payroll = parsedPayroll
+    ? adaptParsedPayroll(parsedPayroll)
+    : { status: "not_provided", reconciliation: null, warnings: [] };
+  const mealVouchers = calculateMealVouchersFromShifts({ section, shifts });
+
+  const alerts = [];
+  if (salary.status !== "complete") alerts.push("Retribuzione di riferimento incompleta o con componenti da verificare.");
+  if (overtime.totalCandidateMinutes > 0) alerts.push("Straordinario candidato: verificare autorizzazione, recuperi e accordi applicabili.");
+  if (attendanceCheck.status === "attention" || attendanceCheck.status === "review_required") {
+    alerts.push("Il confronto turni/statino richiede verifica.");
+  }
+  if (payroll.reconciliation?.status === "attention") alerts.push("Il cedolino presenta una differenza aritmetica o di dettaglio.");
+  if (payroll.reconciliation?.status === "incomplete") alerts.push("Il cedolino non contiene tutti i totali ufficiali necessari.");
+  if (timeTotals.nightMinutes || timeTotals.sundayMinutes || timeTotals.holidayMinutes) {
+    alerts.push("Le fasce notturne, domenicali e festive sono classificate in minuti; le maggiorazioni economiche restano subordinate a regole verificate.");
+  }
+
+  return {
+    schema: "turnigpg.labour-consultant-report.v1",
+    generatedFor: { ccnl, section, level: String(level).trim(), competenceDate },
+    salary: {
+      status: salary.status,
+      fixedMonthly: money(salary.fixedMonthlyCents),
+      basePay: money(salary.basePayCents),
+      canClaimContractualMinimum: salary.canClaimContractualMinimum,
+      components: salary.components,
+      pendingComponents: salary.pendingComponents
+    },
+    time: { totals: timeTotals, days: timeAnalysis },
+    overtime,
+    attendance: attendanceCheck,
+    payroll,
+    mealVouchers,
+    alerts,
+    safeguards: {
+      readOnly: true,
+      automaticCorrection: false,
+      persistencePerformed: false,
+      unverifiedPremiumAmountsApplied: false,
+      taxWithholdingCalculated: false
+    }
+  };
+}
