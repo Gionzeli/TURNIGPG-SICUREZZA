@@ -43,6 +43,9 @@ export function classifyGpgRestDays(shifts = []) {
     if (type.includes("compensativo")) {
       return { ...shift, rest_role: "compensatory_rest", cycle_basis: "explicit_pdf" };
     }
+    if (shift.rest_role === "smonto" || shift.cycle_basis === "explicit_pdf" && shift.rest_role === "smonto") {
+      return { ...shift, rest_role: "smonto", cycle_basis: "explicit_pdf" };
+    }
     const previous = byDate.get(previousDate(shift.date)) || [];
     const followedNight = previous.some(item =>
       (String(item.type || "").toLowerCase() === "turno" ||
