@@ -43,6 +43,9 @@ export function classifyGpgRestDays(shifts = []) {
     if (type.includes("compensativo")) {
       return { ...shift, rest_role: "compensatory_rest", cycle_basis: "explicit_pdf" };
     }
+    if (type === "riposo_lavorato") {
+      return { ...shift, rest_role: "weekly_rest", cycle_basis: "explicit_pdf" };
+    }
     if (shift.rest_role === "smonto" || shift.cycle_basis === "explicit_pdf" && shift.rest_role === "smonto") {
       return { ...shift, rest_role: "smonto", cycle_basis: "explicit_pdf" };
     }
