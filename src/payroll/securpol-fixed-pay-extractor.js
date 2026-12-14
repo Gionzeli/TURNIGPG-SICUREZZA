@@ -58,13 +58,29 @@ export function extractSecurpolFixedPayFromPages(pages) {
       reason: "Riquadro paga base/scatti Securpol non trovato nelle pagine fornite."
     };
   }
-  if (matches.length !== 1 || matches[0].status !== "extracted") {
+  if (matches.some(match => match.status !== "extracted")) {
     return {
       status: "manual-review",
       readerValues: null,
       matches,
-      reason: "Riquadro paga base/scatti assente, ambiguo o presente in più pagine."
+      reason: "Uno o più riquadri paga base/scatti sono incompleti o ambigui."
     };
   }
-  return matches[0];
+  const uniqueValues = new Set(matches.map(match =>
+    `${match.readerValues.paga_base.toFixed(2)}|${match.readerValues.scatti.toFixed(2)}`
+  ));
+  if (uniqueValues.size !== 1) {
+    return {
+      status: "manual-review",
+      readerValues: null,
+      matches,
+      reason: "I riquadri paga base/scatti ripetuti riportano importi discordanti."
+    };
+  }
+  return {
+    ...matches[0],
+    pageNumbers: matches.map(match => match.pageNumber).filter(Number.isInteger),
+    repeatedIdenticalHeader: matches.length > 1,
+    source: "securpol-zucchetti-fixed-pay-header-v1"
+  };
 }
