@@ -403,6 +403,21 @@ export function adaptHv17ReaderResults({
   const unknownPayrollItems = payrollLines.filter(item =>
     (!item.category && !item.payrollRole) || (item.quantityUnit === "unknown" && !item.payrollRole)
   );
+  const hoursComparisonExcludedItems = payrollLines.filter(item =>
+    item.payrollRole && (item.category === null || item.quantityUnit !== "hours" || item.hours === null)
+  ).map(item => ({
+    code: item.code,
+    label: item.label,
+    role: item.payrollRole,
+    quantity: item.quantity,
+    quantityUnit: item.quantityUnit,
+    category: item.category,
+    reason: item.category === null
+      ? "Voce economica riconosciuta ma non associata a una categoria oraria confrontabile."
+      : item.quantityUnit !== "hours"
+        ? "Quantità espressa in giorni o unità non oraria: non confrontata con le ore dei turni."
+        : "Quantità oraria non disponibile."
+  }));
   const hasIncompleteShift = warnings.some(item => item.source === "lettore turni");
   const hasOverlappingRestHoliday = shifts.some(item => item.manualReview);
   const comparisonEligibleLines = payrollLines.filter(item => item.category !== null);
@@ -411,6 +426,13 @@ export function adaptHv17ReaderResults({
     unknownPayrollItems.length === 0 &&
     !hasIncompleteShift && !hasOverlappingRestHoliday;
 
+  if (hoursComparisonExcludedItems.length) {
+    warnings.push({
+      reason: "Alcune voci economiche riconosciute non sono confrontabili direttamente con le ore dei turni; restano elencate separatamente e non sono considerate corrispondenze o errori.",
+      count: hoursComparisonExcludedItems.length,
+      source: "voci cedolino non confrontabili per unità/categoria"
+    });
+  }
   if (unknownPayrollItems.length) {
     warnings.push({
       reason: "Alcune voci cedolino non hanno una categoria o un'unità ore verificabile; restano visibili e non entrano nel confronto automatico.",
@@ -431,6 +453,7 @@ export function adaptHv17ReaderResults({
     payrollLines,
     payrollLedger: buildPayrollLedger(payrollLines),
     unknownPayrollItems,
+    hoursComparisonExcludedItems,
     comparisonReady,
     comparisonEligibleLines: comparisonEligibleLines.length,
     warnings,
