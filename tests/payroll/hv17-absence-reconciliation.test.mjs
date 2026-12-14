@@ -175,3 +175,38 @@ test("reconciles explicitly labeled protected leave and injury causals without i
   assert.equal(result.dailyComparison.every(row => row.status === "match"), true);
   assert.equal(result.monetaryCalculationPerformed, false);
 });
+
+
+test("reconciles monthly vacation usage only when attendance quantity and balance unit are explicit", () => {
+  const result = reconcileHv17Absences(input({
+    attendance: {
+      days: [
+        { date: "2026-12-01", codes: ["FE"], ferie_days: 1 },
+        { date: "2026-12-02", codes: ["FE"], ferie_days: 1 }
+      ]
+    },
+    leave: {
+      ferie: { apertura: 4, maturate: 2, godute: 2, residue: 4, unit: "days" }
+    }
+  }));
+  const ferie = result.leaveMovementComparison.find(row => row.category === "ferie");
+  assert.equal(ferie.status, "match");
+  assert.equal(ferie.balanceUsed, 2);
+  assert.equal(ferie.recordedUsed, 2);
+  assert.equal(ferie.difference, 0);
+});
+
+test("does not convert attendance days into hours or assume an unknown balance unit", () => {
+  const result = reconcileHv17Absences(input({
+    attendance: {
+      days: [{ date: "2026-12-01", codes: ["FE"], ferie_days: 1 }]
+    },
+    leave: {
+      ferie: { apertura: 20, maturate: 2, godute: 8, residue: 14, unit: "reader-unit-unverified" }
+    }
+  }));
+  const ferie = result.leaveMovementComparison.find(row => row.category === "ferie");
+  assert.equal(ferie.status, "balance-unit-unverified");
+  assert.equal(ferie.recordedUsed, null);
+  assert.equal(ferie.difference, null);
+});
