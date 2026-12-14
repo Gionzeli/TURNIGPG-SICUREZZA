@@ -367,3 +367,11 @@ Precisazione tecnica: le voci di straordinario notturno (G4 8019), straordinario
 - Le nuove categorie vengono confrontate solo per data e presenza della causale tra turni e presenze cedolino. Non viene attribuito alcun trattamento retributivo, contributivo o fiscale automatico e non vengono dedotte causali da codici non verificati.
 - Nessuna modifica al lettore PDF operativo: il riconoscimento è confinato alla fase consulente e usa solo etichette già esplicite nei dati in ingresso.
 - Test di regressione dedicato aggiunto. Dopo una prima esecuzione che ha evidenziato un errore di escape nella normalizzazione delle etichette, la correzione è stata verificata sul commit `3d1e4c14b2dc9e0294af9084a9a1f666db4b9600`: motore HV17 **340/340 superati**; consulente **5/5 superati**; 0 errori.
+
+## Quadratura mensile movimenti ferie/permessi — 14/12/2026
+
+- La riconciliazione espone `leaveMovementComparison` per i saldi disponibili (ferie, permessi, ROL, ex festività, flessibilità e banca ore).
+- Il confronto del goduto con le quantità delle presenze è eseguito soltanto se la quantità mensile è esplicita, l'unità è esplicita e coincide con quella del saldo.
+- Se mancano quantità, unità o il saldo goduto, la riga resta in revisione; giorni e ore non vengono convertiti e i valori mancanti non diventano zero.
+- Test aggiunti per una quadratura in giorni espliciti e per il blocco quando l'unità del saldo non è verificata.
+- Verifica CI del commit `13f65deb28729087b7bce1b7c1a517843d591e04` non ancora restituita da GitHub al momento dell'aggiornamento: non dichiarare il nuovo test superato finché il workflow non termina.
