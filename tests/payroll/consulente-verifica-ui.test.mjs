@@ -10,7 +10,9 @@ test("la schermata consulente periodo carica il motore HV17 e i due lettori PDF 
   assert.ok(match, "script module presente");
   const script = match[1].replace(/^import\s+[^;]+;?\s*/gm, "");
   assert.match(script, /reviewHv17PayrollPeriod/);
-  assert.match(script, /readLocalDocument/);\n  assert.match(script, /extractPayrollPageTexts/);\n  assert.match(script, /getTextContent/);
+  assert.match(script, /readLocalDocument/);
+  assert.match(script, /extractPayrollPageTexts/);
+  assert.match(script, /getTextContent/);
   assert.match(script, /function render\(r\)/);
   assert.match(html, /id="shiftPdf"/);
   assert.match(html, /id="payrollPdf"/);
@@ -23,6 +25,7 @@ test("la schermata consulente periodo carica il motore HV17 e i due lettori PDF 
   assert.match(html, /Leggi entrambi i PDF in locale/);
   assert.match(html, /shiftResult/);
   assert.match(html, /payrollResult/);
+  assert.match(html, /payrollPageTexts/);
   assert.match(html, /i due PDF vengono elaborati localmente/);
 });
 
