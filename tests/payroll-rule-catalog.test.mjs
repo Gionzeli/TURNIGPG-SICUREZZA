@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   PAYROLL_RULES,
-  calculateMealVouchers,\n  calculateMealVouchersFromShifts,\n  eligibleMealVoucherDates,
+  calculateMealVouchers,
+  calculateMealVouchersFromShifts,
+  eligibleMealVoucherDates,
   findApplicableRules,
   validateRule
 } from "../src/core/payroll/rule-catalog.mjs";
