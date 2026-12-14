@@ -12,7 +12,7 @@ import { extractSecurpolAttendanceSummary, compareSecurpolAttendanceOvertime } f
 import { calculateMonthlyPayslipNet } from "./payslip-net-calculation.js";
 import { buildMonthlyNetInputFromLedger } from "./payroll-net-ledger-bridge.js";
 import { reviewHv17PremiumPayroll } from "./hv17-premium-payroll-review.js";
-import { buildHv17PremiumGroupsFromShifts } from "./hv17-shift-premium-groups.js";
+import { buildHv17PremiumGroupsFromShifts, mapKnownHv17PremiumCandidateRoles } from "./hv17-shift-premium-groups.js";
 
 /**
  * Single conservative entry point for a monthly reader-to-review workflow.
@@ -111,7 +111,7 @@ export function reviewHv17PayrollPeriod({
           weeklyRestRecoveryConfirmedByDate: premiumReviewInput.weeklyRestRecoveryConfirmedByDate ?? {},
           referenceDate: premiumReviewInput.referenceDate
         });
-        resolvedPremiumInput = { ...premiumReviewInput, groups: premiumShiftGrouping.groups };
+        const knownRoleMap = mapKnownHv17PremiumCandidateRoles({\n          section,\n          groups: premiumShiftGrouping.groups,\n          payrollLines: adapted.payrollLines\n        });\n        resolvedPremiumInput = {\n          ...premiumReviewInput,\n          groups: premiumShiftGrouping.groups,\n          payrollRoleByCandidateCode: { ...knownRoleMap, ...(premiumReviewInput.payrollRoleByCandidateCode ?? {}) }\n        };
       }
       premiumPayrollReview = reviewHv17PremiumPayroll({
         ...resolvedPremiumInput,
