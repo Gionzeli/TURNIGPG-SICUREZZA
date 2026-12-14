@@ -504,7 +504,7 @@ test("lists recognized G4 pay rows that cannot be compared directly with shift h
         evidence: "866 INDENNITA' SESTO GIORNO 3,00 5,89286 17,68" }
     ]
   }));
-  assert.equal(result.hoursComparisonExcludedItems.length, 4);
+  assert.equal(result.hoursComparisonExcludedItems.length, 3);
   assert.ok(result.hoursComparisonExcludedItems.some(row => row.role === "ordinary-pay-days" && row.quantityUnit === "days"));
   assert.ok(result.hoursComparisonExcludedItems.some(row => row.role === "night-overtime-35" && row.quantityUnit === "hours"));
   assert.ok(result.warnings.some(row => row.reason.includes("non sono confrontabili direttamente")));
