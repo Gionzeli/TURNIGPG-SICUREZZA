@@ -99,6 +99,19 @@ $("readPdfs").addEventListener("click",async()=>{
  }catch(error){$("status").textContent="Lettura interrotta: "+(error?.message||String(error))+" Nessun dato operativo è stato modificato.";}
  finally{button.disabled=false;}
 });
+function pageItemsToText(items){
+ const positioned=(items||[]).filter(item=>String(item.str||"").trim()&&Array.isArray(item.transform)&&item.transform.length>=6);
+ if(!positioned.length)return (items||[]).map(item=>String(item.str||"").trim()).filter(Boolean).join(" ");
+ const ordered=[...positioned].sort((a,b)=>Number(b.transform[5])-Number(a.transform[5])||Number(a.transform[4])-Number(b.transform[4]));
+ const lines=[];
+ for(const item of ordered){
+  const x=Number(item.transform[4]),y=Number(item.transform[5]);
+  let line=lines.find(candidate=>Math.abs(candidate.y-y)<=2.2);
+  if(!line){line={y,items:[]};lines.push(line);}
+  line.items.push({x,text:String(item.str||"").trim()});
+ }
+ return lines.map(line=>line.items.sort((a,b)=>a.x-b.x).map(item=>item.text).filter(Boolean).join(" ")).filter(Boolean).join("\\n");
+}
 async function extractPayrollPageTexts(file){
  const pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
  pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
@@ -106,7 +119,7 @@ async function extractPayrollPageTexts(file){
  const pages=[];
  for(let pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
   const page=await pdf.getPage(pageNumber),content=await page.getTextContent();
-  pages.push({pageNumber,text:content.items.map(item=>item.str||"").filter(Boolean).join(" ")});
+  pages.push({pageNumber,text:pageItemsToText(content.items)});
  }
  return pages;
 }
