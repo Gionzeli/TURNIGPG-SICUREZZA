@@ -203,3 +203,44 @@ In `index.html`, nella sezione archivio cedolino, è stato aggiunto il pannello 
 Test dedicati in `tests/labour-consultant-engine.test.mjs`. GitHub Actions workflow `49400785518` completato con successo sul commit `76a00d03b76b89184e5365dcbb04f8428a071ae5`. Questo esito verifica la suite automatica del branch; non sostituisce il test manuale nell'app su documenti reali.
 
 **Stato:** motore e primo collegamento all'interfaccia presenti sul branch `phase2/payroll-rule-catalog`. Nessun merge su `main`, nessun deploy pubblico. Prossimo sviluppo: dettaglio delle differenze economiche e integrazione delle regole fiscali/contributive versionate, senza applicare aliquote o maggiorazioni non verificate.
+
+
+## Aggiornamento operativo — 14 dicembre 2026
+
+### Minimi HV17 caricati nel motore
+Il modulo `src/core/payroll/hv17-salary-tables.mjs` contiene le tabelle versionate per data di competenza:
+- GPG: livelli Q, 1, 2, 3, 4, 5 e 6, con decorrenze 01/12/2025, 01/04/2026 e 01/12/2026.
+- Servizi di sicurezza e Portierato: livelli A-E, con decorrenze 01/07/2025, 01/04/2026 e 01/12/2026.
+- Scatti GPG: valore del singolo scatto triennale per livello; il conteggio effettivo (massimo sei) viene usato solo se presente esplicitamente nel profilo. Non si deduce dal solo importo già pagato.
+
+Esempio GPG livello 4: € 1.468,88 dal 01/04/2026; € 1.528,88 dal 01/12/2026. Il valore di dicembre recepisce la tranche di aumento di € 60. I valori sono lordi mensili a tempo pieno. Le componenti sono marcate `source_verified`, con fonte e decorrenza.
+
+Fonti:
+- [FISASCAT CISL — CCNL Vigilanza Privata, livelli, scatti e istituti](https://fisascatcislromaelazio.it/contratti/vigilanza-privata)
+- [Ministero del Lavoro — D.D. 50/2024 e tabelle costo del lavoro](https://www.lavoro.gov.it/temi-e-priorita-rapporti-di-lavoro-e-relazioni-industriali/focus/decreto-direttoriale-n.-50-dell8)
+
+### Regole economiche GPG HV17 registrate con fonte
+Il modulo `src/core/payroll/hv17-gpg-economic-rules.mjs` espone, con validità fino al 31/12/2026 e condizioni obbligatorie:
+- straordinario feriale +30%;
+- straordinario nel riposo settimanale +35%;
+- straordinario festivo +40%;
+- lavoro festivo +35%;
+- indennità domenicale € 0,71 per ora effettiva;
+- indennità notturna € 4,18 per giornata per piantonamento fisso/sala conta/centrale, oppure € 5,61 per zona stradale/trasporto e scorta valori;
+- indennità rischio diurna € 0,65 per giornata per piantonamento fisso/sala conta/centrale, non cumulabile con l'indennità notturna;
+- riposo settimanale lavorato: 30% se recuperato entro il settimo giorno, 40% se recuperato oltre il settimo.
+
+Queste regole vengono mostrate nel pannello, ma il motore non attribuisce automaticamente il tipo di servizio dalla sola descrizione della postazione e non calcola una maggiorazione se mancano autorizzazione, qualificazione della giornata o data di recupero. Non si estendono automaticamente ai Servizi di sicurezza o al Portierato. Fonte di consultazione contrattuale: [FISASCAT CISL — CCNL Vigilanza Privata](https://fisascatcislromaelazio.it/contratti/vigilanza-privata).
+
+### Confronto dovuto / pagato
+Il modulo `src/core/payroll/expected-vs-paid.mjs` confronta importi contrattuali verificati con le competenze lette dal cedolino. Produce esito per voce: corrispondente, differenza, assente, importo illeggibile o righe ambigue. Le voci osservate nel cedolino non vengono riciclate come importi dovuti. Le righe pagate senza una regola verificata restano elencate separatamente.
+
+### Collegamento al report
+`labour-consultant-engine.mjs` ora carica automaticamente i minimi HV17 in base a sezione, livello e data; il pannello mostra il confronto dovuto/pagato e le regole GPG applicabili. La lettura resta in sola consultazione: nessun dato originale viene modificato e nessuna correzione viene salvata.
+
+### Limiti ancora aperti
+- Per gli scatti serve il conteggio effettivo presente nel profilo; se manca, il valore resta non confrontato.
+- Le indennità notturne e di rischio dipendono dalla tipologia di servizio e dalla postazione effettiva.
+- Le maggiorazioni dello straordinario richiedono ore qualificate e autorizzazioni; il candidato giornaliero non è automaticamente un importo dovuto.
+- Le trattenute INPS, IRPEF e addizionali vengono confrontate con le voci lette e con i rispettivi imponibili; il motore non simula ancora una busta paga mensile completa individuale.
+- Le regole economiche GPG qui registrate hanno validità fino al 31/12/2026; per il 2027 serve il rinnovo o il testo contrattuale successivo.
