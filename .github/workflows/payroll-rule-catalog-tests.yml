@@ -6,6 +6,7 @@ on:
       - "phase2/**"
     paths:
       - "src/core/payroll/**"
+      - "index.html"
       - "tests/payroll-rule-catalog.test.mjs"
       - "tests/salary-reference.test.mjs"
       - "tests/tax-rules-2026.test.mjs"
