@@ -40,6 +40,7 @@ test("invalid dates and non-array input are handled safely", () => {
   assert.throws(()=>classifyGpgRestDays(null),/array/);
 });
 
+// Integration smoke test against the production parser.
 test("real shift parser output is classified by the integrated 6+1+1 reader", () => {
   const parsed = readerTest.parseShifts([
     "17/09/2026 06:00 14:00 VARCO PRINCIPALE",
