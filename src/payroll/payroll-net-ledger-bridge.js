@@ -41,7 +41,7 @@ function euroCents(value) {
  */
 export function buildMonthlyNetInputFromLedger(
   ledger,
-  { roleMap, excludedRoles = [], allPayrollRowsReviewed = false, duplicatesResolved = false } = {}
+  { roleMap, excludedRoles = [], benefitTreatmentByRole = {}, allPayrollRowsReviewed = false, duplicatesResolved = false } = {}
 ) {
   if (!ledger || !Array.isArray(ledger.rows) || !Array.isArray(ledger.duplicateGroups)) {
     throw new TypeError("Registro contabile non valido");
@@ -51,6 +51,9 @@ export function buildMonthlyNetInputFromLedger(
   }
   if (!Array.isArray(excludedRoles) || excludedRoles.some(role => typeof role !== "string" || !role.trim())) {
     throw new TypeError("Elenco causali escluse non valido");
+  }
+  if (!benefitTreatmentByRole || typeof benefitTreatmentByRole !== "object" || Array.isArray(benefitTreatmentByRole)) {
+    throw new TypeError("Trattamento esplicito delle voci benefit richiesto");
   }
   if (typeof allPayrollRowsReviewed !== "boolean" || typeof duplicatesResolved !== "boolean") {
     throw new TypeError("Conferme di verifica obbligatorie");
@@ -98,8 +101,19 @@ export function buildMonthlyNetInputFromLedger(
     }
     seenRoles.add(row.role);
 
+    if (row.category === "benefit") {
+      const treatment = benefitTreatmentByRole[row.role];
+      const expectedTreatment = field === "nonTaxableReimbursements" ? "non-taxable-reimbursement"
+        : field === "otherCredits" ? "cash-credit"
+          : field === "excluded" ? "non-cash-benefit" : null;
+      if (!expectedTreatment || treatment !== expectedTreatment) {
+        unresolved.push("Trattamento economico/fiscale del benefit non verificato per " + row.role);
+        continue;
+      }
+    }
     if (field === "excluded") {
-      if (!EXCLUDABLE_CATEGORIES.has(row.category)) {
+      if (!EXCLUDABLE_CATEGORIES.has(row.category) &&
+          !(row.category === "benefit" && benefitTreatmentByRole[row.role] === "non-cash-benefit")) {
         unresolved.push("Causale esclusa con categoria monetaria non ammessa: " + row.role);
       }
       continue;
@@ -142,6 +156,6 @@ export function buildMonthlyNetInputFromLedger(
     status: unresolved.length ? "review-required" : "ready-for-net-calculation",
     unresolved: [...new Set(unresolved)],
     mappedRoles: [...assigned.keys()],
-    note: "Bridge contabile prudenziale: ogni causale deve essere mappata esplicitamente; le trattenute con segno contabile negativo sono convertite in importi positivi per il calcolo del netto. Le voci escluse restano fuori dal netto."
+    note: "Bridge contabile prudenziale: ogni causale deve essere mappata esplicitamente; le trattenute con segno contabile negativo sono convertite in importi positivi per il calcolo del netto. I benefit richiedono anche una classificazione esplicita come rimborso non imponibile, credito monetario o benefit non monetario; in assenza di prova restano bloccati."
   };
 }
