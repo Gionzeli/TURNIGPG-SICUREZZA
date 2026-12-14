@@ -309,6 +309,10 @@ function parseShifts(text) {
       result.push({ date: targetDate, type: absence.type, post: "", start_time: startTime, end_time: endTime, hours, absenceLabel: rest.slice(0,180), durationUnit });
       continue;
     }
+    if (/\\bsmonto\\b/i.test(rest) && !/\\d{1,2}[.:,]\\d{2}/.test(rest)) {
+      result.push({ date: targetDate, type: "riposo", rest_role: "smonto", cycle_basis: "explicit_pdf", post: "", start_time: "", end_time: "", hours: 0 });
+      continue;
+    }
     if (/\b(riposo|rip\.?)\b/i.test(rest) && !/\d{1,2}[.:,]\d{2}/.test(rest)) {
       result.push({ date: targetDate, type: /compensativo|recupero/i.test(rest) ? "riposo_compensativo" : "riposo", post: "", start_time: "", end_time: "", hours: 0 });
       continue;
