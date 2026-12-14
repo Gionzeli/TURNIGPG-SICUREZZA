@@ -360,3 +360,10 @@ Precisazione tecnica: le voci di straordinario notturno (G4 8019), straordinario
 - Test di regressione dedicato aggiunto.
 - GitHub Actions sul commit `49258b74119aad78d6cc96edbaf3b444c9a8d780`: motore HV17 **339/339 superati**; consulente **5/5 superati**; 0 errori.
 - La modifica resta confinata al modulo consulente isolato e ai relativi test/documentazione. Nessuna modifica ai lettori operativi, OCR, Service Worker, calendario, storage o dati dell'app. PR #52 ancora in bozza, senza merge né deploy.
+
+## Aggiornamento — causali protette esplicitamente riconosciute
+
+- La riconciliazione consulente confronta ora, quando il lettore fornisce la causale in modo esplicito, anche Legge 104, congedo parentale, congedo di maternità/paternità e infortunio.
+- Le nuove categorie vengono confrontate solo per data e presenza della causale tra turni e presenze cedolino. Non viene attribuito alcun trattamento retributivo, contributivo o fiscale automatico e non vengono dedotte causali da codici non verificati.
+- Nessuna modifica al lettore PDF operativo: il riconoscimento è confinato alla fase consulente e usa solo etichette già esplicite nei dati in ingresso.
+- Test di regressione dedicato aggiunto; verifica CI in corso sul commit `0549d74e0d8f26ca39fcd064abef9e84c6f60d4f`.
