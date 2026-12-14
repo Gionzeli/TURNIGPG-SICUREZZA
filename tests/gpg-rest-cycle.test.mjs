@@ -71,3 +71,13 @@ test("explicit worked weekly-rest shifts remain weekly rest even after a night s
   assert.equal(result[1].rest_role,"weekly_rest");
   assert.equal(result[1].cycle_basis,"explicit_pdf");
 });
+
+test("shift PDF parser marks an explicitly labeled worked weekly rest", () => {
+  const parsed = shiftReaderTest.parseShiftCandidates(
+    "18/09/2026 TURNO DI RIPOSO 06:00 14:00 VARCO PRINCIPALE"
+  );
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].type, "riposo_lavorato");
+  const classified = classifyGpgRestDays(parsed);
+  assert.equal(classified[0].rest_role, "weekly_rest");
+});
