@@ -50,3 +50,15 @@ Il modulo `src/core/payroll/salary-reference.mjs` gestisce componenti mensili (p
 - Non sono stati inseriti nel repository gli importi personali del cedolino di esempio.
 
 Il modello è ancora isolato: non modifica il calcolo visibile nell'app e non cambia i parametri già salvati dagli utenti.
+
+
+## Registro voci e riconciliazione del cedolino
+Il modulo `src/core/payroll/payroll-ledger.mjs` normalizza le colonne già riconosciute dal lettore (competenze, trattenute, imponibili, detrazioni, arrotondamenti e benefici) e confronta i totali ufficiali del cedolino.
+- Il controllo del netto usa: competenze lorde − trattenute + arrotondamento.
+- Le basi imponibili e le detrazioni fiscali restano informative: non vengono aggiunte ai totali.
+- I buoni pasto restano separati dal lordo, per evitare duplicazioni.
+- Le righe di dettaglio vengono sommate solo quando è esplicitamente dichiarato che non contengono righe di totale.
+- Le righe potenzialmente duplicate vengono segnalate, mai cancellate o sommate alla cieca.
+- Le differenze sono mostrate come anomalie da verificare; il motore non modifica il netto o le voci importate.
+
+Il modulo non è ancora collegato all'interfaccia o all'importatore esistente: prima serve confermare che il parser fornisca totali ufficiali e distinguere in modo affidabile le righe di dettaglio dalle righe riepilogative.
