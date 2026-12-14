@@ -11,6 +11,7 @@ import { extractSecurpolLeaveBalancesFromPages } from "./securpol-leave-balance-
 import { extractSecurpolAttendanceSummary, compareSecurpolAttendanceOvertime } from "./securpol-attendance-summary.js";
 import { calculateMonthlyPayslipNet } from "./payslip-net-calculation.js";
 import { buildMonthlyNetInputFromLedger } from "./payroll-net-ledger-bridge.js";
+import { reviewHv17PremiumPayroll } from "./hv17-premium-payroll-review.js";
 
 /**
  * Single conservative entry point for a monthly reader-to-review workflow.
@@ -26,6 +27,7 @@ export function reviewHv17PayrollPeriod({
   payrollPeriodEndDate = null,
   netCalculationInput = null,
   netLedgerReview = null,
+  premiumReviewInput = null,
   toleranceHours = 0.02
 }) {
   let adapted;
@@ -55,7 +57,7 @@ export function reviewHv17PayrollPeriod({
         absenceDatesCompared: false,
         allPayrollLinesClassified: false,
         contractProfileValidated: false,
-        monetaryComparisonPerformed: false,
+        monetaryComparisonPerformed: Boolean(premiumPayrollReview?.monetaryComparisonPerformed),\n      premiumPayrollCompared: premiumPayrollReview !== null,
         netPayCalculated: false,
         legalEntitlementCertified: false,
         readersMutated: false,
@@ -86,6 +88,25 @@ export function reviewHv17PayrollPeriod({
   const absences = reconcileHv17Absences({ shiftResult, payrollResult: payrollResultForAbsences });
   const monetaryReview = reviewPayrollLedgerAmounts(adapted.payrollLedger);
   const lineArithmeticReview = reviewPayrollLineArithmetic(adapted.payrollLines);
+  let premiumPayrollReview = null;
+  let premiumReviewError = null;
+  if (premiumReviewInput !== null && premiumReviewInput !== undefined) {
+    try {
+      const section = premiumReviewInput.section ?? normalizedProfile?.section ?? contractProfile?.section;
+      if (!section) throw new TypeError("Sezione contrattuale HV17 obbligatoria per il confronto delle maggiorazioni");
+      if (normalizedProfile && section !== normalizedProfile.section) {
+        throw new TypeError("La sezione delle maggiorazioni non coincide con il profilo contrattuale validato");
+      }
+      premiumPayrollReview = reviewHv17PremiumPayroll({
+        ...premiumReviewInput,
+        section,
+        payrollLines: adapted.payrollLines,
+        payrollLedger: adapted.payrollLedger
+      });
+    } catch (error) {
+      premiumReviewError = String(error?.message ?? error);
+    }
+  }
   let netPayReview = null;
   let netLedgerBridge = null;
   let netCalculationError = null;
@@ -217,6 +238,18 @@ export function reviewHv17PayrollPeriod({
       source: "calcolo aritmetico del netto",
       reason: "Netto non calcolato: verificare le causali, gli importi, le categorie contabili e i duplicati.",
       details: netPayReview.unresolved ?? []
+    });
+  }
+  if (premiumReviewError) {
+    warnings.push({
+      source: "maggiorazioni contrattuali / cedolino",
+      reason: "Confronto non eseguito: " + premiumReviewError
+    });
+  } else if (premiumPayrollReview && premiumPayrollReview.status !== "premium-review-complete") {
+    warnings.push({
+      source: "maggiorazioni contrattuali / cedolino",
+      reason: "Una o più maggiorazioni richiedono verifica o hanno importi non confrontabili.",
+      details: premiumPayrollReview.unresolved
     });
   }
   if (comparisonError) {
