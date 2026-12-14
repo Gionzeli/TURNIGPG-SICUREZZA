@@ -149,9 +149,17 @@ export function reconcileHv17Absences({ shiftResult, payrollResult }) {
       reason: "Saldi ferie/permessi non riconosciuti: non vengono stimati."
     });
   } else {
+    const formulaIssues = Object.entries(leaveBalances)
+      .filter(([, row]) => row.balanceFormulaStatus === "mismatch")
+      .map(([category]) => category);
+    const formulaIncomplete = Object.entries(leaveBalances)
+      .filter(([, row]) => row.balanceFormulaStatus === "not-checkable-incomplete-values")
+      .map(([category]) => category);
     warnings.push({
       source: "lettore cedolino",
-      reason: "I saldi maturato/goduto/residuo sono riportati come letti; il formato dell'unità e il saldo iniziale non sono sufficienti per ricalcolare automaticamente la quadratura."
+      reason: "I saldi sono riportati come stampati. La formula apertura + maturato - goduto = residuo viene verificata soltanto quando tutti e quattro i valori sono espliciti e nella stessa unità.",
+      formulaMismatches: formulaIssues,
+      formulaNotCheckable: formulaIncomplete
     });
   }
 
