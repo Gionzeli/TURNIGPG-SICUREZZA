@@ -131,7 +131,9 @@ export function buildHv17PremiumGroupsFromShifts({
     }
     if (band.isSunday) quantities.sunday_work = hours;
     if (band.isPublicHoliday) quantities.public_holiday_work = hours;
-    if (band.isNight && nightAttendanceCountByDate.has(band.date)) {\n      quantities.night_attendance_allowance = nightAttendanceCountByDate.get(band.date);\n    }
+    if (band.isNight && nightAttendanceCountByDate.has(band.date)) {
+      quantities.night_attendance_allowance = nightAttendanceCountByDate.get(band.date);
+    }
     if (isWeeklyRest) quantities.weekly_rest_compensation = 1;
 
     return {
