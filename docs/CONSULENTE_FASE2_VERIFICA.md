@@ -351,3 +351,12 @@ Queste righe non sono dichiarate né corrispondenti né errate. Restano visibili
 
 
 Precisazione tecnica: le voci di straordinario notturno (G4 8019), straordinario feriale (8025), cumulativa domenicale/festiva (8016) e indennità del sesto giorno non vengono confrontate con il totale delle ore notturne/ordinarie/domenicali dei turni. La quantità della voce retributiva può rappresentare solo una parte delle ore o una maggiorazione, non l'intera dimensione temporale. Il lettore conserva la categoria descrittiva e l'unità, ma la riconciliazione usa un campo separato `hoursComparisonCategory` per confrontare esclusivamente quantità omogenee. In particolare, lo straordinario notturno non viene erroneamente equiparato a tutte le ore notturne lavorate.
+
+## Aggiornamento 14/12/2026 — confronto turni con intervalli sovrapposti
+
+- Il confronto turni/cedolino individua le categorie effettivamente coinvolte da intervalli di turno sovrapposti (ordinario/riposo/festivo e, quando l'intersezione ricade nelle relative fasce, notte/domenica).
+- Per le sole categorie coinvolte restituisce `overlapping-shifts-review`, `comparable: false` e differenza nulla: evita di presentare come attendibile un totale gonfiato da righe sovrapposte.
+- Le altre dimensioni restano confrontabili se i rispettivi dati sono completi. Le righe originali restano conservate e nessun turno viene eliminato o fuso.
+- Test di regressione dedicato aggiunto.
+- GitHub Actions sul commit `49258b74119aad78d6cc96edbaf3b444c9a8d780`: motore HV17 **339/339 superati**; consulente **5/5 superati**; 0 errori.
+- La modifica resta confinata al modulo consulente isolato e ai relativi test/documentazione. Nessuna modifica ai lettori operativi, OCR, Service Worker, calendario, storage o dati dell'app. PR #52 ancora in bozza, senza merge né deploy.
