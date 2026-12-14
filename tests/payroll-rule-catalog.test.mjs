@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   PAYROLL_RULES,
-  calculateMealVouchers,
+  calculateMealVouchers,\n  calculateMealVouchersFromShifts,\n  eligibleMealVoucherDates,
   findApplicableRules,
   validateRule
 } from "../src/core/payroll/rule-catalog.mjs";
@@ -38,4 +38,17 @@ test("rule catalog contains only valid rule records", () => {
 
 test("invalid dates are rejected", () => {
   assert.throws(() => findApplicableRules({ section: "gpg", date: "2026-02-30" }), /real ISO date/);
+});
+
+
+test("voucher eligibility requires actual GPG work with positive hours and a post", () => {
+ const shifts=[
+ {date:"2026-09-18",type:"turno",hours:8,post:"Varco"},{date:"2026-09-18",type:"turno",hours:4,post:"Ronda"},
+ {date:"2026-09-19",type:"turno_riposo",hours:6,post:"Varco",is_rest_not_enjoyed:true},
+ {date:"2026-09-20",type:"permesso_lavorato",hours:7,post:"Varco"},{date:"2026-09-21",type:"turno",hours:0,post:"Varco"},
+ {date:"2026-09-22",type:"turno",hours:8,post:""},{date:"2026-09-23",type:"riposo_compensativo",hours:0,post:""},
+ {date:"2026-09-24",type:"turno",hours:8,post:"Varco"}];
+ assert.deepEqual(eligibleMealVoucherDates({section:"gpg",shifts}),["2026-09-18","2026-09-19","2026-09-24"]);
+ const result=calculateMealVouchersFromShifts({section:"gpg",shifts}); assert.equal(result.count,3); assert.equal(result.total,15.87);
+ assert.deepEqual(eligibleMealVoucherDates({section:"security",shifts}),[]);
 });
