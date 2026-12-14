@@ -19,6 +19,7 @@ on:
       - "tests/shift-premium-engine.test.mjs"
       - "src/core/payroll/hv17-6-1-1-overtime.mjs"
       - "tests/hv17-6-1-1-overtime.test.mjs"
+      - "tests/shift-attendance-reconciliation.test.mjs"
       - ".github/workflows/payroll-rule-catalog-tests.yml"
   workflow_dispatch:
 
@@ -50,6 +51,8 @@ jobs:
         run: node --check src/core/payroll/hv17-6-1-1-overtime.mjs
       - name: Check shift premium engine module syntax
         run: node --check src/core/payroll/shift-premium-engine.mjs
+      - name: Check shift attendance reconciliation module syntax
+        run: node --check src/core/payroll/shift-attendance-reconciliation.mjs
       - name: Check GPG rest cycle module syntax
         run: node --check src/core/payroll/gpg-rest-cycle.mjs
       - name: Check 2026 tax rules module syntax
