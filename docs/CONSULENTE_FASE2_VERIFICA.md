@@ -419,3 +419,12 @@ La documentazione è stata aggiornata successivamente; non cambia il codice veri
 - Il ruolo G4 sesto giorno non viene confrontato numericamente con i giorni di riposo settimanale lavorati e non viene equiparato alla voce Securpol `weekly-rest-not-recovered-40`.
 - Il riepilogo conserva il collegamento al recupero come non verificato e non calcola alcun diritto economico.
 - Test aggiunto per garantire la separazione tra le due causali. Esito CI da verificare.
+
+
+### Esito CI — distinzione G4 sesto giorno (14/12/2026)
+
+Sul commit funzionale `a9592d9721116298f5c5b5652901f6e3b0bb31da`:
+- Motore HV17: **348/348 test superati**, 0 falliti.
+- Consulente: **5/5 test superati**, 0 falliti.
+- Entrambi i workflow GitHub Actions: **success**.
+La documentazione è stata aggiornata dopo la verifica; nessun codice operativo dell'app è stato modificato.
