@@ -76,3 +76,27 @@ test("older overlapping versions are resolved by latest effectiveFrom", () => {
   const result = resolveSalaryReference({ section: "gpg", level: "4", date: "2026-09-01" }, [old, current]);
   assert.equal(result.basePayCents, 150000);
 });
+
+
+test("a newer pending component blocks an older verified amount", () => {
+  const older = component({ id: "verified-old", amountCents: 150000, effectiveFrom: "2025-01-01" });
+  const newerPending = component({
+    id: "pending-new", amountCents: null, status: "pending_verification",
+    sourceType: null, evidence: "", effectiveFrom: "2026-07-01"
+  });
+  const result = resolveSalaryReference({ section: "gpg", level: "4", date: "2026-09-01" }, [older, newerPending]);
+  assert.equal(result.basePayCents, null);
+  assert.equal(result.fixedMonthlyCents, null);
+  assert.equal(result.status, "incomplete");
+  assert.equal(result.pendingComponents.length, 1);
+});
+
+test("makeSalaryComponent converts Italian formatted amounts and validates provenance", () => {
+  const result = makeSalaryComponent({
+    id: "new-base", ccnl: "HV17", section: "gpg", level: "4", code: "base_pay",
+    amount: "1.500,00", status: "user_confirmed", sourceType: "payslip_observation",
+    effectiveFrom: "2026-09-01", evidence: "Cedolino verificato dall'utente"
+  });
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.component.amountCents, 150000);
+});
