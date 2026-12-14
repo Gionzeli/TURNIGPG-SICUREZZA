@@ -38,7 +38,7 @@ function amountTokens(line) {
 
 function emptyBalances() {
   return {
-    ferie: { opening: null, accrued: null, used: null, residual: null, unit: "reader-unit-unverified" },
+    ferie: { opening: null, accrued: null, used: null, residual: null, unit: "reader-unit-unverified", balanceFormulaChecked: false, balanceFormulaStatus: "not-checked" },
     permessi: { opening: null, accrued: null, used: null, residual: null, unit: "reader-unit-unverified" },
     rol: { opening: null, accrued: null, used: null, residual: null, unit: "reader-unit-unverified" },
     exFestivities: { opening: null, accrued: null, used: null, residual: null, unit: "reader-unit-unverified" },
@@ -119,6 +119,18 @@ export function extractG4LeaveBalancesFromPages(pageTexts = []) {
     assigned.add(nearest.field);
     const [category, field] = nearest.field.split(".");
     balances[category][field] = token.value;
+  }
+
+  // Check the printed monthly movement identity only when all four
+  // columns are explicitly present. Blank cells remain unknown, not zero.
+  for (const balance of Object.values(balances)) {
+    const complete = [balance.opening, balance.accrued, balance.used, balance.residual]
+      .every(value => value !== null && Number.isFinite(value));
+    balance.balanceFormulaChecked = complete;
+    balance.balanceFormulaStatus = complete
+      ? (Math.round((balance.opening + balance.accrued - balance.used) * 100) / 100 ===
+         Math.round(balance.residual * 100) / 100 ? "match" : "mismatch")
+      : "not-checkable-incomplete-values";
   }
 
   const mappedCount = assigned.size;
