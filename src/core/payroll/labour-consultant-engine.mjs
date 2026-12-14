@@ -104,8 +104,15 @@ export function buildLabourConsultantReport({
   const contractRules = ccnl === "HV17" && section === "gpg"
     ? getHv17GpgEconomicRules({ date: competenceDate })
     : [];
+  const inferredWorkedRestRecords = restCycle.filter(shift =>
+    shift && shift.type === "riposo_lavorato" && shift.rest_role === "weekly_rest"
+  ).map(shift => ({
+    workedDate: shift.date, restRole: "weekly_rest", worked: true,
+    recoveryDate: shift.recovery_date || shift.recoveryDate || null,
+    dailyRateCents: shift.daily_rate_cents ?? shift.dailyRateCents ?? null
+  }));
   const workedWeeklyRest = ccnl === "HV17" && section === "gpg"
-    ? calculateHv17WorkedWeeklyRest({ records: workedRestRecords, competenceDate })
+    ? calculateHv17WorkedWeeklyRest({ records: workedRestRecords.length ? workedRestRecords : inferredWorkedRestRecords, competenceDate })
     : { status: "not_applicable", lines: [], totalCents: 0, total: 0, pendingCount: 0, note: "Calcolo disponibile soltanto per GPG HV17." };
   const fixedAllowances = ccnl === "HV17" && section === "gpg"
     ? calculateHv17GpgFixedAllowances({ shifts, competenceDate, holidays })
