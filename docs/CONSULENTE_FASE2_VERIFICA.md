@@ -443,3 +443,15 @@ La documentazione è stata aggiornata dopo la verifica; nessun codice operativo 
 
 - Esito finale dopo le correzioni: workflow HV17 **350/350 test superati, 0 falliti** sul commit funzionale `024d23e76c1ea0a1f9efd525be0d1c980a6452ee`.
 - Il workflow consulente era già verde (5/5) e non è stato modificato da questo intervento.
+
+
+### Segmentazione automatica turni → maggiorazioni (14/12/2026)
+
+- Aggiunto `src/payroll/hv17-shift-premium-groups.js`: costruisce gruppi per data civile e fascia diurna/notturna dai turni già adattati.
+- I turni che attraversano la mezzanotte vengono divisi per data; domeniche e festività sono classificate con il calendario italiano già presente nel progetto. Le date di riposo arrivano esclusivamente dall'elenco esplicito `weeklyRestDates`.
+- La fascia notturna (inizio/fine) è obbligatoriamente fornita dall'interfaccia/configurazione: non è hardcoded. Le tipologie di servizio notturno e rischio, le date di rischio e i dati sul recupero del riposo restano input espliciti.
+- Conteggio della presenza notturna: una presenza per turno nella prima data con segmento notturno, non una presenza duplicata per ogni giorno attraversato dalla mezzanotte.
+- La mappatura alle causali cedolino usa soltanto ruoli già riconosciuti dal reader adapter come mapping verificato: domenicale Securpol, notte/rischio diurno su posto fisso Securpol, riposo 40% se la sequenza di recupero è esplicitamente confermata, domenicale diurno 15% G4.
+- Straordinario non classificato automaticamente: il saldo mensile non viene distribuito arbitrariamente sui singoli turni. Le maggiorazioni che richiedono ore/base, recupero, tipologia o cumulo non disponibili restano in revisione manuale.
+- `reviewHv17PayrollPeriod` accetta `premiumReviewInput.autoBuildFromShifts = true` con `nightWindowStart`, `nightWindowEnd` e `referenceDate`; restituisce `premiumShiftGrouping` oltre al confronto economico. Non modifica i dati dei lettori o i PDF.
+- Questa capacità è nel motore di fase due: non è ancora richiamata dalla PWA operativa o dalla pagina `consulente.html`. La configurazione e la UI devono ancora esporre in modo chiaro fascia notturna, profilo di servizio, date di riposo/recupero e basi economiche verificate.
