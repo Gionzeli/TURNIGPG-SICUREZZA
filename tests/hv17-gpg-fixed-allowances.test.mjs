@@ -1,0 +1,51 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { calculateHv17GpgFixedAllowances } from "../src/core/payroll/hv17-gpg-fixed-allowances.mjs";
+
+test("calculates Sunday hourly allowance by calendar date across overnight shift", () => {
+  const result = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-09-01",
+    shifts: [{ date: "2026-09-19", type: "turno", start_time: "22:00", end_time: "06:00", is_piantonato: false }]
+  });
+  const sunday = result.items.find(item => item.code === "sunday_allowance");
+  assert.equal(sunday.minutes, 360);
+  assert.equal(sunday.amountCents, 426);
+});
+
+test("calculates fixed night allowance only with explicit fixed-post flag", () => {
+  const yes = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-09-01",
+    shifts: [{ date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", is_piantonato: true }]
+  });
+  assert.equal(yes.items.find(item => item.code === "night_allowance_fixed").amountCents, 418);
+  const unknown = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-09-01",
+    shifts: [{ date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", post: "Ospedale" }]
+  });
+  assert.equal(unknown.items.some(item => item.code === "night_allowance_fixed"), false);
+  assert.equal(unknown.pending[0].status, "post_type_not_confirmed");
+});
+
+test("daytime risk allowance is not combined with night allowance on the same service date", () => {
+  const result = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-09-01",
+    shifts: [
+      { date: "2026-09-18", type: "turno", start_time: "06:00", end_time: "14:00", is_piantonato: true },
+      { date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", is_piantonato: true }
+    ]
+  });
+  assert.equal(result.items.filter(item => item.date === "2026-09-18" && item.code === "night_allowance_fixed").length, 1);
+  assert.equal(result.items.some(item => item.code === "risk_allowance_fixed_day"), false);
+});
+
+test("ignores unworked rest and leave days", () => {
+  const result = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-09-01",
+    shifts: [
+      { date: "2026-09-18", type: "riposo", start_time: "", end_time: "", is_piantonato: true },
+      { date: "2026-09-19", type: "ferie", start_time: "", end_time: "", is_piantonato: true }
+    ]
+  });
+  assert.equal(result.items.length, 0);
+  assert.equal(result.totalCents, 0);
+});
