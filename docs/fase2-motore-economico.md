@@ -84,3 +84,11 @@ Il dossier della Camera segnala che il nuovo Testo unico delle imposte sui reddi
 
 ## Buono pasto: prestazione effettiva
 Aggiunte funzioni pure per derivare le date dal registro turni. Richiedono sezione GPG, data valida, tipologia effettiva (turno o turno_riposo), ore positive e postazione valorizzata; deduplicano per data. permesso_lavorato, ferie, riposi non lavorati e compensativi senza prestazione non danno diritto automatico. Un riposo settimanale/compensativo lavorato va registrato come prestazione effettiva: resta eleggibile e conta una sola volta nella giornata.
+
+
+## Classificazione riposi nel ciclo GPG 6+1+1
+Il modulo isolato `gpg-rest-cycle.mjs` aggiunge una classificazione prudente dei soli riposi esplicitamente presenti nei turni:
+- `riposo_compensativo` esplicito nel PDF → `compensatory_rest`;
+- `riposo` dopo un turno del giorno precedente che attraversa la mezzanotte → `smonto`;
+- `riposo` esplicito dopo un turno diurno o senza evidenza di notte → `weekly_rest`.
+Non crea giornate mancanti e non deduce il compensativo dalla sola posizione nel calendario: per riconoscere tutto il ciclo 6+1+1 servono sequenza completa e causali attendibili. La classificazione è per ora isolata e non modifica il parser né i dati salvati.
