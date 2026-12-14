@@ -327,3 +327,10 @@ Verifica CI del collegamento registro → netto sul commit codice `ba4f94d9b7535
 ### Ulteriore presidio: benefit e buoni pasto
 
 Il bridge netto ora richiede una seconda classificazione esplicita per ogni riga contabile di categoria `benefit`: `non-taxable-reimbursement`, `cash-credit` oppure `non-cash-benefit`. Quest'ultima può essere esclusa dal netto solo con dichiarazione esplicita. Un buono pasto non viene più trattato automaticamente come rimborso monetario o credito netto: senza prova del suo trattamento resta bloccato. Questo evita di gonfiare il netto sommando valori di benefit non monetari.
+
+
+### Proposta prudenziale di mappatura Securpol/Zucchetti
+
+Aggiunta `proposeSecurpolNetLedgerReview`: prepara una proposta di mappatura solo per ruoli già riconosciuti dal lettore con coppia codice/descrizione esatta del profilo SECURPOL SPA. Le competenze monetarie note, IVS, IRPEF netta, addizionali, imposta sostitutiva e trattenute personali sono indirizzate ai rispettivi campi del netto. Basi imponibili, IRPEF lorda, detrazioni, contributi aziendali/figurativi e voci contributive da verificare sono tenute fuori dal denaro netto.
+
+La proposta non classifica automaticamente buoni pasto o altri benefit: li lascia in revisione umana. Qualsiasi ruolo nuovo o non previsto viene restituito in `unresolvedRoles` e impedisce di considerare la proposta completa. La funzione non conferma le righe né i duplicati e non avvia da sola il calcolo. È specifica per il layout Securpol/Zucchetti; nessuna mappatura universale G4 è stata dedotta.
