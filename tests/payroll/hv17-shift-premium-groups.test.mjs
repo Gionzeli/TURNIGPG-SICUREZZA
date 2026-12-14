@@ -59,5 +59,5 @@ test("counts a GPG night attendance once per night-service date when its type is
     }]
   });
   assert.equal(result.groups.length, 2);
-  assert.equal(result.groups.filter(group => group.quantities.night_attendance_allowance === 1).length, 2);
+  assert.equal(result.groups.filter(group => group.quantities.night_attendance_allowance === 1).length, 1);\n  assert.equal(result.groups.find(group => group.quantities.night_attendance_allowance === 1).date, "2026-12-06");
 });
