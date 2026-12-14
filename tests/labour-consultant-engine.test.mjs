@@ -133,3 +133,16 @@ test("classifies weekly rest, smonto and compensatory rest without merging them"
   assert.equal(report.restCycle.totals.compensatoryRestWorkedDays, 1);
   assert.equal(report.restCycle.days.find(x => x.date === "2026-09-21").rest_role, "smonto");
 });
+
+test("reports explicit worked weekly rest as pending when recovery and daily rate are unavailable", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-18",
+    shifts: [
+      { date: "2026-09-17", type: "turno", start_time: "06:00", end_time: "14:00", post: "Varco" },
+      { date: "2026-09-18", type: "riposo_lavorato", start_time: "06:00", end_time: "14:00", post: "Varco" }
+    ]
+  });
+  assert.equal(report.workedWeeklyRest.lines.length, 1);
+  assert.equal(report.workedWeeklyRest.lines[0].status, "pending_recovery");
+  assert.equal(report.workedWeeklyRest.totalCents, 0);
+});
