@@ -98,8 +98,18 @@ export function calculateMealVouchers({ section, serviceDates = [] } = {}) {
 /** Derive eligible voucher dates from actual service records. Paid leave is not on-post work. */
 export function eligibleMealVoucherDates({ section, shifts = [] } = {}) {
   if (section !== "gpg" || !Array.isArray(shifts)) return [];
+  // Le giornate di riposo/compensativo lavorate sono ammesse solo
+  // quando il parser le identifica come servizio effettivo con ore e postazione.
+  // "smonto", riposo non lavorato, ferie e permessi restano esclusi.
+  const eligibleTypes = new Set([
+    "turno",
+    "turno_riposo",
+    "riposo_lavorato",
+    "riposo_compensativo_lavorato"
+  ]);
   const eligible = shifts.filter(shift => shift && validIsoDate(shift.date) &&
-    ["turno", "turno_riposo"].includes(shift.type) && Number(shift.hours) > 0 &&
+    eligibleTypes.has(String(shift.type || "").toLowerCase()) &&
+    Number(shift.hours) > 0 &&
     String(shift.post || "").trim().length > 0);
   return [...new Set(eligible.map(shift => shift.date))].sort();
 }
