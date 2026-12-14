@@ -148,3 +148,30 @@ test("exposes G4 balance formula status in the monthly absence review", () => {
   assert.equal(result.leaveBalances.permessi.balanceFormulaStatus, "not-checkable-incomplete-values");
   assert.ok(result.warnings.some(item => item.formulaMismatches?.includes("ferie")));
 });
+
+test("reconciles explicitly labeled protected leave and injury causals without inferring pay treatment", () => {
+  const result = reconcileHv17Absences({
+    shiftResult: {
+      shifts: [
+        { date: "2026-12-02", type: "Legge 104" },
+        { date: "2026-12-03", type: "congedo parentale" },
+        { date: "2026-12-04", type: "infortunio sul lavoro" }
+      ]
+    },
+    payrollResult: {
+      payroll_items: [],
+      attendance: {
+        days: [
+          { date: "2026-12-02", absence_type: "104" },
+          { date: "2026-12-03", absence_type: "parentale" },
+          { date: "2026-12-04", absence_type: "infortunio" }
+        ]
+      }
+    }
+  });
+  assert.deepEqual(result.dailyComparison.map(row => row.category), [
+    "legge_104", "congedo_parentale", "infortunio"
+  ]);
+  assert.equal(result.dailyComparison.every(row => row.status === "match"), true);
+  assert.equal(result.monetaryCalculationPerformed, false);
+});
