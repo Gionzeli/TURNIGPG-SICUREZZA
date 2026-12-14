@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { classifyGpgRestDays } from "../src/core/payroll/gpg-rest-cycle.mjs";
 import { __test as readerTest } from "../local-document-reader.js";
+import { __test as shiftReaderTest } from "../shift-document-reader.js";
 
 test("a rest day after a morning shift remains weekly rest", () => {
   const result = classifyGpgRestDays([
@@ -53,7 +54,7 @@ test("real shift parser output is classified by the integrated 6+1+1 reader", ()
 });
 
 test("an explicitly labeled smonto in a shift PDF stays smonto", () => {
-  const parsed = readerTest.parseShifts([
+  const parsed = shiftReaderTest.parseShifts([
     "17/09/2026 22:00 06:00 VARCO PRINCIPALE",
     "18/09/2026 SMONTO"
   ].join("\n"));
