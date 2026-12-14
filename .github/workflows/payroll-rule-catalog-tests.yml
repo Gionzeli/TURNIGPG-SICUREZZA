@@ -8,11 +8,13 @@ on:
       - "src/core/payroll/**"
       - "index.html"
       - "local-document-reader.js"
+      - "shift-document-reader.js"
       - "tests/payroll-rule-catalog.test.mjs"
       - "tests/salary-reference.test.mjs"
       - "tests/tax-rules-2026.test.mjs"
       - "tests/payroll-ledger-adapter.test.mjs"
       - "tests/gpg-rest-cycle.test.mjs"
+      - "tests/local-document-reader.test.mjs"
       - "src/core/payroll/shift-premium-engine.mjs"
       - "tests/shift-premium-engine.test.mjs"
       - "src/core/payroll/hv17-6-1-1-overtime.mjs"
@@ -37,7 +39,7 @@ jobs:
       - name: Check module syntax
         run: node --check src/core/payroll/rule-catalog.mjs
       - name: Run payroll rule catalog tests
-        run: node --test tests/payroll-rule-catalog.test.mjs tests/salary-reference.test.mjs tests/payroll-ledger.test.mjs tests/payroll-ledger-adapter.test.mjs tests/tax-rules-2026.test.mjs tests/gpg-rest-cycle.test.mjs tests/shift-premium-engine.test.mjs tests/hv17-6-1-1-overtime.test.mjs
+        run: node --test tests/payroll-rule-catalog.test.mjs tests/salary-reference.test.mjs tests/payroll-ledger.test.mjs tests/payroll-ledger-adapter.test.mjs tests/tax-rules-2026.test.mjs tests/gpg-rest-cycle.test.mjs tests/local-document-reader.test.mjs tests/shift-premium-engine.test.mjs tests/hv17-6-1-1-overtime.test.mjs
       - name: Check salary reference module syntax
         run: node --check src/core/payroll/salary-reference.mjs
       - name: Check payroll ledger module syntax
