@@ -428,3 +428,14 @@ Sul commit funzionale `a9592d9721116298f5c5b5652901f6e3b0bb31da`:
 - Consulente: **5/5 test superati**, 0 falliti.
 - Entrambi i workflow GitHub Actions: **success**.
 La documentazione è stata aggiornata dopo la verifica; nessun codice operativo dell'app è stato modificato.
+
+
+### Collegamento maggiorazioni → registro cedolino (14/12/2026)
+
+- Aggiunto `src/payroll/hv17-premium-payroll-review.js`: coordina il resolver HV17, il motore di prezzo e le righe del registro contabile.
+- `reviewHv17PayrollPeriod` accetta ora `premiumReviewInput` e restituisce `premiumPayrollReview`; gli esiti di maggiorazione contribuiscono allo stato del riesame mensile.
+- Il confronto economico richiede gruppi giornalieri già classificati, quantità esplicite, sezione e decorrenza HV17, oltre alla mappatura esplicita tra codice maggiorazione e ruolo cedolino.
+- Importi del cedolino utilizzabili solo se letti e inclusi nel ledger; duplicati, voci non mappate, quantità mancanti e cumuli non confermati restano in revisione.
+- Test di integrazione aggiunti per indennità domenicale Securpol (2 ore × €0,71 = €1,42) e blocco in presenza di duplicati.
+- Limite attuale: il nuovo collegamento è disponibile nell'orchestratore di fase due, ma non è ancora invocato dalla PWA operativa né dalla pagina `consulente.html`. La costruzione dei gruppi classificati e la loro mappatura devono essere collegate alla futura interfaccia; nessun lettore PDF è stato modificato.
+- Verifica CI sul commit finale da attendere; il primo tentativo sul commit `5610fd0` aveva un errore sintattico nel file orchestratore, successivamente corretto.
