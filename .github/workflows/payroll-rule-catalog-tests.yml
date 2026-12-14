@@ -19,7 +19,7 @@ on:
       - "tests/shift-premium-engine.test.mjs"
       - "src/core/payroll/hv17-6-1-1-overtime.mjs"
       - "tests/shift-attendance-reconciliation.test.mjs"
-      - "tests/labour-consultant-engine.test.mjs tests/expected-vs-paid.test.mjs"
+      - "tests/labour-consultant-engine.test.mjs"
       - "src/core/payroll/expected-vs-paid.mjs"
       - "tests/expected-vs-paid.test.mjs"
       - ".github/workflows/payroll-rule-catalog-tests.yml"
@@ -42,7 +42,7 @@ jobs:
       - name: Check module syntax
         run: node --check src/core/payroll/rule-catalog.mjs
       - name: Run payroll rule catalog tests
-        run: node --test tests/payroll-rule-catalog.test.mjs tests/salary-reference.test.mjs tests/payroll-ledger.test.mjs tests/payroll-ledger-adapter.test.mjs tests/tax-rules-2026.test.mjs tests/gpg-rest-cycle.test.mjs tests/local-document-reader.test.mjs tests/shift-premium-engine.test.mjs tests/hv17-6-1-1-overtime.test.mjs tests/labour-consultant-engine.test.mjs
+        run: node --test tests/payroll-rule-catalog.test.mjs tests/salary-reference.test.mjs tests/payroll-ledger.test.mjs tests/payroll-ledger-adapter.test.mjs tests/tax-rules-2026.test.mjs tests/gpg-rest-cycle.test.mjs tests/local-document-reader.test.mjs tests/shift-premium-engine.test.mjs tests/hv17-6-1-1-overtime.test.mjs tests/labour-consultant-engine.test.mjs tests/expected-vs-paid.test.mjs
       - name: Check salary reference module syntax
         run: node --check src/core/payroll/salary-reference.mjs
       - name: Check payroll ledger module syntax
