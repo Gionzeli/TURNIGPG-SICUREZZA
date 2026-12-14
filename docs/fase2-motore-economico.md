@@ -123,3 +123,10 @@ Riferimenti di consultazione:
 - [Art. 10 – Orario e divisore](https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/art-10-2)
 
 Queste pagine dichiarano di riprendere il testo e l'archivio CNEL, ma non sostituiscono il testo coordinato ufficiale né l'accordo aziendale applicato al singolo rapporto. Le regole economiche restano disattivate finché tale verifica non è conclusa.
+
+
+## Analisi preliminare straordinario per sistema HV17 6+1+1
+Il modulo `hv17-6-1-1-overtime.mjs` calcola, solo se il sistema `6+1+1` è esplicitamente selezionato, i minuti giornalieri che superano il limite ordinario giornaliero indicato dall'art. 77 (7 ore e 15 minuti). Aggrega più segmenti sulla stessa data di servizio e mantiene i turni notturni sulla data di inizio servizio.
+Il risultato è denominato **candidato di straordinario**, non importo dovuto: l'art. 79 richiede di verificare i limiti del sistema applicato e l'autorizzazione aziendale. Il modulo non decide il trattamento banca ore, recuperi, flessibilità, accordi aziendali o il conteggio annuale medio.
+La funzione non viene attivata automaticamente per altri sistemi (5+1, ciclo continuo, orario multiperiodale o part-time). Prima del calcolo economico va confermato il sistema effettivamente applicato al rapporto e verificata la versione coordinata del contratto.
+Fonti consultate: art. 71 (40 ore normali e limite massimo medio), art. 77 (6+1+1 e limite giornaliero 7h15), art. 79 (straordinario oltre i limiti del sistema e autorizzazione).
