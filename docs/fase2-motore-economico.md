@@ -23,7 +23,7 @@ Le maggiorazioni di straordinario sono marcate `pending_verification`, senza imp
 7. test con un cedolino reale anonimizzato.
 
 ## Architettura
-`src/core/payroll/rule-catalog.js` contiene funzioni pure per validazione e selezione delle regole per sezione e data. Le regole pending non vengono restituite come applicabili. Il modulo non legge né scrive dati personali e non ha dipendenze esterne.
+`src/core/payroll/rule-catalog.mjs` contiene funzioni pure per validazione e selezione delle regole per sezione e data. Le regole pending non vengono restituite come applicabili. Il modulo non legge né scrive dati personali e non ha dipendenze esterne.
 
 ## Test
 `tests/payroll-rule-catalog.test.mjs` usa il test runner nativo Node. Copre:
@@ -38,3 +38,15 @@ Le maggiorazioni di straordinario sono marcate `pending_verification`, senza imp
 2. Modellare le voci del cedolino come importi distinti (competenza, imponibile, trattenuta, netto) senza duplicazioni.
 3. Creare un motore di confronto turni/cedolino che produca differenze spiegate, non correzioni automatiche.
 4. Integrare solo dopo test e approvazione, mantenendo intatti i lettori protetti.
+
+
+## Componenti retributive versionate
+Il modulo `src/core/payroll/salary-reference.mjs` gestisce componenti mensili (paga base, scatti, altre indennità fisse e personali) con CCNL, sezione, livello, decorrenza, fonte e stato di verifica.
+- Gli importi sono memorizzati in centesimi interi per evitare errori di arrotondamento.
+- Le versioni vengono selezionate per data di competenza; tra versioni sovrapposte prevale la decorrenza più recente.
+- Una voce `pending_verification` non entra nel totale.
+- Una voce letta da un cedolino può sostenere una stima personale, ma non viene presentata come minimo contrattuale.
+- Solo una paga base con fonte contrattuale verificata può essere indicata come minimo contrattuale.
+- Non sono stati inseriti nel repository gli importi personali del cedolino di esempio.
+
+Il modello è ancora isolato: non modifica il calcolo visibile nell'app e non cambia i parametri già salvati dagli utenti.
