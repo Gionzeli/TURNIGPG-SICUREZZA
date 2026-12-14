@@ -91,8 +91,24 @@ export function buildLabourConsultantReport({
     ? getHv17GpgEconomicRules({ date: competenceDate })
     : [];
   const componentLabels = { base_pay: "Paga base", seniority_step: "Scatti di anzianità", fixed_allowance: "Indennità fissa", personal_allowance: "Superminimo / assegno personale" };
+  const calculatedAllowanceExpectations = [...fixedAllowances.items.reduce((map, item) => {
+    const current = map.get(item.code) || { code: item.code, label: item.label, amountCents: 0, dates: [], evidence: [] };
+    current.amountCents += item.amountCents;
+    current.dates.push(item.date);
+    current.evidence.push(item.evidence);
+    map.set(item.code, current);
+    return map;
+  }, new Map()).values()].map(item => ({
+    ...item,
+    id: "calculated-" + item.code + "-" + competenceDate,
+    ccnl, section, level: String(level),
+    status: "source_verified",
+    effectiveFrom: competenceDate,
+    evidence: "Calcolo da turni effettivi e regola HV17 verificata. Date: " + [...new Set(item.dates)].sort().join(", ") + ". " + [...new Set(item.evidence)].join(" ")
+  }));
   const expectedItems = [
     ...salary.components.map(item => ({ ...item, label: componentLabels[item.code] || item.code })),
+    ...calculatedAllowanceExpectations,
     ...expectedPayrollItems
   ];
   const expectedVsPaid = compareExpectedPayrollItems({
