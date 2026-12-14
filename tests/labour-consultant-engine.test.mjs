@@ -110,3 +110,26 @@ test("compares calculated Sunday allowance from shifts with the payslip line", (
   assert.equal(sunday.paid, 4.26);
   assert.equal(sunday.status, "matched");
 });
+
+
+test("classifies weekly rest, smonto and compensatory rest without merging them", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-18",
+    scheduleSystem: "6+1+1",
+    shifts: [
+      { date: "2026-09-17", type: "turno", start_time: "06:00", end_time: "14:00" },
+      { date: "2026-09-18", type: "riposo" },
+      { date: "2026-09-19", type: "riposo_compensativo" },
+      { date: "2026-09-20", type: "turno", start_time: "22:00", end_time: "06:00" },
+      { date: "2026-09-21", type: "riposo" },
+      { date: "2026-09-22", type: "riposo_compensativo_lavorato", start_time: "06:00", end_time: "14:00" }
+    ]
+  });
+  assert.equal(report.restCycle.totals.weeklyRestDays, 1);
+  assert.equal(report.restCycle.totals.smontoDays, 1);
+  assert.equal(report.restCycle.totals.compensatoryRestDays, 2);
+  assert.equal(report.restCycle.totals.compensatoryRestWorkedDays, 1);
+  assert.equal(report.restCycle.days.find(x => x.date === "2026-09-21").rest_role, "smonto");
+});
