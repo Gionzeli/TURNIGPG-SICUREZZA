@@ -455,3 +455,7 @@ La documentazione è stata aggiornata dopo la verifica; nessun codice operativo 
 - Straordinario non classificato automaticamente: il saldo mensile non viene distribuito arbitrariamente sui singoli turni. Le maggiorazioni che richiedono ore/base, recupero, tipologia o cumulo non disponibili restano in revisione manuale.
 - `reviewHv17PayrollPeriod` accetta `premiumReviewInput.autoBuildFromShifts = true` con `nightWindowStart`, `nightWindowEnd` e `referenceDate`; restituisce `premiumShiftGrouping` oltre al confronto economico. Non modifica i dati dei lettori o i PDF.
 - Questa capacità è nel motore di fase due: non è ancora richiamata dalla PWA operativa o dalla pagina `consulente.html`. La configurazione e la UI devono ancora esporre in modo chiaro fascia notturna, profilo di servizio, date di riposo/recupero e basi economiche verificate.
+
+
+- Verifica finale segmentazione turni: workflow HV17 **355/355 test superati, 0 falliti** sul commit funzionale `97e635d754c2677257a73df0d7c45749100df3c5`.
+- I test coprono passaggio della mezzanotte, conteggio domenicale sulla sola data corretta, presenza notturna non duplicata, singolo evento di riposo e mappatura prudente dell'indennità di rischio su servizio fisso diurno.
