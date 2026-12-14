@@ -1,3 +1,4 @@
+import { classifyGpgRestDays } from "./src/core/payroll/gpg-rest-cycle.mjs";
 // Lettore documentale locale per Turni GPG: PDF.js + Tesseract.js, senza API o upload dei documenti.
 const PDFJS_VERSION = "4.10.38";
 const TESS_VERSION = "5.1.1";
@@ -435,7 +436,7 @@ export async function readLocalDocument(file, kind, status) {
   const extracted = await extractDocumentText(file,status);
   status && (status.textContent = "Testo estratto localmente: riconoscimento dei campi…");
   if (kind === "s") {
-    const shifts = parseShiftCandidates(extracted.text, extracted.rawText || "");
+    const shifts = classifyGpgRestDays(parseShiftCandidates(extracted.text, extracted.rawText || ""));
     if (!shifts.length) throw new Error("Non ho riconosciuto turni completi con data, orario e postazione. Nessun dato è stato modificato.");
     return { shifts, warnings: [], source: extracted.source, pageCount: extracted.pages };
   }
@@ -445,4 +446,4 @@ export async function readLocalDocument(file, kind, status) {
   }
   return { ...payroll, source: extracted.source, pageCount: extracted.pages };
 }
-export const __test = { textItemsToLines, findPeriod, parseShifts, parseShiftCandidates, parsePayroll, normalizeTime };
+export const __test = { textItemsToLines, findPeriod, parseShifts, parseShiftCandidates, parsePayroll, normalizeTime, classifyGpgRestDays };
