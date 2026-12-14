@@ -7,6 +7,9 @@ on:
     paths:
       - "src/core/payroll/**"
       - "index.html"
+      - "firebase-ai-reader.js"
+      - "gemini-document-input.js"
+      - "tests/gemini-document-input.test.mjs"
       - "local-document-reader.js"
       - "shift-document-reader.js"
       - "tests/payroll-rule-catalog.test.mjs"
