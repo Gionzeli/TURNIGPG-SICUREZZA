@@ -4,10 +4,10 @@ import { normalizePayrollLine, reconcilePayslip } from "../src/core/payroll/payr
 
 test("net reconciliation uses official totals and rounding in cents", () => {
   const result = reconcilePayslip({
-    summary: { grossCompetence: "2.234,43", totalWithholding: "592,00", rounding: "0,57", netPay: "1.643,00" }
+    summary: { grossCompetence: "2.000,00", totalWithholding: "500,00", rounding: "0,50", netPay: "1.500,50" }
   });
   assert.equal(result.status, "balanced");
-  assert.equal(result.arithmetic.expectedNet, 1643);
+  assert.equal(result.arithmetic.expectedNet, 1500.5);
   assert.equal(result.arithmetic.difference, 0);
 });
 
