@@ -1037,7 +1037,7 @@ else{
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date+"T12:00:00"))){rejected.push("Data non valida");continue}
   if(isWork&&(!post||!start||!end)){rejected.push("Turno incompleto: manca postazione o orario");continue}
   const flags=auto(date,start,end);
-  const incoming={id:"",date,type,post,address:"",start_time:start,end_time:end,is_night:isWork?!!(raw.is_night||flags.is_night):false,is_sunday:!!(raw.is_sunday||flags.is_sunday),is_piantonato:/pianton/i.test(post),is_rest_not_enjoyed:type==="turno_riposo",has_meal_voucher:false,hours:start&&end?hours(start,end):(Number(raw.hours)||0),absenceLabel:String(raw.absenceLabel||"").slice(0,180),durationUnit:String(raw.durationUnit||"")};
+  const incoming={id:"",date,type,post,address:"",start_time:start,end_time:end,is_night:isWork?!!(raw.is_night||flags.is_night):false,is_sunday:!!(raw.is_sunday||flags.is_sunday),is_piantonato:/pianton/i.test(post),is_rest_not_enjoyed:type==="turno_riposo",rest_role:String(raw.rest_role||""),cycle_basis:String(raw.cycle_basis||""),has_meal_voucher:false,hours:start&&end?hours(start,end):(Number(raw.hours)||0),absenceLabel:String(raw.absenceLabel||"").slice(0,180),durationUnit:String(raw.durationUnit||"")};
   // La fascia oraria identifica il turno: una postazione corretta nel PDF aggiorna
   // la registrazione esistente; fasce diverse nella stessa giornata restano separate.
   const existing=isWork?staged.find(s=>slotMatch(s,incoming)):staged.find(s=>s.date===date&&!WORK.includes(s.type)&&s.type===type);
@@ -1046,9 +1046,9 @@ else{
     !!existing.is_night!==incoming.is_night||!!existing.is_sunday!==incoming.is_sunday||
     !!existing.is_piantonato!==incoming.is_piantonato||!!existing.is_rest_not_enjoyed!==incoming.is_rest_not_enjoyed||
     Number(existing.hours||0)!==Number(incoming.hours||0)||String(existing.absenceLabel||"")!==incoming.absenceLabel||
-    String(existing.durationUnit||"")!==incoming.durationUnit;
+    String(existing.durationUnit||"")!==incoming.durationUnit||String(existing.rest_role||"")!==incoming.rest_role||String(existing.cycle_basis||"")!==incoming.cycle_basis;
    if(changed){
-    Object.assign(existing,{type,post,start_time:start,end_time:end,is_night:incoming.is_night,is_sunday:incoming.is_sunday,is_piantonato:incoming.is_piantonato,is_rest_not_enjoyed:incoming.is_rest_not_enjoyed,hours:incoming.hours,absenceLabel:incoming.absenceLabel,durationUnit:incoming.durationUnit});
+    Object.assign(existing,{type,post,start_time:start,end_time:end,is_night:incoming.is_night,is_sunday:incoming.is_sunday,is_piantonato:incoming.is_piantonato,is_rest_not_enjoyed:incoming.is_rest_not_enjoyed,hours:incoming.hours,absenceLabel:incoming.absenceLabel,durationUnit:incoming.durationUnit,rest_role:incoming.rest_role,cycle_basis:incoming.cycle_basis});
     corrected.push(existing);correctedCount++;
    }else {duplicateCount++;alreadyPresent.push({...existing});}
    continue;
@@ -1067,7 +1067,16 @@ else{
   ...alreadyPresent.map(s=>({s,label:"GIÀ PRESENTE"}))
  ];
  const lines=previewRows.map(({s,label})=>{const parts=[];if(s.start_time&&s.end_time)parts.push(s.start_time+"–"+s.end_time);parts.push(TYPES[s.type][0]);if(s.absenceLabel)parts.push(s.absenceLabel);else if(!s.start_time&&Number(s.hours)>0)parts.push(Number(s.hours)+" ore");if(s.post)parts.push(s.post);parts.push(label);return new Date(s.date+"T12:00:00").toLocaleDateString("it-IT",{weekday:"short",day:"2-digit",month:"2-digit",year:"2-digit"})+" · "+parts.join(" · ");});
- const preview="TURNI DA AGGIORNARE: "+corrected.length+"\nTURNI NUOVI: "+imported.length+"\nGIÀ PRESENTI: "+duplicateCount+"\n\n"+lines.join("\n")+(warnings.length?"\n\nAVVISI DEL LETTORE LOCALE:\n"+warnings.join("\n"):"")+(rejected.length?"\n\nRIGHE ESCLUSE: "+rejected.length:"");
+ const premiumModule=await import("./src/core/payroll/shift-premium-engine.mjs?v=1");
+ const overtimeModule=await import("./src/core/payroll/hv17-6-1-1-overtime.mjs?v=1");
+ const timedSource=source.filter(s=>validTime(s.start_time)&&validTime(s.end_time));
+ const timeSummaries=timedSource.map(s=>premiumModule.summarizeShiftTime(s));
+ const nightMinutes=timeSummaries.reduce((n,x)=>n+x.nightMinutes,0);
+ const sundayMinutes=timeSummaries.reduce((n,x)=>n+x.sundayMinutes,0);
+ const overtimeAnalysis=overtimeModule.analyzeHv17SixPlusOnePlusOne({shifts:timedSource,scheduleSystem:"6+1+1"});
+ const overtimeLines=overtimeAnalysis.days.filter(d=>d.candidateMinutes>0).map(d=>new Date(d.date+"T12:00:00").toLocaleDateString("it-IT")+": "+Math.floor(d.candidateMinutes/60)+"h "+String(d.candidateMinutes%60).padStart(2,"0")+"m candidato");
+ const analysisPreview="\n\nANALISI ORARIA (senza importi automatici)\nOre/minuti notturni: "+Math.floor(nightMinutes/60)+"h "+String(nightMinutes%60).padStart(2,"0")+"m\nOre/minuti domenicali: "+Math.floor(sundayMinutes/60)+"h "+String(sundayMinutes%60).padStart(2,"0")+"m\nCandidati straordinario giornaliero 6+1+1: "+(overtimeAnalysis.totalCandidateMinutes?Math.floor(overtimeAnalysis.totalCandidateMinutes/60)+"h "+String(overtimeAnalysis.totalCandidateMinutes%60).padStart(2,"0")+"m":"nessuno")+(overtimeLines.length?"\n"+overtimeLines.join("\n"):"")+"\nLe fasce notturne/domenicali sono classificazioni temporali; i candidati straordinario richiedono verifica di autorizzazione, pause, recuperi e accordi. Nessuna maggiorazione economica è stata applicata.";
+ const preview="TURNI DA AGGIORNARE: "+corrected.length+"\nTURNI NUOVI: "+imported.length+"\nGIÀ PRESENTI: "+duplicateCount+"\n\n"+lines.join("\n")+analysisPreview+(warnings.length?"\n\nAVVISI DEL LETTORE LOCALE:\n"+warnings.join("\n"):"")+(rejected.length?"\n\nRIGHE ESCLUSE: "+rejected.length:"");
  if(!confirm("ANTEPRIMA TURNI — controlla date, orari e postazioni.\n\n"+preview+"\n\n"+(changes.length?"Confermi? I turni già presenti saranno corretti senza essere duplicati; le fasce orarie diverse resteranno separate.":"Nessun dato verrà modificato: i turni risultano già presenti."))){
   st.textContent="Importazione turni annullata: nessuna modifica salvata.";return;
  }
