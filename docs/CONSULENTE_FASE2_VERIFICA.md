@@ -294,3 +294,15 @@ L'orchestratore reviewHv17PayrollPeriod accetta il parametro facoltativo netCalc
 Il netto resta nullo se manca un importo, se le voci non sono confermate come tutte verificate o se i duplicati non sono risolti. Gli input incompleti generano un avviso e non vengono sostituiti con zero. Il calcolo è aritmetico: non determina aliquote, imponibili, spettanze o correttezza giuridica delle singole voci.
 
 La funzione è isolata nell'orchestratore della fase 2 e non modifica i lettori PDF/OCR, la PWA operativa o i dati persistenti. I test coprono il calcolo con dati espliciti completi, il blocco per conferme mancanti e il rifiuto di importi incompleti.
+
+
+## Calcolo netto mensile collegato al riepilogo di periodo — integrazione prudenziale
+
+- L'orchestratore di periodo accetta ora un input netto facoltativo e richiama il calcolatore aritmetico già esistente.
+- Sono obbligatori tutti gli importi espliciti: competenze monetarie, rimborsi non imponibili, contributi lavoratore, IRPEF, addizionali regionale e comunale, imposte sostitutive, altre trattenute, altri crediti e anticipi già pagati.
+- Sono obbligatorie anche le conferme che tutte le voci siano state verificate e che i duplicati siano risolti.
+- Se manca un importo o una conferma, il netto resta null e viene prodotto un avviso; non vengono inventati zeri o aliquote.
+- Il risultato è esposto separatamente come netPayReview e non viene confuso con il confronto monetario automatico né con la certificazione fiscale/contrattuale.
+- Test GitHub Actions sul commit codice `cebac1d6ca46a5c2100a3736623496f05cb5b195`: motore HV17 **326/326 superati**, 0 falliti; consulente **5/5 superati**, 0 falliti. Totale **331/331**.
+- Un primo test ha rilevato un riferimento prematuro allo stato netto nel ramo di input non valido; corretto e rieseguito il workflow. Il commit finale ha superato la suite.
+- Nessuna modifica ai lettori PDF/OCR, `index.html`, Service Worker, calendario, storage o dati operativi. PR #52 resta in bozza, non unita e non distribuita.
