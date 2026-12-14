@@ -62,3 +62,5 @@ test("does not compare dates missing from either source and reports invalid shif
   assert.equal(result.excluded.invalidShiftCount, 1);
   assert.deepEqual(result.excluded.shiftDatesWithoutAttendance, ["2026-09-20"]);
 });
+
+// Regression suite for the isolated phase-2 comparison engine.
