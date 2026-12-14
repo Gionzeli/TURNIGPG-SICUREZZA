@@ -1,0 +1,73 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildLabourConsultantReport } from "../src/core/payroll/labour-consultant-engine.mjs";
+import { makeSalaryComponent } from "../src/core/payroll/salary-reference.mjs";
+
+const salary = makeSalaryComponent({
+  id: "HV17-GPG-L4-BASE-TEST",
+  ccnl: "HV17",
+  section: "gpg",
+  level: "4",
+  code: "base_pay",
+  amount: "1468,88",
+  status: "source_verified",
+  sourceType: "collective_agreement",
+  effectiveFrom: "2026-01-01",
+  evidence: "Fixture sintetica di test"
+}).component;
+
+test("unifies salary, shifts, attendance, payroll and meal voucher in one report", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-18",
+    salaryComponents: [salary],
+    scheduleSystem: "6+1+1",
+    shifts: [{
+      date: "2026-09-18",
+      type: "turno_riposo",
+      start_time: "06:00",
+      end_time: "14:00",
+      hours: 8,
+      post: "Postazione test"
+    }],
+    attendance: [{ date: "2026-09-18", ordinary_hours: 8, overtime_hours: 0 }],
+    parsedPayroll: {
+      payroll_items: [
+        { label: "TOTALE COMPETENZE", competence: 1000 },
+        { label: "TOTALE TRATTENUTE", withholding: 200 },
+        { label: "NETTO DEL MESE", competence: 800 },
+        { label: "Arrotondamento", adjustment: 0 }
+      ]
+    }
+  });
+
+  assert.equal(report.schema, "turnigpg.labour-consultant-report.v1");
+  assert.equal(report.salary.basePay, 1468.88);
+  assert.equal(report.time.totals.workedMinutes, 480);
+  assert.equal(report.attendance.status, "matched");
+  assert.equal(report.payroll.reconciliation.arithmetic.status, "balanced");
+  assert.equal(report.mealVouchers.count, 1);
+  assert.equal(report.mealVouchers.total, 5.29);
+  assert.equal(report.safeguards.readOnly, true);
+  assert.equal(report.safeguards.automaticCorrection, false);
+});
+
+test("keeps unavailable contract amounts pending and does not calculate tax or premium money", () => {
+  const report = buildLabourConsultantReport({
+    section: "security",
+    level: "4",
+    competenceDate: "2026-09-18",
+    shifts: [{ date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", hours: 8, post: "Postazione" }]
+  });
+  assert.equal(report.salary.basePay, null);
+  assert.equal(report.salary.status, "incomplete");
+  assert.equal(report.time.totals.nightMinutes, 480);
+  assert.equal(report.mealVouchers.count, 0);
+  assert.equal(report.safeguards.unverifiedPremiumAmountsApplied, false);
+  assert.equal(report.safeguards.taxWithholdingCalculated, false);
+});
+
+test("requires explicit employment profile and competence date", () => {
+  assert.throws(() => buildLabourConsultantReport({ section: "gpg", level: "4" }), /competenceDate/);
+});
