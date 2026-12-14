@@ -7,6 +7,7 @@ on:
     paths:
       - "src/core/payroll/**"
       - "index.html"
+      - "local-document-reader.js"
       - "tests/payroll-rule-catalog.test.mjs"
       - "tests/salary-reference.test.mjs"
       - "tests/tax-rules-2026.test.mjs"
