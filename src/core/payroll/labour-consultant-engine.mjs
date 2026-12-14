@@ -13,6 +13,7 @@ import { calculateMealVouchersFromShifts } from "./rule-catalog.mjs";
 import { compareExpectedPayrollItems } from "./expected-vs-paid.mjs";
 import { getHv17SalaryComponents } from "./hv17-salary-tables.mjs";
 import { getHv17GpgEconomicRules } from "./hv17-gpg-economic-rules.mjs";
+import { calculateHv17GpgFixedAllowances } from "./hv17-gpg-fixed-allowances.mjs";
 
 function money(cents) {
   return cents == null ? null : Number((cents / 100).toFixed(2));
