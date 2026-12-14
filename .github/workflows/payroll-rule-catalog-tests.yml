@@ -31,6 +31,8 @@ on:
       - "tests/hv17-gpg-economic-rules.test.mjs"
       - "src/core/payroll/hv17-gpg-fixed-allowances.mjs"
       - "tests/hv17-gpg-fixed-allowances.test.mjs"
+      - "src/core/payroll/hv17-worked-weekly-rest.mjs"
+      - "tests/hv17-worked-weekly-rest.test.mjs"
       - ".github/workflows/payroll-rule-catalog-tests.yml"
   workflow_dispatch:
 
