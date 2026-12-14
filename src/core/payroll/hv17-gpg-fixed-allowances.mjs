@@ -15,8 +15,9 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
   const sundayRule = rule("sunday_allowance");
   const nightRule = rule("night_allowance_fixed");
   const riskRule = rule("risk_allowance_fixed_day");
+  const competenceMonth = String(competenceDate).slice(0, 7);
   const eligible = shifts.filter(shift =>
-    shift && shift.type !== "riposo" && shift.type !== "riposo_compensativo" &&
+    shift && String(shift.date || "").startsWith(competenceMonth) && shift.type !== "riposo" && shift.type !== "riposo_compensativo" &&
     shift.type !== "ferie" && shift.type !== "permesso" &&
     shift.start_time && shift.end_time
   );
