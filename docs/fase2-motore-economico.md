@@ -244,3 +244,16 @@ Il modulo `src/core/payroll/expected-vs-paid.mjs` confronta importi contrattuali
 - Le maggiorazioni dello straordinario richiedono ore qualificate e autorizzazioni; il candidato giornaliero non è automaticamente un importo dovuto.
 - Le trattenute INPS, IRPEF e addizionali vengono confrontate con le voci lette e con i rispettivi imponibili; il motore non simula ancora una busta paga mensile completa individuale.
 - Le regole economiche GPG qui registrate hanno validità fino al 31/12/2026; per il 2027 serve il rinnovo o il testo contrattuale successivo.
+
+
+### Indennità GPG calcolate dai turni e confronto con cedolino
+Il modulo `hv17-gpg-fixed-allowances.mjs` calcola ora:
+- domenicale: € 0,71 per ogni ora segmentata nella domenica di calendario, compresa la parte domenicale dei turni notturni a cavallo della mezzanotte;
+- notturno a piantonamento fisso: € 4,18 per giornata di servizio, soltanto con flag esplicito `is_piantonato`;
+- rischio diurno a piantonamento fisso: € 0,65 per giornata, soltanto con flag esplicito e in assenza di fascia notturna nella stessa giornata di servizio.
+
+I turni notturni senza conferma del piantonamento restano nell'elenco delle verifiche: non vengono classificati automaticamente in una tipologia di servizio in base al nome della postazione. Il conteggio è limitato a HV17 GPG e alle date di validità delle regole.
+
+Il report aggrega le indennità calcolate per codice e le confronta con le competenze lette nel cedolino. Esempio coperto da test: turno 22:00–06:00 del sabato, con 6 ore nella domenica; il dovuto domenicale è € 4,26 e viene confrontato con la riga del cedolino. Le voci con corrispondenza ambigua o importo illeggibile restano da verificare.
+
+Le maggiorazioni percentuali (straordinario, festivo e riposo lavorato) non vengono ancora trasformate in euro: occorre prima qualificare senza ambiguità le ore straordinarie, il tipo di riposo e la base oraria contrattuale applicabile. Non si applica una percentuale all'intero turno per supposizione.
