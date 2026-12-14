@@ -91,9 +91,9 @@ test("recognizes protected payroll reader absence codes without treating overtim
       ]
     }
   }));
-  assert.equal(result.payrollAbsences.length, 1);
-  assert.equal(result.payrollAbsences[0].category, "permessi");
-  assert.equal(result.dailyComparison[0].date, "2026-12-10");
+  assert.equal(result.payrollAbsences.length, 2);
+  assert.deepEqual(result.payrollAbsences.map(row => row.category), ["permessi", "rol"]);
+  assert.deepEqual(result.dailyComparison.map(row => row.date), ["2026-12-10", "2026-12-10"]);
 });
 
 
@@ -209,4 +209,24 @@ test("does not convert attendance days into hours or assume an unknown balance u
   assert.equal(ferie.status, "balance-unit-unverified");
   assert.equal(ferie.recordedUsed, null);
   assert.equal(ferie.difference, null);
+});
+
+
+test("reconciles ROL independently from ordinary permissions and their monthly balance", () => {
+  const result = reconcileHv17Absences(input({
+    shifts: [{ date: "2026-12-15", type: "ROL" }],
+    attendance: {
+      days: [{ date: "2026-12-15", codes: ["ROL"], rol_days: 2 }]
+    },
+    leave: {
+      rol: { apertura: 4, maturate: 2, godute: 2, residue: 4, unit: "days" }
+    }
+  }));
+  assert.equal(result.dailyComparison.length, 1);
+  assert.equal(result.dailyComparison[0].category, "rol");
+  assert.equal(result.dailyComparison[0].status, "match");
+  const rol = result.leaveMovementComparison.find(row => row.category === "rol");
+  assert.equal(rol.status, "match");
+  assert.equal(rol.recordedUsed, 2);
+  assert.equal(rol.balanceUsed, 2);
 });
