@@ -969,6 +969,20 @@ if(kind==="p"){
   // Le rate comunali di saldo e acconto confluiscono nel totale mensile comunale.
   return {...item,code:regional?"F09110":municipal?"F09130":code};
  }).filter(item=>!((item.code==="F09110"||item.code==="F09130")&&item.withholding===null&&item.competence===null));
+ // Registro di controllo: legge gli stessi dati del parser senza modificarli né salvarli.
+ const ledgerModule=await import("./src/core/payroll/payroll-ledger-adapter.mjs?v=1");
+ const payrollLedger=ledgerModule.adaptParsedPayroll({...o,payroll_items:payrollItems});
+ const ledgerMoney=v=>v===null||v===undefined?"non rilevato":Number(v).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
+ const ledgerReport=["CONTROLLO REGISTRO CEDOLINO",
+  "Competenze ufficiali: "+ledgerMoney(payrollLedger.summary.grossCompetence),
+  "Trattenute ufficiali: "+ledgerMoney(payrollLedger.summary.totalWithholding),
+  "Netto ufficiale: "+ledgerMoney(payrollLedger.summary.netPay),
+  "Verifica aritmetica: "+(payrollLedger.reconciliation.arithmetic.status==="balanced"?"coerente":payrollLedger.reconciliation.arithmetic.status==="mismatch"?"DIFFERENZA DA VERIFICARE":"incompleta"),
+  ...(payrollLedger.reconciliation.arithmetic.difference!==null?["Differenza netto: "+ledgerMoney(payrollLedger.reconciliation.arithmetic.difference)]:[]),
+  ...(payrollLedger.reconciliation.arithmetic.missing.length?["Totali mancanti: "+payrollLedger.reconciliation.arithmetic.missing.join(", ")]:[]),
+  ...(payrollLedger.reconciliation.possibleDuplicates.length?["Possibili voci duplicate: "+payrollLedger.reconciliation.possibleDuplicates.length+" (segnalate, non eliminate)"]:[]),
+  ...payrollLedger.warnings].join("\\n");
+ previewParts.push(ledgerReport);
  const sumWithholding=items=>Math.round(items.reduce((sum,item)=>sum+(item.withholding!==null?Number(item.withholding)||0:0),0)*100)/100;
  const regionalRows=payrollItems.filter(item=>item.code==="F09110");
  const municipalRows=payrollItems.filter(item=>item.code==="F09130");
