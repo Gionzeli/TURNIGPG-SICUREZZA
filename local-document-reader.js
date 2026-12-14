@@ -1,4 +1,3 @@
-import { classifyGpgRestDays } from "./src/core/payroll/gpg-rest-cycle.mjs";
 // Lettore documentale locale per Turni GPG: PDF.js + Tesseract.js, senza API o upload dei documenti.
 const PDFJS_VERSION = "4.10.38";
 const TESS_VERSION = "5.1.1";
