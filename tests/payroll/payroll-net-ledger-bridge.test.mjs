@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildMonthlyNetInputFromLedger } from "../../src/payroll/payroll-net-ledger-bridge.js";
+import { buildMonthlyNetInputFromLedger, proposeSecurpolNetLedgerReview } from "../../src/payroll/payroll-net-ledger-bridge.js";
 
 const fields = {
   grossCashCompetences: ["ordinary-pay"],
@@ -97,4 +97,40 @@ test("allows a non-cash benefit only when explicitly excluded", () => {
   });
   assert.equal(result.status, "ready-for-net-calculation");
   assert.equal(result.input.nonTaxableReimbursements, 0);
+});
+
+
+test("proposes only exact known Securpol net roles and keeps benefits for human review", () => {
+  const result = proposeSecurpolNetLedgerReview({
+    rows: [
+      { code: "Z00001", label: "Retribuzione", role: "ordinary-pay", category: "competence" },
+      { code: "Z00000", label: "Contributo IVS", role: "ivs-employee-contribution", category: "employee-social-contribution" },
+      { code: "F03020", label: "Ritenute IRPEF", role: "net-irpef-withheld", category: "withholding" },
+      { code: "001226", label: "Buoni pasto", role: "meal-voucher", category: "benefit" },
+      { code: "X01", label: "Voce nuova", role: "new-role", category: "competence" }
+    ]
+  });
+  assert.equal(result.status, "review-required");
+  assert.ok(result.roleMap.grossCashCompetences.includes("ordinary-pay"));
+  assert.ok(result.roleMap.employeeSocialContributions.includes("ivs-employee-contribution"));
+  assert.ok(result.roleMap.irpefWithheld.includes("net-irpef-withheld"));
+  assert.ok(result.unresolvedRoles.some(row => row.role === "meal-voucher"));
+  assert.ok(result.unresolvedRoles.some(row => row.role === "new-role"));
+  assert.deepEqual(result.benefitTreatmentByRole, {});
+});
+
+test("Securpol proposal never treats tax bases, employer contributions or deductions as net cash", () => {
+  const result = proposeSecurpolNetLedgerReview({
+    rows: [
+      { code: "F02000", role: "income-taxable-base", category: "tax-base" },
+      { code: "F02010", role: "gross-irpef", category: "tax" },
+      { code: "F02500", role: "employee-tax-deduction", category: "tax-deduction" },
+      { code: "000729", role: "employer-health-fund", category: "employer-contribution" }
+    ]
+  });
+  assert.equal(result.status, "proposal-ready-for-human-review");
+  assert.ok(result.excludedRoles.includes("income-taxable-base"));
+  assert.ok(result.excludedRoles.includes("gross-irpef"));
+  assert.ok(result.excludedRoles.includes("employee-tax-deduction"));
+  assert.ok(result.excludedRoles.includes("employer-health-fund"));
 });
