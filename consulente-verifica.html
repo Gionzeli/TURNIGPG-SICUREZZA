@@ -92,11 +92,24 @@ $("readPdfs").addEventListener("click",async()=>{
   const shiftResult=await readLocalDocument(shiftFile,"s",$("status"));
   $("status").textContent="Lettura locale PDF cedolino…";
   const payrollResult=await readLocalDocument(payrollFile,"p",$("status"));
-  $("payload").value=JSON.stringify({shiftResult,payrollResult,payrollPageTexts:[]},null,2);
+  let payrollPageTexts=[];
+  try{payrollPageTexts=await extractPayrollPageTexts(payrollFile);}catch(error){console.warn("Estrazione testo pagina cedolino non disponibile",error);}
+  $("payload").value=JSON.stringify({shiftResult,payrollResult,payrollPageTexts},null,2);
   $("status").textContent="Entrambi i PDF sono stati letti localmente. Ora puoi eseguire la verifica HV17.";
  }catch(error){$("status").textContent="Lettura interrotta: "+(error?.message||String(error))+" Nessun dato operativo è stato modificato.";}
  finally{button.disabled=false;}
 });
+async function extractPayrollPageTexts(file){
+ const pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+ pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+ const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;
+ const pages=[];
+ for(let pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
+  const page=await pdf.getPage(pageNumber),content=await page.getTextContent();
+  pages.push({pageNumber,text:content.items.map(item=>item.str||"").filter(Boolean).join(" ")});
+ }
+ return pages;
+}
 function lines(id){return $(id).value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}
 function parseObject(id){const s=$(id).value.trim();if(!s)return {};const v=JSON.parse(s);if(!v||typeof v!=="object"||Array.isArray(v))throw new Error("Il campo "+id+" deve contenere un oggetto JSON.");return v}
 function euro(v){return v===null||v===undefined?"—":new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(v)}
