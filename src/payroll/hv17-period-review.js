@@ -285,9 +285,9 @@ export function reviewHv17PayrollPeriod({
   const profileValid = contractProfile === null || normalizedProfile !== null;
   const status = comparisonError
     ? "review-blocked-invalid-comparison-input"
-    : !profileValid || !allShiftRowsComplete || adapted.unknownPayrollItems.length || hoursComparison?.hasOverlappingShifts
+    : !profileValid || !allShiftRowsComplete || adapted.unknownPayrollItems.length || hoursComparison?.hasOverlappingShifts || premiumReviewError || (premiumPayrollReview && premiumPayrollReview.status !== "premium-review-complete")
       ? "review-requires-manual-review"
-      : hoursComparison?.discrepancies.length || absences.discrepancies.length
+      : hoursComparison?.discrepancies.length || absences.discrepancies.length || premiumPayrollReview?.items?.some(item => item.status === "amount-difference-review")
         ? "review-discrepancies-found"
         : "review-quantitative-check-complete";
 
