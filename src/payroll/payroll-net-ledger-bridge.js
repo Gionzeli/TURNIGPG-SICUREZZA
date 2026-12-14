@@ -228,3 +228,66 @@ export function proposeSecurpolNetLedgerReview(ledger) {
     note: "Proposta per il solo layout Securpol/Zucchetti e per i ruoli esatti riconosciuti. Non è un calcolo automatico: verificare tutte le righe, soprattutto i benefit, e confermare manualmente prima di calcolare."
   };
 }
+
+
+const G4_NET_ROLE_POLICY = {
+  "ordinary-pay-days": ["grossCashCompetences"],
+  "sunday-holiday-premium-50": ["grossCashCompetences"],
+  "sunday-premium-15": ["grossCashCompetences"],
+  "night-overtime-35": ["grossCashCompetences"],
+  "sixth-day-allowance": ["grossCashCompetences"],
+  "overtime-25": ["grossCashCompetences"],
+  "regional-additional-tax-prior-year": ["regionalAddizionaleWithheld"],
+  "municipal-additional-tax-prior-year": ["municipalAddizionaleWithheld"],
+  "substitute-tax-5": ["substituteTaxesWithheld"]
+};
+
+const G4_EXCLUDED_ROLE_POLICY = new Set([
+  "fourteenth-month-accrual", "monthly-tfr-accrual",
+  "substitute-tax-increase-base", "substitute-taxable-base-5",
+  "fasiv-employer-contribution"
+]);
+
+/**
+ * Conservative proposal for the exact G4 sample layout. Accrued 14th-month
+ * and TFR amounts are informational, not cash paid in the current net.
+ * Statutory additional sums/benefits remain unresolved pending proof of their
+ * actual cash and tax treatment. Unknown roles always block readiness.
+ */
+export function proposeG4NetLedgerReview(ledger) {
+  if (!ledger || !Array.isArray(ledger.rows)) {
+    throw new TypeError("Registro contabile non valido");
+  }
+  const roleMap = Object.fromEntries(NET_FIELDS.map(field => [field, []]));
+  const excludedRoles = [];
+  const unresolvedRoles = [];
+  for (const row of ledger.rows) {
+    if (!row.role || row.category === "unclassified") {
+      unresolvedRoles.push({ code: row.code, label: row.label, reason: "Causale non riconosciuta" });
+      continue;
+    }
+    const fields = G4_NET_ROLE_POLICY[row.role];
+    if (fields) {
+      if (fields.length !== 1) {
+        unresolvedRoles.push({ code: row.code, label: row.label, role: row.role, reason: "Mappatura non univoca" });
+        continue;
+      }
+      roleMap[fields[0]].push(row.role);
+      continue;
+    }
+    if (G4_EXCLUDED_ROLE_POLICY.has(row.role)) {
+      excludedRoles.push(row.role);
+      continue;
+    }
+    unresolvedRoles.push({ code: row.code, label: row.label, role: row.role, reason: "Ruolo G4 non incluso nella politica prudenziale" });
+  }
+  for (const field of NET_FIELDS) roleMap[field] = [...new Set(roleMap[field])];
+  return {
+    roleMap,
+    excludedRoles: [...new Set(excludedRoles)],
+    benefitTreatmentByRole: {},
+    unresolvedRoles,
+    status: unresolvedRoles.length ? "review-required" : "proposal-ready-for-human-review",
+    note: "Proposta per il solo layout G4 riconosciuto. Le quote maturate ma non pagate sono escluse; somme e benefit non classificati restano bloccati. La proposta non conferma le righe né i duplicati e richiede revisione umana."
+  };
+}
