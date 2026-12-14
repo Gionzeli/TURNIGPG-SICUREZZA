@@ -334,3 +334,10 @@ Il bridge netto ora richiede una seconda classificazione esplicita per ogni riga
 Aggiunta `proposeSecurpolNetLedgerReview`: prepara una proposta di mappatura solo per ruoli già riconosciuti dal lettore con coppia codice/descrizione esatta del profilo SECURPOL SPA. Le competenze monetarie note, IVS, IRPEF netta, addizionali, imposta sostitutiva e trattenute personali sono indirizzate ai rispettivi campi del netto. Basi imponibili, IRPEF lorda, detrazioni, contributi aziendali/figurativi e voci contributive da verificare sono tenute fuori dal denaro netto.
 
 La proposta non classifica automaticamente buoni pasto o altri benefit: li lascia in revisione umana. Qualsiasi ruolo nuovo o non previsto viene restituito in `unresolvedRoles` e impedisce di considerare la proposta completa. La funzione non conferma le righe né i duplicati e non avvia da sola il calcolo. È specifica per il layout Securpol/Zucchetti; nessuna mappatura universale G4 è stata dedotta.
+
+
+### Proposta prudenziale di mappatura G4
+
+Aggiunta `proposeG4NetLedgerReview` per il layout G4 riconosciuto. Le competenze monetarie dei codici campione (lavoro ordinario, straordinari, maggiorazioni domenicali/festive e notturne, indennità sesto giorno) sono proposte come competenze in denaro; le addizionali dell'anno precedente e l'imposta sostitutiva hanno campi separati.
+
+La quota mensile di quattordicesima e la quota TFR maturata sono informative e non vengono sommate al netto corrente. Per questo la riga G4 173 è stata riclassificata da competenza a informativa. Le basi imponibili restano escluse. La somma L.207/24 (codice 9824) resta da verificare: non viene automaticamente trattata come credito netto. Ruoli nuovi e righe non riconosciute bloccano la proposta. Nessun mapping G4 è generalizzato ad altri layout o datori di lavoro.
