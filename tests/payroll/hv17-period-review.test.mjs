@@ -558,3 +558,42 @@ test("does not compare premium amounts when the payroll ledger flags duplicate e
   assert.equal(result.premiumPayrollReview.items[0].actualAmount, null);
   assert.equal(result.premiumPayrollReview.items[0].status, "duplicate-payroll-evidence-review");
 });
+
+
+test("builds Sunday premium groups from real adapted shifts and maps the verified Securpol payroll role", () => {
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: {
+      shifts: [{
+        date: "2026-12-06",
+        type: "turno",
+        post: "POSTO FISSO",
+        start_time: "06:00",
+        end_time: "08:00"
+      }]
+    },
+    payrollResult: {
+      profile: { company: "SECURPOL SPA" },
+      payroll_items: [{
+        code: "000293",
+        label: "IND.LAV.DOMENICA",
+        competence: "1,42",
+        evidence: "000293 IND.LAV.DOMENICA 0,71000 2,00000 ORE 1,42"
+      }]
+    },
+    premiumReviewInput: {
+      autoBuildFromShifts: true,
+      section: "private-security",
+      referenceDate: "2026-12-01",
+      nightWindowStart: "22:00",
+      nightWindowEnd: "06:00"
+    }
+  });
+
+  assert.equal(result.premiumShiftGrouping.groups.length, 1);
+  assert.equal(result.premiumShiftGrouping.groups[0].quantities.sunday_hourly_allowance, 2);
+  assert.equal(result.premiumPayrollReview.items[0].payrollRole, "sunday-work-allowance");
+  assert.equal(result.premiumPayrollReview.items[0].expectedAmount, 1.42);
+  assert.equal(result.premiumPayrollReview.items[0].actualAmount, 1.42);
+  assert.equal(result.premiumPayrollReview.items[0].status, "amount-match");
+  assert.equal(result.readiness.premiumShiftGroupsBuilt, true);
+});
