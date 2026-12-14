@@ -412,3 +412,77 @@ test("rejects incomplete explicit net inputs without assuming missing values are
   assert.equal(result.readiness.netPayCalculated, false);
   assert.ok(result.warnings.some(item => item.source === "calcolo aritmetico del netto"));
 });
+
+
+test("builds monthly net from the classified Securpol ledger only with an explicit role map", () => {
+  const netLedgerReview = {
+    roleMap: {
+      grossCashCompetences: ["ordinary-pay", "overtime-30"],
+      nonTaxableReimbursements: [],
+      employeeSocialContributions: ["ivs-employee-contribution"],
+      irpefWithheld: ["net-irpef-withheld"],
+      regionalAddizionaleWithheld: ["regional-additional-tax"],
+      municipalAddizionaleWithheld: ["municipal-additional-tax"],
+      substituteTaxesWithheld: [],
+      otherWithholdings: [],
+      otherCredits: [],
+      advancesAlreadyPaid: []
+    },
+    excludedRoles: [],
+    allPayrollRowsReviewed: true,
+    duplicatesResolved: true
+  };
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [] },
+    payrollResult: {
+      profile: { company: "SECURPOL SPA" },
+      payroll_items: [
+        { code: "Z00001", label: "Retribuzione", competence: "1.000,00" },
+        { code: "Z40030", label: "Straordinario 30%", competence: "100,00" },
+        { code: "Z00000", label: "Contributo IVS", withholding: "-100,00" },
+        { code: "F03020", label: "Ritenute IRPEF", withholding: "-50,00" },
+        { code: "F09110", label: "Addizionale regionale", withholding: "-10,00" },
+        { code: "F09130", label: "Addizionale comunale", withholding: "-5,00" }
+      ]
+    },
+    netLedgerReview
+  });
+  assert.equal(result.netLedgerBridge.status, "ready-for-net-calculation");
+  assert.equal(result.netPayReview.netPay, 935);
+  assert.equal(result.netPayReview.status, "calculated-from-reviewed-explicit-amounts");
+  assert.equal(result.readiness.netPayCalculated, true);
+});
+
+test("blocks automatic net when a ledger role is not explicitly mapped", () => {
+  const result = reviewHv17PayrollPeriod({
+    shiftResult: { shifts: [] },
+    payrollResult: {
+      profile: { company: "SECURPOL SPA" },
+      payroll_items: [
+        { code: "Z00001", label: "Retribuzione", competence: "1.000,00" },
+        { code: "X99", label: "Voce sconosciuta", competence: "10,00" }
+      ]
+    },
+    netLedgerReview: {
+      roleMap: {
+        grossCashCompetences: ["ordinary-pay"],
+        nonTaxableReimbursements: [],
+        employeeSocialContributions: [],
+        irpefWithheld: [],
+        regionalAddizionaleWithheld: [],
+        municipalAddizionaleWithheld: [],
+        substituteTaxesWithheld: [],
+        otherWithholdings: [],
+        otherCredits: [],
+        advancesAlreadyPaid: []
+      },
+      excludedRoles: [],
+      allPayrollRowsReviewed: true,
+      duplicatesResolved: true
+    }
+  });
+  assert.equal(result.netPayReview.netPay, null);
+  assert.equal(result.netPayReview.status, "review-required");
+  assert.ok(result.netPayReview.unresolved.some(item => item.includes("non mappata")));
+  assert.equal(result.readiness.netPayCalculated, false);
+});
