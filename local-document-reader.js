@@ -1,3 +1,4 @@
+import { classifyGpgRestDays } from "./src/core/payroll/gpg-rest-cycle.mjs";
 // Lettore documentale locale per Turni GPG: PDF.js + Tesseract.js, senza API o upload dei documenti.
 const PDFJS_VERSION = "4.10.38";
 const TESS_VERSION = "5.1.1";
@@ -658,6 +659,7 @@ export async function readLocalDocument(file, kind, status) {
         extractionMode = "ordine originale PDF";
       }
     }
+    shifts = classifyGpgRestDays(shifts);
     if (!shifts.length) throw new Error("Non ho riconosciuto turni completi con data, orario e postazione. Nessun dato è stato modificato.");
     return { shifts, warnings: [], source: extracted.source + " · " + extractionMode, pageCount: extracted.pages };
   }
