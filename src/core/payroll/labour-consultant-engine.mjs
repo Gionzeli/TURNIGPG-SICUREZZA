@@ -15,6 +15,7 @@ import { getHv17SalaryComponents } from "./hv17-salary-tables.mjs";
 import { getHv17GpgEconomicRules } from "./hv17-gpg-economic-rules.mjs";
 import { calculateHv17GpgFixedAllowances } from "./hv17-gpg-fixed-allowances.mjs";
 import { classifyGpgRestDays } from "./gpg-rest-cycle.mjs";
+import { calculateHv17WorkedWeeklyRest } from "./hv17-worked-weekly-rest.mjs";
 
 function money(cents) {
   return cents == null ? null : Number((cents / 100).toFixed(2));
@@ -37,7 +38,8 @@ export function buildLabourConsultantReport({
   expectedPayrollItems = [],
   scheduleSystem = null,
   authorizedOvertimeDates = [],
-  holidays = []
+  holidays = [],
+  workedRestRecords = []
 } = {}) {
   if (!["gpg", "security", "portierato"].includes(section)) {
     throw new TypeError("section must be gpg, security or portierato");
@@ -102,6 +104,9 @@ export function buildLabourConsultantReport({
   const contractRules = ccnl === "HV17" && section === "gpg"
     ? getHv17GpgEconomicRules({ date: competenceDate })
     : [];
+  const workedWeeklyRest = ccnl === "HV17" && section === "gpg"
+    ? calculateHv17WorkedWeeklyRest({ records: workedRestRecords, competenceDate })
+    : { status: "not_applicable", lines: [], totalCents: 0, total: 0, pendingCount: 0, note: "Calcolo disponibile soltanto per GPG HV17." };
   const fixedAllowances = ccnl === "HV17" && section === "gpg"
     ? calculateHv17GpgFixedAllowances({ shifts, competenceDate, holidays })
     : { status: "not_applicable", items: [], pending: [], totalCents: 0, total: 0, note: "Indennità fisse disponibili soltanto per GPG HV17." };
@@ -160,6 +165,7 @@ export function buildLabourConsultantReport({
     time: { totals: timeTotals, days: timeAnalysis },
     restCycle: { days: restCycle, totals: restSummary, rule: "Riposo dopo turno mattutino = riposo settimanale; dopo turno notturno = smonto; il compensativo resta distinto. Nessuna giornata viene creata se non è presente nei turni importati." },
     overtime,
+    workedWeeklyRest,
     attendance: attendanceCheck,
     payroll,
     expectedVsPaid,
@@ -171,7 +177,8 @@ export function buildLabourConsultantReport({
       automaticCorrection: false,
       persistencePerformed: false,
       unverifiedPremiumAmountsApplied: false,
-      taxWithholdingCalculated: false
+      taxWithholdingCalculated: false,
+      workedRestPremiumRequiresExplicitRecoveryAndDailyRate: true
     }
   };
 }
