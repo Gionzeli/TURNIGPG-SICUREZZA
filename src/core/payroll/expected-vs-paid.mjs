@@ -4,7 +4,6 @@
  * are never treated as legal entitlements. Missing or ambiguous matches stay visible.
  */
 const euroCents = value => {
-  if (Number.isSafeInteger(value)) return value;
   if (typeof value === "number" && Number.isFinite(value)) return Math.round(value * 100);
   if (typeof value !== "string") return null;
   let s = value.trim().replace(/[€\\s]/g, "");
