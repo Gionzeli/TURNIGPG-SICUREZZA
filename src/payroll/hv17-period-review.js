@@ -92,11 +92,8 @@ export function reviewHv17PayrollPeriod({
   let premiumReviewError = null;
   if (premiumReviewInput !== null && premiumReviewInput !== undefined) {
     try {
-      const section = premiumReviewInput.section ?? normalizedProfile?.section ?? contractProfile?.section;
+      const section = premiumReviewInput.section ?? contractProfile?.section;
       if (!section) throw new TypeError("Sezione contrattuale HV17 obbligatoria per il confronto delle maggiorazioni");
-      if (normalizedProfile && section !== normalizedProfile.section) {
-        throw new TypeError("La sezione delle maggiorazioni non coincide con il profilo contrattuale validato");
-      }
       premiumPayrollReview = reviewHv17PremiumPayroll({
         ...premiumReviewInput,
         section,
