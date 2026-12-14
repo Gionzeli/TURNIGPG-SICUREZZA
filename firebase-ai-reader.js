@@ -1,3 +1,4 @@
+import { prepareGeminiInput } from "./gemini-document-input.js";
 import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.430";
 // Chiamata diretta Gemini Developer API: chiave fornita dall'utente, solo in memoria.
 let activeGeminiRequest = null;
@@ -97,8 +98,10 @@ export function normalizeShifts(data) {
 }
 export async function extractWithGemini(kind, documentFiles, learnedHints = []) {
   if (!["payroll", "shifts"].includes(kind)) throw new Error("Tipo documento non supportato.");
+  // La pipeline di protezione è un gate obbligatorio: non passare mai il PDF originale a Gemini.
+  const protectedFiles = await Promise.all(documentFiles.map(file => prepareGeminiInput(file)));
   const apiKey = getApiKey();
-  // Un solo file originale per richiesta; nessun motore locale.
+  // Un solo file già protetto per richiesta; nessun motore locale.
   const learned = Array.isArray(learnedHints) ? learnedHints.slice(0, 30).map(rule => ({ field: String(rule.field || "").slice(0, 32), alias: String(rule.alias || "").slice(0, 48) })) : [];
   const archiveForKind = kind === "payroll" ? { id: DOCUMENT_LEARNING_ARCHIVE.id, version: DOCUMENT_LEARNING_ARCHIVE.version, scope: DOCUMENT_LEARNING_ARCHIVE.scope, contract: DOCUMENT_LEARNING_ARCHIVE.contract, payroll: DOCUMENT_LEARNING_ARCHIVE.payroll } : { id: DOCUMENT_LEARNING_ARCHIVE.id, version: DOCUMENT_LEARNING_ARCHIVE.version, scope: DOCUMENT_LEARNING_ARCHIVE.scope, contract: DOCUMENT_LEARNING_ARCHIVE.contract, shifts: DOCUMENT_LEARNING_ARCHIVE.shifts };
   const learnedText = "\nARCHIVIO HV17 PERTINENTE (solo regole generiche, non dati personali): " + JSON.stringify(archiveForKind) + (learned.length ? "\nETICHETTE GIÀ CONFERMATE: " + JSON.stringify(learned) : "");
@@ -109,7 +112,7 @@ export async function extractWithGemini(kind, documentFiles, learnedHints = []) 
   if (!Array.isArray(documentFiles) || documentFiles.length !== 1) throw new Error("Gemini gratuito: invia un solo PDF o una sola immagine per richiesta.");
   const parts = [];
   let totalBytes = 0;
-  for (const blob of documentFiles) {
+  for (const blob of protectedFiles) {
     if (!(blob instanceof Blob) || !["application/pdf","image/png","image/jpeg","image/webp"].includes(blob.type) || !blob.size || blob.size > 12 * 1024 * 1024) throw new Error("Documento non valido o troppo grande.");
     const bytes = new Uint8Array(await blob.arrayBuffer());
     totalBytes += bytes.byteLength;
