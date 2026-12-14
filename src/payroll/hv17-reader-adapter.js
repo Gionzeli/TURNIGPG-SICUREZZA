@@ -362,11 +362,15 @@ export function adaptHv17ReaderResults({
       ? "reader-explicit-field" : printedIvs ? printedIvs.source : "not-available";
     const rateSource = rawRate !== null && rawRate !== undefined && rawRate !== ""
       ? "reader-explicit-field" : printedIvs ? printedIvs.source : "not-available";
-    const canCompareHours = Boolean(mapping.category && unit === "hours" && quantityCandidate !== null);
+    const hoursComparisonCategory = ["night-overtime-35", "overtime-25", "sunday-holiday-premium-50", "sixth-day-allowance"].includes(specificMapping?.role)
+      ? null
+      : mapping.category;
+    const canCompareHours = Boolean(hoursComparisonCategory && unit === "hours" && quantityCandidate !== null);
     return {
       code: String(item?.code ?? ""),
       label,
       category: mapping.category,
+      hoursComparisonCategory,
       categoryReason: mapping.reason,
       accountingCategory: specificMapping?.accountingCategory ?? null,
       payrollRole: specificMapping?.role ?? null,
@@ -404,15 +408,15 @@ export function adaptHv17ReaderResults({
     (!item.category && !item.payrollRole) || (item.quantityUnit === "unknown" && !item.payrollRole)
   );
   const hoursComparisonExcludedItems = payrollLines.filter(item =>
-    item.payrollRole && (item.category === null || item.quantityUnit !== "hours" || item.hours === null)
+    item.payrollRole && (item.hoursComparisonCategory === null || item.quantityUnit !== "hours" || item.hours === null)
   ).map(item => ({
     code: item.code,
     label: item.label,
     role: item.payrollRole,
     quantity: item.quantity,
     quantityUnit: item.quantityUnit,
-    category: item.category,
-    reason: item.category === null
+    category: item.hoursComparisonCategory,
+    reason: item.hoursComparisonCategory === null
       ? "Voce economica riconosciuta ma non associata a una categoria oraria confrontabile."
       : item.quantityUnit !== "hours"
         ? "Quantità espressa in giorni o unità non oraria: non confrontata con le ore dei turni."
