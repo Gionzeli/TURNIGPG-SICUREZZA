@@ -77,6 +77,7 @@ a{color:var(--blue)}.hidden{display:none!important}
 <script type="module">
 import { reviewHv17PayrollPeriod } from "./src/payroll/hv17-period-review.js";
 import { readLocalDocument } from "./local-document-reader.js";
+import { pdfTextItemsToLines } from "./src/payroll/pdf-page-text.js";
 const $=id=>document.getElementById(id);
 const levelOptions={"private-security":["Q","1","2","3","4","5","6"],"security-services":["A","B","C","D","E"]};
 function refreshLevels(){const section=$("section").value;const prompt=document.createElement("option");prompt.value="";prompt.textContent="Seleziona il livello";prompt.disabled=true;prompt.selected=true;$("level").replaceChildren(prompt,...levelOptions[section].map(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;return o}));$("role").value=section==="private-security"?"Guardia particolare giurata":"Operatore servizi di sicurezza";const schedule=$("schedule");schedule.replaceChildren(...(section==="private-security"?["6+1+1","5+1","administrative","weekly40"]:["weekly40"]).map(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;return o}));$("weeklyHours").value="40"}
@@ -99,19 +100,6 @@ $("readPdfs").addEventListener("click",async()=>{
  }catch(error){$("status").textContent="Lettura interrotta: "+(error?.message||String(error))+" Nessun dato operativo è stato modificato.";}
  finally{button.disabled=false;}
 });
-function pageItemsToText(items){
- const positioned=(items||[]).filter(item=>String(item.str||"").trim()&&Array.isArray(item.transform)&&item.transform.length>=6);
- if(!positioned.length)return (items||[]).map(item=>String(item.str||"").trim()).filter(Boolean).join(" ");
- const ordered=[...positioned].sort((a,b)=>Number(b.transform[5])-Number(a.transform[5])||Number(a.transform[4])-Number(b.transform[4]));
- const lines=[];
- for(const item of ordered){
-  const x=Number(item.transform[4]),y=Number(item.transform[5]);
-  let line=lines.find(candidate=>Math.abs(candidate.y-y)<=2.2);
-  if(!line){line={y,items:[]};lines.push(line);}
-  line.items.push({x,text:String(item.str||"").trim()});
- }
- return lines.map(line=>line.items.sort((a,b)=>a.x-b.x).map(item=>item.text).filter(Boolean).join(" ")).filter(Boolean).join("\\n");
-}
 async function extractPayrollPageTexts(file){
  const pdfjs=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
  pdfjs.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
@@ -119,7 +107,7 @@ async function extractPayrollPageTexts(file){
  const pages=[];
  for(let pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
   const page=await pdf.getPage(pageNumber),content=await page.getTextContent();
-  pages.push({pageNumber,text:pageItemsToText(content.items)});
+  pages.push({pageNumber,text:pdfTextItemsToLines(content.items)});
  }
  return pages;
 }
