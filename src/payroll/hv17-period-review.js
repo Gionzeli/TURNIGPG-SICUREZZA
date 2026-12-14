@@ -10,6 +10,7 @@ import { extractG4LeaveBalancesFromPages } from "./g4-leave-balance-extractor.js
 import { extractSecurpolLeaveBalancesFromPages } from "./securpol-leave-balance-extractor.js";
 import { extractSecurpolAttendanceSummary, compareSecurpolAttendanceOvertime } from "./securpol-attendance-summary.js";
 import { calculateMonthlyPayslipNet } from "./payslip-net-calculation.js";
+import { buildMonthlyNetInputFromLedger } from "./payroll-net-ledger-bridge.js";
 
 /**
  * Single conservative entry point for a monthly reader-to-review workflow.
@@ -24,6 +25,7 @@ export function reviewHv17PayrollPeriod({
   contractProfile = null,
   payrollPeriodEndDate = null,
   netCalculationInput = null,
+  netLedgerReview = null,
   toleranceHours = 0.02
 }) {
   let adapted;
@@ -85,19 +87,37 @@ export function reviewHv17PayrollPeriod({
   const monetaryReview = reviewPayrollLedgerAmounts(adapted.payrollLedger);
   const lineArithmeticReview = reviewPayrollLineArithmetic(adapted.payrollLines);
   let netPayReview = null;
+  let netLedgerBridge = null;
   let netCalculationError = null;
-  if (netCalculationInput !== null && netCalculationInput !== undefined) {
-    try {
-      netPayReview = calculateMonthlyPayslipNet(netCalculationInput);
-    } catch (error) {
-      netCalculationError = String(error?.message ?? error);
-      netPayReview = {
-        netPay: null,
-        status: "invalid-explicit-net-input",
-        unresolved: [netCalculationError],
-        note: "Netto non calcolato: correggere gli importi e le conferme esplicite."
-      };
+  try {
+    let resolvedNetInput = netCalculationInput;
+    if (netLedgerReview !== null && netLedgerReview !== undefined) {
+      if (resolvedNetInput !== null && resolvedNetInput !== undefined) {
+        throw new TypeError("Fornire netCalculationInput oppure netLedgerReview, non entrambi");
+      }
+      netLedgerBridge = buildMonthlyNetInputFromLedger(adapted.payrollLedger, netLedgerReview);
+      if (netLedgerBridge.input === null) {
+        netPayReview = {
+          netPay: null,
+          status: "review-required",
+          unresolved: netLedgerBridge.unresolved,
+          note: netLedgerBridge.note
+        };
+      } else {
+        resolvedNetInput = netLedgerBridge.input;
+      }
     }
+    if (resolvedNetInput !== null && resolvedNetInput !== undefined && netPayReview === null) {
+      netPayReview = calculateMonthlyPayslipNet(resolvedNetInput);
+    }
+  } catch (error) {
+    netCalculationError = String(error?.message ?? error);
+    netPayReview = {
+      netPay: null,
+      status: "invalid-explicit-net-input",
+      unresolved: [netCalculationError],
+      note: "Netto non calcolato: correggere gli importi e le conferme esplicite."
+    };
   }
   const fixedPayExtraction = isSecurpol && hasPayrollPageTexts
     ? extractSecurpolFixedPayFromPages(payrollPageTexts)
@@ -195,7 +215,8 @@ export function reviewHv17PayrollPeriod({
   } else if (netPayReview?.status === "review-required") {
     warnings.push({
       source: "calcolo aritmetico del netto",
-      reason: "Netto non calcolato: tutte le voci devono essere verificate e i duplicati risolti."
+      reason: "Netto non calcolato: verificare le causali, gli importi, le categorie contabili e i duplicati.",
+      details: netPayReview.unresolved ?? []
     });
   }
   if (comparisonError) {
@@ -282,6 +303,7 @@ export function reviewHv17PayrollPeriod({
     monetaryReview,
     lineArithmeticReview,
     netPayReview,
+    netLedgerBridge,
     hoursComparison,
     warnings,
     readiness: {
