@@ -75,11 +75,31 @@ export function reconcileHv17Absences({ shiftResult, payrollResult }) {
       continue;
     }
     for (const category of attendanceAbsenceTypes(day)) {
+      const quantityFields = {
+        ferie: ["ferie_hours", "ferie_days"],
+        permessi: ["permessi_hours", "permessi_days"],
+        malattia: ["malattia_hours", "malattia_days"],
+        legge_104: ["legge_104_hours", "legge_104_days"],
+        congedo_parentale: ["congedo_parentale_hours", "congedo_parentale_days"],
+        congedo_maternita: ["congedo_maternita_hours", "congedo_maternita_days"],
+        congedo_paternita: ["congedo_paternita_hours", "congedo_paternita_days"],
+        infortunio: ["infortunio_hours", "infortunio_days"]
+      };
+      const fields = quantityFields[category] ?? [];
+      const present = fields.filter(field =>
+        day[field] !== null && day[field] !== undefined &&
+        String(day[field]).trim() !== "" && Number.isFinite(Number(day[field]))
+      );
+      const quantityField = present.length === 1 ? present[0] : null;
       payrollAbsences.push({
         date,
         category,
         hours: category === "ferie" && Number.isFinite(Number(day.ferie_hours))
           ? Number(day.ferie_hours) : null,
+        quantity: quantityField ? Number(day[quantityField]) : null,
+        quantityUnit: quantityField?.endsWith("_hours") ? "hours"
+          : quantityField?.endsWith("_days") ? "days" : null,
+        quantityAmbiguous: present.length > 1,
         source: "presenze cedolino"
       });
     }
@@ -143,6 +163,50 @@ export function reconcileHv17Absences({ shiftResult, payrollResult }) {
     }
   }
 
+  const leaveCategoryMap = {
+    ferie: "ferie",
+    permessi: "permessi",
+    rol: "rol",
+    exFestivities: "exFestivities",
+    flexibility: "flexibility",
+    bankHours: "bankHours"
+  };
+  const leaveMovementComparison = [];
+  for (const [category, balanceKey] of Object.entries(leaveCategoryMap)) {
+    const balance = leaveBalances[balanceKey];
+    if (!balance) continue;
+    const movementRows = payrollAbsences.filter(item => item.category === category);
+    const quantities = movementRows.filter(item => item.quantity !== null);
+    const units = new Set(quantities.map(item => item.quantityUnit));
+    let status = "quantity-not-provided";
+    let recordedUsed = null;
+    let difference = null;
+    if (movementRows.some(item => item.quantityAmbiguous) || units.size > 1) {
+      status = "quantity-unit-ambiguous";
+    } else if (balance.unit !== "days" && balance.unit !== "hours") {
+      status = "balance-unit-unverified";
+    } else if (quantities.length === 0) {
+      status = "quantity-not-provided";
+    } else if (units.size !== 1 || !units.has(balance.unit)) {
+      status = "unit-mismatch";
+    } else if (balance.used === null) {
+      status = "used-balance-not-provided";
+    } else {
+      recordedUsed = Math.round(quantities.reduce((sum, item) => sum + item.quantity, 0) * 100) / 100;
+      difference = Math.round((recordedUsed - balance.used) * 100) / 100;
+      status = Math.abs(difference) <= 0.01 ? "match" : "movement-mismatch";
+    }
+    leaveMovementComparison.push({
+      category,
+      balanceUsed: balance.used,
+      recordedUsed,
+      unit: balance.unit,
+      difference,
+      status,
+      sourceRows: movementRows.length
+    });
+  }
+
   const discrepancies = dailyComparison.filter(item => item.status !== "match");
   if (!attendanceDays.length) {
     warnings.push({
@@ -176,6 +240,7 @@ export function reconcileHv17Absences({ shiftResult, payrollResult }) {
     dailyComparison,
     discrepancies,
     leaveBalances,
+    leaveMovementComparison,
     duplicateEvidence,
     comparisonComplete: attendanceDays.length > 0 && discrepancies.length === 0 && duplicateEvidence.length === 0,
     monetaryCalculationPerformed: false,
