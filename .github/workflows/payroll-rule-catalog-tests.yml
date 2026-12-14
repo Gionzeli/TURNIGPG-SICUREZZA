@@ -18,7 +18,6 @@ on:
       - "src/core/payroll/shift-premium-engine.mjs"
       - "tests/shift-premium-engine.test.mjs"
       - "src/core/payroll/hv17-6-1-1-overtime.mjs"
-      - "tests/hv17-6-1-1-overtime.test.mjs tests/shift-attendance-reconciliation.test.mjs"
       - "tests/shift-attendance-reconciliation.test.mjs"
       - "tests/labour-consultant-engine.test.mjs"
       - ".github/workflows/payroll-rule-catalog-tests.yml"
