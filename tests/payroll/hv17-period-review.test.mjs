@@ -429,6 +429,7 @@ test("builds monthly net from the classified Securpol ledger only with an explic
       advancesAlreadyPaid: []
     },
     excludedRoles: [],
+    benefitTreatmentByRole: {},
     allPayrollRowsReviewed: true,
     duplicatesResolved: true
   };
