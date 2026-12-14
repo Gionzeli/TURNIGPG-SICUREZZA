@@ -31,3 +31,8 @@ Non dichiarare la lettura funzionante finché non è stata provata con PDF reali
 3. JSON valido e campi verificati;
 4. anteprima e conferma prima del salvataggio;
 5. assenza di chiamate a motori locali o provider a pagamento.
+
+
+## Blocco preventivo attivo nel branch di sviluppo
+
+Dal commit aa3dba8194e3a35aa97c56219281df10eb30dedd, `prepareGeminiInput` rifiuta l'invio di qualsiasi documento finché l'oscuramento locale non sarà implementato e verificato. Il blocco è intenzionale: non è una funzione di anonimizzazione e non rende Gemini disponibile; impedisce soltanto che il PDF originale venga trasmesso fingendo che sia protetto. La riattivazione richiede una pipeline che produca una copia raster/PDF con oscuramenti irreversibili verificati, conservando il layout, e test su PDF autorizzati.
