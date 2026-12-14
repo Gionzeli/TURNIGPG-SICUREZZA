@@ -61,7 +61,7 @@ Il modulo `src/core/payroll/payroll-ledger.mjs` normalizza le colonne già ricon
 - Le righe potenzialmente duplicate vengono segnalate, mai cancellate o sommate alla cieca.
 - Le differenze sono mostrate come anomalie da verificare; il motore non modifica il netto o le voci importate.
 
-Il modulo non è ancora collegato all'interfaccia o all'importatore esistente: prima serve confermare che il parser fornisca totali ufficiali e distinguere in modo affidabile le righe di dettaglio dalle righe riepilogative.
+Collegamento parziale già presente in `index.html`: durante l'anteprima cedolino viene richiamato `payroll-ledger-adapter.mjs` e mostrato un rapporto di controllo con competenze, trattenute, netto, coerenza aritmetica, totali mancanti e possibili duplicati. Il rapporto è in sola lettura: non persiste il registro e non modifica i dati originali. Restano da verificare i casi reali Securpol/G4 e l'eventuale persistenza strutturata.
 
 
 ## Regole fiscali 2026 verificate
@@ -91,7 +91,7 @@ Il modulo isolato `gpg-rest-cycle.mjs` aggiunge una classificazione prudente dei
 - `riposo_compensativo` esplicito nel PDF → `compensatory_rest`;
 - `riposo` dopo un turno del giorno precedente che attraversa la mezzanotte → `smonto`;
 - `riposo` esplicito dopo un turno diurno o senza evidenza di notte → `weekly_rest`.
-Non crea giornate mancanti e non deduce il compensativo dalla sola posizione nel calendario: per riconoscere tutto il ciclo 6+1+1 servono sequenza completa e causali attendibili. La classificazione è per ora isolata e non modifica il parser né i dati salvati.
+Non crea giornate mancanti e non deduce il compensativo dalla sola posizione nel calendario: per riconoscere tutto il ciclo 6+1+1 servono sequenza completa e causali attendibili. La classificazione è collegata a `local-document-reader.js`: dopo `parseShifts` i record vengono decorati con `rest_role` e `cycle_basis`, senza cambiare data, orari, postazione o causale originale. Non crea giornate mancanti e non deduce il compensativo dalla sola posizione nel calendario.
 
 
 ## Segmentazione delle fasce orarie e motore maggiorazioni (struttura tecnica)
@@ -130,3 +130,21 @@ Il modulo `hv17-6-1-1-overtime.mjs` calcola, solo se il sistema `6+1+1` è espli
 Il risultato è denominato **candidato di straordinario**, non importo dovuto: l'art. 79 richiede di verificare i limiti del sistema applicato e l'autorizzazione aziendale. Il modulo non decide il trattamento banca ore, recuperi, flessibilità, accordi aziendali o il conteggio annuale medio.
 La funzione non viene attivata automaticamente per altri sistemi (5+1, ciclo continuo, orario multiperiodale o part-time). Prima del calcolo economico va confermato il sistema effettivamente applicato al rapporto e verificata la versione coordinata del contratto.
 Fonti consultate: art. 71 (40 ore normali e limite massimo medio), art. 77 (6+1+1 e limite giornaliero 7h15), art. 79 (straordinario oltre i limiti del sistema e autorizzazione).
+
+
+## Stato aggiornato verificato al 14/12/2026
+
+- Il registro cedolino è richiamato nell'anteprima di `index.html` tramite l'adapter: controllo in sola lettura, senza persistenza autonoma.
+- Il classificatore GPG 6+1+1 è collegato a `local-document-reader.js`; la documentazione precedente che lo descriveva come isolato è superata.
+- `shift-premium-engine.mjs` e `hv17-6-1-1-overtime.mjs` sono moduli tecnici già implementati e testati. Non sono ancora richiamati da `index.html`: la loro integrazione nell'anteprima e nel confronto turni/cedolino resta da fare, senza riscrivere i calcoli.
+- Il workflow GitHub Actions sul commit `3bd7c851018961f9f881f41de42da3408668defb` è riuscito: 50 test superati, 0 falliti; il commit successivo aggiorna solo questa documentazione.
+- Non risultano merge su `main` né deploy della PWA pubblica.
+
+## Lavoro ancora da completare (senza ripetere i moduli esistenti)
+
+1. Collegare i risultati già calcolati da segmentazione fasce e candidato straordinario all'anteprima, mantenendo distinti minuti classificati e importi effettivamente dovuti.
+2. Verificare parser e classificazioni su PDF reali Securpol e G4, compresi riposi lavorati, smonto e compensativi.
+3. Completare il confronto turni/cedolino con evidenze e differenze spiegate, senza correzioni automatiche.
+4. Verificare le fonti e le condizioni mancanti per INPS, maggiorazioni e accordi aziendali; le regole non verificate restano disattivate.
+5. Completare la protezione privacy locale e il flusso Gemini con PDF redatto che conserva il layout, consenso e blocco se l'oscuramento non è verificato.
+6. Solo dopo test di regressione e autorizzazione esplicita, pianificare integrazione nella PWA pubblica. Nessun merge o deploy automatico.
