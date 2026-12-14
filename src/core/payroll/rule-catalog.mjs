@@ -32,20 +32,38 @@ export const PAYROLL_RULES = Object.freeze([
     ]),
     legalStatus: "Da verificare su accordo/discipline applicabili; non presentare come parere legale"
   }),
-  ...["gpg", "security", "portierato"].map(section => Object.freeze({
-    id: `HV17-${section.toUpperCase()}-OVERTIME-PENDING`,
-    domain: "compensation",
-    section,
-    code: "overtime",
-    label: "Maggiorazione straordinario",
-    amount: null,
-    unit: "PERCENT",
-    status: "pending_verification",
-    effectiveFrom: null,
-    effectiveTo: null,
-    evidence: Object.freeze([]),
-    legalStatus: "Non calcolare finché non è verificato il testo contrattuale e l'accordo applicabile"
-  }))
+  ...["gpg", "security", "portierato"].flatMap(section =>
+    ["overtime", "night", "sunday", "holiday", "sixth_day", "worked_rest"].map(code => Object.freeze({
+      id: `HV17-${section.toUpperCase()}-${code.toUpperCase()}-PENDING`,
+      domain: "compensation",
+      section,
+      code,
+      label: ({
+        overtime: "Maggiorazione straordinario",
+        night: "Trattamento lavoro notturno",
+        sunday: "Trattamento lavoro domenicale",
+        holiday: "Trattamento lavoro festivo",
+        sixth_day: "Indennità / trattamento sesto giorno",
+        worked_rest: "Trattamento riposo settimanale o compensativo lavorato"
+      })[code],
+      amount: null,
+      unit: "PERCENT",
+      status: "pending_verification",
+      effectiveFrom: null,
+      effectiveTo: null,
+      conditions: ({
+        overtime: ["verificare sistema orario applicato (artt. 75-77)", "verificare superamento del limite contrattuale", "verificare autorizzazione aziendale (art. 79)"],
+        night: ["distinguere ciclo continuo ordinario (art. 75)", "verificare eventuale indennità specifica (art. 108)", "fascia 22:00-06:00 da verificare sul profilo applicabile"],
+        sunday: ["distinguere ciclo continuo ordinario (art. 75)", "verificare eventuale indennità specifica (art. 108)"],
+        holiday: ["verificare festività e trattamento previsto dal CCNL vigente"],
+        sixth_day: ["richiede classificazione del sistema di orario e del giorno effettivamente lavorato"],
+        worked_rest: ["distinguere riposo settimanale, smonto e compensativo", "verificare recupero e trattamento economico applicabile"]
+      })[code],
+      sourceReferences: ["CCNL CNEL HV17", code === "overtime" ? "art. 79" : code === "night" || code === "sunday" ? "artt. 75 e 108" : code === "sixth_day" || code === "worked_rest" ? "artt. 73, 75, 77" : "art. 88 e disciplina del lavoro festivo"],
+      evidence: Object.freeze([]),
+      legalStatus: "Non calcolare finché non è verificato il testo coordinato vigente, il sistema di orario e l'eventuale accordo aziendale"
+    }))
+  )
 ]);
 
 function validIsoDate(value) {
