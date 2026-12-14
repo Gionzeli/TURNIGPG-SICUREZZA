@@ -1,0 +1,61 @@
+/**
+ * Adapter boundary between the existing local-document-reader parsePayroll()
+ * output and the isolated payroll-ledger reconciliation engine.
+ * No persistence, network, automatic correction, or deduplication.
+ */
+import { reconcilePayslip } from "./payroll-ledger.mjs";
+
+const moneyOrNull = value => value === null || value === undefined || value === "" ? null : value;
+
+function findSummary(items, labelPattern, field) {
+  const item = items.find(row => labelPattern.test(String(row.label || "")));
+  return item ? moneyOrNull(item[field]) : null;
+}
+
+export function adaptParsedPayroll(parsed = {}) {
+  const sourceItems = Array.isArray(parsed.payroll_items) ? parsed.payroll_items : [];
+  const warnings = [];
+  const lines = sourceItems.map((item, index) => ({
+    id: `parser-line-${index + 1}`,
+    code: item.code || "",
+    label: item.label || "",
+    competence: moneyOrNull(item.competence),
+    withholding: moneyOrNull(item.withholding),
+    adjustment: moneyOrNull(item.adjustment),
+    benefit: moneyOrNull(item.benefit),
+    tax_base: moneyOrNull(item.tax_base),
+    tax_deduction: moneyOrNull(item.tax_deduction),
+    evidence: item.evidence || ""
+  })).filter(item => item.label);
+
+  if (lines.length !== sourceItems.length) warnings.push("Una o più righe del parser senza etichetta sono state escluse dal registro e richiedono revisione.");
+
+  const gross = findSummary(sourceItems, /^TOTALE COMPETENZE$/i, "competence")
+    ?? findSummary(sourceItems, /^TOTALE LORDO$/i, "competence");
+  const withholding = findSummary(sourceItems, /^TOTALE TRATTENUTE$/i, "withholding");
+  const net = findSummary(sourceItems, /^NETTO DEL MESE$|^NETTO BUSTA(?: ATTUALE)?$/i, "competence");
+  const rounding = sourceItems.find(item => /arrotondamento/i.test(item.label || ""));
+  const summary = {
+    grossCompetence: gross,
+    totalWithholding: withholding,
+    netPay: net,
+    rounding: rounding ? moneyOrNull(rounding.adjustment) : null
+  };
+
+  const missingOfficial = Object.entries(summary).filter(([key, value]) => value === null && key !== "rounding").map(([key]) => key);
+  if (missingOfficial.length) warnings.push("Riepilogo ufficiale incompleto: " + missingOfficial.join(", ") + ". Il controllo netto rimane incompleto; non vengono ricostruiti totali dai dettagli.");
+  const reconciliation = reconcilePayslip({ summary, lines, lineItemsAreDetailOnly: false });
+
+  return {
+    schema: "turnigpg.payroll-ledger-adapter.v1",
+    profile: parsed.profile || {},
+    values: parsed.values || {},
+    lines,
+    summary,
+    reconciliation,
+    warnings: [...warnings, ...(Array.isArray(parsed.warnings) ? parsed.warnings : [])],
+    source: "local-document-reader.parsePayroll",
+    automaticCorrection: false,
+    persistencePerformed: false
+  };
+}
