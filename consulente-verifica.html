@@ -29,7 +29,9 @@ a{color:var(--blue)}.hidden{display:none!important}
 <section class="card">
 <h2>1. Dati dei lettori</h2>
 <p class="notice"><b>Stato del collegamento:</b> questa schermata usa il motore consulente già realizzato, ma non legge ancora direttamente la memoria dei lettori PDF della PWA. Per ora riceve il pacchetto JSON dei risultati dei lettori. I PDF originali non vengono caricati qui né inviati a Gemini; i dati restano nel browser durante la verifica.</p>
-<label for="payloadFile">Carica il pacchetto JSON dei risultati</label><input id="payloadFile" type="file" accept=".json,application/json">
+<div class="grid"><div><label for="shiftPdf">PDF turni</label><input id="shiftPdf" type="file" accept="application/pdf,.pdf"></div><div><label for="payrollPdf">PDF cedolino</label><input id="payrollPdf" type="file" accept="application/pdf,.pdf"></div></div>
+<div class="row"><button id="readPdfs" type="button">Leggi entrambi i PDF in locale</button><span class="small">Elaborazione nel browser; nessun upload.</span></div>
+<label for="payloadFile">In alternativa, carica un pacchetto JSON già letto</label><input id="payloadFile" type="file" accept=".json,application/json">
 <label for="payload">Oppure incolla il JSON</label>
 <textarea id="payload" spellcheck="false" placeholder='{"shiftResult":{"shifts":[...]},"payrollResult":{"profile":{"company":"SECURPOL SPA"},"payroll_items":[...]}, "payrollPageTexts":[...]}'></textarea>
 <p class="small">Il pacchetto deve contenere shiftResult e payrollResult nello stesso formato restituito dai lettori. payrollPageTexts è facoltativo e serve per i riquadri del cedolino.</p>
@@ -74,11 +76,27 @@ a{color:var(--blue)}.hidden{display:none!important}
 </main>
 <script type="module">
 import { reviewHv17PayrollPeriod } from "./src/payroll/hv17-period-review.js";
+import { readLocalDocument } from "./local-document-reader.js";
 const $=id=>document.getElementById(id);
 const levelOptions={"private-security":["Q","1","2","3","4","5","6"],"security-services":["A","B","C","D","E"]};
 function refreshLevels(){const section=$("section").value;$("level").replaceChildren(...levelOptions[section].map(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;return o}));$("role").value=section==="private-security"?"Guardia particolare giurata":"Operatore servizi di sicurezza";const schedule=$("schedule");schedule.replaceChildren(...(section==="private-security"?["6+1+1","5+1","administrative"]:["weekly40"]).map(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;return o}));$("weeklyHours").value="40"}
 $("section").addEventListener("change",refreshLevels);refreshLevels();
 $("payloadFile").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{$("payload").value=await f.text();$("status").textContent="Pacchetto JSON caricato in questa pagina."}catch{$("status").textContent="Impossibile leggere il file JSON."}});
+$("readPdfs").addEventListener("click",async()=>{
+ const shiftFile=$("shiftPdf").files?.[0], payrollFile=$("payrollPdf").files?.[0];
+ if(!shiftFile||!payrollFile){$("status").textContent="Seleziona sia il PDF turni sia il PDF cedolino.";return;}
+ if((shiftFile.type&&shiftFile.type!=="application/pdf")||(payrollFile.type&&payrollFile.type!=="application/pdf")){$("status").textContent="Sono ammessi solo documenti PDF.";return;}
+ const button=$("readPdfs");button.disabled=true;
+ try{
+  $("status").textContent="Lettura locale PDF turni…";
+  const shiftResult=await readLocalDocument(shiftFile,"s",$("status"));
+  $("status").textContent="Lettura locale PDF cedolino…";
+  const payrollResult=await readLocalDocument(payrollFile,"p",$("status"));
+  $("payload").value=JSON.stringify({shiftResult,payrollResult,payrollPageTexts:[]},null,2);
+  $("status").textContent="Entrambi i PDF sono stati letti localmente. Ora puoi eseguire la verifica HV17.";
+ }catch(error){$("status").textContent="Lettura interrotta: "+(error?.message||String(error))+" Nessun dato operativo è stato modificato.";}
+ finally{button.disabled=false;}
+});
 function lines(id){return $(id).value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}
 function parseObject(id){const s=$(id).value.trim();if(!s)return {};const v=JSON.parse(s);if(!v||typeof v!=="object"||Array.isArray(v))throw new Error("Il campo "+id+" deve contenere un oggetto JSON.");return v}
 function euro(v){return v===null||v===undefined?"—":new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(v)}
