@@ -393,3 +393,13 @@ La modifica funzionale è stata verificata sul commit `c9c6d0ce86101d5ab09016f9f
 - Consulente: **5/5 test superati**, 0 falliti.
 - Entrambi i workflow GitHub Actions: **success**.
 La documentazione è stata aggiornata successivamente; non cambia il codice verificato. La PR #52 resta in bozza, non unita e non distribuita.
+
+
+## Revisione documentale riposi lavorati e compensativi — 14/12/2026
+
+- Aggiunto il modulo isolato `reviewHv17RestCompensation`: considera i giorni di lavoro sul riposo soltanto quando il calendario dei riposi è stato fornito esplicitamente all'adattatore.
+- Riconosce come evidenza economica la sola voce Securpol già mappata `weekly-rest-not-recovered-40`; quantità confrontabile solo se stampata in giorni. Unità mancanti, duplicati o quantità non leggibili bloccano la quadratura.
+- Espone separatamente le date di riposo compensativo, senza abbinarle automaticamente ai giorni di riposo lavorati: il collegamento temporale del recupero resta da verificare.
+- Può riportare l'importo stampato solo se la riga è letta e inclusa nel registro contabile senza duplicati. Non calcola l'importo dovuto, non applica percentuali e non conclude che il riposo non sia stato recuperato.
+- Test dedicati per quantità uguale, quantità diversa, unità non verificata e riga duplicata. La nuova esecuzione CI deve terminare prima di dichiarare i test superati.
+- Modulo e test restano nella PR consulente isolata; nessuna modifica ai lettori operativi, OCR, Service Worker, calendario, storage o dati dell'app.
