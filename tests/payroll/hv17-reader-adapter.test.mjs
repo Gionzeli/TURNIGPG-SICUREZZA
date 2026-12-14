@@ -373,6 +373,7 @@ test("maps exact G4 sample payroll rows into separate accounting roles", () => {
   assert.equal(byCode["866"].payrollRole, "sixth-day-allowance");
   assert.equal(byCode["8025"].payrollRole, "overtime-25");
   assert.equal(byCode["173"].payrollRole, "fourteenth-month-accrual");
+  assert.equal(byCode["173"].accountingCategory, "informational");
   assert.equal(byCode["9191"].accountingCategory, "informational");
   assert.equal(byCode["9824"].accountingCategory, "benefit");
   assert.equal(byCode["9117"].payrollRole, "regional-additional-tax-prior-year");
