@@ -71,3 +71,16 @@ test("keeps unavailable contract amounts pending and does not calculate tax or p
 test("requires explicit employment profile and competence date", () => {
   assert.throws(() => buildLabourConsultantReport({ section: "gpg", level: "4" }), /competenceDate/);
 });
+
+
+test("uses seniority steps only when an explicit count is supplied", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-18",
+    senioritySteps: 4
+  });
+  const steps = report.salary.components.find(item => item.code === "seniority_step");
+  assert.equal(steps.amountCents, 8452);
+  assert.equal(report.expectedVsPaid.items.some(item => item.code === "seniority_step"), true);
+});
