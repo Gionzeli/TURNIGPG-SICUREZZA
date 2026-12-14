@@ -12,6 +12,7 @@ import { extractSecurpolAttendanceSummary, compareSecurpolAttendanceOvertime } f
 import { calculateMonthlyPayslipNet } from "./payslip-net-calculation.js";
 import { buildMonthlyNetInputFromLedger } from "./payroll-net-ledger-bridge.js";
 import { reviewHv17PremiumPayroll } from "./hv17-premium-payroll-review.js";
+import { buildHv17PremiumGroupsFromShifts } from "./hv17-shift-premium-groups.js";
 
 /**
  * Single conservative entry point for a monthly reader-to-review workflow.
@@ -89,13 +90,31 @@ export function reviewHv17PayrollPeriod({
   const monetaryReview = reviewPayrollLedgerAmounts(adapted.payrollLedger);
   const lineArithmeticReview = reviewPayrollLineArithmetic(adapted.payrollLines);
   let premiumPayrollReview = null;
+  let premiumShiftGrouping = null;
   let premiumReviewError = null;
   if (premiumReviewInput !== null && premiumReviewInput !== undefined) {
     try {
       const section = premiumReviewInput.section ?? contractProfile?.section;
       if (!section) throw new TypeError("Sezione contrattuale HV17 obbligatoria per il confronto delle maggiorazioni");
+      let resolvedPremiumInput = premiumReviewInput;
+      if (premiumReviewInput.autoBuildFromShifts === true) {
+        premiumShiftGrouping = buildHv17PremiumGroupsFromShifts({
+          shifts: adapted.shifts,
+          weeklyRestDates,
+          patronSaintDate: contractProfile?.patronSaintDate ?? null,
+          nightWindowStart: premiumReviewInput.nightWindowStart,
+          nightWindowEnd: premiumReviewInput.nightWindowEnd,
+          nightAttendanceType: premiumReviewInput.nightAttendanceType ?? null,
+          riskAttendanceType: premiumReviewInput.riskAttendanceType ?? null,
+          riskServiceDates: premiumReviewInput.riskServiceDates ?? [],
+          consecutiveWorkDaysBeforeRecoveryByDate: premiumReviewInput.consecutiveWorkDaysBeforeRecoveryByDate ?? {},
+          weeklyRestRecoveryConfirmedByDate: premiumReviewInput.weeklyRestRecoveryConfirmedByDate ?? {},
+          referenceDate: premiumReviewInput.referenceDate
+        });
+        resolvedPremiumInput = { ...premiumReviewInput, groups: premiumShiftGrouping.groups };
+      }
       premiumPayrollReview = reviewHv17PremiumPayroll({
-        ...premiumReviewInput,
+        ...resolvedPremiumInput,
         section,
         payrollLines: adapted.payrollLines,
         payrollLedger: adapted.payrollLedger
@@ -349,7 +368,7 @@ export function reviewHv17PayrollPeriod({
       payrollLineArithmeticReviewed: true,
       attendanceOvertimeCompared: Boolean(securpolAttendanceOvertimeReview && ["match", "hours-mismatch"].includes(securpolAttendanceOvertimeReview.status)),
       monetaryComparisonPerformed: Boolean(premiumPayrollReview?.monetaryComparisonPerformed),
-      premiumPayrollCompared: premiumPayrollReview !== null,
+      premiumPayrollCompared: premiumPayrollReview !== null,\n      premiumShiftGroupsBuilt: premiumShiftGrouping !== null,
       netPayCalculated: netPayReview?.status === "calculated-from-reviewed-explicit-amounts",
       legalEntitlementCertified: false,
       readersMutated: false,
