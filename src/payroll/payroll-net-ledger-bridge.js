@@ -1,0 +1,147 @@
+const NET_FIELDS = [
+  "grossCashCompetences",
+  "nonTaxableReimbursements",
+  "employeeSocialContributions",
+  "irpefWithheld",
+  "regionalAddizionaleWithheld",
+  "municipalAddizionaleWithheld",
+  "substituteTaxesWithheld",
+  "otherWithholdings",
+  "otherCredits",
+  "advancesAlreadyPaid"
+];
+
+const EXPECTED_CATEGORIES = {
+  grossCashCompetences: ["competence"],
+  nonTaxableReimbursements: ["benefit"],
+  employeeSocialContributions: ["employee-social-contribution"],
+  irpefWithheld: ["withholding"],
+  regionalAddizionaleWithheld: ["withholding"],
+  municipalAddizionaleWithheld: ["withholding"],
+  substituteTaxesWithheld: ["withholding", "tax"],
+  otherWithholdings: ["withholding"],
+  otherCredits: ["benefit"],
+  advancesAlreadyPaid: ["withholding"]
+};
+
+const EXCLUDABLE_CATEGORIES = new Set([
+  "tax-base", "tax-deduction", "employer-contribution",
+  "social-contribution-review", "informational", "rounding"
+]);
+
+function euroCents(value) {
+  return Math.round((value + Number.EPSILON) * 100);
+}
+
+/**
+ * Strict adapter from the classified ledger to the arithmetic net calculator.
+ * Every payroll role must be explicitly assigned to exactly one net field or
+ * explicitly excluded. Deductions are normalized to positive amounts because
+ * payroll readers may preserve their printed accounting sign.
+ */
+export function buildMonthlyNetInputFromLedger(
+  ledger,
+  { roleMap, excludedRoles = [], allPayrollRowsReviewed = false, duplicatesResolved = false } = {}
+) {
+  if (!ledger || !Array.isArray(ledger.rows) || !Array.isArray(ledger.duplicateGroups)) {
+    throw new TypeError("Registro contabile non valido");
+  }
+  if (!roleMap || typeof roleMap !== "object" || Array.isArray(roleMap)) {
+    throw new TypeError("Mappatura esplicita delle causali richiesta");
+  }
+  if (!Array.isArray(excludedRoles) || excludedRoles.some(role => typeof role !== "string" || !role.trim())) {
+    throw new TypeError("Elenco causali escluse non valido");
+  }
+  if (typeof allPayrollRowsReviewed !== "boolean" || typeof duplicatesResolved !== "boolean") {
+    throw new TypeError("Conferme di verifica obbligatorie");
+  }
+
+  const assigned = new Map();
+  for (const field of NET_FIELDS) {
+    const roles = roleMap[field];
+    if (!Array.isArray(roles)) throw new TypeError("Mappatura mancante per " + field);
+    for (const role of roles) {
+      if (typeof role !== "string" || !role.trim() || assigned.has(role)) {
+        throw new TypeError("Causale vuota o assegnata più volte: " + String(role));
+      }
+      assigned.set(role, field);
+    }
+  }
+  for (const role of excludedRoles) {
+    if (assigned.has(role)) throw new TypeError("Causale assegnata e contemporaneamente esclusa: " + role);
+    assigned.set(role, "excluded");
+  }
+
+  const unresolved = [];
+  if (!allPayrollRowsReviewed) unresolved.push("Le voci del cedolino non sono tutte verificate");
+  if (!duplicatesResolved || ledger.duplicateGroups.length) unresolved.push("I duplicati non sono confermati come risolti");
+  if (ledger.rows.some(row => row.duplicateCandidate)) unresolved.push("Sono presenti righe candidate duplicate");
+  if (ledger.rows.some(row => row.amountParseStatus !== "parsed" || row.amount === null)) {
+    unresolved.push("Sono presenti importi non leggibili o non disponibili");
+  }
+
+  const totals = Object.fromEntries(NET_FIELDS.map(field => [field, 0]));
+  const seenRoles = new Set();
+  for (const row of ledger.rows) {
+    if (!row.role || row.category === "unclassified") {
+      unresolved.push("Esistono voci senza causale o categoria contabile verificata");
+      continue;
+    }
+    const field = assigned.get(row.role);
+    if (!field) {
+      unresolved.push("Causale non mappata: " + row.role);
+      continue;
+    }
+    if (seenRoles.has(row.role) && !roleMap[field]?.includes(row.role)) {
+      unresolved.push("Causale ambigua: " + row.role);
+      continue;
+    }
+    seenRoles.add(row.role);
+
+    if (field === "excluded") {
+      if (!EXCLUDABLE_CATEGORIES.has(row.category)) {
+        unresolved.push("Causale esclusa con categoria monetaria non ammessa: " + row.role);
+      }
+      continue;
+    }
+    if (!EXPECTED_CATEGORIES[field].includes(row.category)) {
+      unresolved.push("Categoria contabile incompatibile per " + row.role + " (" + field + ")");
+      continue;
+    }
+    const amount = Number(row.amount);
+    if (!Number.isFinite(amount)) {
+      unresolved.push("Importo non valido per " + row.role);
+      continue;
+    }
+    if (field === "grossCashCompetences" || field === "nonTaxableReimbursements" || field === "otherCredits") {
+      if (amount < 0) {
+        unresolved.push("Importo negativo non ammesso per " + row.role);
+        continue;
+      }
+      totals[field] += euroCents(amount);
+    } else {
+      totals[field] += euroCents(Math.abs(amount));
+    }
+  }
+
+  for (const [field, roles] of Object.entries(roleMap)) {
+    if (!NET_FIELDS.includes(field)) unresolved.push("Campo di mappatura non riconosciuto: " + field);
+    if (Array.isArray(roles)) {
+      for (const role of roles) if (!seenRoles.has(role)) unresolved.push("Causale mappata ma non presente nel cedolino: " + role);
+    }
+  }
+  for (const role of excludedRoles) {
+    if (!seenRoles.has(role)) unresolved.push("Causale esclusa ma non presente nel cedolino: " + role);
+  }
+
+  const input = Object.fromEntries(NET_FIELDS.map(field => [field, totals[field] / 100]));
+  input.allPayrollRowsReviewed = allPayrollRowsReviewed;
+  input.duplicatesResolved = duplicatesResolved && ledger.duplicateGroups.length === 0;
+  return {
+    input: unresolved.length ? null : input,
+    status: unresolved.length ? "review-required" : "ready-for-net-calculation",
+    unresolved: [...new Set(unresolved)],
+    mappedRoles: [...assigned.keys()],
+    note: "Bridge contabile prudenziale: ogni causale deve essere mappata esplicitamente; le trattenute con segno contabile negativo sono convertite in importi positivi per il calcolo del netto. Le voci escluse restano fuori dal netto."
+  };
+}
