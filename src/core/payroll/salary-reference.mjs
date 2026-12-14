@@ -36,7 +36,7 @@ export function validateSalaryComponent(component) {
   if (!SECTIONS.includes(component.section)) errors.push("section is invalid");
   if (typeof component.level !== "string" || !component.level.trim()) errors.push("level is required");
   if (!COMPONENT_CODES.includes(component.code)) errors.push("component code is invalid");
-  if (component.status && !STATUSES.includes(component.status)) errors.push("status is invalid");
+  if (!STATUSES.includes(component.status)) errors.push("status is required or invalid");
   if (component.sourceType && !SOURCE_TYPES.includes(component.sourceType)) errors.push("sourceType is invalid");
   if (component.status !== "pending_verification" && (!Number.isSafeInteger(component.amountCents) || component.amountCents < 0)) errors.push("verified/user-confirmed amountCents must be a non-negative integer");
   if (component.status === "pending_verification" && component.amountCents != null) errors.push("pending component must not contain an applicable amount");
@@ -79,14 +79,14 @@ export function resolveSalaryReference({ ccnl = "HV17", section, level, date } =
     item.effectiveFrom <= date &&
     (!item.effectiveTo || item.effectiveTo >= date)
   );
-  const applicable = matches.filter(item => item.status !== "pending_verification");
-  const pending = matches.filter(item => item.status === "pending_verification");
-  const byCode = new Map();
-  for (const item of applicable) {
-    const current = byCode.get(item.code);
-    if (!current || item.effectiveFrom > current.effectiveFrom) byCode.set(item.code, item);
+  const latestByCode = new Map();
+  for (const item of matches) {
+    const current = latestByCode.get(item.code);
+    if (!current || item.effectiveFrom > current.effectiveFrom) latestByCode.set(item.code, item);
   }
-  const selected = [...byCode.values()];
+  const currentVersions = [...latestByCode.values()];
+  const selected = currentVersions.filter(item => item.status !== "pending_verification");
+  const pending = currentVersions.filter(item => item.status === "pending_verification");
   const base = selected.find(item => item.code === "base_pay");
   const totalCents = selected.reduce((sum, item) => sum + item.amountCents, 0);
   return {
