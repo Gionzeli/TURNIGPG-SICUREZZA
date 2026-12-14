@@ -1,0 +1,64 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { reconcileShiftAttendance } from "../src/core/payroll/shift-attendance-reconciliation.mjs";
+
+test("matches multiple shifts on one service date against ordinary plus overtime attendance", () => {
+  const result = reconcileShiftAttendance({
+    shifts: [
+      { date: "2026-09-21", type: "turno", hours: 8, post: "Post A" },
+      { date: "2026-09-21", type: "turno", hours: 4, post: "Post B" }
+    ],
+    attendance: [{ date: "2026-09-21", ordinary_hours: 8, overtime_hours: 4, ferie_hours: null }]
+  });
+  assert.equal(result.status, "matched");
+  assert.equal(result.days[0].shiftMinutes, 720);
+  assert.equal(result.days[0].attendanceMinutes, 720);
+});
+
+test("reports a difference only when both sources explicitly contain the date", () => {
+  const result = reconcileShiftAttendance({
+    shifts: [{ date: "2026-09-20", type: "turno", hours: 8, post: "Post A" }],
+    attendance: [
+      { date: "2026-09-20", ordinary_hours: 7, overtime_hours: 0 },
+      { date: "2026-09-21", ordinary_hours: 8, overtime_hours: 0 }
+    ]
+  });
+  assert.equal(result.status, "attention");
+  assert.equal(result.differenceDayCount, 1);
+  assert.deepEqual(result.excluded.attendanceDatesWithoutShift, ["2026-09-21"]);
+});
+
+test("does not count leave or unworked rest as worked shifts", () => {
+  const result = reconcileShiftAttendance({
+    shifts: [
+      { date: "2026-09-12", type: "ferie", hours: 8 },
+      { date: "2026-09-13", type: "riposo", hours: 0 }
+    ],
+    attendance: [{ date: "2026-09-12", ordinary_hours: 0, overtime_hours: 0 }]
+  });
+  assert.equal(result.status, "incomplete");
+  assert.equal(result.comparedDayCount, 0);
+});
+
+test("marks overnight daily allocation as review instead of false mismatch", () => {
+  const result = reconcileShiftAttendance({
+    shifts: [{ date: "2026-09-18", type: "turno", hours: 8, start_time: "22:00", end_time: "06:00", post: "Post A" }],
+    attendance: [{ date: "2026-09-18", ordinary_hours: 0, overtime_hours: 8 }]
+  });
+  assert.equal(result.status, "review_required");
+  assert.equal(result.days[0].status, "review_overnight_allocation");
+  assert.equal(result.totals.comparableDayCount, 0);
+});
+
+test("does not compare dates missing from either source and reports invalid shifts", () => {
+  const result = reconcileShiftAttendance({
+    shifts: [
+      { date: "2026-09-20", type: "turno", hours: 8 },
+      { date: "not-a-date", type: "turno", hours: 8 }
+    ],
+    attendance: []
+  });
+  assert.equal(result.status, "incomplete");
+  assert.equal(result.excluded.invalidShiftCount, 1);
+  assert.deepEqual(result.excluded.shiftDatesWithoutAttendance, ["2026-09-20"]);
+});
