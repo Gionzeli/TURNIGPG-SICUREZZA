@@ -28,7 +28,7 @@ a{color:var(--blue)}.hidden{display:none!important}
 <main>
 <section class="card">
 <h2>1. Dati dei lettori</h2>
-<p class="notice"><b>Stato del collegamento:</b> questa schermata usa il motore consulente già realizzato, ma non legge ancora direttamente la memoria dei lettori PDF della PWA. Per ora riceve il pacchetto JSON dei risultati dei lettori. I PDF originali non vengono caricati qui né inviati a Gemini; i dati restano nel browser durante la verifica.</p>
+<p class="notice"><b>Privacy:</b> i due PDF vengono elaborati localmente nel browser con lo stesso lettore documentale della PWA. I file non vengono caricati su server, inviati a Gemini o salvati nell’app da questa schermata. La verifica resta separata dai dati operativi.</p>
 <div class="grid"><div><label for="shiftPdf">PDF turni</label><input id="shiftPdf" type="file" accept="application/pdf,.pdf"></div><div><label for="payrollPdf">PDF cedolino</label><input id="payrollPdf" type="file" accept="application/pdf,.pdf"></div></div>
 <div class="row"><button id="readPdfs" type="button">Leggi entrambi i PDF in locale</button><span class="small">Elaborazione nel browser; nessun upload.</span></div>
 <label for="payloadFile">In alternativa, carica un pacchetto JSON già letto</label><input id="payloadFile" type="file" accept=".json,application/json">
@@ -45,8 +45,8 @@ a{color:var(--blue)}.hidden{display:none!important}
 <div><label for="employment">Rapporto</label><select id="employment"><option value="full-time">Tempo pieno</option><option value="part-time">Part-time</option></select></div>
 <div><label for="schedule">Schema orario</label><select id="schedule"><option value="6+1+1">6+1+1</option><option value="5+1">5+1</option><option value="administrative">Amministrativo</option><option value="weekly40">40 ore settimanali</option></select></div>
 <div><label for="weeklyHours">Ore settimanali contrattuali</label><input id="weeklyHours" type="number" min="1" max="40" step=".5" value="40"></div>
-<div><label for="partTimeRatio">Percentuale part-time (es. 0,5)</label><input id="partTimeRatio" type="number" min=".01" max="1" step=".01" value="1"></div>
-<div><label for="effectiveDate">Decorrenza profilo</label><input id="effectiveDate" type="date" value="2026-12-01"></div>
+<div><label for="partTimeRatio">Percentuale part-time (es. 0.5)</label><input id="partTimeRatio" type="number" min=".01" max="1" step=".01" value="1"></div>
+<div><label for="effectiveDate">Decorrenza profilo</label><input id="effectiveDate" type="date" required></div>
 <div><label for="seniority">Data inizio anzianità</label><input id="seniority" type="date"></div>
 <div><label for="periodEnd">Fine periodo cedolino</label><input id="periodEnd" type="date"></div>
 <div><label for="province">Provincia</label><input id="province" placeholder="BA"></div>
@@ -79,7 +79,7 @@ import { reviewHv17PayrollPeriod } from "./src/payroll/hv17-period-review.js";
 import { readLocalDocument } from "./local-document-reader.js";
 const $=id=>document.getElementById(id);
 const levelOptions={"private-security":["Q","1","2","3","4","5","6"],"security-services":["A","B","C","D","E"]};
-function refreshLevels(){const section=$("section").value;$("level").replaceChildren(...levelOptions[section].map(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;return o}));$("role").value=section==="private-security"?"Guardia particolare giurata":"Operatore servizi di sicurezza";const schedule=$("schedule");schedule.replaceChildren(...(section==="private-security"?["6+1+1","5+1","administrative"]:["weekly40"]).map(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;return o}));$("weeklyHours").value="40"}
+function refreshLevels(){const section=$("section").value;const prompt=document.createElement("option");prompt.value="";prompt.textContent="Seleziona il livello";prompt.disabled=true;prompt.selected=true;$("level").replaceChildren(prompt,...levelOptions[section].map(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;return o}));$("role").value=section==="private-security"?"Guardia particolare giurata":"Operatore servizi di sicurezza";const schedule=$("schedule");schedule.replaceChildren(...(section==="private-security"?["6+1+1","5+1","administrative","weekly40"]:["weekly40"]).map(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;return o}));$("weeklyHours").value="40"}
 $("section").addEventListener("change",refreshLevels);refreshLevels();
 $("payloadFile").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{$("payload").value=await f.text();$("status").textContent="Pacchetto JSON caricato in questa pagina."}catch{$("status").textContent="Impossibile leggere il file JSON."}});
 $("readPdfs").addEventListener("click",async()=>{
@@ -105,8 +105,10 @@ function makeTable(parent,headers,rows){const t=document.createElement("table"),
 $("run").addEventListener("click",()=>{
  $("status").textContent="";$("results").classList.add("hidden");
  try{
+  if(!$("level").value)throw new Error("Seleziona il livello contrattuale corretto.");
   if(!$("seniority").value)throw new Error("Inserisci la data di inizio anzianità: il profilo HV17 la richiede.");
   if(!$("effectiveDate").value)throw new Error("Inserisci la decorrenza del profilo.");
+  if(!$("periodEnd").value)throw new Error("Inserisci la data finale del periodo del cedolino.");
   if(!$("nightStart").value||!$("nightEnd").value)throw new Error("Indica la fascia notturna prevista dal tuo accordo: non viene presunta automaticamente.");
   const payload=JSON.parse($("payload").value);
   if(!payload||!payload.shiftResult||!payload.payrollResult)throw new Error("Il JSON deve contenere shiftResult e payrollResult.");
@@ -116,7 +118,7 @@ $("run").addEventListener("click",()=>{
    partTimeRatio:employment==="part-time"?Number($("partTimeRatio")?.value||1):1,
    effectiveDate:$("effectiveDate").value,seniorityStartDate:$("seniority").value,edrStatus:$("edr").value,
    province:$("province").value,municipality:$("municipality").value};
-  const premiumReviewInput={section,referenceDate:$("effectiveDate").value,autoBuildFromShifts:true,
+  const premiumReviewInput={section,referenceDate:$("periodEnd").value,autoBuildFromShifts:true,
    nightWindowStart:$("nightStart").value,nightWindowEnd:$("nightEnd").value,
    nightAttendanceType:$("nightType").value||null,riskAttendanceType:$("riskType").value||null,
    riskServiceDates:lines("riskDates"),consecutiveWorkDaysBeforeRecoveryByDate:parseObject("consecutive"),
