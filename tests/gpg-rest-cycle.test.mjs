@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { classifyGpgRestDays } from "../src/core/payroll/gpg-rest-cycle.mjs";
+import { __test as readerTest } from "../local-document-reader.js";
 
 test("a rest day after a morning shift remains weekly rest", () => {
   const result = classifyGpgRestDays([
@@ -37,4 +38,15 @@ test("worked shifts are not relabeled and missing rest days are never invented",
 test("invalid dates and non-array input are handled safely", () => {
   assert.deepEqual(classifyGpgRestDays([{date:"2026-02-30",type:"riposo"}]),[{date:"2026-02-30",type:"riposo"}]);
   assert.throws(()=>classifyGpgRestDays(null),/array/);
+});
+
+test("real shift parser output is classified by the integrated 6+1+1 reader", () => {
+  const parsed = readerTest.parseShifts([
+    "17/09/2026 06:00 14:00 VARCO PRINCIPALE",
+    "18/09/2026 RIPOSO",
+    "19/09/2026 RIPOSO COMPENSATIVO"
+  ].join("\\n"));
+  const classified = classifyGpgRestDays(parsed);
+  assert.equal(classified[1].rest_role, "weekly_rest");
+  assert.equal(classified[2].rest_role, "compensatory_rest");
 });
