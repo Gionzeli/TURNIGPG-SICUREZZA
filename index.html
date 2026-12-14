@@ -528,7 +528,7 @@ details summary{padding:3px 0;font-weight:650}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.471",ADMIN_WA="393923801549";
+const APP_VER="3.472",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo lavorato","tg w"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","permesso_lavorato"];
@@ -913,7 +913,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.471":"./shift-document-reader.js?v=3.471");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.472":"./shift-document-reader.js?v=3.472");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   fase="riconoscimento locale e preparazione anteprima";
   let o;
@@ -1009,6 +1009,7 @@ else{
   ((a.start_time===b.start_time||a.end_time===b.end_time)&&overlaps(a,b))
  );
  const staged=S.shifts.map(s=>({...s}));
+ const alreadyPresent=[];
  let duplicateCount=0,correctedCount=0;
  for(const raw of source){
   const date=String(raw.date||"");
@@ -1034,26 +1035,31 @@ else{
    if(changed){
     Object.assign(existing,{type,post,start_time:start,end_time:end,is_night:incoming.is_night,is_sunday:incoming.is_sunday,is_piantonato:incoming.is_piantonato,is_rest_not_enjoyed:incoming.is_rest_not_enjoyed,hours:incoming.hours,absenceLabel:incoming.absenceLabel,durationUnit:incoming.durationUnit});
     corrected.push(existing);correctedCount++;
-   }else duplicateCount++;
+   }else {duplicateCount++;alreadyPresent.push({...existing});}
    continue;
   }
   incoming.id=uid();staged.push(incoming);imported.push(incoming);
  }
- if(!imported.length&&!corrected.length){
-  if(duplicateCount>0&&rejected.length===0){
-   st.textContent="Lettura completata: "+duplicateCount+" turni già presenti. Nessun duplicato creato e nessun dato modificato.";
-   if(aiBadge){aiBadge.textContent="Già presenti ✓";aiBadge.className="tg ok"}
-   snack(duplicateCount+" turni già presenti: nessuna modifica necessaria");return;
-  }
+ if(!imported.length&&!corrected.length&&!alreadyPresent.length){
   const reason=rejected.length?rejected.slice(0,5).join("; "):"Nessun turno nuovo riconosciuto.";
   throw new Error("lettura locale non ha prodotto turni completi importabili. "+reason);
  }
  const warnings=Array.isArray(lastLocalDocumentResult?.warnings)?lastLocalDocumentResult.warnings.slice(0,8):[];
  const changes=[...corrected,...imported];
- const lines=changes.map(s=>{const parts=[];if(s.start_time&&s.end_time)parts.push(s.start_time+"–"+s.end_time);parts.push(TYPES[s.type][0]);if(s.absenceLabel)parts.push(s.absenceLabel);else if(!s.start_time&&Number(s.hours)>0)parts.push(Number(s.hours)+" ore");if(s.post)parts.push(s.post);parts.push(corrected.includes(s)?"CORREZIONE":"NUOVO");return new Date(s.date+"T12:00:00").toLocaleDateString("it-IT",{weekday:"short",day:"2-digit",month:"2-digit",year:"2-digit"})+" · "+parts.join(" · ");});
+ const previewRows=[
+  ...corrected.map(s=>({s,label:"CORREZIONE"})),
+  ...imported.map(s=>({s,label:"NUOVO"})),
+  ...alreadyPresent.map(s=>({s,label:"GIÀ PRESENTE"}))
+ ];
+ const lines=previewRows.map(({s,label})=>{const parts=[];if(s.start_time&&s.end_time)parts.push(s.start_time+"–"+s.end_time);parts.push(TYPES[s.type][0]);if(s.absenceLabel)parts.push(s.absenceLabel);else if(!s.start_time&&Number(s.hours)>0)parts.push(Number(s.hours)+" ore");if(s.post)parts.push(s.post);parts.push(label);return new Date(s.date+"T12:00:00").toLocaleDateString("it-IT",{weekday:"short",day:"2-digit",month:"2-digit",year:"2-digit"})+" · "+parts.join(" · ");});
  const preview="TURNI DA AGGIORNARE: "+corrected.length+"\nTURNI NUOVI: "+imported.length+"\nGIÀ PRESENTI: "+duplicateCount+"\n\n"+lines.join("\n")+(warnings.length?"\n\nAVVISI DEL LETTORE LOCALE:\n"+warnings.join("\n"):"")+(rejected.length?"\n\nRIGHE ESCLUSE: "+rejected.length:"");
- if(!confirm("ANTEPRIMA TURNI — controlla date, orari e postazioni.\n\n"+preview+"\n\nConfermi? I turni già presenti saranno corretti senza essere duplicati; le fasce orarie diverse resteranno separate.")){
+ if(!confirm("ANTEPRIMA TURNI — controlla date, orari e postazioni.\n\n"+preview+"\n\n"+(changes.length?"Confermi? I turni già presenti saranno corretti senza essere duplicati; le fasce orarie diverse resteranno separate.":"Nessun dato verrà modificato: i turni risultano già presenti."))){
   st.textContent="Importazione turni annullata: nessuna modifica salvata.";return;
+ }
+ if(!changes.length){
+  st.textContent="Anteprima completata: "+duplicateCount+" turni già presenti. Nessun duplicato creato e nessun dato modificato.";
+  if(aiBadge){aiBadge.textContent="Già presenti ✓";aiBadge.className="tg ok"}
+  snack(duplicateCount+" turni già presenti: nessuna modifica necessaria");return;
  }
  const before=cloneData(S.shifts);S.shifts=staged;
  if(!save()){S.shifts=before;save();st.textContent="Salvataggio non riuscito: i turni precedenti sono stati ripristinati.";if(aiBadge){aiBadge.textContent="Dati non importati";aiBadge.className="tg w"}return}
@@ -1326,7 +1332,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.10"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.471").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.472").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
