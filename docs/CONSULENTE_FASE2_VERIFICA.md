@@ -285,3 +285,12 @@ CI sul commit codice `8983c4d82066991e85f08659ae8126707dfedf29`: motore HV17 **3
 - I saldi Securpol/Zucchetti continuano a usare la verifica già presente con unità GG/ORE stampata.
 - Test GitHub Actions sul commit `ad5bbf24abb998c2d319f2ecccd14ec478a91cc7`: motore HV17 **323/323 superati**, 0 falliti; consulente **5/5 superati**, 0 falliti. Totale **328/328**.
 - Nessuna modifica ai lettori PDF/OCR, `index.html`, Service Worker, calendario, storage o dati operativi. PR #52 resta in bozza, non unita e non distribuita.
+
+
+## Collegamento controllato del netto al riepilogo di periodo
+
+L'orchestratore reviewHv17PayrollPeriod accetta il parametro facoltativo netCalculationInput e richiama calculateMonthlyPayslipNet soltanto quando il chiamante fornisce tutti gli importi richiesti in modo esplicito: competenze monetarie lorde, rimborsi non imponibili, contributi del lavoratore, IRPEF, addizionali regionale e comunale, imposte sostitutive, altre trattenute, altri crediti e anticipi già pagati.
+
+Il netto resta nullo se manca un importo, se le voci non sono confermate come tutte verificate o se i duplicati non sono risolti. Gli input incompleti generano un avviso e non vengono sostituiti con zero. Il calcolo è aritmetico: non determina aliquote, imponibili, spettanze o correttezza giuridica delle singole voci.
+
+La funzione è isolata nell'orchestratore della fase 2 e non modifica i lettori PDF/OCR, la PWA operativa o i dati persistenti. I test coprono il calcolo con dati espliciti completi, il blocco per conferme mancanti e il rifiuto di importi incompleti.
