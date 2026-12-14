@@ -133,9 +133,23 @@ export function buildLabourConsultantReport({
     effectiveFrom: competenceDate,
     evidence: "Calcolo da turni effettivi e regola HV17 verificata. Date: " + [...new Set(item.dates)].sort().join(", ") + ". " + [...new Set(item.evidence)].join(" ")
   }));
+  const calculatedWorkedRestLines = workedWeeklyRest.lines.filter(line => line.status === "calculated");
+  const workedRestExpectation = calculatedWorkedRestLines.length ? [{
+    id: "calculated-worked-weekly-rest-" + competenceDate,
+    code: "worked_weekly_rest_premium",
+    label: "Maggiorazione riposo settimanale lavorato",
+    amountCents: calculatedWorkedRestLines.reduce((sum, line) => sum + line.amountCents, 0),
+    ccnl, section, level: String(level),
+    status: "source_verified",
+    effectiveFrom: competenceDate,
+    evidence: "Calcolo basato su riposo settimanale lavorato esplicito, recupero effettivo e paga giornaliera verificata. Date: " +
+      calculatedWorkedRestLines.map(line => line.workedDate).join(", ") +
+      ". Regole: " + [...new Set(calculatedWorkedRestLines.map(line => line.ruleId))].join(", ")
+  }] : [];
   const expectedItems = [
     ...salary.components.map(item => ({ ...item, label: componentLabels[item.code] || item.code })),
     ...calculatedAllowanceExpectations,
+    ...workedRestExpectation,
     ...expectedPayrollItems
   ];
   const expectedVsPaid = compareExpectedPayrollItems({
