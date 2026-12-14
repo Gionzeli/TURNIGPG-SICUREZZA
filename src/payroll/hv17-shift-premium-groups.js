@@ -34,6 +34,7 @@ export function buildHv17PremiumGroupsFromShifts({
   const riskDates = new Set(riskServiceDates);
   const bands = new Map();
   const dayFlags = new Map();
+  const nightAttendanceCountByDate = new Map();
   const warnings = [];
   const shiftDetails = [];
 
@@ -80,6 +81,11 @@ export function buildHv17PremiumGroupsFromShifts({
       nightWindowEnd,
       dayClassificationByDate
     });
+    const firstNightSegment = split.segments.find(segment => segment.isNight);
+    if (firstNightSegment) {
+      nightAttendanceCountByDate.set(firstNightSegment.date,
+        (nightAttendanceCountByDate.get(firstNightSegment.date) ?? 0) + 1);
+    }
     shiftDetails.push({
       date: startDate,
       post: shift.post,
@@ -125,7 +131,7 @@ export function buildHv17PremiumGroupsFromShifts({
     }
     if (band.isSunday) quantities.sunday_work = hours;
     if (band.isPublicHoliday) quantities.public_holiday_work = hours;
-    if (band.isNight && nightAttendanceType) quantities.night_attendance_allowance = 1;
+    if (band.isNight && nightAttendanceCountByDate.has(band.date)) {\n      quantities.night_attendance_allowance = nightAttendanceCountByDate.get(band.date);\n    }
     if (isWeeklyRest) quantities.weekly_rest_compensation = 1;
 
     return {
