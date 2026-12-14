@@ -6,16 +6,16 @@
 const euroCents = value => {
   if (typeof value === "number" && Number.isFinite(value)) return Math.round(value * 100);
   if (typeof value !== "string") return null;
-  let s = value.trim().replace(/[€\\s]/g, "");
+  let s = value.trim().replace(/[€\s]/g, "");
   if (!s) return null;
-  if (/^-?\\d{1,3}(\\.\\d{3})*,\\d{1,2}$/.test(s)) s = s.replace(/\\./g, "").replace(",", ".");
-  else if (/^-?\\d+,\\d{1,2}$/.test(s)) s = s.replace(",", ".");
-  else if (!/^-?\\d+(\\.\\d{1,2})?$/.test(s)) return null;
+  if (/^-?\d{1,3}(\.\d{3})*,\d{1,2}$/.test(s)) s = s.replace(/\./g, "").replace(",", ".");
+  else if (/^-?\d+,\d{1,2}$/.test(s)) s = s.replace(",", ".");
+  else if (!/^-?\d+(\.\d{1,2})?$/.test(s)) return null;
   const n = Number(s);
   return Number.isFinite(n) ? Math.round(n * 100) : null;
 };
 const euros = cents => cents == null ? null : Number((cents / 100).toFixed(2));
-const norm = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const norm = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 function applicable(item, { ccnl, section, level, date }) {
   return item && item.status === "source_verified" &&
@@ -35,7 +35,7 @@ export function compareExpectedPayrollItems({
   expectedItems = [], paidLines = [], profile = {}, competenceDate, toleranceCents = 1
 } = {}) {
   if (!Array.isArray(expectedItems) || !Array.isArray(paidLines)) throw new TypeError("expectedItems and paidLines must be arrays");
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(competenceDate || ""))) throw new TypeError("competenceDate must be YYYY-MM-DD");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(competenceDate || ""))) throw new TypeError("competenceDate must be YYYY-MM-DD");
   const eligible = expectedItems.filter(item => applicable(item, {
     ccnl: profile.ccnl || "HV17", section: profile.section, level: profile.level, date: competenceDate
   }));
