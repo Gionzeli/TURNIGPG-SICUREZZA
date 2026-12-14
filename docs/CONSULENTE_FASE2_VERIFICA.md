@@ -403,3 +403,10 @@ La documentazione è stata aggiornata successivamente; non cambia il codice veri
 - Può riportare l'importo stampato solo se la riga è letta e inclusa nel registro contabile senza duplicati. Non calcola l'importo dovuto, non applica percentuali e non conclude che il riposo non sia stato recuperato.
 - Test dedicati per quantità uguale, quantità diversa, unità non verificata e riga duplicata. La nuova esecuzione CI deve terminare prima di dichiarare i test superati.
 - Modulo e test restano nella PR consulente isolata; nessuna modifica ai lettori operativi, OCR, Service Worker, calendario, storage o dati dell'app.
+
+
+### Esito CI — revisione riposi (14/12/2026)
+
+- Dopo la correzione della validazione delle date e della normalizzazione delle causali, CI sul commit `2deb1dfeeacc973cd7f411617821e6e8f3d90702`: motore HV17 **347/347 test superati**, consulente **5/5 superati**, 0 errori.
+- Entrambi i workflow GitHub Actions: **success**.
+- Il controllo è documentale e quantitativo; non certifica il diritto alla maggiorazione né il mancato recupero del riposo.
