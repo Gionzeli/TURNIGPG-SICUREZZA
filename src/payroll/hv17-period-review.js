@@ -241,6 +241,13 @@ export function reviewHv17PayrollPeriod({
     ...absences.warnings,
     ...profileWarnings.map(reason => ({ source: "profilo contrattuale", reason }))
   ];
+  if (premiumShiftGrouping?.warnings?.length) {
+    warnings.push({
+      source: "segmentazione maggiorazioni dai turni",
+      reason: "Uno o più turni non sono stati segmentati completamente.",
+      details: premiumShiftGrouping.warnings
+    });
+  }
   if (g4LeaveBalanceExtraction && g4LeaveBalanceExtraction.status !== "extracted") {
     warnings.push({
       source: "saldi ferie/permessi G4",
@@ -310,7 +317,7 @@ export function reviewHv17PayrollPeriod({
   const profileValid = contractProfile === null || normalizedProfile !== null;
   const status = comparisonError
     ? "review-blocked-invalid-comparison-input"
-    : !profileValid || !allShiftRowsComplete || adapted.unknownPayrollItems.length || hoursComparison?.hasOverlappingShifts || premiumReviewError || (premiumPayrollReview && premiumPayrollReview.status !== "premium-review-complete")
+    : !profileValid || !allShiftRowsComplete || adapted.unknownPayrollItems.length || hoursComparison?.hasOverlappingShifts || premiumReviewError || premiumShiftGrouping?.warnings?.length || (premiumPayrollReview && premiumPayrollReview.status !== "premium-review-complete")
       ? "review-requires-manual-review"
       : hoursComparison?.discrepancies.length || absences.discrepancies.length || premiumPayrollReview?.items?.some(item => item.status === "amount-difference-review")
         ? "review-discrepancies-found"
