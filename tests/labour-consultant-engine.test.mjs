@@ -84,3 +84,29 @@ test("uses seniority steps only when an explicit count is supplied", () => {
   assert.equal(steps.amountCents, 8452);
   assert.equal(report.expectedVsPaid.items.some(item => item.code === "seniority_step"), true);
 });
+
+
+test("compares calculated Sunday allowance from shifts with the payslip line", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-01",
+    shifts: [{
+      date: "2026-09-19",
+      type: "turno",
+      start_time: "22:00",
+      end_time: "06:00",
+      hours: 8,
+      post: "Postazione test"
+    }],
+    parsedPayroll: {
+      payroll_items: [
+        { label: "Indennità lavoro domenicale", competence: 4.26 }
+      ]
+    }
+  });
+  const sunday = report.expectedVsPaid.items.find(item => item.code === "sunday_allowance");
+  assert.equal(sunday.expected, 4.26);
+  assert.equal(sunday.paid, 4.26);
+  assert.equal(sunday.status, "matched");
+});
