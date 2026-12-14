@@ -365,7 +365,7 @@ export function adaptHv17ReaderResults({
     const hoursComparisonCategory = ["night-overtime-35", "overtime-25", "sunday-holiday-premium-50", "sixth-day-allowance"].includes(specificMapping?.role)
       ? null
       : mapping.category;
-    const canCompareHours = Boolean(hoursComparisonCategory && unit === "hours" && quantityCandidate !== null);
+    const canReadHours = Boolean(mapping.category && unit === "hours" && quantityCandidate !== null);
     return {
       code: String(item?.code ?? ""),
       label,
@@ -394,13 +394,13 @@ export function adaptHv17ReaderResults({
         ratePercent: parseOptionalPayrollNumber(item.calculation.ratePercent)
       } : null,
       quantityUnitSource: explicitUnit !== "unknown" ? "reader-explicit-unit" : unitInfo.unit !== "unknown" ? unitInfo.source : quantityInfo.source,
-      hours: canCompareHours ? quantityCandidate : null,
+      hours: canReadHours ? quantityCandidate : null,
       amount,
       amountKind: amountSource,
       accountingType: specificMapping?.accountingCategory ?? amountSource,
       amountParseStatus: rawAmount === null ? "not-available" : amount === null ? "unparsed" : "parsed",
       evidence: String(item?.evidence ?? ""),
-      comparisonStatus: canCompareHours ? "candidate" : "manual-review"
+      comparisonStatus: hoursComparisonCategory && canReadHours ? "candidate" : "manual-review"
     };
   });
 
