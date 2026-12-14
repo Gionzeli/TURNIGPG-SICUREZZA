@@ -49,7 +49,7 @@ Il modulo `src/core/payroll/salary-reference.mjs` gestisce componenti mensili (p
 - Solo una paga base con fonte contrattuale verificata può essere indicata come minimo contrattuale.
 - Non sono stati inseriti nel repository gli importi personali del cedolino di esempio.
 
-Il modello è ancora isolato: non modifica il calcolo visibile nell'app e non cambia i parametri già salvati dagli utenti.
+Il modello resta separato dai parametri legacy: non modifica i calcoli economici già presenti nell'app e non cambia i parametri già salvati dagli utenti.
 
 
 ## Registro voci e riconciliazione del cedolino
@@ -61,7 +61,7 @@ Il modulo `src/core/payroll/payroll-ledger.mjs` normalizza le colonne già ricon
 - Le righe potenzialmente duplicate vengono segnalate, mai cancellate o sommate alla cieca.
 - Le differenze sono mostrate come anomalie da verificare; il motore non modifica il netto o le voci importate.
 
-Collegamento parziale già presente in `index.html`: durante l'anteprima cedolino viene richiamato `payroll-ledger-adapter.mjs` e mostrato un rapporto di controllo con competenze, trattenute, netto, coerenza aritmetica, totali mancanti e possibili duplicati. Il rapporto è in sola lettura: non persiste il registro e non modifica i dati originali. Restano da verificare i casi reali Securpol/G4 e l'eventuale persistenza strutturata.
+Collegamento all'anteprima già presente in `index.html`: durante `aiImport()` viene richiamato `payroll-ledger-adapter.mjs` e mostrato un rapporto di controllo con competenze, trattenute, netto, coerenza aritmetica, totali mancanti, possibili duplicati e avvisi. Il rapporto è in sola lettura e non modifica i dati originali. L'importazione conserva separatamente le voci economiche riconosciute e lo statino presenze. La persistenza strutturata del registro resta intenzionalmente non attivata.
 
 
 ## Regole fiscali 2026 verificate
@@ -87,11 +87,11 @@ Aggiunte funzioni pure per derivare le date dal registro turni. Richiedono sezio
 
 
 ## Classificazione riposi nel ciclo GPG 6+1+1
-Il modulo isolato `gpg-rest-cycle.mjs` aggiunge una classificazione prudente dei soli riposi esplicitamente presenti nei turni:
+Il modulo `gpg-rest-cycle.mjs` aggiunge una classificazione prudente dei soli riposi esplicitamente presenti nei turni:
 - `riposo_compensativo` esplicito nel PDF → `compensatory_rest`;
 - `riposo` dopo un turno del giorno precedente che attraversa la mezzanotte → `smonto`;
 - `riposo` esplicito dopo un turno diurno o senza evidenza di notte → `weekly_rest`.
-Non crea giornate mancanti e non deduce il compensativo dalla sola posizione nel calendario: per riconoscere tutto il ciclo 6+1+1 servono sequenza completa e causali attendibili. La classificazione è collegata a `local-document-reader.js`: dopo `parseShifts` i record vengono decorati con `rest_role` e `cycle_basis`, senza cambiare data, orari, postazione o causale originale. Non crea giornate mancanti e non deduce il compensativo dalla sola posizione nel calendario.
+Non crea giornate mancanti e non deduce il compensativo dalla sola posizione nel calendario: per riconoscere tutto il ciclo 6+1+1 servono sequenza completa e causali attendibili. La classificazione è collegata al percorso effettivo `shift-document-reader.js`: dopo `parseShiftCandidates` i record vengono decorati con `rest_role` e `cycle_basis`, senza cambiare data, orari, postazione o causale originale. I metadati vengono mantenuti nei turni importati e corretti. Non crea giornate mancanti e non deduce il compensativo dalla sola posizione nel calendario.
 
 
 ## Segmentazione delle fasce orarie e motore maggiorazioni (struttura tecnica)
@@ -157,3 +157,24 @@ Nel percorso effettivo `shift-document-reader.js` la classificazione `gpg-rest-c
 L'anteprima turni richiama i moduli già esistenti `shift-premium-engine.mjs` e `hv17-6-1-1-overtime.mjs`: mostra minuti notturni, minuti domenicali e candidati giornalieri di straordinario per il sistema 6+1+1. Non calcola importi di maggiorazione e avverte che autorizzazioni, pause, recuperi e accordi vanno verificati. La segmentazione temporale non viene duplicata nell'interfaccia.
 
 Verifica automatica GitHub Actions sul commit `4ee993101cd38ddd23c8747e9f357b9e79f29bfa`: 82 test superati, 0 falliti. Il controllo include il test del percorso lettore turni effettivo e la verifica sintattica dell'applicazione. Restano necessari i test manuali su PDF reali Securpol/G4 e la verifica che i dati importati siano coerenti con il cedolino. Nessun merge su `main` e nessun deploy pubblico.
+
+
+## Integrazione anteprima turni — completata sul branch
+`index.html` richiama i moduli esistenti `shift-premium-engine.mjs` e `hv17-6-1-1-overtime.mjs` durante l'anteprima turni. Mostra minuti notturni, minuti domenicali e candidati allo straordinario giornaliero; conserva inoltre `rest_role` e `cycle_basis` nei record importati/corretti. Non attribuisce importi economici alle maggiorazioni non verificate e avvisa che pause, autorizzazioni, recuperi e accordi aziendali devono essere controllati.
+
+## Stato reale della fase 2 dopo integrazione
+Completati sul branch:
+- catalogo regole e componenti paga versionate;
+- registro cedolino e adapter dal parser;
+- controllo del registro nell'anteprima cedolino;
+- regola buono pasto GPG confermata dall'utente, con esclusioni e test;
+- classificazione prudente riposo/smonto/compensativo nel lettore turni effettivo;
+- analisi notturno/domenicale e candidati straordinario nell'anteprima turni;
+- test automatici CI: 82 superati, 0 falliti (commit funzionale `4ee993101cd38ddd23c8747e9f357b9e79f29bfa`).
+
+## Lavoro ancora da fare — senza ripetere i collaudi già eseguiti
+1. Completare il catalogo con regole retributive effettivamente verificabili per settore, livello, sistema di orario e accordi aziendali; le voci non dimostrate restano non applicabili.
+2. Integrare nel motore il confronto strutturato tra statino presenze, turni e voci cedolino, riutilizzando i dati già importati/trascritti e producendo solo differenze nuove o non risolte.
+3. Definire una persistenza versionata e reversibile del registro e delle evidenze, senza sovrascrivere i dati originali.
+4. Eseguire un collaudo end-to-end con documenti Securpol/G4 già acquisiti, senza ricalcolare manualmente settembre né chiedere nuovamente trascrizioni.
+5. Solo dopo approvazione esplicita, pianificare integrazione nella versione pubblica; nessun merge o deploy è autorizzato da questo aggiornamento.
