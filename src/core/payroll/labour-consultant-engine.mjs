@@ -28,6 +28,7 @@ export function buildLabourConsultantReport({
   level,
   competenceDate,
   salaryComponents = [],
+  senioritySteps = null,
   shifts = [],
   attendance = [],
   parsedPayroll = null,
@@ -48,7 +49,7 @@ export function buildLabourConsultantReport({
   }
 
   const catalogComponents = ccnl === "HV17"
-    ? getHv17SalaryComponents({ section, level, date: competenceDate })
+    ? getHv17SalaryComponents({ section, level, date: competenceDate, senioritySteps })
     : [];
   const usableSuppliedComponents = salaryComponents.filter(item =>
     item && (item.status === "source_verified" || item.status === "pending_verification")
