@@ -90,6 +90,9 @@ export function buildLabourConsultantReport({
   const contractRules = ccnl === "HV17" && section === "gpg"
     ? getHv17GpgEconomicRules({ date: competenceDate })
     : [];
+  const fixedAllowances = ccnl === "HV17" && section === "gpg"
+    ? calculateHv17GpgFixedAllowances({ shifts, competenceDate, holidays })
+    : { status: "not_applicable", items: [], pending: [], totalCents: 0, total: 0, note: "Indennità fisse disponibili soltanto per GPG HV17." };
   const componentLabels = { base_pay: "Paga base", seniority_step: "Scatti di anzianità", fixed_allowance: "Indennità fissa", personal_allowance: "Superminimo / assegno personale" };
   const calculatedAllowanceExpectations = [...fixedAllowances.items.reduce((map, item) => {
     const current = map.get(item.code) || { code: item.code, label: item.label, amountCents: 0, dates: [], evidence: [] };
