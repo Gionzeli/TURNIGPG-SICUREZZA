@@ -69,3 +69,30 @@ test("does not use a duplicate payroll line as reliable compensation evidence", 
   assert.equal(result.status, "duplicate-payroll-evidence-review");
   assert.equal(result.printedAmount, null);
 });
+
+
+test("keeps the G4 sixth-day allowance separate from Securpol weekly-rest compensation", () => {
+  const result = reviewHv17RestCompensation({
+    adaptedResult: adapted({
+      shifts: [{ date: "2026-12-01", kind: "rest" }],
+      payrollLines: [{
+        payrollRole: "sixth-day-allowance",
+        quantity: 1, quantityUnit: "days"
+      }],
+      ledgerRows: [{
+        amount: 12.5, amountParseStatus: "parsed", includedInTotals: true,
+        duplicateCandidate: false
+      }]
+    })
+  });
+  assert.equal(result.status, "no-payroll-role-evidence");
+  assert.equal(result.printedQuantity, null);
+  assert.equal(result.printedAmount, null);
+  assert.equal(result.payrollEvidence.length, 1);
+  assert.equal(result.payrollEvidence[0].role, "sixth-day-allowance");
+  assert.equal(result.payrollEvidence[0].printedQuantity, 1);
+  assert.equal(result.payrollEvidence[0].printedAmount, 12.5);
+  assert.equal(result.payrollEvidence[0].relationshipToWeeklyRest,
+    "distinct-role-not-equivalent-to-weekly-rest");
+  assert.equal(result.recoveryLinkageVerified, false);
+});
