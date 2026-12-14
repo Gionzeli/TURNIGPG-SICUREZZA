@@ -68,3 +68,10 @@ test("line normalization keeps tax base separate from withholding", () => {
   assert.equal(result.line.taxBaseCents, 223400);
   assert.equal(result.line.withholdingCents, 20531);
 });
+
+
+test("a line without a label is rejected rather than silently imported", () => {
+  const result = normalizePayrollLine({ competence: 100 });
+  assert.equal(result.line, null);
+  assert.deepEqual(result.errors, ["label is required"]);
+});
