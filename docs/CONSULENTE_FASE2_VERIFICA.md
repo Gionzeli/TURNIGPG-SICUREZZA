@@ -459,3 +459,14 @@ La documentazione è stata aggiornata dopo la verifica; nessun codice operativo 
 
 - Verifica finale segmentazione turni: workflow HV17 **355/355 test superati, 0 falliti** sul commit funzionale `97e635d754c2677257a73df0d7c45749100df3c5`.
 - I test coprono passaggio della mezzanotte, conteggio domenicale sulla sola data corretta, presenza notturna non duplicata, singolo evento di riposo e mappatura prudente dell'indennità di rischio su servizio fisso diurno.
+
+
+## Prima interfaccia di verifica periodo HV17 — 14/12/2026
+
+- Aggiunta la pagina isolata `consulente-verifica.html`, raggiungibile dalla pagina `consulente.html` senza cambiare il collegamento Gemini testuale.
+- La pagina importa direttamente `reviewHv17PayrollPeriod` e presenta i campi del profilo HV17, la fascia notturna esplicita, le tipologie di servizio, le date di riposo/recupero e le basi economiche eventualmente verificate.
+- Mostra segmenti generati per data/fascia, confronto ore, confronto maggiorazioni attese/pagate, controlli aritmetici e avvisi.
+- La fascia notturna non è precompilata; non vengono presunti orari, tipologia notturna/rischio, date di riposo, recuperi o basi economiche.
+- Limite attuale dichiarato nella UI: la pagina riceve un pacchetto JSON con `shiftResult` e `payrollResult` nel formato dei lettori; non è ancora collegata direttamente alla memoria dei lettori PDF della PWA e non carica PDF. Questo passaggio è necessario prima di poterla usare come flusso automatico senza esportazione.
+- Nessun documento viene inviato a Gemini; nessun dato viene scritto nell'app o nello storage. Nessuna modifica ai lettori PDF/OCR, `index.html`, Service Worker, calendario o storage.
+- PR #52 resta in bozza, senza merge né deploy. I test CI del commit d'interfaccia devono terminare prima di dichiarare la pagina verificata.
