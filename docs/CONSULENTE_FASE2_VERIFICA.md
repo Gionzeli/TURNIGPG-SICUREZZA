@@ -273,3 +273,15 @@ Individuato nel campione Securpol il riepilogo di pagina 3 con le colonne Residu
 L'orchestratore usa l'estrazione Securpol solo con azienda dichiarata SECURPOL SPA e testo pagina fornito; saldi espliciti del lettore hanno precedenza. La formula verificata è un controllo aritmetico, non una certificazione del diritto alle ferie o della correttezza del periodo di maturazione.
 
 CI sul commit codice `8983c4d82066991e85f08659ae8126707dfedf29`: motore HV17 **320/320 superati**, 0 falliti, sintassi OK; consulente **5/5 superati**. Totale 325/325. Nessuna modifica ai lettori operativi, OCR, Service Worker, calendario, storage o dati della PWA.
+
+
+## Ripresa fase 2 — quadratura dei saldi G4 e stato mensile delle assenze
+
+- L'estrattore G4 Cedolino TS ora controlla la formula apertura + maturato - goduto = residuo esclusivamente quando tutti e quattro i valori sono espliciti e numerici.
+- Celle vuote restano null: non vengono interpretate come zero e non si inventano movimenti.
+- Ogni categoria (ferie, permessi, ROL, festività, flessibilità, banca ore) conserva il proprio esito: match, mismatch o non verificabile per valori incompleti.
+- La riconciliazione assenze espone gli esiti della formula e segnala le categorie con mismatch o dati insufficienti.
+- La verifica aritmetica non attribuisce spettanze, non converte ore/giorni e non modifica il saldo stampato.
+- I saldi Securpol/Zucchetti continuano a usare la verifica già presente con unità GG/ORE stampata.
+- Test GitHub Actions sul commit `ad5bbf24abb998c2d319f2ecccd14ec478a91cc7`: motore HV17 **323/323 superati**, 0 falliti; consulente **5/5 superati**, 0 falliti. Totale **328/328**.
+- Nessuna modifica ai lettori PDF/OCR, `index.html`, Service Worker, calendario, storage o dati operativi. PR #52 resta in bozza, non unita e non distribuita.
