@@ -1175,6 +1175,7 @@ document.addEventListener("click",async e=>{
   }
   const report=labourConsultantEngine.buildLabourConsultantReport({
    ccnl:"HV17",section,level,competenceDate,salaryComponents,
+   senioritySteps:X.payrollItemsMeta?.senioritySteps??S.profile?.senioritySteps??null,
    shifts:S.shifts.filter(s=>s.date&&s.date.startsWith(S.month)),
    attendance,parsedPayroll,scheduleSystem:section==="gpg"?"6+1+1":null
   });
