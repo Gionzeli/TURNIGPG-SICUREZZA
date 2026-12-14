@@ -12,6 +12,7 @@ import { reconcileShiftAttendance } from "./shift-attendance-reconciliation.mjs"
 import { calculateMealVouchersFromShifts } from "./rule-catalog.mjs";
 import { compareExpectedPayrollItems } from "./expected-vs-paid.mjs";
 import { getHv17SalaryComponents } from "./hv17-salary-tables.mjs";
+import { getHv17GpgEconomicRules } from "./hv17-gpg-economic-rules.mjs";
 
 function money(cents) {
   return cents == null ? null : Number((cents / 100).toFixed(2));
@@ -84,6 +85,9 @@ export function buildLabourConsultantReport({
     ? adaptParsedPayroll(parsedPayroll)
     : { status: "not_provided", reconciliation: null, warnings: [] };
   const mealVouchers = calculateMealVouchersFromShifts({ section, shifts });
+  const contractRules = ccnl === "HV17" && section === "gpg"
+    ? getHv17GpgEconomicRules({ date: competenceDate })
+    : [];
   const componentLabels = { base_pay: "Paga base", seniority_step: "Scatti di anzianità", fixed_allowance: "Indennità fissa", personal_allowance: "Superminimo / assegno personale" };
   const expectedItems = [
     ...salary.components.map(item => ({ ...item, label: componentLabels[item.code] || item.code })),
@@ -125,6 +129,7 @@ export function buildLabourConsultantReport({
     attendance: attendanceCheck,
     payroll,
     expectedVsPaid,
+    contractRules,
     mealVouchers,
     alerts,
     safeguards: {
