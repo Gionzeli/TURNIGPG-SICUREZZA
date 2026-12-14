@@ -93,3 +93,17 @@ export function calculateMealVouchers({ section, serviceDates = [] } = {}) {
     dates: eligibleDates
   };
 }
+
+
+/** Derive eligible voucher dates from actual service records. Paid leave is not on-post work. */
+export function eligibleMealVoucherDates({ section, shifts = [] } = {}) {
+  if (section !== "gpg" || !Array.isArray(shifts)) return [];
+  const eligible = shifts.filter(shift => shift && validIsoDate(shift.date) &&
+    ["turno", "turno_riposo"].includes(shift.type) && Number(shift.hours) > 0 &&
+    String(shift.post || "").trim().length > 0);
+  return [...new Set(eligible.map(shift => shift.date))].sort();
+}
+
+export function calculateMealVouchersFromShifts({ section, shifts = [] } = {}) {
+  return calculateMealVouchers({ section, serviceDates: eligibleMealVoucherDates({ section, shifts }) });
+}
