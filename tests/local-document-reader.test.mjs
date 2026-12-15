@@ -263,6 +263,18 @@ SH STRAORD.FEST. 4,45hm`;
   assert.equal(attendance.days[1].overtime_hours, 4.75);
   const payroll = __test.parsePayroll("SECURPOL SPA\\nNOVEMBRE 2026", [], statino);
   assert.equal(payroll.attendance.totals.straordinario, 90);
+
+  const october = __test.parsePayrollAttendanceFromText(`Ottobre 2026
+GI 1 7,15 0,45 ST 0,45
+DO 4 7,15 4,45 SH 4,45
+Ore ordinarie 188,30hm
+ST STRAORDINARIO 82,45hm
+SH STRAORD.FEST. 4,45hm`);
+  assert.equal(october.totals.straordinario_feriale, 82.75);
+  assert.equal(october.totals.straordinario_festivo, 4.75);
+  assert.equal(october.totals.straordinario, 87.5);
+  assert.equal(october.days[1].codes.includes("SH"), true);
+  assert.equal(october.days[1].overtime_hours, 4.75);
 });
 
 test("riconosce i campi principali e le voci di un cedolino G4 HV17", () => {
