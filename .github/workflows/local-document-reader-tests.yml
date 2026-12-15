@@ -58,6 +58,17 @@ jobs:
             page.on("pageerror", error => errors.push(error.stack || error.message));
             await page.goto("http://127.0.0.1:8000/tests/browser/shift-pdfjs-import.html", { waitUntil: "load", timeout: 20000 });
             await page.locator("#run").click({ timeout: 10000 });
+            const review = page.locator('[role="dialog"][aria-label="Revisione privacy documento"]');
+            await review.waitFor({ state: "visible", timeout: 30000 });
+            await review.getByRole("button", { name: "Aggiungi area da oscurare" }).click();
+            const previewCanvas = review.locator("canvas");
+            const canvasBox = await previewCanvas.boundingBox();
+            assert.ok(canvasBox && canvasBox.width > 100 && canvasBox.height > 100, "Anteprima pagina non renderizzata.");
+            await page.mouse.move(canvasBox.x + 45, canvasBox.y + 45);
+            await page.mouse.down();
+            await page.mouse.move(canvasBox.x + 115, canvasBox.y + 105);
+            await page.mouse.up();
+            await review.getByRole("button", { name: "Chiudi controllo" }).click();
             await page.waitForFunction(() => /^(PASS|FAIL)/.test(document.querySelector("#status")?.textContent || ""), null, { timeout: 60000 });
             const status = await page.locator("#status").textContent();
             const details = await page.locator("#result").textContent();
