@@ -57,6 +57,8 @@ test("rejects empty or out-of-page masks instead of silently skipping them", () 
 test("JPEG metadata inspector allows JFIF but rejects EXIF/XMP/IPTC/comment markers", () => {
   const jfif = new Uint8Array([0xff,0xd8,0xff,0xe0,0x00,0x04,0x00,0x00,0xff,0xda,0x00,0x02,0xff,0xd9]);
   const exif = new Uint8Array([0xff,0xd8,0xff,0xe1,0x00,0x04,0x12,0x34,0xff,0xda,0x00,0x02,0xff,0xd9]);
+  const iccPayload = [...new TextEncoder().encode("ICC_PROFILE\\0"), 1, 1];
+  const icc = new Uint8Array([0xff,0xd8,0xff,0xe2,0x00,0x10,...iccPayload,0xff,0xda,0x00,0x02,0xff,0xd9]);
   const clean = inspectJpegMetadata(jfif);
   assert.equal(clean.valid, true);
   assert.equal(clean.reachedScan, true);
@@ -65,5 +67,8 @@ test("JPEG metadata inspector allows JFIF but rejects EXIF/XMP/IPTC/comment mark
   assert.equal(flagged.valid, true);
   assert.equal(flagged.metadataFree, false);
   assert.deepEqual(flagged.metadataMarkers, [0xe1]);
+  const colorProfile = inspectJpegMetadata(icc);
+  assert.equal(colorProfile.valid, true);
+  assert.equal(colorProfile.metadataFree, true);
   assert.equal(inspectJpegMetadata(new Uint8Array([1,2,3])).valid, false);
 });
