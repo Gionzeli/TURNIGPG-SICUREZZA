@@ -104,3 +104,8 @@ Questa ispezione conferma che il controllo non può fermarsi alla prima pagina e
 ### Etichette di firma
 
 Il lettore segnala ora le etichette testuali riconosciute come “firma” o “firma del dipendente” come candidati `signature_label`. Il riquadro evidenzia soltanto l'etichetta OCR: non rileva la grafia della firma, non individua in modo affidabile firme o timbri grafici e non li oscura automaticamente. L'area della firma e i timbri devono essere individuati e oscurati manualmente nella revisione pagina per pagina. La categoria `signature` resta non supportata e il documento resta non condivisibile.
+
+
+## Blocco copia senza maschere — dicembre 2026
+
+La creazione della copia PDF raster viene ora rifiutata se non è stata aggiunta almeno un'area manuale da oscurare. Il controllo è applicato sia nell'interfaccia sia nel generatore, così non può essere aggirato chiamando direttamente il modulo. Restano obbligatorie la conferma visiva di tutte le pagine e la verifica umana della copertura delle maschere. La presenza di almeno una maschera non dimostra che tutti i dati personali siano stati coperti: `safeToShare` e `shareAuthorized` restano `false`, e Gemini rimane bloccato.
