@@ -45,6 +45,10 @@ export async function buildReviewedImageOnlyPdf({
     }
     maskMap.set(pageNumber, entry.masks);
   }
+  const totalRequestedMasks = [...maskMap.values()].reduce((total, masks) => total + masks.length, 0);
+  if (totalRequestedMasks < 1) {
+    throw new Error("Aggiungi e controlla almeno un'area da oscurare prima di creare la copia.");
+  }
   const pdfjs = await loadPdfJs();
   const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
   try {
