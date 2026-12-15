@@ -150,6 +150,7 @@ export async function openPrivacyReview({ file, review } = {}) {
     if(valid.length)manualMasks.set(number,valid);
   }
   const candidatesByPage = new Map();
+  const privacyTargetsByPage = new Map();
   for (const item of candidates) {
     if (!candidatesByPage.has(item.pageNumber)) candidatesByPage.set(item.pageNumber,[]);
     candidatesByPage.get(item.pageNumber).push(item);
@@ -206,8 +207,15 @@ export async function openPrivacyReview({ file, review } = {}) {
   draw.addEventListener("click",()=>{drawMode=!drawMode;canvas.dataset.drawMode=String(drawMode);draw.textContent=drawMode?"Termina aggiunta aree":"Aggiungi area da oscurare";status.textContent=drawMode?"Trascina sul documento per delimitare un'area.":"Modalità disegno disattivata."});
   undo.addEventListener("click",()=>{const list=getMasks(pageNumber);if(list.length){list.pop();manualMasks.set(pageNumber,list);reviewedPages.delete(pageNumber)}renderPage()});
   markReviewed.addEventListener("click",()=>{
-    if(reviewedPages.has(pageNumber))reviewedPages.delete(pageNumber);else reviewedPages.add(pageNumber);
-    renderPage();
+    if(reviewedPages.has(pageNumber)){reviewedPages.delete(pageNumber);renderPage();return;}
+    const targets=privacyTargetsByPage.get(pageNumber)||[];
+    const masks=getMasks(pageNumber);
+    const uncovered=targets.filter(target=>!privacyTargetCoveredByMask(target,masks,0.9));
+    if(uncovered.length){
+      status.textContent="Conferma bloccata: "+uncovered.length+" riquadri automatici (PII/QR/barcode) non risultano coperti da maschere manuali nere per almeno il 90%. Oscurali, poi riprova. Firma e timbri restano controllo visivo.";
+      return;
+    }
+    reviewedPages.add(pageNumber);renderPage();
   });
   const pointerPoint=event=>{const rect=canvas.getBoundingClientRect();return {x:(event.clientX-rect.left)*canvas.width/rect.width,y:(event.clientY-rect.top)*canvas.height/rect.height}};
   canvas.addEventListener("pointerdown",event=>{if(!drawMode)return;drawing=true;start=pointerPoint(event);canvas.dataset.pointerDown="true";try{canvas.setPointerCapture?.(event.pointerId)}catch{}});
@@ -243,6 +251,11 @@ export async function openPrivacyReview({ file, review } = {}) {
       currentPage={width:canvas.width,height:canvas.height};
     }
     const barcodeScan=await detectBarcodesOnCanvas(canvas);
+    const privacyTargets=[];
+    for(const barcode of barcodeScan.candidates){
+      privacyTargets.push({x0:barcode.bbox.x0/canvas.width,y0:barcode.bbox.y0/canvas.height,
+        x1:barcode.bbox.x1/canvas.width,y1:barcode.bbox.y1/canvas.height,category:barcode.category});
+    }
     canvas.dataset.barcodeScanStatus=barcodeScan.status;
     canvas.dataset.barcodeCount=String(barcodeScan.candidates.length);
     for(const item of barcodeScan.candidates){
@@ -257,8 +270,11 @@ export async function openPrivacyReview({ file, review } = {}) {
     for(const item of sourceCandidates){
       const box=mapPrivacyBoxToViewport(item.bbox,sourceWidth,sourceHeight,canvas.width,canvas.height);
       if(!box)continue;
+      privacyTargets.push({x0:box.x0/canvas.width,y0:box.y0/canvas.height,
+        x1:box.x1/canvas.width,y1:box.y1/canvas.height,category:item.category});
       ctx.save();ctx.strokeStyle="#ffb000";ctx.lineWidth=Math.max(2,canvas.width/650);ctx.setLineDash([7,4]);ctx.strokeRect(box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);ctx.restore();
     }
+    privacyTargetsByPage.set(pageNumber,privacyTargets);
     pageSizes.set(pageNumber,{width:canvas.width,height:canvas.height});
     for(const normalized of getMasks(pageNumber)){
       const box={x0:normalized.x0*canvas.width,y0:normalized.y0*canvas.height,x1:normalized.x1*canvas.width,y1:normalized.y1*canvas.height};
