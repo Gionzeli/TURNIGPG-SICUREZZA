@@ -85,3 +85,28 @@ test("flags unreadable withholding values as incomplete detail", () => {
   assert.equal(result.reconciliationStatus, "detail_incomplete");
   assert.equal(result.unreadableWithholdingLineCount, 1);
 });
+
+
+test("Securpol September keeps meal vouchers and COASCO figurative amount outside cash deductions", () => {
+  const result = summarizePayrollWithholdings([
+    { code: "001226", label: "Buoni pasto CIT BARI BAT", withholding: 68.77 },
+    { code: "004101", label: "CONTRIBUTO COASCO (FIG.)", withholding: 1468.88 },
+    { code: "400033", label: "Cessione salari", withholding: 64.00 },
+    { code: "ZPS000", label: "Trattenuta sindacale", withholding: 14.69 },
+    { code: "Z00000", label: "Contributo IVS", withholding: 205.31 },
+    { code: "Z00055", label: "FIS D.Lgs.148/2015 oltre 15dip", withholding: 5.96 },
+    { code: "Z00071", label: "Contributo CIGS", withholding: 6.71 },
+    { code: "000097", label: "CONTR COASCO", withholding: 1.47 },
+    { code: "F03020", label: "Ritenute IRPEF", withholding: 235.71 },
+    { code: "F03326", label: "Imposta sostitutiva L.199/25 c10", withholding: 3.39 },
+    { code: "F09110", label: "Addizionale regionale", withholding: 33.75 },
+    { code: "F09130", label: "Addizionale comunale", withholding: 13.54 },
+    { code: "F09140", label: "Acconto addizionale comunale", withholding: 6.76 }
+  ], 592.00);
+  assert.equal(result.totalClassified, 591.29);
+  assert.equal(result.differenceFromOfficial, -0.71);
+  assert.equal(result.nonCashItems.length, 2);
+  assert.deepEqual(result.nonCashItems.map(item => item.amount), [68.77, 1468.88]);
+  assert.equal(result.other.total, 78.69);
+  assert.equal(result.reconciliationStatus, "detail_difference");
+});
