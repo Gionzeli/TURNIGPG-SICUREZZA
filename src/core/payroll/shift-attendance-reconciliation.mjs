@@ -1,6 +1,7 @@
 /**
  * Conservative reconciliation between imported service shifts and payslip attendance rows.
- * Compares only dates explicitly present in both sources. It never infers missing shifts,
+ * Compares the union of dates in both sources and reports missing app/statino entries.
+ * It never infers missing shifts,
  * treats leave as worked time, or changes source records.
  */
 const MINUTES_TOLERANCE = 1;
