@@ -173,3 +173,21 @@ test("includes a fully verified worked weekly-rest premium in due-versus-paid co
   assert.equal(comparison.paid, 18);
   assert.equal(comparison.status, "matched");
 });
+
+
+test("consultant report preserves explicit compensatory-rest provenance from imported PDF", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-18",
+    shifts: [
+      { date: "2026-09-17", type: "turno", start_time: "22:00", end_time: "06:00", hours: 8 },
+      { date: "2026-09-18", type: "riposo", rest_role: "compensatory_rest", cycle_basis: "explicit_pdf", hours: 0 }
+    ]
+  });
+  const rest = report.restCycle.days.find(day => day.date === "2026-09-18");
+  assert.equal(rest.rest_role, "compensatory_rest");
+  assert.equal(rest.cycle_basis, "explicit_pdf");
+  assert.equal(report.restCycle.totals.compensatoryRestDays, 1);
+  assert.equal(report.restCycle.totals.smontoDays, 0);
+});
