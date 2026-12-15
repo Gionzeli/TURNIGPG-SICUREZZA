@@ -229,13 +229,34 @@ export async function openPrivacyReview({ file, review } = {}) {
     if (!candidatesByPage.has(item.pageNumber)) candidatesByPage.set(item.pageNumber,[]);
     candidatesByPage.get(item.pageNumber).push(item);
   }
-  let pdf=null, imageBitmap=null, settled=false, resolveClosed;
+  let pdf=null, imageBitmap=null, settled=false, resolveClosed, documentHash=null, storageStatus="Salvataggio locale non ancora verificato.";
   const closed = new Promise(resolve => { resolveClosed = resolve; });
   const ctx=canvas.getContext("2d",{alpha:false});
   const getMasks=number=>manualMasks.get(number)||[];
   const totalManualMasks=()=>[...manualMasks.values()].reduce((total,list)=>total+list.length,0);
   const canCreateCopy=()=>reviewedPages.size===pageCount&&totalManualMasks()>0;
-  const closeDialog=()=>{
+  let persistChain=Promise.resolve();
+  const persistReview=()=>{
+    if(!documentHash)return Promise.resolve(false);
+    const snapshot={
+      documentHash,pageCount,
+      confirmedPageNumbers:[...reviewedPages],
+      masksByPage:[...manualMasks.entries()].map(([number,masks])=>({pageNumber:number,masks:masks.map(mask=>({...mask}))}))
+    };
+    persistChain=persistChain.then(()=>savePrivacyReviewState(snapshot)).then(()=>{
+      storageStatus="Revisione salvata sul dispositivo (solo maschere e conferme; PDF originale non copiato nell'archivio privacy).";
+      if(!settled&&status.isConnected)status.textContent+="\\n"+storageStatus;
+      return true;
+    }).catch(error=>{
+      storageStatus="ATTENZIONE: salvataggio persistente non disponibile ("+(error?.message||"errore")+"). La revisione resta solo in memoria.";
+      if(!settled&&status.isConnected)status.textContent+="\\n"+storageStatus;
+      return false;
+    });
+    return persistChain;
+  };
+  const closeDialog=async()=>{
+    if(settled)return;
+    await persistReview();
     if(settled)return;
     settled=true;overlay.remove();
     try{pdf?.destroy?.()}catch{}
@@ -280,7 +301,7 @@ export async function openPrivacyReview({ file, review } = {}) {
   prev.addEventListener("click",()=>{if(pageNumber>1){pageNumber--;renderPage()}});
   next.addEventListener("click",()=>{if(pageNumber<pageCount){pageNumber++;renderPage()}});
   draw.addEventListener("click",()=>{drawMode=!drawMode;canvas.dataset.drawMode=String(drawMode);draw.textContent=drawMode?"Termina aggiunta aree":"Aggiungi area da oscurare";status.textContent=drawMode?"Trascina sul documento per delimitare un'area.":"Modalità disegno disattivata."});
-  undo.addEventListener("click",()=>{const list=getMasks(pageNumber);if(list.length){list.pop();manualMasks.set(pageNumber,list);reviewedPages.delete(pageNumber)}renderPage()});
+  undo.addEventListener("click",()=>{const list=getMasks(pageNumber);if(list.length){list.pop();manualMasks.set(pageNumber,list);reviewedPages.delete(pageNumber);void persistReview()}renderPage()});
   markReviewed.addEventListener("click",()=>{
     if(reviewedPages.has(pageNumber)){reviewedPages.delete(pageNumber);renderPage();return;}
     const targets=privacyTargetsByPage.get(pageNumber)||[];
@@ -290,7 +311,7 @@ export async function openPrivacyReview({ file, review } = {}) {
       status.textContent="Conferma bloccata: "+uncovered.length+" riquadri automatici (PII/QR/barcode) non risultano coperti da maschere manuali nere per almeno il 90%. Oscurali, poi riprova. Firma e timbri restano controllo visivo.";
       return;
     }
-    reviewedPages.add(pageNumber);renderPage();
+    reviewedPages.add(pageNumber);void persistReview();renderPage();
   });
   const pointerPoint=event=>{const rect=canvas.getBoundingClientRect();return {x:(event.clientX-rect.left)*canvas.width/rect.width,y:(event.clientY-rect.top)*canvas.height/rect.height}};
   canvas.addEventListener("pointerdown",event=>{if(!drawMode)return;drawing=true;start=pointerPoint(event);canvas.dataset.pointerDown="true";try{canvas.setPointerCapture?.(event.pointerId)}catch{}});
@@ -300,7 +321,7 @@ export async function openPrivacyReview({ file, review } = {}) {
     if(box.x1-box.x0>=5&&box.y1-box.y0>=5){
       const list=getMasks(pageNumber);
       list.push({x0:box.x0/canvas.width,y0:box.y0/canvas.height,x1:box.x1/canvas.width,y1:box.y1/canvas.height});
-      manualMasks.set(pageNumber,list);reviewedPages.delete(pageNumber);canvas.dataset.lastMask="true"
+      manualMasks.set(pageNumber,list);reviewedPages.delete(pageNumber);canvas.dataset.lastMask="true";void persistReview()
     }
     start=null;renderPage();
   });
@@ -377,7 +398,24 @@ export async function openPrivacyReview({ file, review } = {}) {
       imageBitmap=await createImageBitmap(file);pageCount=1;
     }
     if(!pageCount)throw new Error("Documento senza pagine.");
+    try {
+      documentHash=await hashPrivacyReviewDocument(file);
+      const saved=await loadPrivacyReviewState(documentHash,pageCount);
+      if(saved){
+        manualMasks.clear();
+        for(const entry of saved.masksByPage)manualMasks.set(entry.pageNumber,entry.masks.map(mask=>({...mask})));
+        reviewedPages.clear();
+        for(const number of saved.confirmedPageNumbers)reviewedPages.add(number);
+        storageStatus="Revisione precedente ripristinata dal dispositivo: "+reviewedPages.size+"/"+pageCount+" pagine confermate.";
+      }else{
+        storageStatus="Archivio privacy locale attivo: le maschere e le conferme verranno salvate automaticamente.";
+      }
+    } catch(error) {
+      documentHash=null;
+      storageStatus="ATTENZIONE: archivio privacy locale non disponibile ("+(error?.message||"errore")+"). Non chiudere la schermata se vuoi conservare le modifiche correnti.";
+    }
     await renderPage();
+    status.textContent+="\\n"+storageStatus;
   }catch(error){closeDialog();throw error}
   return await closed;
 }
