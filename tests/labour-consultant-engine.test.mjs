@@ -391,6 +391,7 @@ test("keeps a normal PDF shift separate from a user-confirmed worked weekly-rest
   const day14 = report.restCycle.days.find(x => x.date === "2026-11-14");
   assert.equal(day13.type, "turno");
   assert.equal(day13.rest_role, "weekly_rest");
+  assert.equal(report.restCycle.rule.includes("nessuna giornata viene classificata in base al turno precedente"), true);
   assert.equal(day13.rest_worked, true);
   assert.equal(day14.type, "riposo_compensativo");
   assert.equal(day14.rest_role, "compensatory_rest");
