@@ -548,3 +548,13 @@ test("consultant report rejects overlapping percentage-premium minutes", () => {
     ]
   }), /same minutes/);
 });
+
+test("consultant report clearly marks percentage premiums pending without explicit interval allocation", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-20",
+    shifts: [{ date: "2026-09-20", type: "turno", start_time: "06:00", end_time: "14:00", post: "Postazione domenicale" }]
+  });
+  assert.equal(report.premiumAllocation.status, "awaiting_explicit_allocation");
+  assert.equal(report.premiumAllocation.allocatedPremiumMinutes, 0);
+  assert.ok(report.alerts.some(x => x.includes("manca l’attribuzione esplicita")));
+});
