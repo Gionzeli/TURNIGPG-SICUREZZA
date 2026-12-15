@@ -19,7 +19,7 @@ test("Gemini rifiuta ogni formato finché la redazione locale non è verificata"
     Object.defineProperty(original, "name", { value: name });
     await assert.rejects(
       prepareGeminiInput(original, status),
-      /oscuramento locale dei dati personali non ancora verificato/i
+      /Protezione privacy non attiva/i
     );
     assert.match(status.textContent, /Invio Gemini bloccato/i);
     assert.equal(original.size, 24, "il file originale non deve essere modificato");
