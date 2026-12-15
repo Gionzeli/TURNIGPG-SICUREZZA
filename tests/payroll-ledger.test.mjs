@@ -98,13 +98,13 @@ test("normalization retains quantity, calculation base, rate and page references
 
 test("includes only explicitly identified net additions outside gross pay", () => {
   const result = reconcilePayslip({
-    summary: { grossCompetence: 1593.38, totalWithholding: 268.75, rounding: 0.54, netPay: 1382 },
+    summary: { grossCompetence: 1600.00, totalWithholding: 300.00, rounding: 0.50, netPay: 1357 },
     lines: [
-      { label: "Somma integrativa", net_addition: 56.83 },
+      { label: "Somma integrativa", net_addition: 56.50 },
       { label: "Imponibile fiscale", tax_base: 1183.93 }
     ]
   });
   assert.equal(result.arithmetic.status, "balanced");
-  assert.equal(result.arithmetic.expectedNet, 1382);
-  assert.equal(result.totals.netAdditions, 56.83);
+  assert.equal(result.arithmetic.expectedNet, 1357);
+  assert.equal(result.totals.netAdditions, 56.50);
 });
