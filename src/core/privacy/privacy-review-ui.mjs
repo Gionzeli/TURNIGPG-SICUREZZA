@@ -75,6 +75,7 @@ export async function openPrivacyReview({ file, review } = {}) {
 
   let pageNumber=1, pageCount=0, drawing=false, drawMode=false, start=null, currentPage=null;
   const manualMasks = new Map();
+  const pageSizes = new Map();
   const candidatesByPage = new Map();
   for (const item of candidates) {
     if (!candidatesByPage.has(item.pageNumber)) candidatesByPage.set(item.pageNumber,[]);
@@ -89,7 +90,15 @@ export async function openPrivacyReview({ file, review } = {}) {
     settled=true;overlay.remove();
     try{pdf?.destroy?.()}catch{}
     try{imageBitmap?.close?.()}catch{}
-    resolveClosed({closed:true,manualMaskCount:[...manualMasks.values()].reduce((n,list)=>n+list.length,0),reviewedPageCount:pageCount,shareAuthorized:false});
+    resolveClosed({
+      closed:true,
+      manualMaskCount:[...manualMasks.values()].reduce((n,list)=>n+list.length,0),
+      reviewedPageCount:pageCount,
+      masksByPage:[...manualMasks.entries()].map(([number,masks])=>({pageNumber:number,masks:masks.map(mask=>({...mask}))})),
+      pageSizesByPage:[...pageSizes.entries()].map(([number,size])=>({pageNumber:number,...size})),
+      masksCoordinateSpace:"normalized-page-fraction-0-to-1",
+      shareAuthorized:false
+    });
   };
   close.addEventListener("click",closeDialog);
   overlay.addEventListener("click",event=>{if(event.target===overlay)closeDialog()});
@@ -102,7 +111,11 @@ export async function openPrivacyReview({ file, review } = {}) {
   canvas.addEventListener("pointerup",event=>{
     if(!drawing||!start)return; drawing=false; canvas.dataset.pointerUp="true"; const end=pointerPoint(event);
     const box={x0:Math.min(start.x,end.x),y0:Math.min(start.y,end.y),x1:Math.max(start.x,end.x),y1:Math.max(start.y,end.y)};
-    if(box.x1-box.x0>=5&&box.y1-box.y0>=5){const list=getMasks(pageNumber);list.push(box);manualMasks.set(pageNumber,list);canvas.dataset.lastMask="true"}
+    if(box.x1-box.x0>=5&&box.y1-box.y0>=5){
+      const list=getMasks(pageNumber);
+      list.push({x0:box.x0/canvas.width,y0:box.y0/canvas.height,x1:box.x1/canvas.width,y1:box.y1/canvas.height});
+      manualMasks.set(pageNumber,list);canvas.dataset.lastMask="true"
+    }
     start=null;renderPage();
   });
   canvas.addEventListener("pointercancel",()=>{drawing=false;start=null;renderPage()});
@@ -133,7 +146,9 @@ export async function openPrivacyReview({ file, review } = {}) {
       if(!box)continue;
       ctx.save();ctx.strokeStyle="#ffb000";ctx.lineWidth=Math.max(2,canvas.width/650);ctx.setLineDash([7,4]);ctx.strokeRect(box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);ctx.restore();
     }
-    for(const box of getMasks(pageNumber)){
+    pageSizes.set(pageNumber,{width:canvas.width,height:canvas.height});
+    for(const normalized of getMasks(pageNumber)){
+      const box={x0:normalized.x0*canvas.width,y0:normalized.y0*canvas.height,x1:normalized.x1*canvas.width,y1:normalized.y1*canvas.height};
       ctx.save();ctx.fillStyle="#000";ctx.fillRect(box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);ctx.strokeStyle="#ff4040";ctx.lineWidth=2;ctx.strokeRect(box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);ctx.restore();
     }
     const missing=(review?.missingPageNumbers||[]).includes(pageNumber);
