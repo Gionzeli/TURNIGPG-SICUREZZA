@@ -646,9 +646,9 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     };
     // Keep source precision and the printed column order: Securpol Zucchetti
     // prints base/quantity/unit/amount; G4 prints quantity/base/amount.
-    const printedUnit = row.text.match(/\\b(ORE|GG|MESE)\\b/i)?.[1]?.toUpperCase() || null;
-    const printedRate = row.text.match(/(\\d{1,3}(?:\\.\\d{3})*,\\d{2,5})\\s*%/);
-    if (/^G4\\s+VIGILANZA/i.test(profile.company || "") && amounts.length >= 3) {
+    const printedUnit = row.text.match(/\b(ORE|GG|MESE)\b/i)?.[1]?.toUpperCase() || null;
+    const printedRate = row.text.match(/(\d{1,3}(?:\.\d{3})*,\d{2,5})\s*%/);
+    if (/^G4\s+VIGILANZA/i.test(profile.company || "") && amounts.length >= 3) {
       item.quantity = amounts[0].raw;
       item.base = amounts[1].raw;
     } else if (printedUnit && amounts.length >= 3) {
