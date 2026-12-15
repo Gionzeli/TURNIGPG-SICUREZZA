@@ -1035,3 +1035,24 @@ test("il lettore non dichiara coordinate se Tesseract non restituisce parole uti
   assert.equal(__test.createOcrLayoutPage({ imageWidth: 100, imageHeight: 100, words: [] }, 1), null);
   assert.equal(__test.createOcrLayoutPage({ imageWidth: 0, imageHeight: 100, words: [] }, 1), null);
 });
+
+
+test("Securpol 13-15 novembre 2026 preserves worked weekly rest and compensatory rest from PDF labels", () => {
+  const raw = `13/11/26 RIPOSO LAVORATO 22:00 06:00 VARCO PRINCIPALE
+14/11/26 RIPOSO COMPENSATIVO
+15/11/26 06:00 18:00 VARCO PRINCIPALE`;
+  const parsed = shift444.parseShiftCandidates(raw, raw);
+  const classified = shift444.classifyGpgRestDays(parsed);
+  const day13 = classified.find(x => x.date === "2026-11-13");
+  const day14 = classified.find(x => x.date === "2026-11-14");
+  const day15 = classified.find(x => x.date === "2026-11-15");
+  assert.equal(day13.type, "riposo_lavorato");
+  assert.equal(day13.rest_role, "weekly_rest");
+  assert.equal(day13.rest_worked, true);
+  assert.equal(day13.hours, 8);
+  assert.equal(day14.type, "riposo_compensativo");
+  assert.equal(day14.rest_role, "compensatory_rest");
+  assert.equal(day14.rest_worked, false);
+  assert.equal(day15.type, "turno");
+  assert.equal(day15.rest_role, undefined);
+});
