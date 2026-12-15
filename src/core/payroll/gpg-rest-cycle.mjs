@@ -2,10 +2,10 @@
  * Classificazione dei giorni nel ciclo GPG.
  * Le causali esplicite del PDF hanno sempre precedenza. Per la sola causale
  * generica "riposo", la distinzione riposo/smonto usa il turno del giorno
- * precedente secondo la regola confermata dall'utente: dopo mattina = riposo,
- * dopo notte = smonto. Se i dati precedenti sono incompleti o ambigui resta neutro.
+ * precedente: dopo mattina = riposo, dopo notte = smonto. Se i dati sono
+ * incompleti o ambigui la classificazione resta neutra.
  */
-const ISO = /^\\d{4}-\\d{2}-\\d{2}$/;
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
 function validDate(value) {
   if (!ISO.test(String(value || ""))) return false;
   const d = new Date(value + "T00:00:00.000Z");
@@ -19,7 +19,7 @@ function previousDate(value) {
 function shiftKind(shift) {
   const start = String(shift.start_time || "");
   const end = String(shift.end_time || "");
-  if (!/^\\d{2}:\\d{2}$/.test(start) || !/^\\d{2}:\\d{2}$/.test(end)) return null;
+  if (!/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end)) return null;
   const startMinutes = Number(start.slice(0,2))*60 + Number(start.slice(3));
   const endMinutes = Number(end.slice(0,2))*60 + Number(end.slice(3));
   if (startMinutes > 1439 || endMinutes > 1439) return null;
