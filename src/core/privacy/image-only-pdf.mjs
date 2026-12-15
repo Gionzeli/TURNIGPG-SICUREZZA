@@ -80,11 +80,11 @@ export function inspectJpegMetadata(value) {
  * Coordinates are page-canvas pixels. This is only a drawing primitive:
  * callers must not treat a partial/automatic candidate list as complete.
  */
-export function paintOpaqueRedactionMasks(context, masks, width, height) {
+export function paintOpaqueRedactionMasks(context, masks, width, height, options = {}) {
   const w = Number(width), h = Number(height);
   if (!context || typeof context.fillRect !== "function" ||
       !Number.isFinite(w) || w <= 0 || !Number.isFinite(h) || h <= 0 ||
-      !Array.isArray(masks) || masks.length === 0) {
+      !Array.isArray(masks) || (masks.length === 0 && options.allowEmpty !== true)) {
     throw new TypeError("Contesto, dimensioni o maschere di oscuramento non validi.");
   }
   const rectangles = [];
@@ -137,7 +137,7 @@ export async function renderPdfPageToMaskedJpeg(page, masks, options = {}) {
     context.fillStyle = "#ffffff";
     context.fillRect(0, 0, width, height);
     await page.render({ canvasContext: context, viewport }).promise;
-    const maskResult = paintOpaqueRedactionMasks(context, masks, width, height);
+    const maskResult = paintOpaqueRedactionMasks(context, masks, width, height, { allowEmpty: options.allowEmptyMasks === true });
     const blob = await new Promise((resolve, reject) => {
       canvas.toBlob(value => value ? resolve(value) : reject(new Error("Creazione JPEG della pagina non riuscita.")), "image/jpeg", quality);
     });
