@@ -896,8 +896,9 @@ async function openLastDocumentPrivacyReview(kind){
   const outcome=await module.openPrivacyReview({file,review:result.privacyReview});
   result.privacyReview.manualMasksByPage=outcome.masksByPage;
   result.privacyReview.manualMasksCoordinateSpace=outcome.masksCoordinateSpace;
+  result.privacyReview.confirmedPageNumbers=outcome.confirmedPageNumbers;
   result.privacyReview.visualReviewSessionOnly=true;
-  if(status)status.textContent="Controllo visivo chiuso. Aree manuali aggiunte: "+outcome.manualMaskCount+" (conservate solo in memoria). Nessun file oscurato, inviato o modificato.";
+  if(status)status.textContent="Controllo visivo chiuso. Pagine controllate: "+outcome.confirmedPageNumbers.length+"/"+outcome.reviewedPageCount+". Aree manuali: "+outcome.manualMaskCount+" (solo in memoria). Nessun file oscurato, inviato o modificato.";
  }catch(error){if(status)status.textContent="Revisione privacy non riuscita: "+(error?.message||"errore locale");}
 }
 $("privacyReviewTurni").onclick=()=>openLastDocumentPrivacyReview("s");
