@@ -54,3 +54,21 @@ test("does not guess units or quantities from an unreadable overtime row", () =>
   assert.equal(result.status, "paid_quantity_incomplete");
   assert.equal(result.unreadableOvertimeLineCount, 1);
 });
+
+
+test("uses imported daily attendance overtime when no totals wrapper is supplied", () => {
+  const result = reconcilePayrollQuantityEvidence({
+    payrollLines: [{label:"Straordinario 30%",quantity:"40,50000",unit:"ORE"}],
+    overtimeAnalysis: {status:"analysis_only",totalCandidateMinutes:2430},
+    attendance: [
+      {date:"2026-09-16",overtime_hours:0.75},
+      {date:"2026-09-17",overtime_hours:4.75},
+      {date:"2026-09-18",overtime_hours:1.5},
+      {date:"2026-09-20",overtime_hours:0.75}
+    ],
+    scheduleSystem:"6+1+1"
+  });
+  assert.equal(result.attendanceMinutes,465);
+  assert.equal(result.differences.shiftVsAttendanceMinutes,1965);
+  assert.equal(result.differences.payslipVsAttendanceMinutes,1965);
+});
