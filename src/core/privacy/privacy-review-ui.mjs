@@ -143,6 +143,8 @@ export async function openPrivacyReview({ file, review } = {}) {
   const closed = new Promise(resolve => { resolveClosed = resolve; });
   const ctx=canvas.getContext("2d",{alpha:false});
   const getMasks=number=>manualMasks.get(number)||[];
+  const totalManualMasks=()=>[...manualMasks.values()].reduce((total,list)=>total+list.length,0);
+  const canCreateCopy=()=>reviewedPages.size===pageCount&&totalManualMasks()>0;
   const closeDialog=()=>{
     if(settled)return;
     settled=true;overlay.remove();
@@ -162,6 +164,7 @@ export async function openPrivacyReview({ file, review } = {}) {
   close.addEventListener("click",closeDialog);
   makeCopy.addEventListener("click",async()=>{
     if(reviewedPages.size!==pageCount){status.textContent="Controlla e contrassegna tutte le pagine prima di creare la copia.";return}
+    if(totalManualMasks()<1){status.textContent="Nessuna area oscurata: aggiungi almeno un rettangolo nero sui dati personali prima di creare la copia.";return}
     makeCopy.disabled=true;makeCopy.textContent="Creazione PDF locale…";
     try{
       const builder=await import("./reviewed-image-only-pdf.mjs");
@@ -178,7 +181,7 @@ export async function openPrivacyReview({ file, review } = {}) {
     }catch(error){
       status.textContent="Creazione copia non riuscita: "+(error?.message||"errore locale")+". Nessun documento è stato inviato.";
     }finally{
-      makeCopy.disabled=reviewedPages.size!==pageCount;
+      makeCopy.disabled=!canCreateCopy();
       makeCopy.textContent="Crea copia PDF oscurata";
     }
   });
@@ -211,7 +214,7 @@ export async function openPrivacyReview({ file, review } = {}) {
     prev.disabled=pageNumber<=1; next.disabled=pageNumber>=pageCount;
     pageLabel.textContent="Pagina "+pageNumber+" / "+pageCount;
     markReviewed.textContent=reviewedPages.has(pageNumber)?"Pagina controllata ✓":"Segna pagina controllata";
-    makeCopy.disabled=reviewedPages.size!==pageCount;
+    makeCopy.disabled=!canCreateCopy();
     const sourceCandidates=candidatesByPage.get(pageNumber)||[];
     if(pdf){
       const page=await pdf.getPage(pageNumber), viewport=page.getViewport({scale:1.35});
