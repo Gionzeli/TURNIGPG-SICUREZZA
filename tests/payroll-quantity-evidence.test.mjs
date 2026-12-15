@@ -56,6 +56,21 @@ test("does not guess units or quantities from an unreadable overtime row", () =>
 });
 
 
+test("Securpol November 2026 converts 85h15 plus 4h45 into 90h and matches the attendance total", () => {
+  const result = reconcilePayrollQuantityEvidence({
+    scheduleSystem: "6+1+1",
+    payrollLines: [
+      { label: "Straordinario 30%", quantity: "85,25000", unit: "ORE" },
+      { label: "Straordinario 40%", quantity: "4,75000", unit: "ORE" }
+    ],
+    attendance: { totals: { straordinario: "90,00" } }
+  });
+  assert.equal(result.payslipOvertimeHours, 90);
+  assert.equal(result.attendanceOvertimeHours, 90);
+  assert.equal(result.differences.payslipVsAttendanceMinutes, 0);
+  assert.equal(result.status, "shift_evidence_missing");
+});
+
 test("uses imported daily attendance overtime when no totals wrapper is supplied", () => {
   const result = reconcilePayrollQuantityEvidence({
     payrollLines: [{label:"Straordinario 30%",quantity:"40,50000",unit:"ORE"}],
