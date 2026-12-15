@@ -1149,7 +1149,7 @@ else{
  const before=cloneData(S.shifts);S.shifts=staged;
  if(!save()){S.shifts=before;save();st.textContent="Salvataggio non riuscito: i turni precedenti sono stati ripristinati.";if(aiBadge){aiBadge.textContent="Dati non importati";aiBadge.className="tg w"}return}
  const dates=source.map(s=>String(s.date||"")).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort();const archiveMonth=dates.length?dates[0].slice(0,7):S.month;const archiveStatus=await archiveImportedDocument({file:f,type:"turni",month:archiveMonth,company:"turni importati",extraction:{shifts:source,imported,corrected,alreadyPresent,warnings,rejected},periodStart:dates[0]||null,periodEnd:dates.at(-1)||null});const lastChanged=changes[changes.length-1];S.month=lastChanged.date.slice(0,7);render();
- st.textContent=imported.length+" turni nuovi, "+correctedCount+" corretti, "+duplicateCount+" già presenti. "+(rejected.length?rejected.length+" righe incomplete escluse.":"");
+ st.textContent=imported.length+" turni nuovi, "+correctedCount+" corretti, "+duplicateCount+" già presenti. "+(rejected.length?rejected.length+" righe incomplete escluse.":"")+" "+archiveStatus+".";
  if(aiBadge){aiBadge.textContent="Turni riconciliati ✓";aiBadge.className="tg ok"}
  snack(imported.length+" nuovi · "+correctedCount+" corretti · "+duplicateCount+" invariati");
 }
