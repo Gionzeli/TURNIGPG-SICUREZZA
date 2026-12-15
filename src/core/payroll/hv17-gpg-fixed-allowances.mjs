@@ -37,15 +37,16 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
     // Per-service fixed allowances belong to the service-start month.
     if (!String(date).startsWith(competenceMonth)) continue;
     const summary = summarizeShiftTime(shift, { holidays });
-    const day = byServiceDate.get(date) || { nightMinutes: 0, dayMinutes: 0, explicitlyFixedPost: false, post: shift.post || "" };
-    day.nightMinutes += summary.nightMinutes;
-    day.dayMinutes += summary.totalMinutes - summary.nightMinutes;
-    day.explicitlyFixedPost ||= shift.is_piantonato === true;
-    day.explicitlyRoadTransport ||= shift.is_road_transport === true;
-    byServiceDate.set(date, day);
-    if (!shift.is_piantonato && shift.is_road_transport !== true) {
-      if (summary.nightMinutes) pending.push({ date, code: "night_allowance_fixed", minutes: summary.nightMinutes, status: "post_type_not_confirmed", post: shift.post || "" });
+    const day = byServiceDate.get(date) || { fixedNightMinutes: 0, fixedDayMinutes: 0, roadNightMinutes: 0 };
+    const dayMinutes = summary.totalMinutes - summary.nightMinutes;
+    if (shift.is_road_transport === true) day.roadNightMinutes += summary.nightMinutes;
+    else if (shift.is_piantonato === true) {
+      day.fixedNightMinutes += summary.nightMinutes;
+      day.fixedDayMinutes += dayMinutes;
+    } else if (summary.nightMinutes > 0) {
+      pending.push({ date, code: "night_allowance_fixed", minutes: summary.nightMinutes, status: "post_type_not_confirmed", post: shift.post || "" });
     }
+    byServiceDate.set(date, day);
   }
 
   const items = [];
@@ -56,20 +57,18 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
     totalCents += amountCents;
   }
   for (const [date, day] of byServiceDate) {
-    if (day.nightMinutes > 0 && day.explicitlyRoadTransport) {
+    if (day.roadNightMinutes > 0) {
       const amountCents = roundCents(roadNightRule.amount);
-      items.push({ date, code: "night_allowance_road", label: roadNightRule.label, minutes: day.nightMinutes, amountCents, status: "calculated", ruleId: roadNightRule.id, evidence: "Flag trasporto/scorta valori o zona stradale esplicitamente registrato; una quota per giornata di servizio." });
+      items.push({ date, code: "night_allowance_road", label: roadNightRule.label, minutes: day.roadNightMinutes, amountCents, status: "calculated", ruleId: roadNightRule.id, evidence: "Flag trasporto/scorta valori o zona stradale esplicitamente registrato; una quota per giornata di servizio." });
       totalCents += amountCents;
-      continue;
     }
-    if (!day.explicitlyFixedPost) continue;
-    if (day.nightMinutes > 0) {
+    if (day.fixedNightMinutes > 0) {
       const amountCents = roundCents(nightRule.amount);
-      items.push({ date, code: "night_allowance_fixed", label: nightRule.label, minutes: day.nightMinutes, amountCents, status: "calculated", ruleId: nightRule.id, evidence: "Flag piantonamento fisso esplicitamente registrato; una quota per giornata di servizio." });
+      items.push({ date, code: "night_allowance_fixed", label: nightRule.label, minutes: day.fixedNightMinutes, amountCents, status: "calculated", ruleId: nightRule.id, evidence: "Flag piantonamento fisso esplicitamente registrato sul turno notturno; una quota per giornata di servizio." });
       totalCents += amountCents;
-    } else if (day.dayMinutes > 0) {
+    } else if (day.fixedDayMinutes > 0) {
       const amountCents = roundCents(riskRule.amount);
-      items.push({ date, code: "risk_allowance_fixed_day", label: riskRule.label, minutes: day.dayMinutes, amountCents, status: "calculated", ruleId: riskRule.id, evidence: "Flag piantonamento fisso esplicitamente registrato; servizio diurno senza fascia notturna." });
+      items.push({ date, code: "risk_allowance_fixed_day", label: riskRule.label, minutes: day.fixedDayMinutes, amountCents, status: "calculated", ruleId: riskRule.id, evidence: "Flag piantonamento fisso esplicitamente registrato sul turno diurno; servizio diurno senza fascia notturna." });
       totalCents += amountCents;
     }
   }
