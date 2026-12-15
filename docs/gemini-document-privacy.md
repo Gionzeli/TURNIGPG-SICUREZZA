@@ -132,3 +132,10 @@ Il generatore della copia raster ora riceve anche l'inventario dei candidati pri
 - inventari mancanti, pagine mancanti, coordinate fuori pagina o coperture insufficienti blocchino la creazione.
 
 Il controllo è applicato nel modulo generatore, non soltanto nel pulsante dell'interfaccia, e ha test unitari dedicati. È una difesa aggiuntiva contro l'esportazione accidentale di candidati automatici non oscurati; non prova che il rilevatore abbia trovato ogni dato personale e non rileva da solo firme grafiche, timbri, nomi non etichettati o dati incorporati nelle immagini. Il PDF resta non certificato, `safeToShare=false`, e Gemini resta bloccato.
+
+
+## Persistenza locale della revisione — 16 dicembre 2026
+
+Maschere manuali e conferme di pagina vengono conservate in IndexedDB sul dispositivo, associate all'hash SHA-256 del contenuto esatto del file e al numero di pagine. Vengono memorizzati soltanto coordinate normalizzate e numeri di pagina: non viene archiviata una copia del PDF originale nel database della revisione. Quando lo stesso file viene riaperto, le maschere e le conferme vengono ripristinate; se il file cambia, l'hash cambia e la revisione precedente non viene applicata. Le conferme ripristinate sono ricontrollate rispetto ai candidati appena rilevati. Se il browser non offre SHA-256 o IndexedDB, l'interfaccia avvisa che le modifiche restano soltanto in memoria.
+
+Questa persistenza migliora la continuità del controllo ma non dimostra che tutti i dati personali siano stati rilevati o oscurati. Non autorizza l'invio a Gemini e non modifica il gate `LOCAL_REDACTION_VERIFIED = false`.
