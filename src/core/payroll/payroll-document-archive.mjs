@@ -63,13 +63,14 @@ export function createPayrollArchive(db) {
     const normalized=normalizeArchiveDocumentMeta(meta);
     const hash=await sha256(blob);
     const tx=db.transaction([DOCS,EXTRACTS],"readwrite");
+    const done=transactionDone(tx);
     const docs=tx.objectStore(DOCS), existing=await request(docs.index("hash").get(hash));
-    if(existing){tx.abort();return {status:"duplicate",document:existing};}
+    if(existing){await done;return {status:"duplicate",document:stripBlob(existing)};}
     const id=globalThis.crypto?.randomUUID?.() || hash.slice(0,32);
     const record={id,hash, ...normalized, sourceName:String(sourceName).slice(0,200),mime:blob.type||"application/pdf",size:blob.size,blob,createdAt:new Date().toISOString(),revision:1};
     docs.add(record);
     if(extraction!==null) tx.objectStore(EXTRACTS).put({documentId:id,month:normalized.month,version:1,updatedAt:record.createdAt,payload:structuredClone(extraction)});
-    await transactionDone(tx);
+    await done;
     return {status:"saved",document:stripBlob(record)};
   }
   async function list({month=null,type=null,company=null}={}) {
