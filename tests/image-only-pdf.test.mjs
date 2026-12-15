@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildImageOnlyPdf, paintOpaqueRedactionMasks } from "../src/core/privacy/image-only-pdf.mjs";
+
+const tinyJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+
+test("builds a multi-page image-only PDF without text or document metadata objects", () => {
+  const result = buildImageOnlyPdf([
+    { jpegBytes: tinyJpeg, width: 100, height: 200 },
+    { jpegBytes: tinyJpeg, width: 200, height: 100, pageWidthPoints: 150, pageHeightPoints: 75 }
+  ]);
+  assert.equal(result.pageCount, 2);
+  assert.equal(result.textLayer, false);
+  assert.equal(result.safeToShare, false);
+  assert.equal(result.reviewRequired, true);
+  assert.equal(result.metadataStatus, "not_verified");
+  const source = new TextDecoder("latin1").decode(result.bytes);
+  assert.match(source, /^%PDF-1\.4/);
+  assert.match(source, /\/Subtype \/Image/);
+  assert.match(source, /\/Count 2/);
+  assert.match(source, /startxref/);
+  assert.doesNotMatch(source, /\bBT\b|\bTj\b|\/Font|\/Metadata|\/AcroForm|\/EmbeddedFiles|\/JavaScript/);
+});
+
+test("rejects empty pages and malformed JPEG input", () => {
+  assert.throws(() => buildImageOnlyPdf([]), /almeno una pagina/i);
+  assert.throws(() => buildImageOnlyPdf([{ jpegBytes: new Uint8Array([1,2,3]), width: 10, height: 10 }]), /JPEG/i);
+  assert.throws(() => buildImageOnlyPdf([{ jpegBytes: tinyJpeg, width: 0, height: 10 }]), /JPEG/i);
+});
+
+test("paints opaque masks in page-pixel coordinates and reports applied count", () => {
+  const calls = [];
+  const context = {
+    fillStyle: "",
+    save() { calls.push(["save"]); },
+    fillRect(...args) { calls.push(["fill", ...args]); },
+    restore() { calls.push(["restore"]); }
+  };
+  const result = paintOpaqueRedactionMasks(context, [
+    { bbox: { x0: 10.2, y0: 20.1, x1: 30.1, y1: 40.2 } },
+    { x0: 50, y0: 60, x1: 80, y1: 90 }
+  ], 100, 100);
+  assert.equal(context.fillStyle, "#000000");
+  assert.equal(result.appliedCount, 2);
+  assert.deepEqual(calls, [
+    ["save"], ["fill", 10, 20, 21, 21], ["fill", 50, 60, 30, 30], ["restore"]
+  ]);
+});
+
+test("rejects empty or out-of-page masks instead of silently skipping them", () => {
+  const context = { fillRect() {} };
+  assert.throws(() => paintOpaqueRedactionMasks(context, [], 100, 100), /non validi/i);
+  assert.throws(() => paintOpaqueRedactionMasks(context, [{ x0: 90, y0: 10, x1: 110, y1: 20 }], 100, 100), /fuori/i);
+});
