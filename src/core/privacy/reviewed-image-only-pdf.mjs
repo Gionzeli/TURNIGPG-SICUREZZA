@@ -1,7 +1,7 @@
 import { buildImageOnlyPdf, renderPdfPageToMaskedJpeg } from "./image-only-pdf.mjs";
 
 const PDFJS_VERSION = "4.10.38";
-export function validatePrivacyTargetCoverage(targetsByPage, masksByPage, threshold = 0.9, expectedPageCount = null) {
+export function validatePrivacyTargetCoverage(targetsByPage, masksByPage, threshold = 1.0, expectedPageCount = null) {
   if (!Array.isArray(targetsByPage) || !Array.isArray(masksByPage) || !Number.isFinite(threshold) || threshold <= 0 || threshold > 1) return false;
   if (!Number.isInteger(expectedPageCount) || expectedPageCount < 1 || targetsByPage.length !== expectedPageCount) return false;
   const byPage = new Map();
@@ -89,8 +89,8 @@ export async function buildReviewedImageOnlyPdf({
     if ([...confirmed].some(number => !Number.isInteger(number) || number < 1 || number > pageCount)) {
       throw new RangeError("La revisione contiene numeri di pagina non validi.");
     }
-  if (!validatePrivacyTargetCoverage(privacyTargetsByPage, masksByPage, 0.9, pageCount)) {
-    throw new Error("Copertura privacy insufficiente: ogni candidato automatico deve essere coperto da una maschera manuale per almeno il 90%.");
+  if (!validatePrivacyTargetCoverage(privacyTargetsByPage, masksByPage, 1.0, pageCount)) {
+    throw new Error("Copertura privacy insufficiente: ogni candidato automatico deve essere coperto da una maschera manuale per il 100%.");
   }
     const pages = [];
     let totalMasks = 0;
