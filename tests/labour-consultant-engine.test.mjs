@@ -509,3 +509,42 @@ test("keeps Securpol September two paid non-goduti days unattributed without exp
   assert.equal(report.payrollRestQuantityEvidence.differenceDays, null);
   assert.equal(report.payrollRestQuantityEvidence.paidDaysAttribution, "not_inferred_from_payslip_line");
 });
+
+
+test("consultant report routes explicit premium intervals through the exclusive HV17 allocator", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-20",
+    shifts: [
+      { date: "2026-09-20", type: "turno", start_time: "06:00", end_time: "14:00", post: "Postazione domenicale" }
+    ],
+    premiumAllocations: [
+      { segmentId: "shift-0-0", category: "overtime_weekly_rest", startMinute: 360, endMinute: 420 },
+      { segmentId: "shift-0-0", category: "overtime_holiday", startMinute: 420, endMinute: 480 }
+    ]
+  });
+  assert.equal(report.premiumAllocation.status, "calculated_with_explicit_intervals");
+  assert.equal(report.premiumAllocation.premiumMinutes.overtime_weekly_rest, 60);
+  assert.equal(report.premiumAllocation.premiumMinutes.overtime_holiday, 60);
+  assert.equal(report.premiumAllocation.allocatedPremiumMinutes, 120);
+  assert.equal(report.premiumAllocation.sunday.minutes, 480);
+  assert.equal(report.premiumAllocation.sunday.amountCents, 568);
+  assert.equal(report.premiumAllocation.sunday.cumulationStatus, "pending_contractual_cumulation_review");
+  assert.ok(report.alerts.some(x => x.includes("cumulo contrattuale")));
+});
+
+test("consultant report rejects overlapping percentage-premium minutes", () => {
+  assert.throws(() => buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-20",
+    shifts: [
+      { date: "2026-09-20", type: "turno", start_time: "06:00", end_time: "14:00", post: "Postazione domenicale" }
+    ],
+    premiumAllocations: [
+      { segmentId: "shift-0-0", category: "overtime_weekly_rest", startMinute: 360, endMinute: 450 },
+      { segmentId: "shift-0-0", category: "overtime_holiday", startMinute: 420, endMinute: 480 }
+    ]
+  }), /same minutes/);
+});
