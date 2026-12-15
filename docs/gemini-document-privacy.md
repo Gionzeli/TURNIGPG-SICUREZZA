@@ -91,3 +91,11 @@ Durante la revisione visiva, il browser può usare la Barcode Detection API per 
 Il supporto dipende dal browser e dal dispositivo. Se l'API manca, non supporta i formati richiesti o genera un errore, la finestra dichiara che il rilevamento automatico non è disponibile e mantiene obbligatorio il controllo visivo pagina per pagina. Un risultato "nessun codice rilevato" non dimostra che la pagina sia priva di QR o barcode.
 
 Le firme, le sigle manoscritte e i timbri non sono classificati automaticamente: devono ancora essere cercati a vista e oscurati manualmente. Il rilevamento QR/barcode è un aiuto alla revisione, non una maschera automatica, non una verifica di completezza e non abilita la condivisione. `safeToShare` resta sempre `false` e Gemini resta bloccato.
+
+## Ispezione preliminare di campioni reali — dicembre 2026
+
+È stata eseguita una consultazione locale delle pagine dei campioni PDF già presenti nella Libreria, senza inviarli a servizi esterni:
+- un cedolino Securpol di settembre 2026, di tre pagine: la pagina finale contiene un QR code;
+- un cedolino G4 di settembre 2026, di due pagine: la pagina finale contiene un riquadro firma e un QR code.
+
+Questa ispezione conferma che il controllo non può fermarsi alla prima pagina e che il percorso di revisione deve mantenere il controllo visivo di firme e codici anche quando BarcodeDetector non è disponibile. Non è stato eseguito un collaudo end-to-end di questi PDF nell'app, non è stata misurata la copertura del rilevatore QR sui documenti e non è stata certificata alcuna copia redatta. I campioni restano locali e non sono stati trasmessi a Gemini.
