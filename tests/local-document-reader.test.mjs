@@ -971,9 +971,10 @@ test("il lettore turni effettivo classifica i riposi espliciti dopo la lettura P
 14/12/26 LUN 06,00 14,00 VIGILANZA FISSA POSTAZIONE B`;
   const parsed = shift444.parseShiftCandidates(raw, raw);
   const classified = shift444.classifyGpgRestDays(parsed);
-  assert.equal(classified.find(x => x.date === "2026-12-12")?.rest_role, "smonto");
+  assert.equal(classified.find(x => x.date === "2026-12-12")?.type, "riposo");
+  assert.equal(classified.find(x => x.date === "2026-12-12")?.rest_role, "weekly_rest");
   assert.equal(classified.find(x => x.date === "2026-12-13")?.rest_role, "compensatory_rest");
-  assert.equal(classified.find(x => x.date === "2026-12-12")?.cycle_basis, "previous_day_overnight");
+  assert.equal(classified.find(x => x.date === "2026-12-12")?.cycle_basis, "explicit_pdf");
 });
 
 
