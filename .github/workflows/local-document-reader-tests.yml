@@ -6,6 +6,7 @@ on:
       - "src/core/privacy/ocr-layout.mjs"
       - "src/core/privacy/image-only-pdf.mjs"
       - "src/core/privacy/privacy-review-ui.mjs"
+      - "src/core/privacy/reviewed-image-only-pdf.mjs"
       - "tests/privacy-review-ui.test.mjs"
       - "tests/image-only-pdf.test.mjs"
       - "tests/ocr-layout.test.mjs"
