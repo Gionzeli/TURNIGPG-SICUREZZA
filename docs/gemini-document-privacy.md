@@ -4,10 +4,11 @@
 
 - Cedolini e turni vengono letti esclusivamente da Gemini Developer API tramite Firebase AI Logic (GoogleAIBackend).
 - Non viene caricato né eseguito alcun motore di lettura locale, modello ONNX o runtime di inferenza sul dispositivo.
-- L'app invia direttamente a Google un PDF, JPG, PNG o WEBP originale, solo dopo consenso esplicito.
-- Prima dell'invio il codice controlla formato e dimensione; non esegue oscuramento, anonimizzazione o rimozione dei metadati.
-- Gemini riceve istruzioni per ignorare nomi, cognomi, codici fiscali, matricole, IBAN, indirizzi, recapiti, firme e identificativi. Questa istruzione non oscura i dati e non garantisce che il servizio non li tratti: i dati visibili nel documento vengono trasmessi.
-- La risposta deve essere JSON. L'app normalizza e valida i campi, mostra un'anteprima e salva soltanto dopo conferma.
+- Il percorso Gemini è presente nel codice, ma nel branch di sviluppo l'invio è attualmente bloccato da `prepareGeminiInput`.
+- Il gate rifiuta il documento originale prima della chiamata a Google; quindi, finché resta attivo, nessun PDF, JPG, PNG o WEBP viene passato a Gemini tramite questo flusso.
+- La pipeline di oscuramento irreversibile locale e rimozione dei metadati non è ancora implementata/verificata. Non considerare il semplice prompt che chiede a Gemini di ignorare i dati personali come una protezione.
+- La riattivazione dovrà consentire esclusivamente la copia redatta verificata, conservando il layout, e solo dopo informativa e consenso esplicito.
+- Quando il flusso sarà riattivato, la risposta dovrà essere JSON; l'app dovrà normalizzare e validare i campi, mostrare un'anteprima e salvare soltanto dopo conferma.
 
 ## Piano gratuito e limiti
 
