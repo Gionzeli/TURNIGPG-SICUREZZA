@@ -125,7 +125,7 @@ export function reconcileShiftAttendance({ shifts = [], attendance = [], toleran
       invalidShiftCount: invalidShifts.length
     },
     safeguards: [
-      "Confronta soltanto date presenti in entrambe le fonti.",
+      "Confronta l'unione delle date: evidenzia anche turni assenti in app e turni presenti in app ma non nello statino.",
       "Ferie e permessi non vengono sommati alle ore lavorate.",
       "I turni notturni restano da verificare perché lo statino può distribuirli sul giorno successivo.",
       "Nessuna correzione o modifica automatica dei documenti."
