@@ -513,16 +513,20 @@ function parsePayrollAttendanceFromText(text) {
     if (!m || Number(m[2]) > 59) return null;
     return Math.round((Number(m[1]) * 60 + Number(m[2])) / 60 * 100) / 100;
   };
-  const totals = { ordinary: null, ferie: null, straordinario: null };
+  const totals = { ordinary: null, ferie: null, straordinario: null, straordinario_feriale: null, straordinario_festivo: null };
   const totalPatterns = [
     ["ordinary", /ORE\s+ORDINARIE\s+(\d{1,3},\d{2})\s*HM/i],
     ["ferie", /FE\s+FERIE\s+(\d{1,3},\d{2})\s*HM/i],
-    ["straordinario", /ST\s+STRAORDINARIO\s+(\d{1,3},\d{2})\s*HM/i]
+    ["straordinario_feriale", /ST\s+STRAORDINARIO\s+(\d{1,3},\d{2})\s*HM/i],
+    ["straordinario_festivo", /SH\s+STRAORD\.?\s*FEST(?:IVO)?\s+(\d{1,3},\d{2})\s*HM/i]
   ];
   for (const [key, pattern] of totalPatterns) {
     const m = raw.match(pattern);
     if (m) totals[key] = toHours(m[1]);
   }
+  const overtimeTotals = [totals.straordinario_feriale, totals.straordinario_festivo]
+    .filter(value => value !== null);
+  if (overtimeTotals.length) totals.straordinario = Math.round(overtimeTotals.reduce((sum, value) => sum + value, 0) * 100) / 100;
   const days = [];
   for (const line of lines) {
     const row = line.match(/^\s*(LU|MA|ME|GI|VE|SA|DO)\s+(\d{1,2})\b(.*)$/i);
@@ -533,11 +537,11 @@ function parsePayrollAttendanceFromText(text) {
     const rest = row[3] || "";
     const values = [...rest.matchAll(/\b(\d{1,3},\d{2})\b/g)].map(m => toHours(m[1])).filter(v => v !== null);
     const hasFerie = /\bFE\b/i.test(rest);
-    const hasOvertime = /\bST\b/i.test(rest);
+    const hasOvertime = /\b(?:ST|SH)\b/i.test(rest);
     const ordinary = hasFerie || !values.length ? null : values[0];
     const overtime = hasOvertime ? (values.length >= 2 ? values[1] : (values[0] ?? null)) : null;
     const ferieHours = hasFerie ? (values[0] ?? null) : null;
-    const codes = [...rest.matchAll(/\b(FE|ST|PE|PR|ROL|MAL|MALATTIA|PERM)\b/gi)].map(m => m[1].toUpperCase());
+    const codes = [...rest.matchAll(/\b(FE|ST|SH|PE|PR|ROL|MAL|MALATTIA|PERM)\b/gi)].map(m => m[1].toUpperCase());
     days.push({
       date: year + "-" + String(monthNumber).padStart(2, "0") + "-" + String(day).padStart(2, "0"),
       weekday: row[1].toUpperCase(),
