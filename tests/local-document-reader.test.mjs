@@ -975,6 +975,10 @@ test("il lettore conserva coordinate parola OCR per immagini e pagine PDF scansi
   }, 2, { viewport: { width: 340, height: 180, scale: 1.7 }, rotation: 90 });
   assert.equal(layout.pageNumber, 2);
   assert.equal(layout.coordinateSpace, "rendered-image-pixels");
+  assert.equal(layout.normalizedCoordinateSpace, "page-fraction-0-to-1");
+  assert.deepEqual(layout.words[0].normalized, {
+    x0: 12 / 340, y0: 20 / 180, x1: 80 / 340, y1: 42 / 180
+  });
   assert.deepEqual([layout.imageWidth, layout.imageHeight], [340, 180]);
   assert.deepEqual(layout.viewport, { width: 340, height: 180, scale: 1.7 });
   assert.equal(layout.rotation, 90);
