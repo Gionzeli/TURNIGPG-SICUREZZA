@@ -165,15 +165,17 @@ export function buildPrivacyReview({ pdfTextLayoutPages = [], ocrLayoutPages = [
           ![box.x0,box.y0,box.x1,box.y1].every(Number.isFinite)) continue;
       const labelCenter = (box.y0 + box.y1) / 2;
       const labelHeight = box.y1 - box.y0;
-      const neighbor = spans
+      const neighbors = spans
         .filter(item => item !== label && item?.bbox &&
           [item.bbox.x0,item.bbox.y0,item.bbox.x1,item.bbox.y1].every(Number.isFinite) &&
           item.bbox.x0 >= box.x1 &&
+          item.bbox.x0 - box.x1 <= Math.max(240, labelHeight * 18) &&
           Math.abs(((item.bbox.y0 + item.bbox.y1) / 2) - labelCenter) <= Math.max(4, labelHeight * 0.65))
-        .sort((a,b) => a.bbox.x0 - b.bbox.x0)[0];
-      if (neighbor) {
-        const category = /matricola/i.test(labelText) ? "employee_id_value" :
-          /(?:residenza|indirizzo)/i.test(labelText) ? "address_value" : "identity_value";
+        .sort((a,b) => a.bbox.x0 - b.bbox.x0);
+      const isMatricola = /matricola/i.test(labelText);
+      const category = isMatricola ? "employee_id_value" :
+        /(?:residenza|indirizzo)/i.test(labelText) ? "address_value" : "identity_value";
+      for (const neighbor of neighbors.slice(0, isMatricola ? 1 : 4)) {
         candidates.push({ category, bbox: { ...neighbor.bbox }, geometryAvailable: true, associatedWithLabel: true });
       }
     }
