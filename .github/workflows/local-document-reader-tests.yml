@@ -80,6 +80,10 @@ jobs:
             const redactedDownload = await downloadPromise;
             assert.equal(redactedDownload.suggestedFilename(), "documento-oscurato-non-verificato.pdf");
             await review.getByRole("button", { name: "Chiudi controllo" }).click();
+            const reopenedReview = page.locator('[role="dialog"][aria-label="Revisione privacy documento"]');
+            await reopenedReview.waitFor({ state: "visible", timeout: 30000 });
+            await reopenedReview.getByRole("button", { name: "Pagina controllata ✓" }).waitFor({ state: "visible", timeout: 10000 });
+            await reopenedReview.getByRole("button", { name: "Chiudi controllo" }).click();
             await page.waitForFunction(() => /^(PASS|FAIL)/.test(document.querySelector("#status")?.textContent || ""), null, { timeout: 60000 });
             const status = await page.locator("#status").textContent();
             const details = await page.locator("#result").textContent();
