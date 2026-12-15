@@ -68,3 +68,15 @@ test("does not claim premium calculation when no explicit percentage intervals a
   assert.equal(result.sunday.minutes, 480);
   assert.equal(result.sunday.amountCents, 568);
 });
+
+test("Securpol September regression: 16 Sunday hours produce the separate 11.36 euro allowance", () => {
+  const result = allocateHv17GpgPremiumMinutes({
+    segments: [
+      { id: "september-sunday-a", startMinute: 360, endMinute: 840, sunday: true },
+      { id: "september-sunday-b", startMinute: 840, endMinute: 1440, sunday: true }
+    ]
+  });
+  assert.equal(result.status, "awaiting_explicit_allocation");
+  assert.equal(result.sunday.minutes, 1080);
+  assert.equal(result.sunday.amountCents, 1278);
+});
