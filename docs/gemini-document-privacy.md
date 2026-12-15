@@ -117,3 +117,7 @@ La creazione della copia PDF raster viene ora rifiutata se non è stata aggiunta
 
 ### Campo C/C nel cedolino Securpol
 Nel campione originale Securpol consultato localmente, l'ultima pagina presenta coordinate di conto corrente etichettate "C/C" e un QR. È stato aggiunto il riconoscimento di etichette C/C / conto corrente / numero conto / coordinate bancarie per segnalare il valore adiacente come candidato da oscurare. Il QR resta soggetto a rilevamento browser non garantito e controllo visivo pagina per pagina. Il PDF originale non è stato inserito nel repository e non è stato inviato a servizi remoti.
+
+
+### Gate della revisione per candidati PII e codici
+La conferma pagina nella revisione visuale è stata rafforzata: i candidati con geometria prodotti dal layout/OCR e i riquadri QR/barcode rilevati dal browser vengono mantenuti come target di controllo. La pagina non può essere contrassegnata come controllata finché ciascun target automatico non risulta coperto da una maschera manuale opaca per almeno il 90% della sua area (un singolo rettangolo deve soddisfare la soglia). Le maschere sono normalizzate alle dimensioni pagina e il controllo fail-closed è testato unitariamente. Questo riduce le omissioni per elementi rilevati, ma **non** prova che l'OCR o BarcodeDetector abbiano individuato tutti i dati: il controllo visivo integrale di ogni pagina, firma e timbro resta obbligatorio; nessuna autorizzazione Gemini viene concessa.
