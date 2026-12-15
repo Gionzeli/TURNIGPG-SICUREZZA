@@ -1,0 +1,137 @@
+/**
+ * Experimental PDF image-only serializer for a future local redaction pipeline.
+ * It does not identify PII, validate mask coverage, or authorize remote sharing.
+ * JPEG input must already have been rendered from a page canvas after masks were
+ * painted. Embedded JPEG metadata is not inspected here.
+ */
+const encoder = new TextEncoder();
+
+function bytesOf(value) {
+  if (value instanceof Uint8Array) return value;
+  if (value instanceof ArrayBuffer) return new Uint8Array(value);
+  if (ArrayBuffer.isView(value)) return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
+  throw new TypeError("Dati JPEG non validi.");
+}
+
+function joinBytes(parts) {
+  const size = parts.reduce((sum, part) => sum + part.length, 0);
+  const output = new Uint8Array(size);
+  let offset = 0;
+  for (const part of parts) {
+    output.set(part, offset);
+    offset += part.length;
+  }
+  return output;
+}
+
+function ascii(value) {
+  return encoder.encode(value);
+}
+
+/**
+ * Paints opaque black rectangles onto an already-rendered page canvas.
+ * Coordinates are page-canvas pixels. This is only a drawing primitive:
+ * callers must not treat a partial/automatic candidate list as complete.
+ */
+export function paintOpaqueRedactionMasks(context, masks, width, height) {
+  const w = Number(width), h = Number(height);
+  if (!context || typeof context.fillRect !== "function" ||
+      !Number.isFinite(w) || w <= 0 || !Number.isFinite(h) || h <= 0 ||
+      !Array.isArray(masks) || masks.length === 0) {
+    throw new TypeError("Contesto, dimensioni o maschere di oscuramento non validi.");
+  }
+  const rectangles = [];
+  for (const mask of masks) {
+    const box = mask?.bbox || mask;
+    const values = [box?.x0, box?.y0, box?.x1, box?.y1].map(Number);
+    if (!values.every(Number.isFinite)) throw new TypeError("Maschera con coordinate non valide.");
+    const [x0,y0,x1,y1] = values;
+    if (x0 < 0 || y0 < 0 || x1 <= x0 || y1 <= y0 || x1 > w || y1 > h) {
+      throw new RangeError("Maschera fuori dai limiti della pagina.");
+    }
+    rectangles.push({ x: Math.floor(x0), y: Math.floor(y0),
+      width: Math.ceil(x1) - Math.floor(x0), height: Math.ceil(y1) - Math.floor(y0) });
+  }
+  context.save?.();
+  context.fillStyle = "#000000";
+  for (const rect of rectangles) context.fillRect(rect.x, rect.y, rect.width, rect.height);
+  context.restore?.();
+  return { appliedCount: rectangles.length, coordinateSpace: "rendered-page-pixels" };
+}
+
+/**
+ * Wraps canvas-produced JPEG page images in a minimal PDF with no text objects,
+ * AcroForm, attachments, JavaScript, or document Info/Metadata objects.
+ * This is not a privacy certificate: image pixels can still contain PII.
+ */
+export function buildImageOnlyPdf(pages) {
+  if (!Array.isArray(pages) || pages.length === 0) {
+    throw new TypeError("Il PDF deve contenere almeno una pagina.");
+  }
+  const normalized = pages.map((page, index) => {
+    const jpeg = bytesOf(page?.jpegBytes);
+    const width = Number(page?.width), height = Number(page?.height);
+    if (!Number.isInteger(width) || width <= 0 || !Number.isInteger(height) || height <= 0 ||
+        jpeg.length < 4 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8 ||
+        jpeg[jpeg.length - 2] !== 0xff || jpeg[jpeg.length - 1] !== 0xd9) {
+      throw new TypeError(`Pagina ${index + 1}: JPEG o dimensioni non validi.`);
+    }
+    const pageWidth = Number(page.pageWidthPoints ?? width * 0.75);
+    const pageHeight = Number(page.pageHeightPoints ?? height * 0.75);
+    if (!Number.isFinite(pageWidth) || pageWidth <= 0 ||
+        !Number.isFinite(pageHeight) || pageHeight <= 0) {
+      throw new TypeError(`Pagina ${index + 1}: dimensioni PDF non valide.`);
+    }
+    return { jpeg, width, height, pageWidth, pageHeight };
+  });
+
+  const objects = [];
+  const kids = [];
+  for (let i = 0; i < normalized.length; i++) {
+    const page = normalized[i];
+    const pageId = 3 + i * 3, contentId = pageId + 1, imageId = pageId + 2;
+    kids.push(`${pageId} 0 R`);
+    objects.push([pageId, ascii(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${page.pageWidth} ${page.pageHeight}] ` +
+      `/Resources << /XObject << /Im0 ${imageId} 0 R >> >> /Contents ${contentId} 0 R >>`
+    )]);
+    const content = ascii(`q ${page.pageWidth} 0 0 ${page.pageHeight} 0 0 cm /Im0 Do Q`);
+    objects.push([contentId, joinBytes([
+      ascii(`<< /Length ${content.length} >>\\nstream\\n`), content, ascii("\\nendstream")
+    ])]);
+    objects.push([imageId, joinBytes([
+      ascii(`<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} ` +
+        `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${page.jpeg.length} >>\\nstream\\n`),
+      page.jpeg, ascii("\\nendstream")
+    ])]);
+  }
+  const allObjects = [
+    [1, ascii("<< /Type /Catalog /Pages 2 0 R >>")],
+    [2, ascii(`<< /Type /Pages /Count ${normalized.length} /Kids [${kids.join(" ")}] >>`)]
+  ].concat(objects).sort((a,b) => a[0] - b[0]);
+
+  const parts = [joinBytes([ascii("%PDF-1.4\\n%"), new Uint8Array([0xe2,0xe3,0xcf,0xd3]), ascii("\\n")])];
+  const offsets = [0];
+  let length = parts[0].length;
+  for (const [id, body] of allObjects) {
+    offsets[id] = length;
+    const objectBytes = joinBytes([ascii(`${id} 0 obj\\n`), body, ascii("\\nendobj\\n")]);
+    parts.push(objectBytes);
+    length += objectBytes.length;
+  }
+  const xrefOffset = length;
+  const xref = [`xref\\n0 ${allObjects.length + 1}\\n`, "0000000000 65535 f \\n"];
+  for (let id = 1; id <= allObjects.length; id++) {
+    xref.push(`${String(offsets[id]).padStart(10,"0")} 00000 n \\n`);
+  }
+  xref.push(`trailer\\n<< /Size ${allObjects.length + 1} /Root 1 0 R >>\\nstartxref\\n${xrefOffset}\\n%%EOF\\n`);
+  parts.push(ascii(xref.join("")));
+  return {
+    bytes: joinBytes(parts),
+    pageCount: normalized.length,
+    textLayer: false,
+    metadataStatus: "not_verified",
+    safeToShare: false,
+    reviewRequired: true
+  };
+}
