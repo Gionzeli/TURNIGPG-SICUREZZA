@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { classifyGpgRestDays } from "../src/core/payroll/gpg-rest-cycle.mjs";
+import { reconcileWorkedRestQuantityEvidence } from "../src/core/payroll/payroll-rest-quantity-evidence.mjs";
 import { __test as readerTest } from "../local-document-reader.js";
 import { __test as shiftReaderTest } from "../shift-document-reader.js";
 
@@ -80,6 +81,29 @@ test("shift PDF parser marks an explicitly labeled worked weekly rest", () => {
   assert.equal(parsed[0].type, "riposo_lavorato");
   const classified = classifyGpgRestDays(parsed);
   assert.equal(classified[0].rest_role, "weekly_rest");
+});
+
+test("shift PDF parser marks an explicitly worked compensatory rest", () => {
+  const parsed = shiftReaderTest.parseShiftCandidates(
+    "19/09/2026 RIPOSO COMPENSATIVO LAVORATO 06:00 14:00 VARCO PRINCIPALE"
+  );
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].type, "riposo_compensativo_lavorato");
+  const classified = classifyGpgRestDays(parsed);
+  assert.equal(classified[0].rest_role, "compensatory_rest");
+});
+
+test("worked compensatory rest is counted separately from worked weekly rest", () => {
+  const result = reconcileWorkedRestQuantityEvidence({
+    payrollLines: [{label:"Riposi non goduti",quantity:"2,00",unit:"GG"}],
+    shifts: [
+      {date:"2026-09-10",type:"riposo_lavorato",rest_role:"weekly_rest"},
+      {date:"2026-09-19",type:"riposo_compensativo_lavorato",rest_role:"compensatory_rest"}
+    ]
+  });
+  assert.equal(result.explicitWorkedWeeklyRestDays, 1);
+  assert.equal(result.explicitWorkedCompensatoryRestDays, 1);
+  assert.equal(result.status, "matched");
 });
 
 test("preserves an explicitly sourced compensatory role even when PDF label is generic rest", () => {
