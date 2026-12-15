@@ -110,7 +110,14 @@ test("compares monthly base pay and seniority with the payslip salary box, not d
       values: { paga_base: 1468.88, scatti: 84.52 },
       payroll_items: [
         { code: "Z00001", label: "Retribuzione", competence: 896.19 },
-        { code: "Z00250", label: "Ferie godute", competence: 657.21 }
+        { code: "Z00250", label: "Ferie godute", competence: 657.21 },
+        { code: "Z40030", label: "Straordinario 30%", competence: 472.75 },
+        { code: "000293", label: "IND.LAV.DOMENICA", competence: 11.36 },
+        { code: "001367", label: "RIPOSI NON GODUTI 40%", competence: 167.29 },
+        { label: "TOTALE COMPETENZE", competence: 2234.43 },
+        { label: "TOTALE TRATTENUTE", withholding: 592 },
+        { label: "Arrotondamento", adjustment: 0.57 },
+        { label: "NETTO DEL MESE", competence: 1643 }
       ]
     }
   });
@@ -118,6 +125,8 @@ test("compares monthly base pay and seniority with the payslip salary box, not d
   assert.deepEqual(report.salary.reconciliation.items.map(item => item.status), ["matched", "matched"]);
   assert.equal(report.salary.reconciliation.items[0].expectedMonthly, 1468.88);
   assert.equal(report.salary.reconciliation.items[1].expectedMonthly, 84.52);
+  assert.equal(report.payroll.reconciliation.arithmetic.status, "balanced");
+  assert.equal(report.payroll.reconciliation.totals.netPay, 1643);
   assert.equal(report.expectedVsPaid.items.some(item => item.code === "base_pay" || item.code === "seniority_step"), false);
 });
 
