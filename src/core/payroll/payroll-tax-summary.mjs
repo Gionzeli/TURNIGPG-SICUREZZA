@@ -15,33 +15,47 @@ function classify(item) {
   return "other";
 }
 
-const euro = value => {
+const cents = value => {
   if (value === null || value === undefined || value === "") return null;
-  const n = Number(value);
-  return Number.isFinite(n) ? Math.round(n * 100) : null;
+  if (typeof value === "number") return Number.isFinite(value) ? Math.round(value * 100) : null;
+  if (typeof value !== "string") return null;
+  let normalized = value.trim().replace(/[€\s\u00a0]/g, "");
+  if (!normalized) return null;
+  if (/^-?\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(normalized)) normalized = normalized.replace(/\./g, "").replace(",", ".");
+  else if (/^-?\d+,\d{1,2}$/.test(normalized)) normalized = normalized.replace(",", ".");
+  else if (!/^-?\d+(?:\.\d{1,2})?$/.test(normalized)) return null;
+  const amount = Number(normalized);
+  return Number.isFinite(amount) ? Math.round(amount * 100) : null;
 };
 
 /**
- * @param {Array<{code?:string,label?:string,withholding?:number|string}>} lines
- * @returns grouped official deductions in euro, preserving source lines.
+ * Summarizes positive withholding lines and optionally compares their sum to
+ * the official payslip withholding total. It never calculates tax due.
  */
-export function summarizePayrollWithholdings(lines = []) {
+export function summarizePayrollWithholdings(lines = [], officialTotal = null) {
   if (!Array.isArray(lines)) throw new TypeError("lines must be an array");
   const groups = Object.fromEntries(["inps","irpef","regional","municipal","provincial","other"].map(key => [key, { cents: 0, count: 0, lines: [] }]));
   for (const item of lines) {
     if (!item || typeof item !== "object") continue;
-    const cents = euro(item.withholding);
-    if (cents === null || cents <= 0) continue;
+    const amountCents = cents(item.withholding);
+    if (amountCents === null || amountCents <= 0) continue;
     const key = classify(item);
-    groups[key].cents += cents;
+    groups[key].cents += amountCents;
     groups[key].count++;
-    groups[key].lines.push({ code: String(item.code || ""), label: String(item.label || ""), amount: cents / 100 });
+    groups[key].lines.push({ code: String(item.code || ""), label: String(item.label || ""), amount: amountCents / 100 });
   }
   const result = {};
   for (const [key, group] of Object.entries(groups)) {
     result[key] = { total: group.cents / 100, count: group.count, lines: group.lines };
   }
-  result.totalClassified = Object.values(groups).reduce((sum, group) => sum + group.cents, 0) / 100;
-  result.note = "Somma delle sole trattenute positive lette nelle righe di dettaglio del cedolino. Non calcola IRPEF o contributi dovuti e non sostituisce il totale ufficiale.";
+  const classifiedCents = Object.values(groups).reduce((sum, group) => sum + group.cents, 0);
+  const officialCents = cents(officialTotal);
+  result.totalClassified = classifiedCents / 100;
+  result.officialTotal = officialCents === null ? null : officialCents / 100;
+  result.differenceFromOfficial = officialCents === null ? null : Number(((classifiedCents - officialCents) / 100).toFixed(2));
+  result.reconciliationStatus = officialCents === null ? "official_total_missing"
+    : !lines.length ? "detail_missing"
+    : Math.abs(classifiedCents - officialCents) <= 1 ? "matched" : "detail_difference";
+  result.note = "Somma delle sole trattenute positive lette nelle righe di dettaglio. Il confronto con il totale ufficiale è indicativo: righe mancanti o non riconosciute possono produrre differenze. Non calcola imposte o contributi dovuti.";
   return result;
 }
