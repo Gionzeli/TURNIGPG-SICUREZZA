@@ -1,8 +1,9 @@
 import { buildImageOnlyPdf, renderPdfPageToMaskedJpeg } from "./image-only-pdf.mjs";
 
 const PDFJS_VERSION = "4.10.38";
-export function validatePrivacyTargetCoverage(targetsByPage, masksByPage, threshold = 0.9) {
+export function validatePrivacyTargetCoverage(targetsByPage, masksByPage, threshold = 0.9, expectedPageCount = null) {
   if (!Array.isArray(targetsByPage) || !Array.isArray(masksByPage) || !Number.isFinite(threshold) || threshold <= 0 || threshold > 1) return false;
+  if (!Number.isInteger(expectedPageCount) || expectedPageCount < 1 || targetsByPage.length !== expectedPageCount) return false;
   const byPage = new Map();
   for (const entry of masksByPage) { const n=Number(entry?.pageNumber); if(!Number.isInteger(n)||n<1||!Array.isArray(entry?.masks)||byPage.has(n)) return false; byPage.set(n,entry.masks); }
   const seen = new Set();
@@ -21,6 +22,7 @@ export function validatePrivacyTargetCoverage(targetsByPage, masksByPage, thresh
       if(!covered) return false;
     }
   }
+  for (let pageNumber = 1; pageNumber <= expectedPageCount; pageNumber++) if (!seen.has(pageNumber)) return false;
   return true;
 }
 
@@ -72,9 +74,6 @@ export async function buildReviewedImageOnlyPdf({
   if (totalRequestedMasks < 1) {
     throw new Error("Aggiungi e controlla almeno un'area da oscurare prima di creare la copia.");
   }
-  if (!validatePrivacyTargetCoverage(privacyTargetsByPage, masksByPage, 0.9)) {
-    throw new Error("Copertura privacy insufficiente: ogni candidato automatico deve essere coperto da una maschera manuale per almeno il 90%.");
-  }
   const pdfjs = await loadPdfJs();
   const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
   try {
@@ -82,6 +81,9 @@ export async function buildReviewedImageOnlyPdf({
     if (!Number.isInteger(pageCount) || pageCount < 1 || pageCount > 20) {
       throw new RangeError("Il PDF deve contenere da 1 a 20 pagine.");
     }
+  if (!validatePrivacyTargetCoverage(privacyTargetsByPage, masksByPage, 0.9, pageCount)) {
+    throw new Error("Copertura privacy insufficiente: ogni candidato automatico deve essere coperto da una maschera manuale per almeno il 90%.");
+  }
     for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
       if (!confirmed.has(pageNumber)) {
         throw new Error("Conferma visiva mancante per la pagina " + pageNumber + ".");
