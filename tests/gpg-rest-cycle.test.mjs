@@ -81,3 +81,12 @@ test("shift PDF parser marks an explicitly labeled worked weekly rest", () => {
   const classified = classifyGpgRestDays(parsed);
   assert.equal(classified[0].rest_role, "weekly_rest");
 });
+
+test("preserves an explicitly sourced compensatory role even when PDF label is generic rest", () => {
+  const result = classifyGpgRestDays([
+    {date:"2026-09-17",type:"turno",start_time:"22:00",end_time:"06:00",hours:8,post:"Varco"},
+    {date:"2026-09-18",type:"riposo",rest_role:"compensatory_rest",cycle_basis:"explicit_pdf",hours:0,post:""}
+  ]);
+  assert.equal(result[1].rest_role,"compensatory_rest");
+  assert.equal(result[1].cycle_basis,"explicit_pdf");
+});
