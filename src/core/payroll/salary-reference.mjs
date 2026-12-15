@@ -150,6 +150,43 @@ export function calculateHv17GpgSenioritySteps({ level, steps, date } = {}) {
   });
 }
 
+
+/**
+ * Additional HV17 GPG E.D.R. of EUR 30/month is conditional:
+ * employers regularly paying the supplementary health fund do not pay it.
+ * This is distinct from the confederal EDR already included in consolidated pay.
+ * Unknown employer contribution status must remain pending, never assumed.
+ */
+export function resolveHv17GpgAdditionalEdr({ date, fasivContributionStatus } = {}) {
+  if (!validDate(date)) throw new TypeError("date must be a real ISO date");
+  if (date < "2023-06-01" || date > "2026-12-31") {
+    return { status: "outside_reference_period", amountCents: null, applies: null };
+  }
+  if (![true, false, "unknown"].includes(fasivContributionStatus)) {
+    throw new TypeError("fasivContributionStatus must be true, false or unknown");
+  }
+  if (fasivContributionStatus === "unknown") {
+    return {
+      code: "additional_edr_fasiv_conditional",
+      amountCents: null,
+      unit: "EUR_PER_MONTH",
+      status: "pending_company_verification",
+      applies: null,
+      evidence: "Verificare i versamenti aziendali al Fondo di assistenza sanitaria integrativa."
+    };
+  }
+  return {
+    code: "additional_edr_fasiv_conditional",
+    amountCents: fasivContributionStatus ? 0 : 3000,
+    unit: "EUR_PER_MONTH",
+    status: "source_verified_condition_applied",
+    applies: !fasivContributionStatus,
+    evidence: fasivContributionStatus
+      ? "EDR aggiuntivo non dovuto: azienda in regola con i versamenti al Fondo di assistenza sanitaria integrativa."
+      : "EDR aggiuntivo di €30/mese dovuto: azienda non in regola con i versamenti al Fondo di assistenza sanitaria integrativa."
+  };
+}
+
 export function resolveSalaryReference({ ccnl = "HV17", section, level, date } = {}, components = []) {
   if (ccnl !== "HV17") throw new TypeError("ccnl must be HV17");
   if (!SECTIONS.includes(section)) throw new TypeError("section must be gpg, security or portierato");
