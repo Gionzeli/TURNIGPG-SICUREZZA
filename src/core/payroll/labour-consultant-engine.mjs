@@ -102,7 +102,7 @@ export function buildLabourConsultantReport({
     ? adaptParsedPayroll(parsedPayroll)
     : { status: "not_provided", reconciliation: null, warnings: [] };
   const mealVouchers = calculateMealVouchersFromShifts({ section, shifts });
-  const taxSummary = summarizePayrollWithholdings(payroll.lines || []);
+  const taxSummary = summarizePayrollWithholdings(payroll.lines || [], payroll.summary?.totalWithholding ?? null);
   const contractRules = ccnl === "HV17" && section === "gpg"
     ? getHv17GpgEconomicRules({ date: competenceDate })
     : [];
