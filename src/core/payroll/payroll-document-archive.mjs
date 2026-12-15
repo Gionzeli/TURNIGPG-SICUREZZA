@@ -1,0 +1,94 @@
+/**
+ * Local payroll-document archive. PDFs and extracted evidence stay in IndexedDB.
+ * No cloud upload, no silent replacement; SHA-256 deduplication is explicit.
+ */
+export const PAYROLL_ARCHIVE_DB = "turnigpg-payroll-archive";
+export const PAYROLL_ARCHIVE_VERSION = 1;
+const DOCS = "documents";
+const EXTRACTS = "extractions";
+
+function requireBlob(blob) {
+  if (!(blob instanceof Blob) || blob.size === 0) throw new TypeError("PDF vuoto o non valido.");
+}
+export function normalizeArchiveDocumentMeta(meta = {}) {
+  const type = String(meta.type || "").trim().toLowerCase();
+  if (!["cedolino", "statino", "turni"].includes(type)) throw new TypeError("Tipo documento non valido.");
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(meta.month || "") ? meta.month : null;
+  if (!month) throw new TypeError("Competenza richiesta nel formato YYYY-MM.");
+  return {
+    type, month,
+    company: String(meta.company || "non specificata").trim().slice(0,120),
+    periodStart: meta.periodStart || null,
+    periodEnd: meta.periodEnd || null,
+    label: String(meta.label || "").trim().slice(0,160)
+  };
+}
+async function sha256(blob) {
+  if (!globalThis.crypto?.subtle) throw new Error("SHA-256 non disponibile in questo contesto sicuro.");
+  const bytes = await blob.arrayBuffer();
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+function request(req) {
+  return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+}
+function transactionDone(tx) {
+  return new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Transazione annullata"));});
+}
+export function openPayrollArchive({indexedDB=globalThis.indexedDB}={}) {
+  if (!indexedDB) return Promise.reject(new Error("IndexedDB non disponibile."));
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open(PAYROLL_ARCHIVE_DB,PAYROLL_ARCHIVE_VERSION);
+    req.onupgradeneeded=()=>{
+      const db=req.result;
+      if(!db.objectStoreNames.contains(DOCS)){
+        const store=db.createObjectStore(DOCS,{keyPath:"id"});
+        store.createIndex("hash","hash",{unique:true});
+        store.createIndex("month","month",{unique:false});
+        store.createIndex("type","type",{unique:false});
+        store.createIndex("companyMonth",["company","month"],{unique:false});
+      }
+      if(!db.objectStoreNames.contains(EXTRACTS)){
+        const store=db.createObjectStore(EXTRACTS,{keyPath:"documentId"});
+        store.createIndex("month","month",{unique:false});
+      }
+    };
+    req.onerror=()=>reject(req.error);
+    req.onsuccess=()=>resolve(createPayrollArchive(req.result));
+  });
+}
+export function createPayrollArchive(db) {
+  async function save({blob,meta,extraction=null,sourceName=""}) {
+    requireBlob(blob);
+    const normalized=normalizeArchiveDocumentMeta(meta);
+    const hash=await sha256(blob);
+    const tx=db.transaction([DOCS,EXTRACTS],"readwrite");
+    const docs=tx.objectStore(DOCS), existing=await request(docs.index("hash").get(hash));
+    if(existing){tx.abort();return {status:"duplicate",document:existing};}
+    const id=globalThis.crypto?.randomUUID?.() || hash.slice(0,32);
+    const record={id,hash, ...normalized, sourceName:String(sourceName).slice(0,200),mime:blob.type||"application/pdf",size:blob.size,blob,createdAt:new Date().toISOString(),revision:1};
+    docs.add(record);
+    if(extraction!==null) tx.objectStore(EXTRACTS).put({documentId:id,month:normalized.month,version:1,updatedAt:record.createdAt,payload:structuredClone(extraction)});
+    await transactionDone(tx);
+    return {status:"saved",document:stripBlob(record)};
+  }
+  async function list({month=null,type=null,company=null}={}) {
+    const tx=db.transaction(DOCS,"readonly"), all=await request(tx.objectStore(DOCS).getAll());
+    return all.filter(d=>(!month||d.month===month)&&(!type||d.type===type)&&(!company||d.company===company))
+      .sort((a,b)=>b.month.localeCompare(a.month)||b.createdAt.localeCompare(a.createdAt)).map(stripBlob);
+  }
+  async function get(id) {const tx=db.transaction(DOCS,"readonly");return request(tx.objectStore(DOCS).get(id));}
+  async function getExtraction(id) {const tx=db.transaction(EXTRACTS,"readonly");return request(tx.objectStore(EXTRACTS).get(id));}
+  async function remove(id) {
+    const tx=db.transaction([DOCS,EXTRACTS],"readwrite");tx.objectStore(DOCS).delete(id);tx.objectStore(EXTRACTS).delete(id);await transactionDone(tx);return true;
+  }
+  async function consultantContext({months=[],types=["cedolino","statino","turni"],maxDocuments=24}={}) {
+    const docs=await list();
+    const selected=docs.filter(d=>(!months.length||months.includes(d.month))&&types.includes(d.type)).slice(0,Math.max(1,maxDocuments));
+    const evidence=[];
+    for(const doc of selected){const ex=await getExtraction(doc.id);evidence.push({document:{id:doc.id,type:doc.type,month:doc.month,company:doc.company,hash:doc.hash},extraction:ex?.payload??null});}
+    return {archive:"local",documents:evidence,notice:"Contesto derivato da documenti archiviati localmente. Il PDF originale non viene incluso né caricato automaticamente su Gemini."};
+  }
+  return {save,list,get,getExtraction,remove,consultantContext,close:()=>db.close()};
+}
+function stripBlob(d){const {blob,...safe}=d;return safe;}
