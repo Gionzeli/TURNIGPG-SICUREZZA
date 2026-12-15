@@ -75,3 +75,22 @@ test("a line without a label is rejected rather than silently imported", () => {
   assert.equal(result.line, null);
   assert.deepEqual(result.errors, ["label is required"]);
 });
+
+
+test("normalization retains quantity, calculation base, rate and page references", () => {
+  const result = normalizePayrollLine({
+    label: "Straordinario domenicale",
+    quantity: "4,00",
+    base: "11,24072",
+    rate: "50%",
+    source_page: 2,
+    source_line: 18,
+    original_text: "8016 STRAO. DOMEN./FEST. 50% 4,00 11,24072 44,96"
+  });
+  assert.equal(result.line.quantity, "4,00");
+  assert.equal(result.line.calculationBase, "11,24072");
+  assert.equal(result.line.rate, "50%");
+  assert.equal(result.line.sourcePage, 2);
+  assert.equal(result.line.sourceLine, 18);
+  assert.match(result.line.originalText, /11,24072/);
+});
