@@ -41,8 +41,16 @@ export function classifyGpgRestDays(shifts = []) {
       type === "riposo_lavorato" || type === "riposo_compensativo_lavorato";
     if (!isRest) {
       const previous = byDate.get(previousDate(shift.date)) || [];
-      const previousSmonto = previous.some(item => item.rest_role === "smonto" ||
-        (String(item.type || "").toLowerCase() === "riposo" && item.cycle_basis === "user_confirmed_previous_day_overnight"));
+      const previousSmonto = previous.some(item => {
+        if (item.rest_role === "smonto") return true;
+        const previousType = String(item.type || "").toLowerCase();
+        if (!["riposo", "riposo_compensativo"].includes(previousType)) return false;
+        const beforePrevious = byDate.get(previousDate(item.date)) || [];
+        return beforePrevious.some(prior =>
+          (String(prior.type || "").toLowerCase() === "turno" ||
+           String(prior.type || "").toLowerCase() === "turno_riposo") && isOvernight(prior)
+        );
+      });
       if (previousSmonto && (type === "turno" || type === "turno_riposo")) {
         return { ...shift, rest_role: "compensatory_rest", rest_worked: true, cycle_basis: "user_confirmed_second_plus_one_worked" };
       }
