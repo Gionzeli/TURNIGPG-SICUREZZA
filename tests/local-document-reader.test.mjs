@@ -979,6 +979,15 @@ test("il lettore turni effettivo classifica i riposi espliciti dopo la lettura P
 });
 
 
+test("non interpreta una causale smonto con orari come un riposo senza turno", () => {
+  const parsed = shift444.parseShiftCandidates("12/12/2026 SMONTO 06:00 14:00 POSTAZIONE A");
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].type, "turno");
+  assert.equal(parsed[0].start_time, "06:00");
+  assert.equal(parsed[0].end_time, "14:00");
+});
+
+
 test("classifica il compensativo lavorato come tale quando il PDF riporta anche gli orari", () => {
   const parsed = shift444.parseShiftCandidates(
     "18/09/2026 RIPOSO COMPENSATIVO 06:00 14:00 VARCO PRINCIPALE"
