@@ -46,8 +46,14 @@ export function classifyGpgRestDays(shifts = []) {
     if (type === "riposo_lavorato") {
       return { ...shift, rest_role: "weekly_rest", cycle_basis: "explicit_pdf" };
     }
-    if (shift.rest_role === "smonto" || shift.cycle_basis === "explicit_pdf" && shift.rest_role === "smonto") {
-      return { ...shift, rest_role: "smonto", cycle_basis: "explicit_pdf" };
+    // Una classificazione esplicita già associata al PDF è autoritativa:
+    // non degradare un compensativo genericamente etichettato "riposo".
+    const explicitRoles = new Set(["weekly_rest", "compensatory_rest", "smonto"]);
+    if (shift.cycle_basis === "explicit_pdf" && explicitRoles.has(shift.rest_role)) {
+      return { ...shift };
+    }
+    if (shift.rest_role === "smonto") {
+      return { ...shift, rest_role: "smonto", cycle_basis: shift.cycle_basis || "explicit_pdf" };
     }
     const previous = byDate.get(previousDate(shift.date)) || [];
     const followedNight = previous.some(item =>
