@@ -15,7 +15,7 @@ test("matches multiple shifts on one service date against ordinary plus overtime
   assert.equal(result.days[0].attendanceMinutes, 720);
 });
 
-test("reports a difference only when both sources explicitly contain the date", () => {
+test("reports hour differences and missing dates across the two sources", () => {
   const result = reconcileShiftAttendance({
     shifts: [{ date: "2026-09-20", type: "turno", hours: 8, post: "Post A" }],
     attendance: [
@@ -24,7 +24,10 @@ test("reports a difference only when both sources explicitly contain the date", 
     ]
   });
   assert.equal(result.status, "attention");
-  assert.equal(result.differenceDayCount, 1);
+  assert.equal(result.differenceDayCount, 2);
+  assert.equal(result.days.find(day => day.date === "2026-09-20").status, "missing_app_hours");
+  assert.equal(result.days.find(day => day.date === "2026-09-21").status, "missing_in_app");
+  assert.deepEqual(result.missingInAppDates, ["2026-09-20", "2026-09-21"]);
   assert.deepEqual(result.excluded.attendanceDatesWithoutShift, ["2026-09-21"]);
 });
 
@@ -50,7 +53,7 @@ test("marks overnight daily allocation as review instead of false mismatch", () 
   assert.equal(result.totals.comparableDayCount, 0);
 });
 
-test("does not compare dates missing from either source and reports invalid shifts", () => {
+test("shows app shifts missing from the employer attendance statement and reports invalid shifts", () => {
   const result = reconcileShiftAttendance({
     shifts: [
       { date: "2026-09-20", type: "turno", hours: 8 },
@@ -58,8 +61,10 @@ test("does not compare dates missing from either source and reports invalid shif
     ],
     attendance: []
   });
-  assert.equal(result.status, "incomplete");
+  assert.equal(result.status, "attention");
   assert.equal(result.excluded.invalidShiftCount, 1);
+  assert.equal(result.days[0].status, "missing_in_statino");
+  assert.deepEqual(result.missingInStatinoDates, ["2026-09-20"]);
   assert.deepEqual(result.excluded.shiftDatesWithoutAttendance, ["2026-09-20"]);
 });
 
@@ -75,6 +80,25 @@ test("sums multiple attendance rows for the same service date", () => {
   });
   assert.equal(result.status, "matched");
   assert.equal(result.days[0].attendanceMinutes, 480);
+});
+
+test("marks missing app hours in red-alert category with exact missing minutes", () => {
+  const result = reconcileShiftAttendance({
+    shifts: [{ date: "2026-09-22", type: "turno", hours: 6 }],
+    attendance: [{ date: "2026-09-22", ordinary_hours: 8, overtime_hours: 0 }]
+  });
+  assert.equal(result.days[0].status, "missing_app_hours");
+  assert.equal(result.days[0].missingAppMinutes, 120);
+  assert.deepEqual(result.missingInAppDates, ["2026-09-22"]);
+});
+
+test("does not flag a rest-only date as missing work in the app", () => {
+  const result = reconcileShiftAttendance({
+    shifts: [{ date: "2026-09-23", type: "riposo", hours: 0 }],
+    attendance: [{ date: "2026-09-23", ordinary_hours: 0, overtime_hours: 0 }]
+  });
+  assert.equal(result.status, "incomplete");
+  assert.equal(result.days.length, 0);
 });
 
 test("falls back to clock times when shift hours are blank", () => {
