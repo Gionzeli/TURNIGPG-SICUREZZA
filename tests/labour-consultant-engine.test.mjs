@@ -302,3 +302,31 @@ test("uses attendance rows embedded by the local payroll reader when no separate
   assert.equal(report.attendance.status, "matched");
   assert.equal(report.payrollAbsenceEvidence.categories.find(item => item.category === "vacation").status, "present_both");
 });
+
+
+test("integrates overtime quantity evidence and flags a 45-minute discrepancy", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-18",
+    scheduleSystem: "6+1+1",
+    shifts: [
+      { date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", hours: 8, post: "Postazione" }
+    ],
+    parsedPayroll: {
+      attendance: { totals: { straordinario: 1.5 }, days: [] },
+      payroll_items: [
+        { label: "Straordinario 30%", quantity: "1,50000", unit: "ORE", competence: 17.51 },
+        { label: "TOTALE COMPETENZE", competence: 1000 },
+        { label: "TOTALE TRATTENUTE", withholding: 200 },
+        { label: "NETTO DEL MESE", competence: 800 }
+      ]
+    }
+  });
+  assert.equal(report.payrollQuantityEvidence.status, "review");
+  assert.equal(report.payrollQuantityEvidence.shiftCandidateHours, 0.75);
+  assert.equal(report.payrollQuantityEvidence.payslipOvertimeHours, 1.5);
+  assert.equal(report.payrollQuantityEvidence.attendanceOvertimeHours, 1.5);
+  assert.equal(report.payrollQuantityEvidence.differences.shiftVsPayslipMinutes, -45);
+  assert.ok(report.alerts.some(alert => /quantità di straordinario/.test(alert)));
+});
