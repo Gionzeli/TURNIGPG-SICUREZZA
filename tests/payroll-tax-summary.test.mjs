@@ -30,3 +30,25 @@ test("does not turn tax bases or negative adjustments into withholding", () => {
   assert.equal(result.totalClassified, 0);
   assert.equal(result.irpef.total, 0);
 });
+
+test("parses Italian-formatted amounts and compares detail with official total", () => {
+  const result = summarizePayrollWithholdings([
+    { label: "Contributi INPS", withholding: "1.234,56" },
+    { label: "IRPEF netta", withholding: "200,00" }
+  ], "1.434,56");
+  assert.equal(result.inps.total, 1234.56);
+  assert.equal(result.irpef.total, 200);
+  assert.equal(result.totalClassified, 1434.56);
+  assert.equal(result.officialTotal, 1434.56);
+  assert.equal(result.differenceFromOfficial, 0);
+  assert.equal(result.reconciliationStatus, "matched");
+});
+
+test("flags incomplete recognized detail without changing official totals", () => {
+  const result = summarizePayrollWithholdings([
+    { label: "INPS", withholding: 100 },
+    { label: "IRPEF", withholding: 50 }
+  ], 200);
+  assert.equal(result.differenceFromOfficial, -50);
+  assert.equal(result.reconciliationStatus, "detail_difference");
+});
