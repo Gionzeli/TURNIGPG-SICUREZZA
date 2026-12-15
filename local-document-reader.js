@@ -603,6 +603,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
   for (let i = 0; i < lines.length; i++) {
     const row = lines[i].match(codeRow);
     if (!row) continue;
+    const sourceLine = i + 1;
     const parts = [row[2]];
     for (let j = i + 1; j < lines.length && !codeRow.test(lines[j]); j++) {
       const next = cleanText(lines[j]);
@@ -625,7 +626,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
         } else break;
       }
     }
-    continuations.push({ code: row[1], text: parts.join(" "), source_line: i + 1 });
+    continuations.push({ code: row[1], text: parts.join(" "), source_line: sourceLine });
   }
   for (const row of continuations) {
     const amounts = [...row.text.matchAll(moneyRx)].map(m=>({value:money(m[0]),raw:m[0],index:m.index}));
