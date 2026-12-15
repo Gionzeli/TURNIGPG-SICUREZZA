@@ -98,8 +98,9 @@ export function buildLabourConsultantReport({
     scheduleSystem,
     authorizedOvertimeDates
   });
-  const attendanceCheck = attendance.length
-    ? reconcileShiftAttendance({ shifts, attendance })
+  const attendanceRecords = attendance.length ? attendance : (Array.isArray(parsedPayroll?.attendance?.days) ? parsedPayroll.attendance.days : []);
+  const attendanceCheck = attendanceRecords.length
+    ? reconcileShiftAttendance({ shifts, attendance: attendanceRecords })
     : { status: "not_provided", comparedDayCount: 0, days: [], totals: null };
   const payroll = parsedPayroll
     ? adaptParsedPayroll(parsedPayroll)
@@ -108,7 +109,7 @@ export function buildLabourConsultantReport({
   const taxSummary = summarizePayrollWithholdings(payroll.lines || [], payroll.summary?.totalWithholding ?? null);
   const payrollLineAnalysis = analyzePayrollLines(payroll.lines || []);
   const payrollShiftEvidence = reconcilePayrollLinesWithShiftEvidence({ payrollLineAnalysis, time: { totals: timeTotals }, restCycle: { totals: restSummary } });
-  const payrollAbsenceEvidence = reconcileAbsenceEvidence({ payrollLineAnalysis, attendance });
+  const payrollAbsenceEvidence = reconcileAbsenceEvidence({ payrollLineAnalysis, attendance: attendanceRecords });
   const contractRules = ccnl === "HV17" && section === "gpg"
     ? getHv17GpgEconomicRules({ date: competenceDate })
     : [];
