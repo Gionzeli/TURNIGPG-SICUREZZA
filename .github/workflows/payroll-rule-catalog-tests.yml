@@ -51,6 +51,7 @@ on:
       - "tests/payroll-rest-quantity-evidence.test.mjs"
       - "tests/privacy-review-ui.test.mjs"
       - "tests/privacy-target-coverage.test.mjs"
+      - "tests/reviewed-image-only-pdf-coverage.test.mjs"
       - ".github/workflows/payroll-rule-catalog-tests.yml"
   workflow_dispatch:
 
@@ -71,7 +72,7 @@ jobs:
       - name: Check module syntax
         run: node --check src/core/payroll/rule-catalog.mjs
       - name: Run payroll rule catalog tests
-        run: node --test tests/payroll-rule-catalog.test.mjs tests/salary-reference.test.mjs tests/payroll-ledger.test.mjs tests/payroll-ledger-adapter.test.mjs tests/tax-rules-2026.test.mjs tests/gpg-rest-cycle.test.mjs tests/local-document-reader.test.mjs tests/shift-premium-engine.test.mjs tests/hv17-6-1-1-overtime.test.mjs tests/labour-consultant-engine.test.mjs tests/expected-vs-paid.test.mjs tests/payroll-line-classifier.test.mjs tests/payroll-shift-evidence.test.mjs tests/payroll-quantity-evidence.test.mjs tests/hv17-salary-tables.test.mjs tests/hv17-gpg-economic-rules.test.mjs tests/hv17-gpg-fixed-allowances.test.mjs tests/hv17-worked-weekly-rest.test.mjs tests/payroll-tax-summary.test.mjs tests/payroll-rest-quantity-evidence.test.mjs tests/gemini-document-input.test.mjs tests/privacy-review-ui.test.mjs tests/privacy-target-coverage.test.mjs
+        run: node --test tests/payroll-rule-catalog.test.mjs tests/salary-reference.test.mjs tests/payroll-ledger.test.mjs tests/payroll-ledger-adapter.test.mjs tests/tax-rules-2026.test.mjs tests/gpg-rest-cycle.test.mjs tests/local-document-reader.test.mjs tests/shift-premium-engine.test.mjs tests/hv17-6-1-1-overtime.test.mjs tests/labour-consultant-engine.test.mjs tests/expected-vs-paid.test.mjs tests/payroll-line-classifier.test.mjs tests/payroll-shift-evidence.test.mjs tests/payroll-quantity-evidence.test.mjs tests/hv17-salary-tables.test.mjs tests/hv17-gpg-economic-rules.test.mjs tests/hv17-gpg-fixed-allowances.test.mjs tests/hv17-worked-weekly-rest.test.mjs tests/payroll-tax-summary.test.mjs tests/payroll-rest-quantity-evidence.test.mjs tests/gemini-document-input.test.mjs tests/privacy-review-ui.test.mjs tests/privacy-target-coverage.test.mjs tests/reviewed-image-only-pdf-coverage.test.mjs
       - name: Check payroll tax summary module syntax
         run: node --check src/core/payroll/payroll-tax-summary.mjs
       - name: Check worked weekly rest module syntax
