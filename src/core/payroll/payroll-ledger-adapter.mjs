@@ -25,6 +25,7 @@ export function adaptParsedPayroll(parsed = {}) {
     withholding: moneyOrNull(item.withholding),
     adjustment: moneyOrNull(item.adjustment),
     benefit: moneyOrNull(item.benefit),
+    net_addition: moneyOrNull(item.net_addition),
     tax_base: moneyOrNull(item.tax_base),
     tax_deduction: moneyOrNull(item.tax_deduction),
     // Keep G4/Securpol layout columns verbatim for the payslip mirror.
