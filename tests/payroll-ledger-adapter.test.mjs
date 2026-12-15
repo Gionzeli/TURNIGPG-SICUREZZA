@@ -173,3 +173,31 @@ test("preserves G4 payslip columns and page evidence in the mirrored row", () =>
   assert.equal(result.summary.rounding, 0.54);
   assert.equal(result.reconciliation.arithmetic.status, "balanced");
 });
+
+
+test("G4 net additions are included only when explicitly identified by the parser", () => {
+  const withExplicitAddition = adaptParsedPayroll({
+    payroll_items: [
+      { label: "TOTALE LORDO", competence: 1593.38 },
+      { label: "TOTALE TRATTENUTE", withholding: 268.75 },
+      { label: "NETTO BUSTA ATTUALE", competence: 1382 },
+      { label: "ARROTONDAMENTO", adjustment: 0.54 },
+      { label: "SOMMA ART.1 C.4 L.207/24", net_addition: 56.83 }
+    ]
+  });
+  assert.equal(withExplicitAddition.reconciliation.totals.netAdditions, 56.83);
+  assert.equal(withExplicitAddition.reconciliation.arithmetic.status, "balanced");
+
+  const withoutExplicitAddition = adaptParsedPayroll({
+    payroll_items: [
+      { label: "TOTALE LORDO", competence: 1593.38 },
+      { label: "TOTALE TRATTENUTE", withholding: 268.75 },
+      { label: "NETTO BUSTA ATTUALE", competence: 1382 },
+      { label: "ARROTONDAMENTO", adjustment: 0.54 },
+      { label: "SOMMA ART.1 C.4 L.207/24", competence: 56.83 }
+    ]
+  });
+  assert.equal(withoutExplicitAddition.reconciliation.totals.netAdditions, 0);
+  assert.equal(withoutExplicitAddition.reconciliation.arithmetic.status, "mismatch");
+  assert.equal(withoutExplicitAddition.reconciliation.arithmetic.difference, 56.83);
+});
