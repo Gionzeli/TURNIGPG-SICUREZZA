@@ -46,9 +46,11 @@ export function collectPrivacyCandidates(review) {
 
 const categoryLabel = value => ({
   fiscal_code:"Codice fiscale", iban:"IBAN", email:"Email", phone:"Telefono",
-  identity_label:"Etichetta identità", identity_value:"Nome/intestatario",
+  identity_label:"Etichetta nome/intestatario", identity_value:"Nome/cognome",
   employee_id_label:"Etichetta matricola", employee_id_value:"Matricola",
-  address_or_residence_label:"Etichetta indirizzo", address_value:"Indirizzo"
+  address_or_residence_label:"Etichetta indirizzo", address_value:"Indirizzo",
+  fiscal_code_label:"Etichetta codice fiscale", iban_label:"Etichetta IBAN",
+  email_label:"Etichetta email", phone_label:"Etichetta telefono"
 }[value] || value.replace(/_/g," "));
 
 /**
@@ -66,7 +68,7 @@ export async function openPrivacyReview({ file, review } = {}) {
   panel.setAttribute("aria-label","Revisione privacy documento");
   panel.style.cssText = "width:min(980px,100%);height:min(96vh,100%);display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--card,#fff);color:var(--tx,#222);border:1px solid var(--line,#ccc);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.4)";
   const title=document.createElement("h2"); title.textContent="CONTROLLO PRIVACY LOCALE"; title.style.cssText="font-size:17px;margin:0";
-  const warning=document.createElement("p"); warning.textContent="Controlla ogni pagina. I riquadri ambra sono candidati automatici; puoi aggiungere rettangoli trascinando sul documento. Le aree aggiunte restano solo in questa anteprima e non vengono salvate. Non autorizza l'invio a Gemini."; warning.style.cssText="font-size:12px;line-height:1.4;margin:0;color:var(--mu,#666)";
+  const warning=document.createElement("p"); warning.textContent="Controlla ogni pagina. I riquadri ambra sono candidati automatici, non oscuramenti; puoi aggiungere rettangoli trascinando sul documento. Le aree manuali e le conferme restano in memoria nel risultato corrente. La copia PDF scaricata non è certificata e non autorizza l'invio a Gemini."; warning.style.cssText="font-size:12px;line-height:1.4;margin:0;color:var(--mu,#666)";
   const nav=document.createElement("div"); nav.style.cssText="display:flex;align-items:center;gap:8px;flex-wrap:wrap";
   const prev=document.createElement("button"); prev.type="button"; prev.textContent="‹ Pagina precedente";
   const next=document.createElement("button"); next.type="button"; next.textContent="Pagina successiva ›";
