@@ -109,7 +109,7 @@ export function buildLabourConsultantReport({
   const taxSummary = summarizePayrollWithholdings(payroll.lines || [], payroll.summary?.totalWithholding ?? null);
   const payrollLineAnalysis = analyzePayrollLines(payroll.lines || []);
   const payrollShiftEvidence = reconcilePayrollLinesWithShiftEvidence({ payrollLineAnalysis, time: { totals: timeTotals }, restCycle: { totals: restSummary } });
-  const payrollAbsenceEvidence = reconcileAbsenceEvidence({ payrollLineAnalysis, attendance: attendanceRecords });
+  const payrollAbsenceEvidence = reconcileAbsenceEvidence({ payrollLineAnalysis, attendance: attendanceRecords, shifts: restCycle });
   const contractRules = ccnl === "HV17" && section === "gpg"
     ? getHv17GpgEconomicRules({ date: competenceDate })
     : [];
