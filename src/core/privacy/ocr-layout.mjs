@@ -140,14 +140,22 @@ const PII_PATTERNS = [
  * right-hand value on the same baseline are both flagged. It never certifies
  * completeness or shareability.
  */
-export function buildPrivacyReview({ pdfTextLayoutPages = [], ocrLayoutPages = [] } = {}) {
+export function buildPrivacyReview({ pdfTextLayoutPages = [], ocrLayoutPages = [], pageCount = 0 } = {}) {
   const sources = [
     ...(Array.isArray(pdfTextLayoutPages) ? pdfTextLayoutPages.map(page => ({ page, source: "pdf-text" })) : []),
     ...(Array.isArray(ocrLayoutPages) ? ocrLayoutPages.map(page => ({ page, source: "ocr" })) : [])
   ];
-  const pages = sources.map(({ page, source }) => {
+  const grouped = new Map();
+  for (const { page, source } of sources) {
+    const pageNumber = Number(page?.pageNumber || 1);
+    if (!Number.isInteger(pageNumber) || pageNumber < 1) continue;
+    if (!grouped.has(pageNumber)) grouped.set(pageNumber, {
+      pageNumber, sources: [], layouts: [], candidates: [],
+      reviewRequired: true, safeToShare: false, hasGeometry: false
+    });
+    const target = grouped.get(pageNumber);
     const spans = Array.isArray(page?.spans) ? page.spans : Array.isArray(page?.words) ? page.words : [];
-    const base = detectPiiCandidates(spans, Number(page?.pageNumber || 1));
+    const base = detectPiiCandidates(spans, pageNumber);
     const candidates = [...base.candidates];
     const labelPattern = /\b(?:dipendente|matricola|nominativo|intestatario|residenza|indirizzo)\b/i;
     for (const label of spans) {
@@ -169,21 +177,39 @@ export function buildPrivacyReview({ pdfTextLayoutPages = [], ocrLayoutPages = [
         candidates.push({ category, bbox: { ...neighbor.bbox }, geometryAvailable: true, associatedWithLabel: true });
       }
     }
-    return {
-      pageNumber: Number(page?.pageNumber || 1),
-      source,
-      coordinateSpace: page?.coordinateSpace || page?.normalizedCoordinateSpace || "unknown",
+    const coordinateSpace = page?.coordinateSpace || page?.normalizedCoordinateSpace || "unknown";
+    target.sources.push(source);
+    target.layouts.push({
+      source, coordinateSpace,
       width: Number(page?.width || page?.imageWidth || 0) || null,
       height: Number(page?.height || page?.imageHeight || 0) || null,
-      candidates,
-      reviewRequired: true,
-      safeToShare: false,
-      unsupportedCategories: base.unsupportedCategories
-    };
-  });
+      hasGeometry: spans.some(item => item?.bbox &&
+        [item.bbox.x0,item.bbox.y0,item.bbox.x1,item.bbox.y1].every(Number.isFinite) &&
+        item.bbox.x1 > item.bbox.x0 && item.bbox.y1 > item.bbox.y0)
+    });
+    target.hasGeometry = target.hasGeometry || target.layouts[target.layouts.length - 1].hasGeometry;
+    target.candidates.push(...candidates.map(candidate => ({ ...candidate, source })));
+  }
+  const inferredCount = Math.max(0, ...grouped.keys());
+  const expectedCount = Number.isInteger(Number(pageCount)) && Number(pageCount) > 0
+    ? Number(pageCount) : inferredCount;
+  const pages = [];
+  for (let number = 1; number <= expectedCount; number++) {
+    pages.push(grouped.get(number) || {
+      pageNumber: number, sources: [], layouts: [], candidates: [],
+      reviewRequired: true, safeToShare: false, hasGeometry: false,
+      status: "no-readable-layout"
+    });
+  }
+  for (const [number, page] of grouped) {
+    if (number > expectedCount) pages.push(page);
+  }
+  const missingPageNumbers = pages.filter(page => !page.hasGeometry).map(page => page.pageNumber);
   return {
     pages,
-    pageCount: pages.length,
+    pageCount: expectedCount,
+    layoutCount: sources.length,
+    missingPageNumbers,
     reviewRequired: true,
     safeToShare: false,
     completenessVerified: false,
