@@ -932,6 +932,19 @@ async function openLastDocumentPrivacyReview(kind){
 }
 $("privacyReviewTurni").onclick=()=>openLastDocumentPrivacyReview("s");
 $("privacyReviewPayroll").onclick=()=>openLastDocumentPrivacyReview("p");
+async function archiveImportedDocument({file,type,month,company,extraction,periodStart=null,periodEnd=null}){
+ try{
+  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=1");
+  const archive=await archiveModule.openPayrollArchive();
+  try{
+   const result=await archive.save({blob:file,sourceName:file.name||"documento.pdf",meta:{type,month,company,periodStart,periodEnd,label:file.name||""},extraction});
+   return result.status==="duplicate"?"PDF già presente nell'archivio": "PDF originale archiviato sul dispositivo";
+  }finally{archive.close();}
+ }catch(error){
+  console.warn("Archivio locale non aggiornato",error);
+  return "Archivio non aggiornato: "+(error?.message||"errore locale");
+ }
+}
 async function aiImport(kind,f,st){
  lastLocalDocumentResult=null;lastLocalDocumentFile=null;
  $("privacyReviewTurni").hidden=true;$("privacyReviewPayroll").hidden=true;
@@ -1059,7 +1072,7 @@ if(kind==="p"){
  const leaveUpdatedCount=o.leave?Object.values(o.leave).reduce((n,g)=>n+Object.values(g||{}).filter(v=>v!==null&&v!==undefined).length,0):0;
  if(!await confirmPayrollPreview(preview+"\n\nSaranno aggiornati "+keys.length+" parametri numerici, "+Object.keys(profileParsed).length+" dati contrattuali, "+leaveUpdatedCount+" valori di ferie/permessi e "+payrollItems.length+" voci economiche dettagliate. Tutti gli altri resteranno invariati.")){st.textContent="Importazione annullata: nessun parametro o dato contrattuale modificato.";return}
  const paramsBefore=cloneData(S.params),profileBefore=cloneData(S.profile),extraBefore=cloneData(X);S.params=fresh;S.profile={...S.profile,...profileParsed};if(o.leave&&Object.values(o.leave).some(g=>Object.values(g||{}).some(v=>v!==null&&v!==undefined)))X.leavePayslip=cleanLeavePayslip({...o.leave,importedAt:new Date().toISOString()});if(payrollItems.length){X.payrollItems=payrollItems;X.payrollItemsImportedAt=new Date().toISOString();X.payrollItemsMeta={company:String(detected.company||""),month:String(detected.payroll_month||""),cnel:String(detected.cnel||""),level:String(detected.level||"")}}X.payrollAttendance=o.attendance?{...o.attendance,importedAt:new Date().toISOString()}:null;X.payrollLocalTaxes=Array.isArray(o.local_taxes)?o.local_taxes.map(t=>({...t,amount:t.amount==null?null:Number(t.amount)})):[];const extraOk=xsave(),mainOk=save();if(!extraOk||!mainOk){S.params=paramsBefore;S.profile=profileBefore;X=extraBefore;const rbX=xsave(),rbS=save();fillParams();fillProfile();renderSkills();render();st.textContent=rbX&&rbS?"Importazione non completata: salvataggio non riuscito. Dati precedenti ripristinati.":"Errore di salvataggio e rollback incompleto: verifica i dati locali ed esporta un backup.";if(aiBadge){aiBadge.textContent="Dati non importati";aiBadge.className="tg w"}return}if(JSON.stringify(paramsBefore)!==JSON.stringify(S.params))recordChange("params",paramsBefore,cloneData(S.params),"Importazione parametri da cedolino");fillParams();fillProfile();render();
- st.textContent=keys.length+" parametri, "+Object.keys(profileParsed).length+" dati contrattuali e "+leaveUpdatedCount+" valori ferie/permessi aggiornati"+"; gli altri sono rimasti invariati.";
+ const archiveMonth=/^\\d{4}-\\d{2}$/.test(String(detected.payroll_month||""))?String(detected.payroll_month):S.month;const archiveStatus=await archiveImportedDocument({file:f,type:"cedolino",month:archiveMonth,company:String(detected.company||"azienda non identificata"),extraction:{values:parsed,profile:profileParsed,leave:o.leave||null,attendance:o.attendance||null,payrollItems,localTaxes:o.local_taxes||[],ledger:payrollLedger},periodStart:archiveMonth+"-01"});st.textContent=keys.length+" parametri, "+Object.keys(profileParsed).length+" dati contrattuali e "+leaveUpdatedCount+" valori ferie/permessi aggiornati"+"; gli altri sono rimasti invariati."; "+archiveStatus+".
  if(aiBadge){aiBadge.textContent="Dati importati ✓";aiBadge.className="tg ok"}snack("Dati riconosciuti aggiornati")
 }
 else{
@@ -1136,7 +1149,7 @@ else{
  }
  const before=cloneData(S.shifts);S.shifts=staged;
  if(!save()){S.shifts=before;save();st.textContent="Salvataggio non riuscito: i turni precedenti sono stati ripristinati.";if(aiBadge){aiBadge.textContent="Dati non importati";aiBadge.className="tg w"}return}
- const lastChanged=changes[changes.length-1];S.month=lastChanged.date.slice(0,7);render();
+ const dates=source.map(s=>String(s.date||"")).filter(d=>/^\\d{4}-\\d{2}-\\d{2}$/.test(d)).sort();const archiveMonth=dates.length?dates[0].slice(0,7):S.month;const archiveStatus=await archiveImportedDocument({file:f,type:"turni",month:archiveMonth,company:"turni importati",extraction:{shifts:source,imported,corrected,alreadyPresent,warnings,rejected},periodStart:dates[0]||null,periodEnd:dates.at(-1)||null});const lastChanged=changes[changes.length-1];S.month=lastChanged.date.slice(0,7);render();
  st.textContent=imported.length+" turni nuovi, "+correctedCount+" corretti, "+duplicateCount+" già presenti. "+(rejected.length?rejected.length+" righe incomplete escluse.":"");
  if(aiBadge){aiBadge.textContent="Turni riconciliati ✓";aiBadge.className="tg ok"}
  snack(imported.length+" nuovi · "+correctedCount+" corretti · "+duplicateCount+" invariati");
