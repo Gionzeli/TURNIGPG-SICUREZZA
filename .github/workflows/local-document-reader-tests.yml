@@ -19,6 +19,8 @@ on:
       - "tests/payroll-tax-summary.test.mjs"
       - "tests/local-document-reader.test.mjs"
       - "tests/shift-attendance-reconciliation.test.mjs"
+      - "src/core/payroll/gpg-rest-cycle.mjs"
+      - "tests/gpg-rest-cycle.test.mjs"
       - "src/core/payroll/shift-attendance-reconciliation.mjs"
       - "tests/ocr-layout.test.mjs"
       - "tests/shift-absence-causes.test.mjs"
@@ -47,7 +49,7 @@ jobs:
           cp local-document-reader.js local-document-reader.mjs
           node --check local-document-reader.mjs
       - name: Run document parser tests
-        run: node --test tests/local-document-reader.test.mjs tests/shift-attendance-reconciliation.test.mjs tests/shift-absence-causes.test.mjs tests/ocr-layout.test.mjs tests/image-only-pdf.test.mjs tests/privacy-review-ui.test.mjs tests/privacy-target-coverage.test.mjs
+        run: node --test tests/local-document-reader.test.mjs tests/shift-attendance-reconciliation.test.mjs tests/gpg-rest-cycle.test.mjs tests/shift-absence-causes.test.mjs tests/ocr-layout.test.mjs tests/image-only-pdf.test.mjs tests/privacy-review-ui.test.mjs tests/privacy-target-coverage.test.mjs
       - name: Test riepilogo trattenute consulente del lavoro
         run: node --test tests/payroll-tax-summary.test.mjs
       - name: Test PDF.js reale e importazione turni in Chromium
