@@ -11,6 +11,80 @@ async function loadPdfJs() {
 
 const BARCODE_FORMATS = ["qr_code","aztec","code_128","code_39","code_93","codabar","data_matrix","ean_13","ean_8","itf","pdf417","upc_a","upc_e"];
 
+const PRIVACY_REVIEW_DB = "turnigpg-privacy-review";
+const PRIVACY_REVIEW_STORE = "reviews";
+const PRIVACY_REVIEW_SCHEMA = 1;
+
+export async function hashPrivacyReviewDocument(file, cryptoImpl = globalThis.crypto) {
+  if (!(file instanceof Blob) || !cryptoImpl?.subtle?.digest) throw new Error("Impossibile identificare il PDF in modo sicuro su questo dispositivo.");
+  const digest = await cryptoImpl.subtle.digest("SHA-256", await file.arrayBuffer());
+  return [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("");
+}
+
+function openPrivacyReviewDatabase(indexedDBImpl = globalThis.indexedDB) {
+  if (!indexedDBImpl?.open) return Promise.reject(new Error("Memoria locale IndexedDB non disponibile."));
+  return new Promise((resolve,reject) => {
+    const request = indexedDBImpl.open(PRIVACY_REVIEW_DB, PRIVACY_REVIEW_SCHEMA);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(PRIVACY_REVIEW_STORE)) db.createObjectStore(PRIVACY_REVIEW_STORE,{keyPath:"documentHash"});
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Apertura archivio privacy non riuscita."));
+    request.onblocked = () => reject(new Error("Archivio privacy locale bloccato da un'altra scheda."));
+  });
+}
+
+function validStoredReview(record, documentHash, pageCount) {
+  if (!record || record.schema !== PRIVACY_REVIEW_SCHEMA || record.documentHash !== documentHash ||
+      record.pageCount !== pageCount || !Array.isArray(record.confirmedPageNumbers) ||
+      !Array.isArray(record.masksByPage)) return null;
+  const confirmedPageNumbers = [...new Set(record.confirmedPageNumbers.map(Number))]
+    .filter(number => Number.isInteger(number) && number >= 1 && number <= pageCount);
+  const masksByPage = [];
+  for (const entry of record.masksByPage) {
+    const pageNumber = Number(entry?.pageNumber);
+    if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > pageCount || !Array.isArray(entry?.masks)) continue;
+    const masks = entry.masks.filter(mask => {
+      const v=[mask?.x0,mask?.y0,mask?.x1,mask?.y1].map(Number);
+      return v.every(Number.isFinite) && v[0]>=0 && v[1]>=0 && v[2]<=1 && v[3]<=1 && v[2]>v[0] && v[3]>v[1];
+    }).map(mask=>({x0:Number(mask.x0),y0:Number(mask.y0),x1:Number(mask.x1),y1:Number(mask.y1)}));
+    if (masks.length) masksByPage.push({pageNumber,masks});
+  }
+  return {confirmedPageNumbers,masksByPage};
+}
+
+export async function loadPrivacyReviewState(documentHash, pageCount, indexedDBImpl = globalThis.indexedDB) {
+  const db = await openPrivacyReviewDatabase(indexedDBImpl);
+  try {
+    const record = await new Promise((resolve,reject) => {
+      const request=db.transaction(PRIVACY_REVIEW_STORE,"readonly").objectStore(PRIVACY_REVIEW_STORE).get(documentHash);
+      request.onsuccess=()=>resolve(request.result || null);
+      request.onerror=()=>reject(request.error || new Error("Lettura revisione privacy non riuscita."));
+    });
+    return validStoredReview(record,documentHash,pageCount);
+  } finally { db.close(); }
+}
+
+export async function savePrivacyReviewState({documentHash,pageCount,confirmedPageNumbers,masksByPage}, indexedDBImpl = globalThis.indexedDB) {
+  if (!/^[a-f0-9]{64}$/.test(String(documentHash)) || !Number.isInteger(pageCount) || pageCount < 1 ||
+      !Array.isArray(confirmedPageNumbers) || !Array.isArray(masksByPage)) throw new TypeError("Revisione privacy non valida per il salvataggio.");
+  const normalized=validStoredReview({schema:PRIVACY_REVIEW_SCHEMA,documentHash,pageCount,confirmedPageNumbers,masksByPage},documentHash,pageCount);
+  if (!normalized) throw new TypeError("Revisione privacy non valida per il salvataggio.");
+  const db=await openPrivacyReviewDatabase(indexedDBImpl);
+  try {
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction(PRIVACY_REVIEW_STORE,"readwrite");
+      tx.objectStore(PRIVACY_REVIEW_STORE).put({schema:PRIVACY_REVIEW_SCHEMA,documentHash,pageCount,
+        confirmedPageNumbers:normalized.confirmedPageNumbers,masksByPage:normalized.masksByPage,
+        updatedAt:new Date().toISOString()});
+      tx.oncomplete=()=>resolve();
+      tx.onerror=()=>reject(tx.error || new Error("Salvataggio revisione privacy non riuscito."));
+      tx.onabort=()=>reject(tx.error || new Error("Salvataggio revisione privacy annullato."));
+    });
+  } finally { db.close(); }
+}
+
 /**
  * Conserva soltanto formato e riquadro dei codici rilevati. Il payload decodificato
  * non viene letto, memorizzato, mostrato o inviato.
