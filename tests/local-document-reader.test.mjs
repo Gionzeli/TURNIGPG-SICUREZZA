@@ -1006,6 +1006,7 @@ PERIODO: 01/09/2026 - 03/09/2026
   assert.ok(parsed.every(x => x.hours === 0 && !x.start_time && !x.end_time));
   const classified = shift444.classifyGpgRestDays(parsed);
   assert.equal(classified.find(x => x.date === "2026-09-02")?.type, "riposo");
+  assert.equal(classified.find(x => x.date === "2026-09-02")?.rest_role, "rest_unspecified");
   assert.equal(classified.find(x => x.date === "2026-09-03")?.type, "riposo_compensativo");
 });
 
