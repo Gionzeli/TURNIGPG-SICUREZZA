@@ -16,6 +16,7 @@
     import { readLocalDocument as readPayrollDocument } from "../../local-document-reader.js";
     import { buildImageOnlyPdf, renderPdfPageToMaskedJpeg } from "../../src/core/privacy/image-only-pdf.mjs";
     import { openPrivacyReview } from "../../src/core/privacy/privacy-review-ui.mjs";
+    import { buildReviewedImageOnlyPdf } from "../../src/core/privacy/reviewed-image-only-pdf.mjs";
     const status = document.querySelector("#status");
     const result = document.querySelector("#result");
     function makePdf(lines) {
@@ -113,6 +114,32 @@
         const imageOnly = buildImageOnlyPdf([{
           jpegBytes: maskedPage.jpegBytes, width: maskedPage.width, height: maskedPage.height
         }]);
+        let missingConfirmationBlocked = false;
+        try {
+          await buildReviewedImageOnlyPdf({ file, confirmedPageNumbers: [], masksByPage: visualReview.masksByPage });
+        } catch (error) {
+          missingConfirmationBlocked = /Conferma visiva mancante/.test(error?.message || "");
+        }
+        if (!missingConfirmationBlocked) throw new Error("Il generatore non blocca le pagine non confermate.");
+        const reviewedOutput = await buildReviewedImageOnlyPdf({
+          file, confirmedPageNumbers: visualReview.confirmedPageNumbers,
+          masksByPage: visualReview.masksByPage, scale: 1.7, quality: 1
+        });
+        if (reviewedOutput.safeToShare !== false || reviewedOutput.shareAuthorized !== false ||
+            reviewedOutput.maskCount !== 1 || reviewedOutput.pagesRasterized !== 1) {
+          throw new Error("Il PDF oscurato di prova non ha mantenuto i vincoli fail-closed: " + JSON.stringify(reviewedOutput));
+        }
+        const reviewedDoc = await pdfjs.getDocument({ data: reviewedOutput.bytes }).promise;
+        const reviewedPage = await reviewedDoc.getPage(1);
+        const reviewedText = await reviewedPage.getTextContent();
+        if (reviewedText.items.length !== 0) throw new Error("Il PDF oscurato contiene testo estraibile.");
+        const reviewedViewport = reviewedPage.getViewport({ scale: 4 / 3 });
+        const reviewedCanvas = document.createElement("canvas");
+        reviewedCanvas.width = Math.ceil(reviewedViewport.width);
+        reviewedCanvas.height = Math.ceil(reviewedViewport.height);
+        await reviewedPage.render({ canvasContext: reviewedCanvas.getContext("2d"), viewport: reviewedViewport }).promise;
+        const reviewedPixel = reviewedCanvas.getContext("2d", { willReadFrequently: true }).getImageData(70, 70, 1, 1).data;
+        if (reviewedPixel[0] > 45 || reviewedPixel[1] > 45 || reviewedPixel[2] > 45) throw new Error("La maschera manuale non è stata applicata al PDF finale.");
         if (maskedPage.metadataStatus !== "jpeg-metadata-markers-checked") throw new Error("I metadati JPEG non sono stati verificati.");
         if (imageOnly.safeToShare !== false || maskedPage.safeToShare !== false) throw new Error("Il prototipo non ha mantenuto il blocco fail-closed.");
         const imageOnlyDoc = await pdfjs.getDocument({ data: imageOnly.bytes }).promise;
@@ -130,7 +157,7 @@
         result.textContent = JSON.stringify({
           shifts: { source: parsed.source, pages: parsed.pageCount, records: shifts.length },
           payroll: { source: payroll.source, pages: payroll.pageCount, spans: spans.length, baseSpan },
-          imageOnlyPdf: { pages: imageOnly.pageCount, sourceTextItems: sourceText.items.length, extractableTextItems: textContent.items.length, maskedPixel: Array.from(renderedPixel), safeToShare: imageOnly.safeToShare, metadataStatus: maskedPage.metadataStatus, maskCount: maskedPage.maskCount, dimensions: [maskedPage.width, maskedPage.height] }
+          imageOnlyPdf: { pages: imageOnly.pageCount, sourceTextItems: sourceText.items.length, extractableTextItems: textContent.items.length, maskedPixel: Array.from(renderedPixel), safeToShare: imageOnly.safeToShare, metadataStatus: maskedPage.metadataStatus, maskCount: maskedPage.maskCount, dimensions: [maskedPage.width, maskedPage.height], reviewedPdf: { pages: reviewedOutput.pageCount, maskCount: reviewedOutput.maskCount, textItems: reviewedText.items.length, maskedPixel: Array.from(reviewedPixel), safeToShare: reviewedOutput.safeToShare } }
         }, null, 2);
       } catch (error) {
         status.textContent = "FAIL — " + (error?.message || String(error));
