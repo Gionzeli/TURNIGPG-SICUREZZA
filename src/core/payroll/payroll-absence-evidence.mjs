@@ -7,9 +7,9 @@ const normalize = value => String(value || "")
   .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 const CATEGORY_PATTERNS = Object.freeze({
-  vacation: /ferie|\\bfe\\b/,
-  paid_leave: /permess[oi]|\brol\b|ex festivita|banca ore/,
-  sickness: /malattia|\\bmal\\b|carenza malattia|integrazione malattia/,
+  vacation: /ferie|\bfe\b/,
+  paid_leave: /permess[oi]|\bpe\b|\brol\b|\bperm\b|ex festivita|banca ore/,
+  sickness: /malattia|\bmal\b|carenza malattia|integrazione malattia/,
   smonto: /smonto/,
   weekly_rest_not_worked: /riposo settimanale|riposo non lavorato/,
   compensatory_rest_not_worked: /riposo compensativo|compensativo non lavorato/
