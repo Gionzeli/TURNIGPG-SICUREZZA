@@ -281,3 +281,24 @@ test("cross-checks classified payslip premium labels against actual shift time",
   assert.equal(report.payrollAbsenceEvidence.safeguards.leaveTreatedAsWorkedTime, false);
   assert.match(report.payrollShiftEvidence.note, /non dimostra da sola un errore/);
 });
+
+test("uses attendance rows embedded by the local payroll reader when no separate attendance is passed", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-01",
+    shifts: [{ date: "2026-09-02", type: "turno", hours: 8, start_time: "06:00", end_time: "14:00", post: "Varco" }],
+    parsedPayroll: {
+      attendance: {
+        period: "SETTEMBRE 2026",
+        days: [
+          { date: "2026-09-02", ordinary_hours: 8, overtime_hours: null, ferie_hours: null, codes: [] },
+          { date: "2026-09-03", ordinary_hours: null, overtime_hours: null, ferie_hours: 8, codes: ["FE"] }
+        ]
+      },
+      payroll_items: [{ label: "Ferie godute", competence: 8 }]
+    }
+  });
+  assert.equal(report.attendance.status, "matched");
+  assert.equal(report.payrollAbsenceEvidence.categories.find(item => item.category === "vacation").status, "present_both");
+});
