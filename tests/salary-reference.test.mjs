@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   HV17_GPG_BASE_PAY_COMPONENTS,
+  HV17_GPG_SENIORITY_STEP_TABLE,
+  calculateHv17GpgSenioritySteps,
   makeSalaryComponent,
   parseItalianMoney,
   resolveSalaryReference,
@@ -128,4 +130,28 @@ test("HV17 GPG base table does not apply to other sections or outside its dates"
     { ccnl: "HV17", section: "gpg", level: "4", date: "2027-01-01" },
     HV17_GPG_BASE_PAY_COMPONENTS
   ).basePayCents, null);
+});
+
+
+test("HV17 GPG seniority step is a separate per-step value and needs explicit employee count", () => {
+  assert.equal(HV17_GPG_SENIORITY_STEP_TABLE.maxSteps, 6);
+  const level4 = calculateHv17GpgSenioritySteps({
+    level: "4", steps: 3, date: "2026-12-01"
+  });
+  assert.equal(level4.amountPerStepCents, 2113);
+  assert.equal(level4.totalMonthlyCents, 6339);
+  assert.equal(level4.steps, 3);
+  assert.equal(level4.employeeCountSource, "not_inferred");
+});
+
+test("HV17 GPG seniority steps reject unknown levels and impossible counts", () => {
+  assert.throws(() => calculateHv17GpgSenioritySteps({
+    level: "4", steps: 7, date: "2026-12-01"
+  }), RangeError);
+  assert.throws(() => calculateHv17GpgSenioritySteps({
+    level: "D", steps: 2, date: "2026-12-01"
+  }), TypeError);
+  assert.throws(() => calculateHv17GpgSenioritySteps({
+    level: "4", steps: 2, date: "not-a-date"
+  }), TypeError);
 });
