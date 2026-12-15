@@ -3,10 +3,13 @@ on:
   pull_request:
     paths:
       - "local-document-reader.js"
+      - "src/core/privacy/ocr-layout.mjs"
+      - "tests/ocr-layout.test.mjs"
       - "shift-document-reader.js"
       - "tests/browser/shift-pdfjs-import.html"
       - "index.html"
       - "tests/local-document-reader.test.mjs"
+      - "tests/ocr-layout.test.mjs"
       - "tests/shift-absence-causes.test.mjs"
       - ".github/workflows/local-document-reader-tests.yml"
   push:
@@ -31,7 +34,7 @@ jobs:
           cp local-document-reader.js local-document-reader.mjs
           node --check local-document-reader.mjs
       - name: Run document parser tests
-        run: node --test tests/local-document-reader.test.mjs tests/shift-absence-causes.test.mjs
+        run: node --test tests/local-document-reader.test.mjs tests/shift-absence-causes.test.mjs tests/ocr-layout.test.mjs
       - name: Test PDF.js reale e importazione turni in Chromium
         run: |
           npm install --no-save playwright@1.56.1
