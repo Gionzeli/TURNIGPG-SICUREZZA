@@ -1078,6 +1078,7 @@ PROGRAMMA ORDINE DI SERVIZIO DAL 16/11/2026 AL 22/11/2026
   assert.equal(parsed[0].date, "2026-11-22");
   assert.equal(parsed[0].type, "riposo");
   assert.equal(parsed[0].sourceCausale, "RIPOSO SEMPLICE");
+  assert.equal(shift444.classifyGpgRestDays(parsed)[0].rest_role, "rest_unspecified");
 });
 
 
