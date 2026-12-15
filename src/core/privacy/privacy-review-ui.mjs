@@ -79,8 +79,9 @@ export async function openPrivacyReview({ file, review } = {}) {
   const status=document.createElement("p"); status.style.cssText="font-size:12px;line-height:1.4;margin:0;white-space:pre-wrap";
   const footer=document.createElement("div"); footer.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap";
   const count=document.createElement("span"); count.style.cssText="font-size:12px;color:var(--mu,#666)";
+  const makeCopy=document.createElement("button"); makeCopy.type="button"; makeCopy.textContent="Crea copia PDF oscurata"; makeCopy.disabled=true;
   const close=document.createElement("button"); close.type="button"; close.className="pri"; close.textContent="Chiudi controllo";
-  nav.append(prev,pageLabel,next,draw,undo,markReviewed); canvasWrap.append(canvas); footer.append(count,close);
+  nav.append(prev,pageLabel,next,draw,undo,markReviewed); canvasWrap.append(canvas); footer.append(count,makeCopy,close);
   panel.append(title,warning,nav,canvasWrap,status,footer); overlay.append(panel); document.body.append(overlay);
 
   let pageNumber=1, pageCount=0, drawing=false, drawMode=false, start=null, currentPage=null;
@@ -113,6 +114,28 @@ export async function openPrivacyReview({ file, review } = {}) {
     });
   };
   close.addEventListener("click",closeDialog);
+  makeCopy.addEventListener("click",async()=>{
+    if(reviewedPages.size!==pageCount){status.textContent="Controlla e contrassegna tutte le pagine prima di creare la copia.";return}
+    makeCopy.disabled=true;makeCopy.textContent="Creazione PDF locale…";
+    try{
+      const builder=await import("./reviewed-image-only-pdf.mjs");
+      const masksByPage=[...manualMasks.entries()].map(([number,masks])=>({pageNumber:number,masks:masks.map(mask=>({...mask}))}));
+      const output=await builder.buildReviewedImageOnlyPdf({
+        file,confirmedPageNumbers:[...reviewedPages],masksByPage,scale:1.7,quality:0.92
+      });
+      const blob=new Blob([output.bytes],{type:"application/pdf"});
+      const url=URL.createObjectURL(blob),link=document.createElement("a");
+      link.href=url;link.download="documento-oscurato-non-verificato.pdf";
+      document.body.appendChild(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      status.textContent="Copia PDF raster creata sul dispositivo. Pagine: "+output.pagesRasterized+"; aree oscurate: "+output.maskCount+". È ancora NON VERIFICATA e non autorizzata per Gemini.";
+    }catch(error){
+      status.textContent="Creazione copia non riuscita: "+(error?.message||"errore locale")+". Nessun documento è stato inviato.";
+    }finally{
+      makeCopy.disabled=reviewedPages.size!==pageCount;
+      makeCopy.textContent="Crea copia PDF oscurata";
+    }
+  });
   overlay.addEventListener("click",event=>{if(event.target===overlay)closeDialog()});
   prev.addEventListener("click",()=>{if(pageNumber>1){pageNumber--;renderPage()}});
   next.addEventListener("click",()=>{if(pageNumber<pageCount){pageNumber++;renderPage()}});
@@ -142,6 +165,7 @@ export async function openPrivacyReview({ file, review } = {}) {
     prev.disabled=pageNumber<=1; next.disabled=pageNumber>=pageCount;
     pageLabel.textContent="Pagina "+pageNumber+" / "+pageCount;
     markReviewed.textContent=reviewedPages.has(pageNumber)?"Pagina controllata ✓":"Segna pagina controllata";
+    makeCopy.disabled=reviewedPages.size!==pageCount;
     const sourceCandidates=candidatesByPage.get(pageNumber)||[];
     if(pdf){
       const page=await pdf.getPage(pageNumber), viewport=page.getViewport({scale:1.35});
