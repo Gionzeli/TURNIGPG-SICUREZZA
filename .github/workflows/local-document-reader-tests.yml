@@ -60,8 +60,9 @@ jobs:
             await page.locator("#run").click({ timeout: 10000 });
             const review = page.locator('[role="dialog"][aria-label="Revisione privacy documento"]');
             await review.waitFor({ state: "visible", timeout: 30000 });
+            const previewCanvas = review.locator('canvas[data-ready="true"]');
+            await previewCanvas.waitFor({ state: "visible", timeout: 30000 });
             await review.getByRole("button", { name: "Aggiungi area da oscurare" }).click();
-            const previewCanvas = review.locator("canvas");
             const canvasBox = await previewCanvas.boundingBox();
             assert.ok(canvasBox && canvasBox.width > 100 && canvasBox.height > 100, "Anteprima pagina non renderizzata.");
             await page.mouse.move(canvasBox.x + 45, canvasBox.y + 45);
