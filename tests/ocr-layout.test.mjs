@@ -227,3 +227,44 @@ test("detects IBAN split into adjacent OCR groups and values placed below labels
   });
   assert.ok(below.pages[0].candidates.some(item => item.category === "address_value" && item.associatedWithLabel));
 });
+
+
+test("covers the G4 payroll layout pattern with identity fields above or beside values", () => {
+  const review = buildPrivacyReview({
+    pageCount: 2,
+    pdfTextLayoutPages: [
+      {
+        pageNumber: 1, width: 1000, height: 1400,
+        coordinateSpace: "pdfjs-viewport-pixels",
+        spans: [
+          { text: "Dipendente", bbox: { x0: 480, y0: 220, x1: 550, y1: 238 } },
+          { text: "Mario Rossi", bbox: { x0: 480, y0: 242, x1: 590, y1: 260 } }
+        ]
+      },
+      {
+        pageNumber: 2, width: 1000, height: 1400,
+        coordinateSpace: "pdfjs-viewport-pixels",
+        spans: [
+          { text: "MATRICOLA INPS AZIENDA", bbox: { x0: 250, y0: 100, x1: 390, y1: 116 } },
+          { text: "1234567890", bbox: { x0: 395, y0: 100, x1: 470, y1: 116 } },
+          { text: "COGNOME E NOME", bbox: { x0: 480, y0: 100, x1: 590, y1: 116 } },
+          { text: "Mario Rossi", bbox: { x0: 595, y0: 100, x1: 690, y1: 116 } },
+          { text: "CODICE FISCALE", bbox: { x0: 30, y0: 140, x1: 135, y1: 156 } },
+          { text: "RSSMRA85T10A562S", bbox: { x0: 30, y0: 160, x1: 180, y1: 176 } },
+          { text: "COMUNE DI RESIDENZA", bbox: { x0: 190, y0: 140, x1: 330, y1: 156 } },
+          { text: "BARI", bbox: { x0: 190, y0: 160, x1: 230, y1: 176 } },
+          { text: "IT60X0542811101000000123456", bbox: { x0: 30, y0: 900, x1: 280, y1: 916 } }
+        ]
+      }
+    ]
+  });
+  assert.equal(review.pageCount, 2);
+  assert.equal(review.safeToShare, false);
+  assert.ok(review.pages[0].candidates.some(item => item.category === "identity_value" && item.associatedWithLabel));
+  assert.ok(review.pages[1].candidates.some(item => item.category === "employee_id_value" && item.associatedWithLabel));
+  assert.ok(review.pages[1].candidates.some(item => item.category === "identity_value" && item.associatedWithLabel));
+  assert.ok(review.pages[1].candidates.some(item => item.category === "fiscal_code"));
+  assert.ok(review.pages[1].candidates.some(item => item.category === "address_value" && item.associatedWithLabel));
+  assert.ok(review.pages[1].candidates.some(item => item.category === "iban"));
+  assert.equal(review.completenessVerified, false);
+});
