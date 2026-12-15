@@ -29,6 +29,44 @@ function ascii(value) {
 }
 
 /**
+ * Inspects JPEG marker segments before the image scan.
+ * APP0 JFIF is allowed; APP1..APP15 and COM are rejected as metadata-bearing.
+ * This is a narrow marker check, not a universal proof about arbitrary image data.
+ */
+export function inspectJpegMetadata(value) {
+  let bytes;
+  try { bytes = bytesOf(value); }
+  catch { return { valid: false, metadataFree: false, metadataMarkers: [] }; }
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
+    return { valid: false, metadataFree: false, metadataMarkers: [] };
+  }
+  const metadataMarkers = [];
+  let offset = 2, reachedScan = false;
+  while (offset < bytes.length) {
+    if (bytes[offset] !== 0xff) return { valid: false, metadataFree: false, metadataMarkers };
+    while (offset < bytes.length && bytes[offset] === 0xff) offset++;
+    if (offset >= bytes.length) return { valid: false, metadataFree: false, metadataMarkers };
+    const marker = bytes[offset++];
+    if (marker === 0xd9) break;
+    if (marker === 0xda) { reachedScan = true; break; }
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    if (offset + 2 > bytes.length) return { valid: false, metadataFree: false, metadataMarkers };
+    const segmentLength = (bytes[offset] << 8) | bytes[offset + 1];
+    if (segmentLength < 2 || offset + segmentLength > bytes.length) {
+      return { valid: false, metadataFree: false, metadataMarkers };
+    }
+    if ((marker >= 0xe1 && marker <= 0xef) || marker === 0xfe) metadataMarkers.push(marker);
+    offset += segmentLength;
+  }
+  return {
+    valid: true,
+    reachedScan,
+    metadataFree: metadataMarkers.length === 0,
+    metadataMarkers
+  };
+}
+
+/**
  * Paints opaque black rectangles onto an already-rendered page canvas.
  * Coordinates are page-canvas pixels. This is only a drawing primitive:
  * callers must not treat a partial/automatic candidate list as complete.
@@ -99,11 +137,15 @@ export async function renderPdfPageToMaskedJpeg(page, masks, options = {}) {
         jpegBytes[jpegBytes.length - 2] !== 0xff || jpegBytes[jpegBytes.length - 1] !== 0xd9) {
       throw new Error("Il browser non ha prodotto un JPEG valido.");
     }
+    const jpegMetadata = inspectJpegMetadata(jpegBytes);
+    if (!jpegMetadata.valid || !jpegMetadata.reachedScan || !jpegMetadata.metadataFree) {
+      throw new Error("Il JPEG raster contiene metadati o marcatori non verificabili.");
+    }
     return {
       jpegBytes, width, height, rotation: Number(viewport.rotation || 0),
       maskCount: maskResult.appliedCount,
       coordinateSpace: "rendered-page-pixels",
-      metadataStatus: "not_verified",
+      metadataStatus: "jpeg-metadata-markers-checked",
       safeToShare: false,
       reviewRequired: true
     };
