@@ -16,25 +16,37 @@ const CATEGORY_PATTERNS = Object.freeze({
 });
 
 function explicitCausal(record) {
-  const values = [record?.causale, record?.reason, record?.type, record?.label, record?.description,
+  const values = [record?.causale, record?.reason, record?.type, record?.label, record?.description, record?.rest_role,
     ...(Array.isArray(record?.codes) ? record.codes : [])];
   if (Number(record?.ferie_hours) > 0) values.push("ferie");
   return values.filter(value => value !== null && value !== undefined)
     .map(normalize).filter(Boolean).join(" ");
 }
 
-export function reconcileAbsenceEvidence({ payrollLineAnalysis = {}, attendance = [] } = {}) {
-  if (!Array.isArray(attendance)) throw new TypeError("attendance must be an array");
+export function reconcileAbsenceEvidence({ payrollLineAnalysis = {}, attendance = [], shifts = [] } = {}) {
+  if (!Array.isArray(attendance) || !Array.isArray(shifts)) throw new TypeError("attendance and shifts must be arrays");
   const payrollLines = Array.isArray(payrollLineAnalysis.lines) ? payrollLineAnalysis.lines : [];
   const categories = Object.entries(CATEGORY_PATTERNS).map(([category, pattern]) => {
     const paid = payrollLines.filter(line => category === "vacation" || category === "paid_leave" ? line.leaveType === category : line.category === category);
-    const records = attendance.filter(record => pattern.test(explicitCausal(record)));
-    const dates = [...new Set(records.map(record => record.date).filter(Boolean))].sort();
-    const status = paid.length && records.length ? "present_both"
+    const attendanceMatches = attendance.filter(record => pattern.test(explicitCausal(record)));
+    const shiftMatches = shifts.filter(record => {
+      const type = String(record?.type || "").toLowerCase();
+      if (category === "weekly_rest_not_worked" && type === "riposo_lavorato") return false;
+      if (category === "compensatory_rest_not_worked" && type === "riposo_compensativo_lavorato") return false;
+      if (category === "smonto" || category === "weekly_rest_not_worked" || category === "compensatory_rest_not_worked") {
+        return pattern.test(explicitCausal(record));
+      }
+      return false;
+    });
+    const hasEvidence = attendanceMatches.length + shiftMatches.length > 0;
+    const dates = [...new Set([...attendanceMatches, ...shiftMatches].map(record => record.date).filter(Boolean))].sort();
+    const status = paid.length && hasEvidence ? "present_both"
       : paid.length ? "paid_line_without_attendance_causal"
-      : records.length ? "attendance_causal_without_paid_line"
+      : hasEvidence ? "attendance_causal_without_paid_line"
       : "no_explicit_evidence";
-    return { category, paidLineCount: paid.length, paidLabels: paid.map(line => line.label), attendanceRecordCount: records.length, attendanceDates: dates, status };
+    return { category, paidLineCount: paid.length, paidLabels: paid.map(line => line.label),
+      attendanceRecordCount: attendanceMatches.length, attendanceDates: [...new Set(attendanceMatches.map(record => record.date).filter(Boolean))].sort(),
+      shiftRecordCount: shiftMatches.length, shiftDates: [...new Set(shiftMatches.map(record => record.date).filter(Boolean))].sort(), status };
   });
   const review = categories.some(item => item.status === "paid_line_without_attendance_causal" || item.status === "attendance_causal_without_paid_line");
   return {
