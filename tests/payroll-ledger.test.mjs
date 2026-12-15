@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { normalizePayrollLine, reconcilePayslip } from "../src/core/payroll/payroll-ledger.mjs";
+import { reconcilePayrollQuantityEvidence } from "../src/core/payroll/payroll-quantity-evidence.mjs";
 
 test("net reconciliation uses official totals and rounding in cents", () => {
   const result = reconcilePayslip({
@@ -107,4 +108,34 @@ test("includes only explicitly identified net additions outside gross pay", () =
   assert.equal(result.arithmetic.status, "balanced");
   assert.equal(result.arithmetic.expectedNet, 1357);
   assert.equal(result.totals.netAdditions, 56.50);
+});
+
+
+test("flags overtime quantity difference against shift and attendance evidence", () => {
+  const result = reconcilePayrollQuantityEvidence({
+    scheduleSystem: "6+1+1",
+    payrollLines: [{ label: "Straordinario 30%", quantity: "40,50000", unit: "ORE" }],
+    overtimeAnalysis: { status: "analysis_only", totalCandidateMinutes: 39 * 60 + 45 },
+    attendance: { totals: { straordinario: 40.5 } }
+  });
+  assert.equal(result.status, "review");
+  assert.equal(result.shiftCandidateHours, 39.75);
+  assert.equal(result.payslipOvertimeHours, 40.5);
+  assert.equal(result.attendanceOvertimeHours, 40.5);
+  assert.equal(result.differences.shiftVsPayslipMinutes, -45);
+  assert.equal(result.differences.payslipVsAttendanceMinutes, 0);
+});
+
+test("does not compare overtime without explicit 6+1+1 schedule or printed hours unit", () => {
+  const notSelected = reconcilePayrollQuantityEvidence({
+    payrollLines: [{ label: "Straordinario", quantity: "8,00", unit: "ORE" }],
+    overtimeAnalysis: { status: "analysis_only", totalCandidateMinutes: 480 }
+  });
+  assert.equal(notSelected.status, "not_applicable");
+  const unknownUnit = reconcilePayrollQuantityEvidence({
+    scheduleSystem: "6+1+1",
+    payrollLines: [{ label: "Straordinario", quantity: "8,00", unit: null }],
+    overtimeAnalysis: { status: "analysis_only", totalCandidateMinutes: 480 }
+  });
+  assert.equal(unknownUnit.status, "paid_quantity_incomplete");
 });
