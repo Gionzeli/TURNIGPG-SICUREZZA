@@ -349,7 +349,7 @@ test("integrates overtime quantity evidence and flags a 45-minute discrepancy", 
 });
 
 
-test("integrates two paid non-goduti days and keeps missing shift dates explicit", () => {
+test("keeps aggregated non-goduti quantity informational when dates cannot be attributed", () => {
   const report = buildLabourConsultantReport({
     section: "gpg",
     level: "4",
@@ -370,10 +370,10 @@ test("integrates two paid non-goduti days and keeps missing shift dates explicit
       ]
     }
   });
-  assert.equal(report.payrollRestQuantityEvidence.status, "explicit_shift_evidence_missing");
+  assert.equal(report.payrollRestQuantityEvidence.status, "attribution_unavailable");
   assert.equal(report.payrollRestQuantityEvidence.paidDays, 2);
   assert.deepEqual(report.payrollRestQuantityEvidence.explicitWorkedRestDates, []);
-  assert.ok(report.alerts.some(alert => /riposi non goduti/.test(alert)));
+  assert.equal(report.alerts.some(alert => /riposi non goduti/.test(alert)), false);
 });
 
 
