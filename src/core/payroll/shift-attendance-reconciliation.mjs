@@ -60,29 +60,57 @@ export function reconcileShiftAttendance({ shifts = [], attendance = [], toleran
     if (ordinary === null && overtime === null) continue;
     attendanceDays.set(day.date, (attendanceDays.get(day.date) || 0) + (ordinary || 0) + (overtime || 0));
   }
-  const dates = [...shiftDays.keys()].filter(date => attendanceDays.has(date)).sort();
+  const allDates = [...new Set([...shiftDays.keys(), ...attendanceDays.keys()])].sort();
+  const dates = allDates.filter(date => (shiftDays.get(date) || 0) > 0 || (attendanceDays.get(date) || 0) > 0);
   const compared = dates.map(date => {
-    const shiftMinutes = shiftDays.get(date);
-    const attendanceMinutes = attendanceDays.get(date);
+    const hasShift = shiftDays.has(date);
+    const hasAttendance = attendanceDays.has(date);
+    const shiftMinutes = shiftDays.get(date) || 0;
+    const attendanceMinutes = attendanceDays.get(date) || 0;
     const differenceMinutes = attendanceMinutes - shiftMinutes;
     const overnight = overnightDates.has(date);
     const withinTolerance = Math.abs(differenceMinutes) <= Math.max(0, Number(toleranceMinutes) || 0);
+    let status, explanation;
+    if (!hasShift && hasAttendance && attendanceMinutes > 0) {
+      status = "missing_in_app";
+      explanation = "Lo statino aziendale riporta ore lavorate, ma nell'app non risulta un turno inserito per questa data.";
+    } else if (hasShift && !hasAttendance && shiftMinutes > 0) {
+      status = "missing_in_statino";
+      explanation = "Nell'app risulta un turno lavorato, ma nello statino non è stata trovata una riga presenze per questa data.";
+    } else if (overnight) {
+      status = "review_overnight_allocation";
+      explanation = "Turno oltre mezzanotte: verificare l'attribuzione delle ore tra le due date.";
+    } else if (withinTolerance) {
+      status = "matched";
+      explanation = "Ore dei turni inseriti nell'app e ore dello statino coincidenti.";
+    } else if (differenceMinutes > 0) {
+      status = "missing_app_hours";
+      explanation = "Nello statino risultano più ore che nell'app: possibile turno o segmento non inserito.";
+    } else {
+      status = "extra_app_hours";
+      explanation = "Nell'app risultano più ore che nello statino: verificare durata, duplicati o variazioni del servizio.";
+    }
     return {
-      date, shiftMinutes, attendanceMinutes, differenceMinutes,
-      status: overnight ? "review_overnight_allocation" : withinTolerance ? "matched" : "difference",
-      explanation: overnight
-        ? "Turno oltre mezzanotte: il prospetto presenze può attribuire le ore al giorno di calendario successivo; confronto giornaliero non conclusivo."
-        : withinTolerance ? "Ore dei turni e ore dello statino coincidenti." : "Le ore registrate nello statino differiscono dai turni importati."
+      date, shiftMinutes, attendanceMinutes, differenceMinutes, status,
+      missingAppMinutes: Math.max(0, differenceMinutes),
+      extraAppMinutes: Math.max(0, -differenceMinutes),
+      explanation
     };
   });
   const comparable = compared.filter(day => day.status !== "review_overnight_allocation");
   const shiftTotalMinutes = comparable.reduce((sum, day) => sum + day.shiftMinutes, 0);
   const attendanceTotalMinutes = comparable.reduce((sum, day) => sum + day.attendanceMinutes, 0);
+  const missingInAppDates = compared.filter(day => ["missing_in_app", "missing_app_hours"].includes(day.status)).map(day => day.date);
+  const missingInStatinoDates = compared.filter(day => day.status === "missing_in_statino").map(day => day.date);
+  const extraAppDates = compared.filter(day => day.status === "extra_app_hours").map(day => day.date);
   return {
-    status: compared.length === 0 ? "incomplete" : compared.some(day => day.status === "difference") ? "attention" :
+    status: compared.length === 0 ? "incomplete" : compared.some(day => ["missing_in_app", "missing_app_hours", "missing_in_statino", "extra_app_hours"].includes(day.status)) ? "attention" :
       compared.some(day => day.status === "review_overnight_allocation") ? "review_required" : "matched",
     comparedDayCount: compared.length,
-    differenceDayCount: compared.filter(day => day.status === "difference").length,
+    differenceDayCount: compared.filter(day => ["missing_in_app", "missing_app_hours", "missing_in_statino", "extra_app_hours"].includes(day.status)).length,
+    missingInAppDates,
+    missingInStatinoDates,
+    extraAppDates,
     overnightReviewDayCount: compared.filter(day => day.status === "review_overnight_allocation").length,
     days: compared,
     totals: {
