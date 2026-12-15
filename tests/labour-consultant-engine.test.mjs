@@ -250,3 +250,32 @@ test("consultant report carries explicit road-transport night allowance into due
   assert.equal(allowance.expected, 5.61);
   assert.equal(allowance.status, "missing_from_payslip");
 });
+
+
+test("cross-checks classified payslip premium labels against actual shift time", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-18",
+    shifts: [{
+      date: "2026-09-18",
+      type: "turno",
+      start_time: "22:00",
+      end_time: "06:00",
+      hours: 8,
+      post: "Postazione test"
+    }],
+    parsedPayroll: {
+      payroll_items: [
+        { code: "N001", label: "Lavoro notturno", competence: 12.50 },
+        { code: "D001", label: "IND.LAV.DOMENICA", competence: 5.68 }
+      ]
+    }
+  });
+  const night = report.payrollShiftEvidence.categories.find(item => item.category === "night_work");
+  const sunday = report.payrollShiftEvidence.categories.find(item => item.category === "sunday_work");
+  assert.equal(night.status, "present_both");
+  assert.equal(night.shiftEvidence, 480);
+  assert.equal(sunday.status, "paid_line_without_shift_evidence");
+  assert.match(report.payrollShiftEvidence.note, /non dimostra da sola un errore/);
+});
