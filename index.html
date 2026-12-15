@@ -1215,14 +1215,17 @@ document.addEventListener("click",async e=>{
  const clear=e.target.closest&&e.target.closest("#clearWorkedWeeklyRest");
  if(confirm||clear){
   const date=$("workedRestConfirmDate")?.value||"";
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)){snack("Seleziona una data valida.");return;}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){snack("Seleziona una data valida.");return;}
   const rows=S.shifts.filter(s=>s&&s.date===date);
   if(!rows.length){snack("Nessun turno registrato in questa data. Importa o registra prima il turno.");return;}
   if(confirm&&!rows.some(s=>s.start_time&&s.end_time)){snack("Per confermare il riposo lavorato serve almeno un turno con orario.");return;}
+  if(confirm&&rows.some(s=>s.cycle_basis==="explicit_pdf"&&s.rest_role)){snack("Questa data ha già una causale di riposo esplicita nel PDF: non viene sovrascritta.");return;}
   const before=cloneData(S.shifts);
   rows.forEach(s=>{
    if(confirm){s.rest_role="weekly_rest";s.rest_worked=true;s.cycle_basis="user_confirmed";s.rest_confirmation_source="user";s.rest_confirmed_at=new Date().toISOString();}
-   else {delete s.rest_role;delete s.rest_worked;delete s.cycle_basis;delete s.rest_confirmation_source;delete s.rest_confirmed_at;}
+   else if(s.rest_confirmation_source==="user"){
+    delete s.rest_role;delete s.rest_worked;delete s.cycle_basis;delete s.rest_confirmation_source;delete s.rest_confirmed_at;
+   }
   });
   if(!save()){S.shifts=before;return;}
   snack(confirm?"Giornata confermata come riposo settimanale lavorato.":"Conferma rimossa. Il turno originale è rimasto invariato.");
