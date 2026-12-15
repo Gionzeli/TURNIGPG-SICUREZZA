@@ -50,7 +50,7 @@ test("flags incomplete recognized detail without changing official totals", () =
     { label: "IRPEF", withholding: 50 }
   ], 200);
   assert.equal(result.differenceFromOfficial, -50);
-  assert.equal(result.reconciliationStatus, "matched");
+  assert.equal(result.reconciliationStatus, "detail_difference");
 });
 
 
@@ -111,5 +111,5 @@ test("Securpol September keeps meal vouchers and COASCO figurative amount outsid
   assert.equal(result.nonCashItems.length, 2);
   assert.deepEqual(result.nonCashItems.map(item => item.amount), [68.77, 1468.88]);
   assert.equal(result.other.total, 301.53);
-  assert.equal(result.reconciliationStatus, "detail_difference");
+  assert.equal(result.reconciliationStatus, "matched");
 });
