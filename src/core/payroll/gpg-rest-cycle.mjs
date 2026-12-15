@@ -39,8 +39,26 @@ export function classifyGpgRestDays(shifts = []) {
     const type = String(shift.type || "").toLowerCase();
     const isRest = type === "riposo" || type === "riposo_compensativo" ||
       type === "riposo_lavorato" || type === "riposo_compensativo_lavorato";
-    if (!isRest) return { ...shift };
+    if (!isRest) {
+      const previous = byDate.get(previousDate(shift.date)) || [];
+      const previousSmonto = previous.some(item => item.rest_role === "smonto" ||
+        (String(item.type || "").toLowerCase() === "riposo" && item.cycle_basis === "user_confirmed_previous_day_overnight"));
+      if (previousSmonto && (type === "turno" || type === "turno_riposo")) {
+        return { ...shift, rest_role: "compensatory_rest", rest_worked: true, cycle_basis: "user_confirmed_second_plus_one_worked" };
+      }
+      return { ...shift };
+    }
     if (type.includes("compensativo")) {
+      const previous = byDate.get(previousDate(shift.date)) || [];
+      const followedNight = previous.some(item =>
+        (String(item.type || "").toLowerCase() === "turno" ||
+         String(item.type || "").toLowerCase() === "turno_riposo") && isOvernight(item)
+      );
+      // La regola di ciclo confermata dall'utente prevale sull'etichetta generica
+      // del PDF: dopo una notte il primo giorno è smonto.
+      if (followedNight) {
+        return { ...shift, rest_role: "smonto", cycle_basis: "user_confirmed_previous_day_overnight", source_label: shift.type };
+      }
       return { ...shift, rest_role: "compensatory_rest", cycle_basis: "explicit_pdf" };
     }
     if (type === "riposo_lavorato") {
