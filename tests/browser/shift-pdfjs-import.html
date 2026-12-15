@@ -15,6 +15,7 @@
     import { readLocalDocument as readShiftDocument } from "../../shift-document-reader.js";
     import { readLocalDocument as readPayrollDocument } from "../../local-document-reader.js";
     import { buildImageOnlyPdf, renderPdfPageToMaskedJpeg } from "../../src/core/privacy/image-only-pdf.mjs";
+    import { openPrivacyReview } from "../../src/core/privacy/privacy-review-ui.mjs";
     const status = document.querySelector("#status");
     const result = document.querySelector("#result");
     function makePdf(lines) {
@@ -64,6 +65,10 @@
         const shifts = parsed.shifts;
         if (!parsed.privacyReview || parsed.privacyReview.safeToShare !== false || parsed.privacyReview.completenessVerified !== false) {
           throw new Error("Revisione privacy fail-closed non collegata al lettore turni.");
+        }
+        const visualReview = await openPrivacyReview({ file, review: parsed.privacyReview });
+        if (visualReview.manualMaskCount !== 1 || visualReview.shareAuthorized !== false) {
+          throw new Error("La revisione visiva locale non ha conservato il blocco di condivisione.");
         }
         const byType = type => shifts.filter(item => item.type === type);
         const has = (type, date, hours) => shifts.some(item => item.type === type && item.date === date && (hours === undefined || item.hours === hours));
