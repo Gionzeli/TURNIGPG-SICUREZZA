@@ -43,11 +43,13 @@ export function reconcileWorkedRestQuantityEvidence({
     .map(shift => shift.date).filter(Boolean))].sort();
   const workedWeekly = workedWeeklyDates.length;
   const workedCompensatory = workedCompensatoryDates.length;
-  const explicitWorkedDays = workedWeekly + workedCompensatory;
   const dates = [...new Set([...workedWeeklyDates, ...workedCompensatoryDates])].sort();
+  const explicitWorkedDays = dates.length;
+  const conflictingRoleDates = workedWeeklyDates.filter(date => workedCompensatoryDates.includes(date));
   let status = "no_paid_line";
   if (lines.length) {
-    if (unreadableLines) status = "paid_quantity_unreadable";
+    if (conflictingRoleDates.length) status = "conflicting_shift_rest_roles";
+    else if (unreadableLines) status = "paid_quantity_unreadable";
     else if (paidQuantity === null) status = "paid_quantity_unreadable";
     else if (explicitWorkedDays === 0) status = "explicit_shift_evidence_missing";
     else if (paidQuantity !== explicitWorkedDays) status = "quantity_difference";
@@ -65,6 +67,7 @@ export function reconcileWorkedRestQuantityEvidence({
     explicitWorkedCompensatoryRestDays: workedCompensatory,
     explicitWorkedRestDays: explicitWorkedDays,
     explicitWorkedRestDates: dates,
+    conflictingRoleDates,
     differenceDays: paidQuantity === null ? null : paidQuantity - explicitWorkedDays,
     paidDaysAttribution: lines.length ? "not_inferred_from_payslip_line" : null,
     note: "La voce cedolino RIPOSI NON GODUTI riporta una quantità complessiva, ma non distingue da sola riposo settimanale e riposo compensativo. Il sistema confronta separatamente le giornate esplicitamente documentate e non attribuisce date o tipologie ai giorni pagati senza causale o turno di riposo lavorato esplicito."
