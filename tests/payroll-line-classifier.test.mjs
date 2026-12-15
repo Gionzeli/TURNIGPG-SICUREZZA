@@ -112,3 +112,9 @@ test("compares smonto and unworked rest labels with the explicit 6+1+1 rest cycl
   assert.equal(result.categories.find(item => item.category === "compensatory_rest_not_worked").status, "present_both");
   assert.equal(result.categories.find(item => item.category === "weekly_rest_not_worked").shiftRecordCount, 1);
 });
+
+
+test("classifies COASCO figurative contribution separately from cash deductions", () => {
+  const result = classifyPayrollLine({ label: "CONTRIBUTO COASCO (FIG.)" });
+  assert.equal(result.category, "figurative_contribution");
+});
