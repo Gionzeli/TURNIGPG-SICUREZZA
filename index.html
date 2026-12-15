@@ -1178,7 +1178,7 @@ document.addEventListener("click",async e=>{
   if(!level){out.textContent="Livello contrattuale non disponibile nel cedolino importato. Nessun dato è stato modificato.";return;}
   const competenceDate=S.month+"-01";
   const attendanceSource=X.payrollAttendance?.days||X.payrollAttendance?.rows||[];
-  const attendance=attendanceSource.map(d=>({date:d.date,ordinary_hours:d.ordinary_hours,overtime_hours:d.overtime_hours}));
+  const attendance=attendanceSource.map(d=>({date:d.date,weekday:d.weekday,ordinary_hours:d.ordinary_hours,overtime_hours:d.overtime_hours,ferie_hours:d.ferie_hours,codes:Array.isArray(d.codes)?d.codes:[],status:d.status}));
   const parsedPayroll=Array.isArray(X.payrollItems)?{profile:{cnel:X.payrollItemsMeta?.cnel||"HV17",level},values:{paga_base:S.params?.paga_base??null,scatti:S.params?.scatti??null},payroll_items:X.payrollItems}:null;
   // Il cedolino importato e confermato fornisce una base osservata per il confronto:
   // non viene mai presentata come minimo contrattuale verificato.
