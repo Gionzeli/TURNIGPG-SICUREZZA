@@ -17,6 +17,7 @@ import { calculateHv17GpgFixedAllowances } from "./hv17-gpg-fixed-allowances.mjs
 import { classifyGpgRestDays } from "./gpg-rest-cycle.mjs";
 import { calculateHv17WorkedWeeklyRest } from "./hv17-worked-weekly-rest.mjs";
 import { summarizePayrollWithholdings } from "./payroll-tax-summary.mjs";
+import { analyzePayrollLines } from "./payroll-line-classifier.mjs";
 
 function money(cents) {
   return cents == null ? null : Number((cents / 100).toFixed(2));
@@ -103,6 +104,7 @@ export function buildLabourConsultantReport({
     : { status: "not_provided", reconciliation: null, warnings: [] };
   const mealVouchers = calculateMealVouchersFromShifts({ section, shifts });
   const taxSummary = summarizePayrollWithholdings(payroll.lines || [], payroll.summary?.totalWithholding ?? null);
+  const payrollLineAnalysis = analyzePayrollLines(payroll.lines || []);
   const contractRules = ccnl === "HV17" && section === "gpg"
     ? getHv17GpgEconomicRules({ date: competenceDate })
     : [];
@@ -245,6 +247,7 @@ export function buildLabourConsultantReport({
     attendance: attendanceCheck,
     payroll,
     taxes: taxSummary,
+    payrollLineAnalysis,
     expectedVsPaid,
     contractRules,
     mealVouchers,
