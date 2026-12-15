@@ -95,6 +95,7 @@ test("recognizes the actual Securpol/G4 parser summary labels", () => {
   assert.equal(result.summary.rounding, 0.57);
   assert.deepEqual(result.lines.map(line => line.label), []);
   assert.equal(result.reconciliation.arithmetic.status, "balanced");
+  assert.equal(result.reconciliation.totals.netAdditions, 56.83);
 });
 
 
@@ -149,6 +150,7 @@ test("preserves G4 payslip columns and page evidence in the mirrored row", () =>
         line_number: 18,
         raw_text: "8016 STRAO. DOMEN./FEST. 50% 4,00 11,24072 44,96"
       },
+      { label: "Somma integrativa", net_addition: 56.83, page: 2, line_number: 26 },
       { label: "TOTALE LORDO", competence: 1593.38 },
       { label: "TOTALE TRATTENUTE", withholding: 268.75 },
       { label: "NETTO BUSTA ATTUALE", competence: 1382 },
@@ -164,6 +166,7 @@ test("preserves G4 payslip columns and page evidence in the mirrored row", () =>
   assert.equal(line.source_page, 2);
   assert.equal(line.source_line, 18);
   assert.match(line.original_text, /11,24072/);
+  assert.equal(result.lines[1].net_addition, 56.83);
   assert.equal(result.summary.grossCompetence, 1593.38);
   assert.equal(result.summary.totalWithholding, 268.75);
   assert.equal(result.summary.netPay, 1382);
