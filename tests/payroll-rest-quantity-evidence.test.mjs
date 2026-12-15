@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { reconcileWorkedRestQuantityEvidence } from "../src/core/payroll/payroll-rest-quantity-evidence.mjs";
 
-test("reports two paid non-goduti days without inventing their dates", () => {
+test("reports paid non-goduti days as aggregated and unattributed when dates are unavailable", () => {
   const result = reconcileWorkedRestQuantityEvidence({
     payrollLines: [{
       label: "RIPOSI NON GODUTI 40%",
@@ -15,12 +15,12 @@ test("reports two paid non-goduti days without inventing their dates", () => {
       { date: "2026-09-19", type: "riposo_compensativo", rest_role: "compensatory_rest" }
     ]
   });
-  assert.equal(result.status, "explicit_shift_evidence_missing");
+  assert.equal(result.status, "attribution_unavailable");
   assert.equal(result.paidDays, 2);
   assert.equal(result.paidDaysAttribution, "not_inferred_from_payslip_line");
   assert.equal(result.explicitWorkedRestDays, 0);
   assert.deepEqual(result.explicitWorkedRestDates, []);
-  assert.equal(result.differenceDays, 2);
+  assert.equal(result.differenceDays, null);
 });
 
 test("matches explicitly recorded worked weekly and compensatory rest days", () => {
