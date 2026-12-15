@@ -112,7 +112,7 @@ export function buildLabourConsultantReport({
   }, { workedMinutes: 0, nightMinutes: 0, sundayMinutes: 0, holidayMinutes: 0 });
 
   const premiumSegments = timeAnalysis.flatMap((day, dayIndex) => day.segments.map((segment, segmentIndex) => ({
-    id: `${day.date || day.serviceDate || "shift-" + dayIndex}-${segmentIndex}`,
+    id: `shift-${dayIndex}-${segmentIndex}`,
     startMinute: segment.startMinute,
     endMinute: segment.endMinute,
     sunday: segment.sunday === true,
