@@ -25,9 +25,10 @@ test("reports hour differences and missing dates across the two sources", () => 
   });
   assert.equal(result.status, "attention");
   assert.equal(result.differenceDayCount, 2);
-  assert.equal(result.days.find(day => day.date === "2026-09-20").status, "missing_app_hours");
+  assert.equal(result.days.find(day => day.date === "2026-09-20").status, "extra_app_hours");
   assert.equal(result.days.find(day => day.date === "2026-09-21").status, "missing_in_app");
-  assert.deepEqual(result.missingInAppDates, ["2026-09-20", "2026-09-21"]);
+  assert.deepEqual(result.missingInAppDates, ["2026-09-21"]);
+  assert.deepEqual(result.extraAppDates, ["2026-09-20"]);
   assert.deepEqual(result.excluded.attendanceDatesWithoutShift, ["2026-09-21"]);
 });
 
