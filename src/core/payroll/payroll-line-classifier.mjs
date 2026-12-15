@@ -22,6 +22,7 @@ const RULES = [
   ["weekly_rest_not_worked", /riposo settimanale|riposo non lavorato/],
   ["compensatory_rest_not_worked", /riposo compensativo|compensativo non lavorato/],
   ["meal_voucher", /buon[oi] pasto|ticket restaurant|ticket pasto/],
+  ["prior_month_rounding_adjustment", /arrotondamento mese precedente|arrotond mese pr/],
   ["figurative_contribution", /contributo coasco\s*\(?fig\.?\)?/],
   ["seniority_step", /scatt[oi] anzianita|anzianita/],
   ["base_pay", /paga base|minimo tabellare|minimo contrattuale/],
