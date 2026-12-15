@@ -16,7 +16,7 @@ export function classifyGpgRestDays(shifts = []) {
     if (!shift || !validDate(shift.date)) return { ...shift };
     const type = String(shift.type || "").trim().toLowerCase();
     // Un ruolo esplicito già assegnato dal parser al testo del PDF ha precedenza.
-    if (shift.cycle_basis === "explicit_pdf" && shift.rest_role) {
+    if (["explicit_pdf", "user_confirmed"].includes(shift.cycle_basis) && shift.rest_role) {
       return { ...shift, rest_worked: Boolean(shift.rest_worked || type.endsWith("_lavorato")) };
     }
     if (type === "riposo") {
