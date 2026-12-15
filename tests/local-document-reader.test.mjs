@@ -97,6 +97,8 @@ F03020 Ritenute IRPEF 235,71
 F09110 Addizionale regionale 2025 PUGLIA Residuo 67,49 33,75
 F09130 Addizionale comunale 2025 Residuo 27,08 13,54
 F09140 Acconto addiz. comunale 2026 Residuo 13,50 6,76
+ZP9960 Arrotond. mese pr. 0,71
+ARROTONDAMENTO 0,57
 TOTALE COMPETENZE 2.234,43
 TOTALE TRATTENUTE 592,00
 NETTO DEL MESE 1.643,00`;
@@ -120,6 +122,8 @@ NETTO DEL MESE 1.643,00`;
   assert.equal(find("TOTALE COMPETENZE")?.competence, 2234.43);
   assert.equal(find("TOTALE TRATTENUTE")?.withholding, 592);
   assert.equal(find("NETTO DEL MESE")?.competence, 1643);
+  assert.equal(find("Arrotond. mese pr.")?.adjustment, 0.71);
+  assert.equal(find("ARROTONDAMENTO")?.adjustment, 0.57);
 });
 
 test("Securpol: separa le righe economiche accodate e conserva i riposi non goduti senza duplicare lo straordinario", () => {
