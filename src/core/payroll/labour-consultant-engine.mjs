@@ -79,10 +79,10 @@ export function buildLabourConsultantReport({
   const smontoDates = datesForRole("smonto");
   const compensatoryRestDates = datesForRole("compensatory_rest");
   const weeklyWorkedDates = [...new Set(restCycle
-    .filter(shift => shift.rest_role === "weekly_rest" && shift.type === "riposo_lavorato" && shift.date)
+    .filter(shift => shift.rest_role === "weekly_rest" && shift.rest_worked === true && shift.date)
     .map(shift => shift.date))];
   const compensatoryWorkedDates = [...new Set(restCycle
-    .filter(shift => shift.rest_role === "compensatory_rest" && shift.type === "riposo_compensativo_lavorato" && shift.date)
+    .filter(shift => shift.rest_role === "compensatory_rest" && shift.rest_worked === true && shift.date)
     .map(shift => shift.date))];
   const restSummary = {
     weeklyRestDays: weeklyRestDates.length,
@@ -138,7 +138,7 @@ export function buildLabourConsultantReport({
     ? getHv17GpgEconomicRules({ date: competenceDate })
     : [];
   const inferredWorkedRestRecords = [...new Map(restCycle
-    .filter(shift => shift && shift.type === "riposo_lavorato" && shift.rest_role === "weekly_rest" && shift.date)
+    .filter(shift => shift && shift.rest_role === "weekly_rest" && shift.rest_worked === true && shift.date)
     .map(shift => [shift.date, shift])).values()].map(shift => ({
       workedDate: shift.date, restRole: "weekly_rest", worked: true,
       recoveryDate: shift.recovery_date || shift.recoveryDate || null,
