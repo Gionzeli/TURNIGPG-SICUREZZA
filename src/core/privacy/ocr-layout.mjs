@@ -43,3 +43,25 @@ export function validateOcrLayout(layout, imageWidth, imageHeight) {
       b.x1 <= width && b.y1 <= height;
   });
 }
+
+/**
+ * Proietta un rettangolo in pixel nel sistema normalizzato della pagina (0..1).
+ * Mantiene anche le coordinate originali: la proiezione non sostituisce la
+ * geometria sorgente e non è una redazione.
+ */
+export function normalizeOcrBox(box, imageWidth, imageHeight) {
+  const width = Number(imageWidth), height = Number(imageHeight);
+  if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) return null;
+  const x0=Number(box?.x0), y0=Number(box?.y0), x1=Number(box?.x1), y1=Number(box?.y1);
+  if (![x0,y0,x1,y1].every(Number.isFinite) || x0<0 || y0<0 || x1<=x0 || y1<=y0 || x1>width || y1>height) return null;
+  return { x0:x0/width, y0:y0/height, x1:x1/width, y1:y1/height };
+}
+
+/** Aggiunge coordinate normalizzate alle parole OCR senza alterare bbox in pixel. */
+export function addNormalizedOcrCoordinates(words, imageWidth, imageHeight) {
+  if (!Array.isArray(words)) return [];
+  return words.flatMap(word => {
+    const normalized = normalizeOcrBox(word?.bbox, imageWidth, imageHeight);
+    return normalized ? [{ ...word, normalized }] : [];
+  });
+}
