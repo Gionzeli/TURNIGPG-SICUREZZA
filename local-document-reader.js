@@ -1,5 +1,5 @@
 // Lettore documentale locale per Turni GPG: PDF.js + Tesseract.js, senza API o upload dei documenti.
-import { normalizeOcrWords, addNormalizedOcrCoordinates, normalizePdfTextItems } from "./src/core/privacy/ocr-layout.mjs";
+import { normalizeOcrWords, addNormalizedOcrCoordinates, normalizePdfTextItems, buildPrivacyReview } from "./src/core/privacy/ocr-layout.mjs";
 const PDFJS_VERSION = "4.10.38";
 const TESS_VERSION = "5.1.1";
 const PDFJS_CDN = "https://cdn.jsdelivr.net/npm/pdfjs-dist@" + PDFJS_VERSION + "/build/";
@@ -718,12 +718,20 @@ export async function readLocalDocument(file, kind, status) {
     }
     shifts = classifyGpgRestDays(shifts);
     if (!shifts.length) throw new Error("Non ho riconosciuto turni completi con data, orario e postazione. Nessun dato è stato modificato.");
-    return { shifts, warnings: [], source: extracted.source + " · " + extractionMode, pageCount: extracted.pages, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
+    const privacyReview = buildPrivacyReview({
+      ocrLayoutPages: extracted.ocrLayoutPages || [],
+      pdfTextLayoutPages: extracted.pdfTextLayoutPages || []
+    });
+    return { shifts, warnings: [], source: extracted.source + " · " + extractionMode, pageCount: extracted.pages, privacyReview, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
   }
   const payroll = parsePayroll(extracted.text, extracted.pdfPages || [], extracted.pageTexts?.[0] || "");
   if (!payroll.payroll_items.length && !Object.keys(payroll.values).length) {
     throw new Error("Non ho riconosciuto voci retributive nel cedolino. Nessun dato è stato modificato.");
   }
-  return { ...payroll, source: extracted.source, pageCount: extracted.pages, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
+  const privacyReview = buildPrivacyReview({
+    ocrLayoutPages: extracted.ocrLayoutPages || [],
+    pdfTextLayoutPages: extracted.pdfTextLayoutPages || []
+  });
+  return { ...payroll, source: extracted.source, pageCount: extracted.pages, privacyReview, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
 }
 export const __test = { createOcrLayoutPage, hasUsablePdfText, textItemsToLines, findPeriod, parseShifts, parsePayroll, normalizeTime, parsePayrollLeaveFromPdfPages, parsePayrollAttendanceFromText };
