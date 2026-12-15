@@ -63,6 +63,13 @@ jobs:
             await review.waitFor({ state: "visible", timeout: 30000 });
             const previewCanvas = review.locator('canvas[data-ready="true"]');
             await previewCanvas.waitFor({ state: "visible", timeout: 30000 });
+            await page.waitForFunction(() => {
+              const canvas = document.querySelector('[role="dialog"] canvas[data-ready="true"]');
+              return canvas?.dataset.barcodeScanStatus === "detected" && canvas?.dataset.barcodeCount === "1";
+            }, null, { timeout: 10000 });
+            const privacyStatus = await review.locator("p").filter({ hasText: "QR/barcode" }).textContent();
+            assert.match(privacyStatus || "", /Rilevati 1 possibili QR\/barcode/);
+            assert.equal((await review.innerText()).includes("PRIVATE_TEST_QR_PAYLOAD"), false, "Il payload del QR non deve essere mostrato nella revisione.");
             await review.getByRole("button", { name: "Aggiungi area da oscurare" }).click();
             const canvasBox = await previewCanvas.boundingBox();
             assert.ok(canvasBox && canvasBox.width > 100 && canvasBox.height > 100, "Anteprima pagina non renderizzata.");
