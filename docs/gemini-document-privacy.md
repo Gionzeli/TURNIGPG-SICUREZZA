@@ -99,3 +99,8 @@ Le firme, le sigle manoscritte e i timbri non sono classificati automaticamente:
 - un cedolino G4 di settembre 2026, di due pagine: la pagina finale contiene un riquadro firma e un QR code.
 
 Questa ispezione conferma che il controllo non può fermarsi alla prima pagina e che il percorso di revisione deve mantenere il controllo visivo di firme e codici anche quando BarcodeDetector non è disponibile. Non è stato eseguito un collaudo end-to-end di questi PDF nell'app, non è stata misurata la copertura del rilevatore QR sui documenti e non è stata certificata alcuna copia redatta. I campioni restano locali e non sono stati trasmessi a Gemini.
+
+
+### Etichette di firma
+
+Il lettore segnala ora le etichette testuali riconosciute come “firma” o “firma del dipendente” come candidati `signature_label`. Il riquadro evidenzia soltanto l'etichetta OCR: non rileva la grafia della firma, non individua in modo affidabile firme o timbri grafici e non li oscura automaticamente. L'area della firma e i timbri devono essere individuati e oscurati manualmente nella revisione pagina per pagina. La categoria `signature` resta non supportata e il documento resta non condivisibile.
