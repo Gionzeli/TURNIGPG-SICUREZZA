@@ -612,6 +612,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     { label: "TOTALE CONTRIBUTI SOCIALI", regex: /TOTALE\s+CONTRIBUTI\s+SOCIALI/i, pick: "last", kind: "withholding", span: 300, stop: /IMP\.\s*T\.S\./i },
     { label: "NETTO BUSTA", regex: /NETTO\s+BUSTA(?:\s+ATTUALE)?/i, pick: "last", kind: "competence", span: 120, stop: /FERIE\s+A\.P\./i },
     { label: "TOTALE COMPETENZE", regex: /TOTALE\s+COMPETENZE/i, pick: "first", kind: "competence", span: 70 },
+    { label: "ARROTONDAMENTO", regex: /\\bARROTONDAMENTO\\b/i, pick: "first", kind: "adjustment", span: 70 },
     { label: "TOTALE TRATTENUTE IRPEF T.S.", regex: /TOTALE\s+TRATTENUTE\s+IRPEF\s+T\.?\s*S\.?/i, pick: "last", kind: "withholding", span: 100, stop: /IMP\.\s*T\.S\.\s*ARR/i },
     { label: "TOTALE TRATTENUTE IRPEF", regex: /TOTALE\s+TRATTENUTE\s+IRPEF(?!\s+T\.?\s*S\.?)\b/i, pick: "last", kind: "withholding", span: 120, stop: /ACCONTO|TOTALE\s+TRATTENUTE(?!\s+IRPEF)/i },
     { label: "TOTALE TRATTENUTE", regex: /TOTALE\s+TRATTENUTE(?!\s+IRPEF)\b/i, pick: "last", kind: "withholding", span: 120, stop: /ARROTONDAMENTO|IRPEF\s+ERARIO|NETTO/i },
@@ -624,7 +625,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     if (rule.stop) { const stop = rule.stop.exec(tail); if (stop) tail = tail.slice(0, stop.index); }
     const amounts = [...tail.matchAll(moneyRx)].map(x => money(x[0])).filter(x => x !== null);
     const value = rule.pick === "first" ? amounts[0] : amounts[amounts.length - 1];
-    if (value !== undefined) payrollItems.push({ code: "", label: rule.label, withholding: rule.kind === "withholding" ? value : null, competence: rule.kind === "competence" ? value : null, evidence: (m[0] + " " + tail).slice(0,180) });
+    if (value !== undefined) payrollItems.push({ code: "", label: rule.label, withholding: rule.kind === "withholding" ? value : null, competence: rule.kind === "competence" ? value : null, adjustment: rule.kind === "adjustment" ? value : null, evidence: (m[0] + " " + tail).slice(0,180) });
   }
   const seen = new Set();
   const unique = payrollItems.filter(item=>{const key=[item.code,item.label,item.withholding,item.competence].join("|");if(seen.has(key))return false;seen.add(key);return true;});
