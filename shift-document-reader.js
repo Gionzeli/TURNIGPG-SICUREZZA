@@ -347,7 +347,7 @@ function parseShifts(text) {
       continue;
     }
     if (/\bsmonto\b/i.test(rest) && !/\\d{1,2}[.:,]\\d{2}/.test(rest)) {
-      result.push({ date: targetDate, type: "riposo", rest_role: "smonto", cycle_basis: "explicit_pdf", post: "", start_time: "", end_time: "", hours: 0 });
+      result.push({ date: targetDate, type: "smonto", rest_role: "smonto", cycle_basis: "explicit_pdf", post: "", start_time: "", end_time: "", hours: 0 });
       continue;
     }
     if (/\b(riposo|rip\.?)\b/i.test(rest) && !/\d{1,2}[.:,]\d{2}/.test(rest)) {
