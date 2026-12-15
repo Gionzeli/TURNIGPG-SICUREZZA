@@ -75,3 +75,23 @@ test("invalid dates remain unchanged and invalid input is rejected", () => {
   assert.deepEqual(classifyGpgRestDays(input),input);
   assert.throws(()=>classifyGpgRestDays(null),/array/);
 });
+
+
+test("generic PDF TURNO DI RIPOSO after a night shift is classified as smonto", () => {
+  const result = classifyGpgRestDays([
+    {date:"2026-09-10",type:"turno",start_time:"22:00",end_time:"06:00"},
+    {date:"2026-09-11",type:"riposo",label:"TURNO DI RIPOSO",cycle_basis:"explicit_pdf"}
+  ]);
+  assert.equal(result[1].rest_role,"smonto");
+  assert.equal(result[1].cycle_basis,"inferred_previous_shift");
+  assert.equal(result[1].rest_worked,false);
+});
+
+test("generic PDF TURNO DI RIPOSO after a morning shift is weekly rest", () => {
+  const result = classifyGpgRestDays([
+    {date:"2026-09-10",type:"turno",start_time:"06:00",end_time:"14:00"},
+    {date:"2026-09-11",type:"riposo",label:"TURNO DI RIPOSO",cycle_basis:"explicit_pdf"}
+  ]);
+  assert.equal(result[1].rest_role,"weekly_rest");
+  assert.equal(result[1].cycle_basis,"inferred_previous_shift");
+});
