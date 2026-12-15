@@ -36,6 +36,20 @@ test("matches explicitly recorded worked weekly and compensatory rest days", () 
   assert.deepEqual(result.explicitWorkedRestDates, ["2026-09-10", "2026-09-19"]);
 });
 
+test("counts a split worked-rest day once, not once per shift segment", () => {
+  const result = reconcileWorkedRestQuantityEvidence({
+    payrollLines: [{ label: "Riposi non goduti", quantity: "1,00", unit: "GG" }],
+    shifts: [
+      { date: "2026-09-10", type: "riposo_lavorato", rest_role: "weekly_rest", start_time: "06:00", end_time: "14:00" },
+      { date: "2026-09-10", type: "riposo_lavorato", rest_role: "weekly_rest", start_time: "14:00", end_time: "18:00" }
+    ]
+  });
+  assert.equal(result.explicitWorkedWeeklyRestDays, 1);
+  assert.equal(result.explicitWorkedRestDays, 1);
+  assert.deepEqual(result.explicitWorkedRestDates, ["2026-09-10"]);
+  assert.equal(result.status, "matched");
+});
+
 test("flags a quantity difference only when explicit worked-rest dates exist", () => {
   const result = reconcileWorkedRestQuantityEvidence({
     payrollLines: [{ label: "Riposi non goduti", quantity: "2,00", unit: "GG" }],
