@@ -37,3 +37,18 @@ Non dichiarare la lettura funzionante finché non è stata provata con PDF reali
 ## Blocco preventivo attivo nel branch di sviluppo
 
 Dal commit aa3dba8194e3a35aa97c56219281df10eb30dedd, `prepareGeminiInput` rifiuta l'invio di qualsiasi documento finché l'oscuramento locale non sarà implementato e verificato. Il blocco è intenzionale: non è una funzione di anonimizzazione e non rende Gemini disponibile; impedisce soltanto che il PDF originale venga trasmesso fingendo che sia protetto. La riattivazione richiede una pipeline che produca una copia raster/PDF con oscuramenti irreversibili verificati, conservando il layout, e test su PDF autorizzati.
+
+
+## Prototipo tecnico di rasterizzazione (non abilitato)
+
+Nel branch è presente `src/core/privacy/image-only-pdf.mjs`, che contiene:
+- `paintOpaqueRedactionMasks`: disegna rettangoli neri opachi su un canvas già renderizzato, rifiutando coordinate mancanti o fuori pagina;
+- `buildImageOnlyPdf`: incapsula immagini JPEG in un PDF minimale senza livello testuale, moduli, allegati, JavaScript o oggetti Info/Metadata del PDF.
+
+Il modulo è isolato e coperto da test. Non è collegato al flusso di importazione e non è una redazione completa:
+- non individua autonomamente tutte le informazioni personali;
+- non controlla che le maschere coprano ogni dato sensibile;
+- non ispeziona i metadati incorporati nei JPEG forniti;
+- non certifica che i pixel delle immagini siano privi di dati personali.
+
+Il risultato restituisce intenzionalmente `safeToShare: false`, `reviewRequired: true` e `metadataStatus: "not_verified"`. Non collegarlo a Gemini finché non esistono rilevazione completa, verifica pagina per pagina, rimozione metadati dimostrata e test con documenti autorizzati.
