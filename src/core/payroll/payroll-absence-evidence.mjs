@@ -7,17 +7,19 @@ const normalize = value => String(value || "")
   .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 const CATEGORY_PATTERNS = Object.freeze({
-  vacation: /ferie/,
+  vacation: /ferie|\\bfe\\b/,
   paid_leave: /permess[oi]|\brol\b|ex festivita|banca ore/,
-  sickness: /malattia|carenza malattia|integrazione malattia/,
+  sickness: /malattia|\\bmal\\b|carenza malattia|integrazione malattia/,
   smonto: /smonto/,
   weekly_rest_not_worked: /riposo settimanale|riposo non lavorato/,
   compensatory_rest_not_worked: /riposo compensativo|compensativo non lavorato/
 });
 
 function explicitCausal(record) {
-  return [record?.causale, record?.reason, record?.type, record?.label, record?.description]
-    .filter(value => value !== null && value !== undefined)
+  const values = [record?.causale, record?.reason, record?.type, record?.label, record?.description,
+    ...(Array.isArray(record?.codes) ? record.codes : [])];
+  if (Number(record?.ferie_hours) > 0) values.push("ferie");
+  return values.filter(value => value !== null && value !== undefined)
     .map(normalize).filter(Boolean).join(" ");
 }
 
