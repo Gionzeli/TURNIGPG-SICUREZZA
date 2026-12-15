@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { __test } from "../local-document-reader.js";
 import { __test as shift444 } from "../shift-document-reader.js";
@@ -1076,4 +1077,14 @@ PROGRAMMA ORDINE DI SERVIZIO DAL 16/11/2026 AL 22/11/2026
   assert.equal(parsed[0].date, "2026-11-22");
   assert.equal(parsed[0].type, "riposo");
   assert.equal(parsed[0].sourceCausale, "RIPOSO SEMPLICE");
+});
+
+
+test("La conferma del riposo lavorato valida la data e non sovrascrive le causali PDF", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /!\s*\/\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\//);
+  assert.match(html, /targetRows=rows\.filter\(s=>s\.start_time&&s\.end_time\)/);
+  assert.match(html, /s\.cycle_basis==="explicit_pdf"&&s\.rest_role/);
+  assert.match(html, /else if\(s\.rest_confirmation_source==="user"\)/);
+  assert.match(html, /delete s\.rest_role;delete s\.rest_worked;delete s\.cycle_basis/);
 });
