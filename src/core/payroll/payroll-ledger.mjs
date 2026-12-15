@@ -34,6 +34,17 @@ export function normalizePayrollLine(input = {}, index = 0) {
     benefitCents: cents(input.benefit),
     taxBaseCents: cents(input.tax_base),
     taxDeductionCents: cents(input.tax_deduction),
+    // Preserve the original payslip columns; these are observations, not totals.
+    quantity: input.quantity ?? null,
+    unit: input.unit ?? null,
+    calculationBase: input.base ?? input.calculation_base ?? null,
+    rate: input.rate ?? input.aliquota ?? null,
+    statistical: input.statistical ?? input.dati_statistici ?? null,
+    period: input.period ?? null,
+    yearToDate: input.year_to_date ?? input.progressive ?? null,
+    sourcePage: input.source_page ?? input.page ?? null,
+    sourceLine: input.source_line ?? input.line_number ?? null,
+    originalText: String(input.original_text ?? input.raw_text ?? "").slice(0, 2000),
     evidence: String(input.evidence || input.source || "").slice(0, 500)
   };
   return { line, errors: [] };
