@@ -178,6 +178,22 @@ test("classifies weekly rest, smonto and compensatory rest without merging them"
   assert.equal(report.restCycle.days.find(x => x.date === "2026-09-21").rest_role, "smonto");
 });
 
+test("counts split worked-rest segments as one calendar day in the consultant summary", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-10",
+    shifts: [
+      { date: "2026-09-10", type: "riposo_lavorato", start_time: "06:00", end_time: "14:00", post: "Varco A" },
+      { date: "2026-09-10", type: "riposo_lavorato", start_time: "14:00", end_time: "18:00", post: "Varco B" }
+    ]
+  });
+  assert.equal(report.restCycle.totals.weeklyRestDays, 1);
+  assert.equal(report.restCycle.totals.weeklyRestWorkedDays, 1);
+  assert.equal(report.workedWeeklyRest.lines.length, 1);
+  assert.equal(report.payrollRestQuantityEvidence.explicitWorkedRestDays, 1);
+});
+
 test("reports explicit worked weekly rest as pending when recovery and daily rate are unavailable", () => {
   const report = buildLabourConsultantReport({
     section: "gpg", level: "4", competenceDate: "2026-09-18",
