@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mapPrivacyBoxToViewport, collectPrivacyCandidates } from "../src/core/privacy/privacy-review-ui.mjs";
+import { mapPrivacyBoxToViewport, scaleNormalizedPrivacyMask, collectPrivacyCandidates } from "../src/core/privacy/privacy-review-ui.mjs";
 
 test("maps privacy candidate boxes between page render scales", () => {
   assert.deepEqual(
@@ -25,4 +25,13 @@ test("collects valid page candidates and removes duplicate rectangles", () => {
   assert.deepEqual(items.map(item=>item.pageNumber),[1,2]);
   assert.equal(items[0].category,"iban");
   assert.deepEqual(collectPrivacyCandidates(null),[]);
+});
+
+
+test("scales normalized manual masks to the raster viewport without accepting out-of-page boxes", () => {
+  assert.deepEqual(scaleNormalizedPrivacyMask({x0:0.1,y0:0.2,x1:0.5,y1:0.6},1000,2000),{
+    x0:100,y0:400,x1:500,y1:1200
+  });
+  assert.equal(scaleNormalizedPrivacyMask({x0:-0.1,y0:0,x1:0.5,y1:0.5},100,100),null);
+  assert.equal(scaleNormalizedPrivacyMask({x0:0,y0:0,x1:1.2,y1:1},100,100),null);
 });
