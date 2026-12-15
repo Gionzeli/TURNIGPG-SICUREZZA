@@ -14,6 +14,7 @@
   <script type="module">
     import { readLocalDocument as readShiftDocument } from "../../shift-document-reader.js";
     import { readLocalDocument as readPayrollDocument } from "../../local-document-reader.js";
+    import { buildImageOnlyPdf, paintOpaqueRedactionMasks } from "../../src/core/privacy/image-only-pdf.mjs";
     const status = document.querySelector("#status");
     const result = document.querySelector("#result");
     function makePdf(lines) {
@@ -84,10 +85,41 @@
         if (!baseSpan) throw new Error("Geometria PDF digitale del cedolino non restituita: " + JSON.stringify(payroll.pdfTextLayoutPages));
         if (payroll.pdfTextLayoutPages[0].coordinateSpace !== "pdfjs-viewport-pixels") throw new Error("Sistema coordinate PDF digitale inatteso.");
         if (!(baseSpan.bbox.x1 > baseSpan.bbox.x0 && baseSpan.bbox.y1 > baseSpan.bbox.y0)) throw new Error("Riquadro testo PDF digitale non valido: " + JSON.stringify(baseSpan));
-        status.textContent = "PASS — PDF.js, turni e geometria testo cedolino";
+
+        // Prova sintetica della catena canvas oscurato -> PDF image-only -> PDF.js.
+        const maskCanvas = document.createElement("canvas");
+        maskCanvas.width = 100;
+        maskCanvas.height = 100;
+        const maskContext = maskCanvas.getContext("2d", { willReadFrequently: true });
+        maskContext.fillStyle = "#ffffff";
+        maskContext.fillRect(0, 0, 100, 100);
+        maskContext.fillStyle = "#111111";
+        maskContext.font = "14px sans-serif";
+        maskContext.fillText("DATI SENSIBILI", 8, 30);
+        const maskResult = paintOpaqueRedactionMasks(maskContext, [{ x0: 0, y0: 0, x1: 100, y1: 42 }], 100, 100);
+        const pixelBeforePdf = maskContext.getImageData(50, 20, 1, 1).data;
+        if (pixelBeforePdf[0] !== 0 || pixelBeforePdf[1] !== 0 || pixelBeforePdf[2] !== 0) throw new Error("Maschera canvas non opaca.");
+        const jpegBlob = await new Promise((resolve, reject) => maskCanvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("JPEG canvas non creato.")), "image/jpeg", 1));
+        const imageOnly = buildImageOnlyPdf([{ jpegBytes: new Uint8Array(await jpegBlob.arrayBuffer()), width: 100, height: 100 }]);
+        if (imageOnly.safeToShare !== false || imageOnly.textLayer !== false) throw new Error("Il prototipo non ha mantenuto il blocco fail-closed.");
+        const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+        pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+        const imageOnlyDoc = await pdfjs.getDocument({ data: imageOnly.bytes }).promise;
+        const imageOnlyPage = await imageOnlyDoc.getPage(1);
+        const textContent = await imageOnlyPage.getTextContent();
+        if (textContent.items.length !== 0) throw new Error("Il PDF image-only contiene ancora testo estraibile.");
+        const imageViewport = imageOnlyPage.getViewport({ scale: 4 / 3 });
+        const verifyCanvas = document.createElement("canvas");
+        verifyCanvas.width = Math.ceil(imageViewport.width);
+        verifyCanvas.height = Math.ceil(imageViewport.height);
+        await imageOnlyPage.render({ canvasContext: verifyCanvas.getContext("2d"), viewport: imageViewport }).promise;
+        const renderedPixel = verifyCanvas.getContext("2d", { willReadFrequently: true }).getImageData(50, 20, 1, 1).data;
+        if (renderedPixel[0] > 45 || renderedPixel[1] > 45 || renderedPixel[2] > 45) throw new Error("La maschera nera non è rimasta nel PDF raster.");
+        status.textContent = "PASS — PDF.js, turni, geometria cedolino e PDF raster sintetico";
         result.textContent = JSON.stringify({
           shifts: { source: parsed.source, pages: parsed.pageCount, records: shifts.length },
-          payroll: { source: payroll.source, pages: payroll.pageCount, spans: spans.length, baseSpan }
+          payroll: { source: payroll.source, pages: payroll.pageCount, spans: spans.length, baseSpan },
+          imageOnlyPdf: { pages: imageOnly.pageCount, extractableTextItems: textContent.items.length, maskedPixel: Array.from(renderedPixel), safeToShare: imageOnly.safeToShare, maskCount: maskResult.appliedCount }
         }, null, 2);
       } catch (error) {
         status.textContent = "FAIL — " + (error?.message || String(error));
