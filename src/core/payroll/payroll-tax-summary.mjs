@@ -2,7 +2,7 @@
  * Classifies withholding lines already read from an official payslip.
  * This is a ledger summary, not a tax calculator: it never estimates tax due.
  */
-const normalize = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLowerCase().replace(/\\s+/g, " ").trim();
+const normalize = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 function classify(item) {
   const code = String(item?.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -10,8 +10,8 @@ function classify(item) {
   if (/F09110/.test(code) || /addizionale regionale/.test(label)) return "regional";
   if (/F09130|F09134|F09140/.test(code) || /addizionale comunale/.test(label)) return "municipal";
   if (/addizionale provinciale/.test(label)) return "provincial";
-  if (/\\birpef\\b|imposta sul reddito/.test(label)) return "irpef";
-  if (/\\binps\\b|contributi previdenziali|contributo previdenziale/.test(label)) return "inps";
+  if (/\birpef\b|imposta sul reddito/.test(label)) return "irpef";
+  if (/\binps\b|contributi previdenziali|contributo previdenziale/.test(label)) return "inps";
   return "other";
 }
 
@@ -19,11 +19,11 @@ const cents = value => {
   if (value === null || value === undefined || value === "") return null;
   if (typeof value === "number") return Number.isFinite(value) ? Math.round(value * 100) : null;
   if (typeof value !== "string") return null;
-  let normalized = value.trim().replace(/[€\\s\\u00a0]/g, "");
+  let normalized = value.trim().replace(/[€\s\u00a0]/g, "");
   if (!normalized) return null;
-  if (/^-?\\d{1,3}(?:\\.\\d{3})+,\\d{1,2}$/.test(normalized)) normalized = normalized.replace(/\\./g, "").replace(",", ".");
-  else if (/^-?\\d+,\\d{1,2}$/.test(normalized)) normalized = normalized.replace(",", ".");
-  else if (!/^-?\\d+(?:\\.\\d{1,2})?$/.test(normalized)) return null;
+  if (/^-?\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(normalized)) normalized = normalized.replace(/\./g, "").replace(",", ".");
+  else if (/^-?\d+,\d{1,2}$/.test(normalized)) normalized = normalized.replace(",", ".");
+  else if (!/^-?\d+(?:\.\d{1,2})?$/.test(normalized)) return null;
   const amount = Number(normalized);
   return Number.isFinite(amount) ? Math.round(amount * 100) : null;
 };
