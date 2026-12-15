@@ -171,6 +171,25 @@ export function buildLabourConsultantReport({
       comparisonBasis: "Riquadro retribuzione mensile del cedolino; non confrontato con le singole righe variabili del mese."
     };
   });
+  const knownSalaryCodes = new Set(salary.components.map(component => component.code));
+  for (const [code, field] of Object.entries(salaryObservedFields)) {
+    if (knownSalaryCodes.has(code)) continue;
+    const raw = parsedPayroll?.values?.[field];
+    if (raw === null || raw === undefined || raw === "") continue;
+    const rawText = String(raw).trim().replace(/[€\\s\\u00a0]/g, "");
+    const normalized = rawText.includes(",") ? rawText.replace(/\\./g, "").replace(",", ".") : rawText;
+    const observed = typeof raw === "number" ? raw : Number(normalized);
+    salaryReconciliationItems.push({
+      code,
+      label: componentLabels[code] || code,
+      expectedMonthly: null,
+      observedMonthly: Number.isFinite(observed) && observed >= 0 ? observed : null,
+      difference: null,
+      status: Number.isFinite(observed) && observed >= 0 ? "observed_only" : "not_provided",
+      evidence: "Importo letto dal riquadro retributivo del cedolino; numero di scatti o spettanza non verificati automaticamente.",
+      comparisonBasis: "Valore osservato; non usato come importo contrattuale dovuto."
+    });
+  }
   const expectedItems = [
     ...calculatedAllowanceExpectations,
     ...workedRestExpectation,
