@@ -86,13 +86,35 @@ test("recognizes the actual Securpol/G4 parser summary labels", () => {
       { label: "TOTALE LORDO", competence: 2234.43 },
       { label: "TOTALE TRATTENUTE", withholding: 592 },
       { label: "NETTO BUSTA", competence: 1643 },
-      { label: "Arrotondamento", adjustment: 0.57 }
+      { label: "ARROTONDAMENTO", adjustment: 0.57 }
     ]
   });
   assert.equal(result.summary.grossCompetence, 2234.43);
   assert.equal(result.summary.totalWithholding, 592);
   assert.equal(result.summary.netPay, 1643);
   assert.equal(result.summary.rounding, 0.57);
-  assert.deepEqual(result.lines.map(line => line.label), ["Arrotondamento"]);
+  assert.deepEqual(result.lines.map(line => line.label), []);
   assert.equal(result.reconciliation.arithmetic.status, "balanced");
+});
+
+
+test("excludes every official subtotal and current rounding from detail lines", () => {
+  const result = adaptParsedPayroll({
+    payroll_items: [
+      { code: "A1", label: "Retribuzione", competence: 900 },
+      { code: "B1", label: "IVS", withholding: 82 },
+      { label: "TOTALE LORDO", competence: 1000 },
+      { label: "TOTALE CONTRIBUTI SOCIALI", withholding: 90 },
+      { label: "TOTALE TRATTENUTE IRPEF", withholding: 120 },
+      { label: "TOTALE TRATTENUTE", withholding: 200 },
+      { label: "NETTO BUSTA ATTUALE", competence: 800 },
+      { label: "ARROTONDAMENTO", adjustment: 0.57 },
+      { code: "ZP9960", label: "Arrotond. mese pr.", adjustment: 0.71 }
+    ]
+  });
+  assert.deepEqual(result.lines.map(line => line.label), ["Retribuzione", "IVS", "Arrotond. mese pr."]);
+  assert.equal(result.summary.rounding, 0.57);
+  assert.equal(result.summary.grossCompetence, 1000);
+  assert.equal(result.summary.totalWithholding, 200);
+  assert.equal(result.summary.netPay, 800);
 });
