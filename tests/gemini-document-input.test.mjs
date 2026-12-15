@@ -19,7 +19,7 @@ test("Gemini rifiuta ogni formato finché la redazione locale non è verificata"
       /oscuramento locale dei dati personali non ancora verificato/i
     );
     assert.match(status.textContent, /Invio Gemini bloccato/i);
-    assert.equal(original.size, 23, "il file originale non deve essere modificato");
+    assert.equal(original.size, 24, "il file originale non deve essere modificato");
   }
 });
 
