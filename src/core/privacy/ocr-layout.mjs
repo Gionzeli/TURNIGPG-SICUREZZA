@@ -135,6 +135,63 @@ const PII_PATTERNS = [
 ];
 
 /**
+ * Builds a page-by-page privacy review from native PDF spans and OCR words.
+ * Candidate association is intentionally conservative: a label and its nearest
+ * right-hand value on the same baseline are both flagged. It never certifies
+ * completeness or shareability.
+ */
+export function buildPrivacyReview({ pdfTextLayoutPages = [], ocrLayoutPages = [] } = {}) {
+  const sources = [
+    ...(Array.isArray(pdfTextLayoutPages) ? pdfTextLayoutPages.map(page => ({ page, source: "pdf-text" })) : []),
+    ...(Array.isArray(ocrLayoutPages) ? ocrLayoutPages.map(page => ({ page, source: "ocr" })) : [])
+  ];
+  const pages = sources.map(({ page, source }) => {
+    const spans = Array.isArray(page?.spans) ? page.spans : Array.isArray(page?.words) ? page.words : [];
+    const base = detectPiiCandidates(spans, Number(page?.pageNumber || 1));
+    const candidates = [...base.candidates];
+    const labelPattern = /\b(?:dipendente|matricola|nominativo|intestatario|residenza|indirizzo)\b/i;
+    for (const label of spans) {
+      const labelText = String(label?.text || "");
+      const box = label?.bbox;
+      if (!labelPattern.test(labelText) || !box ||
+          ![box.x0,box.y0,box.x1,box.y1].every(Number.isFinite)) continue;
+      const labelCenter = (box.y0 + box.y1) / 2;
+      const labelHeight = box.y1 - box.y0;
+      const neighbor = spans
+        .filter(item => item !== label && item?.bbox &&
+          [item.bbox.x0,item.bbox.y0,item.bbox.x1,item.bbox.y1].every(Number.isFinite) &&
+          item.bbox.x0 >= box.x1 &&
+          Math.abs(((item.bbox.y0 + item.bbox.y1) / 2) - labelCenter) <= Math.max(4, labelHeight * 0.65))
+        .sort((a,b) => a.bbox.x0 - b.bbox.x0)[0];
+      if (neighbor) {
+        const category = /matricola/i.test(labelText) ? "employee_id_value" :
+          /(?:residenza|indirizzo)/i.test(labelText) ? "address_value" : "identity_value";
+        candidates.push({ category, bbox: { ...neighbor.bbox }, geometryAvailable: true, associatedWithLabel: true });
+      }
+    }
+    return {
+      pageNumber: Number(page?.pageNumber || 1),
+      source,
+      coordinateSpace: page?.coordinateSpace || page?.normalizedCoordinateSpace || "unknown",
+      width: Number(page?.width || page?.imageWidth || 0) || null,
+      height: Number(page?.height || page?.imageHeight || 0) || null,
+      candidates,
+      reviewRequired: true,
+      safeToShare: false,
+      unsupportedCategories: base.unsupportedCategories
+    };
+  });
+  return {
+    pages,
+    pageCount: pages.length,
+    reviewRequired: true,
+    safeToShare: false,
+    completenessVerified: false,
+    metadataStatus: "not_verified"
+  };
+}
+
+/**
  * Individua solo candidati PII espliciti in blocchi testuali con geometria.
  * Non è un sistema completo di redazione: nomi, firme, indirizzi, matricole,
  * QR/barcode e metadati richiedono ulteriori controlli. safeToShare resta false.
