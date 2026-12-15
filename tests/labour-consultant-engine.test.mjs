@@ -374,3 +374,28 @@ test("integrates two paid non-goduti days and keeps missing shift dates explicit
   assert.deepEqual(report.payrollRestQuantityEvidence.explicitWorkedRestDates, []);
   assert.ok(report.alerts.some(alert => /riposi non goduti/.test(alert)));
 });
+
+
+test("keeps a normal PDF shift separate from a user-confirmed worked weekly-rest context", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-11-01",
+    shifts: [
+      { date: "2026-11-13", type: "turno", start_time: "22:00", end_time: "06:00", hours: 8,
+        post: "Farmacia Modugno", rest_role: "weekly_rest", rest_worked: true, cycle_basis: "user_confirmed" },
+      { date: "2026-11-14", type: "riposo_compensativo", hours: 0 }
+    ]
+  });
+  const day13 = report.restCycle.days.find(x => x.date === "2026-11-13");
+  const day14 = report.restCycle.days.find(x => x.date === "2026-11-14");
+  assert.equal(day13.type, "turno");
+  assert.equal(day13.rest_role, "weekly_rest");
+  assert.equal(day13.rest_worked, true);
+  assert.equal(day14.type, "riposo_compensativo");
+  assert.equal(day14.rest_role, "compensatory_rest");
+  assert.equal(report.restCycle.totals.weeklyRestWorkedDays, 1);
+  assert.equal(report.restCycle.totals.compensatoryRestDays, 1);
+  assert.equal(report.workedWeeklyRest.lines[0].status, "pending_recovery");
+  assert.equal(report.payrollRestQuantityEvidence.explicitWorkedRestDates[0], "2026-11-13");
+});
