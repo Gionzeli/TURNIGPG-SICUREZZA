@@ -1,0 +1,60 @@
+/**
+ * Conservative classification of payslip line labels.
+ * This describes what a printed label appears to refer to; it never creates
+ * contractual entitlement, rates, amounts, or legal conclusions.
+ */
+const normalize = value => String(value || "")
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+const RULES = [
+  ["worked_compensatory_rest", /riposo compensativo lavorato|compensativo lavorato/],
+  ["worked_weekly_rest", /riposo settimanale lavorato|riposo non goduto|riposo n g|riposo lavorato/],
+  ["overtime", /straordinari|straordinario|ore extra/],
+  ["night_work", /notturn[oa]|maggiorazione notte|lavoro notturno/],
+  ["sunday_work", /domenical[ei]|lavoro domenicale/],
+  ["holiday_work", /festiv[oa]|lavoro festivo/],
+  ["leave", /ferie|permess[oi]|rol|ex festivita|banca ore/],
+  ["sickness", /malattia|carenza malattia|integrazione malattia/],
+  ["meal_voucher", /buon[oi] pasto|ticket restaurant|ticket pasto/],
+  ["seniority_step", /scatt[oi] anzianita|anzianita/],
+  ["base_pay", /paga base|minimo tabellare|minimo contrattuale/],
+  ["social_contribution", /inps|contribut[oi] previdenzial|contributi sociali/],
+  ["income_tax", /irpef|imposta sul reddito/],
+  ["regional_tax", /addizionale regionale/],
+  ["municipal_tax", /addizionale comunale/],
+  ["provincial_tax", /addizionale provinciale/]
+];
+
+export function classifyPayrollLine(line = {}) {
+  const label = String(line.label || "");
+  const normalizedLabel = normalize(label);
+  if (!normalizedLabel) return { category: "unclassified", confidence: "none", basis: "Etichetta assente." };
+  const match = RULES.find(([, pattern]) => pattern.test(normalizedLabel));
+  return match
+    ? { category: match[0], confidence: "label_match", basis: "Classificazione lessicale dell'etichetta originale; non prova la spettanza." }
+    : { category: "unclassified", confidence: "none", basis: "Etichetta non riconosciuta automaticamente; revisione manuale necessaria." };
+}
+
+export function analyzePayrollLines(lines = []) {
+  if (!Array.isArray(lines)) throw new TypeError("lines must be an array");
+  const analyzed = lines.map((line, index) => ({
+    id: line.id || `line-${index + 1}`,
+    code: line.code || "",
+    label: line.label || "",
+    competence: line.competence ?? null,
+    withholding: line.withholding ?? null,
+    ...classifyPayrollLine(line)
+  }));
+  const counts = analyzed.reduce((result, line) => {
+    result[line.category] = (result[line.category] || 0) + 1;
+    return result;
+  }, {});
+  return {
+    schema: "turnigpg.payroll-line-analysis.v1",
+    lines: analyzed,
+    counts,
+    unclassifiedCount: analyzed.filter(line => line.category === "unclassified").length,
+    note: "La categoria descrive soltanto il testo letto. Non determina aliquote, ore, importi dovuti o maggiorazioni; le righe non riconosciute restano visibili."
+  };
+}
