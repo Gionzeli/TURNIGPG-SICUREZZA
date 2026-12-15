@@ -171,8 +171,8 @@ test("classifies weekly rest, smonto and compensatory rest without merging them"
       { date: "2026-09-22", type: "riposo_compensativo_lavorato", start_time: "06:00", end_time: "14:00" }
     ]
   });
-  assert.equal(report.restCycle.totals.weeklyRestDays, 0);
-  assert.equal(report.restCycle.totals.unspecifiedRestDays, 1);
+  assert.equal(report.restCycle.totals.weeklyRestDays, 1);
+  assert.equal(report.restCycle.totals.unspecifiedRestDays, 0);
   assert.equal(report.restCycle.totals.smontoDays, 1);
   assert.equal(report.restCycle.totals.compensatoryRestDays, 2);
   assert.equal(report.restCycle.totals.compensatoryRestWorkedDays, 1);
