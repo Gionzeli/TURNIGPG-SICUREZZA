@@ -343,15 +343,15 @@ function parseShifts(text) {
         hours = Number(explicitHours[1].replace(",","."));
         durationUnit = "hours";
       }
-      result.push({ date: targetDate, type: absence.type, post: "", start_time: startTime, end_time: endTime, hours, absenceLabel: rest.slice(0,180), durationUnit });
+      result.push({ date: targetDate, type: absence.type, post: "", start_time: startTime, end_time: endTime, hours, absenceLabel: rest.slice(0,180), sourceCausale: rest.slice(0,180), durationUnit });
       continue;
     }
     if (/\bsmonto\b/i.test(rest) && !/\\d{1,2}[.:,]\\d{2}/.test(rest)) {
-      result.push({ date: targetDate, type: "smonto", rest_role: "smonto", cycle_basis: "explicit_pdf", post: "", start_time: "", end_time: "", hours: 0 });
+      result.push({ date: targetDate, type: "smonto", rest_role: "smonto", cycle_basis: "explicit_pdf", sourceCausale: rest.slice(0,180), post: "", start_time: "", end_time: "", hours: 0 });
       continue;
     }
     if (/\b(riposo|rip\.?)\b/i.test(rest) && !/\d{1,2}[.:,]\d{2}/.test(rest)) {
-      result.push({ date: targetDate, type: /compensativo|recupero/i.test(rest) ? "riposo_compensativo" : "riposo", post: "", start_time: "", end_time: "", hours: 0 });
+      result.push({ date: targetDate, type: /compensativo|recupero/i.test(rest) ? "riposo_compensativo" : "riposo", sourceCausale: rest.slice(0,180), post: "", start_time: "", end_time: "", hours: 0 });
       continue;
     }
     const times = [...rest.matchAll(/(\d{1,2}[.:,]\d{2})\s*(?:[-–—]\s*|\s+)(\d{1,2}[.:,]\d{2})/g)];
@@ -369,7 +369,7 @@ function parseShifts(text) {
       const hours = Math.round(((b > a ? b-a : 1440-a+b)/60)*100)/100;
       if (hours <= 0 || hours > 24) continue;
       const workedRestType = /(?:RIPOSO\s+COMPENSATIVO(?:\s+LAVORATO)?|COMPENSATIVO\s+LAVORATO)/i.test(rest) ? "riposo_compensativo_lavorato" : /(?:TURNO\s+(?:DI\s+)?RIPOSO|RIPOSO\s+LAVORATO)/i.test(rest) ? "riposo_lavorato" : "turno";
-      result.push({ date: targetDate, type: workedRestType, post: post.slice(0,120), start_time: start, end_time: end, hours });
+      const sourceCausaleMatch = rest.match(/(?:RIPOSO\\s+COMPENSATIVO(?:\\s+LAVORATO)?|COMPENSATIVO\\s+LAVORATO|TURNO\\s+(?:DI\\s+)?RIPOSO|RIPOSO\\s+LAVORATO)/i);\n      result.push({ date: targetDate, type: workedRestType, sourceCausale: sourceCausaleMatch?.[0] || "", post: post.slice(0,120), start_time: start, end_time: end, hours });
     }
   }
   const seen = new Set();
