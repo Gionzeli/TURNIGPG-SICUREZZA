@@ -12,7 +12,8 @@
   <p id="status" role="status">In attesa</p>
   <pre id="result"></pre>
   <script type="module">
-    import { readLocalDocument } from "../../shift-document-reader.js";
+    import { readLocalDocument as readShiftDocument } from "../../shift-document-reader.js";
+    import { readLocalDocument as readPayrollDocument } from "../../local-document-reader.js";
     const status = document.querySelector("#status");
     const result = document.querySelector("#result");
     function makePdf(lines) {
@@ -58,7 +59,7 @@
           "07/12/2026 RIPOSO SETTIMANALE"
         ]);
         const file = new File([bytes], "facsimile-turni.pdf", { type: "application/pdf" });
-        const parsed = await readLocalDocument(file, "s", status);
+        const parsed = await readShiftDocument(file, "s", status);
         const shifts = parsed.shifts;
         const byType = type => shifts.filter(item => item.type === type);
         const has = (type, date, hours) => shifts.some(item => item.type === type && item.date === date && (hours === undefined || item.hours === hours));
@@ -68,8 +69,26 @@
         if (!has("congedo_parentale", "2026-12-05")) throw new Error("Congedo parentale non riconosciuto: " + JSON.stringify(shifts));
         if (!has("riposo", "2026-12-07")) throw new Error("Riposo non riconosciuto: " + JSON.stringify(shifts));
         if (byType("turno").length !== 3 || shifts.length !== 7) throw new Error("Numero di record inatteso: " + JSON.stringify(shifts));
-        status.textContent = "PASS — PDF.js, estrazione e lettura turni";
-        result.textContent = JSON.stringify({ source: parsed.source, pages: parsed.pageCount, shifts }, null, 2);
+        const payrollBytes = makePdf([
+          "SECURPOL SPA",
+          "PERIODO DI RIFERIMENTO SETTEMBRE 2026",
+          "PAGA BASE 1468,88",
+          "TOTALE COMPETENZE 1468,88",
+          "TOTALE TRATTENUTE 200,00",
+          "NETTO DEL MESE 1268,88"
+        ]);
+        const payrollFile = new File([payrollBytes], "facsimile-cedolino.pdf", { type: "application/pdf" });
+        const payroll = await readPayrollDocument(payrollFile, "p", status);
+        const spans = payroll.pdfTextLayoutPages?.[0]?.spans || [];
+        const baseSpan = spans.find(span => /PAGA BASE/i.test(span.text));
+        if (!baseSpan) throw new Error("Geometria PDF digitale del cedolino non restituita: " + JSON.stringify(payroll.pdfTextLayoutPages));
+        if (payroll.pdfTextLayoutPages[0].coordinateSpace !== "pdfjs-viewport-pixels") throw new Error("Sistema coordinate PDF digitale inatteso.");
+        if (!(baseSpan.bbox.x1 > baseSpan.bbox.x0 && baseSpan.bbox.y1 > baseSpan.bbox.y0)) throw new Error("Riquadro testo PDF digitale non valido: " + JSON.stringify(baseSpan));
+        status.textContent = "PASS — PDF.js, turni e geometria testo cedolino";
+        result.textContent = JSON.stringify({
+          shifts: { source: parsed.source, pages: parsed.pageCount, records: shifts.length },
+          payroll: { source: payroll.source, pages: payroll.pageCount, spans: spans.length, baseSpan }
+        }, null, 2);
       } catch (error) {
         status.textContent = "FAIL — " + (error?.message || String(error));
         result.textContent = error?.stack || String(error);
