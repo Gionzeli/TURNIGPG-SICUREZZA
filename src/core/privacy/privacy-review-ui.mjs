@@ -101,6 +101,8 @@ export async function openPrivacyReview({ file, review } = {}) {
   canvas.addEventListener("pointercancel",()=>{drawing=false;start=null;renderPage()});
 
   async function renderPage() {
+    canvas.dataset.ready="false";
+    status.textContent="Caricamento pagina "+pageNumber+"…";
     prev.disabled=pageNumber<=1; next.disabled=pageNumber>=pageCount;
     pageLabel.textContent="Pagina "+pageNumber+" / "+pageCount;
     const sourceCandidates=candidatesByPage.get(pageNumber)||[];
@@ -132,6 +134,7 @@ export async function openPrivacyReview({ file, review } = {}) {
       sourceCandidates.length+" candidati automatici evidenziati. "+getMasks(pageNumber).length+" aree manuali aggiunte. "+
       "Controlla anche nome, firma, QR/barcode e dati presenti nelle immagini.";
     count.textContent="Aree manuali aggiunte: "+[...manualMasks.values()].reduce((n,list)=>n+list.length,0)+". I candidati ambra non sono ancora maschere applicate.";
+    canvas.dataset.ready="true";
   }
 
   try{
