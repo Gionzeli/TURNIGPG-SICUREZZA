@@ -59,6 +59,19 @@ test("flags a quantity difference only when explicit worked-rest dates exist", (
   assert.equal(result.differenceDays, 1);
 });
 
+test("flags conflicting weekly and compensatory roles on the same calendar date", () => {
+  const result = reconcileWorkedRestQuantityEvidence({
+    payrollLines: [{ label: "Riposi non goduti", quantity: "1,00", unit: "GG" }],
+    shifts: [
+      { date: "2026-09-10", type: "riposo_lavorato", rest_role: "weekly_rest" },
+      { date: "2026-09-10", type: "riposo_compensativo_lavorato", rest_role: "compensatory_rest" }
+    ]
+  });
+  assert.equal(result.explicitWorkedRestDays, 1);
+  assert.deepEqual(result.conflictingRoleDates, ["2026-09-10"]);
+  assert.equal(result.status, "conflicting_shift_rest_roles");
+});
+
 test("does not treat an ordinary shift or an unworked rest as worked rest", () => {
   const result = reconcileWorkedRestQuantityEvidence({
     payrollLines: [{ label: "Riposi non goduti", quantity: "2,00", unit: "GG" }],
