@@ -1,6 +1,29 @@
 import { buildImageOnlyPdf, renderPdfPageToMaskedJpeg } from "./image-only-pdf.mjs";
 
 const PDFJS_VERSION = "4.10.38";
+export function validatePrivacyTargetCoverage(targetsByPage, masksByPage, threshold = 0.9) {
+  if (!Array.isArray(targetsByPage) || !Array.isArray(masksByPage) || !Number.isFinite(threshold) || threshold <= 0 || threshold > 1) return false;
+  const byPage = new Map();
+  for (const entry of masksByPage) { const n=Number(entry?.pageNumber); if(!Number.isInteger(n)||n<1||!Array.isArray(entry?.masks)||byPage.has(n)) return false; byPage.set(n,entry.masks); }
+  const seen = new Set();
+  for (const entry of targetsByPage) {
+    const n=Number(entry?.pageNumber); if(!Number.isInteger(n)||n<1||!Array.isArray(entry?.targets)||seen.has(n)) return false; seen.add(n);
+    for (const target of entry.targets) {
+      const t=[target?.x0,target?.y0,target?.x1,target?.y1].map(Number);
+      if(!t.every(Number.isFinite)||t[0]<0||t[1]<0||t[2]>1||t[3]>1||t[2]<=t[0]||t[3]<=t[1]) return false;
+      const area=(t[2]-t[0])*(t[3]-t[1]);
+      const covered=(byPage.get(n)||[]).some(mask=>{
+        const m=[mask?.x0,mask?.y0,mask?.x1,mask?.y1].map(Number);
+        if(!m.every(Number.isFinite)||m[0]<0||m[1]<0||m[2]>1||m[3]>1||m[2]<=m[0]||m[3]<=m[1]) return false;
+        const overlap=Math.max(0,Math.min(t[2],m[2])-Math.max(t[0],m[0]))*Math.max(0,Math.min(t[3],m[3])-Math.max(t[1],m[1]));
+        return overlap/area>=threshold;
+      });
+      if(!covered) return false;
+    }
+  }
+  return true;
+}
+
 const PDFJS_CDN = "https://cdn.jsdelivr.net/npm/pdfjs-dist@" + PDFJS_VERSION + "/build/";
 let pdfjsPromise;
 async function loadPdfJs() {
@@ -27,13 +50,13 @@ function scaleMask(mask, width, height) {
  * review UI. The result remains non-shareable until a separate privacy audit.
  */
 export async function buildReviewedImageOnlyPdf({
-  file, confirmedPageNumbers = [], masksByPage = [], scale = 1.7, quality = 0.92
+  file, confirmedPageNumbers = [], masksByPage = [], privacyTargetsByPage = [], scale = 1.7, quality = 0.92
 } = {}) {
   if (!(file instanceof Blob) || (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name || ""))) {
     throw new TypeError("È richiesto un documento PDF locale.");
   }
   if (file.size > 25 * 1024 * 1024) throw new RangeError("PDF troppo grande: limite di 25 MB.");
-  if (!Array.isArray(confirmedPageNumbers) || !Array.isArray(masksByPage)) {
+  if (!Array.isArray(confirmedPageNumbers) || !Array.isArray(masksByPage) || !Array.isArray(privacyTargetsByPage)) {
     throw new TypeError("Conferme pagina o maschere manuali non valide.");
   }
   const confirmed = new Set(confirmedPageNumbers.map(Number));
@@ -48,6 +71,9 @@ export async function buildReviewedImageOnlyPdf({
   const totalRequestedMasks = [...maskMap.values()].reduce((total, masks) => total + masks.length, 0);
   if (totalRequestedMasks < 1) {
     throw new Error("Aggiungi e controlla almeno un'area da oscurare prima di creare la copia.");
+  }
+  if (!validatePrivacyTargetCoverage(privacyTargetsByPage, masksByPage, 0.9)) {
+    throw new Error("Copertura privacy insufficiente: ogni candidato automatico deve essere coperto da una maschera manuale per almeno il 90%.");
   }
   const pdfjs = await loadPdfJs();
   const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
