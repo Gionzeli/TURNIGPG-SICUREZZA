@@ -73,6 +73,7 @@ jobs:
             });
             const drawingState = await previewCanvas.evaluate(canvas => ({mode:canvas.dataset.drawMode,down:canvas.dataset.pointerDown,up:canvas.dataset.pointerUp,mask:canvas.dataset.lastMask}));
             assert.deepEqual(drawingState, {mode:"true",down:"true",up:"true",mask:"true"}, "Interazione di disegno maschera non completata.");
+            await review.getByRole("button", { name: "Segna pagina controllata" }).click();
             await review.getByRole("button", { name: "Chiudi controllo" }).click();
             await page.waitForFunction(() => /^(PASS|FAIL)/.test(document.querySelector("#status")?.textContent || ""), null, { timeout: 60000 });
             const status = await page.locator("#status").textContent();
