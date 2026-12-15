@@ -142,7 +142,7 @@ test("does not compare overtime without explicit 6+1+1 schedule or printed hours
 });
 
 
-test("reports paid non-goduti days without inventing their shift dates", () => {
+test("keeps aggregated paid non-goduti days unattributed without inventing shift dates", () => {
   const result = reconcileWorkedRestQuantityEvidence({
     payrollLines: [{ label: "RIPOSI NON GODUTI 40%", quantity: "2,00000", unit: "GG", competence: 167.29 }],
     shifts: [
@@ -150,7 +150,7 @@ test("reports paid non-goduti days without inventing their shift dates", () => {
       { date: "2026-09-19", type: "riposo_compensativo", rest_role: "compensatory_rest" }
     ]
   });
-  assert.equal(result.status, "explicit_shift_evidence_missing");
+  assert.equal(result.status, "attribution_unavailable");
   assert.equal(result.paidDays, 2);
   assert.equal(result.explicitWorkedRestDays, 0);
   assert.deepEqual(result.explicitWorkedRestDates, []);
