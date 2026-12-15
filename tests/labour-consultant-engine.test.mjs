@@ -198,6 +198,9 @@ test("consultant report carries explicit road-transport night allowance into due
     section: "gpg", level: "4", competenceDate: "2026-09-01",
     shifts: [{ date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", is_road_transport: true }]
   });
+  assert.equal(report.fixedAllowances.items.length, 1);
+  assert.equal(report.fixedAllowances.items[0].code, "night_allowance_road");
+  assert.equal(report.fixedAllowances.total, 5.61);
   const allowance = report.expectedVsPaid.items.find(item => item.code === "night_allowance_road");
   assert.ok(allowance);
   assert.equal(allowance.expected, 5.61);
