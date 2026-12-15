@@ -73,9 +73,15 @@ export function createPayrollArchive(db) {
     await done;
     return {status:"saved",document:stripBlob(record)};
   }
+  const overlapsMonth=(doc,month)=>{
+    if(!month)return true;
+    if(doc.month===month)return true;
+    const start=month+"-01",end=month+"-31";
+    return Boolean(doc.periodStart&&doc.periodEnd&&doc.periodStart<=end&&doc.periodEnd>=start);
+  };
   async function list({month=null,type=null,company=null}={}) {
     const tx=db.transaction(DOCS,"readonly"), all=await request(tx.objectStore(DOCS).getAll());
-    return all.filter(d=>(!month||d.month===month)&&(!type||d.type===type)&&(!company||d.company===company))
+    return all.filter(d=>overlapsMonth(d,month)&&(!type||d.type===type)&&(!company||d.company===company))
       .sort((a,b)=>b.month.localeCompare(a.month)||b.createdAt.localeCompare(a.createdAt)).map(stripBlob);
   }
   async function get(id) {const tx=db.transaction(DOCS,"readonly");return request(tx.objectStore(DOCS).get(id));}
@@ -85,7 +91,7 @@ export function createPayrollArchive(db) {
   }
   async function consultantContext({months=[],types=["cedolino","statino","turni"],maxDocuments=24}={}) {
     const docs=await list();
-    const selected=docs.filter(d=>(!months.length||months.includes(d.month))&&types.includes(d.type)).slice(0,Math.max(1,maxDocuments));
+    const selected=docs.filter(d=>(!months.length||months.some(month=>overlapsMonth(d,month)))&&types.includes(d.type)).slice(0,Math.max(1,maxDocuments));
     const evidence=[];
     for(const doc of selected){const ex=await getExtraction(doc.id);evidence.push({document:{id:doc.id,type:doc.type,month:doc.month,company:doc.company,hash:doc.hash},extraction:ex?.payload??null});}
     return {archive:"local",documents:evidence,notice:"Contesto derivato da documenti archiviati localmente. Il PDF originale non viene incluso né caricato automaticamente su Gemini."};
