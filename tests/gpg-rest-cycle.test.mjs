@@ -90,3 +90,25 @@ test("preserves an explicitly sourced compensatory role even when PDF label is g
   assert.equal(result[1].rest_role,"compensatory_rest");
   assert.equal(result[1].cycle_basis,"explicit_pdf");
 });
+
+
+test("the second +1 after a morning rest is compensatory", () => {
+  const result = classifyGpgRestDays([
+    {date:"2026-09-17",type:"turno",start_time:"06:00",end_time:"14:00",hours:8,post:"Varco"},
+    {date:"2026-09-18",type:"riposo",hours:0,post:""},
+    {date:"2026-09-19",type:"riposo",hours:0,post:""}
+  ]);
+  assert.equal(result[1].rest_role,"weekly_rest");
+  assert.equal(result[2].rest_role,"compensatory_rest");
+  assert.equal(result[2].cycle_basis,"previous_day_rest_in_6_1_1_cycle");
+});
+
+test("the second +1 after a night smonto is compensatory", () => {
+  const result = classifyGpgRestDays([
+    {date:"2026-09-17",type:"turno",start_time:"22:00",end_time:"06:00",hours:8,post:"Varco"},
+    {date:"2026-09-18",type:"riposo",hours:0,post:""},
+    {date:"2026-09-19",type:"riposo",hours:0,post:""}
+  ]);
+  assert.equal(result[1].rest_role,"smonto");
+  assert.equal(result[2].rest_role,"compensatory_rest");
+});
