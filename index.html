@@ -587,14 +587,32 @@ return out}
 function pair12h(list){const out=new Map(),used=new Set(),pairs=[["06:00","14:00","14:00","18:00"],["18:00","22:00","22:00","06:00"]];for(const a of list){if(!WORK.includes(a.type)||used.has(a.id))continue;for(const [aStart,aEnd,bStart,bEnd] of pairs){if(a.start_time!==aStart||a.end_time!==aEnd)continue;const b=list.find(x=>x.id!==a.id&&!used.has(x.id)&&x.date===a.date&&WORK.includes(x.type)&&x.start_time===bStart&&x.end_time===bEnd);if(!b)continue;used.add(a.id);used.add(b.id);out.set(a.id,4.75);out.set(b.id,0);break}}return out}
 function dailyOvertimeMap(list){const out=new Map(),limit=Math.max(0,Number(S.params.ore_turno)||0),byMonth=new Map();list.filter(s=>WORK.includes(s.type)).forEach(s=>{const month=String(s.date||"").slice(0,7);if(!byMonth.has(month))byMonth.set(month,new Map());const days=byMonth.get(month);if(!days.has(s.date))days.set(s.date,[]);days.get(s.date).push(s)});byMonth.forEach(days=>{const premium=[];let monthlyCredit=0;days.forEach((items,date)=>{items.sort((a,b)=>(a.start_time||"").localeCompare(b.start_time||""));const restWorked=items.some(s=>s.type==="turno_riposo"||s.is_rest_not_enjoyed);if(restWorked){items.forEach(s=>out.set(s.id,0));return}let ordinaryLeft=limit,total=0;items.forEach(s=>{const worked=Math.max(0,Number(s.hours)||0),ordinary=Math.min(worked,ordinaryLeft),overtime=worked-ordinary;ordinaryLeft=Math.max(0,ordinaryLeft-ordinary);total+=worked;if(overtime>0)premium.push({id:s.id,hours:overtime,date})});if(total<limit)monthlyCredit+=limit-total});let creditLeft=monthlyCredit;premium.sort((a,b)=>a.date.localeCompare(b.date));for(const item of premium){const offset=Math.min(item.hours,creditLeft);out.set(item.id,item.hours-offset);creditLeft-=offset}});return out}
 function mealVoucherEligible(s){const section=String(S.profile.section||"");const isGpg=section?section==="vigilanza_armata":X.role==="gpg";return isGpg&&!!s&&WORK.includes(s.type)&&Math.max(0,Number(s.hours)||0)>0&&String(s.post||"").trim().length>0}
+function civilDayPremiumHours(s,worked){
+ const fallback={sundayHours:(s.is_sunday?worked:0),holidayHours:holiday(s.date)?worked:0};
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(s.date||""))||! /^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(s.start_time||"")||! /^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(s.end_time||""))return fallback;
+ const [sh,sm]=s.start_time.split(":").map(Number),[eh,em]=s.end_time.split(":").map(Number);
+ let duration=eh*60+em-(sh*60+sm);if(duration<=0)duration+=1440;
+ if(!Number.isFinite(duration)||duration<=0||duration>1440)return fallback;
+ const scale=(worked*60)/duration;let cursor=sh*60+sm,end=cursor+duration,sundayMinutes=0,holidayMinutes=0;
+ while(cursor<end){
+  const offset=Math.floor(cursor/1440),day=new Date(s.date+"T12:00:00");day.setDate(day.getDate()+offset);
+  const iso=day.getFullYear()+"-"+String(day.getMonth()+1).padStart(2,"0")+"-"+String(day.getDate()).padStart(2,"0");
+  const next=Math.min(end,(offset+1)*1440),minutes=next-cursor;
+  if(new Date(iso+"T12:00:00").getDay()===0)sundayMinutes+=minutes;
+  if(holiday(iso))holidayMinutes+=minutes;
+  cursor=next;
+ }
+ return{sundayHours:sundayMinutes/60*scale,holidayHours:holidayMinutes/60*scale};
+}
 function calc(list0){const list=mergeTurni(list0);const overtimeByShift=dailyOvertimeMap(list);const p=S.params,fixed=p.paga_base+p.scatti+p.altre_fisse;
 const rate=p.straordinario_ora>0?p.straordinario_ora:(fixed/(p.ore_mensili||173))*(1+p.straordinario_perc/100);
 let h=0,ot=0,al=0,restHours=0,holidayHours=0,meals=0;const c={},mdays=new Set(),restDates=new Set();
 list.forEach(s=>{c[s.type]=(c[s.type]||0)+1;if(!WORK.includes(s.type))return;const worked=Math.max(0,Number(s.hours)||0);h+=worked;ot+=overtimeByShift.get(s.id)||0;
 const isRest=s.type==="turno_riposo"||!!s.is_rest_not_enjoyed;if(isRest){restHours+=worked;restDates.add(s.date)}
-const isHoliday=holiday(s.date),dateParts=String(s.date||"").split("-").map(Number),isSunday=dateParts.length===3&&new Date(dateParts[0],dateParts[1]-1,dateParts[2]).getDay()===0;
+const civilPremiums=civilDayPremiumHours(s,worked);
 if(s.is_night)al+=p.notturno_turno;if(s.is_piantonato)al+=p.piantonato_turno;
-if(isHoliday){holidayHours+=worked;al+=worked*(Number(p.festivo_ora)||0)}else if(isSunday)al+=worked*(Number(p.domenica_ora)||0);
+holidayHours+=civilPremiums.holidayHours;
+al+=civilPremiums.holidayHours*(Number(p.festivo_ora)||0)+Math.max(0,civilPremiums.sundayHours-civilPremiums.holidayHours)*(Number(p.domenica_ora)||0);
 if(mealVoucherEligible(s))mdays.add(s.date)});meals=mdays.size;
 const restComp=restDates.size*(Number(p.riposo_non_goduto)||0),otp=ot*rate,gross=fixed+otp+al+restComp,inps=gross*p.inps_rate/100,irpef=Math.max(0,gross-inps)*p.irpef_rate/100,ded=inps+irpef+p.sindacato+p.cessione+p.addizionale_regionale+p.addizionale_comunale+p.altre_trattenute;
 return{fixed,rate,h,ot,otp,al,restHours,restDays:restDates.size,restComp,holidayHours,gross,inps,irpef,ded,net:Math.max(0,gross-ded),meals,mv:meals*p.buono_pasto,c}}
