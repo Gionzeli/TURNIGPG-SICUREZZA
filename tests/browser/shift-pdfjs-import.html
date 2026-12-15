@@ -105,6 +105,7 @@
         const imageOnly = buildImageOnlyPdf([{
           jpegBytes: maskedPage.jpegBytes, width: maskedPage.width, height: maskedPage.height
         }]);
+        if (maskedPage.metadataStatus !== "jpeg-metadata-markers-checked") throw new Error("I metadati JPEG non sono stati verificati.");
         if (imageOnly.safeToShare !== false || maskedPage.safeToShare !== false) throw new Error("Il prototipo non ha mantenuto il blocco fail-closed.");
         const imageOnlyDoc = await pdfjs.getDocument({ data: imageOnly.bytes }).promise;
         const imageOnlyPage = await imageOnlyDoc.getPage(1);
@@ -121,7 +122,7 @@
         result.textContent = JSON.stringify({
           shifts: { source: parsed.source, pages: parsed.pageCount, records: shifts.length },
           payroll: { source: payroll.source, pages: payroll.pageCount, spans: spans.length, baseSpan },
-          imageOnlyPdf: { pages: imageOnly.pageCount, sourceTextItems: sourceText.items.length, extractableTextItems: textContent.items.length, maskedPixel: Array.from(renderedPixel), safeToShare: imageOnly.safeToShare, maskCount: maskedPage.maskCount, dimensions: [maskedPage.width, maskedPage.height] }
+          imageOnlyPdf: { pages: imageOnly.pageCount, sourceTextItems: sourceText.items.length, extractableTextItems: textContent.items.length, maskedPixel: Array.from(renderedPixel), safeToShare: imageOnly.safeToShare, metadataStatus: maskedPage.metadataStatus, maskCount: maskedPage.maskCount, dimensions: [maskedPage.width, maskedPage.height] }
         }, null, 2);
       } catch (error) {
         status.textContent = "FAIL — " + (error?.message || String(error));
