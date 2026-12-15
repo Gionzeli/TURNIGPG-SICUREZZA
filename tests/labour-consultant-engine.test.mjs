@@ -558,3 +558,15 @@ test("consultant report clearly marks percentage premiums pending without explic
   assert.equal(report.premiumAllocation.allocatedPremiumMinutes, 0);
   assert.ok(report.alerts.some(x => x.includes("manca l’attribuzione esplicita")));
 });
+
+test("consultant allocates Sunday allowance only to the Sunday portion of an overnight shift", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-19",
+    shifts: [{ date: "2026-09-19", type: "turno", start_time: "22:00", end_time: "06:00", post: "Postazione notte" }]
+  });
+  assert.equal(report.time.totals.workedMinutes, 480);
+  assert.equal(report.time.totals.sundayMinutes, 360);
+  assert.equal(report.premiumAllocation.sunday.minutes, 360);
+  assert.equal(report.premiumAllocation.sunday.amountCents, 426);
+  assert.equal(report.premiumAllocation.status, "awaiting_explicit_allocation");
+});
