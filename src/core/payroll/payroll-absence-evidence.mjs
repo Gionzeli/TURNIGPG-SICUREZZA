@@ -33,7 +33,7 @@ export function reconcileAbsenceEvidence({ payrollLineAnalysis = {}, attendance 
       const type = String(record?.type || "").toLowerCase();
       if (category === "weekly_rest_not_worked" && (type === "riposo_lavorato" || record?.rest_worked === true)) return false;
       if (category === "compensatory_rest_not_worked" && (type === "riposo_compensativo_lavorato" || record?.rest_worked === true)) return false;
-      if (category === "smonto" || category === "weekly_rest_not_worked" || category === "compensatory_rest_not_worked") {
+      if (category === "vacation" || category === "paid_leave" || category === "smonto" || category === "weekly_rest_not_worked" || category === "compensatory_rest_not_worked") {
         return pattern.test(explicitCausal(record));
       }
       return false;
