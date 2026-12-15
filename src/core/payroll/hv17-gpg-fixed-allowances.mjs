@@ -3,7 +3,7 @@
  * It only uses explicit is_piantonato flags and clock-time segmentation.
  * It does not infer a post type from its name or calculate percentage premiums.
  */
-import { summarizeShiftTime } from "./shift-premium-engine.mjs";
+import { summarizeShiftTime, segmentShiftTime } from "./shift-premium-engine.mjs";
 import { getHv17GpgEconomicRules } from "./hv17-gpg-economic-rules.mjs";
 
 const roundCents = value => Math.round((value + Number.EPSILON) * 100);
@@ -34,7 +34,13 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
     day.explicitlyFixedPost ||= shift.is_piantonato === true;
     day.explicitlyRoadTransport ||= shift.is_road_transport === true;
     byServiceDate.set(date, day);
-    if (summary.sundayMinutes) sundayMinutes.set(date, (sundayMinutes.get(date) || 0) + summary.sundayMinutes);
+    // Attribute Sunday hours to the calendar date of each segment, not the
+    // service start date. This matters when an overnight shift crosses a month.
+    for (const segment of segmentShiftTime(shift, { holidays })) {
+      if (segment.sunday && segment.calendarDate.startsWith(competenceMonth)) {
+        sundayMinutes.set(segment.calendarDate, (sundayMinutes.get(segment.calendarDate) || 0) + segment.minutes);
+      }
+    }
     if (!shift.is_piantonato && shift.is_road_transport !== true) {
       if (summary.nightMinutes) pending.push({ date, code: "night_allowance_fixed", minutes: summary.nightMinutes, status: "post_type_not_confirmed", post: shift.post || "" });
     }
@@ -44,12 +50,10 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
   let totalCents = 0;
   for (const [date, minutes] of sundayMinutes) {
     const amountCents = roundCents((minutes / 60) * sundayRule.amount);
-    items.push({ date, code: "sunday_allowance", label: sundayRule.label, minutes, rate: sundayRule.amount, amountCents, status: "calculated", ruleId: sundayRule.id, evidence: "Ore segmentate sulla domenica di calendario." });
+    items.push({ date, code: "sunday_allowance", label: sundayRule.label, minutes, rate: sundayRule.amount, amountCents, status: "calculated", ruleId: sundayRule.id, evidence: "Ore attribuite alla domenica effettiva di calendario, anche se il turno è iniziato il giorno precedente." });
     totalCents += amountCents;
   }
   for (const [date, day] of byServiceDate) {
-    // Road transport / escort is a separate contractual case from fixed-post duty.
-    // Apply only when the source explicitly marks the service as road transport.
     if (day.nightMinutes > 0 && day.explicitlyRoadTransport) {
       const amountCents = roundCents(roadNightRule.amount);
       items.push({ date, code: "night_allowance_road", label: roadNightRule.label, minutes: day.nightMinutes, amountCents, status: "calculated", ruleId: roadNightRule.id, evidence: "Flag trasporto/scorta valori o zona stradale esplicitamente registrato; una quota per giornata di servizio." });
