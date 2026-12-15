@@ -3,12 +3,12 @@
  * Only explicit labels are compared: no absence, workday, or entitlement is inferred.
  */
 const normalize = value => String(value || "")
-  .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+  .normalize("NFD").replace(/[\u0300-\\u036f]/g, "")
   .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 const CATEGORY_PATTERNS = Object.freeze({
   vacation: /ferie/,
-  paid_leave: /permess[oi]|\\brol\\b|ex festivita|banca ore/,
+  paid_leave: /permess[oi]|\brol\b|ex festivita|banca ore/,
   sickness: /malattia|carenza malattia|integrazione malattia/,
   smonto: /smonto/,
   weekly_rest_not_worked: /riposo settimanale|riposo non lavorato/,
