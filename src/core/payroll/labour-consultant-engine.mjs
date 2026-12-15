@@ -176,8 +176,8 @@ export function buildLabourConsultantReport({
     if (knownSalaryCodes.has(code)) continue;
     const raw = parsedPayroll?.values?.[field];
     if (raw === null || raw === undefined || raw === "") continue;
-    const rawText = String(raw).trim().replace(/[€\\s\\u00a0]/g, "");
-    const normalized = rawText.includes(",") ? rawText.replace(/\\./g, "").replace(",", ".") : rawText;
+    const rawText = String(raw).trim().replace(/[€\s\u00a0]/g, "");
+    const normalized = rawText.includes(",") ? rawText.replace(/\./g, "").replace(",", ".") : rawText;
     const observed = typeof raw === "number" ? raw : Number(normalized);
     salaryReconciliationItems.push({
       code,
