@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeOcrWords, validateOcrLayout, normalizeOcrBox, addNormalizedOcrCoordinates, normalizePdfTextItems } from "../src/core/privacy/ocr-layout.mjs";
+import { normalizeOcrWords, validateOcrLayout, normalizeOcrBox, addNormalizedOcrCoordinates, normalizePdfTextItems, detectPiiCandidates } from "../src/core/privacy/ocr-layout.mjs";
 
 test("normalizes Tesseract word text, confidence and pixel bounding boxes", () => {
   const result = normalizeOcrWords([
@@ -61,4 +61,31 @@ test("maps PDF.js text spans through rotated/scaled viewport and keeps normalize
   assert.equal(page.spans.length, 1);
   assert.deepEqual(page.spans[0].bbox, { x0: 320, y0: 40, x1: 340, y1: 200 });
   assert.deepEqual(page.spans[0].normalized, { x0: 0.8, y0: 40/600, x1: 0.85, y1: 1/3 });
+});
+
+
+test("detects explicit PII candidates but never declares a page safe to share", () => {
+  const page = detectPiiCandidates([
+    { text: "Codice fiscale RSSMRA85T10A562S", bbox: { x0: 10, y0: 20, x1: 250, y1: 42 } },
+    { text: "IBAN IT60X0542811101000000123456", bbox: { x0: 10, y0: 50, x1: 270, y1: 72 } },
+    { text: "Email mario.rossi@example.it", bbox: { x0: 10, y0: 80, x1: 240, y1: 102 } },
+    { text: "Dipendente: Mario Rossi", bbox: { x0: 10, y0: 110, x1: 240, y1: 132 } }
+  ], 2);
+  assert.equal(page.pageNumber, 2);
+  assert.equal(page.safeToShare, false);
+  assert.equal(page.reviewRequired, true);
+  assert.ok(page.candidates.some(item => item.category === "fiscal_code"));
+  assert.ok(page.candidates.some(item => item.category === "iban"));
+  assert.ok(page.candidates.some(item => item.category === "email"));
+  assert.ok(page.candidates.some(item => item.category === "identity_label"));
+  assert.ok(page.candidates.every(item => item.geometryAvailable));
+  assert.ok(page.unsupportedCategories.includes("signature"));
+});
+
+test("PII candidate without valid geometry remains flagged without a redaction box", () => {
+  const page = detectPiiCandidates([{ text: "IBAN IT60X0542811101000000123456" }]);
+  assert.equal(page.safeToShare, false);
+  assert.equal(page.candidates.length, 1);
+  assert.equal(page.candidates[0].geometryAvailable, false);
+  assert.equal(page.candidates[0].bbox, null);
 });
