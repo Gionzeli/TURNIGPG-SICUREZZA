@@ -25,7 +25,7 @@ export function reconcileAbsenceEvidence({ payrollLineAnalysis = {}, attendance 
   if (!Array.isArray(attendance)) throw new TypeError("attendance must be an array");
   const payrollLines = Array.isArray(payrollLineAnalysis.lines) ? payrollLineAnalysis.lines : [];
   const categories = Object.entries(CATEGORY_PATTERNS).map(([category, pattern]) => {
-    const paid = payrollLines.filter(line => line.category === category);
+    const paid = payrollLines.filter(line => category === "vacation" || category === "paid_leave" ? line.leaveType === category : line.category === category);
     const records = attendance.filter(record => pattern.test(explicitCausal(record)));
     const dates = [...new Set(records.map(record => record.date).filter(Boolean))].sort();
     const status = paid.length && records.length ? "present_both"
