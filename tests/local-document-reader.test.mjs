@@ -115,6 +115,9 @@ NETTO DEL MESE 1.643,00`;
   assert.equal(find("Retribuzione")?.competence, 896.19);
   assert.equal(find("Ferie godute")?.competence, 657.21);
   assert.equal(find("Straordinario 30%")?.competence, 472.75);
+  assert.equal(find("Straordinario 30%")?.base, "11,67295");
+  assert.equal(find("Straordinario 30%")?.quantity, "40,50000");
+  assert.equal(find("Straordinario 30%")?.unit, "ORE");
   assert.equal(find("IND.LAV.DOMENICA")?.competence, 11.36);
   assert.equal(find("IND.LAV.NOTT.")?.competence, 25.08);
   assert.equal(find("Addizionale regionale 2025 PUGLIA Residuo")?.withholding, 33.75);
@@ -284,6 +287,8 @@ FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES.
   const items = payroll.payroll_items;
   const find = label => items.find(x => x.label === label);
   assert.equal(find("LAVORO ORDINARIO (giorni)")?.competence, 1296.43);
+  assert.equal(find("LAVORO ORDINARIO (giorni)")?.quantity, "22,00");
+  assert.equal(find("LAVORO ORDINARIO (giorni)")?.base, "58,92864");
   assert.equal(find("STRAOR. DOMEN./FEST. 50%")?.competence, 44.96);
   assert.equal(find("LAV.DOMEN. solo magg. 15%")?.competence, 35.97);
   assert.equal(find("LAV. STRAORD. NOTT.35%")?.competence, 80.93);
