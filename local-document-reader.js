@@ -203,12 +203,18 @@ async function extractDocumentText(file, status, kind = "s") {
     if (!/^image\/(jpeg|png|webp)$/i.test(file.type || "") && !/\.(jpe?g|png|webp)$/i.test(name)) {
       throw new Error("Formato non supportato: scegli un PDF, JPG, PNG o WEBP.");
     }
-    const bitmap = await createImageBitmap(file);
     let detailed;
-    try {
-      detailed = await recognizeImageDetailed(bitmap, status);
-    } finally {
-      bitmap.close?.();
+    if (typeof createImageBitmap === "function") {
+      const bitmap = await createImageBitmap(file);
+      try {
+        detailed = await recognizeImageDetailed(bitmap, status);
+      } finally {
+        bitmap.close?.();
+      }
+    } else {
+      // Fallback compatibile: la lettura resta disponibile anche senza ImageBitmap,
+      // ma in questo browser non vengono promesse coordinate immagine.
+      detailed = { text: await recognizeImage(file, status), words: [], imageWidth: 0, imageHeight: 0 };
     }
     const text = detailed.text;
     if (text.trim().length < 8) throw new Error("Non riesco a leggere il testo dell'immagine. Prova con una scansione più nitida.");
