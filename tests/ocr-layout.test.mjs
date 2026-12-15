@@ -129,3 +129,30 @@ test("builds a page-by-page privacy review from PDF spans and OCR words", () => 
   assert.equal(ocrPage.source, "ocr");
   assert.ok(review.pages.every(page => page.reviewRequired && page.safeToShare === false));
 });
+
+
+test("keeps every document page in privacy review even when OCR returns no layout", () => {
+  const review = buildPrivacyReview({
+    pageCount: 3,
+    pdfTextLayoutPages: [{
+      pageNumber: 1,
+      coordinateSpace: "pdfjs-viewport-pixels",
+      width: 400,
+      height: 600,
+      spans: [{ text: "Pagina uno", bbox: { x0: 10, y0: 10, x1: 80, y1: 25 } }]
+    }],
+    ocrLayoutPages: [{
+      pageNumber: 3,
+      coordinateSpace: "rendered-image-pixels",
+      imageWidth: 800,
+      imageHeight: 1200,
+      words: [{ text: "Pagina tre", bbox: { x0: 20, y0: 20, x1: 100, y1: 40 } }]
+    }]
+  });
+  assert.equal(review.pageCount, 3);
+  assert.deepEqual(review.pages.map(page => page.pageNumber), [1, 2, 3]);
+  assert.deepEqual(review.missingPageNumbers, [2]);
+  assert.equal(review.pages[1].status, "no-readable-layout");
+  assert.equal(review.pages[1].safeToShare, false);
+  assert.equal(review.completenessVerified, false);
+});
