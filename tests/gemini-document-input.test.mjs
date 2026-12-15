@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { prepareGeminiInput } from "../gemini-document-input.js";
-import { normalizeShifts } from "../firebase-ai-reader.js";
+// The browser reader attaches its API to window at module evaluation time.
+// A minimal global keeps this pure normalization test runnable in Node.
+globalThis.window = {};
+const { normalizeShifts } = await import("../firebase-ai-reader.js");
 
 test("Gemini rifiuta ogni formato finché la redazione locale non è verificata", async () => {
   const status = { textContent: "" };
