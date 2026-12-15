@@ -276,7 +276,7 @@ export function buildLabourConsultantReport({
       }
     },
     time: { totals: timeTotals, days: timeAnalysis },
-    restCycle: { days: restCycle, totals: restSummary, rule: "Le causali esplicite dei PDF e le conferme manuali sono conservate separatamente; nessuna giornata viene classificata in base al turno precedente o dedotta dal ciclo 6+1+1." },
+    restCycle: { days: restCycle, totals: restSummary, rule: "Le causali esplicite dei PDF e le conferme manuali hanno precedenza. Solo la causale generica riposo può essere distinta usando il turno del giorno precedente: mattina = riposo settimanale, notte = smonto; turni misti o incompleti = non classificato. Il ciclo 6+1+1 da solo non crea causali." },
     overtime,
     workedWeeklyRest,
     fixedAllowances,
