@@ -50,6 +50,9 @@ test("paints opaque masks in page-pixel coordinates and reports applied count", 
 test("rejects empty or out-of-page masks instead of silently skipping them", () => {
   const context = { fillRect() {} };
   assert.throws(() => paintOpaqueRedactionMasks(context, [], 100, 100), /non validi/i);
+  assert.deepEqual(paintOpaqueRedactionMasks(context, [], 100, 100, { allowEmpty: true }), {
+    appliedCount: 0, coordinateSpace: "rendered-page-pixels"
+  });
   assert.throws(() => paintOpaqueRedactionMasks(context, [{ x0: 90, y0: 10, x1: 110, y1: 20 }], 100, 100), /fuori/i);
 });
 
