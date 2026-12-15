@@ -56,14 +56,31 @@ export function classifyGpgRestDays(shifts = []) {
       return { ...shift, rest_role: "smonto", cycle_basis: shift.cycle_basis || "explicit_pdf" };
     }
     const previous = byDate.get(previousDate(shift.date)) || [];
+    const previousRest = previous.find(item => {
+      const previousType = String(item.type || "").toLowerCase();
+      return previousType === "riposo" || previousType === "riposo_compensativo" ||
+        previousType === "riposo_lavorato" || previousType === "riposo_compensativo_lavorato";
+    });
+    const previousRestRole = previousRest?.rest_role ||
+      (String(previousRest?.type || "").toLowerCase().includes("compensativo")
+        ? "compensatory_rest"
+        : (previousRest ? "weekly_rest" : null));
     const followedNight = previous.some(item =>
       (String(item.type || "").toLowerCase() === "turno" ||
        String(item.type || "").toLowerCase() === "turno_riposo") && isOvernight(item)
     );
+    // Nel ciclo 6+1+1, il secondo giorno consecutivo di riposo è compensativo.
+    // Il primo giorno dopo una notte resta smonto; dopo una mattina è riposo
+    // settimanale. Le causali esplicite già gestite sopra hanno sempre priorità.
+    const role = previousRest
+      ? "compensatory_rest"
+      : (followedNight ? "smonto" : "weekly_rest");
     return {
       ...shift,
-      rest_role: followedNight ? "smonto" : "weekly_rest",
-      cycle_basis: followedNight ? "previous_day_overnight" : "explicit_pdf"
+      rest_role: role,
+      cycle_basis: previousRest
+        ? "previous_day_rest_in_6_1_1_cycle"
+        : (followedNight ? "previous_day_overnight" : "explicit_pdf")
     };
   });
 }
