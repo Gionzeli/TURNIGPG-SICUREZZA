@@ -118,3 +118,18 @@ test("excludes every official subtotal and current rounding from detail lines", 
   assert.equal(result.summary.totalWithholding, 200);
   assert.equal(result.summary.netPay, 800);
 });
+
+
+test("recognizes current-month rounding aliases as summary, not payroll detail", () => {
+  const result = adaptParsedPayroll({
+    payroll_items: [
+      { label: "TOTALE LORDO", competence: 1000 },
+      { label: "TOTALE TRATTENUTE", withholding: 200 },
+      { label: "NETTO BUSTA", competence: 800 },
+      { label: "ARROTONDAMENTO DEL MESE CORRENTE", adjustment: 0.35 },
+      { code: "ZP9960", label: "Arrotond. mese pr.", adjustment: 0.71 }
+    ]
+  });
+  assert.equal(result.summary.rounding, 0.35);
+  assert.deepEqual(result.lines.map(line => line.label), ["Arrotond. mese pr."]);
+});
