@@ -128,7 +128,7 @@ export function normalizePdfTextItems(items, viewport, pageNumber = 1) {
 
 
 const PII_PATTERNS = [
-  ["fiscal_code", /\b[A-Z]{6}\d{2}[A-EHLMPR-T][0-9]{2}[A-Z][0-7LM-P][0-9]{2}[A-Z][0-9]{3}[A-Z]\b/gi],
+  ["fiscal_code", /\b[A-Z]{6}\d{2}[A-EHLMPR-T]\d{2}[A-Z][0-9A-Z]{3}[A-Z]\b/gi],
   ["iban", /\bIT\s?\d{2}\s?[A-Z]\s?(?:\d\s?){22}\b/gi],
   ["email", /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi],
   ["phone", /(?<!\d)(?:\+?39[ .-]?)?(?:\d[ .-]?){8,12}(?!\d)/g]
