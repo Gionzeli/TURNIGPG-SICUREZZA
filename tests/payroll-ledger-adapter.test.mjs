@@ -59,5 +59,6 @@ test("recognizes the actual Securpol/G4 parser summary labels", () => {
   assert.equal(result.summary.totalWithholding, 592);
   assert.equal(result.summary.netPay, 1643);
   assert.equal(result.summary.rounding, 0.57);
+  assert.deepEqual(result.lines.map(line => line.label), ["Arrotondamento"]);
   assert.equal(result.reconciliation.arithmetic.status, "balanced");
 });
