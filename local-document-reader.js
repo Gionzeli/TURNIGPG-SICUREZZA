@@ -724,6 +724,6 @@ export async function readLocalDocument(file, kind, status) {
   if (!payroll.payroll_items.length && !Object.keys(payroll.values).length) {
     throw new Error("Non ho riconosciuto voci retributive nel cedolino. Nessun dato è stato modificato.");
   }
-  return { ...payroll, source: extracted.source, pageCount: extracted.pages, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}) };
+  return { ...payroll, source: extracted.source, pageCount: extracted.pages, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
 }
 export const __test = { createOcrLayoutPage, hasUsablePdfText, textItemsToLines, findPeriod, parseShifts, parsePayroll, normalizeTime, parsePayrollLeaveFromPdfPages, parsePayrollAttendanceFromText };
