@@ -86,11 +86,18 @@ export function normalizePdfTextItems(items, viewport, pageNumber = 1) {
         ![transform[0],transform[1],transform[2],transform[3],transform[4],transform[5],itemWidth,itemHeight].every(Number.isFinite) ||
         itemWidth <= 0 || itemHeight <= 0) continue;
     const [a,b,c,d,e,f] = transform;
+    const inlineLength = Math.hypot(a,b), crossLength = Math.hypot(c,d);
+    if (!inlineLength || !crossLength) continue;
+    // PDF.js TextItem.width/height descrivono le dimensioni dello span;
+    // la matrice fornisce gli assi. Normalizziamo gli assi prima di applicare
+    // larghezza/altezza per non moltiplicare due volte la scala del font.
+    const ux = a / inlineLength, uy = b / inlineLength;
+    const vx = c / crossLength, vy = d / crossLength;
     const corners = [
       viewport.convertToViewportPoint(e, f),
-      viewport.convertToViewportPoint(e + a * itemWidth, f + b * itemWidth),
-      viewport.convertToViewportPoint(e + c * itemHeight, f + d * itemHeight),
-      viewport.convertToViewportPoint(e + a * itemWidth + c * itemHeight, f + b * itemWidth + d * itemHeight)
+      viewport.convertToViewportPoint(e + ux * itemWidth, f + uy * itemWidth),
+      viewport.convertToViewportPoint(e + vx * itemHeight, f + vy * itemHeight),
+      viewport.convertToViewportPoint(e + ux * itemWidth + vx * itemHeight, f + uy * itemWidth + vy * itemHeight)
     ];
     if (corners.some(point => !Array.isArray(point) || point.length < 2 || !point.every(Number.isFinite))) continue;
     const xs = corners.map(point => point[0]), ys = corners.map(point => point[1]);
