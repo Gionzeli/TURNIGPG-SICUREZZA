@@ -82,10 +82,10 @@
           throw new Error("La revisione visiva locale non ha conservato le maschere temporanee o il blocco di condivisione: "+JSON.stringify(visualReview));
         }
         const reopenedReview = await openPrivacyReview({
-          file, review: { ...parsed.privacyReview, manualMasksByPage: visualReview.masksByPage, confirmedPageNumbers: visualReview.confirmedPageNumbers }
+          file, review: parsed.privacyReview
         });
         if (reopenedReview.manualMaskCount !== 1 || reopenedReview.confirmedPageNumbers?.[0] !== 1) {
-          throw new Error("La revisione privacy non ha ripristinato maschere e conferme dalla memoria.");
+          throw new Error("La revisione privacy non ha ripristinato maschere e conferme da IndexedDB dopo la riapertura.");
         }
         globalThis.BarcodeDetector = NativeBarcodeDetector;
         const byType = type => shifts.filter(item => item.type === type);
