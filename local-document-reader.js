@@ -518,7 +518,7 @@ function parsePayrollAttendanceFromText(text) {
     ["ordinary", /ORE\s+ORDINARIE\s+(\d{1,3},\d{2})\s*HM/i],
     ["ferie", /FE\s+FERIE\s+(\d{1,3},\d{2})\s*HM/i],
     ["straordinario_feriale", /ST\s+STRAORDINARIO\s+(\d{1,3},\d{2})\s*HM/i],
-    ["straordinario_festivo", /SH\s+STRAORD\.?\s*FEST(?:IVO)?\s+(\d{1,3},\d{2})\s*HM/i]
+    ["straordinario_festivo", /SH\s+STRAORD\.?\s*FEST(?:IVO)?\.?\s+(\d{1,3},\d{2})\s*HM/i]
   ];
   for (const [key, pattern] of totalPatterns) {
     const m = raw.match(pattern);
