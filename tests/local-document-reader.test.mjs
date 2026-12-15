@@ -931,3 +931,14 @@ test("il lettore turni effettivo classifica i riposi espliciti dopo la lettura P
   assert.equal(classified.find(x => x.date === "2026-12-13")?.rest_role, "compensatory_rest");
   assert.equal(classified.find(x => x.date === "2026-12-12")?.cycle_basis, "previous_day_overnight");
 });
+
+
+test("classifica il compensativo lavorato come tale quando il PDF riporta anche gli orari", () => {
+  const parsed = shift444.parseShiftCandidates(
+    "18/09/2026 RIPOSO COMPENSATIVO 06:00 14:00 VARCO PRINCIPALE"
+  );
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].type, "riposo_compensativo_lavorato");
+  assert.equal(parsed[0].hours, 8);
+  assert.match(parsed[0].post, /VARCO PRINCIPALE/);
+});
