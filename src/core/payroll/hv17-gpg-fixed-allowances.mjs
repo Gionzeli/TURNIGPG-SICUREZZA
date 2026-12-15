@@ -48,13 +48,23 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
     totalCents += amountCents;
   }
   for (const [date, day] of byServiceDate) {
+    // Road transport / escort is a separate contractual case from fixed-post duty.
+    // Apply only when the source explicitly marks the service as road transport.
+    if (day.nightMinutes > 0 && day.explicitlyRoadTransport) {
+      const amountCents = roundCents(roadNightRule.amount);
+      items.push({ date, code: "night_allowance_road", label: roadNightRule.label, minutes: day.nightMinutes, amountCents, status: "calculated", ruleId: roadNightRule.id, evidence: "Flag trasporto/scorta valori o zona stradale esplicitamente registrato; una quota per giornata di servizio." });
+      totalCents += amountCents;
+      continue;
+    }
     if (!day.explicitlyFixedPost) continue;
     if (day.nightMinutes > 0) {
-      items.push({ date, code: "night_allowance_fixed", label: nightRule.label, minutes: day.nightMinutes, amountCents: roundCents(nightRule.amount), status: "calculated", ruleId: nightRule.id, evidence: "Flag piantonamento fisso esplicitamente registrato; una quota per giornata di servizio." });
-      totalCents += roundCents(nightRule.amount);
+      const amountCents = roundCents(nightRule.amount);
+      items.push({ date, code: "night_allowance_fixed", label: nightRule.label, minutes: day.nightMinutes, amountCents, status: "calculated", ruleId: nightRule.id, evidence: "Flag piantonamento fisso esplicitamente registrato; una quota per giornata di servizio." });
+      totalCents += amountCents;
     } else if (day.dayMinutes > 0) {
-      items.push({ date, code: "risk_allowance_fixed_day", label: riskRule.label, minutes: day.dayMinutes, amountCents: roundCents(riskRule.amount), status: "calculated", ruleId: riskRule.id, evidence: "Flag piantonamento fisso esplicitamente registrato; servizio diurno senza fascia notturna." });
-      totalCents += roundCents(riskRule.amount);
+      const amountCents = roundCents(riskRule.amount);
+      items.push({ date, code: "risk_allowance_fixed_day", label: riskRule.label, minutes: day.dayMinutes, amountCents, status: "calculated", ruleId: riskRule.id, evidence: "Flag piantonamento fisso esplicitamente registrato; servizio diurno senza fascia notturna." });
+      totalCents += amountCents;
     }
   }
   return {
