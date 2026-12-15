@@ -8,6 +8,7 @@ on:
       - "src/core/privacy/privacy-review-ui.mjs"
       - "src/core/privacy/reviewed-image-only-pdf.mjs"
       - "tests/privacy-review-ui.test.mjs"
+      - "tests/privacy-target-coverage.test.mjs"
       - "tests/image-only-pdf.test.mjs"
       - "tests/ocr-layout.test.mjs"
       - "shift-document-reader.js"
@@ -41,7 +42,7 @@ jobs:
           cp local-document-reader.js local-document-reader.mjs
           node --check local-document-reader.mjs
       - name: Run document parser tests
-        run: node --test tests/local-document-reader.test.mjs tests/shift-absence-causes.test.mjs tests/ocr-layout.test.mjs tests/image-only-pdf.test.mjs tests/privacy-review-ui.test.mjs
+        run: node --test tests/local-document-reader.test.mjs tests/shift-absence-causes.test.mjs tests/ocr-layout.test.mjs tests/image-only-pdf.test.mjs tests/privacy-review-ui.test.mjs tests/privacy-target-coverage.test.mjs
       - name: Test PDF.js reale e importazione turni in Chromium
         run: |
           npm install --no-save playwright@1.56.1
@@ -76,8 +77,8 @@ jobs:
             await previewCanvas.evaluate(canvas => {
               const rect = canvas.getBoundingClientRect();
               const options = { bubbles: true, pointerId: 7, pointerType: "mouse", isPrimary: true };
-              canvas.dispatchEvent(new PointerEvent("pointerdown", { ...options, clientX: rect.left + 45, clientY: rect.top + 45 }));
-              canvas.dispatchEvent(new PointerEvent("pointerup", { ...options, clientX: rect.left + 115, clientY: rect.top + 105 }));
+              canvas.dispatchEvent(new PointerEvent("pointerdown", { ...options, clientX: rect.left + 2, clientY: rect.top + 2 }));
+              canvas.dispatchEvent(new PointerEvent("pointerup", { ...options, clientX: rect.right - 2, clientY: rect.bottom - 2 }));
             });
             const drawingState = await previewCanvas.evaluate(canvas => ({mode:canvas.dataset.drawMode,down:canvas.dataset.pointerDown,up:canvas.dataset.pointerUp,mask:canvas.dataset.lastMask}));
             assert.deepEqual(drawingState, {mode:"true",down:"true",up:"true",mask:"true"}, "Interazione di disegno maschera non completata.");
