@@ -51,7 +51,7 @@ export function reconcileWorkedRestQuantityEvidence({
     if (conflictingRoleDates.length) status = "conflicting_shift_rest_roles";
     else if (unreadableLines) status = "paid_quantity_unreadable";
     else if (paidQuantity === null) status = "paid_quantity_unreadable";
-    else if (explicitWorkedDays === 0) status = "explicit_shift_evidence_missing";
+    else if (explicitWorkedDays === 0) status = "attribution_unavailable";
     else if (paidQuantity !== explicitWorkedDays) status = "quantity_difference";
     else status = "matched";
   } else if (explicitWorkedDays) {
@@ -68,8 +68,8 @@ export function reconcileWorkedRestQuantityEvidence({
     explicitWorkedRestDays: explicitWorkedDays,
     explicitWorkedRestDates: dates,
     conflictingRoleDates,
-    differenceDays: paidQuantity === null ? null : paidQuantity - explicitWorkedDays,
+    differenceDays: paidQuantity === null || explicitWorkedDays === 0 ? null : paidQuantity - explicitWorkedDays,
     paidDaysAttribution: lines.length ? "not_inferred_from_payslip_line" : null,
-    note: "La voce cedolino RIPOSI NON GODUTI riporta una quantità complessiva, ma non distingue da sola riposo settimanale e riposo compensativo. Il sistema confronta separatamente le giornate esplicitamente documentate e non attribuisce date o tipologie ai giorni pagati senza causale o turno di riposo lavorato esplicito."
+    note: "La voce cedolino RIPOSI NON GODUTI riporta una quantità complessiva, ma non distingue da sola riposo settimanale e riposo compensativo. Se non sono disponibili giornate esplicitamente documentate, la quantità resta aggregata e non attribuibile: non è una discrepanza né prova di mancato pagamento. Il sistema non inventa date o tipologie."
   };
 }
