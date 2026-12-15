@@ -141,63 +141,63 @@ test("preserves G4 payslip columns and page evidence in the mirrored row", () =>
       {
         code: "8016",
         label: "STRAO. DOMEN./FEST. 50%",
-        hours_days: "4,00",
-        base: "11,24072",
+        hours_days: "5,00",
+        base: "12,00000",
         rate: "50%",
-        competence: "44,96",
+        competence: "60,00",
         page: 2,
         line_number: 18,
-        raw_text: "8016 STRAO. DOMEN./FEST. 50% 4,00 11,24072 44,96"
+        raw_text: "8016 STRAO. DOMEN./FEST. 50% 5,00 12,00000 60,00"
       },
-      { label: "Somma integrativa", net_addition: 56.83, page: 2, line_number: 26 },
-      { label: "TOTALE LORDO", competence: 1593.38 },
-      { label: "TOTALE TRATTENUTE", withholding: 268.75 },
-      { label: "NETTO BUSTA ATTUALE", competence: 1382 },
-      { label: "ARROTONDAMENTO", adjustment: 0.54 }
+      { label: "Somma integrativa", net_addition: 56.50, page: 2, line_number: 26 },
+      { label: "TOTALE LORDO", competence: 1600.00 },
+      { label: "TOTALE TRATTENUTE", withholding: 300.00 },
+      { label: "NETTO BUSTA ATTUALE", competence: 1357 },
+      { label: "ARROTONDAMENTO", adjustment: 0.50 }
     ]
   });
   const line = result.lines[0];
   assert.equal(line.code, "8016");
-  assert.equal(line.quantity, "4,00");
-  assert.equal(line.base, "11,24072");
+  assert.equal(line.quantity, "5,00");
+  assert.equal(line.base, "12,00000");
   assert.equal(line.rate, "50%");
-  assert.equal(line.competence, "44,96");
+  assert.equal(line.competence, "60,00");
   assert.equal(line.source_page, 2);
   assert.equal(line.source_line, 18);
-  assert.match(line.original_text, /11,24072/);
-  assert.equal(result.lines[1].net_addition, 56.83);
-  assert.equal(result.summary.grossCompetence, 1593.38);
-  assert.equal(result.summary.totalWithholding, 268.75);
-  assert.equal(result.summary.netPay, 1382);
-  assert.equal(result.summary.rounding, 0.54);
+  assert.match(line.original_text, /12,00000/);
+  assert.equal(result.lines[1].net_addition, 56.50);
+  assert.equal(result.summary.grossCompetence, 1600.00);
+  assert.equal(result.summary.totalWithholding, 300.00);
+  assert.equal(result.summary.netPay, 1357);
+  assert.equal(result.summary.rounding, 0.50);
   assert.equal(result.reconciliation.arithmetic.status, "balanced");
-  assert.equal(result.reconciliation.totals.netAdditions, 56.83);
+  assert.equal(result.reconciliation.totals.netAdditions, 56.50);
 });
 
 
 test("G4 net additions are included only when explicitly identified by the parser", () => {
   const withExplicitAddition = adaptParsedPayroll({
     payroll_items: [
-      { label: "TOTALE LORDO", competence: 1593.38 },
-      { label: "TOTALE TRATTENUTE", withholding: 268.75 },
-      { label: "NETTO BUSTA ATTUALE", competence: 1382 },
-      { label: "ARROTONDAMENTO", adjustment: 0.54 },
-      { label: "SOMMA ART.1 C.4 L.207/24", net_addition: 56.83 }
+      { label: "TOTALE LORDO", competence: 1600.00 },
+      { label: "TOTALE TRATTENUTE", withholding: 300.00 },
+      { label: "NETTO BUSTA ATTUALE", competence: 1357 },
+      { label: "ARROTONDAMENTO", adjustment: 0.50 },
+      { label: "SOMMA ART.1 C.4 L.207/24", net_addition: 56.50 }
     ]
   });
-  assert.equal(withExplicitAddition.reconciliation.totals.netAdditions, 56.83);
+  assert.equal(withExplicitAddition.reconciliation.totals.netAdditions, 56.50);
   assert.equal(withExplicitAddition.reconciliation.arithmetic.status, "balanced");
 
   const withoutExplicitAddition = adaptParsedPayroll({
     payroll_items: [
-      { label: "TOTALE LORDO", competence: 1593.38 },
-      { label: "TOTALE TRATTENUTE", withholding: 268.75 },
-      { label: "NETTO BUSTA ATTUALE", competence: 1382 },
-      { label: "ARROTONDAMENTO", adjustment: 0.54 },
-      { label: "SOMMA ART.1 C.4 L.207/24", competence: 56.83 }
+      { label: "TOTALE LORDO", competence: 1600.00 },
+      { label: "TOTALE TRATTENUTE", withholding: 300.00 },
+      { label: "NETTO BUSTA ATTUALE", competence: 1357 },
+      { label: "ARROTONDAMENTO", adjustment: 0.50 },
+      { label: "SOMMA ART.1 C.4 L.207/24", competence: 56.50 }
     ]
   });
   assert.equal(withoutExplicitAddition.reconciliation.totals.netAdditions, 0);
   assert.equal(withoutExplicitAddition.reconciliation.arithmetic.status, "mismatch");
-  assert.equal(withoutExplicitAddition.reconciliation.arithmetic.difference, 56.83);
+  assert.equal(withoutExplicitAddition.reconciliation.arithmetic.difference, 56.50);
 });
