@@ -73,18 +73,20 @@ export async function openPrivacyReview({ file, review } = {}) {
   const pageLabel=document.createElement("strong"); pageLabel.style.cssText="font-size:13px";
   const draw=document.createElement("button"); draw.type="button"; draw.textContent="Aggiungi area da oscurare";
   const undo=document.createElement("button"); undo.type="button"; undo.textContent="Annulla ultima area";
+  const markReviewed=document.createElement("button"); markReviewed.type="button"; markReviewed.textContent="Segna pagina controllata";
   const canvasWrap=document.createElement("div"); canvasWrap.style.cssText="flex:1;min-height:120px;overflow:auto;text-align:center;border:1px solid var(--line,#ccc);border-radius:9px;background:#777;padding:4px";
   const canvas=document.createElement("canvas"); canvas.style.cssText="display:block;max-width:100%;height:auto;margin:0 auto;touch-action:none;cursor:crosshair";
   const status=document.createElement("p"); status.style.cssText="font-size:12px;line-height:1.4;margin:0;white-space:pre-wrap";
   const footer=document.createElement("div"); footer.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap";
   const count=document.createElement("span"); count.style.cssText="font-size:12px;color:var(--mu,#666)";
   const close=document.createElement("button"); close.type="button"; close.className="pri"; close.textContent="Chiudi controllo";
-  nav.append(prev,pageLabel,next,draw,undo); canvasWrap.append(canvas); footer.append(count,close);
+  nav.append(prev,pageLabel,next,draw,undo,markReviewed); canvasWrap.append(canvas); footer.append(count,close);
   panel.append(title,warning,nav,canvasWrap,status,footer); overlay.append(panel); document.body.append(overlay);
 
   let pageNumber=1, pageCount=0, drawing=false, drawMode=false, start=null, currentPage=null;
   const manualMasks = new Map();
   const pageSizes = new Map();
+  const reviewedPages = new Set(Array.isArray(review?.confirmedPageNumbers) ? review.confirmedPageNumbers.map(Number) : []);
   const candidatesByPage = new Map();
   for (const item of candidates) {
     if (!candidatesByPage.has(item.pageNumber)) candidatesByPage.set(item.pageNumber,[]);
@@ -105,6 +107,7 @@ export async function openPrivacyReview({ file, review } = {}) {
       reviewedPageCount:pageCount,
       masksByPage:[...manualMasks.entries()].map(([number,masks])=>({pageNumber:number,masks:masks.map(mask=>({...mask}))})),
       pageSizesByPage:[...pageSizes.entries()].map(([number,size])=>({pageNumber:number,...size})),
+      confirmedPageNumbers:[...reviewedPages].sort((a,b)=>a-b),
       masksCoordinateSpace:"normalized-page-fraction-0-to-1",
       shareAuthorized:false
     });
@@ -114,7 +117,11 @@ export async function openPrivacyReview({ file, review } = {}) {
   prev.addEventListener("click",()=>{if(pageNumber>1){pageNumber--;renderPage()}});
   next.addEventListener("click",()=>{if(pageNumber<pageCount){pageNumber++;renderPage()}});
   draw.addEventListener("click",()=>{drawMode=!drawMode;canvas.dataset.drawMode=String(drawMode);draw.textContent=drawMode?"Termina aggiunta aree":"Aggiungi area da oscurare";status.textContent=drawMode?"Trascina sul documento per delimitare un'area.":"Modalità disegno disattivata."});
-  undo.addEventListener("click",()=>{const list=getMasks(pageNumber);list.pop();manualMasks.set(pageNumber,list);renderPage()});
+  undo.addEventListener("click",()=>{const list=getMasks(pageNumber);if(list.length){list.pop();manualMasks.set(pageNumber,list);reviewedPages.delete(pageNumber)}renderPage()});
+  markReviewed.addEventListener("click",()=>{
+    if(reviewedPages.has(pageNumber))reviewedPages.delete(pageNumber);else reviewedPages.add(pageNumber);
+    renderPage();
+  });
   const pointerPoint=event=>{const rect=canvas.getBoundingClientRect();return {x:(event.clientX-rect.left)*canvas.width/rect.width,y:(event.clientY-rect.top)*canvas.height/rect.height}};
   canvas.addEventListener("pointerdown",event=>{if(!drawMode)return;drawing=true;start=pointerPoint(event);canvas.dataset.pointerDown="true";try{canvas.setPointerCapture?.(event.pointerId)}catch{}});
   canvas.addEventListener("pointerup",event=>{
@@ -123,7 +130,7 @@ export async function openPrivacyReview({ file, review } = {}) {
     if(box.x1-box.x0>=5&&box.y1-box.y0>=5){
       const list=getMasks(pageNumber);
       list.push({x0:box.x0/canvas.width,y0:box.y0/canvas.height,x1:box.x1/canvas.width,y1:box.y1/canvas.height});
-      manualMasks.set(pageNumber,list);canvas.dataset.lastMask="true"
+      manualMasks.set(pageNumber,list);reviewedPages.delete(pageNumber);canvas.dataset.lastMask="true"
     }
     start=null;renderPage();
   });
@@ -134,6 +141,7 @@ export async function openPrivacyReview({ file, review } = {}) {
     status.textContent="Caricamento pagina "+pageNumber+"…";
     prev.disabled=pageNumber<=1; next.disabled=pageNumber>=pageCount;
     pageLabel.textContent="Pagina "+pageNumber+" / "+pageCount;
+    markReviewed.textContent=reviewedPages.has(pageNumber)?"Pagina controllata ✓":"Segna pagina controllata";
     const sourceCandidates=candidatesByPage.get(pageNumber)||[];
     if(pdf){
       const page=await pdf.getPage(pageNumber), viewport=page.getViewport({scale:1.35});
@@ -163,8 +171,9 @@ export async function openPrivacyReview({ file, review } = {}) {
     const missing=(review?.missingPageNumbers||[]).includes(pageNumber);
     status.textContent=(missing?"ATTENZIONE: nessuna geometria leggibile rilevata per questa pagina. ":"")+
       sourceCandidates.length+" candidati automatici evidenziati. "+getMasks(pageNumber).length+" aree manuali aggiunte. "+
-      "Controlla anche nome, firma, QR/barcode e dati presenti nelle immagini.";
-    count.textContent="Aree manuali aggiunte: "+[...manualMasks.values()].reduce((n,list)=>n+list.length,0)+". I candidati ambra non sono ancora maschere applicate.";
+      "Controlla anche nome, firma, QR/barcode e dati presenti nelle immagini."+
+      (reviewedPages.has(pageNumber)?" Pagina contrassegnata come controllata.":" Pagina non ancora confermata.");
+    count.textContent="Pagine controllate: "+reviewedPages.size+"/"+pageCount+". Aree manuali aggiunte: "+[...manualMasks.values()].reduce((n,list)=>n+list.length,0)+". I candidati ambra non sono ancora maschere applicate.";
     canvas.dataset.ready="true";
   }
 
