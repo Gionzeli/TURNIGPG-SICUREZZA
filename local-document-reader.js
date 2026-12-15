@@ -1,4 +1,5 @@
 // Lettore documentale locale per Turni GPG: PDF.js + Tesseract.js, senza API o upload dei documenti.
+import { normalizeOcrWords } from "./src/core/privacy/ocr-layout.mjs";
 const PDFJS_VERSION = "4.10.38";
 const TESS_VERSION = "5.1.1";
 const PDFJS_CDN = "https://cdn.jsdelivr.net/npm/pdfjs-dist@" + PDFJS_VERSION + "/build/";
@@ -146,7 +147,7 @@ function textItemsToLines(items, pageRotation = 0, forceHorizontal = false) {
       .map(item=>item.value).join(" ").replace(/\s+/g," ").trim()
   ).filter(Boolean);
 }
-async function recognizeImage(source, status) {
+async function recognizeImageDetailed(source, status) {
   const { createWorker } = await loadTesseract();
   status && (status.textContent = "Scansione locale: caricamento riconoscimento italiano…");
   const worker = await createWorker("ita", 1, {
@@ -161,10 +162,35 @@ async function recognizeImage(source, status) {
   });
   try {
     const result = await worker.recognize(source);
-    return String(result.data?.text || "");
+    const data = result.data || {};
+    return {
+      text: String(data.text || ""),
+      words: Array.isArray(data.words) ? data.words : [],
+      imageWidth: Number(data.imageWidth || data.width || source.width || 0),
+      imageHeight: Number(data.imageHeight || data.height || source.height || 0)
+    };
   } finally {
     await worker.terminate();
   }
+}
+async function recognizeImage(source, status) {
+  return (await recognizeImageDetailed(source, status)).text;
+}
+function createOcrLayoutPage(ocrResult, pageNumber, metadata = {}) {
+  const width = Number(ocrResult?.imageWidth);
+  const height = Number(ocrResult?.imageHeight);
+  if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) return null;
+  const words = normalizeOcrWords(ocrResult.words, width, height);
+  if (!words.length) return null;
+  return {
+    pageNumber,
+    coordinateSpace: "rendered-image-pixels",
+    imageWidth: width,
+    imageHeight: height,
+    viewport: metadata.viewport || null,
+    rotation: Number(metadata.rotation || 0),
+    words
+  };
 }
 function hasUsablePdfText(text) {
   const markers = /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|PERIODO\s+DI\s+(?:RIFERIMENTO|RETRIBUZIONE)|ELEMENTI\s+DELLA\s+RETRIBUZIONE|VOCI\s+VARIABILI\s+DEL\s+MESE|PAGA\s+BASE|P\.?\s*B\.?\s*T\.?\s*C\.?|IMPONIBILE\s+IRPEF|TOTALE\s+COMPETENZE|TOTALE\s+TRATTENUTE|ORE\s+CCNL|CODICE\s+CNEL)/i;
@@ -177,9 +203,17 @@ async function extractDocumentText(file, status, kind = "s") {
     if (!/^image\/(jpeg|png|webp)$/i.test(file.type || "") && !/\.(jpe?g|png|webp)$/i.test(name)) {
       throw new Error("Formato non supportato: scegli un PDF, JPG, PNG o WEBP.");
     }
-    const text = await recognizeImage(file, status);
+    const bitmap = await createImageBitmap(file);
+    let detailed;
+    try {
+      detailed = await recognizeImageDetailed(bitmap, status);
+    } finally {
+      bitmap.close?.();
+    }
+    const text = detailed.text;
     if (text.trim().length < 8) throw new Error("Non riesco a leggere il testo dell'immagine. Prova con una scansione più nitida.");
-    return { text, pages: 1, source: "OCR locale" };
+    const ocrLayout = createOcrLayoutPage(detailed, 1);
+    return { text, pages: 1, source: "OCR locale", ...(ocrLayout ? { ocrLayoutPages: [ocrLayout] } : {}) };
   }
   if (file.size > 25 * 1024 * 1024) throw new Error("PDF troppo grande: limite di 25 MB.");
   status && (status.textContent = "Apertura PDF sul dispositivo…");
@@ -204,6 +238,7 @@ async function extractDocumentText(file, status, kind = "s") {
   if (text.replace(/\s/g,"").length >= 35 && payrollTextMarkers.test(text)) return { text, rawText: rawTextPages.join("\n\n"), pageTexts: textPages, pages: pdf.numPages, source: "PDF testuale", ...(kind === "p" ? { pdfPages } : {}) };
   status && (status.textContent = "PDF scansionato: avvio OCR italiano sul dispositivo…");
   const ocrPages = [];
+  const ocrLayoutPages = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
     status && (status.textContent = "OCR locale: pagina " + pageNumber + " di " + pdf.numPages + "…");
     const page = await pdf.getPage(pageNumber);
@@ -213,12 +248,21 @@ async function extractDocumentText(file, status, kind = "s") {
     canvas.height = Math.ceil(viewport.height);
     const context = canvas.getContext("2d", { alpha: false });
     await page.render({ canvasContext: context, viewport }).promise;
-    ocrPages.push(await recognizeImage(canvas, status));
-    canvas.width = 0; canvas.height = 0;
+    try {
+      const detailed = await recognizeImageDetailed(canvas, status);
+      ocrPages.push(detailed.text);
+      const layout = createOcrLayoutPage(detailed, pageNumber, {
+        viewport: { width: viewport.width, height: viewport.height, scale: 1.7 },
+        rotation: page.rotate || 0
+      });
+      if (layout) ocrLayoutPages.push(layout);
+    } finally {
+      canvas.width = 0; canvas.height = 0;
+    }
   }
   text = ocrPages.join("\n\n");
   if (text.replace(/\s/g,"").length < 20) throw new Error("OCR completato ma non è stato riconosciuto testo sufficiente. Usa una scansione più nitida.");
-  return { text, pageTexts: ocrPages, pages: pdf.numPages, source: "OCR locale", ...(kind === "p" ? { pdfPages } : {}) };
+  return { text, pageTexts: ocrPages, pages: pdf.numPages, source: "OCR locale", ...(ocrLayoutPages.length ? { ocrLayoutPages } : {}), ...(kind === "p" ? { pdfPages } : {}) };
 }
 const MONTHS = {gennaio:1,febbraio:2,marzo:3,aprile:4,maggio:5,giugno:6,luglio:7,agosto:8,settembre:9,ottobre:10,novembre:11,dicembre:12};
 const DAY_NAMES = "lunedì|lunedi|lun|martedì|martedi|mar|mercoledì|mercoledi|mer|giovedì|giovedi|gio|venerdì|venerdi|ven|sabato|sab|domenica|dom";
@@ -669,4 +713,4 @@ export async function readLocalDocument(file, kind, status) {
   }
   return { ...payroll, source: extracted.source, pageCount: extracted.pages };
 }
-export const __test = { hasUsablePdfText, textItemsToLines, findPeriod, parseShifts, parsePayroll, normalizeTime, parsePayrollLeaveFromPdfPages, parsePayrollAttendanceFromText };
+export const __test = { createOcrLayoutPage, hasUsablePdfText, textItemsToLines, findPeriod, parseShifts, parsePayroll, normalizeTime, parsePayrollLeaveFromPdfPages, parsePayrollAttendanceFromText };
