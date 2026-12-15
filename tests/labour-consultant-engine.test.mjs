@@ -167,7 +167,7 @@ test("classifies weekly rest, smonto and compensatory rest without merging them"
       { date: "2026-09-18", type: "riposo" },
       { date: "2026-09-19", type: "riposo_compensativo" },
       { date: "2026-09-20", type: "turno", start_time: "22:00", end_time: "06:00" },
-      { date: "2026-09-21", type: "riposo" },
+      { date: "2026-09-21", type: "smonto" },
       { date: "2026-09-22", type: "riposo_compensativo_lavorato", start_time: "06:00", end_time: "14:00" }
     ]
   });
