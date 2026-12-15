@@ -274,7 +274,7 @@ export function buildLabourConsultantReport({
       }
     },
     time: { totals: timeTotals, days: timeAnalysis },
-    restCycle: { days: restCycle, totals: restSummary, rule: "Riposo dopo turno mattutino = riposo settimanale; dopo turno notturno = smonto; il compensativo resta distinto. Nessuna giornata viene creata se non è presente nei turni importati." },
+    restCycle: { days: restCycle, totals: restSummary, rule: "Le causali esplicite dei PDF e le conferme manuali sono conservate separatamente; nessuna giornata viene classificata in base al turno precedente o dedotta dal ciclo 6+1+1." },
     overtime,
     workedWeeklyRest,
     fixedAllowances,
