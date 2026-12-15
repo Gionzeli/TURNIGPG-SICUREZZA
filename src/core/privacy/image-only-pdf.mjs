@@ -60,6 +60,60 @@ export function paintOpaqueRedactionMasks(context, masks, width, height) {
 }
 
 /**
+ * Renders one PDF.js page to a JPEG after painting explicit masks.
+ * Masks must already be reviewed and use the rendered viewport pixel space.
+ * This helper deliberately never returns a shareable/verified status.
+ */
+export async function renderPdfPageToMaskedJpeg(page, masks, options = {}) {
+  if (!page || typeof page.getViewport !== "function" || typeof page.render !== "function" ||
+      typeof document === "undefined" || typeof document.createElement !== "function") {
+    throw new TypeError("Pagina PDF.js o ambiente canvas non disponibile.");
+  }
+  const scale = Number(options.scale ?? 1.7);
+  const quality = Number(options.quality ?? 0.92);
+  if (!Number.isFinite(scale) || scale <= 0 || scale > 5 ||
+      !Number.isFinite(quality) || quality <= 0 || quality > 1) {
+    throw new RangeError("Scala o qualità JPEG non valide.");
+  }
+  const viewport = page.getViewport({ scale });
+  const width = Math.ceil(viewport.width), height = Math.ceil(viewport.height);
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0 ||
+      width > 12000 || height > 12000 || width * height > 50000000) {
+    throw new RangeError("Dimensioni pagina troppo grandi per la rasterizzazione protetta.");
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d", { alpha: false, willReadFrequently: true });
+  if (!context) throw new Error("Canvas 2D non disponibile.");
+  try {
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, width, height);
+    await page.render({ canvasContext: context, viewport }).promise;
+    const maskResult = paintOpaqueRedactionMasks(context, masks, width, height);
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob(value => value ? resolve(value) : reject(new Error("Creazione JPEG della pagina non riuscita.")), "image/jpeg", quality);
+    });
+    const jpegBytes = new Uint8Array(await blob.arrayBuffer());
+    if (jpegBytes.length < 4 || jpegBytes[0] !== 0xff || jpegBytes[1] !== 0xd8 ||
+        jpegBytes[jpegBytes.length - 2] !== 0xff || jpegBytes[jpegBytes.length - 1] !== 0xd9) {
+      throw new Error("Il browser non ha prodotto un JPEG valido.");
+    }
+    return {
+      jpegBytes, width, height, rotation: Number(viewport.rotation || 0),
+      maskCount: maskResult.appliedCount,
+      coordinateSpace: "rendered-page-pixels",
+      metadataStatus: "not_verified",
+      safeToShare: false,
+      reviewRequired: true
+    };
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
+
+/**
  * Wraps canvas-produced JPEG page images in a minimal PDF with no text objects,
  * AcroForm, attachments, JavaScript, or document Info/Metadata objects.
  * This is not a privacy certificate: image pixels can still contain PII.
