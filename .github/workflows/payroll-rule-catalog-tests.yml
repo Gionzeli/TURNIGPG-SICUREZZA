@@ -27,6 +27,7 @@ on:
       - "src/core/payroll/expected-vs-paid.mjs"
       - "tests/expected-vs-paid.test.mjs"
       - "tests/payroll-line-classifier.test.mjs"
+      - "tests/payroll-shift-evidence.test.mjs"
       - "src/core/payroll/hv17-salary-tables.mjs"
       - "tests/hv17-salary-tables.test.mjs"
       - "src/core/payroll/hv17-gpg-economic-rules.mjs"
@@ -55,7 +56,7 @@ jobs:
       - name: Check module syntax
         run: node --check src/core/payroll/rule-catalog.mjs
       - name: Run payroll rule catalog tests
-        run: node --test tests/payroll-rule-catalog.test.mjs tests/salary-reference.test.mjs tests/payroll-ledger.test.mjs tests/payroll-ledger-adapter.test.mjs tests/tax-rules-2026.test.mjs tests/gpg-rest-cycle.test.mjs tests/local-document-reader.test.mjs tests/shift-premium-engine.test.mjs tests/hv17-6-1-1-overtime.test.mjs tests/labour-consultant-engine.test.mjs tests/expected-vs-paid.test.mjs tests/payroll-line-classifier.test.mjs tests/hv17-salary-tables.test.mjs tests/hv17-gpg-economic-rules.test.mjs tests/hv17-gpg-fixed-allowances.test.mjs tests/hv17-worked-weekly-rest.test.mjs
+        run: node --test tests/payroll-rule-catalog.test.mjs tests/salary-reference.test.mjs tests/payroll-ledger.test.mjs tests/payroll-ledger-adapter.test.mjs tests/tax-rules-2026.test.mjs tests/gpg-rest-cycle.test.mjs tests/local-document-reader.test.mjs tests/shift-premium-engine.test.mjs tests/hv17-6-1-1-overtime.test.mjs tests/labour-consultant-engine.test.mjs tests/expected-vs-paid.test.mjs tests/payroll-line-classifier.test.mjs tests/payroll-shift-evidence.test.mjs tests/hv17-salary-tables.test.mjs tests/hv17-gpg-economic-rules.test.mjs tests/hv17-gpg-fixed-allowances.test.mjs tests/hv17-worked-weekly-rest.test.mjs
       - name: Check payroll tax summary module syntax
         run: node --check src/core/payroll/payroll-tax-summary.mjs
       - name: Check worked weekly rest module syntax
@@ -80,6 +81,8 @@ jobs:
         run: node --check src/core/payroll/hv17-gpg-economic-rules.mjs
       - name: Check HV17 salary tables syntax
         run: node --check src/core/payroll/hv17-salary-tables.mjs
+      - name: Check payroll shift evidence syntax
+        run: node --check src/core/payroll/payroll-shift-evidence.mjs
       - name: Check payroll line classifier syntax
         run: node --check src/core/payroll/payroll-line-classifier.mjs
       - name: Check expected vs paid module syntax
