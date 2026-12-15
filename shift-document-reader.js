@@ -158,8 +158,8 @@ async function recognizeImageDetailed(source, status) {
     return {
       text: String(result.data?.text || ""),
       words: Array.isArray(result.data?.words) ? result.data.words : [],
-      imageWidth: Number(result.data?.imageWidth || source?.width || source?.naturalWidth || 0),
-      imageHeight: Number(result.data?.imageHeight || source?.height || source?.naturalHeight || 0)
+      imageWidth: Number(result.data?.imageWidth || result.data?.width || source?.width || source?.naturalWidth || 0),
+      imageHeight: Number(result.data?.imageHeight || result.data?.height || source?.height || source?.naturalHeight || 0)
     };
   } finally {
     await worker.terminate();
@@ -178,7 +178,8 @@ async function extractDocumentText(file, status) {
     const detailed = await recognizeImageDetailed(file, status);
     const text = detailed.text;
     if (text.trim().length < 8) throw new Error("Non riesco a leggere il testo dell'immagine. Prova con una scansione più nitida.");
-    const words = normalizeOcrWords(detailed.words, detailed.imageWidth, detailed.imageHeight);
+    const words = detailed.imageWidth > 0 && detailed.imageHeight > 0
+      ? normalizeOcrWords(detailed.words, detailed.imageWidth, detailed.imageHeight) : [];
     const layout = words.length ? {
       pageNumber: 1, coordinateSpace: "rendered-image-pixels",
       normalizedCoordinateSpace: "page-fraction-0-to-1",
