@@ -486,3 +486,26 @@ test("consultant report uses the same generic-rest rule after night and morning 
   assert.equal(report.restCycle.totals.weeklyRestDays, 1);
   assert.equal(report.restCycle.totals.unspecifiedRestDays, 0);
 });
+
+
+test("keeps Securpol September two paid non-goduti days unattributed without explicit worked-rest dates", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-30",
+    shifts: [
+      { date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", post: "Postazione notte" },
+      { date: "2026-09-19", type: "riposo_compensativo", label: "Riposo compensativo" }
+    ],
+    parsedPayroll: {
+      payroll_items: [
+        { code: "001367", label: "RIPOSI NON GODUTI 40%", quantity: "2,00000", unit: "GG", competence: 167.29 }
+      ]
+    }
+  });
+  assert.equal(report.payrollRestQuantityEvidence.status, "attribution_unavailable");
+  assert.equal(report.payrollRestQuantityEvidence.paidDays, 2);
+  assert.equal(report.payrollRestQuantityEvidence.explicitWorkedRestDays, 0);
+  assert.equal(report.payrollRestQuantityEvidence.differenceDays, null);
+  assert.equal(report.payrollRestQuantityEvidence.paidDaysAttribution, "not_inferred_from_payslip_line");
+});
