@@ -95,7 +95,6 @@ test("recognizes the actual Securpol/G4 parser summary labels", () => {
   assert.equal(result.summary.rounding, 0.57);
   assert.deepEqual(result.lines.map(line => line.label), []);
   assert.equal(result.reconciliation.arithmetic.status, "balanced");
-  assert.equal(result.reconciliation.totals.netAdditions, 56.83);
 });
 
 
@@ -172,6 +171,7 @@ test("preserves G4 payslip columns and page evidence in the mirrored row", () =>
   assert.equal(result.summary.netPay, 1382);
   assert.equal(result.summary.rounding, 0.54);
   assert.equal(result.reconciliation.arithmetic.status, "balanced");
+  assert.equal(result.reconciliation.totals.netAdditions, 56.83);
 });
 
 
