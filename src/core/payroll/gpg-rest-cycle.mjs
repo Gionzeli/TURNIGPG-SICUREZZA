@@ -20,7 +20,9 @@ export function classifyGpgRestDays(shifts = []) {
       return { ...shift, rest_worked: Boolean(shift.rest_worked || type.endsWith("_lavorato")) };
     }
     if (type === "riposo") {
-      return { ...shift, rest_role: "weekly_rest", rest_worked: false, cycle_basis: "explicit_pdf" };
+      // La causale generica non prova da sola che si tratti del riposo settimanale.
+      // La dicitura originale resta in type/sourceCausale; il ruolo resta neutro.
+      return { ...shift, rest_role: "rest_unspecified", rest_worked: false, cycle_basis: "explicit_pdf" };
     }
     if (type === "riposo_compensativo") {
       return { ...shift, rest_role: "compensatory_rest", rest_worked: false, cycle_basis: "explicit_pdf" };
