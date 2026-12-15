@@ -625,7 +625,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
         } else break;
       }
     }
-    continuations.push({ code: row[1], text: parts.join(" ") });
+    continuations.push({ code: row[1], text: parts.join(" "), source_line: i + 1 });
   }
   for (const row of continuations) {
     const amounts = [...row.text.matchAll(moneyRx)].map(m=>({value:money(m[0]),raw:m[0],index:m.index}));
@@ -638,7 +638,27 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     if (/C\s*\/\s*(?:DITTA|AZIE)|C\/AZIE|COASCO\s*\(FIG\.\)|FONDO\s+ASSISTENZA\s+SANITARIA/i.test(label)) continue;
     const last = amounts[amounts.length-1].value;
     if (last === null) continue;
-    const item = { code: row.code, label, withholding: null, competence: null, benefit: null, tax_base: null, tax_deduction: null, adjustment: null, evidence: row.text.slice(0,240) };
+    const item = {
+      code: row.code, label, withholding: null, competence: null, benefit: null,
+      tax_base: null, tax_deduction: null, adjustment: null,
+      source_line: row.source_line ?? null, original_text: row.text.slice(0,2000),
+      evidence: row.text.slice(0,240)
+    };
+    // Keep source precision and the printed column order: Securpol Zucchetti
+    // prints base/quantity/unit/amount; G4 prints quantity/base/amount.
+    const printedUnit = row.text.match(/\\b(ORE|GG|MESE)\\b/i)?.[1]?.toUpperCase() || null;
+    const printedRate = row.text.match(/(\\d{1,3}(?:\\.\\d{3})*,\\d{2,5})\\s*%/);
+    if (/^G4\\s+VIGILANZA/i.test(profile.company || "") && amounts.length >= 3) {
+      item.quantity = amounts[0].raw;
+      item.base = amounts[1].raw;
+    } else if (printedUnit && amounts.length >= 3) {
+      item.base = amounts[0].raw;
+      item.quantity = amounts[1].raw;
+      item.unit = printedUnit;
+    } else if (printedRate && amounts.length >= 3) {
+      item.base = amounts[0].raw;
+      item.rate = printedRate[1] + "%";
+    }
     // Imponibili e IRPEF lorda sono basi/valori fiscali informativi, non trattenute nette.
     if (/\birpef\s+lorda\b|\bimponibile\s+(?:irpef|magg\s*\/\s*ind)\b/i.test(label)) {
       item.tax_base = last;
