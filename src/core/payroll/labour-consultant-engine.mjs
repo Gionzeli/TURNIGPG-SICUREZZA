@@ -89,6 +89,7 @@ export function buildLabourConsultantReport({
     weeklyRestDays: weeklyRestDates.length,
     smontoDays: smontoDates.length,
     compensatoryRestDays: compensatoryRestDates.length,
+    unspecifiedRestDays: unspecifiedRestDates.length,
     weeklyRestWorkedDays: weeklyWorkedDates.length,
     compensatoryRestWorkedDays: compensatoryWorkedDates.length
   };
