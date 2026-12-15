@@ -157,25 +157,35 @@ export function buildPrivacyReview({ pdfTextLayoutPages = [], ocrLayoutPages = [
     const spans = Array.isArray(page?.spans) ? page.spans : Array.isArray(page?.words) ? page.words : [];
     const base = detectPiiCandidates(spans, pageNumber);
     const candidates = [...base.candidates];
-    const labelPattern = /\b(?:dipendente|matricola|nominativo|intestatario|residenza|indirizzo)\b/i;
-    for (const label of spans) {
-      const labelText = String(label?.text || "");
-      const box = label?.bbox;
-      if (!labelPattern.test(labelText) || !box ||
-          ![box.x0,box.y0,box.x1,box.y1].every(Number.isFinite)) continue;
+    const labelPattern = /\b(?:cognome|nome|nominativo|intestatario|dipendente|matricola|residenza|indirizzo|domicilio|via|viale|piazza|telefono|cellulare|email|e-mail|iban|cod(?:ice)?\s*fiscale|cod\.\s*fisc\.?|cf)\b/i;
+    const labelOnly = spans.filter(item => labelPattern.test(String(item?.text || "")) && item?.bbox &&
+      [item.bbox.x0,item.bbox.y0,item.bbox.x1,item.bbox.y1].every(Number.isFinite));
+    for (const label of labelOnly) {
+      const labelText = String(label.text || "");
+      const box = label.bbox;
       const labelCenter = (box.y0 + box.y1) / 2;
       const labelHeight = box.y1 - box.y0;
-      const neighbors = spans
+      const rightNeighbors = spans
         .filter(item => item !== label && item?.bbox &&
           [item.bbox.x0,item.bbox.y0,item.bbox.x1,item.bbox.y1].every(Number.isFinite) &&
           item.bbox.x0 >= box.x1 &&
           item.bbox.x0 - box.x1 <= Math.max(240, labelHeight * 18) &&
           Math.abs(((item.bbox.y0 + item.bbox.y1) / 2) - labelCenter) <= Math.max(4, labelHeight * 0.65))
         .sort((a,b) => a.bbox.x0 - b.bbox.x0);
+      const neighbors = rightNeighbors.length ? rightNeighbors.slice(0, 5) : spans
+        .filter(item => item !== label && item?.bbox &&
+          [item.bbox.x0,item.bbox.y0,item.bbox.x1,item.bbox.y1].every(Number.isFinite) &&
+          item.bbox.y0 >= box.y1 && item.bbox.y0 - box.y1 <= Math.max(32, labelHeight * 2.2) &&
+          item.bbox.x1 >= box.x0 && item.bbox.x0 <= box.x1)
+        .sort((a,b) => a.bbox.y0 - b.bbox.y0).slice(0, 5);
       const isMatricola = /matricola/i.test(labelText);
       const category = isMatricola ? "employee_id_value" :
-        /(?:residenza|indirizzo)/i.test(labelText) ? "address_value" : "identity_value";
-      for (const neighbor of neighbors.slice(0, isMatricola ? 1 : 4)) {
+        /(?:residenza|indirizzo|domicilio|via|viale|piazza)/i.test(labelText) ? "address_value" :
+        /(?:cod(?:ice)?\s*fiscale|cod\.\s*fisc|\bcf\b)/i.test(labelText) ? "fiscal_code" :
+        /iban/i.test(labelText) ? "iban" :
+        /(?:email|e-mail)/i.test(labelText) ? "email" :
+        /(?:telefono|cellulare)/i.test(labelText) ? "phone" : "identity_value";
+      for (const neighbor of neighbors) {
         candidates.push({ category, bbox: { ...neighbor.bbox }, geometryAvailable: true, associatedWithLabel: true });
       }
     }
