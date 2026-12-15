@@ -27,6 +27,17 @@ export function adaptParsedPayroll(parsed = {}) {
     benefit: moneyOrNull(item.benefit),
     tax_base: moneyOrNull(item.tax_base),
     tax_deduction: moneyOrNull(item.tax_deduction),
+    // Keep G4/Securpol layout columns verbatim for the payslip mirror.
+    quantity: item.quantity ?? item.hours_days ?? item.ore_giorni ?? null,
+    unit: item.unit ?? item.unit_of_measure ?? null,
+    base: item.base ?? item.calculation_base ?? null,
+    rate: item.rate ?? item.aliquota ?? null,
+    statistical: item.statistical ?? item.dati_statistici ?? null,
+    period: item.period ?? null,
+    year_to_date: item.year_to_date ?? item.progressive ?? null,
+    source_page: item.source_page ?? item.page ?? null,
+    source_line: item.source_line ?? item.line_number ?? null,
+    original_text: item.original_text ?? item.raw_text ?? item.text ?? "",
     evidence: item.evidence || ""
   })).filter(item => item.label);
 
