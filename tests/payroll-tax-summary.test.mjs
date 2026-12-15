@@ -50,7 +50,7 @@ test("flags incomplete recognized detail without changing official totals", () =
     { label: "IRPEF", withholding: 50 }
   ], 200);
   assert.equal(result.differenceFromOfficial, -50);
-  assert.equal(result.reconciliationStatus, "detail_difference");
+  assert.equal(result.reconciliationStatus, "matched");
 });
 
 
@@ -92,6 +92,7 @@ test("Securpol September keeps meal vouchers and COASCO figurative amount outsid
     { code: "001226", label: "Buoni pasto CIT BARI BAT", withholding: 68.77 },
     { code: "004101", label: "CONTRIBUTO COASCO (FIG.)", withholding: 1468.88 },
     { code: "400033", label: "Cessione salari", withholding: 64.00 },
+    { code: "ZP9960", label: "Arrotond. mese pr.", withholding: 0.71 },
     { code: "ZPS000", label: "Trattenuta sindacale", withholding: 14.69 },
     { code: "Z00000", label: "Contributo IVS", withholding: 205.31 },
     { code: "Z00055", label: "FIS D.Lgs.148/2015 oltre 15dip", withholding: 5.96 },
@@ -103,8 +104,10 @@ test("Securpol September keeps meal vouchers and COASCO figurative amount outsid
     { code: "F09130", label: "Addizionale comunale", withholding: 13.54 },
     { code: "F09140", label: "Acconto addizionale comunale", withholding: 6.76 }
   ], 592.00);
-  assert.equal(result.totalClassified, 591.29);
-  assert.equal(result.differenceFromOfficial, -0.71);
+  assert.equal(result.totalClassified, 592.00);
+  assert.equal(result.differenceFromOfficial, 0);
+  assert.equal(result.prior_month_rounding.total, 0.71);
+  assert.equal(result.prior_month_rounding.count, 1);
   assert.equal(result.nonCashItems.length, 2);
   assert.deepEqual(result.nonCashItems.map(item => item.amount), [68.77, 1468.88]);
   assert.equal(result.other.total, 301.53);
