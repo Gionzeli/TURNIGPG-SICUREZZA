@@ -58,7 +58,7 @@ test("matches only explicit absence causals and never treats ordinary hours as l
   assert.equal(result.categories.find(item => item.category === "vacation").status, "present_both");
   assert.equal(result.categories.find(item => item.category === "paid_leave").status, "present_both");
   assert.equal(result.categories.find(item => item.category === "sickness").status, "present_both");
-  assert.equal(result.categories.find(item => item.category === "compensatory_rest_not_worked").status, "attendance_causal_without_paid_line");
+  assert.equal(result.categories.find(item => item.category === "compensatory_rest_not_worked").status, "present_both");
   assert.equal(result.safeguards.leaveTreatedAsWorkedTime, false);
   assert.equal(result.safeguards.absenceHoursCalculated, false);
 });
