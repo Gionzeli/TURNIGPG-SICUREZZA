@@ -65,10 +65,12 @@ jobs:
             await review.getByRole("button", { name: "Aggiungi area da oscurare" }).click();
             const canvasBox = await previewCanvas.boundingBox();
             assert.ok(canvasBox && canvasBox.width > 100 && canvasBox.height > 100, "Anteprima pagina non renderizzata.");
-            await page.mouse.move(canvasBox.x + 45, canvasBox.y + 45);
-            await page.mouse.down();
-            await page.mouse.move(canvasBox.x + 115, canvasBox.y + 105);
-            await page.mouse.up();
+            await previewCanvas.evaluate(canvas => {
+              const rect = canvas.getBoundingClientRect();
+              const options = { bubbles: true, pointerId: 7, pointerType: "mouse", isPrimary: true };
+              canvas.dispatchEvent(new PointerEvent("pointerdown", { ...options, clientX: rect.left + 45, clientY: rect.top + 45 }));
+              canvas.dispatchEvent(new PointerEvent("pointerup", { ...options, clientX: rect.left + 115, clientY: rect.top + 105 }));
+            });
             await review.getByRole("button", { name: "Chiudi controllo" }).click();
             await page.waitForFunction(() => /^(PASS|FAIL)/.test(document.querySelector("#status")?.textContent || ""), null, { timeout: 60000 });
             const status = await page.locator("#status").textContent();
