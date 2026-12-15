@@ -67,6 +67,13 @@
         if (!parsed.privacyReview || parsed.privacyReview.safeToShare !== false || parsed.privacyReview.completenessVerified !== false) {
           throw new Error("Revisione privacy fail-closed non collegata al lettore turni.");
         }
+        const NativeBarcodeDetector = globalThis.BarcodeDetector;
+        globalThis.BarcodeDetector = class {
+          static async getSupportedFormats() { return ["qr_code", "code_128"]; }
+          async detect() {
+            return [{ format: "qr_code", rawValue: "PRIVATE_TEST_QR_PAYLOAD", boundingBox: { x: 10, y: 15, width: 40, height: 35 } }];
+          }
+        };
         const visualReview = await openPrivacyReview({ file, review: parsed.privacyReview });
         if (visualReview.manualMaskCount !== 1 || visualReview.shareAuthorized !== false ||
             visualReview.confirmedPageNumbers?.[0] !== 1 ||
@@ -80,6 +87,7 @@
         if (reopenedReview.manualMaskCount !== 1 || reopenedReview.confirmedPageNumbers?.[0] !== 1) {
           throw new Error("La revisione privacy non ha ripristinato maschere e conferme dalla memoria.");
         }
+        globalThis.BarcodeDetector = NativeBarcodeDetector;
         const byType = type => shifts.filter(item => item.type === type);
         const has = (type, date, hours) => shifts.some(item => item.type === type && item.date === date && (hours === undefined || item.hours === hours));
         if (parsed.source !== "PDF testuale" || parsed.pageCount !== 1) throw new Error("PDF.js non ha restituito una pagina testuale: " + JSON.stringify({source:parsed.source,pages:parsed.pageCount}));
