@@ -3,14 +3,24 @@ import assert from "node:assert/strict";
 import { prepareGeminiInput } from "../gemini-document-input.js";
 import { normalizeShifts } from "../firebase-ai-reader.js";
 
-test("Gemini refuses the original document until local redaction is verified", async () => {
+test("Gemini rifiuta ogni formato finché la redazione locale non è verificata", async () => {
   const status = { textContent: "" };
-  const original = new Blob(["personal payroll content"], { type: "application/pdf" });
-  await assert.rejects(
-    prepareGeminiInput(original, status),
-    /oscuramento locale dei dati personali non ancora verificato/i
-  );
-  assert.match(status.textContent, /Invio Gemini bloccato/i);
+  const formats = [
+    ["application/pdf", "documento.pdf"],
+    ["image/jpeg", "documento.jpg"],
+    ["image/png", "documento.png"],
+    ["image/webp", "documento.webp"]
+  ];
+  for (const [type, name] of formats) {
+    const original = new Blob(["personal payroll content"], { type });
+    Object.defineProperty(original, "name", { value: name });
+    await assert.rejects(
+      prepareGeminiInput(original, status),
+      /oscuramento locale dei dati personali non ancora verificato/i
+    );
+    assert.match(status.textContent, /Invio Gemini bloccato/i);
+    assert.equal(original.size, 23, "il file originale non deve essere modificato");
+  }
 });
 
 
