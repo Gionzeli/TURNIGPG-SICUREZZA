@@ -55,7 +55,16 @@ export function inspectJpegMetadata(value) {
     if (segmentLength < 2 || offset + segmentLength > bytes.length) {
       return { valid: false, metadataFree: false, metadataMarkers };
     }
-    if ((marker >= 0xe1 && marker <= 0xef) || marker === 0xfe) metadataMarkers.push(marker);
+    const payloadStart = offset + 2;
+    const isIccColorProfile = marker === 0xe2 &&
+      segmentLength >= 14 &&
+      String.fromCharCode(...bytes.subarray(payloadStart, payloadStart + 12)) === "ICC_PROFILE\\0";
+    const isAdobeColorTransform = marker === 0xee &&
+      segmentLength >= 7 &&
+      String.fromCharCode(...bytes.subarray(payloadStart, payloadStart + 5)) === "Adobe";
+    if (((marker >= 0xe1 && marker <= 0xef) && !isIccColorProfile && !isAdobeColorTransform) || marker === 0xfe) {
+      metadataMarkers.push(marker);
+    }
     offset += segmentLength;
   }
   return {
