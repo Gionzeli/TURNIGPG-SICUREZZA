@@ -199,10 +199,10 @@ test("associates name, address, IBAN and contact labels with nearby values", () 
 test("detects IBAN split into adjacent OCR groups and values placed below labels", () => {
   const split = detectPiiCandidates([
     { text: "IT60X054", bbox: { x0: 10, y0: 20, x1: 82, y1: 38 } },
-    { text: "281110100000", bbox: { x0: 86, y0: 20, x1: 190, y1: 38 } },
-    { text: "0000123456", bbox: { x0: 194, y0: 20, x1: 275, y1: 38 } }
+    { text: "2811101000", bbox: { x0: 86, y0: 20, x1: 175, y1: 38 } },
+    { text: "000123456", bbox: { x0: 179, y0: 20, x1: 260, y1: 38 } }
   ]);
-  assert.ok(split.candidates.some(item => item.category === "iban" && item.bbox?.x0 === 10 && item.bbox?.x1 === 275));
+  assert.ok(split.candidates.some(item => item.category === "iban" && item.bbox?.x0 === 10 && item.bbox?.x1 === 260));
 
   const below = buildPrivacyReview({
     pageCount: 1,
