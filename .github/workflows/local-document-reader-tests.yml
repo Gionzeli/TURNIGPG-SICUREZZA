@@ -3,7 +3,9 @@ on:
   pull_request:
     paths:
       - "local-document-reader.js"
-      - "src/core/privacy/ocr-layout.mjs"\n      - "src/core/privacy/image-only-pdf.mjs"\n      - "tests/image-only-pdf.test.mjs"
+      - "src/core/privacy/ocr-layout.mjs"
+      - "src/core/privacy/image-only-pdf.mjs"
+      - "tests/image-only-pdf.test.mjs"
       - "tests/ocr-layout.test.mjs"
       - "shift-document-reader.js"
       - "tests/browser/shift-pdfjs-import.html"
