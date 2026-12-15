@@ -3,7 +3,7 @@
     "v": "3.479",
     "d": "2026-12-16",
     "t": "Revisione privacy: maschere salvate sul dispositivo",
-    "b": "La revisione delle pagine PDF conserva localmente maschere nere e conferme in IndexedDB, associate all’hash SHA-256 del documento. Riaprendo lo stesso file, le aree vengono ripristinate; se il PDF cambia, la revisione precedente non viene riutilizzata. Il salvataggio contiene solo coordinate e conferme, non una copia del PDF. La redazione resta non certificata e Gemini rimane bloccato."
+    "b": "La revisione delle pagine PDF conserva localmente maschere nere e conferme in IndexedDB, associate all’hash SHA-256 del documento. Riaprendo lo stesso file, le aree vengono ripristinate; se il PDF cambia, la revisione precedente non viene riutilizzata. Il salvataggio contiene solo coordinate e conferme, non una copia del PDF. Ogni candidato automatico deve essere coperto per intero da una maschera manuale: anche una porzione scoperta blocca la copia. La redazione resta non certificata e Gemini rimane bloccato."
   },
   {
     "v": "3.470",
