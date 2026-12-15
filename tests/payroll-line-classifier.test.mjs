@@ -81,3 +81,24 @@ test("recognizes the local reader's FE, PE, ROL and MAL attendance codes", () =>
   assert.equal(result.categories.find(item => item.category === "paid_leave").status, "present_both");
   assert.equal(result.categories.find(item => item.category === "sickness").status, "present_both");
 });
+
+test("compares smonto and unworked rest labels with the explicit 6+1+1 rest cycle", () => {
+  const payrollLineAnalysis = analyzePayrollLines([
+    { label: "Smonto" },
+    { label: "Riposo settimanale" },
+    { label: "Riposo compensativo" }
+  ]);
+  const result = reconcileAbsenceEvidence({
+    payrollLineAnalysis,
+    shifts: [
+      { date: "2026-09-10", type: "riposo", rest_role: "weekly_rest" },
+      { date: "2026-09-11", type: "riposo", rest_role: "smonto" },
+      { date: "2026-09-12", type: "riposo_compensativo", rest_role: "compensatory_rest" },
+      { date: "2026-09-13", type: "riposo_lavorato", rest_role: "weekly_rest" }
+    ]
+  });
+  assert.equal(result.categories.find(item => item.category === "smonto").status, "present_both");
+  assert.equal(result.categories.find(item => item.category === "weekly_rest_not_worked").status, "present_both");
+  assert.equal(result.categories.find(item => item.category === "compensatory_rest_not_worked").status, "present_both");
+  assert.equal(result.categories.find(item => item.category === "weekly_rest_not_worked").shiftRecordCount, 1);
+});
