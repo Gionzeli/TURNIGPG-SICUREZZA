@@ -1215,19 +1215,34 @@ document.addEventListener("click",async e=>{
  const out=$("labourConsultantResult");button.disabled=true;out.textContent="Analisi in corso…";
  try{
   if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=1");
-  const section=X.role==="gpg"?"gpg":X.role==="portierato"?"portierato":"security";
-  const level=String(X.payrollItemsMeta?.level||S.profile?.level||"").trim();
-  if(!level){out.textContent="Livello contrattuale non disponibile nel cedolino importato. Nessun dato è stato modificato.";return;}
+  const archived=await withPayrollArchive(async archive=>{
+   const docs=await archive.list({month:S.month});
+   const entries=await Promise.all(docs.map(async doc=>({doc,extraction:await archive.getExtraction(doc.id)})));
+   return entries.filter(entry=>entry.extraction?.payload);
+  });
+  const archivedPayroll=archived.filter(x=>x.doc.type==="cedolino").sort((a,b)=>b.doc.createdAt.localeCompare(a.doc.createdAt))[0]?.extraction?.payload||null;
+  const archivedShiftRows=archived.filter(x=>x.doc.type==="turni").flatMap(x=>Array.isArray(x.extraction.payload.shifts)?x.extraction.payload.shifts:[]);
+  const shiftKey=s=>[s.date,s.start_time,s.end_time,s.post,s.type].join("|");
+  const shiftMap=new Map();
+  [...S.shifts.filter(s=>s.date&&s.date.startsWith(S.month)),...archivedShiftRows].forEach(s=>{if(s?.date&&s.date.startsWith(S.month)&&!shiftMap.has(shiftKey(s)))shiftMap.set(shiftKey(s),s);});
+  const consultantShifts=[...shiftMap.values()];
+  const archivedProfile=archivedPayroll?.profile||{};
+  const section=String(archivedProfile.section||X.role||"gpg").toLowerCase().includes("portier")?"portierato":String(archivedProfile.section||X.role||"gpg").toLowerCase().includes("security")||String(archivedProfile.section||X.role||"gpg").toLowerCase().includes("sicurezza")?"security":"gpg";
+  const level=String(X.payrollItemsMeta?.level||archivedProfile.level||S.profile?.level||"").trim();
+  if(!level){out.textContent="Livello contrattuale non disponibile nei dati importati o nell’archivio locale. Nessun dato è stato modificato.";return;}
   const competenceDate=S.month+"-01";
-  const attendanceSource=X.payrollAttendance?.days||X.payrollAttendance?.rows||[];
+  const attendanceData=X.payrollAttendance||archivedPayroll?.attendance||null;
+  const attendanceSource=attendanceData?.days||attendanceData?.rows||[];
   const attendance=attendanceSource.map(d=>({date:d.date,weekday:d.weekday,ordinary_hours:d.ordinary_hours,overtime_hours:d.overtime_hours,ferie_hours:d.ferie_hours,codes:Array.isArray(d.codes)?d.codes:[],status:d.status}));
-  const parsedPayroll=Array.isArray(X.payrollItems)?{profile:{cnel:X.payrollItemsMeta?.cnel||"HV17",level},values:{paga_base:S.params?.paga_base??null,scatti:S.params?.scatti??null},payroll_items:X.payrollItems}:null;
+  const payrollItems=Array.isArray(X.payrollItems)&&X.payrollItems.length?X.payrollItems:(Array.isArray(archivedPayroll?.payrollItems)?archivedPayroll.payrollItems:[]);
+  const payrollValues=archivedPayroll?.values||{};
+  const parsedPayroll=payrollItems.length?{profile:{cnel:X.payrollItemsMeta?.cnel||archivedProfile.cnel||"HV17",level},values:{paga_base:S.params?.paga_base??payrollValues.paga_base??null,scatti:S.params?.scatti??payrollValues.scatti??null},payroll_items:payrollItems}:null;
   // Il cedolino importato e confermato fornisce una base osservata per il confronto:
   // non viene mai presentata come minimo contrattuale verificato.
   const salaryComponents=[];
   const parseItalianAmount=value=>{if(typeof value==="number")return value;let raw=String(value??"").trim().replace(/[€\s\u00a0]/g,"");if(!raw)return NaN;if(raw.includes(",")&&raw.includes("."))raw=raw.replace(/\./g,"").replace(",",".");else if(raw.includes(","))raw=raw.replace(",",".");else if(/^[-+]?\d{1,3}(?:\.\d{3})+$/.test(raw))raw=raw.replace(/\./g,"");return Number(raw);};
   for(const [code,key,label] of [["base_pay","paga_base","Paga base osservata nel cedolino"],["seniority_step","scatti","Scatti osservati nel cedolino"]]){
-   const amount=parseItalianAmount(S.params?.[key]);
+   const amount=parseItalianAmount(S.params?.[key]??payrollValues[key]);
    if(Number.isFinite(amount)&&amount>0)salaryComponents.push({
     id:"payslip-"+code+"-"+S.month,ccnl:"HV17",section,level,code,
     amountCents:Math.round(amount*100),unit:"EUR_PER_MONTH",
@@ -1239,7 +1254,7 @@ document.addEventListener("click",async e=>{
   const report=labourConsultantEngine.buildLabourConsultantReport({
    ccnl:"HV17",section,level,competenceDate,salaryComponents,
    senioritySteps:X.payrollItemsMeta?.senioritySteps??S.profile?.senioritySteps??null,
-   shifts:S.shifts.filter(s=>s.date&&s.date.startsWith(S.month)),
+   shifts:consultantShifts,
    attendance,parsedPayroll,scheduleSystem:section==="gpg"?"6+1+1":null
   });
   const fmt=v=>v==null?"Da verificare":Number(v).toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1381,7 +1396,7 @@ async function hp(pin,salt,it){const en=new TextEncoder(),k=await crypto.subtle.
 function lock(force=false){if(!force&&pinUnlocked)return;if(force)pinUnlocked=false;if(X.pin&&(STANDALONE||okAccess())){$("lpin").type="password";$("lock").hidden=false;$("lkh").textContent=X.name?"Ciao "+X.name.split(" ")[0]+", inserisci il PIN":"App bloccata";$("lpin").value="";$("lmsg").textContent=""}else $("lock").hidden=true}
 function foldOf(id,title,summ,body){$(id).innerHTML='<summary><span class="ft">'+title+'</span><span class="fs">'+summ+'</span></summary>'+body}
 function extra(){const L=monthShifts(),c=calc(L),yr=S.month.slice(0,4),Y=S.shifts.filter(s=>s.date.startsWith(yr)),fe=Y.filter(s=>s.type==="ferie").length,pe=Y.filter(s=>s.type==="permesso").reduce((a,s)=>a+(s.hours||0),0),q=X.quota,mn=new Date(+yr,+S.month.slice(5)-1,1).toLocaleDateString("it-IT",{month:"long"}),nd=new Set(L.map(s=>s.date)).size,rv=X.real[S.month],strip=h=>h.replace(/^<h3[^>]*>.*?<\/h3>/,"");
-$("profA").innerHTML=profHTML();$("payrollArchive").innerHTML=payrollArchiveHTML();$("payrollArchive").insertAdjacentHTML("beforeend",shiftAttendanceReconciliationHTML());const archiveRoot=$("payrollArchiveManager");if(archiveRoot)archiveRoot.innerHTML=payrollArchiveManagerHTML();const consultantMount=$("labourConsultantMount");if(consultantMount)consultantMount.innerHTML=labourConsultantPanelHTML();$("profs").textContent=(X.name?X.name+" · ":"")+(X.pin?"PIN attivo":"PIN non impostato");
+$("profA").innerHTML=profHTML();$("payrollArchive").innerHTML=payrollArchiveHTML();$("payrollArchive").insertAdjacentHTML("beforeend",shiftAttendanceReconciliationHTML());const archiveRoot=$("payrollArchiveManager");if(archiveRoot)archiveRoot.innerHTML=payrollArchiveManagerHTML();const consultantMount=$("labourConsultantMount");if(consultantMount)consultantMount.innerHTML=labourConsultantPanelHTML();if(CUR==="consulente")refreshPayrollArchivePanel();$("profs").textContent=(X.name?X.name+" · ":"")+(X.pin?"PIN attivo":"PIN non impostato");
 foldOf("cal","Calendario",mn+" · "+nd+" giornat"+(nd===1?"a":"e"),strip(calHTML()));$("cal").open=true;
 foldOf("resid","Ferie e permessi "+yr,"Ferie "+fe+(q.ferie?"/"+q.ferie:"")+" · Permessi "+pe.toFixed(1)+"h"+(q.perm?"/"+q.perm:""),strip(residHTML()));
 foldOf("chart","Netto dell’anno","Netto "+mn+": "+eur(c.net)+(rv!=null?" · reale "+eur(rv):""),strip(chartHTML()));
