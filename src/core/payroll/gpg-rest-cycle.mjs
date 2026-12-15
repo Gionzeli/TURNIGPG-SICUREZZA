@@ -3,7 +3,7 @@
  * Non deduce smonto/compensativo dalla sequenza dei turni: la causale del
  * documento dell'azienda resta la fonte primaria, indipendentemente dal datore.
  */
-const ISO = /^\\d{4}-\\d{2}-\\d{2}$/;
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
 function validDate(value) {
   if (!ISO.test(String(value || ""))) return false;
   const d = new Date(value + "T00:00:00.000Z");
@@ -15,6 +15,10 @@ export function classifyGpgRestDays(shifts = []) {
   return shifts.map(shift => {
     if (!shift || !validDate(shift.date)) return { ...shift };
     const type = String(shift.type || "").trim().toLowerCase();
+    // Un ruolo esplicito già assegnato dal parser al testo del PDF ha precedenza.
+    if (shift.cycle_basis === "explicit_pdf" && shift.rest_role) {
+      return { ...shift, rest_worked: Boolean(shift.rest_worked || type.endsWith("_lavorato")) };
+    }
     if (type === "riposo") {
       return { ...shift, rest_role: "weekly_rest", rest_worked: false, cycle_basis: "explicit_pdf" };
     }
