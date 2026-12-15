@@ -109,3 +109,7 @@ Il lettore segnala ora le etichette testuali riconosciute come “firma” o “
 ## Blocco copia senza maschere — dicembre 2026
 
 La creazione della copia PDF raster viene ora rifiutata se non è stata aggiunta almeno un'area manuale da oscurare. Il controllo è applicato sia nell'interfaccia sia nel generatore, così non può essere aggirato chiamando direttamente il modulo. Restano obbligatorie la conferma visiva di tutte le pagine e la verifica umana della copertura delle maschere. La presenza di almeno una maschera non dimostra che tutti i dati personali siano stati coperti: `safeToShare` e `shareAuthorized` restano `false`, e Gemini rimane bloccato.
+
+
+### Regressione layout G4 — campione reale consultato, dati esclusi dai test
+È stato consultato localmente un cedolino G4 originale di due pagine per verificare la disposizione dei campi, senza inserire il PDF o i suoi dati personali nel repository. È stato aggiunto un test sintetico che riproduce le posizioni relative dei campi dipendente, matricola, cognome/nome, codice fiscale, comune di residenza e IBAN. Il test controlla la generazione dei candidati, non la copertura completa né la correttezza delle maschere. Le pagine restano da revisionare manualmente e la condivisione resta disabilitata.
