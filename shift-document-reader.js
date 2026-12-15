@@ -351,7 +351,8 @@ function parseShifts(text) {
       continue;
     }
     if (/\b(riposo|rip\.?)\b/i.test(rest) && !/\d{1,2}[.:,]\d{2}/.test(rest)) {
-      result.push({ date: targetDate, type: /compensativo|recupero/i.test(rest) ? "riposo_compensativo" : "riposo", sourceCausale: rest.slice(0,180), post: "", start_time: "", end_time: "", hours: 0 });
+      const compensatory = /compensativo|recupero/i.test(rest);
+      result.push({ date: targetDate, type: compensatory ? "riposo_compensativo" : "riposo", rest_role: compensatory ? "compensatory_rest" : "rest_unspecified", cycle_basis: "explicit_pdf", sourceCausale: rest.slice(0,180), post: "", start_time: "", end_time: "", hours: 0 });
       continue;
     }
     const times = [...rest.matchAll(/(\d{1,2}[.:,]\d{2})\s*(?:[-–—]\s*|\s+)(\d{1,2}[.:,]\d{2})/g)];
