@@ -65,3 +65,6 @@ Entrambi i lettori (local-document-reader.js e shift-document-reader.js) restitu
 - espone sempre safeToShare: false, completenessVerified: false e metadataStatus: not_verified.
 
 Questa revisione è un inventario di candidati, non una conferma che i dati siano stati oscurati. Le geometrie PDF sono riquadri di span, non parole singole; i risultati OCR dipendono dalla qualità della scansione. Nomi non etichettati, indirizzi senza etichetta, firme, QR/barcode e dati incorporati nelle immagini richiedono ancora una rilevazione specifica e una revisione visiva. Una pagina non leggibile blocca sempre la condivisione.
+
+
+Il rasterizzatore controlla inoltre i marcatori JPEG prima della scansione: consente il segmento JFIF APP0 e rifiuta i segmenti APP1–APP15 e i commenti JPEG. Questo controllo riguarda i marcatori del JPEG prodotto dal canvas; non certifica da solo l'assenza di informazioni personali nei pixel e non abilita la condivisione.
