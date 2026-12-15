@@ -82,9 +82,31 @@ test("uses seniority steps only when an explicit count is supplied", () => {
   });
   const steps = report.salary.components.find(item => item.code === "seniority_step");
   assert.equal(steps.amountCents, 8452);
-  assert.equal(report.expectedVsPaid.items.some(item => item.code === "seniority_step"), true);
+  assert.equal(report.salary.reconciliation.items.find(item => item.code === "seniority_step").status, "not_provided");
+  assert.equal(report.expectedVsPaid.items.some(item => item.code === "seniority_step"), false);
 });
 
+
+test("compares monthly base pay and seniority with the payslip salary box, not daily variable lines", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-01",
+    senioritySteps: 4,
+    parsedPayroll: {
+      values: { paga_base: 1468.88, scatti: 84.52 },
+      payroll_items: [
+        { code: "Z00001", label: "Retribuzione", competence: 896.19 },
+        { code: "Z00250", label: "Ferie godute", competence: 657.21 }
+      ]
+    }
+  });
+  assert.equal(report.salary.reconciliation.status, "matched");
+  assert.deepEqual(report.salary.reconciliation.items.map(item => item.status), ["matched", "matched"]);
+  assert.equal(report.salary.reconciliation.items[0].expectedMonthly, 1468.88);
+  assert.equal(report.salary.reconciliation.items[1].expectedMonthly, 84.52);
+  assert.equal(report.expectedVsPaid.items.some(item => item.code === "base_pay" || item.code === "seniority_step"), false);
+});
 
 test("compares calculated Sunday allowance from shifts with the payslip line", () => {
   const report = buildLabourConsultantReport({
