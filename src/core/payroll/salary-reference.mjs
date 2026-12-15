@@ -66,6 +66,38 @@ export function makeSalaryComponent(input = {}) {
   return { component, errors: validateSalaryComponent(component) };
 }
 
+
+/**
+ * Published HV17 GPG consolidated monthly minimums.
+ * Source: Filcams CGIL, "Vigilanza privata e Servizi di sicurezza - 16 febbraio 2024",
+ * tables effective 01/04/2026 and 01/12/2026.
+ * Amounts are monthly consolidated pay; seniority steps and individual allowances
+ * remain separate and must not be added unless independently verified.
+ */
+const HV17_GPG_BASE_PAY_TABLES = Object.freeze([
+  { effectiveFrom: "2026-04-01", effectiveTo: "2026-11-30", amounts: { Q: "2.319,03", "1": "1.992,60", "2": "1.860,38", "3": "1.651,31", "4": "1.468,88", "5": "1.393,87", "6": "1.293,87" } },
+  { effectiveFrom: "2026-12-01", effectiveTo: "2026-12-31", amounts: { Q: "2.434,74", "1": "2.086,89", "2": "1.946,09", "3": "1.723,31", "4": "1.528,88", "5": "1.450,44", "6": "1.350,44" } }
+]);
+
+export const HV17_GPG_BASE_PAY_COMPONENTS = Object.freeze(
+  HV17_GPG_BASE_PAY_TABLES.flatMap(table =>
+    Object.entries(table.amounts).map(([level, amount]) => Object.freeze({
+      id: `HV17-GPG-BASE-${level}-${table.effectiveFrom}`,
+      ccnl: "HV17",
+      section: "gpg",
+      level,
+      code: "base_pay",
+      amountCents: parseItalianMoney(amount),
+      unit: "EUR_PER_MONTH",
+      status: "source_verified",
+      sourceType: "collective_agreement",
+      effectiveFrom: table.effectiveFrom,
+      effectiveTo: table.effectiveTo,
+      evidence: "Filcams CGIL, tabelle Vigilanza Privata 2023-2026; paga conglobata mensile"
+    }))
+  )
+);
+
 export function resolveSalaryReference({ ccnl = "HV17", section, level, date } = {}, components = []) {
   if (ccnl !== "HV17") throw new TypeError("ccnl must be HV17");
   if (!SECTIONS.includes(section)) throw new TypeError("section must be gpg, security or portierato");
