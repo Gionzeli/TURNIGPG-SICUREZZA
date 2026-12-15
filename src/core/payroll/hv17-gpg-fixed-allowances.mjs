@@ -18,7 +18,7 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
   const riskRule = rule("risk_allowance_fixed_day");
   const competenceMonth = String(competenceDate).slice(0, 7);
   const eligible = shifts.filter(shift =>
-    shift && String(shift.date || "").startsWith(competenceMonth) && shift.type !== "riposo" && shift.type !== "riposo_compensativo" &&
+    shift && shift.type !== "riposo" && shift.type !== "riposo_compensativo" &&
     shift.type !== "ferie" && shift.type !== "permesso" &&
     shift.start_time && shift.end_time
   );
@@ -26,21 +26,23 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
   const sundayMinutes = new Map();
   const pending = [];
   for (const shift of eligible) {
-    const summary = summarizeShiftTime(shift, { holidays });
     const date = shift.date;
+    // Attribute Sunday hours to the calendar date of each segment, not the
+    // service start date. Include a prior-month service that crosses into this month.
+    for (const segment of segmentShiftTime(shift, { holidays })) {
+      if (segment.sunday && segment.calendarDate.startsWith(competenceMonth)) {
+        sundayMinutes.set(segment.calendarDate, (sundayMinutes.get(segment.calendarDate) || 0) + segment.minutes);
+      }
+    }
+    // Per-service fixed allowances belong to the service-start month.
+    if (!String(date).startsWith(competenceMonth)) continue;
+    const summary = summarizeShiftTime(shift, { holidays });
     const day = byServiceDate.get(date) || { nightMinutes: 0, dayMinutes: 0, explicitlyFixedPost: false, post: shift.post || "" };
     day.nightMinutes += summary.nightMinutes;
     day.dayMinutes += summary.totalMinutes - summary.nightMinutes;
     day.explicitlyFixedPost ||= shift.is_piantonato === true;
     day.explicitlyRoadTransport ||= shift.is_road_transport === true;
     byServiceDate.set(date, day);
-    // Attribute Sunday hours to the calendar date of each segment, not the
-    // service start date. This matters when an overnight shift crosses a month.
-    for (const segment of segmentShiftTime(shift, { holidays })) {
-      if (segment.sunday && segment.calendarDate.startsWith(competenceMonth)) {
-        sundayMinutes.set(segment.calendarDate, (sundayMinutes.get(segment.calendarDate) || 0) + segment.minutes);
-      }
-    }
     if (!shift.is_piantonato && shift.is_road_transport !== true) {
       if (summary.nightMinutes) pending.push({ date, code: "night_allowance_fixed", minutes: summary.nightMinutes, status: "post_type_not_confirmed", post: shift.post || "" });
     }
