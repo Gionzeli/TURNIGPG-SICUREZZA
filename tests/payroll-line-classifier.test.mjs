@@ -13,6 +13,15 @@ test("classifies common GPG variable and rest labels without calculating entitle
   assert.equal(classifyPayrollLine({label:"Ferie godute"}).category, "leave");
 });
 
+test("recognizes the exact Securpol November 2026 payroll labels", () => {
+  assert.equal(classifyPayrollLine({label:"RIPOSI NON GODUTI 40%"}).category, "worked_weekly_rest");
+  assert.equal(classifyPayrollLine({label:"IND.LAV.NOTT. (SNPF)"}).category, "night_work");
+  assert.equal(classifyPayrollLine({label:"IND.LAV.DOMENICA"}).category, "sunday_work");
+  assert.equal(classifyPayrollLine({label:"Addizionale regionale"}).category, "regional_tax");
+  assert.equal(classifyPayrollLine({label:"Addizionale comunale"}).category, "municipal_tax");
+  assert.equal(classifyPayrollLine({label:"Paga base"}).category, "base_pay");
+});
+
 test("keeps unknown labels visible and reports them as unclassified", () => {
   const result = analyzePayrollLines([
     {id:"a",label:"Voce aziendale speciale",competence:12.5},
