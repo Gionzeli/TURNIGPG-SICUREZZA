@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeOcrWords, validateOcrLayout } from "../src/core/privacy/ocr-layout.mjs";
+import { normalizeOcrWords, validateOcrLayout, normalizeOcrBox, addNormalizedOcrCoordinates } from "../src/core/privacy/ocr-layout.mjs";
 
 test("normalizes Tesseract word text, confidence and pixel bounding boxes", () => {
   const result = normalizeOcrWords([
@@ -28,4 +28,19 @@ test("rejects malformed or out-of-image OCR boxes", () => {
 test("rejects invalid image dimensions", () => {
   assert.throws(() => normalizeOcrWords([], 0, 100), /Dimensioni immagine/);
   assert.equal(validateOcrLayout([{ text: "x", bbox: { x0: 0, y0: 0, x1: 1, y1: 1 } }], 0, 100), false);
+});
+
+test("normalizes OCR boxes into page-relative coordinates while preserving pixel boxes", () => {
+  const pixels = { x0: 25, y0: 20, x1: 75, y1: 60 };
+  assert.deepEqual(normalizeOcrBox(pixels, 100, 80), {
+    x0: 0.25, y0: 0.25, x1: 0.75, y1: 0.75
+  });
+  assert.equal(normalizeOcrBox({ x0: -1, y0: 0, x1: 2, y1: 2 }, 100, 80), null);
+  const words = addNormalizedOcrCoordinates([
+    { text: "IBAN", bbox: pixels },
+    { text: "bad", bbox: { x0: 0, y0: 0, x1: 101, y1: 1 } }
+  ], 100, 80);
+  assert.equal(words.length, 1);
+  assert.deepEqual(words[0].bbox, pixels);
+  assert.deepEqual(words[0].normalized, { x0: 0.25, y0: 0.25, x1: 0.75, y1: 0.75 });
 });
