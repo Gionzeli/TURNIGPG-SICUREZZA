@@ -87,6 +87,19 @@ test("uses seniority steps only when an explicit count is supplied", () => {
 });
 
 
+test("keeps observed scatti visible without inferring the employee's step count", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-01",
+    parsedPayroll: { values: { paga_base: 1468.88, scatti: 84.52 } }
+  });
+  const steps = report.salary.reconciliation.items.find(item => item.code === "seniority_step");
+  assert.equal(steps.observedMonthly, 84.52);
+  assert.equal(steps.expectedMonthly, null);
+  assert.equal(steps.status, "observed_only");
+});
+
 test("compares monthly base pay and seniority with the payslip salary box, not daily variable lines", () => {
   const report = buildLabourConsultantReport({
     section: "gpg",
