@@ -308,7 +308,7 @@ export async function openPrivacyReview({ file, review } = {}) {
     const masks=getMasks(pageNumber);
     const uncovered=targets.filter(target=>!privacyTargetCoveredByMask(target,masks,1.0));
     if(uncovered.length){
-      status.textContent="Conferma bloccata: "+uncovered.length+" riquadri automatici (PII/QR/barcode) non risultano coperti da maschere manuali nere per almeno il 90%. Oscurali, poi riprova. Firma e timbri restano controllo visivo.";
+      status.textContent="Conferma bloccata: "+uncovered.length+" riquadri automatici (PII/QR/barcode) non risultano coperti da maschere manuali nere per il 100% (copertura completa). Oscurali, poi riprova. Firma e timbri restano controllo visivo.";
       return;
     }
     reviewedPages.add(pageNumber);void persistReview();renderPage();
