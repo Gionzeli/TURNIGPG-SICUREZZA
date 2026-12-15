@@ -479,12 +479,20 @@ export async function readLocalDocument(file, kind, status) {
   if (kind === "s") {
     const shifts = classifyGpgRestDays(parseShiftCandidates(extracted.text, extracted.rawText || ""));
     if (!shifts.length) throw new Error("Non ho riconosciuto turni completi con data, orario e postazione. Nessun dato è stato modificato.");
-    return { shifts, warnings: [], source: extracted.source, pageCount: extracted.pages };
+    const privacyReview = buildPrivacyReview({
+      ocrLayoutPages: extracted.ocrLayoutPages || [],
+      pdfTextLayoutPages: extracted.pdfTextLayoutPages || []
+    });
+    return { shifts, warnings: [], source: extracted.source, pageCount: extracted.pages, privacyReview, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
   }
   const payroll = parsePayroll(extracted.text);
   if (!payroll.payroll_items.length && !Object.keys(payroll.values).length) {
     throw new Error("Non ho riconosciuto voci retributive nel cedolino. Nessun dato è stato modificato.");
   }
-  return { ...payroll, source: extracted.source, pageCount: extracted.pages };
+  const privacyReview = buildPrivacyReview({
+    ocrLayoutPages: extracted.ocrLayoutPages || [],
+    pdfTextLayoutPages: extracted.pdfTextLayoutPages || []
+  });
+  return { ...payroll, source: extracted.source, pageCount: extracted.pages, privacyReview, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
 }
 export const __test = { textItemsToLines, findPeriod, parseShifts, parseShiftCandidates, parsePayroll, normalizeTime, classifyGpgRestDays };
