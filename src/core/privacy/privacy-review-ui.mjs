@@ -303,7 +303,7 @@ export async function openPrivacyReview({ file, review } = {}) {
   draw.addEventListener("click",()=>{drawMode=!drawMode;canvas.dataset.drawMode=String(drawMode);draw.textContent=drawMode?"Termina aggiunta aree":"Aggiungi area da oscurare";status.textContent=drawMode?"Trascina sul documento per delimitare un'area.":"Modalità disegno disattivata."});
   undo.addEventListener("click",()=>{const list=getMasks(pageNumber);if(list.length){list.pop();manualMasks.set(pageNumber,list);reviewedPages.delete(pageNumber);void persistReview()}renderPage()});
   markReviewed.addEventListener("click",()=>{
-    if(reviewedPages.has(pageNumber)){reviewedPages.delete(pageNumber);renderPage();return;}
+    if(reviewedPages.has(pageNumber)){reviewedPages.delete(pageNumber);void persistReview();renderPage();return;}
     const targets=privacyTargetsByPage.get(pageNumber)||[];
     const masks=getMasks(pageNumber);
     const uncovered=targets.filter(target=>!privacyTargetCoveredByMask(target,masks,0.9));
@@ -371,6 +371,10 @@ export async function openPrivacyReview({ file, review } = {}) {
       ctx.save();ctx.strokeStyle="#ffb000";ctx.lineWidth=Math.max(2,canvas.width/650);ctx.setLineDash([7,4]);ctx.strokeRect(box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);ctx.restore();
     }
     privacyTargetsByPage.set(pageNumber,privacyTargets);
+    if(reviewedPages.has(pageNumber)&&privacyTargets.some(target=>!privacyTargetCoveredByMask(target,getMasks(pageNumber),0.9))){
+      reviewedPages.delete(pageNumber);
+      void persistReview();
+    }
     pageSizes.set(pageNumber,{width:canvas.width,height:canvas.height});
     for(const normalized of getMasks(pageNumber)){
       const box={x0:normalized.x0*canvas.width,y0:normalized.y0*canvas.height,x1:normalized.x1*canvas.width,y1:normalized.y1*canvas.height};
