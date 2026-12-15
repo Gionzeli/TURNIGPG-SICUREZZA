@@ -36,7 +36,7 @@ const cents = value => {
  */
 export function summarizePayrollWithholdings(lines = [], officialTotal = null) {
   if (!Array.isArray(lines)) throw new TypeError("lines must be an array");
-  const groups = Object.fromEntries(["inps","irpef","regional","municipal","provincial","other"].map(key => [key, { cents: 0, count: 0, lines: [] }]));
+  const groups = Object.fromEntries(["inps","irpef","regional","municipal","provincial","prior_month_rounding","other"].map(key => [key, { cents: 0, count: 0, lines: [] }]));
   const nonDeductionAdjustments = [];
   const nonCashItems = [];
   let unreadableWithholdingLineCount = 0;
