@@ -649,16 +649,16 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     // prints base/quantity/unit/amount; G4 prints quantity/base/amount.
     const printedUnit = row.text.match(/\b(ORE|GG|MESE)\b/i)?.[1]?.toUpperCase() || null;
     const printedRate = row.text.match(/(\d{1,3}(?:\.\d{3})*,\d{2,5})\s*%/);
-    if (/^G4\s+VIGILANZA/i.test(profile.company || "") && amounts.length >= 3) {
+    if (printedRate && amounts.length >= 3) {
+      item.base = amounts[0].raw;
+      item.rate = printedRate[1] + "%";
+    } else if (/^G4\s+VIGILANZA/i.test(profile.company || "") && amounts.length >= 3) {
       item.quantity = amounts[0].raw;
       item.base = amounts[1].raw;
     } else if (printedUnit && amounts.length >= 3) {
       item.base = amounts[0].raw;
       item.quantity = amounts[1].raw;
       item.unit = printedUnit;
-    } else if (printedRate && amounts.length >= 3) {
-      item.base = amounts[0].raw;
-      item.rate = printedRate[1] + "%";
     }
     // Imponibili e IRPEF lorda sono basi/valori fiscali informativi, non trattenute nette.
     if (/\birpef\s+lorda\b|\bimponibile\s+(?:irpef|magg\s*\/\s*ind)\b/i.test(label)) {
