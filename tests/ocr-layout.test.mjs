@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeOcrWords, validateOcrLayout, normalizeOcrBox, addNormalizedOcrCoordinates } from "../src/core/privacy/ocr-layout.mjs";
+import { normalizeOcrWords, validateOcrLayout, normalizeOcrBox, addNormalizedOcrCoordinates, normalizePdfTextItems } from "../src/core/privacy/ocr-layout.mjs";
 
 test("normalizes Tesseract word text, confidence and pixel bounding boxes", () => {
   const result = normalizeOcrWords([
@@ -43,4 +43,22 @@ test("normalizes OCR boxes into page-relative coordinates while preserving pixel
   assert.equal(words.length, 1);
   assert.deepEqual(words[0].bbox, pixels);
   assert.deepEqual(words[0].normalized, { x0: 0.25, y0: 0.25, x1: 0.75, y1: 0.75 });
+});
+
+test("maps PDF.js text spans through rotated/scaled viewport and keeps normalized bounds", () => {
+  const viewport = {
+    width: 400, height: 600, rotation: 90,
+    convertToViewportPoint: (x, y) => [400 - y * 2, x * 2]
+  };
+  const page = normalizePdfTextItems([
+    { str: "CODICE FISCALE", transform: [1,0,0,1,20,30], width: 80, height: 10 },
+    { str: "", transform: [1,0,0,1,0,0], width: 10, height: 10 },
+    { str: "invalid", transform: [1,0,0,1,0,0], width: 0, height: 10 }
+  ], viewport, 3);
+  assert.equal(page.pageNumber, 3);
+  assert.equal(page.coordinateSpace, "pdfjs-viewport-pixels");
+  assert.equal(page.rotation, 90);
+  assert.equal(page.spans.length, 1);
+  assert.deepEqual(page.spans[0].bbox, { x0: 320, y0: 40, x1: 340, y1: 200 });
+  assert.deepEqual(page.spans[0].normalized, { x0: 0.8, y0: 40/600, x1: 0.85, y1: 1/3 });
 });
