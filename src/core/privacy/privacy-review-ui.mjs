@@ -186,7 +186,7 @@ export async function openPrivacyReview({ file, review } = {}) {
       const builder=await import("./reviewed-image-only-pdf.mjs");
       const masksByPage=[...manualMasks.entries()].map(([number,masks])=>({pageNumber:number,masks:masks.map(mask=>({...mask}))}));
       const output=await builder.buildReviewedImageOnlyPdf({
-        file,confirmedPageNumbers:[...reviewedPages],masksByPage,scale:1.7,quality:0.92
+        file,confirmedPageNumbers:[...reviewedPages],masksByPage,privacyTargetsByPage:[...privacyTargetsByPage.entries()].map(([number,targets])=>({pageNumber:number,targets:targets.map(target=>({x0:target.x0,y0:target.y0,x1:target.x1,y1:target.y1}))})),scale:1.7,quality:0.92
       });
       const blob=new Blob([output.bytes],{type:"application/pdf"});
       const url=URL.createObjectURL(blob),link=document.createElement("a");
