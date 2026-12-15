@@ -950,7 +950,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.472":"./shift-document-reader.js?v=3.472");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.473":"./shift-document-reader.js?v=3.473");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   lastLocalDocumentFile=f;
   $(kind==="p"?"privacyReviewPayroll":"privacyReviewTurni").hidden=!lastLocalDocumentResult?.privacyReview;
