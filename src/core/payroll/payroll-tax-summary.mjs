@@ -7,6 +7,7 @@ const normalize = value => String(value || "").normalize("NFD").replace(/[\u0300
 function classify(item) {
   const code = String(item?.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   const label = normalize(item?.label);
+  if (/buoni pasto|ticket restaurant|ticket pasto|contributo coasco\s*\(?fig\.?\)?/.test(label)) return "non_cash";
   if (/F09110/.test(code) || /addizionale regionale/.test(label)) return "regional";
   if (/F09130|F09134|F09140/.test(code) || /addizionale comunale/.test(label)) return "municipal";
   if (/addizionale provinciale/.test(label)) return "provincial";
@@ -37,6 +38,7 @@ export function summarizePayrollWithholdings(lines = [], officialTotal = null) {
   if (!Array.isArray(lines)) throw new TypeError("lines must be an array");
   const groups = Object.fromEntries(["inps","irpef","regional","municipal","provincial","other"].map(key => [key, { cents: 0, count: 0, lines: [] }]));
   const nonDeductionAdjustments = [];
+  const nonCashItems = [];
   let unreadableWithholdingLineCount = 0;
   let positiveWithholdingLineCount = 0;
   for (const item of lines) {
@@ -57,8 +59,12 @@ export function summarizePayrollWithholdings(lines = [], officialTotal = null) {
       }
       continue;
     }
-    positiveWithholdingLineCount++;
     const key = classify(item);
+    if (key === "non_cash") {
+      nonCashItems.push({ code: String(item.code || ""), label: String(item.label || ""), amount: amountCents / 100, treatment: "non_cash_or_figurative_not_in_official_cash_withholding_total" });
+      continue;
+    }
+    positiveWithholdingLineCount++;
     groups[key].cents += amountCents;
     groups[key].count++;
     groups[key].lines.push({ code: String(item.code || ""), label: String(item.label || ""), amount: amountCents / 100 });
@@ -75,6 +81,7 @@ export function summarizePayrollWithholdings(lines = [], officialTotal = null) {
   result.positiveWithholdingLineCount = positiveWithholdingLineCount;
   result.unreadableWithholdingLineCount = unreadableWithholdingLineCount;
   result.nonDeductionAdjustments = nonDeductionAdjustments;
+  result.nonCashItems = nonCashItems;
   result.reconciliationStatus = officialCents === null ? "official_total_missing"
     : positiveWithholdingLineCount === 0 ? "detail_missing"
     : unreadableWithholdingLineCount > 0 ? "detail_incomplete"
