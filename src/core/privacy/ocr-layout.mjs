@@ -65,3 +65,56 @@ export function addNormalizedOcrCoordinates(words, imageWidth, imageHeight) {
     return normalized ? [{ ...word, normalized }] : [];
   });
 }
+
+
+/**
+ * Estrae rettangoli di testo dai TextItem PDF.js.
+ * Le coordinate vengono proiettate attraverso il viewport PDF.js, quindi
+ * includono rotazione e scala. Sono rettangoli di span, NON bounding box
+ * per singola parola: non usarli come redazione automatica precisa.
+ */
+export function normalizePdfTextItems(items, viewport, pageNumber = 1) {
+  const width = Number(viewport?.width), height = Number(viewport?.height);
+  if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0 ||
+      typeof viewport?.convertToViewportPoint !== "function" || !Array.isArray(items)) return null;
+  const spans = [];
+  for (const item of items) {
+    const text = String(item?.str || "").trim();
+    const transform = item?.transform;
+    const itemWidth = Number(item?.width), itemHeight = Number(item?.height);
+    if (!text || !Array.isArray(transform) || transform.length < 6 ||
+        ![transform[0],transform[1],transform[2],transform[3],transform[4],transform[5],itemWidth,itemHeight].every(Number.isFinite) ||
+        itemWidth <= 0 || itemHeight <= 0) continue;
+    const [a,b,c,d,e,f] = transform;
+    const corners = [
+      viewport.convertToViewportPoint(e, f),
+      viewport.convertToViewportPoint(e + a * itemWidth, f + b * itemWidth),
+      viewport.convertToViewportPoint(e + c * itemHeight, f + d * itemHeight),
+      viewport.convertToViewportPoint(e + a * itemWidth + c * itemHeight, f + b * itemWidth + d * itemHeight)
+    ];
+    if (corners.some(point => !Array.isArray(point) || point.length < 2 || !point.every(Number.isFinite))) continue;
+    const xs = corners.map(point => point[0]), ys = corners.map(point => point[1]);
+    const bbox = {
+      x0: Math.max(0, Math.min(...xs)), y0: Math.max(0, Math.min(...ys)),
+      x1: Math.min(width, Math.max(...xs)), y1: Math.min(height, Math.max(...ys))
+    };
+    if (bbox.x1 <= bbox.x0 || bbox.y1 <= bbox.y0) continue;
+    spans.push({
+      text,
+      bbox,
+      normalized: {
+        x0: bbox.x0 / width, y0: bbox.y0 / height,
+        x1: bbox.x1 / width, y1: bbox.y1 / height
+      }
+    });
+  }
+  if (!spans.length) return null;
+  return {
+    pageNumber,
+    coordinateSpace: "pdfjs-viewport-pixels",
+    normalizedCoordinateSpace: "page-fraction-0-to-1",
+    width, height,
+    rotation: Number(viewport.rotation || 0),
+    spans
+  };
+}
