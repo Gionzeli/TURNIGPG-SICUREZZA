@@ -1,0 +1,67 @@
+/**
+ * Compares explicit "riposi non goduti" quantities with shift records
+ * explicitly marked as worked weekly/compensatory rest.
+ * Ordinary shifts are never reinterpreted as work on a rest day.
+ */
+function numericQuantity(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const raw = String(value).trim().replace(/\s/g, "");
+  if (!/^\d+(?:[,.]\d{1,5})?$/.test(raw)) return null;
+  const parsed = Number(raw.replace(",", "."));
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
+export function reconcileWorkedRestQuantityEvidence({
+  payrollLines = [],
+  shifts = []
+} = {}) {
+  if (!Array.isArray(payrollLines) || !Array.isArray(shifts)) {
+    throw new TypeError("payrollLines and shifts must be arrays");
+  }
+  const lines = payrollLines.filter(line =>
+    /riposi?\s+non\s+godut[oi]|riposi?\s+settimanali?\s+lavorat[oi]/i.test(String(line?.label || ""))
+  );
+  const paidDays = [];
+  let unreadableLines = 0;
+  for (const line of lines) {
+    const unit = String(line?.unit || "").trim().toUpperCase();
+    const quantity = numericQuantity(line?.quantity);
+    if (quantity === null || !["GG", "G", "GIORNI", "GIORNO"].includes(unit)) {
+      unreadableLines++;
+      continue;
+    }
+    paidDays.push(quantity);
+  }
+  const paidQuantity = paidDays.length ? paidDays.reduce((sum, value) => sum + value, 0) : null;
+  const workedWeekly = shifts.filter(shift =>
+    shift?.type === "riposo_lavorato" && shift?.rest_role === "weekly_rest"
+  );
+  const workedCompensatory = shifts.filter(shift =>
+    shift?.type === "riposo_compensativo_lavorato" && shift?.rest_role === "compensatory_rest"
+  );
+  const explicitWorkedDays = workedWeekly.length + workedCompensatory.length;
+  const dates = [...new Set([...workedWeekly, ...workedCompensatory].map(shift => shift.date).filter(Boolean))].sort();
+  let status = "no_paid_line";
+  if (lines.length) {
+    if (unreadableLines) status = "paid_quantity_unreadable";
+    else if (paidQuantity === null) status = "paid_quantity_unreadable";
+    else if (explicitWorkedDays === 0) status = "explicit_shift_evidence_missing";
+    else if (paidQuantity !== explicitWorkedDays) status = "quantity_difference";
+    else status = "matched";
+  } else if (explicitWorkedDays) {
+    status = "shift_evidence_without_paid_line";
+  }
+  return {
+    schema: "turnigpg.payroll-rest-quantity-evidence.v1",
+    status,
+    paidLineCount: lines.length,
+    paidLabels: lines.map(line => line.label),
+    paidDays: paidQuantity,
+    explicitWorkedWeeklyRestDays: workedWeekly.length,
+    explicitWorkedCompensatoryRestDays: workedCompensatory.length,
+    explicitWorkedRestDays: explicitWorkedDays,
+    explicitWorkedRestDates: dates,
+    differenceDays: paidQuantity === null ? null : paidQuantity - explicitWorkedDays,
+    note: "Confronto prudenziale delle quantità GG con le sole giornate esplicitamente marcate come riposo lavorato. Un turno ordinario non viene trasformato automaticamente in riposo non goduto: occorre ricostruire la sequenza di ciclo e verificare la causale originale."
+  };
+}
