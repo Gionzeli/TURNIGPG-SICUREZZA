@@ -14,7 +14,8 @@ export function mapPrivacyBoxToViewport(box, sourceWidth, sourceHeight, targetWi
   if (!values.every(Number.isFinite)) return null;
   const [x0,y0,x1,y1,sw,sh,tw,th] = values;
   if (sw <= 0 || sh <= 0 || tw <= 0 || th <= 0 || x1 <= x0 || y1 <= y0) return null;
-  return { x0:x0/sw*tw, y0:y0/sh*th, x1:x1/sw*tw, y1:y1/sh*th };
+  const pixel = value => Math.round(value * 1000) / 1000;
+  return { x0:pixel(x0/sw*tw), y0:pixel(y0/sh*th), x1:pixel(x1/sw*tw), y1:pixel(y1/sh*th) };
 }
 
 export function collectPrivacyCandidates(review) {
