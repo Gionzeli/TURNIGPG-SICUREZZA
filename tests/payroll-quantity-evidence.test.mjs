@@ -87,3 +87,16 @@ test("uses imported daily attendance overtime when no totals wrapper is supplied
   assert.equal(result.differences.shiftVsAttendanceMinutes,1965);
   assert.equal(result.differences.payslipVsAttendanceMinutes,1965);
 });
+
+test("flags a payslip versus attendance overtime mismatch even when shift PDF evidence is missing", () => {
+  const result = reconcilePayrollQuantityEvidence({
+    scheduleSystem: "6+1+1",
+    payrollLines: [{ label: "Straordinario 30%", quantity: "40,50000", unit: "ORE" }],
+    attendance: { totals: { straordinario: "39,75000" } }
+  });
+  assert.equal(result.status, "review");
+  assert.equal(result.shiftCandidateHours, null);
+  assert.equal(result.payslipOvertimeHours, 40.5);
+  assert.equal(result.attendanceOvertimeHours, 39.75);
+  assert.equal(result.differences.payslipVsAttendanceMinutes, 45);
+});
