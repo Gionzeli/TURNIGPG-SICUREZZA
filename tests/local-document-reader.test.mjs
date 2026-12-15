@@ -244,6 +244,27 @@ Ore ordinarie 94,15hm FE FERIE 79,45hm ST STRAORDINARIO 40,30hm`;
   assert.deepEqual(payroll.attendance.totals, attendance.totals);
 });
 
+test("Securpol novembre: somma ST e SH nello straordinario e conserva la causale festiva", () => {
+  const statino = `Novembre 2026
+DO 1 7,15 4,45 SH 4,45
+LU 2 7,15 4,45 ST 4,45
+MA 3 7,15 4,45 ST 4,45
+ME 4 7,15 0,45 ST 0,45
+Ore ordinarie 174,00hm
+FE FERIE 7,15hm
+ST STRAORDINARIO 85,15hm
+SH STRAORD.FEST. 4,45hm`;
+  const attendance = __test.parsePayrollAttendanceFromText(statino);
+  assert.equal(attendance.totals.straordinario_feriale, 85.25);
+  assert.equal(attendance.totals.straordinario_festivo, 4.75);
+  assert.equal(attendance.totals.straordinario, 90);
+  assert.deepEqual(attendance.days[0].codes, ["SH"]);
+  assert.equal(attendance.days[0].overtime_hours, 4.75);
+  assert.equal(attendance.days[1].overtime_hours, 4.75);
+  const payroll = __test.parsePayroll("SECURPOL SPA\\nNOVEMBRE 2026", [], statino);
+  assert.equal(payroll.attendance.totals.straordinario, 90);
+});
+
 test("riconosce i campi principali e le voci di un cedolino G4 HV17", () => {
   const text = `G4 VIGILANZA S.P.A.
 SERVIZI FIDUCIARI
