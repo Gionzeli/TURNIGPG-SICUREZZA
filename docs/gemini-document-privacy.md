@@ -42,7 +42,7 @@ Dal commit aa3dba8194e3a35aa97c56219281df10eb30dedd, `prepareGeminiInput` rifiut
 ## Prototipo tecnico di rasterizzazione (non abilitato)
 
 Nel branch è presente `src/core/privacy/image-only-pdf.mjs`, che contiene:
-- `paintOpaqueRedactionMasks`: disegna rettangoli neri opachi su un canvas già renderizzato, rifiutando coordinate mancanti o fuori pagina;
+- `renderPdfPageToMaskedJpeg`: renderizza una pagina PDF.js su canvas, applica maschere esplicite e produce JPEG raster;\n- `paintOpaqueRedactionMasks`: disegna rettangoli neri opachi su un canvas già renderizzato, rifiutando coordinate mancanti o fuori pagina;
 - `buildImageOnlyPdf`: incapsula immagini JPEG in un PDF minimale senza livello testuale, moduli, allegati, JavaScript o oggetti Info/Metadata del PDF.
 
 Il modulo è isolato e coperto da test. Non è collegato al flusso di importazione e non è una redazione completa:
