@@ -32,6 +32,7 @@ export function normalizePayrollLine(input = {}, index = 0) {
     withholdingCents: cents(input.withholding),
     adjustmentCents: cents(input.adjustment),
     benefitCents: cents(input.benefit),
+    netAdditionCents: cents(input.net_addition),
     taxBaseCents: cents(input.tax_base),
     taxDeductionCents: cents(input.tax_deduction),
     // Preserve the original payslip columns; these are observations, not totals.
@@ -70,11 +71,13 @@ export function reconcilePayslip({ summary = {}, lines = [], lineItemsAreDetailO
     differenceCents: null,
     missing
   } : (() => {
-    const expected = totals.grossCompetenceCents - totals.totalWithholdingCents + totals.roundingCents;
+    const netAdditionCents = sumKnown(items, "netAdditionCents");
+    const expected = totals.grossCompetenceCents - totals.totalWithholdingCents + totals.roundingCents + netAdditionCents;
     const difference = totals.netPayCents - expected;
     return {
       status: Math.abs(difference) <= Math.max(0, Number(toleranceCents) || 0) ? "balanced" : "mismatch",
       expectedNetCents: expected,
+      netAdditionCents: sumKnown(items, "netAdditionCents"),
       differenceCents: difference,
       missing: []
     };
@@ -123,7 +126,8 @@ export function reconcilePayslip({ summary = {}, lines = [], lineItemsAreDetailO
       totalWithholding: money(totals.totalWithholdingCents),
       rounding: money(totals.roundingCents),
       netPay: money(totals.netPayCents),
-      benefits: money(totals.benefitsCents)
+      benefits: money(totals.benefitsCents),
+      netAdditions: money(arithmetic.netAdditionCents ?? 0)
     },
     arithmetic: {
       status: arithmetic.status,
