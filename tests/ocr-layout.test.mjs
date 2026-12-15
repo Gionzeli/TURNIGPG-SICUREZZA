@@ -82,6 +82,17 @@ test("detects explicit PII candidates but never declares a page safe to share", 
   assert.ok(page.unsupportedCategories.includes("signature"));
 });
 
+test("flags signature labels as visual-review candidates without claiming to detect handwritten signatures", () => {
+  const page = detectPiiCandidates([
+    { text: "Firma del dipendente:", bbox: { x0: 20, y0: 200, x1: 145, y1: 218 } }
+  ], 1);
+  const candidate = page.candidates.find(item => item.category === "signature_label");
+  assert.ok(candidate);
+  assert.deepEqual(candidate.bbox, { x0: 20, y0: 200, x1: 145, y1: 218 });
+  assert.ok(page.unsupportedCategories.includes("signature"));
+  assert.equal(page.safeToShare, false);
+});
+
 test("PII candidate without valid geometry remains flagged without a redaction box", () => {
   const page = detectPiiCandidates([{ text: "IBAN IT60X0542811101000000123456" }]);
   assert.equal(page.safeToShare, false);
