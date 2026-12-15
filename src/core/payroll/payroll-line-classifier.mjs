@@ -14,8 +14,7 @@ const RULES = [
   ["night_work", /notturn[oa]|maggiorazione notte|lavoro notturno/],
   ["sunday_work", /domenical[ei]|ind lav domenic|lavoro domenicale/],
   ["holiday_work", /festiv[oa]|lavoro festivo/],
-  ["vacation", /ferie godute|ferie maturate|ferie residue|ferie/],
-  ["paid_leave", /permess[oi]|\brol\b|ex festivita|banca ore/],
+  ["leave", /ferie|permess[oi]|\brol\b|ex festivita|banca ore/],
   ["sickness", /malattia|carenza malattia|integrazione malattia/],
   ["smonto", /smonto/],
   ["weekly_rest_not_worked", /riposo settimanale|riposo non lavorato/],
@@ -35,9 +34,12 @@ export function classifyPayrollLine(line = {}) {
   const normalizedLabel = normalize(label);
   if (!normalizedLabel) return { category: "unclassified", confidence: "none", basis: "Etichetta assente." };
   const match = RULES.find(([, pattern]) => pattern.test(normalizedLabel));
-  return match
-    ? { category: match[0], confidence: "label_match", basis: "Classificazione lessicale dell'etichetta originale; non prova la spettanza." }
-    : { category: "unclassified", confidence: "none", basis: "Etichetta non riconosciuta automaticamente; revisione manuale necessaria." };
+  if (match) {
+    const leaveType = /ferie/.test(normalizedLabel) ? "vacation"
+      : /permess[oi]|\brol\b|ex festivita|banca ore/.test(normalizedLabel) ? "paid_leave" : null;
+    return { category: match[0], ...(leaveType ? { leaveType } : {}), confidence: "label_match", basis: "Classificazione lessicale dell'etichetta originale; non prova la spettanza." };
+  }
+  return { category: "unclassified", confidence: "none", basis: "Etichetta non riconosciuta automaticamente; revisione manuale necessaria." };
 }
 
 export function analyzePayrollLines(lines = []) {
