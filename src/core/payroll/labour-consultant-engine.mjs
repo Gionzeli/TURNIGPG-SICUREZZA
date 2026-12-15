@@ -70,15 +70,27 @@ export function buildLabourConsultantReport({
   );
 
   const restCycle = section === "gpg" ? classifyGpgRestDays(shifts) : [];
-  const restSummary = restCycle.reduce((summary, shift) => {
-    const role = shift.rest_role;
-    if (role === "weekly_rest") summary.weeklyRestDays++;
-    else if (role === "smonto") summary.smontoDays++;
-    else if (role === "compensatory_rest") summary.compensatoryRestDays++;
-    if (role === "weekly_rest" && shift.type === "riposo_lavorato") summary.weeklyRestWorkedDays++;
-    if (role === "compensatory_rest" && shift.type === "riposo_compensativo_lavorato") summary.compensatoryRestWorkedDays++;
-    return summary;
-  }, { weeklyRestDays: 0, smontoDays: 0, compensatoryRestDays: 0, weeklyRestWorkedDays: 0, compensatoryRestWorkedDays: 0 });
+  // The source PDF can split one calendar day into multiple postazioni.
+  // Rest-cycle totals must count dates, not rows/segments.
+  const datesForRole = role => [...new Set(restCycle
+    .filter(shift => shift.rest_role === role && shift.date)
+    .map(shift => shift.date))];
+  const weeklyRestDates = datesForRole("weekly_rest");
+  const smontoDates = datesForRole("smonto");
+  const compensatoryRestDates = datesForRole("compensatory_rest");
+  const weeklyWorkedDates = [...new Set(restCycle
+    .filter(shift => shift.rest_role === "weekly_rest" && shift.type === "riposo_lavorato" && shift.date)
+    .map(shift => shift.date))];
+  const compensatoryWorkedDates = [...new Set(restCycle
+    .filter(shift => shift.rest_role === "compensatory_rest" && shift.type === "riposo_compensativo_lavorato" && shift.date)
+    .map(shift => shift.date))];
+  const restSummary = {
+    weeklyRestDays: weeklyRestDates.length,
+    smontoDays: smontoDates.length,
+    compensatoryRestDays: compensatoryRestDates.length,
+    weeklyRestWorkedDays: weeklyWorkedDates.length,
+    compensatoryRestWorkedDays: compensatoryWorkedDates.length
+  };
 
   const shiftDays = shifts.filter(item => item && item.start_time && item.end_time);
   const timeAnalysis = shiftDays.map(shift => ({
@@ -125,13 +137,13 @@ export function buildLabourConsultantReport({
   const contractRules = ccnl === "HV17" && section === "gpg"
     ? getHv17GpgEconomicRules({ date: competenceDate })
     : [];
-  const inferredWorkedRestRecords = restCycle.filter(shift =>
-    shift && shift.type === "riposo_lavorato" && shift.rest_role === "weekly_rest"
-  ).map(shift => ({
-    workedDate: shift.date, restRole: "weekly_rest", worked: true,
-    recoveryDate: shift.recovery_date || shift.recoveryDate || null,
-    dailyRateCents: shift.daily_rate_cents ?? shift.dailyRateCents ?? null
-  }));
+  const inferredWorkedRestRecords = [...new Map(restCycle
+    .filter(shift => shift && shift.type === "riposo_lavorato" && shift.rest_role === "weekly_rest" && shift.date)
+    .map(shift => [shift.date, shift])).values()].map(shift => ({
+      workedDate: shift.date, restRole: "weekly_rest", worked: true,
+      recoveryDate: shift.recovery_date || shift.recoveryDate || null,
+      dailyRateCents: shift.daily_rate_cents ?? shift.dailyRateCents ?? null
+    }));
   const workedWeeklyRest = ccnl === "HV17" && section === "gpg"
     ? calculateHv17WorkedWeeklyRest({ records: workedRestRecords.length ? workedRestRecords : inferredWorkedRestRecords, competenceDate })
     : { status: "not_applicable", lines: [], totalCents: 0, total: 0, pendingCount: 0, note: "Calcolo disponibile soltanto per GPG HV17." };
@@ -236,7 +248,7 @@ export function buildLabourConsultantReport({
   if (expectedVsPaid.status === "attention") alerts.push("Una o più voci con importo contrattuale verificato non coincidono con il cedolino o non sono presenti.");
   if (payrollAbsenceEvidence.status === "review") alerts.push("Ferie, permessi, malattia o causali di riposo richiedono un confronto tra cedolino, statino e turni: una o più evidenze non coincidono o mancano.");
   if (payrollQuantityEvidence.status === "review") alerts.push("Le quantità di straordinario del cedolino/statino non coincidono con i candidati ricavati dai turni: verificare le giornate indicate e le regole aziendali.");
-  if (["explicit_shift_evidence_missing", "quantity_difference", "paid_quantity_unreadable"].includes(payrollRestQuantityEvidence.status)) {
+  if (["explicit_shift_evidence_missing", "quantity_difference", "paid_quantity_unreadable", "conflicting_shift_rest_roles"].includes(payrollRestQuantityEvidence.status)) {
     alerts.push("La quantità dei riposi non goduti in cedolino richiede il collegamento alle giornate effettivamente lavorate nel ciclo 6+1+1.");
   }
   if (timeTotals.nightMinutes || timeTotals.sundayMinutes || timeTotals.holidayMinutes) {
