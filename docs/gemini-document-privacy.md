@@ -53,3 +53,15 @@ Il modulo è isolato e coperto da test. Non è collegato al flusso di importazio
 - non certifica che i pixel delle immagini siano privi di dati personali.
 
 Il risultato restituisce intenzionalmente `safeToShare: false`, `reviewRequired: true` e `metadataStatus: "not_verified"`. Non collegarlo a Gemini finché non esistono rilevazione completa, verifica pagina per pagina, rimozione metadati dimostrata e test con documenti autorizzati.
+
+
+## Revisione geometrica collegata ai lettori (non è una redazione)
+
+Entrambi i lettori (local-document-reader.js e shift-document-reader.js) restituiscono ora un oggetto privacyReview costruito sulle geometrie PDF.js e sulle parole OCR disponibili. La revisione:
+- esamina separatamente i layout PDF testuali e OCR;
+- segnala CF, IBAN, email, numeri telefonici e le etichette relative a dipendente/matricola/indirizzo;
+- quando etichetta e valore sono separati ma sulla stessa riga, segnala anche il riquadro del valore vicino;
+- mantiene l'indice di tutte le pagine del documento; una pagina senza geometria leggibile viene marcata no-readable-layout e resta non verificata;
+- espone sempre safeToShare: false, completenessVerified: false e metadataStatus: not_verified.
+
+Questa revisione è un inventario di candidati, non una conferma che i dati siano stati oscurati. Le geometrie PDF sono riquadri di span, non parole singole; i risultati OCR dipendono dalla qualità della scansione. Nomi non etichettati, indirizzi senza etichetta, firme, QR/barcode e dati incorporati nelle immagini richiedono ancora una rilevazione specifica e una revisione visiva. Una pagina non leggibile blocca sempre la condivisione.
