@@ -4,6 +4,7 @@ import {
   HV17_GPG_BASE_PAY_COMPONENTS,
   HV17_GPG_SENIORITY_STEP_TABLE,
   calculateHv17GpgSenioritySteps,
+  resolveHv17GpgAdditionalEdr,
   makeSalaryComponent,
   parseItalianMoney,
   resolveSalaryReference,
@@ -154,4 +155,41 @@ test("HV17 GPG seniority steps reject unknown levels and impossible counts", () 
   assert.throws(() => calculateHv17GpgSenioritySteps({
     level: "4", steps: 2, date: "not-a-date"
   }), TypeError);
+});
+
+
+test("HV17 GPG additional EDR is pending until the employer fund status is known", () => {
+  const unknown = resolveHv17GpgAdditionalEdr({
+    date: "2026-12-01", fasivContributionStatus: "unknown"
+  });
+  assert.equal(unknown.status, "pending_company_verification");
+  assert.equal(unknown.amountCents, null);
+  assert.equal(unknown.applies, null);
+});
+
+test("HV17 GPG additional EDR is excluded when employer contributions are regular", () => {
+  const regular = resolveHv17GpgAdditionalEdr({
+    date: "2026-12-01", fasivContributionStatus: true
+  });
+  assert.equal(regular.amountCents, 0);
+  assert.equal(regular.applies, false);
+});
+
+test("HV17 GPG additional EDR is 30 euro only when employer contributions are not regular", () => {
+  const irregular = resolveHv17GpgAdditionalEdr({
+    date: "2026-12-01", fasivContributionStatus: false
+  });
+  assert.equal(irregular.amountCents, 3000);
+  assert.equal(irregular.applies, true);
+});
+
+test("HV17 GPG additional EDR rejects missing status and dates outside reference validity", () => {
+  assert.throws(() => resolveHv17GpgAdditionalEdr({
+    date: "2026-12-01"
+  }), TypeError);
+  const outside = resolveHv17GpgAdditionalEdr({
+    date: "2027-01-01", fasivContributionStatus: "unknown"
+  });
+  assert.equal(outside.status, "outside_reference_period");
+  assert.equal(outside.amountCents, null);
 });
