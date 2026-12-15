@@ -466,3 +466,23 @@ test("integrates Securpol September vacation dates from service orders into cons
   assert.equal(report.payrollAbsenceEvidence.safeguards.leaveTreatedAsWorkedTime, false);
   assert.equal(report.payrollAbsenceEvidence.safeguards.absenceHoursCalculated, false);
 });
+
+
+test("consultant report uses the same generic-rest rule after night and morning shifts", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-12",
+    shifts: [
+      { date: "2026-09-10", type: "turno", start_time: "22:00", end_time: "06:00", post: "Postazione notte" },
+      { date: "2026-09-11", type: "riposo", label: "TURNO DI RIPOSO", cycle_basis: "explicit_pdf" },
+      { date: "2026-09-12", type: "turno", start_time: "06:00", end_time: "14:00", post: "Postazione mattina" },
+      { date: "2026-09-13", type: "riposo", label: "TURNO DI RIPOSO", cycle_basis: "explicit_pdf" }
+    ]
+  });
+  assert.equal(report.restCycle.days[1].rest_role, "smonto");
+  assert.equal(report.restCycle.days[3].rest_role, "weekly_rest");
+  assert.equal(report.restCycle.totals.smontoDays, 1);
+  assert.equal(report.restCycle.totals.weeklyRestDays, 1);
+  assert.equal(report.restCycle.totals.unspecifiedRestDays, 0);
+});
