@@ -135,6 +135,13 @@
           missingConfirmationBlocked = /Conferma visiva mancante/.test(error?.message || "");
         }
         if (!missingConfirmationBlocked) throw new Error("Il generatore non blocca le pagine non confermate.");
+        let emptyMasksBlocked = false;
+        try {
+          await buildReviewedImageOnlyPdf({ file, confirmedPageNumbers: [1], masksByPage: [] });
+        } catch (error) {
+          emptyMasksBlocked = /almeno un'area da oscurare/i.test(error?.message || "");
+        }
+        if (!emptyMasksBlocked) throw new Error("Il generatore consente una copia senza alcuna maschera manuale.");
         const reviewedOutput = await buildReviewedImageOnlyPdf({
           file, confirmedPageNumbers: visualReview.confirmedPageNumbers,
           masksByPage: visualReview.masksByPage, scale: 1.7, quality: 1
