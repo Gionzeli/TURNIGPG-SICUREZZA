@@ -1,5 +1,5 @@
 // Lettore documentale locale per Turni GPG: PDF.js + Tesseract.js, senza API o upload dei documenti.
-import { normalizeOcrWords, addNormalizedOcrCoordinates } from "./src/core/privacy/ocr-layout.mjs";
+import { normalizeOcrWords, addNormalizedOcrCoordinates, normalizePdfTextItems } from "./src/core/privacy/ocr-layout.mjs";
 const PDFJS_VERSION = "4.10.38";
 const TESS_VERSION = "5.1.1";
 const PDFJS_CDN = "https://cdn.jsdelivr.net/npm/pdfjs-dist@" + PDFJS_VERSION + "/build/";
@@ -233,10 +233,14 @@ async function extractDocumentText(file, status, kind = "s") {
   const textPages = [];
   const rawTextPages = [];
   const pdfPages = [];
+  const pdfTextLayoutPages = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
     status && (status.textContent = "Lettura locale PDF: pagina " + pageNumber + " di " + pdf.numPages + "…");
     const page = await pdf.getPage(pageNumber);
     const content = await page.getTextContent();
+    const geometryViewport = page.getViewport({ scale: 1.7 });
+    const textLayout = normalizePdfTextItems(content.items || [], geometryViewport, pageNumber);
+    if (textLayout) pdfTextLayoutPages.push(textLayout);
     if (kind === "p") pdfPages.push({ items: content.items || [], rotate: page.rotate || 0 });
     // Conserva l'ordine originale degli item PDF.js per il fallback dei prospetti AFP verticali.
     if (kind === "s") rawTextPages.push((content.items || []).map(item => cleanText(item.str)).filter(Boolean).join("\n"));
@@ -244,7 +248,7 @@ async function extractDocumentText(file, status, kind = "s") {
   }
   let text = textPages.join("\n\n");
   const payrollTextMarkers = /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|PERIODO\s+DI\s+(?:RIFERIMENTO|RETRIBUZIONE)|ELEMENTI\s+DELLA\s+RETRIBUZIONE|VOCI\s+VARIABILI\s+DEL\s+MESE|PAGA\s+BASE|P\.?\s*B\.?\s*T\.?\s*C\.?|IMPONIBILE\s+IRPEF|TOTALE\s+COMPETENZE|TOTALE\s+TRATTENUTE|ORE\s+CCNL|CODICE\s+CNEL)/i;
-  if (text.replace(/\s/g,"").length >= 35 && payrollTextMarkers.test(text)) return { text, rawText: rawTextPages.join("\n\n"), pageTexts: textPages, pages: pdf.numPages, source: "PDF testuale", ...(kind === "p" ? { pdfPages } : {}) };
+  if (text.replace(/\s/g,"").length >= 35 && payrollTextMarkers.test(text)) return { text, rawText: rawTextPages.join("\n\n"), pageTexts: textPages, pages: pdf.numPages, source: "PDF testuale", ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}), ...(kind === "p" ? { pdfPages } : {}) };
   status && (status.textContent = "PDF scansionato: avvio OCR italiano sul dispositivo…");
   const ocrPages = [];
   const ocrLayoutPages = [];
