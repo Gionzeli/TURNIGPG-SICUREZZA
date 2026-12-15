@@ -68,7 +68,7 @@
         }
         const visualReview = await openPrivacyReview({ file, review: parsed.privacyReview });
         if (visualReview.manualMaskCount !== 1 || visualReview.shareAuthorized !== false) {
-          throw new Error("La revisione visiva locale non ha conservato il blocco di condivisione.");
+          throw new Error("La revisione visiva locale non ha conservato il blocco di condivisione: "+JSON.stringify(visualReview));
         }
         const byType = type => shifts.filter(item => item.type === type);
         const has = (type, date, hours) => shifts.some(item => item.type === type && item.date === date && (hours === undefined || item.hours === hours));
