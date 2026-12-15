@@ -268,3 +268,24 @@ test("covers the G4 payroll layout pattern with identity fields above or beside 
   assert.ok(review.pages[1].candidates.some(item => item.category === "iban"));
   assert.equal(review.completenessVerified, false);
 });
+
+
+test("flags Securpol-style current-account details next to the C/C label", () => {
+  const review = buildPrivacyReview({
+    pageCount: 1,
+    pdfTextLayoutPages: [{
+      pageNumber: 1, width: 900, height: 1200,
+      coordinateSpace: "pdfjs-viewport-pixels",
+      spans: [
+        { text: "BANCA BPM S.P.A.", bbox: { x0: 550, y0: 1000, x1: 680, y1: 1016 } },
+        { text: "C/C", bbox: { x0: 550, y0: 1030, x1: 575, y1: 1046 } },
+        { text: "000000002981", bbox: { x0: 580, y0: 1030, x1: 680, y1: 1046 } }
+      ]
+    }]
+  });
+  const candidates = review.pages[0].candidates;
+  assert.ok(candidates.some(item => item.category === "bank_account_value" && item.associatedWithLabel));
+  assert.equal(review.safeToShare, false);
+  assert.equal(review.completenessVerified, false);
+  assert.ok(detectPiiCandidates([{ text: "C/C", bbox: { x0: 1, y0: 1, x1: 20, y1: 15 } }]).candidates.some(item => item.category === "bank_account_label"));
+});
