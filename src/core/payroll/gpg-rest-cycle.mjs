@@ -47,6 +47,11 @@ export function classifyGpgRestDays(shifts = []) {
       return { ...shift, rest_worked: Boolean(shift.rest_worked || type.endsWith("_lavorato")) };
     }
     if (type === "riposo") {
+      // A PDF's explicit generic rest label is authoritative: do not
+      // reinterpret "TURNO DI RIPOSO" as smonto from the previous shift.
+      if (shift.cycle_basis === "explicit_pdf") {
+        return { ...shift, rest_role: shift.rest_role || "rest_unspecified", rest_worked: false };
+      }
       const previousKinds = priorKinds.get(previousDate(shift.date));
       const inferred = previousKinds?.size === 1 ? [...previousKinds][0] : null;
       const restRole = inferred === "day" ? "weekly_rest" : inferred === "night" ? "smonto" : "rest_unspecified";
