@@ -135,6 +135,13 @@
           missingConfirmationBlocked = /Conferma visiva mancante/.test(error?.message || "");
         }
         if (!missingConfirmationBlocked) throw new Error("Il generatore non blocca le pagine non confermate.");
+        let missingPrivacyInventoryBlocked = false;
+        try {
+          await buildReviewedImageOnlyPdf({ file, confirmedPageNumbers: [1], masksByPage: visualReview.masksByPage });
+        } catch (error) {
+          missingPrivacyInventoryBlocked = /Copertura privacy insufficiente/.test(error?.message || "");
+        }
+        if (!missingPrivacyInventoryBlocked) throw new Error("Il generatore accetta un inventario privacy mancante.");
         let emptyMasksBlocked = false;
         try {
           await buildReviewedImageOnlyPdf({ file, confirmedPageNumbers: [1], masksByPage: [] });
@@ -144,7 +151,7 @@
         if (!emptyMasksBlocked) throw new Error("Il generatore consente una copia senza alcuna maschera manuale.");
         const reviewedOutput = await buildReviewedImageOnlyPdf({
           file, confirmedPageNumbers: visualReview.confirmedPageNumbers,
-          masksByPage: visualReview.masksByPage, scale: 1.7, quality: 1
+          masksByPage: visualReview.masksByPage, privacyTargetsByPage: visualReview.privacyTargetsByPage, scale: 1.7, quality: 1
         });
         if (reviewedOutput.safeToShare !== false || reviewedOutput.shareAuthorized !== false ||
             reviewedOutput.maskCount !== 1 || reviewedOutput.pagesRasterized !== 1) {
