@@ -401,3 +401,43 @@ test("keeps a normal PDF shift separate from a user-confirmed worked weekly-rest
   assert.equal(report.workedWeeklyRest.lines[0].status, "pending_recovery");
   assert.equal(report.payrollRestQuantityEvidence.explicitWorkedRestDates[0], "2026-11-13");
 });
+
+
+test("integrates Securpol September withholding classification through the consultant report", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-01",
+    parsedPayroll: {
+      payroll_items: [
+        { code: "001226", label: "Buoni pasto CIT BARI BAT", withholding: 68.77 },
+        { code: "004101", label: "CONTRIBUTO COASCO (FIG.)", withholding: 1468.88 },
+        { code: "400033", label: "Cessione salari", withholding: 64.00 },
+        { code: "ZP9960", label: "Arrotond. mese pr.", withholding: 0.71 },
+        { code: "ZPS000", label: "Trattenuta sindacale", withholding: 14.69 },
+        { code: "Z00000", label: "Contributo IVS", withholding: 205.31 },
+        { code: "Z00055", label: "FIS D.Lgs.148/2015 oltre 15dip", withholding: 5.96 },
+        { code: "Z00071", label: "Contributo CIGS", withholding: 6.71 },
+        { code: "000097", label: "CONTR COASCO", withholding: 1.47 },
+        { code: "F03020", label: "Ritenute IRPEF", withholding: 235.71 },
+        { code: "F03326", label: "Imposta sostitutiva L.199/25 c10", withholding: 3.39 },
+        { code: "F09110", label: "Addizionale regionale", withholding: 33.75 },
+        { code: "F09130", label: "Addizionale comunale", withholding: 13.54 },
+        { code: "F09140", label: "Acconto addizionale comunale", withholding: 6.76 },
+        { label: "TOTALE COMPETENZE", competence: 2234.43 },
+        { label: "TOTALE TRATTENUTE", withholding: 592.00 },
+        { label: "ARROTONDAMENTO", adjustment: 0.57 },
+        { label: "NETTO DEL MESE", competence: 1643.00 }
+      ]
+    }
+  });
+
+  assert.equal(report.taxes.totalClassified, 592.00);
+  assert.equal(report.taxes.officialTotal, 592.00);
+  assert.equal(report.taxes.differenceFromOfficial, 0);
+  assert.equal(report.taxes.reconciliationStatus, "matched");
+  assert.equal(report.taxes.prior_month_rounding.total, 0.71);
+  assert.deepEqual(report.taxes.nonCashItems.map(item => item.amount), [68.77, 1468.88]);
+  assert.equal(report.payroll.reconciliation.arithmetic.status, "balanced");
+  assert.equal(report.payroll.reconciliation.totals.rounding, 0.57);
+});
