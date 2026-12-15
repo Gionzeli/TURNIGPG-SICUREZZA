@@ -139,3 +139,6 @@ Il controllo è applicato nel modulo generatore, non soltanto nel pulsante dell'
 Maschere manuali e conferme di pagina vengono conservate in IndexedDB sul dispositivo, associate all'hash SHA-256 del contenuto esatto del file e al numero di pagine. Vengono memorizzati soltanto coordinate normalizzate e numeri di pagina: non viene archiviata una copia del PDF originale nel database della revisione. Quando lo stesso file viene riaperto, le maschere e le conferme vengono ripristinate; se il file cambia, l'hash cambia e la revisione precedente non viene applicata. Le conferme ripristinate sono ricontrollate rispetto ai candidati appena rilevati. Se il browser non offre SHA-256 o IndexedDB, l'interfaccia avvisa che le modifiche restano soltanto in memoria.
 
 Questa persistenza migliora la continuità del controllo ma non dimostra che tutti i dati personali siano stati rilevati o oscurati. Non autorizza l'invio a Gemini e non modifica il gate `LOCAL_REDACTION_VERIFIED = false`.
+
+
+Prima di creare una nuova copia dopo la riapertura di una revisione salvata, l'interfaccia richiede anche di ricalcolare i candidati automatici su tutte le pagine del documento. Le sole conferme ripristinate da IndexedDB non bastano per abilitare l'esportazione: il generatore deve ricevere un inventario fresco e completo, una voce per ciascuna pagina.
