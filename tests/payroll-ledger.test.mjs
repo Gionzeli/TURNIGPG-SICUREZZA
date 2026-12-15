@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { normalizePayrollLine, reconcilePayslip } from "../src/core/payroll/payroll-ledger.mjs";
 import { reconcilePayrollQuantityEvidence } from "../src/core/payroll/payroll-quantity-evidence.mjs";
+import { reconcileWorkedRestQuantityEvidence } from "../src/core/payroll/payroll-rest-quantity-evidence.mjs";
 
 test("net reconciliation uses official totals and rounding in cents", () => {
   const result = reconcilePayslip({
@@ -138,4 +139,31 @@ test("does not compare overtime without explicit 6+1+1 schedule or printed hours
     overtimeAnalysis: { status: "analysis_only", totalCandidateMinutes: 480 }
   });
   assert.equal(unknownUnit.status, "paid_quantity_incomplete");
+});
+
+
+test("reports paid non-goduti days without inventing their shift dates", () => {
+  const result = reconcileWorkedRestQuantityEvidence({
+    payrollLines: [{ label: "RIPOSI NON GODUTI 40%", quantity: "2,00000", unit: "GG", competence: 167.29 }],
+    shifts: [
+      { date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00" },
+      { date: "2026-09-19", type: "riposo_compensativo", rest_role: "compensatory_rest" }
+    ]
+  });
+  assert.equal(result.status, "explicit_shift_evidence_missing");
+  assert.equal(result.paidDays, 2);
+  assert.equal(result.explicitWorkedRestDays, 0);
+  assert.deepEqual(result.explicitWorkedRestDates, []);
+});
+
+test("matches only explicitly labeled worked weekly and compensatory rest dates", () => {
+  const result = reconcileWorkedRestQuantityEvidence({
+    payrollLines: [{ label: "Riposi non goduti", quantity: "2,00", unit: "GG" }],
+    shifts: [
+      { date: "2026-09-10", type: "riposo_lavorato", rest_role: "weekly_rest" },
+      { date: "2026-09-19", type: "riposo_compensativo_lavorato", rest_role: "compensatory_rest" }
+    ]
+  });
+  assert.equal(result.status, "matched");
+  assert.deepEqual(result.explicitWorkedRestDates, ["2026-09-10", "2026-09-19"]);
 });
