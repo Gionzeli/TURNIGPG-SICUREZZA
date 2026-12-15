@@ -80,10 +80,17 @@ export async function openPrivacyReview({ file, review } = {}) {
     if (!candidatesByPage.has(item.pageNumber)) candidatesByPage.set(item.pageNumber,[]);
     candidatesByPage.get(item.pageNumber).push(item);
   }
-  let pdf=null, imageBitmap=null, settled=false;
+  let pdf=null, imageBitmap=null, settled=false, resolveClosed;
+  const closed = new Promise(resolve => { resolveClosed = resolve; });
   const ctx=canvas.getContext("2d",{alpha:false});
   const getMasks=number=>manualMasks.get(number)||[];
-  const closeDialog=()=>{if(settled)return;settled=true;overlay.remove();};
+  const closeDialog=()=>{
+    if(settled)return;
+    settled=true;overlay.remove();
+    try{pdf?.destroy?.()}catch{}
+    try{imageBitmap?.close?.()}catch{}
+    resolveClosed({closed:true,manualMaskCount:[...manualMasks.values()].reduce((n,list)=>n+list.length,0),reviewedPageCount:pageCount,shareAuthorized:false});
+  };
   close.addEventListener("click",closeDialog);
   overlay.addEventListener("click",event=>{if(event.target===overlay)closeDialog()});
   prev.addEventListener("click",()=>{if(pageNumber>1){pageNumber--;renderPage()}});
@@ -148,5 +155,5 @@ export async function openPrivacyReview({ file, review } = {}) {
     if(!pageCount)throw new Error("Documento senza pagine.");
     await renderPage();
   }catch(error){closeDialog();throw error}
-  return {closed:true,manualMaskCount:[...manualMasks.values()].reduce((n,list)=>n+list.length,0),reviewedPageCount:pageCount,shareAuthorized:false};
+  return await closed;
 }
