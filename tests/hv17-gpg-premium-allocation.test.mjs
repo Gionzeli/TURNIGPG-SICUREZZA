@@ -59,3 +59,12 @@ test("rejects duplicate segment ids and malformed allocation intervals", () => {
     segments:[segment],allocations:[{segmentId:"sun",category:"unknown",startMinute:0,endMinute:10}]
   }), /valid interval/);
 });
+
+test("does not claim premium calculation when no explicit percentage intervals are supplied", () => {
+  const result = allocateHv17GpgPremiumMinutes({ segments: [segment] });
+  assert.equal(result.status, "awaiting_explicit_allocation");
+  assert.equal(result.allocatedPremiumMinutes, 0);
+  assert.equal(result.premiumMinutes.overtime_weekly_rest, 0);
+  assert.equal(result.sunday.minutes, 480);
+  assert.equal(result.sunday.amountCents, 568);
+});
