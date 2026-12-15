@@ -125,3 +125,50 @@ export function normalizePdfTextItems(items, viewport, pageNumber = 1) {
     spans
   };
 }
+
+
+const PII_PATTERNS = [
+  ["fiscal_code", /\\b[A-Z]{6}\\d{2}[A-EHLMPR-T][0-9]{2}[A-Z][0-7LM-P][0-9]{2}[A-Z][0-9]{3}[A-Z]\\b/gi],
+  ["iban", /\\bIT\\s?\\d{2}\\s?[A-Z]\\s?(?:\\d\\s?){22}\\b/gi],
+  ["email", /\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/gi],
+  ["phone", /(?<!\\d)(?:\\+?39[ .-]?)?(?:\\d[ .-]?){8,12}(?!\\d)/g]
+];
+
+/**
+ * Individua solo candidati PII espliciti in blocchi testuali con geometria.
+ * Non è un sistema completo di redazione: nomi, firme, indirizzi, matricole,
+ * QR/barcode e metadati richiedono ulteriori controlli. safeToShare resta false.
+ */
+export function detectPiiCandidates(spans, pageNumber = 1) {
+  if (!Array.isArray(spans)) return { pageNumber, candidates: [], reviewRequired: true, safeToShare: false };
+  const candidates = [];
+  for (const span of spans) {
+    const text = String(span?.text || "");
+    if (!text.trim()) continue;
+    const box = span?.bbox;
+    const validBox = box && [box.x0,box.y0,box.x1,box.y1].every(Number.isFinite) &&
+      box.x0 >= 0 && box.y0 >= 0 && box.x1 > box.x0 && box.y1 > box.y0;
+    for (const [category, pattern] of PII_PATTERNS) {
+      pattern.lastIndex = 0;
+      if (pattern.test(text)) {
+        candidates.push({ category, bbox: validBox ? { ...box } : null, geometryAvailable: !!validBox });
+      }
+    }
+    if (/\\b(?:dipendente|matricola|cod(?:ice)?\\.?\\s*(?:fiscale|dipendente)|indirizzo|residenza|via|viale|piazza)\\b/i.test(text)) {
+      candidates.push({
+        category: /\\b(?:indirizzo|residenza|via|viale|piazza)\\b/i.test(text) ? "address_or_residence_label" :
+          /\\bmatricola\\b/i.test(text) ? "employee_id_label" :
+          /\\b(?:dipendente|cod(?:ice)?\\.?\\s*(?:fiscale|dipendente))\\b/i.test(text) ? "identity_label" : "sensitive_label",
+        bbox: validBox ? { ...box } : null,
+        geometryAvailable: !!validBox
+      });
+    }
+  }
+  return {
+    pageNumber,
+    candidates,
+    reviewRequired: true,
+    safeToShare: false,
+    unsupportedCategories: ["full_name", "signature", "qr_code", "barcode", "document_metadata", "unlabelled_address"]
+  };
+}
