@@ -330,3 +330,31 @@ test("integrates overtime quantity evidence and flags a 45-minute discrepancy", 
   assert.equal(report.payrollQuantityEvidence.differences.shiftVsPayslipMinutes, -45);
   assert.ok(report.alerts.some(alert => /quantità di straordinario/.test(alert)));
 });
+
+
+test("integrates two paid non-goduti days and keeps missing shift dates explicit", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-30",
+    scheduleSystem: "6+1+1",
+    shifts: [
+      { date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", hours: 8, post: "Psichiatria" },
+      { date: "2026-09-19", type: "riposo_compensativo", hours: 0, post: "" },
+      { date: "2026-09-26", type: "turno", start_time: "22:00", end_time: "08:00", hours: 10, post: "Farmacia" },
+      { date: "2026-09-27", type: "riposo_compensativo", hours: 0, post: "" }
+    ],
+    parsedPayroll: {
+      payroll_items: [
+        { label: "RIPOSI NON GODUTI 40%", quantity: "2,00000", unit: "GG", competence: 167.29 },
+        { label: "TOTALE COMPETENZE", competence: 1000 },
+        { label: "TOTALE TRATTENUTE", withholding: 200 },
+        { label: "NETTO DEL MESE", competence: 800 }
+      ]
+    }
+  });
+  assert.equal(report.payrollRestQuantityEvidence.status, "explicit_shift_evidence_missing");
+  assert.equal(report.payrollRestQuantityEvidence.paidDays, 2);
+  assert.deepEqual(report.payrollRestQuantityEvidence.explicitWorkedRestDates, []);
+  assert.ok(report.alerts.some(alert => /riposi non goduti/.test(alert)));
+});
