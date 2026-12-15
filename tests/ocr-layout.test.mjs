@@ -156,3 +156,41 @@ test("keeps every document page in privacy review even when OCR returns no layou
   assert.equal(review.pages[1].safeToShare, false);
   assert.equal(review.completenessVerified, false);
 });
+
+
+test("detects identifiers split across adjacent OCR words using their combined geometry", () => {
+  const page = detectPiiCandidates([
+    { text: "RSSMRA", bbox: { x0: 10, y0: 20, x1: 65, y1: 38 } },
+    { text: "85T10", bbox: { x0: 68, y0: 20, x1: 112, y1: 38 } },
+    { text: "A562S", bbox: { x0: 115, y0: 20, x1: 160, y1: 38 } }
+  ], 1);
+  const candidate = page.candidates.find(item => item.category === "fiscal_code" && item.bbox?.x0 === 10 && item.bbox?.x1 === 160);
+  assert.ok(candidate, "Il codice fiscale spezzato non è stato riconosciuto come sequenza.");
+  assert.equal(candidate.geometryAvailable, true);
+  assert.equal(page.safeToShare, false);
+});
+
+test("associates name, address, IBAN and contact labels with nearby values", () => {
+  const review = buildPrivacyReview({
+    pageCount: 1,
+    pdfTextLayoutPages: [{
+      pageNumber: 1, width: 600, height: 300, coordinateSpace: "pdfjs-viewport-pixels",
+      spans: [
+        { text: "Cognome:", bbox: { x0: 10, y0: 20, x1: 70, y1: 34 } },
+        { text: "Zelano", bbox: { x0: 76, y0: 20, x1: 125, y1: 34 } },
+        { text: "Nome:", bbox: { x0: 180, y0: 20, x1: 220, y1: 34 } },
+        { text: "Gianfranco", bbox: { x0: 226, y0: 20, x1: 310, y1: 34 } },
+        { text: "IBAN:", bbox: { x0: 10, y0: 60, x1: 50, y1: 74 } },
+        { text: "IT60X0542811101000000123456", bbox: { x0: 56, y0: 60, x1: 260, y1: 74 } },
+        { text: "Email:", bbox: { x0: 10, y0: 100, x1: 50, y1: 114 } },
+        { text: "gpg@example.it", bbox: { x0: 56, y0: 100, x1: 160, y1: 114 } }
+      ]
+    }]
+  });
+  const candidates = review.pages[0].candidates;
+  assert.ok(candidates.some(item => item.category === "identity_value" && item.associatedWithLabel && item.bbox.x0 === 76));
+  assert.ok(candidates.some(item => item.category === "identity_value" && item.associatedWithLabel && item.bbox.x0 === 226));
+  assert.ok(candidates.some(item => item.category === "iban" && item.associatedWithLabel));
+  assert.ok(candidates.some(item => item.category === "email" && item.associatedWithLabel));
+  assert.equal(review.safeToShare, false);
+});
