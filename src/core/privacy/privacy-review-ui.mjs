@@ -174,6 +174,7 @@ export async function openPrivacyReview({ file, review } = {}) {
       pageSizesByPage:[...pageSizes.entries()].map(([number,size])=>({pageNumber:number,...size})),
       confirmedPageNumbers:[...reviewedPages].sort((a,b)=>a-b),
       masksCoordinateSpace:"normalized-page-fraction-0-to-1",
+      privacyTargetsByPage:[...privacyTargetsByPage.entries()].map(([number,targets])=>({pageNumber:number,targets:targets.map(target=>({x0:target.x0,y0:target.y0,x1:target.x1,y1:target.y1}))})),
       shareAuthorized:false
     });
   };
