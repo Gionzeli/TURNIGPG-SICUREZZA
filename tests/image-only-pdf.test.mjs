@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildImageOnlyPdf, paintOpaqueRedactionMasks } from "../src/core/privacy/image-only-pdf.mjs";
+import { buildImageOnlyPdf, paintOpaqueRedactionMasks, inspectJpegMetadata } from "../src/core/privacy/image-only-pdf.mjs";
 
 const tinyJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
 
@@ -51,4 +51,19 @@ test("rejects empty or out-of-page masks instead of silently skipping them", () 
   const context = { fillRect() {} };
   assert.throws(() => paintOpaqueRedactionMasks(context, [], 100, 100), /non validi/i);
   assert.throws(() => paintOpaqueRedactionMasks(context, [{ x0: 90, y0: 10, x1: 110, y1: 20 }], 100, 100), /fuori/i);
+});
+
+
+test("JPEG metadata inspector allows JFIF but rejects EXIF/XMP/IPTC/comment markers", () => {
+  const jfif = new Uint8Array([0xff,0xd8,0xff,0xe0,0x00,0x04,0x00,0x00,0xff,0xda,0x00,0x02,0xff,0xd9]);
+  const exif = new Uint8Array([0xff,0xd8,0xff,0xe1,0x00,0x04,0x12,0x34,0xff,0xda,0x00,0x02,0xff,0xd9]);
+  const clean = inspectJpegMetadata(jfif);
+  assert.equal(clean.valid, true);
+  assert.equal(clean.reachedScan, true);
+  assert.equal(clean.metadataFree, true);
+  const flagged = inspectJpegMetadata(exif);
+  assert.equal(flagged.valid, true);
+  assert.equal(flagged.metadataFree, false);
+  assert.deepEqual(flagged.metadataMarkers, [0xe1]);
+  assert.equal(inspectJpegMetadata(new Uint8Array([1,2,3])).valid, false);
 });
