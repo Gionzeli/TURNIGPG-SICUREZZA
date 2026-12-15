@@ -267,6 +267,9 @@ export function buildLabourConsultantReport({
   if (["quantity_difference", "paid_quantity_unreadable", "conflicting_shift_rest_roles"].includes(payrollRestQuantityEvidence.status)) {
     alerts.push("La quantità dei riposi non goduti in cedolino richiede il collegamento alle giornate effettivamente lavorate nel ciclo 6+1+1.");
   }
+  if (premiumAllocation.status === "awaiting_explicit_allocation" && timeTotals.workedMinutes > 0) {
+    alerts.push("Maggiorazioni percentuali non calcolate: manca l’attribuzione esplicita degli intervalli alle causali contrattuali.");
+  }
   if (premiumAllocation.sunday?.cumulationStatus === "pending_contractual_cumulation_review") {
     alerts.push("Indennità domenicale presente insieme a una maggiorazione percentuale: verificare il cumulo contrattuale prima di confermare l’importo complessivo.");
   }
