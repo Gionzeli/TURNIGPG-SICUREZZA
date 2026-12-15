@@ -83,3 +83,23 @@ test("does not infer road transport allowance from a post label", () => {
   assert.equal(result.items.some(item => item.code === "night_allowance_road"), false);
   assert.equal(result.pending[0].status, "post_type_not_confirmed");
 });
+
+test("attributes Sunday hours to the new competence month when a shift crosses midnight at month end", () => {
+  const result = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-11-01",
+    shifts: [{ date: "2026-10-31", type: "turno", start_time: "22:00", end_time: "06:00" }]
+  });
+  const sunday = result.items.find(item => item.code === "sunday_allowance");
+  assert.ok(sunday);
+  assert.equal(sunday.date, "2026-11-01");
+  assert.equal(sunday.minutes, 360);
+  assert.equal(sunday.amountCents, 426);
+});
+
+test("does not charge prior-month Sunday minutes to the new month when they ended before midnight", () => {
+  const result = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-11-01",
+    shifts: [{ date: "2026-10-31", type: "turno", start_time: "14:00", end_time: "22:00" }]
+  });
+  assert.equal(result.items.some(item => item.code === "sunday_allowance"), false);
+});
