@@ -36,7 +36,8 @@ export function adaptParsedPayroll(parsed = {}) {
     ?? findSummary(sourceItems, /^TOTALE LORDO$/i, "competence");
   const withholding = findSummary(sourceItems, /^TOTALE TRATTENUTE$/i, "withholding");
   const net = findSummary(sourceItems, /^NETTO DEL MESE$|^NETTO BUSTA(?: ATTUALE)?$/i, "competence");
-  const rounding = sourceItems.find(item => /arrotondamento/i.test(item.label || ""));
+  const rounding = sourceItems.find(item => /^ARROTONDAMENTO$/i.test(String(item.label || "").trim()))
+    || sourceItems.find(item => /^ARROTONDAMENTO\s+(?:DEL\s+)?MESE(?:\s+CORRENTE)?$/i.test(String(item.label || "").trim()));
   const summary = {
     grossCompetence: gross,
     totalWithholding: withholding,
