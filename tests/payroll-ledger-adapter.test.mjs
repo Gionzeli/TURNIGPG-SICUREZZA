@@ -133,3 +133,40 @@ test("recognizes current-month rounding aliases as summary, not payroll detail",
   assert.equal(result.summary.rounding, 0.35);
   assert.deepEqual(result.lines.map(line => line.label), ["Arrotond. mese pr."]);
 });
+
+
+test("preserves G4 payslip columns and page evidence in the mirrored row", () => {
+  const result = adaptParsedPayroll({
+    payroll_items: [
+      {
+        code: "8016",
+        label: "STRAO. DOMEN./FEST. 50%",
+        hours_days: "4,00",
+        base: "11,24072",
+        rate: "50%",
+        competence: "44,96",
+        page: 2,
+        line_number: 18,
+        raw_text: "8016 STRAO. DOMEN./FEST. 50% 4,00 11,24072 44,96"
+      },
+      { label: "TOTALE LORDO", competence: 1593.38 },
+      { label: "TOTALE TRATTENUTE", withholding: 268.75 },
+      { label: "NETTO BUSTA ATTUALE", competence: 1382 },
+      { label: "ARROTONDAMENTO", adjustment: 0.54 }
+    ]
+  });
+  const line = result.lines[0];
+  assert.equal(line.code, "8016");
+  assert.equal(line.quantity, "4,00");
+  assert.equal(line.base, "11,24072");
+  assert.equal(line.rate, "50%");
+  assert.equal(line.competence, "44,96");
+  assert.equal(line.source_page, 2);
+  assert.equal(line.source_line, 18);
+  assert.match(line.original_text, /11,24072/);
+  assert.equal(result.summary.grossCompetence, 1593.38);
+  assert.equal(result.summary.totalWithholding, 268.75);
+  assert.equal(result.summary.netPay, 1382);
+  assert.equal(result.summary.rounding, 0.54);
+  assert.equal(result.reconciliation.arithmetic.status, "balanced");
+});
