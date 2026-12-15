@@ -234,7 +234,7 @@ export async function openPrivacyReview({ file, review } = {}) {
   const ctx=canvas.getContext("2d",{alpha:false});
   const getMasks=number=>manualMasks.get(number)||[];
   const totalManualMasks=()=>[...manualMasks.values()].reduce((total,list)=>total+list.length,0);
-  const canCreateCopy=()=>reviewedPages.size===pageCount&&totalManualMasks()>0;
+  const canCreateCopy=()=>reviewedPages.size===pageCount&&privacyTargetsByPage.size===pageCount&&totalManualMasks()>0;
   let persistChain=Promise.resolve();
   const persistReview=()=>{
     if(!documentHash)return Promise.resolve(false);
@@ -389,7 +389,7 @@ export async function openPrivacyReview({ file, review } = {}) {
        barcodeScan.status==="error"?"Controllo automatico QR/barcode non riuscito: verifica a vista. ":
        "Nessun QR/barcode rilevato automaticamente; il controllo visivo resta obbligatorio. ")+
       (reviewedPages.has(pageNumber)?" Pagina contrassegnata come controllata.":" Pagina non ancora confermata.");
-    count.textContent="Pagine controllate: "+reviewedPages.size+"/"+pageCount+". Aree manuali aggiunte: "+[...manualMasks.values()].reduce((n,list)=>n+list.length,0)+". I candidati ambra non sono ancora maschere applicate.";
+    count.textContent="Pagine controllate: "+reviewedPages.size+"/"+pageCount+". Candidati ricalcolati: "+privacyTargetsByPage.size+"/"+pageCount+". Aree manuali aggiunte: "+[...manualMasks.values()].reduce((n,list)=>n+list.length,0)+". I candidati ambra non sono ancora maschere applicate.";
     canvas.dataset.ready="true";
   }
 
