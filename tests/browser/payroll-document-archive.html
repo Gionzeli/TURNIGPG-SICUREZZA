@@ -12,17 +12,22 @@ try{
  if(sessionStorage.getItem("archive-test-stage")==="saved"){
   const archive=await openPayrollArchive();
   try{
-   const docs=await archive.list({month:"2026-11",type:"cedolino"});
-   assert(docs.length===1,"Il PDF non persiste dopo il reload o è duplicato.");
-   const doc=await archive.get(docs[0].id);
+   const docs=await archive.list({month:"2026-11"});
+   assert(docs.length===2,"I PDF non persistono dopo il reload o risultano duplicati.");
+   const payroll=docs.find(d=>d.type==="cedolino");
+   const shifts=docs.find(d=>d.type==="turni");
+   assert(payroll&&shifts,"Tipologie documento non conservate.");
+   const doc=await archive.get(payroll.id);
    assert(doc?.blob instanceof Blob && doc.blob.size>0,"PDF originale non recuperabile.");
-   const extraction=await archive.getExtraction(doc.id);
+   const extraction=await archive.getExtraction(payroll.id);
    assert(extraction?.payload?.payrollItems?.[0]?.label==="Paga base","Estrazione non persistita.");
-   const context=await archive.consultantContext({months:["2026-11"]});
-   assert(context.documents.length===1 && context.documents[0].extraction.payrollItems.length===1,"Contesto consulente incompleto.");
-   await archive.remove(doc.id);
+   assert((await archive.list({month:"2026-12",type:"turni"})).length===1,"PDF turni a cavallo mese non visibile a dicembre.");
+   const context=await archive.consultantContext({months:["2026-12"]});
+   assert(context.documents.length===1 && context.documents[0].extraction.shifts[0].date==="2026-12-01","Contesto consulente cross-mese incompleto.");
+   await archive.remove(payroll.id);
+   await archive.remove(shifts.id);
    assert((await archive.list({month:"2026-11"})).length===0,"Eliminazione documento non riuscita.");
-   assert(await archive.getExtraction(doc.id)===undefined,"Estrazione non eliminata insieme al PDF.");
+   assert(await archive.getExtraction(payroll.id)===undefined,"Estrazione non eliminata insieme al PDF.");
   }finally{archive.close();}
   sessionStorage.removeItem("archive-test-stage");
   status.textContent="PASS — persistenza dopo reload, PDF originale, estrazione, contesto consulente, deduplicazione ed eliminazione.";
@@ -38,6 +43,9 @@ try{
    const second=await archive.save({blob,meta,extraction,sourceName:"cedolino-test-duplicato.pdf"});
    assert(second.status==="duplicate","Duplicato non riconosciuto.");
    assert((await archive.list({month:"2026-11"})).length===1,"Il duplicato è stato salvato.");
+   const shiftBlob=new Blob(["%PDF-1.4\\nturni cross month\\n%%EOF"],{type:"application/pdf"});
+   const shiftSave=await archive.save({blob:shiftBlob,meta:{type:"turni",month:"2026-11",company:"SECURPOL",periodStart:"2026-11-27",periodEnd:"2026-12-03"},extraction:{shifts:[{date:"2026-12-01",start_time:"06:00",end_time:"14:00",post:"Varco"}]},sourceName:"turni-novembre-dicembre.pdf"});
+   assert(shiftSave.status==="saved","PDF turni a cavallo mese non salvato.");
   }finally{archive.close();}
   sessionStorage.setItem("archive-test-stage","saved");
   location.reload();
