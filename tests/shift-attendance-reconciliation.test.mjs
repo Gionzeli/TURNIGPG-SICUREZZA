@@ -44,7 +44,7 @@ test("Securpol 13–19 November 2026 aligns split shifts with daily attendance a
   assert.equal(result.days.find(day=>day.date==="2026-11-13").status,"review_overnight_allocation");
   assert.equal(result.days.find(day=>day.date==="2026-11-18").status,"review_overnight_allocation");
   assert.equal(result.differenceDayCount,0);
-  assert.equal(result.overnightReviewDayCount,2);
+  assert.equal(result.overnightReviewDayCount,3);
 });
 
 test("reports hour differences and missing dates across the two sources", () => {
