@@ -118,7 +118,7 @@ export function buildLabourConsultantReport({
   const payrollQuantityEvidence = reconcilePayrollQuantityEvidence({
     payrollLines: payroll.lines || [],
     overtimeAnalysis: overtime,
-    attendance: parsedPayroll?.attendance || null,
+    attendance: attendanceRecords,
     scheduleSystem
   });
   const payrollAbsenceEvidence = reconcileAbsenceEvidence({ payrollLineAnalysis, attendance: attendanceRecords, shifts: restCycle });
