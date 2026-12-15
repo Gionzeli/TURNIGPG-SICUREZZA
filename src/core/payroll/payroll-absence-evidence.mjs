@@ -11,8 +11,8 @@ const CATEGORY_PATTERNS = Object.freeze({
   paid_leave: /permess[oi]|\bpe\b|\brol\b|\bperm\b|ex festivita|banca ore/,
   sickness: /malattia|\bmal\b|carenza malattia|integrazione malattia/,
   smonto: /smonto/,
-  weekly_rest_not_worked: /riposo settimanale|riposo non lavorato/,
-  compensatory_rest_not_worked: /riposo compensativo|compensativo non lavorato/
+  weekly_rest_not_worked: /riposo settimanale|riposo non lavorato|weekly rest/,
+  compensatory_rest_not_worked: /riposo compensativo|compensativo non lavorato|compensatory rest/
 });
 
 function explicitCausal(record) {
