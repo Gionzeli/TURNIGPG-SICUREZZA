@@ -6,15 +6,16 @@ import { reconcileAbsenceEvidence } from "../src/core/payroll/payroll-absence-ev
 test("classifies common GPG variable and rest labels without calculating entitlement", () => {
   assert.equal(classifyPayrollLine({label:"Straordinario feriale 30%"}).category, "overtime");
   assert.equal(classifyPayrollLine({label:"Lavoro notturno"}).category, "night_work");
-  assert.equal(classifyPayrollLine({label:"Riposo non goduto"}).category, "worked_weekly_rest");
-  assert.equal(classifyPayrollLine({label:"RIPOSI NON GODUTI 40%"}).category, "worked_weekly_rest");
+  assert.equal(classifyPayrollLine({label:"Riposo non goduto"}).category, "rest_not_enjoyed_unspecified");
+  assert.equal(classifyPayrollLine({label:"RIPOSI NON GODUTI 40%"}).category, "rest_not_enjoyed_unspecified");
   assert.equal(classifyPayrollLine({label:"IND.LAV.DOMENICA"}).category, "sunday_work");
   assert.equal(classifyPayrollLine({label:"Riposo compensativo lavorato"}).category, "worked_compensatory_rest");
+  assert.equal(classifyPayrollLine({label:"Riposo settimanale lavorato"}).category, "worked_weekly_rest");
   assert.equal(classifyPayrollLine({label:"Ferie godute"}).category, "leave");
 });
 
 test("recognizes the exact Securpol November 2026 payroll labels", () => {
-  assert.equal(classifyPayrollLine({label:"RIPOSI NON GODUTI 40%"}).category, "worked_weekly_rest");
+  assert.equal(classifyPayrollLine({label:"RIPOSI NON GODUTI 40%"}).category, "rest_not_enjoyed_unspecified");
   assert.equal(classifyPayrollLine({label:"IND.LAV.NOTT. (SNPF)"}).category, "night_work");
   assert.equal(classifyPayrollLine({label:"IND.LAV.DOMENICA"}).category, "sunday_work");
   assert.equal(classifyPayrollLine({label:"Addizionale regionale"}).category, "regional_tax");
