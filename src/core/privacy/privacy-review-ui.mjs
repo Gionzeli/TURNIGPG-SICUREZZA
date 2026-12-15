@@ -88,14 +88,14 @@ export async function openPrivacyReview({ file, review } = {}) {
   overlay.addEventListener("click",event=>{if(event.target===overlay)closeDialog()});
   prev.addEventListener("click",()=>{if(pageNumber>1){pageNumber--;renderPage()}});
   next.addEventListener("click",()=>{if(pageNumber<pageCount){pageNumber++;renderPage()}});
-  draw.addEventListener("click",()=>{drawMode=!drawMode;draw.textContent=drawMode?"Termina aggiunta aree":"Aggiungi area da oscurare";status.textContent=drawMode?"Trascina sul documento per delimitare un'area.":"Modalità disegno disattivata."});
+  draw.addEventListener("click",()=>{drawMode=!drawMode;canvas.dataset.drawMode=String(drawMode);draw.textContent=drawMode?"Termina aggiunta aree":"Aggiungi area da oscurare";status.textContent=drawMode?"Trascina sul documento per delimitare un'area.":"Modalità disegno disattivata."});
   undo.addEventListener("click",()=>{const list=getMasks(pageNumber);list.pop();manualMasks.set(pageNumber,list);renderPage()});
   const pointerPoint=event=>{const rect=canvas.getBoundingClientRect();return {x:(event.clientX-rect.left)*canvas.width/rect.width,y:(event.clientY-rect.top)*canvas.height/rect.height}};
-  canvas.addEventListener("pointerdown",event=>{if(!drawMode)return;drawing=true;start=pointerPoint(event);canvas.setPointerCapture?.(event.pointerId)});
+  canvas.addEventListener("pointerdown",event=>{if(!drawMode)return;drawing=true;start=pointerPoint(event);canvas.dataset.pointerDown="true";try{canvas.setPointerCapture?.(event.pointerId)}catch{}});
   canvas.addEventListener("pointerup",event=>{
-    if(!drawing||!start)return; drawing=false; const end=pointerPoint(event);
+    if(!drawing||!start)return; drawing=false; canvas.dataset.pointerUp="true"; const end=pointerPoint(event);
     const box={x0:Math.min(start.x,end.x),y0:Math.min(start.y,end.y),x1:Math.max(start.x,end.x),y1:Math.max(start.y,end.y)};
-    if(box.x1-box.x0>=5&&box.y1-box.y0>=5){const list=getMasks(pageNumber);list.push(box);manualMasks.set(pageNumber,list)}
+    if(box.x1-box.x0>=5&&box.y1-box.y0>=5){const list=getMasks(pageNumber);list.push(box);manualMasks.set(pageNumber,list);canvas.dataset.lastMask="true"}
     start=null;renderPage();
   });
   canvas.addEventListener("pointercancel",()=>{drawing=false;start=null;renderPage()});
