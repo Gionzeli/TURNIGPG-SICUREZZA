@@ -237,33 +237,84 @@ export function buildPrivacyReview({ pdfTextLayoutPages = [], ocrLayoutPages = [
 export function detectPiiCandidates(spans, pageNumber = 1) {
   if (!Array.isArray(spans)) return { pageNumber, candidates: [], reviewRequired: true, safeToShare: false };
   const candidates = [];
+  const patterns = PII_PATTERNS;
+  const addMatches = (text, box, geometryAvailable) => {
+    const compact = String(text || "").replace(/\s+/g, "");
+    for (const [category, pattern] of patterns) {
+      pattern.lastIndex = 0;
+      const match = pattern.test(text) || (category === "fiscal_code" && pattern.test(compact));
+      if (match) candidates.push({
+        category,
+        bbox: geometryAvailable ? { ...box } : null,
+        geometryAvailable
+      });
+    }
+  };
+  const validBox = box => box && [box.x0,box.y0,box.x1,box.y1].every(Number.isFinite) &&
+    box.x0 >= 0 && box.y0 >= 0 && box.x1 > box.x0 && box.y1 > box.y0;
   for (const span of spans) {
     const text = String(span?.text || "");
     if (!text.trim()) continue;
     const box = span?.bbox;
-    const validBox = box && [box.x0,box.y0,box.x1,box.y1].every(Number.isFinite) &&
-      box.x0 >= 0 && box.y0 >= 0 && box.x1 > box.x0 && box.y1 > box.y0;
-    for (const [category, pattern] of PII_PATTERNS) {
-      pattern.lastIndex = 0;
-      if (pattern.test(text)) {
-        candidates.push({ category, bbox: validBox ? { ...box } : null, geometryAvailable: !!validBox });
-      }
+    const valid = validBox(box);
+    addMatches(text, box, !!valid);
+    if (/\b(?:cognome|nome|nominativo|intestatario|dipendente|matricola|residenza|indirizzo|domicilio|via|viale|piazza|telefono|cellulare|email|e-mail|iban|cod(?:ice)?\s*fiscale|cod\.\s*fisc\.?|cf)\b/i.test(text)) {
+      const category = /matricola/i.test(text) ? "employee_id_label" :
+        /(?:residenza|indirizzo|domicilio|via|viale|piazza)/i.test(text) ? "address_or_residence_label" :
+        /(?:telefono|cellulare)/i.test(text) ? "phone_label" :
+        /(?:email|e-mail)/i.test(text) ? "email_label" :
+        /iban/i.test(text) ? "iban_label" :
+        /(?:cod(?:ice)?\s*fiscale|cod\.\s*fisc|\bcf\b)/i.test(text) ? "fiscal_code_label" :
+        "identity_label";
+      candidates.push({ category, bbox: valid ? { ...box } : null, geometryAvailable: !!valid });
     }
-    if (/\b(?:dipendente|matricola|cod(?:ice)?\.?\s*(?:fiscale|dipendente)|indirizzo|residenza|via|viale|piazza)\b/i.test(text)) {
-      candidates.push({
-        category: /\b(?:indirizzo|residenza|via|viale|piazza)\b/i.test(text) ? "address_or_residence_label" :
-          /\bmatricola\b/i.test(text) ? "employee_id_label" :
-          /\b(?:dipendente|cod(?:ice)?\.?\s*(?:fiscale|dipendente))\b/i.test(text) ? "identity_label" : "sensitive_label",
-        bbox: validBox ? { ...box } : null,
-        geometryAvailable: !!validBox
+  }
+
+  // OCR and PDF text layers may split an identifier across adjacent words.
+  // Join only short same-baseline runs; the resulting box is a review candidate,
+  // never an automatically applied redaction.
+  const positioned = spans.filter(item => String(item?.text || "").trim() && validBox(item?.bbox))
+    .slice().sort((a,b) => {
+      const ay=(a.bbox.y0+a.bbox.y1)/2, by=(b.bbox.y0+b.bbox.y1)/2;
+      return ay-by || a.bbox.x0-b.bbox.x0;
+    });
+  for (let i=0;i<positioned.length;i++) {
+    const run=[positioned[i]];
+    for (let j=i+1;j<positioned.length && run.length<6;j++) {
+      const previous=run[run.length-1], next=positioned[j];
+      const height=Math.max(previous.bbox.y1-previous.bbox.y0,next.bbox.y1-next.bbox.y0);
+      const sameLine=Math.abs((next.bbox.y0+next.bbox.y1-previous.bbox.y0-previous.bbox.y1)/2)<=Math.max(3,height*0.55);
+      const gap=next.bbox.x0-previous.bbox.x1;
+      if(!sameLine || gap<0 || gap>Math.max(24,height*1.8))break;
+      run.push(next);
+      if(run.length<2)continue;
+      const text=run.map(item=>String(item.text).trim()).join(" ");
+      const compact=text.replace(/\s+/g,"");
+      const matched=patterns.some(([category,pattern])=>{
+        pattern.lastIndex=0;
+        return pattern.test(text) || (category==="fiscal_code" && pattern.test(compact));
       });
+      if(!matched)continue;
+      const box={
+        x0:Math.min(...run.map(item=>item.bbox.x0)),
+        y0:Math.min(...run.map(item=>item.bbox.y0)),
+        x1:Math.max(...run.map(item=>item.bbox.x1)),
+        y1:Math.max(...run.map(item=>item.bbox.y1))
+      };
+      addMatches(text,box,true);
     }
+  }
+  const unique=new Map();
+  for(const item of candidates){
+    const box=item.bbox;
+    const key=[item.category,box?.x0,box?.y0,box?.x1,box?.y1].join(":");
+    if(!unique.has(key))unique.set(key,item);
   }
   return {
     pageNumber,
-    candidates,
-    reviewRequired: true,
-    safeToShare: false,
-    unsupportedCategories: ["full_name", "signature", "qr_code", "barcode", "document_metadata", "unlabelled_address"]
+    candidates:[...unique.values()],
+    reviewRequired:true,
+    safeToShare:false,
+    unsupportedCategories:["full_name","signature","qr_code","barcode","document_metadata","unlabelled_address"]
   };
 }
