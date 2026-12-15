@@ -369,7 +369,8 @@ function parseShifts(text) {
       const hours = Math.round(((b > a ? b-a : 1440-a+b)/60)*100)/100;
       if (hours <= 0 || hours > 24) continue;
       const workedRestType = /(?:RIPOSO\s+COMPENSATIVO(?:\s+LAVORATO)?|COMPENSATIVO\s+LAVORATO)/i.test(rest) ? "riposo_compensativo_lavorato" : /(?:TURNO\s+(?:DI\s+)?RIPOSO|RIPOSO\s+LAVORATO)/i.test(rest) ? "riposo_lavorato" : "turno";
-      const sourceCausaleMatch = rest.match(/(?:RIPOSO\\s+COMPENSATIVO(?:\\s+LAVORATO)?|COMPENSATIVO\\s+LAVORATO|TURNO\\s+(?:DI\\s+)?RIPOSO|RIPOSO\\s+LAVORATO)/i);\n      result.push({ date: targetDate, type: workedRestType, sourceCausale: sourceCausaleMatch?.[0] || "", post: post.slice(0,120), start_time: start, end_time: end, hours });
+      const sourceCausaleMatch = rest.match(/(?:RIPOSO\s+COMPENSATIVO(?:\s+LAVORATO)?|COMPENSATIVO\s+LAVORATO|TURNO\s+(?:DI\s+)?RIPOSO|RIPOSO\s+LAVORATO)/i);
+      result.push({ date: targetDate, type: workedRestType, sourceCausale: sourceCausaleMatch?.[0] || "", post: post.slice(0,120), start_time: start, end_time: end, hours });
     }
   }
   const seen = new Set();
