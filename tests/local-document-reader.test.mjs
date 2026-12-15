@@ -962,3 +962,27 @@ PERIODO: 01/09/2026 - 03/09/2026
   assert.equal(classified.find(x => x.date === "2026-09-02")?.type, "riposo");
   assert.equal(classified.find(x => x.date === "2026-09-03")?.type, "riposo_compensativo");
 });
+
+test("il lettore conserva coordinate parola OCR per immagini e pagine PDF scansionate", () => {
+  const layout = __test.createOcrLayoutPage({
+    imageWidth: 340,
+    imageHeight: 180,
+    words: [
+      { text: "CODICE", confidence: 98, bbox: { x0: 12, y0: 20, x1: 80, y1: 42 } },
+      { text: "FISCALE", confidence: 95, bbox: { x0: 84, y0: 20, x1: 151, y1: 42 } },
+      { text: "fuori", confidence: 99, bbox: { x0: 330, y0: 20, x1: 350, y1: 42 } }
+    ]
+  }, 2, { viewport: { width: 340, height: 180, scale: 1.7 }, rotation: 90 });
+  assert.equal(layout.pageNumber, 2);
+  assert.equal(layout.coordinateSpace, "rendered-image-pixels");
+  assert.deepEqual([layout.imageWidth, layout.imageHeight], [340, 180]);
+  assert.deepEqual(layout.viewport, { width: 340, height: 180, scale: 1.7 });
+  assert.equal(layout.rotation, 90);
+  assert.deepEqual(layout.words.map(word => word.text), ["CODICE", "FISCALE"]);
+  assert.deepEqual(layout.words[0].bbox, { x0: 12, y0: 20, x1: 80, y1: 42 });
+});
+
+test("il lettore non dichiara coordinate se Tesseract non restituisce parole utilizzabili", () => {
+  assert.equal(__test.createOcrLayoutPage({ imageWidth: 100, imageHeight: 100, words: [] }, 1), null);
+  assert.equal(__test.createOcrLayoutPage({ imageWidth: 0, imageHeight: 100, words: [] }, 1), null);
+});
