@@ -231,7 +231,7 @@ ME 16 7,15 0,45 ST 0,45
 Ore ordinarie 94,15hm FE FERIE 79,45hm ST STRAORDINARIO 40,30hm`;
   const attendance = __test.parsePayrollAttendanceFromText(statino);
   assert.equal(attendance.period, "SETTEMBRE 2026");
-  assert.deepEqual(attendance.totals, {ordinary:94.25,ferie:79.75,straordinario:40.5});
+  assert.deepEqual(attendance.totals, {ordinary:94.25,ferie:79.75,straordinario:40.5,straordinario_feriale:40.5,straordinario_festivo:null});
   assert.deepEqual(attendance.days[0], {
     date:"2026-09-01",weekday:"MA",ordinary_hours:null,overtime_hours:null,
     ferie_hours:7.25,codes:["FE"],status:"presenza o causale registrata"
