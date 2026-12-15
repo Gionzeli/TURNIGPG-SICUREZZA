@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeOcrWords, validateOcrLayout, normalizeOcrBox, addNormalizedOcrCoordinates, normalizePdfTextItems, detectPiiCandidates } from "../src/core/privacy/ocr-layout.mjs";
+import { normalizeOcrWords, validateOcrLayout, normalizeOcrBox, addNormalizedOcrCoordinates, normalizePdfTextItems, detectPiiCandidates, buildPrivacyReview } from "../src/core/privacy/ocr-layout.mjs";
 
 test("normalizes Tesseract word text, confidence and pixel bounding boxes", () => {
   const result = normalizeOcrWords([
@@ -88,4 +88,44 @@ test("PII candidate without valid geometry remains flagged without a redaction b
   assert.equal(page.candidates.length, 1);
   assert.equal(page.candidates[0].geometryAvailable, false);
   assert.equal(page.candidates[0].bbox, null);
+});
+
+
+test("builds a page-by-page privacy review from PDF spans and OCR words", () => {
+  const review = buildPrivacyReview({
+    pdfTextLayoutPages: [{
+      pageNumber: 1,
+      coordinateSpace: "pdfjs-viewport-pixels",
+      width: 600,
+      height: 800,
+      spans: [
+        { text: "Dipendente:", bbox: { x0: 20, y0: 40, x1: 90, y1: 54 } },
+        { text: "71736 ZELANO GIANFRANCO", bbox: { x0: 96, y0: 40, x1: 260, y1: 54 } },
+        { text: "IBAN IT60X0542811101000000123456", bbox: { x0: 20, y0: 80, x1: 250, y1: 94 } }
+      ]
+    }],
+    ocrLayoutPages: [{
+      pageNumber: 2,
+      coordinateSpace: "rendered-image-pixels",
+      imageWidth: 1200,
+      imageHeight: 1600,
+      words: [
+        { text: "Matricola", bbox: { x0: 20, y0: 100, x1: 100, y1: 120 } },
+        { text: "71736", bbox: { x0: 108, y0: 100, x1: 155, y1: 120 } },
+        { text: "RSSMRA85T10A562S", bbox: { x0: 20, y0: 160, x1: 210, y1: 180 } }
+      ]
+    }]
+  });
+  assert.equal(review.pageCount, 2);
+  assert.equal(review.safeToShare, false);
+  assert.equal(review.completenessVerified, false);
+  assert.equal(review.metadataStatus, "not_verified");
+  const pdfPage = review.pages[0];
+  assert.ok(pdfPage.candidates.some(item => item.category === "iban"));
+  assert.ok(pdfPage.candidates.some(item => item.category === "identity_value" && item.associatedWithLabel));
+  const ocrPage = review.pages[1];
+  assert.ok(ocrPage.candidates.some(item => item.category === "fiscal_code"));
+  assert.ok(ocrPage.candidates.some(item => item.category === "employee_id_value" && item.associatedWithLabel));
+  assert.equal(ocrPage.source, "ocr");
+  assert.ok(review.pages.every(page => page.reviewRequired && page.safeToShare === false));
 });
