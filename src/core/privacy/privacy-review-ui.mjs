@@ -1,0 +1,148 @@
+const PDFJS_VERSION = "4.10.38";
+const PDFJS_CDN = "https://cdn.jsdelivr.net/npm/pdfjs-dist@" + PDFJS_VERSION + "/build/";
+let pdfjsPromise;
+async function loadPdfJs() {
+  if (!pdfjsPromise) pdfjsPromise = import(PDFJS_CDN + "pdf.min.mjs").then(pdf => {
+    pdf.GlobalWorkerOptions.workerSrc = PDFJS_CDN + "pdf.worker.min.mjs";
+    return pdf;
+  });
+  return pdfjsPromise;
+}
+
+export function mapPrivacyBoxToViewport(box, sourceWidth, sourceHeight, targetWidth, targetHeight) {
+  const values = [box?.x0,box?.y0,box?.x1,box?.y1,sourceWidth,sourceHeight,targetWidth,targetHeight].map(Number);
+  if (!values.every(Number.isFinite)) return null;
+  const [x0,y0,x1,y1,sw,sh,tw,th] = values;
+  if (sw <= 0 || sh <= 0 || tw <= 0 || th <= 0 || x1 <= x0 || y1 <= y0) return null;
+  return { x0:x0/sw*tw, y0:y0/sh*th, x1:x1/sw*tw, y1:y1/sh*th };
+}
+
+export function collectPrivacyCandidates(review) {
+  const output = [];
+  for (const page of Array.isArray(review?.pages) ? review.pages : []) {
+    const seen = new Set();
+    for (const candidate of Array.isArray(page?.candidates) ? page.candidates : []) {
+      const box = candidate?.bbox;
+      if (!box || ![box.x0,box.y0,box.x1,box.y1].every(Number.isFinite) ||
+          box.x1 <= box.x0 || box.y1 <= box.y0) continue;
+      const key = [candidate.category,box.x0,box.y0,box.x1,box.y1].join(":");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      output.push({ pageNumber: Number(page.pageNumber), category: String(candidate.category || "dato da verificare"), bbox: { ...box } });
+    }
+  }
+  return output;
+}
+
+const categoryLabel = value => ({
+  fiscal_code:"Codice fiscale", iban:"IBAN", email:"Email", phone:"Telefono",
+  identity_label:"Etichetta identità", identity_value:"Nome/intestatario",
+  employee_id_label:"Etichetta matricola", employee_id_value:"Matricola",
+  address_or_residence_label:"Etichetta indirizzo", address_value:"Indirizzo"
+}[value] || value.replace(/_/g," "));
+
+/**
+ * Revisione visiva locale: mostra il documento originale nel browser e permette
+ * di aggiungere rettangoli da oscurare. Non modifica il file originale e non
+ * produce un documento condivisibile.
+ */
+export async function openPrivacyReview({ file, review } = {}) {
+  if (!(file instanceof Blob)) throw new TypeError("Documento non disponibile per la revisione locale.");
+  const candidates = collectPrivacyCandidates(review);
+  const overlay = document.createElement("div");
+  overlay.style.cssText = "position:fixed;inset:0;z-index:100001;display:flex;align-items:center;justify-content:center;padding:8px;background:rgba(0,0,0,.72)";
+  const panel = document.createElement("section");
+  panel.setAttribute("role","dialog"); panel.setAttribute("aria-modal","true");
+  panel.setAttribute("aria-label","Revisione privacy documento");
+  panel.style.cssText = "width:min(980px,100%);height:min(96vh,100%);display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--card,#fff);color:var(--tx,#222);border:1px solid var(--line,#ccc);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.4)";
+  const title=document.createElement("h2"); title.textContent="CONTROLLO PRIVACY LOCALE"; title.style.cssText="font-size:17px;margin:0";
+  const warning=document.createElement("p"); warning.textContent="Controlla ogni pagina. I riquadri ambra sono candidati automatici; puoi aggiungere rettangoli trascinando sul documento. Questa revisione non autorizza l'invio a Gemini."; warning.style.cssText="font-size:12px;line-height:1.4;margin:0;color:var(--mu,#666)";
+  const nav=document.createElement("div"); nav.style.cssText="display:flex;align-items:center;gap:8px;flex-wrap:wrap";
+  const prev=document.createElement("button"); prev.type="button"; prev.textContent="‹ Pagina precedente";
+  const next=document.createElement("button"); next.type="button"; next.textContent="Pagina successiva ›";
+  const pageLabel=document.createElement("strong"); pageLabel.style.cssText="font-size:13px";
+  const draw=document.createElement("button"); draw.type="button"; draw.textContent="Aggiungi area da oscurare";
+  const undo=document.createElement("button"); undo.type="button"; undo.textContent="Annulla ultima area";
+  const canvasWrap=document.createElement("div"); canvasWrap.style.cssText="flex:1;min-height:120px;overflow:auto;text-align:center;border:1px solid var(--line,#ccc);border-radius:9px;background:#777;padding:4px";
+  const canvas=document.createElement("canvas"); canvas.style.cssText="display:block;max-width:100%;height:auto;margin:0 auto;touch-action:none;cursor:crosshair";
+  const status=document.createElement("p"); status.style.cssText="font-size:12px;line-height:1.4;margin:0;white-space:pre-wrap";
+  const footer=document.createElement("div"); footer.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap";
+  const count=document.createElement("span"); count.style.cssText="font-size:12px;color:var(--mu,#666)";
+  const close=document.createElement("button"); close.type="button"; close.className="pri"; close.textContent="Chiudi controllo";
+  nav.append(prev,pageLabel,next,draw,undo); canvasWrap.append(canvas); footer.append(count,close);
+  panel.append(title,warning,nav,canvasWrap,status,footer); overlay.append(panel); document.body.append(overlay);
+
+  let pageNumber=1, pageCount=0, drawing=false, drawMode=false, start=null, currentPage=null;
+  const manualMasks = new Map();
+  const candidatesByPage = new Map();
+  for (const item of candidates) {
+    if (!candidatesByPage.has(item.pageNumber)) candidatesByPage.set(item.pageNumber,[]);
+    candidatesByPage.get(item.pageNumber).push(item);
+  }
+  let pdf=null, imageBitmap=null, settled=false;
+  const ctx=canvas.getContext("2d",{alpha:false});
+  const getMasks=number=>manualMasks.get(number)||[];
+  const closeDialog=()=>{if(settled)return;settled=true;overlay.remove();};
+  close.addEventListener("click",closeDialog);
+  overlay.addEventListener("click",event=>{if(event.target===overlay)closeDialog()});
+  prev.addEventListener("click",()=>{if(pageNumber>1){pageNumber--;renderPage()}});
+  next.addEventListener("click",()=>{if(pageNumber<pageCount){pageNumber++;renderPage()}});
+  draw.addEventListener("click",()=>{drawMode=!drawMode;draw.textContent=drawMode?"Termina aggiunta aree":"Aggiungi area da oscurare";status.textContent=drawMode?"Trascina sul documento per delimitare un'area.":"Modalità disegno disattivata."});
+  undo.addEventListener("click",()=>{const list=getMasks(pageNumber);list.pop();manualMasks.set(pageNumber,list);renderPage()});
+  const pointerPoint=event=>{const rect=canvas.getBoundingClientRect();return {x:(event.clientX-rect.left)*canvas.width/rect.width,y:(event.clientY-rect.top)*canvas.height/rect.height}};
+  canvas.addEventListener("pointerdown",event=>{if(!drawMode)return;drawing=true;start=pointerPoint(event);canvas.setPointerCapture?.(event.pointerId)});
+  canvas.addEventListener("pointerup",event=>{
+    if(!drawing||!start)return; drawing=false; const end=pointerPoint(event);
+    const box={x0:Math.min(start.x,end.x),y0:Math.min(start.y,end.y),x1:Math.max(start.x,end.x),y1:Math.max(start.y,end.y)};
+    if(box.x1-box.x0>=5&&box.y1-box.y0>=5){const list=getMasks(pageNumber);list.push(box);manualMasks.set(pageNumber,list)}
+    start=null;renderPage();
+  });
+  canvas.addEventListener("pointercancel",()=>{drawing=false;start=null;renderPage()});
+
+  async function renderPage() {
+    prev.disabled=pageNumber<=1; next.disabled=pageNumber>=pageCount;
+    pageLabel.textContent="Pagina "+pageNumber+" / "+pageCount;
+    const sourceCandidates=candidatesByPage.get(pageNumber)||[];
+    if(pdf){
+      const page=await pdf.getPage(pageNumber), viewport=page.getViewport({scale:1.35});
+      canvas.width=Math.ceil(viewport.width); canvas.height=Math.ceil(viewport.height);
+      await page.render({canvasContext:ctx,viewport}).promise;
+      currentPage={width:viewport.width,height:viewport.height};
+    }else{
+      const scale=Math.min(1.35,1800/Math.max(imageBitmap.width,imageBitmap.height));
+      canvas.width=Math.ceil(imageBitmap.width*scale);canvas.height=Math.ceil(imageBitmap.height*scale);
+      ctx.drawImage(imageBitmap,0,0,canvas.width,canvas.height);
+      currentPage={width:canvas.width,height:canvas.height};
+    }
+    const layout=(review?.pages||[]).find(p=>Number(p.pageNumber)===pageNumber);
+    const sourceLayout=(layout?.layouts||[]).find(x=>x.width&&x.height);
+    const sourceWidth=Number(sourceLayout?.width||imageBitmap?.width||canvas.width);
+    const sourceHeight=Number(sourceLayout?.height||imageBitmap?.height||canvas.height);
+    for(const item of sourceCandidates){
+      const box=mapPrivacyBoxToViewport(item.bbox,sourceWidth,sourceHeight,canvas.width,canvas.height);
+      if(!box)continue;
+      ctx.save();ctx.strokeStyle="#ffb000";ctx.lineWidth=Math.max(2,canvas.width/650);ctx.setLineDash([7,4]);ctx.strokeRect(box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);ctx.restore();
+    }
+    for(const box of getMasks(pageNumber)){
+      ctx.save();ctx.fillStyle="#000";ctx.fillRect(box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);ctx.strokeStyle="#ff4040";ctx.lineWidth=2;ctx.strokeRect(box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);ctx.restore();
+    }
+    const missing=(review?.missingPageNumbers||[]).includes(pageNumber);
+    status.textContent=(missing?"ATTENZIONE: nessuna geometria leggibile rilevata per questa pagina. ":"")+
+      sourceCandidates.length+" candidati automatici evidenziati. "+getMasks(pageNumber).length+" aree manuali aggiunte. "+
+      "Controlla anche nome, firma, QR/barcode e dati presenti nelle immagini.";
+    count.textContent="Aree manuali aggiunte: "+[...manualMasks.values()].reduce((n,list)=>n+list.length,0)+". I candidati ambra non sono ancora maschere applicate.";
+  }
+
+  try{
+    if(file.type==="application/pdf"||/\.pdf$/i.test(file.name||"")){
+      const pdfjs=await loadPdfJs();
+      pdf=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+      pageCount=pdf.numPages;
+    }else{
+      imageBitmap=await createImageBitmap(file);pageCount=1;
+    }
+    if(!pageCount)throw new Error("Documento senza pagine.");
+    await renderPage();
+  }catch(error){closeDialog();throw error}
+  return {closed:true,manualMaskCount:[...manualMasks.values()].reduce((n,list)=>n+list.length,0),reviewedPageCount:pageCount,shareAuthorized:false};
+}
