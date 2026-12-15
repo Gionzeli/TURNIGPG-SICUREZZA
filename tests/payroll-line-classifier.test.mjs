@@ -6,6 +6,8 @@ test("classifies common GPG variable and rest labels without calculating entitle
   assert.equal(classifyPayrollLine({label:"Straordinario feriale 30%"}).category, "overtime");
   assert.equal(classifyPayrollLine({label:"Lavoro notturno"}).category, "night_work");
   assert.equal(classifyPayrollLine({label:"Riposo non goduto"}).category, "worked_weekly_rest");
+  assert.equal(classifyPayrollLine({label:"RIPOSI NON GODUTI 40%"}).category, "worked_weekly_rest");
+  assert.equal(classifyPayrollLine({label:"IND.LAV.DOMENICA"}).category, "sunday_work");
   assert.equal(classifyPayrollLine({label:"Riposo compensativo lavorato"}).category, "worked_compensatory_rest");
   assert.equal(classifyPayrollLine({label:"Ferie godute"}).category, "leave");
 });
