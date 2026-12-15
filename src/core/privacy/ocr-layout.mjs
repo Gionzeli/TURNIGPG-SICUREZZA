@@ -128,10 +128,10 @@ export function normalizePdfTextItems(items, viewport, pageNumber = 1) {
 
 
 const PII_PATTERNS = [
-  ["fiscal_code", /\\b[A-Z]{6}\\d{2}[A-EHLMPR-T][0-9]{2}[A-Z][0-7LM-P][0-9]{2}[A-Z][0-9]{3}[A-Z]\\b/gi],
-  ["iban", /\\bIT\\s?\\d{2}\\s?[A-Z]\\s?(?:\\d\\s?){22}\\b/gi],
-  ["email", /\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/gi],
-  ["phone", /(?<!\\d)(?:\\+?39[ .-]?)?(?:\\d[ .-]?){8,12}(?!\\d)/g]
+  ["fiscal_code", /\b[A-Z]{6}\d{2}[A-EHLMPR-T][0-9]{2}[A-Z][0-7LM-P][0-9]{2}[A-Z][0-9]{3}[A-Z]\b/gi],
+  ["iban", /\bIT\s?\d{2}\s?[A-Z]\s?(?:\d\s?){22}\b/gi],
+  ["email", /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi],
+  ["phone", /(?<!\d)(?:\+?39[ .-]?)?(?:\d[ .-]?){8,12}(?!\d)/g]
 ];
 
 /**
@@ -154,11 +154,11 @@ export function detectPiiCandidates(spans, pageNumber = 1) {
         candidates.push({ category, bbox: validBox ? { ...box } : null, geometryAvailable: !!validBox });
       }
     }
-    if (/\\b(?:dipendente|matricola|cod(?:ice)?\\.?\\s*(?:fiscale|dipendente)|indirizzo|residenza|via|viale|piazza)\\b/i.test(text)) {
+    if (/\b(?:dipendente|matricola|cod(?:ice)?\.?\s*(?:fiscale|dipendente)|indirizzo|residenza|via|viale|piazza)\b/i.test(text)) {
       candidates.push({
-        category: /\\b(?:indirizzo|residenza|via|viale|piazza)\\b/i.test(text) ? "address_or_residence_label" :
-          /\\bmatricola\\b/i.test(text) ? "employee_id_label" :
-          /\\b(?:dipendente|cod(?:ice)?\\.?\\s*(?:fiscale|dipendente))\\b/i.test(text) ? "identity_label" : "sensitive_label",
+        category: /\b(?:indirizzo|residenza|via|viale|piazza)\b/i.test(text) ? "address_or_residence_label" :
+          /\bmatricola\b/i.test(text) ? "employee_id_label" :
+          /\b(?:dipendente|cod(?:ice)?\.?\s*(?:fiscale|dipendente))\b/i.test(text) ? "identity_label" : "sensitive_label",
         bbox: validBox ? { ...box } : null,
         geometryAvailable: !!validBox
       });
