@@ -33,14 +33,18 @@ export function reconcileWorkedRestQuantityEvidence({
     paidDays.push(quantity);
   }
   const paidQuantity = paidDays.length ? paidDays.reduce((sum, value) => sum + value, 0) : null;
-  const workedWeekly = shifts.filter(shift =>
-    shift?.type === "riposo_lavorato" && shift?.rest_role === "weekly_rest"
-  );
-  const workedCompensatory = shifts.filter(shift =>
-    shift?.type === "riposo_compensativo_lavorato" && shift?.rest_role === "compensatory_rest"
-  );
-  const explicitWorkedDays = workedWeekly.length + workedCompensatory.length;
-  const dates = [...new Set([...workedWeekly, ...workedCompensatory].map(shift => shift.date).filter(Boolean))].sort();
+  // Count calendar days, not shift segments: a split shift on one rest day
+  // must never become two paid rest days.
+  const workedWeeklyDates = [...new Set(shifts
+    .filter(shift => shift?.type === "riposo_lavorato" && shift?.rest_role === "weekly_rest")
+    .map(shift => shift.date).filter(Boolean))].sort();
+  const workedCompensatoryDates = [...new Set(shifts
+    .filter(shift => shift?.type === "riposo_compensativo_lavorato" && shift?.rest_role === "compensatory_rest")
+    .map(shift => shift.date).filter(Boolean))].sort();
+  const workedWeekly = workedWeeklyDates.length;
+  const workedCompensatory = workedCompensatoryDates.length;
+  const explicitWorkedDays = workedWeekly + workedCompensatory;
+  const dates = [...new Set([...workedWeeklyDates, ...workedCompensatoryDates])].sort();
   let status = "no_paid_line";
   if (lines.length) {
     if (unreadableLines) status = "paid_quantity_unreadable";
@@ -57,8 +61,8 @@ export function reconcileWorkedRestQuantityEvidence({
     paidLineCount: lines.length,
     paidLabels: lines.map(line => line.label),
     paidDays: paidQuantity,
-    explicitWorkedWeeklyRestDays: workedWeekly.length,
-    explicitWorkedCompensatoryRestDays: workedCompensatory.length,
+    explicitWorkedWeeklyRestDays: workedWeekly,
+    explicitWorkedCompensatoryRestDays: workedCompensatory,
     explicitWorkedRestDays: explicitWorkedDays,
     explicitWorkedRestDates: dates,
     differenceDays: paidQuantity === null ? null : paidQuantity - explicitWorkedDays,
