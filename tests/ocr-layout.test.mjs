@@ -126,7 +126,7 @@ test("builds a page-by-page privacy review from PDF spans and OCR words", () => 
   const ocrPage = review.pages[1];
   assert.ok(ocrPage.candidates.some(item => item.category === "fiscal_code"));
   assert.ok(ocrPage.candidates.some(item => item.category === "employee_id_value" && item.associatedWithLabel));
-  assert.equal(ocrPage.source, "ocr");
+  assert.ok(ocrPage.sources.includes("ocr"));
   assert.ok(review.pages.every(page => page.reviewRequired && page.safeToShare === false));
 });
 
