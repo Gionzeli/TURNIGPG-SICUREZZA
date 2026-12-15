@@ -62,3 +62,22 @@ test("matches only explicit absence causals and never treats ordinary hours as l
   assert.equal(result.safeguards.leaveTreatedAsWorkedTime, false);
   assert.equal(result.safeguards.absenceHoursCalculated, false);
 });
+
+test("recognizes the local reader's FE, PE, ROL and MAL attendance codes", () => {
+  const payrollLineAnalysis = analyzePayrollLines([
+    { label: "Ferie godute" },
+    { label: "Permessi ROL" },
+    { label: "Integrazione malattia" }
+  ]);
+  const result = reconcileAbsenceEvidence({
+    payrollLineAnalysis,
+    attendance: [
+      { date: "2026-09-02", ordinary_hours: null, ferie_hours: 8, codes: ["FE"] },
+      { date: "2026-09-03", ordinary_hours: null, ferie_hours: null, codes: ["PE", "ROL"] },
+      { date: "2026-09-04", ordinary_hours: null, ferie_hours: null, codes: ["MAL"] }
+    ]
+  });
+  assert.equal(result.categories.find(item => item.category === "vacation").status, "present_both");
+  assert.equal(result.categories.find(item => item.category === "paid_leave").status, "present_both");
+  assert.equal(result.categories.find(item => item.category === "sickness").status, "present_both");
+});
