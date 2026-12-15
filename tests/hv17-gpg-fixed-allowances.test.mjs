@@ -62,3 +62,24 @@ test("ignores shifts outside the requested competence month", () => {
   assert.equal(result.items.length, 1);
   assert.equal(result.items[0].date, "2026-09-01");
 });
+
+
+test("calculates road transport night allowance only with explicit road-service flag", () => {
+  const result = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-09-01",
+    shifts: [{ date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", is_road_transport: true }]
+  });
+  const road = result.items.find(item => item.code === "night_allowance_road");
+  assert.equal(road.amountCents, 561);
+  assert.equal(result.items.some(item => item.code === "night_allowance_fixed"), false);
+  assert.equal(result.totalCents, 561);
+});
+
+test("does not infer road transport allowance from a post label", () => {
+  const result = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-09-01",
+    shifts: [{ date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", post: "Trasporto valori" }]
+  });
+  assert.equal(result.items.some(item => item.code === "night_allowance_road"), false);
+  assert.equal(result.pending[0].status, "post_type_not_confirmed");
+});
