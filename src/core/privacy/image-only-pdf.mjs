@@ -97,12 +97,12 @@ export function buildImageOnlyPdf(pages) {
     )]);
     const content = ascii(`q ${page.pageWidth} 0 0 ${page.pageHeight} 0 0 cm /Im0 Do Q`);
     objects.push([contentId, joinBytes([
-      ascii(`<< /Length ${content.length} >>\\nstream\\n`), content, ascii("\\nendstream")
+      ascii(`<< /Length ${content.length} >>\nstream\n`), content, ascii("\nendstream")
     ])]);
     objects.push([imageId, joinBytes([
       ascii(`<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} ` +
-        `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${page.jpeg.length} >>\\nstream\\n`),
-      page.jpeg, ascii("\\nendstream")
+        `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${page.jpeg.length} >>\nstream\n`),
+      page.jpeg, ascii("\nendstream")
     ])]);
   }
   const allObjects = [
@@ -110,21 +110,21 @@ export function buildImageOnlyPdf(pages) {
     [2, ascii(`<< /Type /Pages /Count ${normalized.length} /Kids [${kids.join(" ")}] >>`)]
   ].concat(objects).sort((a,b) => a[0] - b[0]);
 
-  const parts = [joinBytes([ascii("%PDF-1.4\\n%"), new Uint8Array([0xe2,0xe3,0xcf,0xd3]), ascii("\\n")])];
+  const parts = [joinBytes([ascii("%PDF-1.4\n%"), new Uint8Array([0xe2,0xe3,0xcf,0xd3]), ascii("\n")])];
   const offsets = [0];
   let length = parts[0].length;
   for (const [id, body] of allObjects) {
     offsets[id] = length;
-    const objectBytes = joinBytes([ascii(`${id} 0 obj\\n`), body, ascii("\\nendobj\\n")]);
+    const objectBytes = joinBytes([ascii(`${id} 0 obj\n`), body, ascii("\nendobj\n")]);
     parts.push(objectBytes);
     length += objectBytes.length;
   }
   const xrefOffset = length;
-  const xref = [`xref\\n0 ${allObjects.length + 1}\\n`, "0000000000 65535 f \\n"];
+  const xref = [`xref\n0 ${allObjects.length + 1}\n`, "0000000000 65535 f \n"];
   for (let id = 1; id <= allObjects.length; id++) {
-    xref.push(`${String(offsets[id]).padStart(10,"0")} 00000 n \\n`);
+    xref.push(`${String(offsets[id]).padStart(10,"0")} 00000 n \n`);
   }
-  xref.push(`trailer\\n<< /Size ${allObjects.length + 1} /Root 1 0 R >>\\nstartxref\\n${xrefOffset}\\n%%EOF\\n`);
+  xref.push(`trailer\n<< /Size ${allObjects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
   parts.push(ascii(xref.join("")));
   return {
     bytes: joinBytes(parts),
