@@ -15,6 +15,38 @@ test("matches multiple shifts on one service date against ordinary plus overtime
   assert.equal(result.days[0].attendanceMinutes, 720);
 });
 
+test("Securpol 13–19 November 2026 aligns split shifts with daily attendance and flags overnight allocation", () => {
+  const result = reconcileShiftAttendance({
+    shifts: [
+      {date:"2026-11-13",type:"turno",start_time:"22:00",end_time:"06:00",post:"Farmacia Modugno"},
+      {date:"2026-11-15",type:"turno",start_time:"06:00",end_time:"14:00",post:"Psichiatria"},
+      {date:"2026-11-15",type:"turno",start_time:"14:00",end_time:"18:00",post:"Varco Storelli"},
+      {date:"2026-11-16",type:"turno",start_time:"06:00",end_time:"14:00",post:"Varco Ennio"},
+      {date:"2026-11-16",type:"turno",start_time:"14:00",end_time:"18:00",post:"PS Oculistico"},
+      {date:"2026-11-17",type:"turno",start_time:"06:00",end_time:"14:00",post:"Area Verde"},
+      {date:"2026-11-17",type:"turno",start_time:"14:00",end_time:"18:00",post:"PS Oculistico"},
+      {date:"2026-11-18",type:"turno",start_time:"18:00",end_time:"06:00",post:"Psichiatria"},
+      {date:"2026-11-19",type:"turno",start_time:"22:00",end_time:"06:00",post:"Triage"}
+    ],
+    attendance: [
+      {date:"2026-11-13",ordinary_hours:7.25,overtime_hours:0.75},
+      {date:"2026-11-14",ordinary_hours:0,overtime_hours:0},
+      {date:"2026-11-15",ordinary_hours:7.25,overtime_hours:4.75},
+      {date:"2026-11-16",ordinary_hours:7.25,overtime_hours:4.75},
+      {date:"2026-11-17",ordinary_hours:7.25,overtime_hours:4.75},
+      {date:"2026-11-18",ordinary_hours:7.25,overtime_hours:4.75},
+      {date:"2026-11-19",ordinary_hours:7.25,overtime_hours:0.75}
+    ]
+  });
+  assert.equal(result.days.find(day=>day.date==="2026-11-15").status,"matched");
+  assert.equal(result.days.find(day=>day.date==="2026-11-16").status,"matched");
+  assert.equal(result.days.find(day=>day.date==="2026-11-17").status,"matched");
+  assert.equal(result.days.find(day=>day.date==="2026-11-13").status,"review_overnight_allocation");
+  assert.equal(result.days.find(day=>day.date==="2026-11-18").status,"review_overnight_allocation");
+  assert.equal(result.differenceDayCount,0);
+  assert.equal(result.overnightReviewDayCount,2);
+});
+
 test("reports hour differences and missing dates across the two sources", () => {
   const result = reconcileShiftAttendance({
     shifts: [{ date: "2026-09-20", type: "turno", hours: 8, post: "Post A" }],
