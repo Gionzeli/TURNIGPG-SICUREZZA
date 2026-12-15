@@ -150,9 +150,13 @@ export function buildLabourConsultantReport({
   const salaryReconciliationItems = salary.components.map(component => {
     const field = salaryObservedFields[component.code];
     const rawObserved = field ? parsedPayroll?.values?.[field] : null;
+    const observedText = String(rawObserved ?? "").trim().replace(/[€\\s\\u00a0]/g, "");
+    const observedNormalized = observedText.includes(",")
+      ? observedText.replace(/\\./g, "").replace(",", ".")
+      : observedText;
     const observed = rawObserved === null || rawObserved === undefined || rawObserved === ""
       ? null
-      : (typeof rawObserved === "number" ? rawObserved : Number(String(rawObserved).replace(/\\./g, "").replace(",", ".")));
+      : (typeof rawObserved === "number" ? rawObserved : Number(observedNormalized));
     const expected = money(component.amountCents);
     const validObserved = Number.isFinite(observed) && observed >= 0 ? observed : null;
     const difference = validObserved === null ? null : Number((validObserved - expected).toFixed(2));
