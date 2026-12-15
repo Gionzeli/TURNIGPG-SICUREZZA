@@ -1019,6 +1019,30 @@ PERIODO: 01/09/2026 - 03/09/2026
   assert.equal(classified.find(x => x.date === "2026-09-03")?.type, "riposo_compensativo");
 });
 
+test("Securpol settembre 2026: legge turni notturni e spezzati dal PDF reale 18-22 settembre", () => {
+  const raw = `SECURPOL PUGLIA
+PERIODO: 18/09/2026 - 22/09/2026
+18/09/26 VEN 22,00 6,00 VIGILANZA FISSA AOUC POLICLINICO BARI U.O. PSICHIATRIA UNIVERSITARIA
+19/09/26 SAB RIPOSO COMPENSATIVO (6+1+
+20/09/26 DOM 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI PRONTO SOCCORSO AREA VERDE
+21/09/26 LUN 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI INGRESSO VARCO VIA STORELLI
+14,00 18,00 VIGILANZA FISSA AOUC POLICLINICO BARI PRONTO SOCCORSO OCULISTICO
+22/09/26 MAR 14,00 22,00 VIGILANZA FISSA AOUC POLICLINICO BARI U.O. PSICHIATRIA UNIVERSITARIA`;
+  const parsed = shift444.parseShiftCandidates(raw, raw);
+  assert.equal(parsed.length, 6, JSON.stringify(parsed, null, 2));
+  assert.deepEqual(parsed.map(x => [x.date, x.type, x.start_time, x.end_time]), [
+    ["2026-09-18", "turno", "22:00", "06:00"],
+    ["2026-09-19", "riposo_compensativo", "", ""],
+    ["2026-09-20", "turno", "06:00", "14:00"],
+    ["2026-09-21", "turno", "06:00", "14:00"],
+    ["2026-09-21", "turno", "14:00", "18:00"],
+    ["2026-09-22", "turno", "14:00", "22:00"]
+  ]);
+  const classified = shift444.classifyGpgRestDays(parsed);
+  assert.equal(classified.find(x => x.date === "2026-09-19")?.rest_role, "compensatory_rest");
+  assert.equal(classified.filter(x => x.date === "2026-09-21").length, 2);
+});
+
 test("il lettore conserva coordinate parola OCR per immagini e pagine PDF scansionate", () => {
   const layout = __test.createOcrLayoutPage({
     imageWidth: 340,
