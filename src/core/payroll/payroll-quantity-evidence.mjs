@@ -53,7 +53,15 @@ export function reconcilePayrollQuantityEvidence({
     Number.isFinite(overtimeAnalysis.totalCandidateMinutes)
     ? Math.max(0, Math.round(overtimeAnalysis.totalCandidateMinutes))
     : null;
-  const attendanceHours = decimalHours(attendance?.totals?.straordinario);
+  let attendanceHours = decimalHours(attendance?.totals?.straordinario);
+  if (attendanceHours === null && Array.isArray(attendance)) {
+    const dailyOvertime = attendance
+      .map(day => decimalHours(day?.overtime_hours))
+      .filter(value => value !== null);
+    if (dailyOvertime.length) {
+      attendanceHours = dailyOvertime.reduce((sum, value) => sum + value, 0);
+    }
+  }
   const attendanceMinutes = hoursToMinutes(attendanceHours);
 
   const differences = {
