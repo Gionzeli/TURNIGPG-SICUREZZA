@@ -718,7 +718,7 @@ export async function readLocalDocument(file, kind, status) {
     }
     shifts = classifyGpgRestDays(shifts);
     if (!shifts.length) throw new Error("Non ho riconosciuto turni completi con data, orario e postazione. Nessun dato è stato modificato.");
-    return { shifts, warnings: [], source: extracted.source + " · " + extractionMode, pageCount: extracted.pages, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}) };
+    return { shifts, warnings: [], source: extracted.source + " · " + extractionMode, pageCount: extracted.pages, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
   }
   const payroll = parsePayroll(extracted.text, extracted.pdfPages || [], extracted.pageTexts?.[0] || "");
   if (!payroll.payroll_items.length && !Object.keys(payroll.values).length) {
