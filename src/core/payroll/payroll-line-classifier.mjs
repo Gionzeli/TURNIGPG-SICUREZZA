@@ -11,7 +11,7 @@ const RULES = [
   ["worked_compensatory_rest", /riposo compensativo lavorato|compensativo lavorato/],
   ["worked_weekly_rest", /riposo settimanale lavorato|riposi settimanali lavorati|riposo non goduto|riposi non goduti|riposo n g|riposo lavorato|riposi lavorati/],
   ["overtime", /straordinari|straordinario|ore extra/],
-  ["night_work", /notturn[oa]|maggiorazione notte|lavoro notturno/],
+  ["night_work", /notturn[oa]|maggiorazione notte|lavoro notturno|ind lav nott/],
   ["sunday_work", /domenical[ei]|ind lav domenic|lavoro domenicale/],
   ["holiday_work", /festiv[oa]|lavoro festivo/],
   ["leave", /ferie|permess[oi]|\brol\b|ex festivita|banca ore/],
