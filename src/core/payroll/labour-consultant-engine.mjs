@@ -146,8 +146,28 @@ export function buildLabourConsultantReport({
       calculatedWorkedRestLines.map(line => line.workedDate).join(", ") +
       ". Regole: " + [...new Set(calculatedWorkedRestLines.map(line => line.ruleId))].join(", ")
   }] : [];
+  const salaryObservedFields = { base_pay: "paga_base", seniority_step: "scatti" };
+  const salaryReconciliationItems = salary.components.map(component => {
+    const field = salaryObservedFields[component.code];
+    const rawObserved = field ? parsedPayroll?.values?.[field] : null;
+    const observed = rawObserved === null || rawObserved === undefined || rawObserved === ""
+      ? null
+      : (typeof rawObserved === "number" ? rawObserved : Number(String(rawObserved).replace(/\\./g, "").replace(",", ".")));
+    const expected = money(component.amountCents);
+    const validObserved = Number.isFinite(observed) && observed >= 0 ? observed : null;
+    const difference = validObserved === null ? null : Number((validObserved - expected).toFixed(2));
+    return {
+      code: component.code,
+      label: componentLabels[component.code] || component.code,
+      expectedMonthly: expected,
+      observedMonthly: validObserved,
+      difference,
+      status: validObserved === null ? "not_provided" : Math.abs(difference) <= 0.01 ? "matched" : "amount_difference",
+      evidence: component.evidence || "",
+      comparisonBasis: "Riquadro retribuzione mensile del cedolino; non confrontato con le singole righe variabili del mese."
+    };
+  });
   const expectedItems = [
-    ...salary.components.map(item => ({ ...item, label: componentLabels[item.code] || item.code })),
     ...calculatedAllowanceExpectations,
     ...workedRestExpectation,
     ...expectedPayrollItems
@@ -181,7 +201,14 @@ export function buildLabourConsultantReport({
       basePay: money(salary.basePayCents),
       canClaimContractualMinimum: salary.canClaimContractualMinimum,
       components: salary.components,
-      pendingComponents: salary.pendingComponents
+      pendingComponents: salary.pendingComponents,
+      reconciliation: {
+        status: salaryReconciliationItems.some(item => item.status === "amount_difference") ? "attention"
+          : salaryReconciliationItems.length && salaryReconciliationItems.every(item => item.status === "matched") ? "matched"
+          : "incomplete",
+        items: salaryReconciliationItems,
+        note: "Paga base e scatti sono confrontati con i valori mensili del riquadro retributivo, non con le competenze variabili ripartite per giorni. Gli scatti sono verificabili soltanto quando il numero è esplicitamente disponibile."
+      }
     },
     time: { totals: timeTotals, days: timeAnalysis },
     restCycle: { days: restCycle, totals: restSummary, rule: "Riposo dopo turno mattutino = riposo settimanale; dopo turno notturno = smonto; il compensativo resta distinto. Nessuna giornata viene creata se non è presente nei turni importati." },
