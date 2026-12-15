@@ -59,7 +59,7 @@ Il risultato restituisce intenzionalmente `safeToShare: false`, `reviewRequired:
 
 Entrambi i lettori (local-document-reader.js e shift-document-reader.js) restituiscono ora un oggetto privacyReview costruito sulle geometrie PDF.js e sulle parole OCR disponibili. La revisione:
 - esamina separatamente i layout PDF testuali e OCR;
-- segnala CF, IBAN, email, numeri telefonici e le etichette relative a dipendente/matricola/indirizzo;
+- segnala CF, IBAN, email, numeri telefonici e le etichette relative a nome/cognome, dipendente, matricola, indirizzo, residenza, telefono e contatti; prova inoltre a ricomporre identificativi spezzati su parole OCR adiacenti;
 - quando etichetta e valore sono separati ma sulla stessa riga, segnala anche il riquadro del valore vicino;
 - mantiene l'indice di tutte le pagine del documento; una pagina senza geometria leggibile viene marcata no-readable-layout e resta non verificata;
 - espone sempre safeToShare: false, completenessVerified: false e metadataStatus: not_verified.
@@ -78,3 +78,8 @@ Limite attuale: i rettangoli manuali sono temporanei; alla chiusura vengono cons
 
 
 Se tutte le pagine sono state contrassegnate come controllate, la finestra consente di generare e scaricare sul dispositivo una copia PDF raster image-only. La copia contiene le maschere manuali nere applicate ai pixel; non conserva il livello testuale PDF. Anche quando il generatore termina correttamente, l'output riporta sempre safeToShare=false e non è collegato a Gemini. È un artefatto da controllare ulteriormente, non una certificazione che ogni PII sia stato individuato.
+
+
+## Estensione rilevazione PII — dicembre 2026
+
+Il rilevatore prova ora a ricomporre CF, IBAN, email e numeri telefonici anche quando il testo è diviso in parole adiacenti sulla stessa riga. L'associazione etichetta-valore considera anche nome, cognome, nominativo, intestatario, IBAN, codice fiscale, email, telefono e indirizzo, con ricerca del valore a destra o subito sotto l'etichetta. Le nuove aree sono soltanto candidati evidenziati: possono essere imprecise o incomplete e richiedono controllo umano. Non è stato aggiunto alcun riconoscimento automatico affidabile di firme, QR/barcode, metadati o nomi non associati a etichette. `safeToShare` resta sempre `false`.
