@@ -88,6 +88,15 @@ export async function openPrivacyReview({ file, review } = {}) {
   const manualMasks = new Map();
   const pageSizes = new Map();
   const reviewedPages = new Set(Array.isArray(review?.confirmedPageNumbers) ? review.confirmedPageNumbers.map(Number) : []);
+  for (const entry of Array.isArray(review?.manualMasksByPage) ? review.manualMasksByPage : []) {
+    const number=Number(entry?.pageNumber);
+    if(!Number.isInteger(number)||number<1||!Array.isArray(entry?.masks))continue;
+    const valid=entry.masks.filter(mask=>{
+      const values=[mask?.x0,mask?.y0,mask?.x1,mask?.y1].map(Number);
+      return values.every(Number.isFinite)&&values[0]>=0&&values[1]>=0&&values[2]<=1&&values[3]<=1&&values[2]>values[0]&&values[3]>values[1];
+    }).map(mask=>({x0:Number(mask.x0),y0:Number(mask.y0),x1:Number(mask.x1),y1:Number(mask.y1)}));
+    if(valid.length)manualMasks.set(number,valid);
+  }
   const candidatesByPage = new Map();
   for (const item of candidates) {
     if (!candidatesByPage.has(item.pageNumber)) candidatesByPage.set(item.pageNumber,[]);
