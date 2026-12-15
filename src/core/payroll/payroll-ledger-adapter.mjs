@@ -14,7 +14,7 @@ function findSummary(items, labelPattern, field) {
 
 export function adaptParsedPayroll(parsed = {}) {
   const sourceItems = Array.isArray(parsed.payroll_items) ? parsed.payroll_items : [];
-  const summaryLine = item => /^(?:TOTALE COMPETENZE|TOTALE LORDO|TOTALE CONTRIBUTI SOCIALI|TOTALE TRATTENUTE(?:\s+IRPEF(?:\s+T\.?\s*S\.?)?)?|NETTO DEL MESE|NETTO BUSTA(?: ATTUALE)?|ARROTONDAMENTO(?:\\s+(?:DEL\\s+)?MESE(?:\\s+CORRENTE)?)?)$/i.test(String(item?.label || "").trim());
+  const summaryLine = item => /^(?:TOTALE COMPETENZE|TOTALE LORDO|TOTALE CONTRIBUTI SOCIALI|TOTALE TRATTENUTE(?:\s+IRPEF(?:\s+T\.?\s*S\.?)?)?|NETTO DEL MESE|NETTO BUSTA(?: ATTUALE)?|ARROTONDAMENTO(?:\s+(?:DEL\\s+)?MESE(?:\\s+CORRENTE)?)?)$/i.test(String(item?.label || "").trim());
   const detailSourceItems = sourceItems.filter(item => !summaryLine(item));
   const warnings = [];
   const lines = detailSourceItems.map((item, index) => ({
@@ -36,8 +36,7 @@ export function adaptParsedPayroll(parsed = {}) {
     ?? findSummary(sourceItems, /^TOTALE LORDO$/i, "competence");
   const withholding = findSummary(sourceItems, /^TOTALE TRATTENUTE$/i, "withholding");
   const net = findSummary(sourceItems, /^NETTO DEL MESE$|^NETTO BUSTA(?: ATTUALE)?$/i, "competence");
-  const rounding = sourceItems.find(item => /^ARROTONDAMENTO$/i.test(String(item.label || "").trim()))
-    || sourceItems.find(item => /^ARROTONDAMENTO\s+(?:DEL\s+)?MESE(?:\s+CORRENTE)?$/i.test(String(item.label || "").trim()));
+  const rounding = sourceItems.find(item => /^ARROTONDAMENTO(?:\s+(?:DEL\s+)?MESE(?:\s+CORRENTE)?)?$/i.test(String(item.label || "").trim()));
   const summary = {
     grossCompetence: gross,
     totalWithholding: withholding,
