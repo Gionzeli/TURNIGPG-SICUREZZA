@@ -1,7 +1,7 @@
 /**
  * Versioned salary-component reference for the phase-2 payroll engine.
- * No employee-specific amounts or collective-agreement tables are embedded here.
- * Values must enter through an identified, dated source.
+ * Contractual reference tables are dated and source-identified. Employee-specific
+ * seniority counts and allowances must be supplied separately and never inferred.
  */
 
 export const SALARY_REFERENCE_SCHEMA_VERSION = 1;
@@ -97,6 +97,58 @@ export const HV17_GPG_BASE_PAY_COMPONENTS = Object.freeze(
     }))
   )
 );
+
+
+/**
+ * HV17 GPG seniority step: six triennial steps, table effective 01/02/2014.
+ * Values are the monthly value of ONE step, not the employee's total.
+ * Source: Filcams CGIL contract summary; also confirmed by FISASCAT CISL.
+ */
+export const HV17_GPG_SENIORITY_STEP_TABLE = Object.freeze({
+  effectiveFrom: "2014-02-01",
+  effectiveTo: null,
+  maxSteps: 6,
+  sourceType: "collective_agreement",
+  source: "Filcams CGIL / FISASCAT CISL, CCNL Vigilanza Privata HV17",
+  amountCentsByLevel: Object.freeze({
+    Q: 3130,
+    "1": 2612,
+    "2": 2383,
+    "3": 2246,
+    "4": 2113,
+    "5": 2052,
+    "6": 1966
+  })
+});
+
+/**
+ * Calculates only the contractual value of the number of steps explicitly
+ * supplied for this employee. It never guesses seniority from age or hire date.
+ */
+export function calculateHv17GpgSenioritySteps({ level, steps, date } = {}) {
+  if (!validDate(date)) throw new TypeError("date must be a real ISO date");
+  const key = String(level ?? "").trim();
+  const amountPerStepCents = HV17_GPG_SENIORITY_STEP_TABLE.amountCentsByLevel[key];
+  if (!Number.isSafeInteger(amountPerStepCents)) {
+    throw new TypeError("level must be Q or 1 through 6");
+  }
+  if (!Number.isInteger(steps) || steps < 0 || steps > HV17_GPG_SENIORITY_STEP_TABLE.maxSteps) {
+    throw new RangeError("steps must be an integer from 0 to 6");
+  }
+  return Object.freeze({
+    ccnl: "HV17",
+    section: "gpg",
+    level: key,
+    date,
+    steps,
+    amountPerStepCents,
+    totalMonthlyCents: amountPerStepCents * steps,
+    unit: "EUR_PER_MONTH",
+    status: "source_verified",
+    employeeCountSource: "not_inferred",
+    evidence: HV17_GPG_SENIORITY_STEP_TABLE.source
+  });
+}
 
 export function resolveSalaryReference({ ccnl = "HV17", section, level, date } = {}, components = []) {
   if (ccnl !== "HV17") throw new TypeError("ccnl must be HV17");
