@@ -14,7 +14,7 @@ function findSummary(items, labelPattern, field) {
 
 export function adaptParsedPayroll(parsed = {}) {
   const sourceItems = Array.isArray(parsed.payroll_items) ? parsed.payroll_items : [];
-  const summaryLine = item => /^(?:TOTALE COMPETENZE|TOTALE LORDO|TOTALE CONTRIBUTI SOCIALI|TOTALE TRATTENUTE(?:\\s+IRPEF(?:\\s+T\\.?\\s*S\\.?)?)?|NETTO DEL MESE|NETTO BUSTA(?: ATTUALE)?|ARROTONDAMENTO)$/i.test(String(item?.label || "").trim());
+  const summaryLine = item => /^(?:TOTALE COMPETENZE|TOTALE LORDO|TOTALE CONTRIBUTI SOCIALI|TOTALE TRATTENUTE(?:\s+IRPEF(?:\s+T\.?\s*S\.?)?)?|NETTO DEL MESE|NETTO BUSTA(?: ATTUALE)?|ARROTONDAMENTO)$/i.test(String(item?.label || "").trim());
   const detailSourceItems = sourceItems.filter(item => !summaryLine(item));
   const warnings = [];
   const lines = detailSourceItems.map((item, index) => ({
