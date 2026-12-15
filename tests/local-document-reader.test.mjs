@@ -1037,22 +1037,31 @@ test("il lettore non dichiara coordinate se Tesseract non restituisce parole uti
 });
 
 
-test("Securpol 13-15 novembre 2026 preserves worked weekly rest and compensatory rest from PDF labels", () => {
-  const raw = `13/11/26 RIPOSO LAVORATO 22:00 06:00 VARCO PRINCIPALE
-14/11/26 RIPOSO COMPENSATIVO
-15/11/26 06:00 18:00 VARCO PRINCIPALE`;
+test("Securpol 13-15 novembre 2026 preserves the actual PDF shift and compensatory-rest label", () => {
+  const raw = `13/11/26 VEN 22,00 6,00 VIGILANZA FISSA AOUC POLICLINICO BARI FARMACIA MODUGNO
+14/11/26 SAB RIPOSO COMPENSATIVO (6+1+
+15/11/26 DOM 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI PSICHIATRIA
+                14,00 18,00 VIGILANZA FISSA AOUC POLICLINICO BARI VARCO STORELLI`;
   const parsed = shift444.parseShiftCandidates(raw, raw);
-  const classified = shift444.classifyGpgRestDays(parsed);
-  const day13 = classified.find(x => x.date === "2026-11-13");
-  const day14 = classified.find(x => x.date === "2026-11-14");
-  const day15 = classified.find(x => x.date === "2026-11-15");
-  assert.equal(day13.type, "riposo_lavorato");
-  assert.equal(day13.rest_role, "weekly_rest");
-  assert.equal(day13.rest_worked, true);
-  assert.equal(day13.hours, 8);
+  const day13 = parsed.find(x => x.date === "2026-11-13");
+  const day14 = parsed.find(x => x.date === "2026-11-14");
+  const day15 = parsed.filter(x => x.date === "2026-11-15");
+  assert.equal(day13.type, "turno");
+  assert.equal(day13.start_time, "22:00");
+  assert.equal(day13.end_time, "06:00");
+  assert.match(day13.post, /FARMACIA MODUGNO/);
   assert.equal(day14.type, "riposo_compensativo");
-  assert.equal(day14.rest_role, "compensatory_rest");
-  assert.equal(day14.rest_worked, false);
-  assert.equal(day15.type, "turno");
-  assert.equal(day15.rest_role, undefined);
+  assert.equal(day15.length, 2);
+  assert.ok(day15.every(x => x.type === "turno"));
+  // La qualifica del 13 come riposo settimanale lavorato è una conferma separata:
+  // non è una causale stampata nell'ordine di servizio.
+  const confirmed = shift444.classifyGpgRestDays(parsed.map(x => x.date === "2026-11-13"
+    ? { ...x, rest_role: "weekly_rest", rest_worked: true, cycle_basis: "user_confirmed" }
+    : x));
+  const confirmed13 = confirmed.find(x => x.date === "2026-11-13");
+  assert.equal(confirmed13.type, "turno");
+  assert.equal(confirmed13.rest_role, "weekly_rest");
+  assert.equal(confirmed13.rest_worked, true);
+  assert.equal(confirmed13.cycle_basis, "user_confirmed");
+  assert.equal(confirmed.find(x => x.date === "2026-11-14")?.rest_role, "compensatory_rest");
 });
