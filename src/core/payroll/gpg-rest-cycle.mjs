@@ -14,6 +14,11 @@ function previousDate(value) {
   d.setUTCDate(d.getUTCDate() - 1);
   return d.toISOString().slice(0, 10);
 }
+function nextDate(value) {
+  const d = new Date(value + "T12:00:00.000Z");
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
 function isOvernight(shift) {
   if (!shift || !/^\d{2}:\d{2}$/.test(shift.start_time || "") ||
       !/^\d{2}:\d{2}$/.test(shift.end_time || "")) return false;
@@ -64,7 +69,11 @@ export function classifyGpgRestDays(shifts = []) {
       );
       // La regola di ciclo confermata dall'utente prevale sull'etichetta generica
       // del PDF: dopo una notte il primo giorno è smonto.
-      if (followedNight) {
+      const next = byDate.get(nextDate(shift.date)) || [];
+      const followedByWorkedDay = next.some(item =>
+        ["turno", "turno_riposo"].includes(String(item.type || "").toLowerCase())
+      );
+      if (followedNight && followedByWorkedDay) {
         return { ...shift, rest_role: "smonto", cycle_basis: "user_confirmed_previous_day_overnight", source_label: shift.type };
       }
       return { ...shift, rest_role: "compensatory_rest", cycle_basis: "explicit_pdf" };
