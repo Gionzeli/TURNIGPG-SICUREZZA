@@ -191,3 +191,15 @@ test("consultant report preserves explicit compensatory-rest provenance from imp
   assert.equal(report.restCycle.totals.compensatoryRestDays, 1);
   assert.equal(report.restCycle.totals.smontoDays, 0);
 });
+
+
+test("consultant report carries explicit road-transport night allowance into due-versus-paid", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-01",
+    shifts: [{ date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", is_road_transport: true }]
+  });
+  const allowance = report.expectedVsPaid.items.find(item => item.code === "night_allowance_road");
+  assert.ok(allowance);
+  assert.equal(allowance.expected, 5.61);
+  assert.equal(allowance.status, "missing");
+});
