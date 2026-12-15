@@ -2,6 +2,30 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { reconcileShiftAttendance } from "../src/core/payroll/shift-attendance-reconciliation.mjs";
 
+test("Securpol September 2026 flags the 18th overnight 45-minute difference for review without auto-correction", () => {
+  const result = reconcileShiftAttendance({
+    shifts: [
+      { date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", post: "Psichiatria" },
+      { date: "2026-09-20", type: "turno", start_time: "06:00", end_time: "14:00", post: "Area Verde" },
+      { date: "2026-09-21", type: "turno", start_time: "06:00", end_time: "14:00", post: "Varco Storelli" },
+      { date: "2026-09-21", type: "turno", start_time: "14:00", end_time: "18:00", post: "PS Oculistico" }
+    ],
+    attendance: [
+      { date: "2026-09-18", ordinary_hours: 7.25, overtime_hours: 1.5 },
+      { date: "2026-09-20", ordinary_hours: 7.25, overtime_hours: 0.75 },
+      { date: "2026-09-21", ordinary_hours: 7.25, overtime_hours: 4.75 }
+    ]
+  });
+  const overnight = result.days.find(day => day.date === "2026-09-18");
+  assert.equal(overnight.status, "review_overnight_allocation");
+  assert.equal(overnight.shiftMinutes, 480);
+  assert.equal(overnight.attendanceMinutes, 525);
+  assert.equal(overnight.differenceMinutes, 45);
+  assert.equal(result.days.find(day => day.date === "2026-09-20").status, "matched");
+  assert.equal(result.days.find(day => day.date === "2026-09-21").status, "matched");
+  assert.equal(result.status, "review_required");
+});
+
 test("matches multiple shifts on one service date against ordinary plus overtime attendance", () => {
   const result = reconcileShiftAttendance({
     shifts: [
