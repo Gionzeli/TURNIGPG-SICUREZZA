@@ -91,7 +91,7 @@ export async function savePrivacyReviewState({documentHash,pageCount,confirmedPa
  */
 
 /** True only when a manually drawn opaque mask substantially covers a detected sensitive target. */
-export function privacyTargetCoveredByMask(target, masks, threshold = 0.9) {
+export function privacyTargetCoveredByMask(target, masks, threshold = 1.0) {
   const values=[target?.x0,target?.y0,target?.x1,target?.y1,threshold].map(Number);
   if(!values.every(Number.isFinite)||values[2]<=values[0]||values[3]<=values[1]||threshold<=0||threshold>1||!Array.isArray(masks))return false;
   const [x0,y0,x1,y1]=values, area=(x1-x0)*(y1-y0);
@@ -306,7 +306,7 @@ export async function openPrivacyReview({ file, review } = {}) {
     if(reviewedPages.has(pageNumber)){reviewedPages.delete(pageNumber);void persistReview();renderPage();return;}
     const targets=privacyTargetsByPage.get(pageNumber)||[];
     const masks=getMasks(pageNumber);
-    const uncovered=targets.filter(target=>!privacyTargetCoveredByMask(target,masks,0.9));
+    const uncovered=targets.filter(target=>!privacyTargetCoveredByMask(target,masks,1.0));
     if(uncovered.length){
       status.textContent="Conferma bloccata: "+uncovered.length+" riquadri automatici (PII/QR/barcode) non risultano coperti da maschere manuali nere per almeno il 90%. Oscurali, poi riprova. Firma e timbri restano controllo visivo.";
       return;
@@ -371,7 +371,7 @@ export async function openPrivacyReview({ file, review } = {}) {
       ctx.save();ctx.strokeStyle="#ffb000";ctx.lineWidth=Math.max(2,canvas.width/650);ctx.setLineDash([7,4]);ctx.strokeRect(box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);ctx.restore();
     }
     privacyTargetsByPage.set(pageNumber,privacyTargets);
-    if(reviewedPages.has(pageNumber)&&privacyTargets.some(target=>!privacyTargetCoveredByMask(target,getMasks(pageNumber),0.9))){
+    if(reviewedPages.has(pageNumber)&&privacyTargets.some(target=>!privacyTargetCoveredByMask(target,getMasks(pageNumber),1.0))){
       reviewedPages.delete(pageNumber);
       void persistReview();
     }
