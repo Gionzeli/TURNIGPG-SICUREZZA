@@ -5,6 +5,7 @@ import {
   HV17_GPG_SENIORITY_STEP_TABLE,
   calculateHv17GpgSenioritySteps,
   resolveHv17GpgAdditionalEdr,
+  resolveHv17GpgBilateralAdditionalElement,
   makeSalaryComponent,
   parseItalianMoney,
   resolveSalaryReference,
@@ -192,4 +193,53 @@ test("HV17 GPG additional EDR rejects missing status and dates outside reference
   });
   assert.equal(outside.status, "outside_reference_period");
   assert.equal(outside.amountCents, null);
+});
+
+
+test("HV17 bilateral additional element is pending until employer payment status is verified", () => {
+  const result = resolveHv17GpgBilateralAdditionalElement({
+    date: "2026-12-01", bilateralContributionStatus: "unknown"
+  });
+  assert.equal(result.status, "pending_company_verification");
+  assert.equal(result.amountCents, null);
+});
+
+test("HV17 bilateral additional element is excluded when contributions are paid", () => {
+  const result = resolveHv17GpgBilateralAdditionalElement({
+    date: "2026-12-01", bilateralContributionStatus: true
+  });
+  assert.equal(result.amountCents, 0);
+  assert.equal(result.applies, false);
+});
+
+test("HV17 bilateral additional element is 0.30% of separate base pay and contingency only", () => {
+  const result = resolveHv17GpgBilateralAdditionalElement({
+    date: "2026-12-01",
+    bilateralContributionStatus: false,
+    basePayCents: 120000,
+    contingencyCents: 30000
+  });
+  assert.equal(result.calculationBaseCents, 150000);
+  assert.equal(result.amountCents, 450);
+  assert.equal(result.nonAbsorbable, true);
+  assert.equal(result.includedInActualPay, true);
+});
+
+test("HV17 bilateral additional element never substitutes consolidated pay for missing components", () => {
+  const result = resolveHv17GpgBilateralAdditionalElement({
+    date: "2026-12-01", bilateralContributionStatus: false,
+    basePayCents: 150000
+  });
+  assert.equal(result.status, "pending_salary_basis_verification");
+  assert.equal(result.amountCents, null);
+});
+
+test("HV17 bilateral additional element rejects invalid status and dates outside validity", () => {
+  assert.throws(() => resolveHv17GpgBilateralAdditionalElement({
+    date: "2026-12-01"
+  }), TypeError);
+  const outside = resolveHv17GpgBilateralAdditionalElement({
+    date: "2027-01-01", bilateralContributionStatus: "unknown"
+  });
+  assert.equal(outside.status, "outside_reference_period");
 });
