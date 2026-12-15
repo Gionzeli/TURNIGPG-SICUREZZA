@@ -36,10 +36,10 @@ export function reconcileWorkedRestQuantityEvidence({
   // Count calendar days, not shift segments: a split shift on one rest day
   // must never become two paid rest days.
   const workedWeeklyDates = [...new Set(shifts
-    .filter(shift => shift?.rest_role === "weekly_rest" && shift?.rest_worked === true)
+    .filter(shift => shift?.rest_role === "weekly_rest" && (shift?.rest_worked === true || shift?.type === "riposo_lavorato"))
     .map(shift => shift.date).filter(Boolean))].sort();
   const workedCompensatoryDates = [...new Set(shifts
-    .filter(shift => shift?.rest_role === "compensatory_rest" && shift?.rest_worked === true)
+    .filter(shift => shift?.rest_role === "compensatory_rest" && (shift?.rest_worked === true || shift?.type === "riposo_compensativo_lavorato"))
     .map(shift => shift.date).filter(Boolean))].sort();
   const workedWeekly = workedWeeklyDates.length;
   const workedCompensatory = workedCompensatoryDates.length;
