@@ -262,8 +262,9 @@ export function detectPiiCandidates(spans, pageNumber = 1) {
       pattern.lastIndex = 0;
       return pattern.test(text) || (category === "fiscal_code" && pattern.test(text.replace(/\s+/g,"")));
     });
-    if (!alreadyContainsIdentifier && /\b(?:cognome|nome|nominativo|intestatario|dipendente|matricola|residenza|indirizzo|domicilio|via|viale|piazza|telefono|cellulare|email|e-mail|iban|cod(?:ice)?\s*fiscale|cod\.\s*fisc\.?|cf)\b/i.test(text)) {
-      const category = /matricola/i.test(text) ? "employee_id_label" :
+    if (!alreadyContainsIdentifier && /\b(?:firma(?:\s+(?:del\s+)?dipendente)?|cognome|nome|nominativo|intestatario|dipendente|matricola|residenza|indirizzo|domicilio|via|viale|piazza|telefono|cellulare|email|e-mail|iban|cod(?:ice)?\s*fiscale|cod\.\s*fisc\.?|cf)\b/i.test(text)) {
+      const category = /\bfirma(?:\s+(?:del\s+)?dipendente)?\b/i.test(text) ? "signature_label" :
+        /matricola/i.test(text) ? "employee_id_label" :
         /(?:residenza|indirizzo|domicilio|via|viale|piazza)/i.test(text) ? "address_or_residence_label" :
         /(?:telefono|cellulare)/i.test(text) ? "phone_label" :
         /(?:email|e-mail)/i.test(text) ? "email_label" :
