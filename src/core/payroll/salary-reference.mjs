@@ -187,6 +187,73 @@ export function resolveHv17GpgAdditionalEdr({ date, fasivContributionStatus } = 
   };
 }
 
+/**
+ * HV17 Art. 3(2): if the employer omits the bilateral contributions,
+ * a non-absorbable monthly pay element equal to 0.30% of base pay +
+ * contingency is due. The base must be supplied as separate verified
+ * components: consolidated pay must never be used as a substitute.
+ * Unknown employer payment status or missing bases remains pending.
+ * Source: Filcams CGIL, CCNL 30/05/2023, Art. 3(1)-(2).
+ */
+export function resolveHv17GpgBilateralAdditionalElement({
+  date,
+  bilateralContributionStatus,
+  basePayCents,
+  contingencyCents
+} = {}) {
+  if (!validDate(date)) throw new TypeError("date must be a real ISO date");
+  if (date < "2023-06-01" || date > "2026-12-31") {
+    return { status: "outside_reference_period", amountCents: null, applies: null };
+  }
+  if (![true, false, "unknown"].includes(bilateralContributionStatus)) {
+    throw new TypeError("bilateralContributionStatus must be true, false or unknown");
+  }
+  if (bilateralContributionStatus === "unknown") {
+    return {
+      code: "bilateral_additional_element_0_30_percent",
+      amountCents: null,
+      unit: "EUR_PER_MONTH",
+      status: "pending_company_verification",
+      applies: null,
+      evidence: "Verificare i versamenti aziendali all'Ente Bilaterale."
+    };
+  }
+  if (bilateralContributionStatus === true) {
+    return {
+      code: "bilateral_additional_element_0_30_percent",
+      amountCents: 0,
+      unit: "EUR_PER_MONTH",
+      status: "source_verified_condition_applied",
+      applies: false,
+      evidence: "Elemento aggiuntivo non dovuto: contributi bilaterali regolarmente versati."
+    };
+  }
+  if (!Number.isSafeInteger(basePayCents) || basePayCents < 0 ||
+      !Number.isSafeInteger(contingencyCents) || contingencyCents < 0) {
+    return {
+      code: "bilateral_additional_element_0_30_percent",
+      amountCents: null,
+      unit: "EUR_PER_MONTH",
+      status: "pending_salary_basis_verification",
+      applies: null,
+      evidence: "Servono paga base e contingenza separate e verificate; la paga conglobata non è una base sostitutiva."
+    };
+  }
+  const calculationBaseCents = basePayCents + contingencyCents;
+  return {
+    code: "bilateral_additional_element_0_30_percent",
+    amountCents: Math.round(calculationBaseCents * 0.003),
+    calculationBaseCents,
+    rateBasisPoints: 30,
+    unit: "EUR_PER_MONTH",
+    status: "source_verified_condition_applied",
+    applies: true,
+    nonAbsorbable: true,
+    includedInActualPay: true,
+    evidence: "CCNL HV17, Art. 3(2): 0,30% di paga base e contingenza per ogni mensilità, incluse le mensilità supplementari."
+  };
+}
+
 export function resolveSalaryReference({ ccnl = "HV17", section, level, date } = {}, components = []) {
   if (ccnl !== "HV17") throw new TypeError("ccnl must be HV17");
   if (!SECTIONS.includes(section)) throw new TypeError("section must be gpg, security or portierato");
