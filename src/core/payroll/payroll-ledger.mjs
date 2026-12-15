@@ -65,19 +65,19 @@ export function reconcilePayslip({ summary = {}, lines = [], lineItemsAreDetailO
 
   const missing = ["grossCompetenceCents", "totalWithholdingCents", "netPayCents"]
     .filter(key => totals[key] === null);
+  const netAdditionCents = sumKnown(items, "netAdditionCents");
   const arithmetic = missing.length ? {
     status: "incomplete",
     expectedNetCents: null,
     differenceCents: null,
     missing
   } : (() => {
-    const netAdditionCents = sumKnown(items, "netAdditionCents");
     const expected = totals.grossCompetenceCents - totals.totalWithholdingCents + totals.roundingCents + netAdditionCents;
     const difference = totals.netPayCents - expected;
     return {
       status: Math.abs(difference) <= Math.max(0, Number(toleranceCents) || 0) ? "balanced" : "mismatch",
       expectedNetCents: expected,
-      netAdditionCents: sumKnown(items, "netAdditionCents"),
+      netAdditionCents,
       differenceCents: difference,
       missing: []
     };
@@ -127,7 +127,7 @@ export function reconcilePayslip({ summary = {}, lines = [], lineItemsAreDetailO
       rounding: money(totals.roundingCents),
       netPay: money(totals.netPayCents),
       benefits: money(totals.benefitsCents),
-      netAdditions: money(arithmetic.netAdditionCents ?? 0)
+      netAdditions: money(netAdditionCents)
     },
     arithmetic: {
       status: arithmetic.status,
