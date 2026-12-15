@@ -18,6 +18,15 @@ export function mapPrivacyBoxToViewport(box, sourceWidth, sourceHeight, targetWi
   return { x0:pixel(x0/sw*tw), y0:pixel(y0/sh*th), x1:pixel(x1/sw*tw), y1:pixel(y1/sh*th) };
 }
 
+export function scaleNormalizedPrivacyMask(mask, width, height) {
+  const values=[mask?.x0,mask?.y0,mask?.x1,mask?.y1,width,height].map(Number);
+  if(!values.every(Number.isFinite))return null;
+  const [x0,y0,x1,y1,w,h]=values;
+  if(w<=0||h<=0||x0<0||y0<0||x1>1||y1>1||x1<=x0||y1<=y0)return null;
+  const pixel=value=>Math.round(value*1000)/1000;
+  return {x0:pixel(x0*w),y0:pixel(y0*h),x1:pixel(x1*w),y1:pixel(y1*h)};
+}
+
 export function collectPrivacyCandidates(review) {
   const output = [];
   for (const page of Array.isArray(review?.pages) ? review.pages : []) {
