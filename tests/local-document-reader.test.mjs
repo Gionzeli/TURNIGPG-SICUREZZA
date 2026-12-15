@@ -1051,6 +1051,7 @@ test("Securpol 13-15 novembre 2026 preserves the actual PDF shift and compensato
   assert.equal(day13.end_time, "06:00");
   assert.match(day13.post, /FARMACIA MODUGNO/);
   assert.equal(day14.type, "riposo_compensativo");
+  assert.equal(day14.sourceCausale, "RIPOSO COMPENSATIVO (6+1+");
   assert.equal(day15.length, 2);
   assert.ok(day15.every(x => x.type === "turno"));
   // La qualifica del 13 come riposo settimanale lavorato è una conferma separata:
@@ -1064,4 +1065,15 @@ test("Securpol 13-15 novembre 2026 preserves the actual PDF shift and compensato
   assert.equal(confirmed13.rest_worked, true);
   assert.equal(confirmed13.cycle_basis, "user_confirmed");
   assert.equal(confirmed.find(x => x.date === "2026-11-14")?.rest_role, "compensatory_rest");
+});
+
+test("G4 keeps the exact company causale RIPOSO SEMPLICE while exposing a normalized category", () => {
+  const raw = `AZIENDA: G4 VIGILANZA S.P.A.
+PROGRAMMA ORDINE DI SERVIZIO DAL 16/11/2026 AL 22/11/2026
+22 dom RIPOSO SEMPLICE`;
+  const parsed = shift444.parseShiftCandidates(raw, raw);
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].date, "2026-11-22");
+  assert.equal(parsed[0].type, "riposo");
+  assert.equal(parsed[0].sourceCausale, "RIPOSO SEMPLICE");
 });
