@@ -46,6 +46,40 @@ test("keeps all parser rows and never silently deduplicates possible repeats", (
   assert.equal(result.reconciliation.possibleDuplicates.length, 1);
 });
 
+test("uses current-month rounding, not prior-month rounding carried on the payslip", () => {
+  const result = adaptParsedPayroll({
+    profile: { cnel: "HV17", level: "4", employer: "Securpol" },
+    values: { paga_base: 1468.88, scatti: 84.52 },
+    payroll_items: [
+      { code: "Z00001", label: "Retribuzione", competence: 896.19 },
+      { code: "Z00250", label: "Ferie godute", competence: 657.21 },
+      { code: "Z40030", label: "Straordinario 30%", competence: 472.75 },
+      { code: "000293", label: "IND.LAV.DOMENICA", competence: 11.36 },
+      { code: "001226", label: "Buoni pasto CIT BARI BAT", benefit: 68.77 },
+      { code: "001367", label: "RIPOSI NON GODUTI 40%", competence: 167.29 },
+      { code: "004095", label: "PIANT.FISSO DIURNO", competence: 4.55 },
+      { code: "004096", label: "IND.LAV.NOTT. (SNPF)", competence: 25.08 },
+      { code: "004101", label: "CONTRIBUTO COASCO (FIG.)", withholding: 1468.88 },
+      { code: "400033", label: "Cessione salari", withholding: 64 },
+      { code: "ZP9960", label: "Arrotond. mese pr.", adjustment: 0.71 },
+      { code: "ZPS000", label: "Trattenuta sindacale", withholding: 14.69 },
+      { label: "ARROTONDAMENTO", adjustment: 0.57 },
+      { label: "TOTALE COMPETENZE", competence: 2234.43 },
+      { label: "TOTALE TRATTENUTE", withholding: 592 },
+      { label: "NETTO DEL MESE", competence: 1643 }
+    ]
+  });
+  assert.equal(result.summary.grossCompetence, 2234.43);
+  assert.equal(result.summary.totalWithholding, 592);
+  assert.equal(result.summary.rounding, 0.57);
+  assert.equal(result.summary.netPay, 1643);
+  assert.equal(result.reconciliation.arithmetic.status, "balanced");
+  assert.ok(result.lines.some(line => line.code === "ZP9960" && line.adjustment === 0.71));
+  assert.ok(result.reconciliation.nonAdditiveFields.benefits.some(item => item.amount === 68.77));
+  assert.equal(result.automaticCorrection, false);
+  assert.equal(result.persistencePerformed, false);
+});
+
 test("recognizes the actual Securpol/G4 parser summary labels", () => {
   const result = adaptParsedPayroll({
     payroll_items: [
