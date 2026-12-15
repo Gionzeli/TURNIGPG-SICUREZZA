@@ -139,7 +139,7 @@ export async function renderPdfPageToMaskedJpeg(page, masks, options = {}) {
     }
     const jpegMetadata = inspectJpegMetadata(jpegBytes);
     if (!jpegMetadata.valid || !jpegMetadata.reachedScan || !jpegMetadata.metadataFree) {
-      throw new Error("Il JPEG raster contiene metadati o marcatori non verificabili.");
+      throw new Error("Il JPEG raster contiene metadati o marcatori non verificabili: " + JSON.stringify(jpegMetadata));
     }
     return {
       jpegBytes, width, height, rotation: Number(viewport.rotation || 0),
