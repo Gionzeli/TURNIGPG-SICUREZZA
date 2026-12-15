@@ -78,6 +78,7 @@ export function buildLabourConsultantReport({
   const weeklyRestDates = datesForRole("weekly_rest");
   const smontoDates = datesForRole("smonto");
   const compensatoryRestDates = datesForRole("compensatory_rest");
+  const unspecifiedRestDates = datesForRole("rest_unspecified");
   const weeklyWorkedDates = [...new Set(restCycle
     .filter(shift => shift.rest_role === "weekly_rest" && shift.rest_worked === true && shift.date)
     .map(shift => shift.date))];
