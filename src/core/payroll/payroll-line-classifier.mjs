@@ -9,7 +9,9 @@ const normalize = value => String(value || "")
 
 const RULES = [
   ["worked_compensatory_rest", /riposo compensativo lavorato|compensativo lavorato/],
-  ["worked_weekly_rest", /riposo settimanale lavorato|riposi settimanali lavorati|riposo non goduto|riposi non goduti|riposo n g|riposo lavorato|riposi lavorati/],
+  ["worked_weekly_rest", /riposo settimanale lavorato|riposi settimanali lavorati/],
+  ["worked_rest_unspecified", /riposo lavorato|riposi lavorati/],
+  ["rest_not_enjoyed_unspecified", /riposo n g|riposo non goduto|riposi non goduti/],
   ["overtime", /straordinari|straordinario|ore extra/],
   ["night_work", /notturn[oa]|maggiorazione notte|lavoro notturno|ind lav nott/],
   ["sunday_work", /domenical[ei]|ind lav domenic|lavoro domenicale/],
