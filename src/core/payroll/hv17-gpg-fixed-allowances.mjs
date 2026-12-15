@@ -14,6 +14,7 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
   const rule = code => rules.find(item => item.code === code);
   const sundayRule = rule("sunday_allowance");
   const nightRule = rule("night_allowance_fixed");
+  const roadNightRule = rule("night_allowance_road");
   const riskRule = rule("risk_allowance_fixed_day");
   const competenceMonth = String(competenceDate).slice(0, 7);
   const eligible = shifts.filter(shift =>
@@ -31,6 +32,7 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
     day.nightMinutes += summary.nightMinutes;
     day.dayMinutes += summary.totalMinutes - summary.nightMinutes;
     day.explicitlyFixedPost ||= shift.is_piantonato === true;
+    day.explicitlyRoadTransport ||= shift.is_road_transport === true;
     byServiceDate.set(date, day);
     if (summary.sundayMinutes) sundayMinutes.set(date, (sundayMinutes.get(date) || 0) + summary.sundayMinutes);
     if (!shift.is_piantonato) {
