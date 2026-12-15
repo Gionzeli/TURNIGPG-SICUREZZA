@@ -83,3 +83,11 @@ Se tutte le pagine sono state contrassegnate come controllate, la finestra conse
 ## Estensione rilevazione PII — dicembre 2026
 
 Il rilevatore prova ora a ricomporre CF, IBAN, email e numeri telefonici anche quando il testo è diviso in parole adiacenti sulla stessa riga. L'associazione etichetta-valore considera anche nome, cognome, nominativo, intestatario, IBAN, codice fiscale, email, telefono e indirizzo, con ricerca del valore a destra o subito sotto l'etichetta. Le nuove aree sono soltanto candidati evidenziati: possono essere imprecise o incomplete e richiedono controllo umano. Non è stato aggiunto alcun riconoscimento automatico affidabile di firme, QR/barcode, metadati o nomi non associati a etichette. `safeToShare` resta sempre `false`.
+
+## Rilevamento locale QR e barcode — dicembre 2026
+
+Durante la revisione visiva, il browser può usare la Barcode Detection API per cercare QR code e formati barcode supportati nella pagina già renderizzata localmente. Quando trova un codice, evidenzia il solo riquadro geometrico in viola e invita l'utente a controllarlo e, se contiene dati personali, a disegnare manualmente la maschera nera. Il payload decodificato non viene letto dal codice applicativo, mostrato, memorizzato o inviato.
+
+Il supporto dipende dal browser e dal dispositivo. Se l'API manca, non supporta i formati richiesti o genera un errore, la finestra dichiara che il rilevamento automatico non è disponibile e mantiene obbligatorio il controllo visivo pagina per pagina. Un risultato "nessun codice rilevato" non dimostra che la pagina sia priva di QR o barcode.
+
+Le firme, le sigle manoscritte e i timbri non sono classificati automaticamente: devono ancora essere cercati a vista e oscurati manualmente. Il rilevamento QR/barcode è un aiuto alla revisione, non una maschera automatica, non una verifica di completezza e non abilita la condivisione. `safeToShare` resta sempre `false` e Gemini resta bloccato.
