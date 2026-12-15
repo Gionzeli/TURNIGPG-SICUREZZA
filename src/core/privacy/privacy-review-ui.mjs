@@ -15,6 +15,21 @@ const BARCODE_FORMATS = ["qr_code","aztec","code_128","code_39","code_93","codab
  * Conserva soltanto formato e riquadro dei codici rilevati. Il payload decodificato
  * non viene letto, memorizzato, mostrato o inviato.
  */
+
+/** True only when a manually drawn opaque mask substantially covers a detected sensitive target. */
+export function privacyTargetCoveredByMask(target, masks, threshold = 0.9) {
+  const values=[target?.x0,target?.y0,target?.x1,target?.y1,threshold].map(Number);
+  if(!values.every(Number.isFinite)||values[2]<=values[0]||values[3]<=values[1]||threshold<=0||threshold>1||!Array.isArray(masks))return false;
+  const [x0,y0,x1,y1]=values, area=(x1-x0)*(y1-y0);
+  return masks.some(mask=>{
+    const m=[mask?.x0,mask?.y0,mask?.x1,mask?.y1].map(Number);
+    if(!m.every(Number.isFinite)||m[2]<=m[0]||m[3]<=m[1])return false;
+    const overlap=Math.max(0,Math.min(x1,m[2])-Math.max(x0,m[0]))*
+      Math.max(0,Math.min(y1,m[3])-Math.max(y0,m[1]));
+    return overlap/area>=threshold;
+  });
+}
+
 export function normalizeBarcodeDetections(detections, width, height) {
   const w=Number(width),h=Number(height);
   if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0||!Array.isArray(detections))return [];
