@@ -17,6 +17,7 @@ test("reports two paid non-goduti days without inventing their dates", () => {
   });
   assert.equal(result.status, "explicit_shift_evidence_missing");
   assert.equal(result.paidDays, 2);
+  assert.equal(result.paidDaysAttribution, "not_inferred_from_payslip_line");
   assert.equal(result.explicitWorkedRestDays, 0);
   assert.deepEqual(result.explicitWorkedRestDates, []);
   assert.equal(result.differenceDays, 2);
