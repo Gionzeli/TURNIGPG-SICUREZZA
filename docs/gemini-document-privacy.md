@@ -121,3 +121,14 @@ Nel campione originale Securpol consultato localmente, l'ultima pagina presenta 
 
 ### Gate della revisione per candidati PII e codici
 La conferma pagina nella revisione visuale è stata rafforzata: i candidati con geometria prodotti dal layout/OCR e i riquadri QR/barcode rilevati dal browser vengono mantenuti come target di controllo. La pagina non può essere contrassegnata come controllata finché ciascun target automatico non risulta coperto da una maschera manuale opaca per almeno il 90% della sua area (un singolo rettangolo deve soddisfare la soglia). Le maschere sono normalizzate alle dimensioni pagina e il controllo fail-closed è testato unitariamente. Questo riduce le omissioni per elementi rilevati, ma **non** prova che l'OCR o BarcodeDetector abbiano individuato tutti i dati: il controllo visivo integrale di ogni pagina, firma e timbro resta obbligatorio; nessuna autorizzazione Gemini viene concessa.
+
+
+## Controllo copertura candidati nel generatore PDF — dicembre 2026
+
+Il generatore della copia raster ora riceve anche l'inventario dei candidati privacy per pagina. Prima di renderizzare il PDF, verifica che:
+- l'inventario contenga esattamente una voce per ogni pagina del documento;
+- ogni candidato abbia coordinate normalizzate valide;
+- ogni candidato sia coperto da una maschera manuale della stessa pagina per almeno il 90% della sua area;
+- inventari mancanti, pagine mancanti, coordinate fuori pagina o coperture insufficienti blocchino la creazione.
+
+Il controllo è applicato nel modulo generatore, non soltanto nel pulsante dell'interfaccia, e ha test unitari dedicati. È una difesa aggiuntiva contro l'esportazione accidentale di candidati automatici non oscurati; non prova che il rilevatore abbia trovato ogni dato personale e non rileva da solo firme grafiche, timbri, nomi non etichettati o dati incorporati nelle immagini. Il PDF resta non certificato, `safeToShare=false`, e Gemini resta bloccato.
