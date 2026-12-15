@@ -204,5 +204,5 @@ test("consultant report carries explicit road-transport night allowance into due
   const allowance = report.expectedVsPaid.items.find(item => item.code === "night_allowance_road");
   assert.ok(allowance);
   assert.equal(allowance.expected, 5.61);
-  assert.equal(allowance.status, "missing");
+  assert.equal(allowance.status, "missing_from_payslip");
 });
