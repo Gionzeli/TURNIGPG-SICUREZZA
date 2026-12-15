@@ -47,10 +47,11 @@ export function classifyGpgRestDays(shifts = []) {
       return { ...shift, rest_worked: Boolean(shift.rest_worked || type.endsWith("_lavorato")) };
     }
     if (type === "riposo") {
-      // A PDF's explicit generic rest label is authoritative: do not
-      // reinterpret "TURNO DI RIPOSO" as smonto from the previous shift.
-      if (shift.cycle_basis === "explicit_pdf") {
-        return { ...shift, rest_role: shift.rest_role || "rest_unspecified", rest_worked: false };
+      // Generic PDF rest causals are resolved from the previous shift:
+      // after a day shift = weekly rest; after a night shift = smonto.
+      // Explicit compensatory-rest and smonto causals are handled separately.
+      if (shift.rest_role && shift.rest_role !== "rest_unspecified") {
+        return { ...shift, rest_worked: false };
       }
       const previousKinds = priorKinds.get(previousDate(shift.date));
       const inferred = previousKinds?.size === 1 ? [...previousKinds][0] : null;
