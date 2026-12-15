@@ -136,3 +136,17 @@ test("the second +1 after a night smonto is compensatory", () => {
   assert.equal(result[1].rest_role,"smonto");
   assert.equal(result[2].rest_role,"compensatory_rest");
 });
+
+
+test("Securpol confirmed sequence: night, smonto mislabeled compensatory, then worked compensatory day", () => {
+  const result = classifyGpgRestDays([
+    {date:"2026-11-13",type:"turno",start_time:"22:00",end_time:"06:00",hours:8,post:"Farmacia Modugno"},
+    {date:"2026-11-14",type:"riposo_compensativo",hours:0,post:""},
+    {date:"2026-11-15",type:"turno",start_time:"06:00",end_time:"18:00",hours:12,post:"Psichiatria"}
+  ]);
+  assert.equal(result[1].rest_role,"smonto");
+  assert.equal(result[1].cycle_basis,"user_confirmed_previous_day_overnight");
+  assert.equal(result[2].rest_role,"compensatory_rest");
+  assert.equal(result[2].rest_worked,true);
+  assert.equal(result[2].cycle_basis,"user_confirmed_second_plus_one_worked");
+});
