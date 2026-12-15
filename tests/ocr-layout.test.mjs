@@ -194,3 +194,25 @@ test("associates name, address, IBAN and contact labels with nearby values", () 
   assert.ok(candidates.some(item => item.category === "email" && item.associatedWithLabel));
   assert.equal(review.safeToShare, false);
 });
+
+
+test("detects IBAN split into adjacent OCR groups and values placed below labels", () => {
+  const split = detectPiiCandidates([
+    { text: "IT60X054", bbox: { x0: 10, y0: 20, x1: 82, y1: 38 } },
+    { text: "281110100000", bbox: { x0: 86, y0: 20, x1: 190, y1: 38 } },
+    { text: "0000123456", bbox: { x0: 194, y0: 20, x1: 275, y1: 38 } }
+  ]);
+  assert.ok(split.candidates.some(item => item.category === "iban" && item.bbox?.x0 === 10 && item.bbox?.x1 === 275));
+
+  const below = buildPrivacyReview({
+    pageCount: 1,
+    pdfTextLayoutPages: [{
+      pageNumber: 1, width: 400, height: 300,
+      spans: [
+        { text: "Indirizzo:", bbox: { x0: 20, y0: 30, x1: 95, y1: 45 } },
+        { text: "Via Roma 12, Bari", bbox: { x0: 20, y0: 49, x1: 180, y1: 65 } }
+      ]
+    }]
+  });
+  assert.ok(below.pages[0].candidates.some(item => item.category === "address_value" && item.associatedWithLabel));
+});
