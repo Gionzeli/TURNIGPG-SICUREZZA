@@ -73,10 +73,11 @@ export function reconcilePayrollQuantityEvidence({
   const hasDifference = comparableDifferences.some(value => value !== 0);
 
   let status = "incomplete";
-  if (shiftMinutes === null) status = "shift_evidence_missing";
-  else if (!overtimeLines.length) status = "paid_quantity_missing";
+  if (!overtimeLines.length) status = "paid_quantity_missing";
   else if (unreadableLineCount > 0) status = "paid_quantity_incomplete";
   else if (paidMinutes === null) status = "paid_quantity_unreadable";
+  else if (differences.payslipVsAttendanceMinutes !== null && differences.payslipVsAttendanceMinutes !== 0) status = "review";
+  else if (shiftMinutes === null) status = "shift_evidence_missing";
   else if (hasDifference) status = "review";
   else if (attendanceMinutes !== null || paidMinutes !== null) status = "matched";
 
