@@ -73,10 +73,10 @@ test("Securpol September regression: 16 Sunday hours produce the separate 11.36 
   const result = allocateHv17GpgPremiumMinutes({
     segments: [
       { id: "september-sunday-a", startMinute: 360, endMinute: 840, sunday: true },
-      { id: "september-sunday-b", startMinute: 840, endMinute: 1440, sunday: true }
+      { id: "september-sunday-b", startMinute: 840, endMinute: 1320, sunday: true }
     ]
   });
   assert.equal(result.status, "awaiting_explicit_allocation");
-  assert.equal(result.sunday.minutes, 1080);
-  assert.equal(result.sunday.amountCents, 1278);
+  assert.equal(result.sunday.minutes, 960);
+  assert.equal(result.sunday.amountCents, 1136);
 });
