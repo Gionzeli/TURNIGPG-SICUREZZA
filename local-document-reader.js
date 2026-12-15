@@ -1,5 +1,5 @@
 // Lettore documentale locale per Turni GPG: PDF.js + Tesseract.js, senza API o upload dei documenti.
-import { normalizeOcrWords } from "./src/core/privacy/ocr-layout.mjs";
+import { normalizeOcrWords, addNormalizedOcrCoordinates } from "./src/core/privacy/ocr-layout.mjs";
 const PDFJS_VERSION = "4.10.38";
 const TESS_VERSION = "5.1.1";
 const PDFJS_CDN = "https://cdn.jsdelivr.net/npm/pdfjs-dist@" + PDFJS_VERSION + "/build/";
@@ -180,11 +180,14 @@ function createOcrLayoutPage(ocrResult, pageNumber, metadata = {}) {
   const width = Number(ocrResult?.imageWidth);
   const height = Number(ocrResult?.imageHeight);
   if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) return null;
-  const words = normalizeOcrWords(ocrResult.words, width, height);
+  const pixelWords = normalizeOcrWords(ocrResult.words, width, height);
+  if (!pixelWords.length) return null;
+  const words = addNormalizedOcrCoordinates(pixelWords, width, height);
   if (!words.length) return null;
   return {
     pageNumber,
     coordinateSpace: "rendered-image-pixels",
+    normalizedCoordinateSpace: "page-fraction-0-to-1",
     imageWidth: width,
     imageHeight: height,
     viewport: metadata.viewport || null,
