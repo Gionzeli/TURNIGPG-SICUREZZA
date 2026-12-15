@@ -441,3 +441,28 @@ test("integrates Securpol September withholding classification through the consu
   assert.equal(report.payroll.reconciliation.arithmetic.status, "balanced");
   assert.equal(report.payroll.reconciliation.totals.rounding, 0.57);
 });
+
+
+test("integrates Securpol September vacation dates from service orders into consultant absence review", () => {
+  const vacationDates = [
+    "2026-09-01",
+    "2026-09-04", "2026-09-05", "2026-09-06", "2026-09-07",
+    "2026-09-08", "2026-09-09",
+    "2026-09-12", "2026-09-13", "2026-09-14", "2026-09-15"
+  ];
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-30",
+    shifts: vacationDates.map(date => ({ date, type: "ferie", hours: 0 })),
+    parsedPayroll: {
+      payroll_items: [{ label: "Ferie godute 11 GG", competence: 657.21 }]
+    }
+  });
+  const vacation = report.payrollAbsenceEvidence.categories.find(item => item.category === "vacation");
+  assert.equal(vacation.status, "present_both");
+  assert.equal(vacation.shiftRecordCount, 11);
+  assert.deepEqual(vacation.shiftDates, vacationDates);
+  assert.equal(report.payrollAbsenceEvidence.safeguards.leaveTreatedAsWorkedTime, false);
+  assert.equal(report.payrollAbsenceEvidence.safeguards.absenceHoursCalculated, false);
+});
