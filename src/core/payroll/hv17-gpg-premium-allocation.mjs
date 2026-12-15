@@ -67,7 +67,7 @@ export function allocateHv17GpgPremiumMinutes({
   const sundayOverlapsPremium = [...byId.values()].some(x => x.sunday === true && x.intervals.length > 0);
 
   return {
-    status: "calculated_with_explicit_intervals",
+    status: allocations.length === 0 ? "awaiting_explicit_allocation" : "calculated_with_explicit_intervals",
     premiumMinutes: totals,
     allocatedPremiumMinutes: Object.values(totals).reduce((a, b) => a + b, 0),
     lines,
