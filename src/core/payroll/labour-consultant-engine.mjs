@@ -250,7 +250,7 @@ export function buildLabourConsultantReport({
   if (expectedVsPaid.status === "attention") alerts.push("Una o più voci con importo contrattuale verificato non coincidono con il cedolino o non sono presenti.");
   if (payrollAbsenceEvidence.status === "review") alerts.push("Ferie, permessi, malattia o causali di riposo richiedono un confronto tra cedolino, statino e turni: una o più evidenze non coincidono o mancano.");
   if (payrollQuantityEvidence.status === "review") alerts.push("Le quantità di straordinario del cedolino/statino non coincidono con i candidati ricavati dai turni: verificare le giornate indicate e le regole aziendali.");
-  if (["explicit_shift_evidence_missing", "quantity_difference", "paid_quantity_unreadable", "conflicting_shift_rest_roles"].includes(payrollRestQuantityEvidence.status)) {
+  if (["quantity_difference", "paid_quantity_unreadable", "conflicting_shift_rest_roles"].includes(payrollRestQuantityEvidence.status)) {
     alerts.push("La quantità dei riposi non goduti in cedolino richiede il collegamento alle giornate effettivamente lavorate nel ciclo 6+1+1.");
   }
   if (timeTotals.nightMinutes || timeTotals.sundayMinutes || timeTotals.holidayMinutes) {
