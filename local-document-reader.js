@@ -720,7 +720,8 @@ export async function readLocalDocument(file, kind, status) {
     if (!shifts.length) throw new Error("Non ho riconosciuto turni completi con data, orario e postazione. Nessun dato è stato modificato.");
     const privacyReview = buildPrivacyReview({
       ocrLayoutPages: extracted.ocrLayoutPages || [],
-      pdfTextLayoutPages: extracted.pdfTextLayoutPages || []
+      pdfTextLayoutPages: extracted.pdfTextLayoutPages || [],
+      pageCount: extracted.pages
     });
     return { shifts, warnings: [], source: extracted.source + " · " + extractionMode, pageCount: extracted.pages, privacyReview, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
   }
@@ -730,7 +731,8 @@ export async function readLocalDocument(file, kind, status) {
   }
   const privacyReview = buildPrivacyReview({
     ocrLayoutPages: extracted.ocrLayoutPages || [],
-    pdfTextLayoutPages: extracted.pdfTextLayoutPages || []
+    pdfTextLayoutPages: extracted.pdfTextLayoutPages || [],
+    pageCount: extracted.pages
   });
   return { ...payroll, source: extracted.source, pageCount: extracted.pages, privacyReview, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
 }
