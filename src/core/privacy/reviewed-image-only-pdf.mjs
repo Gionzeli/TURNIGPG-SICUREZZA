@@ -81,9 +81,6 @@ export async function buildReviewedImageOnlyPdf({
     if (!Number.isInteger(pageCount) || pageCount < 1 || pageCount > 20) {
       throw new RangeError("Il PDF deve contenere da 1 a 20 pagine.");
     }
-  if (!validatePrivacyTargetCoverage(privacyTargetsByPage, masksByPage, 0.9, pageCount)) {
-    throw new Error("Copertura privacy insufficiente: ogni candidato automatico deve essere coperto da una maschera manuale per almeno il 90%.");
-  }
     for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
       if (!confirmed.has(pageNumber)) {
         throw new Error("Conferma visiva mancante per la pagina " + pageNumber + ".");
@@ -92,6 +89,9 @@ export async function buildReviewedImageOnlyPdf({
     if ([...confirmed].some(number => !Number.isInteger(number) || number < 1 || number > pageCount)) {
       throw new RangeError("La revisione contiene numeri di pagina non validi.");
     }
+  if (!validatePrivacyTargetCoverage(privacyTargetsByPage, masksByPage, 0.9, pageCount)) {
+    throw new Error("Copertura privacy insufficiente: ogni candidato automatico deve essere coperto da una maschera manuale per almeno il 90%.");
+  }
     const pages = [];
     let totalMasks = 0;
     for (let pageNumber = 1; pageNumber <= pageCount; pageNumber++) {
