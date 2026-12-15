@@ -9,6 +9,41 @@ async function loadPdfJs() {
   return pdfjsPromise;
 }
 
+const BARCODE_FORMATS = ["qr_code","aztec","code_128","code_39","code_93","codabar","data_matrix","ean_13","ean_8","itf","pdf417","upc_a","upc_e"];
+
+/**
+ * Conserva soltanto formato e riquadro dei codici rilevati. Il payload decodificato
+ * non viene letto, memorizzato, mostrato o inviato.
+ */
+export function normalizeBarcodeDetections(detections, width, height) {
+  const w=Number(width),h=Number(height);
+  if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0||!Array.isArray(detections))return [];
+  return detections.flatMap(item=>{
+    const box=item?.boundingBox;
+    const values=[box?.x,box?.y,box?.width,box?.height].map(Number);
+    if(!values.every(Number.isFinite)||values[0]<0||values[1]<0||values[2]<=0||values[3]<=0||
+       values[0]+values[2]>w||values[1]+values[3]>h)return [];
+    const format=String(item?.format||"").toLowerCase();
+    if(!BARCODE_FORMATS.includes(format))return [];
+    return [{category:format==="qr_code"?"qr_code":"barcode",format,
+      bbox:{x0:values[0],y0:values[1],x1:values[0]+values[2],y1:values[1]+values[3]}}];
+  });
+}
+
+async function detectBarcodesOnCanvas(canvas) {
+  if(typeof globalThis.BarcodeDetector!=="function")return {status:"unsupported",candidates:[]};
+  try{
+    const supported=typeof globalThis.BarcodeDetector.getSupportedFormats==="function"
+      ? await globalThis.BarcodeDetector.getSupportedFormats() : BARCODE_FORMATS;
+    const formats=BARCODE_FORMATS.filter(format=>supported.includes(format));
+    if(!formats.length)return {status:"unsupported",candidates:[]};
+    const detector=new globalThis.BarcodeDetector({formats});
+    const detections=await detector.detect(canvas);
+    const candidates=normalizeBarcodeDetections(detections,canvas.width,canvas.height);
+    return {status:detections.length?"detected":"none",candidates};
+  }catch{return {status:"error",candidates:[]};}
+}
+
 export function mapPrivacyBoxToViewport(box, sourceWidth, sourceHeight, targetWidth, targetHeight) {
   const values = [box?.x0,box?.y0,box?.x1,box?.y1,sourceWidth,sourceHeight,targetWidth,targetHeight].map(Number);
   if (!values.every(Number.isFinite)) return null;
@@ -189,6 +224,14 @@ export async function openPrivacyReview({ file, review } = {}) {
       ctx.drawImage(imageBitmap,0,0,canvas.width,canvas.height);
       currentPage={width:canvas.width,height:canvas.height};
     }
+    const barcodeScan=await detectBarcodesOnCanvas(canvas);
+    canvas.dataset.barcodeScanStatus=barcodeScan.status;
+    canvas.dataset.barcodeCount=String(barcodeScan.candidates.length);
+    for(const item of barcodeScan.candidates){
+      const box=item.bbox;
+      ctx.save();ctx.strokeStyle="#d946ef";ctx.lineWidth=Math.max(3,canvas.width/500);ctx.setLineDash([5,3]);
+      ctx.strokeRect(box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);ctx.restore();
+    }
     const layout=(review?.pages||[]).find(p=>Number(p.pageNumber)===pageNumber);
     const sourceLayout=(layout?.layouts||[]).find(x=>x.width&&x.height);
     const sourceWidth=Number(sourceLayout?.width||imageBitmap?.width||canvas.width);
@@ -206,7 +249,11 @@ export async function openPrivacyReview({ file, review } = {}) {
     const missing=(review?.missingPageNumbers||[]).includes(pageNumber);
     status.textContent=(missing?"ATTENZIONE: nessuna geometria leggibile rilevata per questa pagina. ":"")+
       sourceCandidates.length+" candidati automatici evidenziati. "+getMasks(pageNumber).length+" aree manuali aggiunte. "+
-      "Controlla anche nome, firma, QR/barcode e dati presenti nelle immagini."+
+      "Firma e timbri devono essere controllati a vista. "+
+      (barcodeScan.status==="detected"?"Rilevati "+barcodeScan.candidates.length+" possibili QR/barcode: controllali e oscurali manualmente. ":
+       barcodeScan.status==="unsupported"?"Rilevamento QR/barcode non supportato da questo browser: controllo visivo obbligatorio. ":
+       barcodeScan.status==="error"?"Controllo automatico QR/barcode non riuscito: verifica a vista. ":
+       "Nessun QR/barcode rilevato automaticamente; il controllo visivo resta obbligatorio. ")+
       (reviewedPages.has(pageNumber)?" Pagina contrassegnata come controllata.":" Pagina non ancora confermata.");
     count.textContent="Pagine controllate: "+reviewedPages.size+"/"+pageCount+". Aree manuali aggiunte: "+[...manualMasks.values()].reduce((n,list)=>n+list.length,0)+". I candidati ambra non sono ancora maschere applicate.";
     canvas.dataset.ready="true";
