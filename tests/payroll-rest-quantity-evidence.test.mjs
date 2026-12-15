@@ -72,7 +72,7 @@ test("flags conflicting weekly and compensatory roles on the same calendar date"
   assert.equal(result.status, "conflicting_shift_rest_roles");
 });
 
-test("does not treat an ordinary shift or an unworked rest as worked rest", () => {
+test("keeps paid non-goduti quantity unattributed without explicit worked-rest dates", () => {
   const result = reconcileWorkedRestQuantityEvidence({
     payrollLines: [{ label: "Riposi non goduti", quantity: "2,00", unit: "GG" }],
     shifts: [
@@ -80,7 +80,7 @@ test("does not treat an ordinary shift or an unworked rest as worked rest", () =
       { date: "2026-09-11", type: "riposo", rest_role: "weekly_rest" }
     ]
   });
-  assert.equal(result.status, "explicit_shift_evidence_missing");
+  assert.equal(result.status, "attribution_unavailable");
   assert.equal(result.explicitWorkedRestDays, 0);
 });
 
