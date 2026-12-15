@@ -413,7 +413,7 @@ details summary{padding:3px 0;font-weight:650}
   <section class="card noprint" id="homeTurniReader">
     <h3>Leggi i turni</h3>
     <p class="hint">Carica il PDF dei turni. La lettura avviene sul dispositivo e i dati vengono mostrati in anteprima prima del salvataggio.</p>
-    <div class="row"><button class="pri" id="ait" type="button">Leggi turni</button><span class="tg w" id="aistatHome">Lettore locale pronto</span></div>
+    <div class="row"><button class="pri" id="ait" type="button">Leggi turni</button><button id="privacyReviewTurni" type="button" hidden>Controlla privacy</button><span class="tg w" id="aistatHome">Lettore locale pronto</span></div>
     <p class="hint" id="aistHome" aria-live="polite"></p>
   </section>
   <details class="card fold" id="legacyCompatibility" open>
@@ -475,7 +475,7 @@ details summary{padding:3px 0;font-weight:650}
     <div class="foldbody">
     <p class="hint"><b>Privacy documenti:</b> la lettura locale resta disponibile dove supportata. L’invio a Gemini è temporaneamente bloccato: prima verrà creata e verificata una copia PDF con oscuramento irreversibile dei dati personali. Il PDF originale non deve essere inviato a Gemini. L’app ti avviserà quando la protezione sarà attiva.</p>
     <div class="upc" style="margin-bottom:10px"><b>Lettore locale PDF + OCR italiano</b><span class="hint">PDF testuali: estrazione diretta. PDF scansionati e immagini: OCR sul dispositivo. I dati riconosciuti vengono mostrati in anteprima prima del salvataggio.</span><span class="tg w" id="aistat">Lettore locale pronto</span></div>
-    <div class="row"><button id="aip">Leggi busta paga</button></div>
+    <div class="row"><button id="aip">Leggi busta paga</button><button id="privacyReviewPayroll" type="button" hidden>Controlla privacy</button></div>
     <p class="hint" id="aist"></p>
     </div>
   </details>
@@ -885,9 +885,23 @@ function aiErr(x){
 const cleanPost=p=>String(p||"").replace(/\bVIGILANZA\s+FISSA\b/gi,"").replace(/A\.?O\.?U\.?C\.?\s*POLICLINICO(\s+DI)?\s+BARI/gi,"").replace(/P(?:iazza|\.?zza|\.)?\s*Giulio\s+Cesare,?\s*(?:n\.?\s*)?11(?:\s*[-–,]?\s*(?:70124\s*)?Bari)?/gi,"").replace(/\s*[-–]\s*[-–]\s*/g," - ").replace(/^[\s\-–,\/]+|[\s\-–,\/]+$/g,"").trim();
 let aiKind="p";
 $("aip").onclick=()=>{aiKind="p";$("aif").click()};$("ait").onclick=()=>{aiKind="s";$("aif").click()};
-let lastLocalDocumentResult=null;
+let lastLocalDocumentResult=null,lastLocalDocumentFile=null;
+async function openLastDocumentPrivacyReview(kind){
+ const result=lastLocalDocumentResult,file=lastLocalDocumentFile;
+ const status=$(kind==="p"?"aist":"aistHome");
+ if(!result||!file||!result.privacyReview){if(status)status.textContent="Prima leggi un documento: la revisione privacy non è disponibile.";return}
+ try{
+  if(status)status.textContent="Apertura revisione privacy locale…";
+  const module=await import("./src/core/privacy/privacy-review-ui.mjs");
+  const outcome=await module.openPrivacyReview({file,review:result.privacyReview});
+  if(status)status.textContent="Controllo visivo chiuso. Aree manuali aggiunte: "+outcome.manualMaskCount+". Nessun documento è stato inviato o modificato.";
+ }catch(error){if(status)status.textContent="Revisione privacy non riuscita: "+(error?.message||"errore locale");}
+}
+$("privacyReviewTurni").onclick=()=>openLastDocumentPrivacyReview("s");
+$("privacyReviewPayroll").onclick=()=>openLastDocumentPrivacyReview("p");
 async function aiImport(kind,f,st){
- lastLocalDocumentResult=null;
+ lastLocalDocumentResult=null;lastLocalDocumentFile=null;
+ $("privacyReviewTurni").hidden=true;$("privacyReviewPayroll").hidden=true;
  st.textContent="Lettura locale in preparazione…";let fase="apertura del documento";
  const aiBadge=$(kind==="p"?"aistat":"aistatHome");
  const showDiag=(txt)=>{let d=$("aidiag");if(!d){d=document.createElement("pre");d.id="aidiag";d.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.45;padding:10px;border:1px solid var(--line);border-radius:10px;margin:8px 0 0;background:var(--card)";st.after(d)}d.textContent=txt;};
@@ -916,6 +930,8 @@ async function aiImport(kind,f,st){
   if($("aidiag"))$("aidiag").remove();
   const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.472":"./shift-document-reader.js?v=3.472");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
+  lastLocalDocumentFile=f;
+  $(kind==="p"?"privacyReviewPayroll":"privacyReviewTurni").hidden=!lastLocalDocumentResult?.privacyReview;
   fase="riconoscimento locale e preparazione anteprima";
   let o;
   if(kind==="p"){
