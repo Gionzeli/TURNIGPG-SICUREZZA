@@ -113,3 +113,7 @@ La creazione della copia PDF raster viene ora rifiutata se non è stata aggiunta
 
 ### Regressione layout G4 — campione reale consultato, dati esclusi dai test
 È stato consultato localmente un cedolino G4 originale di due pagine per verificare la disposizione dei campi, senza inserire il PDF o i suoi dati personali nel repository. È stato aggiunto un test sintetico che riproduce le posizioni relative dei campi dipendente, matricola, cognome/nome, codice fiscale, comune di residenza e IBAN. Il test controlla la generazione dei candidati, non la copertura completa né la correttezza delle maschere. Le pagine restano da revisionare manualmente e la condivisione resta disabilitata.
+
+
+### Campo C/C nel cedolino Securpol
+Nel campione originale Securpol consultato localmente, l'ultima pagina presenta coordinate di conto corrente etichettate "C/C" e un QR. È stato aggiunto il riconoscimento di etichette C/C / conto corrente / numero conto / coordinate bancarie per segnalare il valore adiacente come candidato da oscurare. Il QR resta soggetto a rilevamento browser non garantito e controllo visivo pagina per pagina. Il PDF originale non è stato inserito nel repository e non è stato inviato a servizi remoti.
