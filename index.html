@@ -1221,7 +1221,8 @@ document.addEventListener("click",async e=>{
   if(confirm&&!rows.some(s=>s.start_time&&s.end_time)){snack("Per confermare il riposo lavorato serve almeno un turno con orario.");return;}
   if(confirm&&rows.some(s=>s.cycle_basis==="explicit_pdf"&&s.rest_role)){snack("Questa data ha già una causale di riposo esplicita nel PDF: non viene sovrascritta.");return;}
   const before=cloneData(S.shifts);
-  rows.forEach(s=>{
+  const targetRows=rows.filter(s=>s.start_time&&s.end_time);
+  targetRows.forEach(s=>{
    if(confirm){s.rest_role="weekly_rest";s.rest_worked=true;s.cycle_basis="user_confirmed";s.rest_confirmation_source="user";s.rest_confirmed_at=new Date().toISOString();}
    else if(s.rest_confirmation_source==="user"){
     delete s.rest_role;delete s.rest_worked;delete s.cycle_basis;delete s.rest_confirmation_source;delete s.rest_confirmed_at;
