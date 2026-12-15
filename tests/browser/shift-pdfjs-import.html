@@ -67,8 +67,10 @@
           throw new Error("Revisione privacy fail-closed non collegata al lettore turni.");
         }
         const visualReview = await openPrivacyReview({ file, review: parsed.privacyReview });
-        if (visualReview.manualMaskCount !== 1 || visualReview.shareAuthorized !== false) {
-          throw new Error("La revisione visiva locale non ha conservato il blocco di condivisione: "+JSON.stringify(visualReview));
+        if (visualReview.manualMaskCount !== 1 || visualReview.shareAuthorized !== false ||
+            visualReview.masksCoordinateSpace !== "normalized-page-fraction-0-to-1" ||
+            visualReview.masksByPage?.[0]?.masks?.length !== 1) {
+          throw new Error("La revisione visiva locale non ha conservato le maschere temporanee o il blocco di condivisione: "+JSON.stringify(visualReview));
         }
         const byType = type => shifts.filter(item => item.type === type);
         const has = (type, date, hours) => shifts.some(item => item.type === type && item.date === date && (hours === undefined || item.hours === hours));
