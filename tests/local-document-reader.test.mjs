@@ -942,3 +942,23 @@ test("classifica il compensativo lavorato come tale quando il PDF riporta anche 
   assert.equal(parsed[0].hours, 8);
   assert.match(parsed[0].post, /VARCO PRINCIPALE/);
 });
+
+
+test("Securpol settembre 2026: acquisisce 1-3 settembre dal PDF reale senza confondere ferie e riposi", () => {
+  const raw = `SECURPOL PUGLIA
+PERIODO: 01/09/2026 - 03/09/2026
+01/09/26 MAR FERIE - DA PIANO FERIE AZ
+02/09/26 MER TURNO DI RIPOSO
+03/09/26 GIO RIPOSO COMPENSATIVO (6+1+`;
+  const parsed = shift444.parseShiftCandidates(raw, raw);
+  assert.equal(parsed.length, 3, JSON.stringify(parsed, null, 2));
+  assert.deepEqual(parsed.map(x => [x.date, x.type]), [
+    ["2026-09-01", "ferie"],
+    ["2026-09-02", "riposo"],
+    ["2026-09-03", "riposo_compensativo"]
+  ]);
+  assert.ok(parsed.every(x => x.hours === 0 && !x.start_time && !x.end_time));
+  const classified = shift444.classifyGpgRestDays(parsed);
+  assert.equal(classified.find(x => x.date === "2026-09-02")?.type, "riposo");
+  assert.equal(classified.find(x => x.date === "2026-09-03")?.type, "riposo_compensativo");
+});
