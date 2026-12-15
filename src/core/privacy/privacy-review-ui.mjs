@@ -80,7 +80,7 @@ export function collectPrivacyCandidates(review) {
 }
 
 const categoryLabel = value => ({
-  fiscal_code:"Codice fiscale", iban:"IBAN", email:"Email", phone:"Telefono",
+  fiscal_code:"Codice fiscale", iban:"IBAN", email:"Email", phone:"Telefono", signature_label:"Etichetta firma: controllare e oscurare l’area della firma",
   identity_label:"Etichetta nome/intestatario", identity_value:"Nome/cognome",
   employee_id_label:"Etichetta matricola", employee_id_value:"Matricola",
   address_or_residence_label:"Etichetta indirizzo", address_value:"Indirizzo",
