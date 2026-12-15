@@ -35,7 +35,7 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
     day.explicitlyRoadTransport ||= shift.is_road_transport === true;
     byServiceDate.set(date, day);
     if (summary.sundayMinutes) sundayMinutes.set(date, (sundayMinutes.get(date) || 0) + summary.sundayMinutes);
-    if (!shift.is_piantonato) {
+    if (!shift.is_piantonato && shift.is_road_transport !== true) {
       if (summary.nightMinutes) pending.push({ date, code: "night_allowance_fixed", minutes: summary.nightMinutes, status: "post_type_not_confirmed", post: shift.post || "" });
     }
   }
