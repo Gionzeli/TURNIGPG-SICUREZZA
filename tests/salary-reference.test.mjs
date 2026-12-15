@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  HV17_GPG_BASE_PAY_COMPONENTS,
   makeSalaryComponent,
   parseItalianMoney,
   resolveSalaryReference,
@@ -99,4 +100,32 @@ test("makeSalaryComponent converts Italian formatted amounts and validates prove
   });
   assert.deepEqual(result.errors, []);
   assert.equal(result.component.amountCents, 150000);
+});
+
+
+test("published HV17 GPG minimum table resolves the correct level-4 pay by effective date", () => {
+  const april = resolveSalaryReference(
+    { ccnl: "HV17", section: "gpg", level: "4", date: "2026-11-30" },
+    HV17_GPG_BASE_PAY_COMPONENTS
+  );
+  assert.equal(april.basePayCents, 146888);
+  assert.equal(april.canClaimContractualMinimum, true);
+
+  const december = resolveSalaryReference(
+    { ccnl: "HV17", section: "gpg", level: "4", date: "2026-12-01" },
+    HV17_GPG_BASE_PAY_COMPONENTS
+  );
+  assert.equal(december.basePayCents, 152888);
+  assert.equal(december.canClaimContractualMinimum, true);
+});
+
+test("HV17 GPG base table does not apply to other sections or outside its dates", () => {
+  assert.equal(resolveSalaryReference(
+    { ccnl: "HV17", section: "security", level: "4", date: "2026-12-15" },
+    HV17_GPG_BASE_PAY_COMPONENTS
+  ).basePayCents, null);
+  assert.equal(resolveSalaryReference(
+    { ccnl: "HV17", section: "gpg", level: "4", date: "2027-01-01" },
+    HV17_GPG_BASE_PAY_COMPONENTS
+  ).basePayCents, null);
 });
