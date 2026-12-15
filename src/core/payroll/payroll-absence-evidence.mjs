@@ -31,8 +31,8 @@ export function reconcileAbsenceEvidence({ payrollLineAnalysis = {}, attendance 
     const attendanceMatches = attendance.filter(record => pattern.test(explicitCausal(record)));
     const shiftMatches = shifts.filter(record => {
       const type = String(record?.type || "").toLowerCase();
-      if (category === "weekly_rest_not_worked" && type === "riposo_lavorato") return false;
-      if (category === "compensatory_rest_not_worked" && type === "riposo_compensativo_lavorato") return false;
+      if (category === "weekly_rest_not_worked" && (type === "riposo_lavorato" || record?.rest_worked === true)) return false;
+      if (category === "compensatory_rest_not_worked" && (type === "riposo_compensativo_lavorato" || record?.rest_worked === true)) return false;
       if (category === "smonto" || category === "weekly_rest_not_worked" || category === "compensatory_rest_not_worked") {
         return pattern.test(explicitCausal(record));
       }
