@@ -185,6 +185,7 @@ export function buildLabourConsultantReport({
 
   const alerts = [];
   if (salary.status !== "complete") alerts.push("Retribuzione di riferimento incompleta o con componenti da verificare.");
+  if (salaryReconciliationItems.some(item => item.status === "amount_difference")) alerts.push("Paga base o scatti letti nel riquadro retributivo non coincidono con il riferimento HV17 per livello e decorrenza.");
   if (overtime.totalCandidateMinutes > 0) alerts.push("Straordinario candidato: verificare autorizzazione, recuperi e accordi applicabili.");
   if (attendanceCheck.status === "attention" || attendanceCheck.status === "review_required") {
     alerts.push("Il confronto turni/statino richiede verifica.");
