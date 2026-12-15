@@ -14,8 +14,10 @@ function findSummary(items, labelPattern, field) {
 
 export function adaptParsedPayroll(parsed = {}) {
   const sourceItems = Array.isArray(parsed.payroll_items) ? parsed.payroll_items : [];
+  const summaryLine = item => /^(?:TOTALE COMPETENZE|TOTALE LORDO|TOTALE TRATTENUTE|NETTO DEL MESE|NETTO BUSTA(?: ATTUALE)?)$/i.test(String(item?.label || "").trim());
+  const detailSourceItems = sourceItems.filter(item => !summaryLine(item));
   const warnings = [];
-  const lines = sourceItems.map((item, index) => ({
+  const lines = detailSourceItems.map((item, index) => ({
     id: `parser-line-${index + 1}`,
     code: item.code || "",
     label: item.label || "",
@@ -28,7 +30,7 @@ export function adaptParsedPayroll(parsed = {}) {
     evidence: item.evidence || ""
   })).filter(item => item.label);
 
-  if (lines.length !== sourceItems.length) warnings.push("Una o più righe del parser senza etichetta sono state escluse dal registro e richiedono revisione.");
+  if (lines.length !== detailSourceItems.length) warnings.push("Una o più righe di dettaglio del parser senza etichetta sono state escluse dal registro e richiedono revisione.");
 
   const gross = findSummary(sourceItems, /^TOTALE COMPETENZE$/i, "competence")
     ?? findSummary(sourceItems, /^TOTALE LORDO$/i, "competence");
