@@ -6,7 +6,7 @@ test("privacy candidate is covered only when manual black mask covers the entire
   const qr={x0:.2,y0:.2,x1:.4,y1:.4};
   assert.equal(privacyTargetCoveredByMask(qr,[{x0:.19,y0:.19,x1:.41,y1:.41}],1),true);
   assert.equal(privacyTargetCoveredByMask(qr,[{x0:.2,y0:.2,x1:.3,y1:.4}],1),false);
-  assert.equal(privacyTargetCoveredByMask(qr,[],.9),false);
+  assert.equal(privacyTargetCoveredByMask(qr,[],1),false);
   assert.equal(privacyTargetCoveredByMask(qr,[{x0:.2,y0:.2,x1:.4,y1:.4}],1),true);\n  assert.equal(privacyTargetCoveredByMask(qr,[{x0:.2,y0:.2,x1:.399,y1:.4}],1),false);
 });
 
