@@ -52,3 +52,36 @@ test("flags incomplete recognized detail without changing official totals", () =
   assert.equal(result.differenceFromOfficial, -50);
   assert.equal(result.reconciliationStatus, "detail_difference");
 });
+
+
+test("keeps negative conguagli visible without counting them as positive deductions", () => {
+  const result = summarizePayrollWithholdings([
+    { code: "INPS", label: "Contributi INPS", withholding: 100 },
+    { label: "Conguaglio IRPEF a credito", withholding: -25 },
+    { label: "Trattenuta sindacale", withholding: 0 }
+  ], 100);
+  assert.equal(result.totalClassified, 100);
+  assert.equal(result.positiveWithholdingLineCount, 1);
+  assert.equal(result.nonDeductionAdjustments.length, 2);
+  assert.equal(result.nonDeductionAdjustments[0].amount, -25);
+  assert.equal(result.reconciliationStatus, "matched");
+});
+
+test("does not report a false zero-total match when no positive withholding detail was read", () => {
+  const result = summarizePayrollWithholdings([
+    { label: "Conguaglio a credito", withholding: -10 },
+    { label: "Imponibile INPS", tax_base: 1800, withholding: null }
+  ], 150);
+  assert.equal(result.totalClassified, 0);
+  assert.equal(result.reconciliationStatus, "detail_missing");
+  assert.equal(result.positiveWithholdingLineCount, 0);
+});
+
+test("flags unreadable withholding values as incomplete detail", () => {
+  const result = summarizePayrollWithholdings([
+    { label: "Contributi INPS", withholding: 100 },
+    { label: "IRPEF", withholding: "non leggibile" }
+  ], 150);
+  assert.equal(result.reconciliationStatus, "detail_incomplete");
+  assert.equal(result.unreadableWithholdingLineCount, 1);
+});
