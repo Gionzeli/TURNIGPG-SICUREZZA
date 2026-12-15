@@ -68,3 +68,10 @@ Questa revisione è un inventario di candidati, non una conferma che i dati sian
 
 
 Il rasterizzatore controlla inoltre i marcatori JPEG prima della scansione: consente JFIF APP0 e i marcatori standard di profilo colore ICC/Adobe quando riconosciuti, e rifiuta EXIF/XMP/IPTC e i commenti JPEG; i marcatori APP non riconosciuti vengono rifiutati. Questo controllo riguarda i marcatori del JPEG prodotto dal canvas; non certifica da solo l'assenza di informazioni personali nei pixel e non abilita la condivisione.
+
+
+## Revisione visiva locale disponibile nell'app
+
+Dopo la lettura di un cedolino o di un PDF turni, l'app mostra il comando “Controlla privacy”. La finestra apre le pagine del documento originale solo nel browser, evidenzia i candidati geometrici disponibili e permette di aggiungere rettangoli manuali trascinando sul foglio. Le pagine senza geometria vengono segnalate esplicitamente. Il controllo ricorda anche di verificare a vista nomi, firme, QR/barcode e dati incorporati nelle immagini.
+
+Limite attuale: i rettangoli manuali sono temporanei, restano solo nell'anteprima e vengono persi quando si chiude la finestra. Non viene ancora prodotto un PDF oscurato e verificato; i candidati ambra non sono maschere applicate. Il comando serve a ispezionare il documento e non cambia l'importazione locale. Gemini rimane bloccato e nessun documento viene inviato.
