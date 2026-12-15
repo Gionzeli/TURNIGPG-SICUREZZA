@@ -17,6 +17,7 @@ import { calculateHv17GpgFixedAllowances } from "./hv17-gpg-fixed-allowances.mjs
 import { classifyGpgRestDays } from "./gpg-rest-cycle.mjs";
 import { calculateHv17WorkedWeeklyRest } from "./hv17-worked-weekly-rest.mjs";
 import { summarizePayrollWithholdings } from "./payroll-tax-summary.mjs";
+import { reconcilePayrollQuantityEvidence } from "./payroll-quantity-evidence.mjs";
 import { analyzePayrollLines } from "./payroll-line-classifier.mjs";
 import { reconcilePayrollLinesWithShiftEvidence } from "./payroll-shift-evidence.mjs";
 import { reconcileAbsenceEvidence } from "./payroll-absence-evidence.mjs";
@@ -109,6 +110,12 @@ export function buildLabourConsultantReport({
   const taxSummary = summarizePayrollWithholdings(payroll.lines || [], payroll.summary?.totalWithholding ?? null);
   const payrollLineAnalysis = analyzePayrollLines(payroll.lines || []);
   const payrollShiftEvidence = reconcilePayrollLinesWithShiftEvidence({ payrollLineAnalysis, time: { totals: timeTotals }, restCycle: { totals: restSummary } });
+  const payrollQuantityEvidence = reconcilePayrollQuantityEvidence({
+    payrollLines: payroll.lines || [],
+    overtimeAnalysis: overtime,
+    attendance: parsedPayroll?.attendance || null,
+    scheduleSystem
+  });
   const payrollAbsenceEvidence = reconcileAbsenceEvidence({ payrollLineAnalysis, attendance: attendanceRecords, shifts: restCycle });
   const contractRules = ccnl === "HV17" && section === "gpg"
     ? getHv17GpgEconomicRules({ date: competenceDate })
@@ -223,6 +230,7 @@ export function buildLabourConsultantReport({
   if (taxSummary.reconciliationStatus === "detail_difference") alerts.push("La somma delle trattenute classificate non coincide con il totale ufficiale: verificare voci non riconosciute o dettaglio incompleto.");
   if (expectedVsPaid.status === "attention") alerts.push("Una o più voci con importo contrattuale verificato non coincidono con il cedolino o non sono presenti.");
   if (payrollAbsenceEvidence.status === "review") alerts.push("Ferie, permessi, malattia o causali di riposo richiedono un confronto tra cedolino, statino e turni: una o più evidenze non coincidono o mancano.");
+  if (payrollQuantityEvidence.status === "review") alerts.push("Le quantità di straordinario del cedolino/statino non coincidono con i candidati ricavati dai turni: verificare le giornate indicate e le regole aziendali.");
   if (timeTotals.nightMinutes || timeTotals.sundayMinutes || timeTotals.holidayMinutes) {
     alerts.push("Le fasce notturne, domenicali e festive sono classificate in minuti; le maggiorazioni economiche restano subordinate a regole verificate.");
   }
@@ -255,6 +263,7 @@ export function buildLabourConsultantReport({
     taxes: taxSummary,
     payrollLineAnalysis,
     payrollShiftEvidence,
+    payrollQuantityEvidence,
     payrollAbsenceEvidence,
     expectedVsPaid,
     contractRules,
