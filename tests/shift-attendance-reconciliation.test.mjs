@@ -85,3 +85,21 @@ test("falls back to clock times when shift hours are blank", () => {
   assert.equal(result.status, "matched");
   assert.equal(result.days[0].shiftMinutes, 480);
 });
+
+
+test("includes explicitly worked compensatory rest and excludes the unworked weekly rest", () => {
+  const result = reconcileShiftAttendance({
+    shifts: [
+      { date: "2026-09-10", type: "riposo", hours: 0 },
+      { date: "2026-09-11", type: "riposo_compensativo_lavorato", hours: 8, start_time: "06:00", end_time: "14:00" }
+    ],
+    attendance: [
+      { date: "2026-09-10", ordinary_hours: 0, overtime_hours: 0 },
+      { date: "2026-09-11", ordinary_hours: 8, overtime_hours: 0 }
+    ]
+  });
+  assert.equal(result.status, "matched");
+  assert.equal(result.comparedDayCount, 1);
+  assert.deepEqual(result.excluded.shiftDatesWithoutAttendance, []);
+  assert.deepEqual(result.days.map(day => day.date), ["2026-09-11"]);
+});
