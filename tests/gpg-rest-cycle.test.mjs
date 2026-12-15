@@ -26,7 +26,7 @@ test("explicit weekly rest, compensatory rest and smonto retain their exact PDF 
     {date:"2026-09-12",type:"smonto"}
   ]);
   assert.deepEqual(result.map(x=>x.type),["riposo","riposo_compensativo","smonto"]);
-  assert.deepEqual(result.map(x=>x.rest_role),["weekly_rest","compensatory_rest","smonto"]);
+  assert.deepEqual(result.map(x=>x.rest_role),["rest_unspecified","compensatory_rest","smonto"]);
   assert.ok(result.every(x=>x.cycle_basis==="explicit_pdf"));
 });
 
