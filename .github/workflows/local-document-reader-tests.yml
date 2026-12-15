@@ -14,6 +14,9 @@ on:
       - "shift-document-reader.js"
       - "tests/browser/shift-pdfjs-import.html"
       - "index.html"
+      - "src/core/payroll/payroll-tax-summary.mjs"
+      - "src/core/payroll/labour-consultant-engine.mjs"
+      - "tests/payroll-tax-summary.test.mjs"
       - "tests/local-document-reader.test.mjs"
       - "tests/ocr-layout.test.mjs"
       - "tests/shift-absence-causes.test.mjs"
@@ -43,6 +46,8 @@ jobs:
           node --check local-document-reader.mjs
       - name: Run document parser tests
         run: node --test tests/local-document-reader.test.mjs tests/shift-absence-causes.test.mjs tests/ocr-layout.test.mjs tests/image-only-pdf.test.mjs tests/privacy-review-ui.test.mjs tests/privacy-target-coverage.test.mjs
+      - name: Test riepilogo trattenute consulente del lavoro
+        run: node --test tests/payroll-tax-summary.test.mjs
       - name: Test PDF.js reale e importazione turni in Chromium
         run: |
           npm install --no-save playwright@1.56.1
