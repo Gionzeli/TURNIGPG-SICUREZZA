@@ -3,7 +3,7 @@
  * Only explicit labels are compared: no absence, workday, or entitlement is inferred.
  */
 const normalize = value => String(value || "")
-  .normalize("NFD").replace(/[\u0300-\\u036f]/g, "")
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
   .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 const CATEGORY_PATTERNS = Object.freeze({
