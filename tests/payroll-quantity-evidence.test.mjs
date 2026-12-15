@@ -68,7 +68,7 @@ test("uses imported daily attendance overtime when no totals wrapper is supplied
     ],
     scheduleSystem:"6+1+1"
   });
-  assert.equal(result.attendanceMinutes,465);
+  assert.equal(result.attendanceOvertimeHours,7.75);
   assert.equal(result.differences.shiftVsAttendanceMinutes,1965);
   assert.equal(result.differences.payslipVsAttendanceMinutes,1965);
 });
