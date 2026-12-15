@@ -256,6 +256,7 @@ P.B.T.C. 1.281,43 SCATTI ANZ 15,00
 8019 LAV. STRAORD. NOTT.35% 8,00 10,11665 80,93
 866 INDENNITA' SESTO GIORNO 3,00 5,89286 17,68
 8025 LAVORO STRAORD. 25% 1,00 9,36727 9,37
+0001 CONTRIBUTI SOCIALI 1.593,00 9,19000 % 146,40
 173 QUATTORDICESIMA RES.MESE 1,00 108,03583 108,04
 9117 RATA ADDIZ.REGIONALE A.P. 26,27
 9119 RATA ADD.COMUNALE A.P. 10,74
@@ -290,6 +291,11 @@ FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES.
   assert.equal(find("LAVORO ORDINARIO (giorni)")?.quantity, "22,00");
   assert.equal(find("LAVORO ORDINARIO (giorni)")?.base, "58,92864");
   assert.equal(find("STRAOR. DOMEN./FEST. 50%")?.competence, 44.96);
+  assert.equal(find("STRAOR. DOMEN./FEST. 50%")?.quantity, "4,00");
+  assert.equal(find("STRAOR. DOMEN./FEST. 50%")?.base, "11,24072");
+  assert.equal(find("CONTRIBUTI SOCIALI")?.base, "1.593,00");
+  assert.equal(find("CONTRIBUTI SOCIALI")?.rate, "9,19000%");
+  assert.equal(find("CONTRIBUTI SOCIALI")?.withholding, 146.4);
   assert.equal(find("LAV.DOMEN. solo magg. 15%")?.competence, 35.97);
   assert.equal(find("LAV. STRAORD. NOTT.35%")?.competence, 80.93);
   assert.equal(find("INDENNITA' SESTO GIORNO")?.competence, 17.68);
