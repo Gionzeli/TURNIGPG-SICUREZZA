@@ -1,0 +1,65 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { reconcileWorkedRestQuantityEvidence } from "../src/core/payroll/payroll-rest-quantity-evidence.mjs";
+
+test("reports two paid non-goduti days without inventing their dates", () => {
+  const result = reconcileWorkedRestQuantityEvidence({
+    payrollLines: [{
+      label: "RIPOSI NON GODUTI 40%",
+      quantity: "2,00000",
+      unit: "GG",
+      competence: 167.29
+    }],
+    shifts: [
+      { date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00" },
+      { date: "2026-09-19", type: "riposo_compensativo", rest_role: "compensatory_rest" }
+    ]
+  });
+  assert.equal(result.status, "explicit_shift_evidence_missing");
+  assert.equal(result.paidDays, 2);
+  assert.equal(result.explicitWorkedRestDays, 0);
+  assert.deepEqual(result.explicitWorkedRestDates, []);
+  assert.equal(result.differenceDays, 2);
+});
+
+test("matches explicitly recorded worked weekly and compensatory rest days", () => {
+  const result = reconcileWorkedRestQuantityEvidence({
+    payrollLines: [{ label: "Riposi non goduti", quantity: "2,00", unit: "GG" }],
+    shifts: [
+      { date: "2026-09-10", type: "riposo_lavorato", rest_role: "weekly_rest" },
+      { date: "2026-09-19", type: "riposo_compensativo_lavorato", rest_role: "compensatory_rest" }
+    ]
+  });
+  assert.equal(result.status, "matched");
+  assert.equal(result.explicitWorkedRestDays, 2);
+  assert.deepEqual(result.explicitWorkedRestDates, ["2026-09-10", "2026-09-19"]);
+});
+
+test("flags a quantity difference only when explicit worked-rest dates exist", () => {
+  const result = reconcileWorkedRestQuantityEvidence({
+    payrollLines: [{ label: "Riposi non goduti", quantity: "2,00", unit: "GG" }],
+    shifts: [{ date: "2026-09-10", type: "riposo_lavorato", rest_role: "weekly_rest" }]
+  });
+  assert.equal(result.status, "quantity_difference");
+  assert.equal(result.differenceDays, 1);
+});
+
+test("does not treat an ordinary shift or an unworked rest as worked rest", () => {
+  const result = reconcileWorkedRestQuantityEvidence({
+    payrollLines: [{ label: "Riposi non goduti", quantity: "2,00", unit: "GG" }],
+    shifts: [
+      { date: "2026-09-10", type: "turno", start_time: "06:00", end_time: "14:00" },
+      { date: "2026-09-11", type: "riposo", rest_role: "weekly_rest" }
+    ]
+  });
+  assert.equal(result.status, "explicit_shift_evidence_missing");
+  assert.equal(result.explicitWorkedRestDays, 0);
+});
+
+test("does not guess when printed unit or quantity is unreadable", () => {
+  const result = reconcileWorkedRestQuantityEvidence({
+    payrollLines: [{ label: "Riposi non goduti", quantity: "2,00", unit: null }],
+    shifts: []
+  });
+  assert.equal(result.status, "paid_quantity_unreadable");
+});
