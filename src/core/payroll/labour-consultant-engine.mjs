@@ -7,6 +7,7 @@
 import { resolveSalaryReference } from "./salary-reference.mjs";
 import { adaptParsedPayroll } from "./payroll-ledger-adapter.mjs";
 import { summarizeShiftTime } from "./shift-premium-engine.mjs";
+import { allocateHv17GpgPremiumMinutes } from "./hv17-gpg-premium-allocation.mjs";
 import { analyzeHv17SixPlusOnePlusOne } from "./hv17-6-1-1-overtime.mjs";
 import { reconcileShiftAttendance } from "./shift-attendance-reconciliation.mjs";
 import { calculateMealVouchersFromShifts } from "./rule-catalog.mjs";
@@ -45,7 +46,8 @@ export function buildLabourConsultantReport({
   scheduleSystem = null,
   authorizedOvertimeDates = [],
   holidays = [],
-  workedRestRecords = []
+  workedRestRecords = [],
+  premiumAllocations = []
 } = {}) {
   if (!["gpg", "security", "portierato"].includes(section)) {
     throw new TypeError("section must be gpg, security or portierato");
@@ -108,6 +110,18 @@ export function buildLabourConsultantReport({
     totals.holidayMinutes += day.holidayMinutes;
     return totals;
   }, { workedMinutes: 0, nightMinutes: 0, sundayMinutes: 0, holidayMinutes: 0 });
+
+  const premiumSegments = timeAnalysis.flatMap((day, dayIndex) => day.segments.map((segment, segmentIndex) => ({
+    id: `${day.date || day.serviceDate || "shift-" + dayIndex}-${segmentIndex}`,
+    startMinute: segment.startMinute,
+    endMinute: segment.endMinute,
+    sunday: segment.sunday === true,
+    holiday: segment.holiday === true,
+    night: segment.night === true
+  })));
+  const premiumAllocation = section === "gpg" && ccnl === "HV17"
+    ? allocateHv17GpgPremiumMinutes({ segments: premiumSegments, allocations: premiumAllocations })
+    : { status: "not_applicable", premiumMinutes: {}, allocatedPremiumMinutes: 0, lines: [], sunday: { minutes: 0, amountCents: 0, status: "not_applicable", cumulationStatus: "not_applicable" } };
 
   const overtime = analyzeHv17SixPlusOnePlusOne({
     shifts,
@@ -253,6 +267,9 @@ export function buildLabourConsultantReport({
   if (["quantity_difference", "paid_quantity_unreadable", "conflicting_shift_rest_roles"].includes(payrollRestQuantityEvidence.status)) {
     alerts.push("La quantità dei riposi non goduti in cedolino richiede il collegamento alle giornate effettivamente lavorate nel ciclo 6+1+1.");
   }
+  if (premiumAllocation.sunday?.cumulationStatus === "pending_contractual_cumulation_review") {
+    alerts.push("Indennità domenicale presente insieme a una maggiorazione percentuale: verificare il cumulo contrattuale prima di confermare l’importo complessivo.");
+  }
   if (timeTotals.nightMinutes || timeTotals.sundayMinutes || timeTotals.holidayMinutes) {
     alerts.push("Le fasce notturne, domenicali e festive sono classificate in minuti; le maggiorazioni economiche restano subordinate a regole verificate.");
   }
@@ -276,6 +293,7 @@ export function buildLabourConsultantReport({
       }
     },
     time: { totals: timeTotals, days: timeAnalysis },
+    premiumAllocation,
     restCycle: { days: restCycle, totals: restSummary, rule: "Le causali esplicite dei PDF e le conferme manuali hanno precedenza. Solo la causale generica riposo può essere distinta usando il turno del giorno precedente: mattina = riposo settimanale, notte = smonto; turni misti o incompleti = non classificato. Il ciclo 6+1+1 da solo non crea causali." },
     overtime,
     workedWeeklyRest,
@@ -298,7 +316,9 @@ export function buildLabourConsultantReport({
       persistencePerformed: false,
       unverifiedPremiumAmountsApplied: false,
       taxWithholdingCalculated: false,
-      workedRestPremiumRequiresExplicitRecoveryAndDailyRate: true
+      workedRestPremiumRequiresExplicitRecoveryAndDailyRate: true,
+      percentagePremiumMinutesRequireExplicitNonOverlappingIntervals: true,
+      sundayPremiumCumulationRequiresContractualVerification: true
     }
   };
 }
