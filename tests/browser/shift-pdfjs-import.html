@@ -79,6 +79,7 @@
         const visualReview = await openPrivacyReview({ file, review: parsed.privacyReview });
         window.__privacyReviewTestFirstClosed = true;
         if (!(visualReview.redactedPdfBlob instanceof Blob) || visualReview.redactedPdfBlob.type !== "application/pdf" ||
+            visualReview.redactedPdfBlob.size <= 0 ||
             visualReview.redactionBuild?.safeToShare !== false || visualReview.redactionBuild?.shareAuthorized !== false ||
             visualReview.redactionBuild?.sourceDocumentHash !== await hashPrivacyReviewDocument(file) ||
             visualReview.redactionBuild?.redactedDocumentHash !== await hashPrivacyReviewDocument(visualReview.redactedPdfBlob) ||
@@ -156,7 +157,8 @@
           file, confirmedPageNumbers: visualReview.confirmedPageNumbers,
           masksByPage: visualReview.masksByPage, privacyTargetsByPage: visualReview.privacyTargetsByPage, scale: 1.7, quality: 1
         });
-        if (reviewedOutput.safeToShare !== false || reviewedOutput.shareAuthorized !== false ||
+        if (!(reviewedOutput.bytes instanceof Uint8Array) || reviewedOutput.bytes.byteLength <= 0 ||
+            reviewedOutput.safeToShare !== false || reviewedOutput.shareAuthorized !== false ||
             reviewedOutput.maskCount !== 1 || reviewedOutput.pagesRasterized !== 1 ||
             reviewedOutput.structuralVerification?.pixelMaskVerification?.pixelMaskAudit !== "full-mask-pixels-passed" ||
             reviewedOutput.structuralVerification?.pixelMaskVerification?.masksChecked !== 1 ||
