@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
-test("gli allegati restano separati tra account e i backup sono vincolati all'UID", async () => {
+test("gli allegati restano separati tra account, i backup sono vincolati all'UID e i vecchi file restano recuperabili", async () => {
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage();
@@ -24,6 +24,29 @@ test("gli allegati restano separati tra account e i backup sono vincolati all'UI
       const restoredA = await store.getSkillDocument("account-a", "same-document-id");
       const restoredText = await restoredA.blob.text();
       await store.deleteSkillDocument("account-a", "same-document-id");
+
+      const legacyDb = await new Promise((resolve, reject) => {
+        const request = indexedDB.open("turnigpg-private-documents-v1", 1);
+        request.onupgradeneeded = () => {
+          if (!request.result.objectStoreNames.contains("documents")) request.result.createObjectStore("documents", { keyPath: "id" });
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      await new Promise((resolve, reject) => {
+        const tx = legacyDb.transaction("documents", "readwrite");
+        tx.objectStore("documents").put({
+          id: "legacy-shared-doc", name: "vecchio-decreto.pdf", type: "application/pdf",
+          size: 20, blob: new Blob(["legacy document"], { type: "application/pdf" })
+        });
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      legacyDb.close();
+      const legacyRead = await store.getSkillDocument("account-a", "legacy-shared-doc");
+      const legacyExport = await store.exportSkillDocuments("account-a", ["legacy-shared-doc"]);
+      await store.deleteSkillDocument("account-a", "legacy-shared-doc");
+      const legacyStillPresent = await store.getSkillDocument("account-a", "legacy-shared-doc");
       return {
         savedName: savedA.name,
         savedText: await savedA.blob.text(),
@@ -31,7 +54,10 @@ test("gli allegati restano separati tra account e i backup sono vincolati all'UI
         crossAccountRestoreBlocked,
         missingAfterDelete: missingA === undefined,
         otherAccountStillIsolated: stillMissingB === undefined,
-        restoredText
+        restoredText,
+        legacyReadOnly: legacyRead?.legacySharedStore === true,
+        legacyBackupOwner: legacyExport[0]?.ownerId,
+        legacyPreserved: legacyStillPresent?.legacySharedStore === true
       };
     });
     assert.equal(result.savedName, "porto-armi.pdf");
@@ -41,6 +67,9 @@ test("gli allegati restano separati tra account e i backup sono vincolati all'UI
     assert.equal(result.missingAfterDelete, true);
     assert.equal(result.otherAccountStillIsolated, true);
     assert.equal(result.restoredText, "PDF sample for browser test");
+    assert.equal(result.legacyReadOnly, true);
+    assert.equal(result.legacyBackupOwner, "account-a");
+    assert.equal(result.legacyPreserved, true);
   } finally {
     await browser.close();
   }
