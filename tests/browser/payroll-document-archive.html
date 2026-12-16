@@ -1,54 +1,68 @@
 <!doctype html>
 <html lang="it">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Test archivio PDF locale</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Test archivi personali GPG</title></head>
 <body>
 <pre id="status">RUNNING</pre>
 <script type="module">
 import {openPayrollArchive, payrollArchiveDatabaseName} from "../../src/core/payroll/payroll-document-archive.mjs";
-const ownerId="browserArchiveTestUser";
-const databaseName=payrollArchiveDatabaseName(ownerId);
+import {openPayrollDocumentRequests} from "../../src/core/payroll/payroll-document-requests.mjs";
+const users=["browserArchiveUserA","browserArchiveUserB"];
 const status=document.querySelector("#status");
 const assert=(condition,message)=>{if(!condition)throw new Error(message);};
-const deleteDb=()=>new Promise((resolve,reject)=>{const r=indexedDB.deleteDatabase(databaseName);r.onsuccess=resolve;r.onerror=()=>reject(r.error);r.onblocked=()=>reject(new Error("Database bloccato"));});
+const deleteDb=name=>new Promise((resolve,reject)=>{const r=indexedDB.deleteDatabase(name);r.onsuccess=resolve;r.onerror=()=>reject(r.error);r.onblocked=()=>reject(new Error("Database bloccato: "+name));});
+const cleanup=async()=>{for(const uid of users){await deleteDb(payrollArchiveDatabaseName(uid));await deleteDb("turnigpg-payroll-requests-user-"+uid)}};
 try{
  if(sessionStorage.getItem("archive-test-stage")==="saved"){
-  const archive=await openPayrollArchive({ownerId});
+  const a=await openPayrollArchive({ownerId:users[0]}),b=await openPayrollArchive({ownerId:users[1]});
+  const ra=await openPayrollDocumentRequests({ownerId:users[0]}),rb=await openPayrollDocumentRequests({ownerId:users[1]});
   try{
-   const docs=await archive.list({month:"2026-11"});
-   assert(docs.length===2,"I PDF non persistono dopo il reload o risultano duplicati.");
-   const payroll=docs.find(d=>d.type==="cedolino");
-   const shifts=docs.find(d=>d.type==="turni");
+   const docsA=await a.list({month:"2026-11"}),docsB=await b.list({month:"2026-11"});
+   assert(docsA.length===2,"I PDF dell'account A non persistono dopo il reload.");
+   assert(docsB.length===1,"L'account B non vede esclusivamente il proprio PDF.");
+   const payroll=docsA.find(d=>d.type==="cedolino"),shifts=docsA.find(d=>d.type==="turni");
    assert(payroll&&shifts,"Tipologie documento non conservate.");
-   const doc=await archive.get(payroll.id);
-   assert(doc?.blob instanceof Blob && doc.blob.size>0,"PDF originale non recuperabile.");
-   const extraction=await archive.getExtraction(payroll.id);
+   const doc=await a.get(payroll.id);
+   assert(doc?.blob instanceof Blob&&doc.blob.size>0,"PDF originale non recuperabile.");
+   const extraction=await a.getExtraction(payroll.id);
    assert(extraction?.payload?.payrollItems?.[0]?.label==="Paga base","Estrazione non persistita.");
-   assert((await archive.list({month:"2026-12",type:"turni"})).length===1,"PDF turni a cavallo mese non visibile a dicembre.");
-   const context=await archive.consultantContext({months:["2026-12"]});
-   assert(context.documents.length===1 && context.documents[0].extraction.shifts[0].date==="2026-12-01","Contesto consulente cross-mese incompleto.");
-   await archive.remove(payroll.id);
-   await archive.remove(shifts.id);
-   assert((await archive.list({month:"2026-11"})).length===0,"Eliminazione documento non riuscita.");
-   assert(await archive.getExtraction(payroll.id)===undefined,"Estrazione non eliminata insieme al PDF.");
-  }finally{archive.close();}
+   assert((await a.list({month:"2026-12",type:"turni"})).length===1,"PDF turni a cavallo mese non visibile a dicembre.");
+   const context=await a.consultantContext({months:["2026-12"]});
+   assert(context.documents.length===1&&context.documents[0].extraction.shifts[0].date==="2026-12-01","Contesto consulente cross-mese incompleto.");
+   assert((await b.get(payroll.id))===undefined,"L'account B può leggere l'ID del PDF dell'account A.");
+   const reqA=await ra.list({month:"2026-11"}),reqB=await rb.list({month:"2026-11"});
+   assert(reqA.length===1&&reqB.length===1,"Le richieste dei due account non sono separate.");
+   assert(reqA[0].id!==reqB[0].id,"Gli identificativi delle richieste non sono indipendenti.");
+   await a.remove(payroll.id);await a.remove(shifts.id);
+   assert((await a.list({month:"2026-11"})).length===0,"Eliminazione documenti A non riuscita.");
+   assert((await b.list({month:"2026-11"})).length===1,"Eliminando A è stato modificato l'archivio B.");
+   assert(await a.getExtraction(payroll.id)===undefined,"Estrazione non eliminata insieme al PDF.");
+   await ra.remove(reqA[0].id);
+   assert((await rb.list({month:"2026-11"})).length===1,"Eliminando una richiesta A è stata modificata la coda B.");
+  }finally{a.close();b.close();ra.close();rb.close();}
+  await cleanup();
   sessionStorage.removeItem("archive-test-stage");
-  status.textContent="PASS — persistenza dopo reload, PDF originale, estrazione, contesto consulente, deduplicazione ed eliminazione.";
+  status.textContent="PASS — persistenza, PDF originali, estrazioni, archivio e richieste isolati tra due UID, eliminazione indipendente e contesto consulente.";
  }else{
-  await deleteDb();
-  const archive=await openPayrollArchive({ownerId});
+  await cleanup();
+  const a=await openPayrollArchive({ownerId:users[0]}),b=await openPayrollArchive({ownerId:users[1]});
+  const ra=await openPayrollDocumentRequests({ownerId:users[0]}),rb=await openPayrollDocumentRequests({ownerId:users[1]});
   try{
    const blob=new Blob(["%PDF-1.4\narchivio test locale\n%%EOF"],{type:"application/pdf"});
    const meta={type:"cedolino",month:"2026-11",company:"SECURPOL",label:"test"};
-   const extraction={payrollItems:[{label:"Paga base",amount:1468.88}]};
-   const first=await archive.save({blob,meta,extraction,sourceName:"cedolino-test.pdf"});
-   assert(first.status==="saved","Primo salvataggio non riuscito.");
-   const second=await archive.save({blob,meta,extraction,sourceName:"cedolino-test-duplicato.pdf"});
-   assert(second.status==="duplicate","Duplicato non riconosciuto.");
-   assert((await archive.list({month:"2026-11"})).length===1,"Il duplicato è stato salvato.");
-   const shiftBlob=new Blob(["%PDF-1.4\\nturni cross month\\n%%EOF"],{type:"application/pdf"});
-   const shiftSave=await archive.save({blob:shiftBlob,meta:{type:"turni",month:"2026-11",company:"SECURPOL",periodStart:"2026-11-27",periodEnd:"2026-12-03"},extraction:{shifts:[{date:"2026-12-01",start_time:"06:00",end_time:"14:00",post:"Varco"}]},sourceName:"turni-novembre-dicembre.pdf"});
-   assert(shiftSave.status==="saved","PDF turni a cavallo mese non salvato.");
-  }finally{archive.close();}
+   const first=await a.save({blob,meta,extraction:{payrollItems:[{label:"Paga base",amount:1468.88}]},sourceName:"cedolino-test.pdf"});
+   assert(first.status==="saved","Primo salvataggio A non riuscito.");
+   const second=await a.save({blob,meta,sourceName:"duplicato.pdf"});
+   assert(second.status==="duplicate","Duplicato A non riconosciuto.");
+   assert((await a.list({month:"2026-11"})).length===1,"Il duplicato A è stato salvato.");
+   assert((await b.list({month:"2026-11"})).length===0,"L'account B vede l'archivio A.");
+   const shiftBlob=new Blob(["%PDF-1.4\nturni cross month\n%%EOF"],{type:"application/pdf"});
+   await a.save({blob:shiftBlob,meta:{type:"turni",month:"2026-11",company:"SECURPOL",periodStart:"2026-11-27",periodEnd:"2026-12-03"},extraction:{shifts:[{date:"2026-12-01",start_time:"06:00",end_time:"14:00",post:"Varco"}]},sourceName:"turni-novembre-dicembre.pdf"});
+   const other=await b.save({blob,meta,extraction:{payrollItems:[{label:"Paga base",amount:1400}]},sourceName:"cedolino-B.pdf"});
+   assert(other.status==="saved","Stesso PDF non archiviabile in account B.");
+   await ra.create({type:"cedolino",month:"2026-11",company:"SECURPOL",note:"richiesta A"});
+   await rb.create({type:"cedolino",month:"2026-11",company:"SECURPOL",note:"richiesta B"});
+   assert((await ra.list()).length===1&&(await rb.list()).length===1,"Creazione richieste indipendenti non riuscita.");
+  }finally{a.close();b.close();ra.close();rb.close();}
   sessionStorage.setItem("archive-test-stage","saved");
   location.reload();
  }
