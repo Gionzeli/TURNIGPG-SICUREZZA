@@ -311,7 +311,7 @@ export async function openPrivacyReview({ file, review } = {}) {
   draw.addEventListener("click",()=>{drawMode=!drawMode;canvas.dataset.drawMode=String(drawMode);draw.textContent=drawMode?"Termina aggiunta aree":"Aggiungi area da oscurare";status.textContent=drawMode?"Trascina sul documento per delimitare un'area.":"Modalità disegno disattivata."});
   undo.addEventListener("click",()=>{const list=getMasks(pageNumber);if(list.length){list.pop();manualMasks.set(pageNumber,list);reviewedPages.delete(pageNumber);void persistReview()}renderPage()});
   visualCheck.addEventListener("change",()=>{
-    if(!visualCheck.checked&&reviewedPages.has(pageNumber)){reviewedPages.delete(pageNumber);void persistReview();}
+    if(!visualCheck.checked&&reviewedPages.has(pageNumber)){reviewedPages.delete(pageNumber);void persistReview();renderPage();}
   });
   markReviewed.addEventListener("click",()=>{
     if(reviewedPages.has(pageNumber)){reviewedPages.delete(pageNumber);visualCheck.checked=false;void persistReview();renderPage();return;}
