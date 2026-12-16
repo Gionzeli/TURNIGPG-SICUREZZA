@@ -92,6 +92,10 @@ jobs:
             const drawingState = await previewCanvas.evaluate(canvas => ({mode:canvas.dataset.drawMode,down:canvas.dataset.pointerDown,up:canvas.dataset.pointerUp,mask:canvas.dataset.lastMask}));
             assert.deepEqual(drawingState, {mode:"true",down:"true",up:"true",mask:"true"}, "Interazione di disegno maschera non completata.");
             await review.getByRole("button", { name: "Segna pagina controllata" }).click();
+            assert.match(await review.locator("p").filter({ hasText: "Conferma bloccata" }).textContent() || "", /prima spunta/i,
+              "La revisione deve bloccare la conferma senza presa visione esplicita.");
+            await review.getByRole("checkbox").check();
+            await review.getByRole("button", { name: "Segna pagina controllata" }).click();
             const downloadPromise = page.waitForEvent("download");
             await review.getByRole("button", { name: "Crea copia PDF oscurata" }).click();
             const redactedDownload = await downloadPromise;
