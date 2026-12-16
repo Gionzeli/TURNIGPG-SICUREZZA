@@ -209,3 +209,12 @@ La copia di prova è stata ricostruita come PDF raster image-only, senza copiare
 La tabella presenze, le voci retributive e gli importi non coperti dalle maschere restano visibili. Il file di prova e il campione originale sono rimasti locali e non sono stati aggiunti al repository né inviati a servizi esterni.
 
 **Limite fondamentale:** questa prova è stata realizzata con uno script locale di audit e PyMuPDF, non con buildReviewedImageOnlyPdf né con la finestra di revisione dell'app. Dimostra che una rasterizzazione manuale con queste aree può preservare il cedolino utile eliminando il livello testuale e i metadati, ma non certifica ancora il generatore dell'app, la precisione delle sue maschere o l'assenza di ogni dato personale nei pixel. safeToShare=false, LOCAL_REDACTION_VERIFIED=false; Gemini resta bloccato.
+
+
+## Rettifica della prima prova e seconda copia locale — 16/12/2026
+
+La prima copia di prova descritta sopra NON era sufficientemente oscurata: l'ispezione visiva ha rilevato che le intestazioni ripetute alle pagine 2 e 3 conservavano dati identificativi e codice fiscale. La precedente frase sul superamento dei controlli OCR va quindi letta solo come esito dei pattern OCR, non come prova di anonimizzazione; la copia iniziale non è autorizzata alla condivisione.
+
+È stata creata una seconda copia locale di audit aggiungendo l'oscuramento dell'intera fascia anagrafica superiore delle pagine 2 e 3. Verifica indipendente sulla seconda copia: 3 pagine; testo PDF estraibile vuoto su tutte; una sola immagine raster per pagina; metadati documentali vuoti; nessun elemento annotativo o widget; scansione OCR locale senza corrispondenze per i pattern di codice fiscale e IBAN. Le tabelle presenze e le voci economiche restano leggibili. La seconda copia è un artefatto temporaneo di audit, non generato dall'app e non autorizzato alla condivisione.
+
+Resta da replicare la maschera delle intestazioni ripetute nella finestra privacy dell'app, verificare che la revisione mostri chiaramente i candidati di tutte le pagine e produrre la copia attraverso buildReviewedImageOnlyPdf. `safeToShare=false`, `LOCAL_REDACTION_VERIFIED=false`; Gemini resta bloccato.
