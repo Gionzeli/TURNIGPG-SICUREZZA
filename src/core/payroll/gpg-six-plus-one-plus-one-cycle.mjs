@@ -3,7 +3,7 @@
  * Non trasforma automaticamente una giornata lavorata in straordinario:
  * segnala solo sequenze documentate e giornate da verificare.
  */
-const ISO = /^\\d{4}-\\d{2}-\\d{2}$/;
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
 function validDate(value) {
   if (!ISO.test(String(value || ""))) return false;
   const d = new Date(value + "T00:00:00.000Z");
@@ -47,8 +47,8 @@ export function analyzeGpgSixPlusOnePlusOne(shifts = []) {
     const day8RoleValid = day8.role === "compensatory_rest";
     cycles.push({
       startDate: start, workedDates: firstSix.map(x => x.date),
-      seventhDate: day7.date, seventhRole: day7.role,
-      eighthDate: day8.date, eighthRole: day8.role,
+      seventhDate: day7.date, seventhRole: day7.role, seventhWorked: day7.hasWork,
+      eighthDate: day8.date, eighthRole: day8.role, eighthWorked: day8.hasWork,
       status: day7RoleValid && day8RoleValid ? "cycle_confirmed" : "cycle_needs_review",
       reasons: [
         ...(!day7RoleValid ? ["settimo_giorno_non_classificato_come_riposo_o_smonto"] : []),
