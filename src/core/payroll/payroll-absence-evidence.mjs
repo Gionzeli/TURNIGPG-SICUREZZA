@@ -44,7 +44,16 @@ export function reconcileAbsenceEvidence({ payrollLineAnalysis = {}, attendance 
       : paid.length ? "paid_line_without_attendance_causal"
       : hasEvidence ? "attendance_causal_without_paid_line"
       : "no_explicit_evidence";
+    const paidQuantities = paid.filter(line => line.quantity !== null && line.quantity !== undefined && line.quantity !== "")
+      .map(line => ({ label: line.label, quantity: line.quantity, unit: line.unit ?? null,
+        period: line.period ?? null, yearToDate: line.year_toDate ?? line.year_to_date ?? null }));
+    const shiftHours = shiftMatches.reduce((sum, record) => {
+      const value = Number(record.hours);
+      return Number.isFinite(value) && value > 0 ? sum + value : sum;
+    }, 0);
+    const shiftHoursKnown = shiftMatches.some(record => Number.isFinite(Number(record.hours)) && Number(record.hours) > 0);
     return { category, paidLineCount: paid.length, paidLabels: paid.map(line => line.label),
+      paidQuantities, shiftHours: shiftHoursKnown ? Number(shiftHours.toFixed(2)) : null,
       attendanceRecordCount: attendanceMatches.length, attendanceDates: [...new Set(attendanceMatches.map(record => record.date).filter(Boolean))].sort(),
       shiftRecordCount: shiftMatches.length, shiftDates: [...new Set(shiftMatches.map(record => record.date).filter(Boolean))].sort(), status };
   });
