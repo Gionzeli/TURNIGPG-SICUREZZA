@@ -267,7 +267,9 @@ export async function openPrivacyReview({ file, review } = {}) {
     await persistReview();
     if(settled)return;
     settled=true;overlay.remove();
-    try{pdf?.destroy?.()}catch{}
+    // Wait for PDF.js teardown before resolving close: immediate reopen must not
+    // race worker cleanup and cancel the next document's page render.
+    try{await pdf?.destroy?.()}catch{}
     try{imageBitmap?.close?.()}catch{}
     resolveClosed({
       closed:true,
