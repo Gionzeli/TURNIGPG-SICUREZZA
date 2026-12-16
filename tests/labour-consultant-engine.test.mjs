@@ -58,10 +58,14 @@ test("keeps unavailable contract amounts pending and does not calculate tax or p
     section: "security",
     level: "4",
     competenceDate: "2026-09-18",
-    shifts: [{ date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", hours: 8, post: "Postazione" }]
+    shifts: [
+      { date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", hours: 8, post: "Postazione" },
+      { date: "2026-09-19", type: "ferie", start_time: "08:00", end_time: "16:00", hours: 8, post: "Assenza" }
+    ]
   });
   assert.equal(report.salary.basePay, null);
   assert.equal(report.salary.status, "incomplete");
+  assert.equal(report.time.totals.workedMinutes, 480);
   assert.equal(report.time.totals.nightMinutes, 480);
   assert.equal(report.mealVouchers.count, 0);
   assert.equal(report.safeguards.unverifiedPremiumAmountsApplied, false);
