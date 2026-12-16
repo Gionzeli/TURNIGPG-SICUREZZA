@@ -326,6 +326,9 @@ export function buildLabourConsultantReport({
   if (payroll.reconciliation?.status === "attention") alerts.push("Il cedolino presenta una differenza aritmetica o di dettaglio.");
   if (payroll.reconciliation?.status === "incomplete") alerts.push("Il cedolino non contiene tutti i totali ufficiali necessari.");
   if (taxSummary.reconciliationStatus === "detail_difference") alerts.push("La somma delle trattenute classificate non coincide con il totale ufficiale: verificare voci non riconosciute o dettaglio incompleto.");
+  if (["detail_incomplete", "detail_missing", "official_total_missing"].includes(taxSummary.reconciliationStatus)) {
+    alerts.push("Il controllo delle trattenute è incompleto: mancano righe leggibili o il totale ufficiale del cedolino. Nessuna trattenuta mancante viene stimata.");
+  }
   if (expectedVsPaid.status === "attention") alerts.push("Una o più voci con importo contrattuale verificato non coincidono con il cedolino o non sono presenti.");
   if (payrollAbsenceEvidence.status === "review") alerts.push("Ferie, permessi, malattia o causali di riposo richiedono un confronto tra cedolino, statino e turni: una o più evidenze non coincidono o mancano.");
   if (payrollAbsenceProgression?.status === "review") alerts.push("Il saldo ferie/permessi non coincide con il mese precedente oppure manca un saldo esplicito: verificare i due cedolini.");
@@ -366,7 +369,7 @@ export function buildLabourConsultantReport({
     "missing_from_payslip", "ambiguous_paid_lines"
   ]);
   const incompleteStatuses = new Set([
-    "incomplete", "not_provided", "not_compared", "not_applicable",
+    "incomplete", "not_provided", "not_compared", "not_applicable", "detail_incomplete", "detail_missing", "official_total_missing",
     "paid_quantity_missing", "shift_evidence_missing", "no_paid_line",
     "no_verified_expectations", "informational"
   ]);
