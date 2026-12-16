@@ -92,10 +92,51 @@ async function getLegacySkillDocument(id) {
 export async function getSkillDocument(ownerId, id) {
   skillDocumentDatabaseName(ownerId);
   if (!id) return null;
-  const current = await withStore(ownerId, "readonly", store => store.get(String(id)));
-  if (current) return current;
-  // Read-only compatibility: old shared attachments remain recoverable, never migrated or deleted automatically.
-  return getLegacySkillDocument(id);
+  // Account-scoped reads never fall back to the old shared database.
+  return withStore(ownerId, "readonly", store => store.get(String(id)));
+}
+
+/**
+ * Explicit recovery path for an attachment from the old shared database.
+ * The legacy record is never modified or deleted. Call only after the user
+ * has identified the document and confirmed that it belongs in this account.
+ */
+export async function recoverLegacySkillDocument(ownerId, id) {
+  skillDocumentDatabaseName(ownerId);
+  if (!id) throw new TypeError("Identificativo documento storico non valido.");
+  const legacy = await getLegacySkillDocument(String(id));
+  if (!legacy) return { status: "not_found", document: null };
+  if (!(legacy.blob instanceof Blob)) throw new Error("Il documento storico non contiene un file recuperabile.");
+  const check = validateSkillDocument({
+    name: legacy.name, type: legacy.type,
+    size: Number(legacy.size || legacy.blob.size)
+  });
+  if (!check.ok || legacy.blob.size !== check.size) {
+    throw new Error("Il documento storico non supera i controlli di formato o dimensione: nessuna copia è stata creata.");
+  }
+  const current = await getSkillDocument(ownerId, id);
+  if (current) {
+    const [existingBytes, legacyBytes] = await Promise.all([
+      current.blob?.arrayBuffer?.(), legacy.blob.arrayBuffer()
+    ]);
+    if (!existingBytes || existingBytes.byteLength !== legacyBytes.byteLength ||
+        new Uint8Array(existingBytes).some((value, index) => value !== new Uint8Array(legacyBytes)[index])) {
+      throw new Error("Esiste già un documento diverso con questo identificativo nell'archivio personale: nessun dato è stato sovrascritto.");
+    }
+    return { status: "already_recovered", document: { id: current.id, name: current.name, type: current.type, size: current.size }, legacyPreserved: true };
+  }
+  const recovered = await saveSkillDocument(ownerId, String(id), new File(
+    [legacy.blob], check.name, { type: check.type, lastModified: Date.now() }
+  ));
+  const verified = await getSkillDocument(ownerId, id);
+  const [writtenBytes, sourceBytes] = await Promise.all([
+    verified?.blob?.arrayBuffer?.(), legacy.blob.arrayBuffer()
+  ]);
+  if (!writtenBytes || writtenBytes.byteLength !== sourceBytes.byteLength ||
+      new Uint8Array(writtenBytes).some((value, index) => value !== new Uint8Array(sourceBytes)[index])) {
+    throw new Error("Verifica della copia storica non riuscita. L'originale storico è stato conservato.");
+  }
+  return { status: "recovered", document: recovered, legacyPreserved: true, verified: true };
 }
 
 export async function deleteSkillDocument(ownerId, id) {
