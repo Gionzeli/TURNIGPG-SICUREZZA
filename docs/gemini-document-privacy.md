@@ -186,3 +186,11 @@ Le sezioni precedenti descrivono anche passaggi intermedi e non devono essere le
 - La revisione visiva ha confermato che le aree da controllare non sono limitate alla prima pagina: dati anagrafici e indirizzo nella pagina iniziale; identificativi del dipendente e codice fiscale nelle pagine successive; coordinate bancarie e QR nella pagina finale.
 - Non sono stati copiati nel repository nomi, codici, coordinate bancarie o altri valori personali. Il PDF originale resta invariato.
 - Questa ispezione serve a individuare i casi da coprire nel test Securpol; non è stata prodotta né validata una copia oscurata reale. Le maschere devono essere applicate e confermate pagina per pagina nel generatore dell'app, poi sottoposte a verifica indipendente. Gemini resta bloccato.
+
+
+## Layout Securpol e stabilità PDF.js — versione 3.485
+- Il rilevatore privacy classifica ora anche la dicitura `Codice dipendente` come identificativo del lavoratore, oltre a `Matricola`; la regressione usa valori sintetici e non include dati del cedolino reale.
+- La chiusura della finestra di revisione attende `pdf.destroy()` prima di risolvere la Promise di chiusura. Questo evita la riapertura mentre PDF.js sta ancora smantellando il documento/worker precedente.
+- Test browser di chiusura e riapertura, classificazione Securpol e controlli parser superati sul commit `58fd4b02c851362fe3dde4976ba840621e139ed2`.
+- Versione PWA e Service Worker allineata a `3.485`; tutti e tre i workflow sul commit finale `f78f669c58d478592e3eb3b1fa2e2897589ed78d` sono terminati con esito `success`.
+- La revisione del layout reale Securpol è rimasta locale e non ha prodotto una copia oscurata. L'esito non autorizza Gemini: `safeToShare=false` e `LOCAL_REDACTION_VERIFIED=false` restano invariati.
