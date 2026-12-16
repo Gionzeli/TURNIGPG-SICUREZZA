@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.480",
+    "d": "2026-12-16",
+    "t": "Controllo privacy: conferma visiva obbligatoria per ogni pagina",
+    "b": "Prima di contrassegnare una pagina come controllata, l’app richiede una conferma esplicita di aver esaminato l’intera pagina, incluse firme, timbri, QR/barcode e dati personali incorporati nelle immagini. La conferma è salvata insieme alla revisione locale e viene azzerata se si modifica una maschera. I candidati automatici devono comunque essere coperti al 100%. La copia resta non certificata e Gemini continua a essere bloccato."
+  },
+  {
     "v": "3.479",
     "d": "2026-12-16",
     "t": "Revisione privacy: maschere salvate sul dispositivo",
