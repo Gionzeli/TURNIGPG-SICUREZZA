@@ -81,7 +81,7 @@ export function inspectJpegMetadata(value) {
     }
     const payloadStart = offset + 2;
     const isIccColorProfile = marker === 0xe2 && segmentLength >= 14 &&
-      String.fromCharCode(...bytes.subarray(payloadStart, payloadStart + 12)) === "ICC_PROFILE\\0";
+      String.fromCharCode(...bytes.subarray(payloadStart, payloadStart + 12)) === "ICC_PROFILE\0";
     const isAdobeColorTransform = marker === 0xee && segmentLength >= 7 &&
       String.fromCharCode(...bytes.subarray(payloadStart, payloadStart + 5)) === "Adobe";
     if (((marker >= 0xe1 && marker <= 0xef) && !isIccColorProfile && !isAdobeColorTransform) || marker === 0xfe) {
