@@ -112,7 +112,9 @@ test("Securpol September keeps meal vouchers and COASCO figurative amount outsid
   assert.deepEqual(result.nonCashItems.map(item => item.amount), [68.77, 1468.88]);
   assert.equal(result.substitute_tax.total, 3.39);
   assert.equal(result.substitute_tax.count, 1);
-  assert.equal(result.other.total, 298.14);
+  assert.equal(result.inps.total, 205.31);
+  assert.equal(result.inps.count, 1);
+  assert.equal(result.other.total, 89.44);
   assert.equal(result.reconciliationStatus, "matched");
 });
 
