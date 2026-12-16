@@ -310,13 +310,18 @@ export async function openPrivacyReview({ file, review } = {}) {
   next.addEventListener("click",()=>{if(pageNumber<pageCount){pageNumber++;renderPage()}});
   draw.addEventListener("click",()=>{drawMode=!drawMode;canvas.dataset.drawMode=String(drawMode);draw.textContent=drawMode?"Termina aggiunta aree":"Aggiungi area da oscurare";status.textContent=drawMode?"Trascina sul documento per delimitare un'area.":"Modalità disegno disattivata."});
   undo.addEventListener("click",()=>{const list=getMasks(pageNumber);if(list.length){list.pop();manualMasks.set(pageNumber,list);reviewedPages.delete(pageNumber);void persistReview()}renderPage()});
+  visualCheck.addEventListener("change",()=>{
+    if(!visualCheck.checked&&reviewedPages.has(pageNumber)){reviewedPages.delete(pageNumber);void persistReview();}
+  });
   markReviewed.addEventListener("click",()=>{
-    if(reviewedPages.has(pageNumber)){reviewedPages.delete(pageNumber);void persistReview();renderPage();return;}
+    if(reviewedPages.has(pageNumber)){reviewedPages.delete(pageNumber);visualCheck.checked=false;void persistReview();renderPage();return;}
     const targets=privacyTargetsByPage.get(pageNumber)||[];
     const masks=getMasks(pageNumber);
-    const uncovered=targets.filter(target=>!privacyTargetCoveredByMask(target,masks,1.0));
-    if(uncovered.length){
-      status.textContent="Conferma bloccata: "+uncovered.length+" riquadri automatici (PII/QR/barcode) non risultano coperti da maschere manuali nere per il 100% (copertura completa). Oscurali, poi riprova. Firma e timbri restano controllo visivo.";
+    if(!canConfirmPrivacyPage({visualInspectionConfirmed:visualCheck.checked,targets,masks})){
+      const uncovered=targets.filter(target=>!privacyTargetCoveredByMask(target,masks,1.0));
+      status.textContent=!visualCheck.checked
+        ?"Conferma bloccata: prima spunta la conferma di controllo visivo completo, incluse firme, timbri, QR/barcode e dati nelle immagini."
+        :"Conferma bloccata: "+uncovered.length+" riquadri automatici (PII/QR/barcode) non sono coperti al 100%. Oscurali e riprova.";
       return;
     }
     reviewedPages.add(pageNumber);void persistReview();renderPage();
