@@ -938,7 +938,7 @@ async function archiveImportedDocument({file,type,month,company,extraction,perio
   const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=2");
   const archive=await archiveModule.openPayrollArchive({ownerId:ME});
   try{
-   const result=await archive.save({blob:file,sourceName:file.name||"documento.pdf",meta:{type,month,company,periodStart,periodEnd,label:file.name||""},extraction});
+   const result=await archive.save({blob:file,sourceName:file.name||"documento.pdf",meta:{type,month,company,periodStart,periodEnd,label:file.name||""},source:{channel:"device_file_picker",reference:"Importazione confermata dall’app Turni GPG"},extraction});
    return result.status==="duplicate"?"PDF già presente nell'archivio": "PDF originale archiviato sul dispositivo";
   }finally{archive.close();}
  }catch(error){
