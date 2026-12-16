@@ -347,7 +347,15 @@ export async function openPrivacyReview({ file, review } = {}) {
   });
   canvas.addEventListener("pointercancel",()=>{drawing=false;start=null;renderPage()});
 
-  async function renderPage() {
+  // Serialize PDF.js renders: resizing/reusing the same canvas while a prior
+  // render task is active makes PDF.js reject with RenderingCancelledException.
+  let renderQueue=Promise.resolve();
+  function renderPage(){
+    const queued=renderQueue.catch(()=>{}).then(renderPageNow);
+    renderQueue=queued;
+    return queued;
+  }
+  async function renderPageNow() {
     canvas.dataset.ready="false";
     status.textContent="Caricamento pagina "+pageNumber+"…";
     prev.disabled=pageNumber<=1; next.disabled=pageNumber>=pageCount;
