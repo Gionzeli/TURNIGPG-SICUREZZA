@@ -1,6 +1,23 @@
 [
-  {"v":"3.520","d":"2026-12-16","t":"Prima previsione del lordo maturato","b":"Il Consulente mostra un lordo provvisorio parziale composto dalla retribuzione fissa mensile e dalle sole indennità già calcolate con dati e regole verificati. Straordinari, maggiorazioni non valorizzate e trattenute restano distinti: nessun importo viene inventato."},
-  {"v":"3.519","d":"2026-12-16","t":"Altro diventa una schermata autonoma","b":"Quando si apre Altro, la schermata precedente viene nascosta e restano visibili soltanto le quattro voci del menu. Se si richiude Altro si torna alla sezione precedente; scegliendo una voce si apre direttamente la relativa pagina. Navigazione, app e Service Worker allineati alla versione 3.519."},{
+  {
+    "v": "3.521",
+    "d": "2026-12-16",
+    "t": "Corretto il falso conteggio dello straordinario",
+    "b": "Rimosso il limite giornaliero fisso di 7 ore e 15 minuti applicato automaticamente al ciclo GPG 6+1+1. Lo straordinario non viene più quantificato finché non è disponibile un parametro contrattuale/aziendale verificato; il confronto tra cedolino e statino resta separato."
+  },
+  {
+    "v": "3.520",
+    "d": "2026-12-16",
+    "t": "Prima previsione del lordo maturato",
+    "b": "Il Consulente mostra un lordo provvisorio parziale composto dalla retribuzione fissa mensile e dalle sole indennità già calcolate con dati e regole verificati. Straordinari, maggiorazioni non valorizzate e trattenute restano distinti: nessun importo viene inventato."
+  },
+  {
+    "v": "3.519",
+    "d": "2026-12-16",
+    "t": "Altro diventa una schermata autonoma",
+    "b": "Quando si apre Altro, la schermata precedente viene nascosta e restano visibili soltanto le quattro voci del menu. Se si richiude Altro si torna alla sezione precedente; scegliendo una voce si apre direttamente la relativa pagina. Navigazione, app e Service Worker allineati alla versione 3.519."
+  },
+  {
     "v": "3.518",
     "d": "2026-12-16",
     "t": "Corretto il menu Altro su Android",
