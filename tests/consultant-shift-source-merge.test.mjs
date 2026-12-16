@@ -38,3 +38,12 @@ test("keeps a user-confirmed role over a conflicting imported inference", () => 
   assert.equal(result.shifts[0].rest_role, "weekly_rest");
   assert.equal(result.conflicts.length, 1);
 });
+
+test("flags conflicting no-time rest causals on the same date", () => {
+  const app = [{ date: "2026-09-18", type: "riposo", rest_role: "weekly_rest" }];
+  const pdf = [{ date: "2026-09-18", type: "smonto", rest_role: "smonto", cycle_basis: "explicit_pdf" }];
+  const result = mergeConsultantShiftSources(app, pdf);
+  assert.equal(result.shifts.length, 1);
+  assert.equal(result.conflicts.length, 1);
+  assert.equal(result.conflicts[0].reason, "causale_diversa");
+});
