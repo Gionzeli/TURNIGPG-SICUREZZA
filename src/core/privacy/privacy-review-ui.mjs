@@ -378,7 +378,13 @@ export async function openPrivacyReview({ file, review } = {}) {
       ctx.drawImage(imageBitmap,0,0,canvas.width,canvas.height);
       currentPage={width:canvas.width,height:canvas.height};
     }
-    const barcodeScan=await detectBarcodesOnCanvas(canvas);
+    // BarcodeDetector is optional and may stall on some mobile/browser builds.
+    // It must never hold the PDF render queue open or prevent the user from closing
+    // the local privacy review. A timeout is treated as "manual check required".
+    const barcodeScan=await Promise.race([
+      detectBarcodesOnCanvas(canvas),
+      new Promise(resolve=>setTimeout(()=>resolve({status:"timeout",candidates:[]}),2500))
+    ]);
     const privacyTargets=[];
     for(const barcode of barcodeScan.candidates){
       privacyTargets.push({x0:barcode.bbox.x0/canvas.width,y0:barcode.bbox.y0/canvas.height,
@@ -419,6 +425,7 @@ export async function openPrivacyReview({ file, review } = {}) {
       (barcodeScan.status==="detected"?"Rilevati "+barcodeScan.candidates.length+" possibili QR/barcode: controllali e oscurali manualmente. ":
        barcodeScan.status==="unsupported"?"Rilevamento QR/barcode non supportato da questo browser: controllo visivo obbligatorio. ":
        barcodeScan.status==="error"?"Controllo automatico QR/barcode non riuscito: verifica a vista. ":
+       barcodeScan.status==="timeout"?"Rilevamento QR/barcode scaduto: verifica manuale obbligatoria. ":
        "Nessun QR/barcode rilevato automaticamente; il controllo visivo resta obbligatorio. ")+
       (reviewedPages.has(pageNumber)?" Pagina contrassegnata come controllata.":" Pagina non ancora confermata.");
     count.textContent="Pagine controllate: "+reviewedPages.size+"/"+pageCount+". Candidati ricalcolati: "+privacyTargetsByPage.size+"/"+pageCount+". Aree manuali aggiunte: "+[...manualMasks.values()].reduce((n,list)=>n+list.length,0)+". I candidati ambra non sono ancora maschere applicate.";
