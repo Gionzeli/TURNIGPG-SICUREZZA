@@ -1,5 +1,5 @@
 import { prepareGeminiInput } from "./gemini-document-input.js";
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.430";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.496";
 import { createLocalOcrContext } from "./src/core/privacy/document-ai-reconciliation.mjs";
 // Chiamata diretta Gemini Developer API: chiave fornita dall'utente, solo in memoria.
 let activeGeminiRequest = null;
