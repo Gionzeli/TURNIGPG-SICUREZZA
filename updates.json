@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.516",
+    "d": "2026-12-16",
+    "t": "Consulente: avvio diretto dopo l’importazione del cedolino",
+    "b": "Dopo aver letto e confermato il cedolino, compare un comando che apre il Consulente del lavoro, seleziona la competenza appena importata e avvia il confronto con turni e statino già archiviati sul dispositivo. L’analisi resta in sola lettura. Gemini resta bloccato finché la copia PDF oscurata non supera tutti i controlli privacy."
+  },
+  {
     "v": "3.515",
     "d": "2026-12-16",
     "t": "Cedolino: ferie e buoni pasto integrati nella scheda",
