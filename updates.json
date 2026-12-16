@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.524",
+    "d": "2026-12-16",
+    "t": "Corrette le coordinate delle maschere privacy",
+    "b": "Quando una pagina contiene sia testo PDF sia OCR, ogni candidato conserva le dimensioni della propria sorgente: evidenziazione e maschere suggerite vengono proiettate con le coordinate corrette. Il controllo visivo resta obbligatorio e Gemini rimane bloccato."
+  },
+  {
     "v": "3.523",
     "d": "2026-12-16",
     "t": "Stabilizzazione delle maschere privacy",
