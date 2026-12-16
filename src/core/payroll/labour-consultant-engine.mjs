@@ -374,6 +374,16 @@ export function buildLabourConsultantReport({
     alerts.push("Le fasce notturne, domenicali e festive sono classificate in minuti; le maggiorazioni economiche restano subordinate a regole verificate.");
   }
 
+  // A deliberately partial gross estimate: fixed monthly pay plus only variable
+  // items already calculated from documented shifts and dated verified rules.
+  // It is not a net-pay forecast and excludes unverified overtime/premiums.
+  const provisionalVariableCents = fixedAllowances.totalCents +
+    (Number.isSafeInteger(premiumAllocation.sunday?.amountCents) ? premiumAllocation.sunday.amountCents : 0) +
+    (Number.isSafeInteger(workedWeeklyRest.totalCents) ? workedWeeklyRest.totalCents : 0);
+  const provisionalGrossCents = Number.isSafeInteger(salary.fixedMonthlyCents)
+    ? salary.fixedMonthlyCents + provisionalVariableCents
+    : null;
+
   // One consolidated audit view: keep each source result distinct and never
   // turn a presence-only mismatch into a monetary/legal conclusion.
   const reconciliationChecks = [
@@ -416,6 +426,15 @@ export function buildLabourConsultantReport({
   return {
     schema: "turnigpg.labour-consultant-report.v1",
     generatedFor: { ccnl, section, level: String(level).trim(), competenceDate },
+    provisional: {
+      status: provisionalGrossCents === null ? "incomplete" : "partial",
+      grossKnown: money(provisionalGrossCents),
+      fixedMonthly: money(salary.fixedMonthlyCents),
+      calculatedVariable: money(provisionalVariableCents),
+      netEstimate: null,
+      excluded: ["Straordinari non ancora valorizzati", "Maggiorazioni notturne e festive non ancora valorizzate", "Trattenute fiscali e previdenziali future"],
+      note: "Lordo parziale: paga fissa mensile più sole indennità già calcolate con dati e regole verificati. Non è il netto previsto né il totale definitivo del mese."
+    },
     salary: {
       status: salary.status,
       fixedMonthly: money(salary.fixedMonthlyCents),
