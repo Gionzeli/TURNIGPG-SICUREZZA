@@ -15,7 +15,7 @@
     import { readLocalDocument as readShiftDocument } from "../../shift-document-reader.js";
     import { readLocalDocument as readPayrollDocument } from "../../local-document-reader.js";
     import { buildImageOnlyPdf, renderPdfPageToMaskedJpeg } from "../../src/core/privacy/image-only-pdf.mjs";
-    import { openPrivacyReview } from "../../src/core/privacy/privacy-review-ui.mjs";
+    import { openPrivacyReview, hashPrivacyReviewDocument } from "../../src/core/privacy/privacy-review-ui.mjs";
     import { buildReviewedImageOnlyPdf } from "../../src/core/privacy/reviewed-image-only-pdf.mjs";
     const status = document.querySelector("#status");
     const result = document.querySelector("#result");
@@ -75,7 +75,11 @@
           }
         };
         const visualReview = await openPrivacyReview({ file, review: parsed.privacyReview });
-        if (visualReview.manualMaskCount !== 1 || visualReview.shareAuthorized !== false ||
+        if (!(visualReview.redactedPdfBlob instanceof Blob) || visualReview.redactedPdfBlob.type !== "application/pdf" ||
+            visualReview.redactionBuild?.safeToShare !== false || visualReview.redactionBuild?.shareAuthorized !== false ||
+            visualReview.redactionBuild?.sourceDocumentHash !== await hashPrivacyReviewDocument(file) ||
+            visualReview.redactionBuild?.redactedDocumentHash !== await hashPrivacyReviewDocument(visualReview.redactedPdfBlob) ||
+            visualReview.manualMaskCount !== 1 || visualReview.shareAuthorized !== false ||
             visualReview.confirmedPageNumbers?.[0] !== 1 ||
             visualReview.masksCoordinateSpace !== "normalized-page-fraction-0-to-1" ||
             visualReview.masksByPage?.[0]?.masks?.length !== 1) {
@@ -157,6 +161,11 @@
             reviewedOutput.maskCount !== 1 || reviewedOutput.pagesRasterized !== 1) {
           throw new Error("Il PDF oscurato di prova non ha mantenuto i vincoli fail-closed: " + JSON.stringify(reviewedOutput));
         }
+        const uiGeneratedDoc = await pdfjs.getDocument({ data: new Uint8Array(await visualReview.redactedPdfBlob.arrayBuffer()) }).promise;
+        const uiGeneratedPage = await uiGeneratedDoc.getPage(1);
+        const uiGeneratedText = await uiGeneratedPage.getTextContent();
+        if (uiGeneratedText.items.length !== 0) throw new Error("La copia restituita dalla revisione UI contiene testo PDF estraibile.");
+        await uiGeneratedDoc.destroy();
         const reviewedDoc = await pdfjs.getDocument({ data: reviewedOutput.bytes }).promise;
         const reviewedPage = await reviewedDoc.getPage(1);
         const reviewedText = await reviewedPage.getTextContent();
