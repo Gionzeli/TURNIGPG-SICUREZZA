@@ -142,3 +142,8 @@ Questa persistenza migliora la continuità del controllo ma non dimostra che tut
 
 
 Prima di creare una nuova copia dopo la riapertura di una revisione salvata, l'interfaccia richiede anche di ricalcolare i candidati automatici su tutte le pagine del documento. Le sole conferme ripristinate da IndexedDB non bastano per abilitare l'esportazione: il generatore deve ricevere un inventario fresco e completo, una voce per ciascuna pagina.
+
+
+## Conferma visiva esplicita per pagina — 16 dicembre 2026
+
+La revisione richiede ora una casella di conferma separata su ogni pagina prima di poterla contrassegnare come controllata. La casella dichiara che l'utente ha esaminato l'intera pagina, incluse firme, timbri, QR/barcode e dati personali incorporati nelle immagini, e ha oscurato manualmente gli elementi personali. La conferma della pagina viene conservata insieme alle maschere locali; se una maschera viene aggiunta o rimossa, la conferma della pagina viene revocata e deve essere ripetuta. La conferma visiva non è una prova automatica di completezza: il PDF prodotto resta non verificato, `safeToShare=false`, e il gate Gemini resta chiuso.
