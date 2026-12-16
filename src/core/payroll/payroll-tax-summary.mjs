@@ -11,6 +11,7 @@ function classify(item) {
   if (/ZP9960/.test(code) || /arrotondamento mese precedente|arrotond mese pr/.test(label)) return "prior_month_rounding";
   if (/F03326/.test(code) || /imposta sostitutiva/.test(label)) return "substitute_tax";
   if (/Z00000/.test(code) || /contributo ivs/.test(label)) return "inps";
+  if (/Z00055|Z00071|000097/.test(code) || /contributo fis|contributo cigs|contr coasco/.test(label)) return "other_contributions";
   if (/F09110/.test(code) || /addizionale regionale/.test(label)) return "regional";
   if (/F09130|F09134|F09140/.test(code) || /addizionale comunale/.test(label)) return "municipal";
   if (/addizionale provinciale/.test(label)) return "provincial";
@@ -39,7 +40,7 @@ const cents = value => {
  */
 export function summarizePayrollWithholdings(lines = [], officialTotal = null) {
   if (!Array.isArray(lines)) throw new TypeError("lines must be an array");
-  const groups = Object.fromEntries(["inps","irpef","substitute_tax","regional","municipal","provincial","prior_month_rounding","other"].map(key => [key, { cents: 0, count: 0, lines: [] }]));
+  const groups = Object.fromEntries(["inps","other_contributions","irpef","substitute_tax","regional","municipal","provincial","prior_month_rounding","other"].map(key => [key, { cents: 0, count: 0, lines: [] }]));
   const nonDeductionAdjustments = [];
   const nonCashItems = [];
   let unreadableWithholdingLineCount = 0;
