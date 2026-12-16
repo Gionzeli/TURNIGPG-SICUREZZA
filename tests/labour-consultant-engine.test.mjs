@@ -499,9 +499,9 @@ test("reconciles the real Securpol September rest cycle without inventing worked
     competenceDate: "2026-09-30",
     scheduleSystem: "6+1+1",
     shifts: [
-      { date: "2026-09-02", type: "riposo", label: "TURNO DI RIPOSO" },
+      { date: "2026-09-02", type: "riposo", label: "TURNO DI RIPOSO", rest_role: "weekly_rest", cycle_basis: "user_confirmed" },
       { date: "2026-09-03", type: "riposo_compensativo", label: "RIPOSO COMPENSATIVO (6+1+1)" },
-      { date: "2026-09-10", type: "riposo", label: "TURNO DI RIPOSO" },
+      { date: "2026-09-10", type: "riposo", label: "TURNO DI RIPOSO", rest_role: "weekly_rest", cycle_basis: "user_confirmed" },
       { date: "2026-09-11", type: "riposo_compensativo", label: "RIPOSO COMPENSATIVO (6+1+1)" },
       { date: "2026-09-16", type: "turno", start_time: "22:00", end_time: "06:00", post: "Farmacia Modugno" },
       { date: "2026-09-17", type: "turno", start_time: "18:00", end_time: "06:00", post: "PS Varco Viale Ennio" },
