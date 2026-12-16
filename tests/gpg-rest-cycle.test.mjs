@@ -115,3 +115,12 @@ test("classifies compensatory rest worked separately from weekly rest",()=>{
  assert.equal(result[0].rest_worked,true);
  assert.equal(result[0].cycle_basis,"explicit_pdf");
 });
+
+
+test("legacy turno_riposo remains worked when explicit role metadata is already attached",()=>{
+ const result=classifyGpgRestDays([
+  {date:"2026-09-10",type:"turno_riposo",rest_role:"weekly_rest",cycle_basis:"explicit_pdf",start_time:"06:00",end_time:"14:00"}
+ ]);
+ assert.equal(result[0].rest_role,"weekly_rest");
+ assert.equal(result[0].rest_worked,true);
+});
