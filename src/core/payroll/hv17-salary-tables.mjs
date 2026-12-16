@@ -90,7 +90,7 @@ export function getHv17SalaryComponents({ section, level, date, senioritySteps =
     if (!made.errors.length) components.push(made.component);
   }
 
-  if (["gpg", "security"].includes(section)) {
+  if (["gpg", "security", "portierato"].includes(section)) {
     const validFasiv = [true, false, "unknown"].includes(fasivContributionStatus);
     if (!validFasiv) throw new TypeError("fasivContributionStatus must be true, false or unknown");
     const edrPending = fasivContributionStatus === "unknown";
