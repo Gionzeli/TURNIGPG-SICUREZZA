@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.482",
+    "d": "2026-12-16",
+    "t": "Protezione privacy: blocco JPEG con metadati",
+    "b": "Il generatore PDF rifiuta ora anche in fase di assemblaggio immagini JPEG con marcatori EXIF, XMP, IPTC o commenti, oltre a controllare la struttura del file. I test automatici sono superati. La copia resta non verificata e Gemini continua a essere bloccato in attesa del collaudo indipendente con documenti reali."
+  },
+  {
     "v": "3.481",
     "d": "2026-12-16",
     "t": "Avviso privacy: chiarita la conservazione locale",
