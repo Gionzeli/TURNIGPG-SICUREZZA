@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createLocalOcrContext, reconcileDocumentExtractions } from "../src/core/privacy/document-ai-reconciliation.mjs";
+
+test("OCR payroll context contains structured numeric data only and excludes personal evidence",()=>{
+ const context=createLocalOcrContext("payroll",{
+  values:{paga_base:1468.88,scatti:84.52,evil:"Mario Rossi",codice_fiscale:"RSSMRA..."},
+  evidence:{paga_base:"Mario Rossi CF RSSMRA... IBAN IT00"},
+  payroll_items:[{label:"Mario Rossi",competence:100}],
+  attendance:{totals:{ordinary:160,ferie:8},days:[{date:"2026-09-01",ordinary_hours:8,employee:"Mario"}]}
+ });
+ assert.deepEqual(context.values,{paga_base:1468.88,scatti:84.52});
+ assert.deepEqual(context.attendance.days,[{date:"2026-09-01",ordinary_hours:8}]);
+ assert.equal(JSON.stringify(context).includes("Mario"),false);
+ assert.equal(JSON.stringify(context).includes("RSSMRA"),false);
+});
+
+test("OCR shift context preserves dates, times and clean posts but drops identity-like posts",()=>{
+ const context=createLocalOcrContext("shifts",{shifts:[
+  {date:"2026-09-01",type:"turno",start_time:"06:00",end_time:"14:00",post:"Varco Ennio"},
+  {date:"2026-09-02",type:"turno",start_time:"06:00",end_time:"14:00",post:"Mario Rossi matricola 12345678"},
+  {date:"2026-09-03",type:"riposo",post:""}
+ ]});
+ assert.equal(context.shifts.length,3);
+ assert.equal(context.shifts[0].post,"Varco Ennio");
+ assert.equal(context.shifts[1].post,"");
+});
+
+test("reconciliation reports payroll discrepancies without automatically replacing OCR values",()=>{
+ const result=reconcileDocumentExtractions("payroll",{values:{paga_base:1468.88,scatti:84.52}},{values:{paga_base:1468.88,scatti:85}});
+ assert.equal(result.fields.paga_base.status,"match");
+ assert.equal(result.fields.scatti.status,"mismatch");
+ assert.equal(result.hasDiscrepancies,true);
+ assert.equal(result.autoApplied,false);
+});
+
+test("reconciliation reports shift mismatches and unmatched rows",()=>{
+ const result=reconcileDocumentExtractions("shifts",
+  {shifts:[{date:"2026-09-01",type:"turno",start_time:"06:00",end_time:"14:00",post:"Varco Ennio"}]},
+  {shifts:[{date:"2026-09-01",type:"turno",start_time:"06:00",end_time:"14:00",post:"Storelli"},{date:"2026-09-02",type:"riposo"}]});
+ assert.equal(result.entries.find(x=>x.key.startsWith("2026-09-01"))?.status,"mismatch");
+ assert.equal(result.entries.find(x=>x.key.startsWith("2026-09-02"))?.status,"gemini_only");
+ assert.equal(result.autoApplied,false);
+});
