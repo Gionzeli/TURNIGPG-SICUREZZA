@@ -54,6 +54,15 @@ export function analyzePayrollLines(lines = []) {
     label: line.label || "",
     competence: line.competence ?? null,
     withholding: line.withholding ?? null,
+    quantity: line.quantity ?? line.hours_days ?? line.ore_giorni ?? null,
+    unit: line.unit ?? line.unit_of_measure ?? null,
+    base: line.base ?? line.calculation_base ?? null,
+    rate: line.rate ?? line.aliquota ?? null,
+    period: line.period ?? null,
+    year_to_date: line.year_to_date ?? line.progressive ?? null,
+    source_page: line.source_page ?? line.page ?? null,
+    source_line: line.source_line ?? line.line_number ?? null,
+    original_text: line.original_text ?? line.raw_text ?? line.text ?? "",
     ...classifyPayrollLine(line)
   }));
   const counts = analyzed.reduce((result, line) => {
