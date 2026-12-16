@@ -28,6 +28,30 @@ test("collects valid page candidates and removes duplicate rectangles", () => {
 });
 
 
+test("preserves source-specific dimensions when PDF text and OCR candidates share a page", () => {
+  const review = { pages: [{
+    pageNumber: 1,
+    layouts: [
+      { source: "pdf-text", width: 600, height: 800 },
+      { source: "ocr", width: 1200, height: 1600 }
+    ],
+    candidates: [
+      { source: "pdf-text", category: "iban", bbox: { x0: 60, y0: 80, x1: 180, y1: 100 } },
+      { source: "ocr", category: "identity_value", bbox: { x0: 120, y0: 160, x1: 360, y1: 200 } }
+    ]
+  }] };
+  const items = collectPrivacyCandidates(review);
+  assert.equal(items.length, 2);
+  assert.deepEqual(items.map(item => [item.source, item.sourceWidth, item.sourceHeight]), [
+    ["pdf-text", 600, 800],
+    ["ocr", 1200, 1600]
+  ]);
+  assert.deepEqual(
+    createSuggestedPrivacyMasks([items[0]], items[0].sourceWidth, items[0].sourceHeight, 1200, 1600),
+    createSuggestedPrivacyMasks([items[1]], items[1].sourceWidth, items[1].sourceHeight, 1200, 1600)
+  );
+});
+
 test("scales normalized manual masks to the raster viewport without accepting out-of-page boxes", () => {
   assert.deepEqual(scaleNormalizedPrivacyMask({x0:0.1,y0:0.2,x1:0.5,y1:0.6},1000,2000),{
     x0:100,y0:400,x1:500,y1:1200
