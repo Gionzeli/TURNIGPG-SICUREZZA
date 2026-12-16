@@ -622,3 +622,33 @@ test("does not fabricate monthly leave progression when previous report is absen
   });
   assert.equal(report.payrollAbsenceProgression, null);
 });
+
+
+test("merges explicit weekly-rest records with all inferred worked-rest dates", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-01",
+    shifts: [
+      { date: "2026-09-02", type: "riposo_lavorato", start_time: "06:00", end_time: "14:00" },
+      { date: "2026-09-03", type: "riposo_lavorato", start_time: "06:00", end_time: "14:00", recovery_date: "2026-09-10", daily_rate_cents: 6000 }
+    ],
+    workedRestRecords: [{
+      workedDate: "2026-09-02", restRole: "weekly_rest", worked: true,
+      recoveryDate: "2026-09-09", dailyRateCents: 6000
+    }]
+  });
+  assert.equal(report.workedWeeklyRest.lines.length, 2);
+  assert.deepEqual(report.workedWeeklyRest.lines.map(line => line.status), ["calculated", "calculated"]);
+});
+
+test("does not discard conflicting recovery dates across split segments of one worked rest day", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-01",
+    shifts: [
+      { date: "2026-09-02", type: "riposo_lavorato", start_time: "06:00", end_time: "14:00", recovery_date: "2026-09-09", daily_rate_cents: 6000 },
+      { date: "2026-09-02", type: "riposo_lavorato", start_time: "14:00", end_time: "18:00", recovery_date: "2026-09-10", daily_rate_cents: 6000 }
+    ]
+  });
+  assert.equal(report.workedWeeklyRest.lines.length, 1);
+  assert.equal(report.workedWeeklyRest.lines[0].status, "pending_recovery");
+  assert.equal(report.workedWeeklyRest.totalCents, 0);
+});
