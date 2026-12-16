@@ -1517,7 +1517,7 @@ else{
   st.textContent="Importazione turni annullata: nessuna modifica salvata.";return;
  }
  if(!changes.length){
-  const dates=source.map(s=>String(s.date||"")).filter(d=>/^\\d{4}-\\d{2}-\\d{2}$/.test(d)).sort();
+  const dates=source.map(s=>String(s.date||"")).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort();
   const archiveMonth=dates.length?dates[0].slice(0,7):S.month;
   const archiveStatus=await archiveImportedDocument({file:f,type:"turni",month:archiveMonth,company:"turni importati",extraction:{shifts:source,imported,corrected,alreadyPresent,warnings,rejected},periodStart:dates[0]||null,periodEnd:dates.at(-1)||null});
   st.textContent="Anteprima completata: "+duplicateCount+" turni già presenti. Nessun duplicato creato e nessun turno modificato. "+archiveStatus+".";
