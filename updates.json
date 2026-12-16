@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.514",
+    "d": "2026-12-16",
+    "t": "Lettore cedolino in primo piano e contrasto migliorato",
+    "b": "Il lettore PDF/OCR della busta paga è ora visibile direttamente in alto, subito sotto il titolo e prima del cedolino, senza dover aprire Altri strumenti. Migliorati contrasto di testi, bordi e superfici per rendere la schermata più leggibile su telefono. Versione app e Service Worker allineati a 3.514."
+  },
+  {
     "v": "3.513",
     "d": "2026-12-16",
     "t": "Busta paga riordinata in un unico cedolino 3D",
