@@ -407,6 +407,138 @@ details summary{padding:3px 0;font-weight:650}
 #nav .nav-more[open] .nav-more-items{display:flex}
 #nav .nav-more-items button{flex:0 0 auto}
 @media(max-width:560px){#nav .nav-more>summary{padding:0 15px}#nav .nav-more-items{gap:4px}}
+
+
+/* Restyling applicazione: gerarchia visiva, navigazione e leggibilità mobile */
+:root{
+  --app-radius:22px;
+  --app-space:clamp(12px,2vw,20px);
+}
+header{
+  min-height:66px;
+  padding:12px clamp(14px,3vw,28px);
+}
+header .brand{min-width:0;gap:12px}
+header .brand b{font-size:clamp(19px,2vw,23px);white-space:nowrap}
+header .lgm{width:42px;height:42px}
+#nav{
+  width:fit-content;
+  max-width:calc(100% - 24px);
+  margin:12px auto 6px;
+  padding:6px;
+  gap:5px;
+  border:1px solid color-mix(in srgb,var(--bd) 80%,transparent);
+  border-radius:999px;
+  background:color-mix(in srgb,var(--card) 92%,transparent);
+  box-shadow:0 3px 14px rgba(20,50,75,.06);
+}
+#nav>button{
+  min-height:42px;
+  padding:0 17px;
+  font-weight:650;
+  white-space:nowrap;
+}
+#nav>button.pri{
+  box-shadow:0 3px 10px color-mix(in srgb,var(--pr) 20%,transparent);
+}
+#nav .nav-more>summary{min-height:42px}
+#nav-scroll-hint{display:none!important}
+main{
+  padding-top:clamp(12px,2vw,22px);
+  gap:clamp(13px,1.8vw,20px);
+}
+main>h1{
+  font-size:clamp(24px,3vw,32px);
+  font-weight:750;
+  letter-spacing:-.7px;
+  line-height:1.15;
+}
+main>p.hint{
+  max-width:850px;
+  margin:-5px 0 2px;
+  font-size:14px;
+  line-height:1.6;
+}
+.card{
+  padding:clamp(15px,2vw,22px);
+  border-radius:var(--app-radius);
+}
+.card h3,.fold .ft{
+  font-size:clamp(15px,1.4vw,17px);
+  font-weight:700;
+  letter-spacing:-.15px;
+}
+.kpis{gap:12px}
+.kpi{padding:16px;border-radius:20px}
+.kpi b{font-size:clamp(22px,2.4vw,28px);font-weight:750;letter-spacing:-.4px}
+button{
+  min-height:42px;
+  font-weight:650;
+  transition:transform .14s ease,box-shadow .14s ease,filter .14s ease;
+}
+button:active{transform:scale(.98)}
+button.pri{box-shadow:0 4px 12px color-mix(in srgb,var(--pr) 18%,transparent)}
+input,select,textarea{min-height:46px;border-radius:14px}
+.it{padding:13px;border-radius:18px}
+details.fold{padding:12px 17px}
+details.fold>summary{min-height:42px}
+#pg_consulente>p.hint{
+  padding:14px 16px;
+  border:1px solid color-mix(in srgb,var(--pr) 18%,var(--bd));
+  border-radius:18px;
+  background:color-mix(in srgb,var(--soft) 58%,var(--card));
+  color:var(--soft-tx);
+}
+#consultantWorkspace{
+  display:grid;
+  gap:14px;
+  border-color:color-mix(in srgb,var(--pr) 24%,var(--bd));
+}
+#payrollArchiveManager,#payrollRequestManager,#labourConsultantMount{min-width:0}
+#payrollArchiveManager:empty,#payrollRequestManager:empty,#labourConsultantMount:empty{display:none}
+#pg_consulente>section.card:last-child{
+  background:color-mix(in srgb,var(--bg) 72%,var(--card));
+}
+#pg_consulente>section.card:last-child ul{
+  margin:10px 0 0;
+  padding-left:20px;
+  color:var(--mu);
+  line-height:1.8;
+}
+@media(max-width:640px){
+  header{min-height:60px;padding:10px 13px;border-radius:0 0 20px 20px}
+  header .lgm{width:38px;height:38px}
+  #nav{
+    width:calc(100% - 16px);
+    max-width:none;
+    justify-content:flex-start;
+    margin:9px 8px 2px;
+    padding:5px;
+    border-radius:18px;
+    overflow-x:auto;
+    flex-wrap:nowrap;
+    scrollbar-width:none;
+  }
+  #nav::-webkit-scrollbar{display:none}
+  #nav>button{padding:0 14px;min-height:40px}
+  #nav .nav-more>summary{min-height:40px}
+  main{padding-left:12px;padding-right:12px;gap:12px}
+  .card{padding:15px;border-radius:19px}
+  .kpis{gap:9px}
+  .kpi{padding:13px;border-radius:17px}
+  .kpi small{font-size:11px}
+  .it{gap:9px;padding:10px}
+  #pg_consulente>p.hint{padding:12px 13px}
+}
+@media(max-width:360px){
+  header .brand b{font-size:17px}
+  #nav>button{padding:0 11px;font-size:13px}
+  .card{padding:13px}
+}
+@media(prefers-reduced-motion:reduce){
+  button{transition:none}
+  button:active{transform:none}
+}
 </style>
 </head>
 <body>
