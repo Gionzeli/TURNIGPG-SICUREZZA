@@ -141,3 +141,15 @@ test("excludes timed leave and non-work rest rows from fixed allowance calculati
   });
   assert.equal(result.items.filter(item => item.date === "2026-09-07").length, 0);
 });
+
+test("includes user-confirmed generic worked rest in fixed allowance calculations", () => {
+  const result = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-09-01",
+    shifts: [{
+      date: "2026-09-06", type: "riposo", rest_role: "weekly_rest",
+      rest_worked: true, cycle_basis: "user_confirmed",
+      start_time: "22:00", end_time: "06:00", is_piantonato: true
+    }]
+  });
+  assert.equal(result.items.some(item => item.date === "2026-09-06"), true);
+});
