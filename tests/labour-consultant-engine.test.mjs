@@ -676,3 +676,15 @@ test("keeps the consolidated audit incomplete when the source documents are abse
   assert.equal(report.reconciliationOverview.status, "incomplete");
   assert.equal(report.reconciliationOverview.safeguards.monetaryDifferenceClaimedOnlyWithVerifiedExpectedAmount, true);
 });
+
+
+test("Sunday allowance is not calculated outside the dated HV17 rule validity", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2027-01-01",
+    shifts: [{ date: "2027-01-03", type: "turno", start_time: "06:00", end_time: "14:00", post: "Postazione domenicale" }]
+  });
+  assert.equal(report.premiumAllocation.sunday.minutes, 480);
+  assert.equal(report.premiumAllocation.sunday.amountCents, null);
+  assert.equal(report.premiumAllocation.sunday.status, "pending_verified_rate");
+  assert.ok(report.alerts.some(message => message.includes("tariffa contrattuale verificata")));
+});
