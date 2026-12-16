@@ -8,6 +8,7 @@ function classify(item) {
   const code = String(item?.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   const label = normalize(item?.label);
   if (/buoni pasto|ticket restaurant|ticket pasto|contributo coasco\s*\(?fig\.?\)?/.test(label)) return "non_cash";
+  if (/cessione (del )?quinto|cessione salari|trattenuta quinto|delega(?:zione)? di pagamento|pignoramento/.test(label) || /400033/.test(code)) return "salary_assignment";
   if (/ZP9960/.test(code) || /arrotondamento mese precedente|arrotond mese pr/.test(label)) return "prior_month_rounding";
   if (/F03326/.test(code) || /imposta sostitutiva/.test(label)) return "substitute_tax";
   if (/Z00000/.test(code) || /contributo ivs/.test(label)) return "inps";
