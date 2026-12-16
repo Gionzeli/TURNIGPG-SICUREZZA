@@ -126,12 +126,20 @@ jobs:
             // Surface storage failure immediately instead of reporting a generic timeout.
             await page.waitForFunction(() => {
               const dialog = document.querySelector('[role="dialog"][aria-label="Revisione privacy documento"]');
-              return !dialog || dialog.innerText.includes("Impossibile salvare la revisione privacy");
-            }, null, { timeout: 30000 });
-            const closeState = await page.locator('[role="dialog"][aria-label="Revisione privacy documento"]').count();
-            if (closeState) {
-              const closeError = await page.locator('[role="dialog"][aria-label="Revisione privacy documento"]').innerText();
-              throw new Error("Chiusura bloccata dalla persistenza locale: " + closeError.slice(-1200));
+              if (!dialog) return true;
+              const button = [...dialog.querySelectorAll("button")].find(item => item.textContent.includes("Chiudi controllo"));
+              return Boolean(button?.dataset.closeState && button.dataset.closeState !== "saving");
+            }, null, { timeout: 15000 }).catch(async error => {
+              const dialog = page.locator('[role="dialog"][aria-label="Revisione privacy documento"]');
+              const detail = await dialog.innerText().catch(() => "dialog assente");
+              const stage = await dialog.getByRole("button", { name: "Chiudi controllo" }).getAttribute("data-close-state").catch(() => "stato non impostato");
+              throw new Error("Chiusura privacy bloccata (fase " + stage + "): " + detail.slice(-1000) + " | " + error.message);
+            });
+            const closeDialog = page.locator('[role="dialog"][aria-label="Revisione privacy documento"]');
+            if (await closeDialog.count()) {
+              const closeError = await closeDialog.innerText();
+              const stage = await closeDialog.getByRole("button", { name: "Chiudi controllo" }).getAttribute("data-close-state");
+              throw new Error("Chiusura privacy non completata (fase " + stage + "): " + closeError.slice(-1200));
             }
             // Reopen explicitly: waiting for a closed dialog caused a timeout.
             await page.evaluate(() => {
