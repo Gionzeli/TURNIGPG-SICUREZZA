@@ -122,9 +122,17 @@ jobs:
             assert.ok(downloadResult.download, "Download PDF non avviato: " + (downloadResult.error?.message || "evento mancante"));
             assert.equal(downloadResult.download.suggestedFilename(), "documento-oscurato-non-verificato.pdf");
             await review.getByRole("button", { name: "Chiudi controllo" }).click();
-            // The UI closes asynchronously after IndexedDB persistence; wait for removal
-            // before opening a second review dialog in the same browser context.
-            await review.waitFor({ state: "detached", timeout: 30000 });
+            // Closing is permitted only after the local IndexedDB save succeeds.
+            // Surface storage failure immediately instead of reporting a generic timeout.
+            await page.waitForFunction(() => {
+              const dialog = document.querySelector('[role="dialog"][aria-label="Revisione privacy documento"]');
+              return !dialog || dialog.innerText.includes("Impossibile salvare la revisione privacy");
+            }, null, { timeout: 30000 });
+            const closeState = await page.locator('[role="dialog"][aria-label="Revisione privacy documento"]').count();
+            if (closeState) {
+              const closeError = await page.locator('[role="dialog"][aria-label="Revisione privacy documento"]').innerText();
+              throw new Error("Chiusura bloccata dalla persistenza locale: " + closeError.slice(-1200));
+            }
             // Reopen explicitly: waiting for a closed dialog caused a timeout.
             await page.evaluate(() => {
               window.__privacyReviewReopenPromise = import("/src/core/privacy/privacy-review-ui.mjs").then(({ openPrivacyReview }) =>
