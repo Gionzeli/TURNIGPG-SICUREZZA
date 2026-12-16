@@ -24,6 +24,8 @@ import { analyzePayrollLines } from "./payroll-line-classifier.mjs";
 import { reconcilePayrollLinesWithShiftEvidence } from "./payroll-shift-evidence.mjs";
 import { reconcileAbsenceEvidence } from "./payroll-absence-evidence.mjs";
 
+const WORKED_SHIFT_TYPES = new Set(["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato"]);
+
 function money(cents) {
   return cents == null ? null : Number((cents / 100).toFixed(2));
 }
@@ -96,7 +98,8 @@ export function buildLabourConsultantReport({
     compensatoryRestWorkedDays: compensatoryWorkedDates.length
   };
 
-  const shiftDays = shifts.filter(item => item && item.start_time && item.end_time);
+  const workedShifts = shifts.filter(item => item && WORKED_SHIFT_TYPES.has(String(item.type || "turno").toLowerCase()));
+  const shiftDays = workedShifts.filter(item => item.start_time && item.end_time);
   const timeAnalysis = shiftDays.map(shift => ({
     date: shift.date,
     post: shift.post || "",
@@ -124,7 +127,7 @@ export function buildLabourConsultantReport({
     : { status: "not_applicable", premiumMinutes: {}, allocatedPremiumMinutes: 0, lines: [], sunday: { minutes: 0, amountCents: 0, status: "not_applicable", cumulationStatus: "not_applicable" } };
 
   const overtime = analyzeHv17SixPlusOnePlusOne({
-    shifts,
+    shifts: workedShifts,
     scheduleSystem,
     authorizedOvertimeDates
   });
@@ -164,7 +167,7 @@ export function buildLabourConsultantReport({
     ? calculateHv17WorkedWeeklyRest({ records: workedRestRecords.length ? workedRestRecords : inferredWorkedRestRecords, competenceDate })
     : { status: "not_applicable", lines: [], totalCents: 0, total: 0, pendingCount: 0, note: "Calcolo disponibile soltanto per GPG HV17." };
   const fixedAllowances = ccnl === "HV17" && section === "gpg"
-    ? calculateHv17GpgFixedAllowances({ shifts, competenceDate, holidays })
+    ? calculateHv17GpgFixedAllowances({ shifts: workedShifts, competenceDate, holidays })
     : { status: "not_applicable", items: [], pending: [], totalCents: 0, total: 0, note: "Indennità fisse disponibili soltanto per GPG HV17." };
   const componentLabels = { base_pay: "Paga base", seniority_step: "Scatti di anzianità", fixed_allowance: "Indennità fissa", personal_allowance: "Superminimo / assegno personale" };
   const calculatedAllowanceExpectations = [...fixedAllowances.items.reduce((map, item) => {
