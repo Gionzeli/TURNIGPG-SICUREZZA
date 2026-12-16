@@ -89,6 +89,12 @@ async function getLegacySkillDocument(id) {
   }
 }
 
+/** Explicit, read-only inspection of a legacy attachment before user-approved recovery. */
+export async function getLegacySkillDocumentForRecovery(id) {
+  if (!id) return null;
+  return getLegacySkillDocument(String(id));
+}
+
 export async function getSkillDocument(ownerId, id) {
   skillDocumentDatabaseName(ownerId);
   if (!id) return null;
