@@ -47,8 +47,10 @@ export function mergeConsultantShiftSources(appShifts = [], archivedShifts = [])
           start_time: row.start_time || "",
           end_time: row.end_time || "",
           post: row.post || current.row.post || "",
-          appType: current.source === "app" ? current.row.type : row.type,
-          pdfType: current.source === "pdf" ? current.row.type : row.type,
+          firstSource: current.source,
+          secondSource: source,
+          firstType: current.row.type || "turno",
+          secondType: row.type || "turno",
           appRole: current.source === "app" ? current.row.rest_role || "" : row.rest_role || "",
           pdfRole: current.source === "pdf" ? current.row.rest_role || "" : row.rest_role || "",
           reason: typeConflict ? "causale_diversa" : "ruolo_riposo_diverso"
