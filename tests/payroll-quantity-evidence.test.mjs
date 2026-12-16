@@ -29,10 +29,10 @@ test("returns matched when shift, payslip and attendance quantities agree", () =
     overtimeAnalysis: { status: "analysis_only", totalCandidateMinutes: 750 },
     attendance: { totals: { straordinario: 12.5 } }
   });
-  assert.equal(result.status, "shift_evidence_missing");
+  assert.equal(result.status, "matched");
   assert.deepEqual(result.differences, {
-    shiftVsPayslipMinutes: null,
-    shiftVsAttendanceMinutes: null,
+    shiftVsPayslipMinutes: 0,
+    shiftVsAttendanceMinutes: 0,
     payslipVsAttendanceMinutes: 0
   });
 });
