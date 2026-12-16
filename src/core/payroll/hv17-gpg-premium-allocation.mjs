@@ -14,13 +14,14 @@ const PREMIUM_CODES = new Set([
 export function allocateHv17GpgPremiumMinutes({
   segments = [],
   allocations = [],
-  sundayRateCentsPerHour = 71
+  sundayRateCentsPerHour = null
 } = {}) {
   if (!Array.isArray(segments) || !Array.isArray(allocations)) {
     throw new TypeError("segments and allocations must be arrays");
   }
-  if (!Number.isSafeInteger(sundayRateCentsPerHour) || sundayRateCentsPerHour < 0) {
-    throw new TypeError("sundayRateCentsPerHour must be a non-negative integer");
+  if (sundayRateCentsPerHour !== null &&
+      (!Number.isSafeInteger(sundayRateCentsPerHour) || sundayRateCentsPerHour < 0)) {
+    throw new TypeError("sundayRateCentsPerHour must be null or a non-negative integer");
   }
   const byId = new Map();
   for (const segment of segments) {
@@ -63,7 +64,9 @@ export function allocateHv17GpgPremiumMinutes({
 
   const sundayMinutes = [...byId.values()].filter(x => x.sunday === true)
     .reduce((sum, x) => sum + x.endMinute - x.startMinute, 0);
-  const sundayAllowanceCents = Math.round(sundayRateCentsPerHour * sundayMinutes / 60);
+  const sundayAllowanceCents = sundayRateCentsPerHour === null
+    ? null
+    : Math.round(sundayRateCentsPerHour * sundayMinutes / 60);
   const sundayOverlapsPremium = [...byId.values()].some(x => x.sunday === true && x.intervals.length > 0);
 
   return {
@@ -75,7 +78,7 @@ export function allocateHv17GpgPremiumMinutes({
       minutes: sundayMinutes,
       rateCentsPerHour: sundayRateCentsPerHour,
       amountCents: sundayAllowanceCents,
-      status: "separate_allowance",
+      status: sundayRateCentsPerHour === null ? "pending_verified_rate" : "separate_allowance",
       cumulationStatus: sundayOverlapsPremium ? "pending_contractual_cumulation_review" : "no_premium_overlap"
     },
     safeguards: [
