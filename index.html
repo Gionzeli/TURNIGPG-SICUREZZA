@@ -1295,16 +1295,6 @@ async function aiImport(kind,f,st){
    if(!o.length)throw{code:"no_turns"};
   }
 if(kind==="p"){
-   const g=lastLocalDocumentResult;
-   if(!g||!g.values)throw new Error("lettura locale non ha restituito i dati strutturati del cedolino.");
-   const details={};
-   for(const [key,value] of Object.entries(g.values||{})){const evidence=String(g.evidence?.[key]||"").trim();if(evidence)details[key]={source:"lettura locale · pagina e voce: "+evidence.slice(0,180)};}
-   o={...g.values,details,profile:g.profile||{},leave:g.leave||null,payroll_items:Array.isArray(g.payroll_items)?g.payroll_items:[]};
-  }else{
-   o=Array.isArray(lastLocalDocumentResult?.shifts)?lastLocalDocumentResult.shifts:[];
-   if(!o.length)throw{code:"no_turns"};
-  }
-if(kind==="p"){
   // Nessuna associazione automatica di etichette candidate: prima si mostrano
   // soltanto i valori numerici effettivamente riconosciuti dal cedolino.
   const parsedResult=o;
@@ -1312,7 +1302,9 @@ if(kind==="p"){
  FIELDS.forEach(([k])=>{const v=parsedResult[k];if(v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v)))parsed[k]=Number(v)});
  const detected=o.profile&&typeof o.profile==="object"?o.profile:{},profileParsed={};
  ["ccnl","section","level","role"].forEach(k=>{if(typeof detected[k]==="string"&&detected[k].trim())profileParsed[k]=detected[k].trim().slice(0,100)});
- const profileLabels={ccnl:"CCNL/CNEL",section:"Sezione",level:"Livello",role:"Mansione"};
+ const seniorityRaw=detected.senioritySteps??detected.seniority_steps;
+ if(seniorityRaw!==null&&seniorityRaw!==undefined&&String(seniorityRaw).trim()!==""&&Number.isInteger(Number(seniorityRaw))&&Number(seniorityRaw)>=0&&Number(seniorityRaw)<=6)profileParsed.senioritySteps=Number(seniorityRaw);
+ const profileLabels={ccnl:"CCNL/CNEL",section:"Sezione",level:"Livello",role:"Mansione",senioritySteps:"Scatti di anzianità"};
  if((!Object.prototype.hasOwnProperty.call(parsed,"paga_base")||parsed.paga_base<=0)&&!(Array.isArray(o.payroll_items)&&o.payroll_items.length)){
    const detectedLines=FIELDS.filter(([k])=>Object.prototype.hasOwnProperty.call(parsed,k)).map(([k,label])=>{const d=o.details?.[k];return label+": "+Number(parsed[k]).toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:5})+(d?.source?" — "+String(d.source).replace(/\s+/g," ").slice(0,180):"")});
    const localeDiag="lettura locale non ha individuato una paga base leggibile con sufficiente certezza.";
@@ -1576,7 +1568,8 @@ document.addEventListener("click",async e=>{
   const consultantShifts=mergedShiftSources.shifts;
   const sourceConflicts=mergedShiftSources.conflicts;
   const archivedProfile=payrollSource?.profile||{};
-  const section=String(archivedProfile.section||X.role||"gpg").toLowerCase().includes("portier")?"portierato":String(archivedProfile.section||X.role||"gpg").toLowerCase().includes("security")||String(archivedProfile.section||X.role||"gpg").toLowerCase().includes("sicurezza")?"security":"gpg";
+  const sectionSource=String(archivedProfile.section||(legacyPayrollMatches?S.profile?.section:"")||X.role||"gpg").toLowerCase();
+  const section=/portier|fiduciari/.test(sectionSource)?"portierato":/security|sicurezza/.test(sectionSource)?"security":"gpg";
   const level=String(archivedProfile.level||(legacyPayrollMatches?S.profile?.level||X.payrollItemsMeta?.level:"")||"").trim();
   if(!level){out.textContent="Per questa competenza non trovo il livello nel cedolino archiviato o nei dati locali compatibili. Importa e conferma il cedolino di settembre; nessun dato è stato modificato.";return;}
   const competenceDate=selectedMonth+"-01";
@@ -1602,7 +1595,11 @@ document.addEventListener("click",async e=>{
   }
   const report=labourConsultantEngine.buildLabourConsultantReport({
    ccnl:"HV17",section,level,competenceDate,salaryComponents,
-   senioritySteps:legacyPayrollMatches?(X.payrollItemsMeta?.senioritySteps??S.profile?.senioritySteps??null):null,
+   senioritySteps:(()=>{
+    const raw=archivedProfile.senioritySteps??(legacyPayrollMatches?(X.payrollItemsMeta?.senioritySteps??S.profile?.senioritySteps??null):null);
+    if(raw===null||raw===undefined||String(raw).trim()==="")return null;
+    const value=Number(raw);return Number.isInteger(value)&&value>=0&&value<=6?value:null;
+   })(),
    shifts:consultantShifts,
    attendance,parsedPayroll,scheduleSystem:section==="gpg"?"6+1+1":null
   });
