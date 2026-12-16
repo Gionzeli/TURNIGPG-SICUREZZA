@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { analyzeGpgSixPlusOnePlusOne } from "../src/core/payroll/gpg-six-plus-one-plus-one-cycle.mjs";
+
+const sixDays = Array.from({length:6},(_,i)=>({
+  date: `2026-09-${String(10+i).padStart(2,"0")}`, type:"turno",
+  start_time:"06:00", end_time:"14:00"
+}));
+
+test("confirms six work days, weekly rest after morning, then compensatory rest",()=>{
+ const result=analyzeGpgSixPlusOnePlusOne([
+  ...sixDays,
+  {date:"2026-09-16",type:"riposo",rest_role:"weekly_rest"},
+  {date:"2026-09-17",type:"riposo_compensativo",rest_role:"compensatory_rest"}
+ ]);
+ assert.equal(result.status,"confirmed");
+ assert.equal(result.cycles[0].seventhRole,"weekly_rest");
+ assert.equal(result.cycles[0].eighthRole,"compensatory_rest");
+});
+
+test("confirms six work days, smonto after night, then compensatory rest",()=>{
+ const result=analyzeGpgSixPlusOnePlusOne([
+  ...sixDays.slice(0,5),
+  {date:"2026-09-15",type:"turno",start_time:"22:00",end_time:"06:00"},
+  {date:"2026-09-16",type:"smonto",rest_role:"smonto"},
+  {date:"2026-09-17",type:"riposo_compensativo",rest_role:"compensatory_rest"}
+ ]);
+ assert.equal(result.status,"confirmed");
+ assert.equal(result.cycles[0].seventhRole,"smonto");
+});
+
+test("flags a missing or misclassified compensatory day instead of inventing it",()=>{
+ const result=analyzeGpgSixPlusOnePlusOne([
+  ...sixDays,
+  {date:"2026-09-16",type:"riposo",rest_role:"weekly_rest"},
+  {date:"2026-09-17",type:"turno",start_time:"06:00",end_time:"14:00"}
+ ]);
+ assert.equal(result.status,"review");
+ assert.equal(result.cycles[0].status,"cycle_needs_review");
+ assert.ok(result.cycles[0].reasons.includes("ottavo_giorno_non_classificato_come_compensativo"));
+});
+
+test("does not confirm incomplete sequences",()=>{
+ assert.equal(analyzeGpgSixPlusOnePlusOne(sixDays).status,"insufficient_sequence");
+});
