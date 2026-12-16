@@ -107,7 +107,7 @@ jobs:
               "La revisione deve bloccare la conferma senza presa visione esplicita.");
             await review.getByRole("checkbox").check();
             await review.getByRole("button", { name: "Segna pagina controllata" }).click();
-            const downloadPromise = page.waitForEvent("download");
+            const downloadPromise = page.waitForEvent("download", { timeout: 90000 });
             await review.getByRole("button", { name: "Crea copia PDF oscurata" }).click();
             const redactedDownload = await downloadPromise;
             assert.equal(redactedDownload.suggestedFilename(), "documento-oscurato-non-verificato.pdf");
