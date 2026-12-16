@@ -289,3 +289,27 @@ test("flags Securpol-style current-account details next to the C/C label", () =>
   assert.equal(review.completenessVerified, false);
   assert.ok(detectPiiCandidates([{ text: "C/C", bbox: { x0: 1, y0: 1, x1: 20, y1: 15 } }]).candidates.some(item => item.category === "bank_account_label"));
 });
+
+
+test("classifies the Securpol 'Codice dipendente' field as an employee identifier", () => {
+  const review = buildPrivacyReview({
+    pageCount: 1,
+    pdfTextLayoutPages: [{
+      pageNumber: 1, width: 900, height: 300,
+      coordinateSpace: "pdfjs-viewport-pixels",
+      spans: [
+        { text: "Codice dipendente", bbox: { x0: 20, y0: 40, x1: 130, y1: 56 } },
+        { text: "0001907", bbox: { x0: 136, y0: 40, x1: 190, y1: 56 } },
+        { text: "COGNOME NOME", bbox: { x0: 220, y0: 40, x1: 320, y1: 56 } },
+        { text: "Mario Rossi", bbox: { x0: 326, y0: 40, x1: 420, y1: 56 } },
+        { text: "Codice Fiscale", bbox: { x0: 20, y0: 80, x1: 110, y1: 96 } },
+        { text: "RSSMRA85T10A562S", bbox: { x0: 20, y0: 100, x1: 170, y1: 116 } }
+      ]
+    }]
+  });
+  const candidates = review.pages[0].candidates;
+  assert.ok(candidates.some(item => item.category === "employee_id_value" && item.associatedWithLabel));
+  assert.ok(candidates.some(item => item.category === "identity_value" && item.associatedWithLabel));
+  assert.ok(candidates.some(item => item.category === "fiscal_code"));
+  assert.equal(review.safeToShare, false);
+});
