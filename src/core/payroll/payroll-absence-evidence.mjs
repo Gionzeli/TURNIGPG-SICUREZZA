@@ -89,3 +89,63 @@ export function reconcileAbsenceEvidence({ payrollLineAnalysis = {}, attendance 
     note: "Confronto delle sole causali esplicite presenti nel cedolino e nello statino. Le ore ordinarie/straordinarie non vengono interpretate come ferie, permessi o malattia; una causale assente richiede verifica del documento originale."
   };
 }
+
+
+const balanceNumber = value => {
+  if (value === null || value === undefined || value === "") return null;
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  const text = String(value).trim().replace(/\s/g, "");
+  const normalized = text.includes(",") ? text.replace(/\./g, "").replace(",", ".") : text;
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
+const monthIndex = value => {
+  const match = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(value || ""));
+  if (!match) return null;
+  const year = Number(match[1]), month = Number(match[2]);
+  return month >= 1 && month <= 12 ? year * 12 + month - 1 : null;
+};
+
+/**
+ * Compares explicit leave balances between consecutive monthly consultant reports.
+ * It never rolls a balance forward or calculates accruals: it only checks printed values.
+ */
+export function reconcileLeaveBalanceProgression({ previousCompetenceDate, currentCompetenceDate, previousEvidence, currentEvidence } = {}) {
+  const previousMonth = monthIndex(previousCompetenceDate);
+  const currentMonth = monthIndex(currentCompetenceDate);
+  if (previousMonth === null || currentMonth === null) throw new TypeError("valid competence dates are required");
+  if (currentMonth <= previousMonth) throw new RangeError("current competence month must follow previous month");
+  const consecutive = currentMonth === previousMonth + 1;
+  const previousEntries = (previousEvidence?.leaveBalances || []).flatMap(group =>
+    (group.entries || []).map(entry => ({ category: group.category, ...entry })));
+  const currentEntries = (currentEvidence?.leaveBalances || []).flatMap(group =>
+    (group.entries || []).map(entry => ({ category: group.category, ...entry })));
+  const normalizeLabel = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const keys = new Set([...previousEntries, ...currentEntries].map(entry =>
+    [entry.category, normalizeLabel(entry.label), String(entry.balanceUnit || entry.unit || "").toLowerCase()].join("|")));
+  const comparisons = [...keys].map(key => {
+    const [category, label, unit] = key.split("|");
+    const previous = previousEntries.filter(entry => entry.category === category && normalizeLabel(entry.label) === label && String(entry.balanceUnit || entry.unit || "").toLowerCase() === unit);
+    const current = currentEntries.filter(entry => entry.category === category && normalizeLabel(entry.label) === label && String(entry.balanceUnit || entry.unit || "").toLowerCase() === unit);
+    const previousClosing = previous.length === 1 ? balanceNumber(previous[0].closingBalance) : null;
+    const currentOpening = current.length === 1 ? balanceNumber(current[0].openingBalance) : null;
+    const status = !consecutive ? "non_consecutive_months"
+      : previous.length !== 1 || current.length !== 1 ? "missing_or_ambiguous_line"
+      : previousClosing === null || currentOpening === null ? "balance_not_explicit"
+      : Math.abs(previousClosing - currentOpening) <= 0.01 ? "matched" : "balance_difference";
+    return { category, label: previous[0]?.label || current[0]?.label || label, unit,
+      previousClosingBalance: previous[0]?.closingBalance ?? null,
+      currentOpeningBalance: current[0]?.openingBalance ?? null,
+      difference: previousClosing === null || currentOpening === null ? null : Number((currentOpening - previousClosing).toFixed(2)),
+      status };
+  });
+  return {
+    schema: "turnigpg.leave-balance-progression.v1",
+    previousCompetenceDate, currentCompetenceDate, status: !consecutive ? "review"
+      : comparisons.some(item => item.status !== "matched") ? "review" : "matched",
+    comparisons,
+    safeguards: { balanceCarriedForward: false, accrualCalculated: false, missingValuesInferred: false },
+    note: "Confronto dei soli saldi esplicitamente stampati nei due cedolini consecutivi. Nessun maturato o residuo viene ricostruito."
+  };
+}
