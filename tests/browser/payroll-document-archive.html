@@ -35,7 +35,7 @@ try{
   status.textContent="PASS — persistenza dopo reload, PDF originale, estrazione, contesto consulente, deduplicazione ed eliminazione.";
  }else{
   await deleteDb();
-  const archive=await openPayrollArchive();
+  const archive=await openPayrollArchive({ownerId});
   try{
    const blob=new Blob(["%PDF-1.4\narchivio test locale\n%%EOF"],{type:"application/pdf"});
    const meta={type:"cedolino",month:"2026-11",company:"SECURPOL",label:"test"};
