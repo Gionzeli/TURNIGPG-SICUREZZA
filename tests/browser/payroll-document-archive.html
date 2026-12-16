@@ -4,13 +4,15 @@
 <body>
 <pre id="status">RUNNING</pre>
 <script type="module">
-import {openPayrollArchive, PAYROLL_ARCHIVE_DB} from "../../src/core/payroll/payroll-document-archive.mjs";
+import {openPayrollArchive, payrollArchiveDatabaseName} from "../../src/core/payroll/payroll-document-archive.mjs";
+const ownerId="browserArchiveTestUser";
+const databaseName=payrollArchiveDatabaseName(ownerId);
 const status=document.querySelector("#status");
 const assert=(condition,message)=>{if(!condition)throw new Error(message);};
-const deleteDb=()=>new Promise((resolve,reject)=>{const r=indexedDB.deleteDatabase(PAYROLL_ARCHIVE_DB);r.onsuccess=resolve;r.onerror=()=>reject(r.error);r.onblocked=()=>reject(new Error("Database bloccato"));});
+const deleteDb=()=>new Promise((resolve,reject)=>{const r=indexedDB.deleteDatabase(databaseName);r.onsuccess=resolve;r.onerror=()=>reject(r.error);r.onblocked=()=>reject(new Error("Database bloccato"));});
 try{
  if(sessionStorage.getItem("archive-test-stage")==="saved"){
-  const archive=await openPayrollArchive();
+  const archive=await openPayrollArchive({ownerId});
   try{
    const docs=await archive.list({month:"2026-11"});
    assert(docs.length===2,"I PDF non persistono dopo il reload o risultano duplicati.");
