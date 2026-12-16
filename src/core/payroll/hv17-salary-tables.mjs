@@ -75,7 +75,7 @@ export function getHv17SalaryComponents({ section, level, date, senioritySteps =
     if (!made.errors.length) components.push(made.component);
   }
   const stepTable = section === "gpg" ? HV17_GPG_SINGLE_SENIORITY_STEP
-    : section === "security" ? HV17_SECURITY_SINGLE_SENIORITY_STEP : {};
+    : ["security", "portierato"].includes(section) ? HV17_SECURITY_SINGLE_SENIORITY_STEP : {};
   if (Number.isInteger(senioritySteps) && senioritySteps >= 0 && senioritySteps <= 6 &&
       Number.isFinite(stepTable[String(level)])) {
     const perStep = stepTable[String(level)];
