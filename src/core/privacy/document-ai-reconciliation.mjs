@@ -62,15 +62,19 @@ const compareValue = (localValue, geminiValue, tolerance = 0.01) => {
 export function reconcileDocumentExtractions(kind, localExtraction, geminiExtraction) {
   if (kind === "payroll") {
     const fields = {};
-    const keys = new Set([...Object.keys(localExtraction?.values||{}),...Object.keys(geminiExtraction?.values||{})]);
-    for (const key of keys) fields[key] = { local:localExtraction?.values?.[key]??null,gemini:geminiExtraction?.values?.[key]??null,status:compareValue(localExtraction?.values?.[key],geminiExtraction?.values?.[key]) };
+    for (const key of PAYROLL_VALUE_KEYS) {
+      const localValue=localExtraction?.values?.[key]??null,geminiValue=geminiExtraction?.values?.[key]??null;
+      if(localValue!==null||geminiValue!==null)fields[key]={local:localValue,gemini:geminiValue,status:compareValue(localValue,geminiValue)};
+    }
     return { kind, fields, hasDiscrepancies:Object.values(fields).some(field=>["mismatch","local_only","gemini_only"].includes(field.status)), autoApplied:false };
   }
   if (kind === "shifts") {
     const keyOf=item=>[item.date,item.type,item.start_time||"",item.end_time||""].join("|");
+    const localRows=createLocalOcrContext("shifts",localExtraction||{shifts:[]}).shifts;
+    const geminiRows=createLocalOcrContext("shifts",geminiExtraction||{shifts:[]}).shifts;
     const local=new Map(),gemini=new Map();
-    for(const item of localExtraction?.shifts||[]){const key=keyOf(item);if(!local.has(key))local.set(key,[]);local.get(key).push(item);}
-    for(const item of geminiExtraction?.shifts||[]){const key=keyOf(item);if(!gemini.has(key))gemini.set(key,[]);gemini.get(key).push(item);}
+    for(const item of localRows){const key=keyOf(item);if(!local.has(key))local.set(key,[]);local.get(key).push(item);}
+    for(const item of geminiRows){const key=keyOf(item);if(!gemini.has(key))gemini.set(key,[]);gemini.get(key).push(item);}
     const keys=new Set([...local.keys(),...gemini.keys()]);
     const entries=[];
     for(const key of [...keys].sort()){
