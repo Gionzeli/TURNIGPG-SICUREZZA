@@ -313,3 +313,26 @@ test("classifies the Securpol 'Codice dipendente' field as an employee identifie
   assert.ok(candidates.some(item => item.category === "fiscal_code"));
   assert.equal(review.safeToShare, false);
 });
+
+
+test("flags repeated Securpol identity headers on every payroll page", () => {
+  const makePage = pageNumber => ({
+    pageNumber, width: 900, height: 1300, coordinateSpace: "pdfjs-viewport-pixels",
+    spans: [
+      { text: "Indirizzo", bbox: { x0: 30, y0: 60, x1: 85, y1: 74 } },
+      { text: "Via Esempio 10", bbox: { x0: 30, y0: 78, x1: 145, y1: 94 } },
+      { text: "Codice Fiscale", bbox: { x0: 30, y0: 100, x1: 110, y1: 114 } },
+      { text: "RSSMRA85T10A562S", bbox: { x0: 30, y0: 118, x1: 180, y1: 134 } },
+      { text: "Codice dipendente", bbox: { x0: 240, y0: 100, x1: 350, y1: 114 } },
+      { text: "00001234", bbox: { x0: 355, y0: 100, x1: 420, y1: 114 } }
+    ]
+  });
+  const review = buildPrivacyReview({ pageCount: 3, pdfTextLayoutPages: [makePage(1), makePage(2), makePage(3)] });
+  for (const page of review.pages) {
+    const candidates = page.candidates;
+    assert.ok(candidates.some(item => item.category === "address_value" && item.associatedWithLabel), `indirizzo non segnalato a pagina ${page.pageNumber}`);
+    assert.ok(candidates.some(item => item.category === "fiscal_code"), `codice fiscale non segnalato a pagina ${page.pageNumber}`);
+    assert.ok(candidates.some(item => item.category === "employee_id_value" && item.associatedWithLabel), `codice dipendente non segnalato a pagina ${page.pageNumber}`);
+  }
+  assert.equal(review.safeToShare, false);
+});
