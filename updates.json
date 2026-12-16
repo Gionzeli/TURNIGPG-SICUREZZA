@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.483",
+    "d": "2026-12-16",
+    "t": "Privacy cedolino Securpol: riconoscimento codice dipendente",
+    "b": "Il controllo privacy riconosce ora anche la dicitura 'Codice dipendente' come identificativo da oscurare, oltre a 'Matricola'. Aggiunto un test sintetico del layout Securpol. I controlli automatici devono completarsi prima della pubblicazione; Gemini resta bloccato."
+  },
+  {
     "v": "3.482",
     "d": "2026-12-16",
     "t": "Protezione privacy: blocco JPEG con metadati",
