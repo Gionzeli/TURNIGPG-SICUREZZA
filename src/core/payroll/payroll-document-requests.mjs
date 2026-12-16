@@ -127,7 +127,9 @@ export async function markRequestDocumentReceived(requests, requestId, archivedD
   }
   const request = (await requests.list()).find(item => item.id === requestId);
   if (!request) throw new Error("Richiesta non trovata.");
-  if (request.type !== archivedDocument.type || request.month !== archivedDocument.month) {
+  const includedTypes = Array.isArray(archivedDocument.includes) ? archivedDocument.includes : [];
+  const typeMatches = request.type === archivedDocument.type || includedTypes.includes(request.type);
+  if (!typeMatches || request.month !== archivedDocument.month) {
     throw new Error("Il documento non corrisponde a tipo e mese richiesti.");
   }
   return requests.update(requestId, { status: "received", linkedDocumentId: archivedDocument.id });
