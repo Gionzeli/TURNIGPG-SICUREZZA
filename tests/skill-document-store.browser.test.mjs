@@ -50,10 +50,10 @@ test("gli allegati restano separati tra account, i backup sono vincolati all'UID
       return {
         savedName: savedA.name,
         savedText: await savedA.blob.text(),
-        isolatedFromB: visibleToB === undefined,
+        isolatedFromB: visibleToB == null,
         crossAccountRestoreBlocked,
-        missingAfterDelete: missingA === undefined,
-        otherAccountStillIsolated: stillMissingB === undefined,
+        missingAfterDelete: missingA == null,
+        otherAccountStillIsolated: stillMissingB == null,
         restoredText,
         legacyReadOnly: legacyRead?.legacySharedStore === true,
         legacyBackupOwner: legacyExport[0]?.ownerId,
