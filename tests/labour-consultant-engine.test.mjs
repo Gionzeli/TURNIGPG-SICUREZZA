@@ -344,7 +344,7 @@ test("integrates overtime quantity evidence and flags a 45-minute discrepancy", 
       ]
     }
   });
-  assert.equal(report.payrollQuantityEvidence.status, "review");
+  assert.equal(report.payrollQuantityEvidence.status, "shift_evidence_missing");
   assert.equal(report.payrollQuantityEvidence.shiftCandidateHours, null);
   assert.equal(report.payrollQuantityEvidence.payslipOvertimeHours, 1.5);
   assert.equal(report.payrollQuantityEvidence.attendanceOvertimeHours, 1.5);
