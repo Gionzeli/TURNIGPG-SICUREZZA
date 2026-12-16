@@ -587,3 +587,38 @@ test("user-confirmed generic riposo with recorded hours is treated as worked ser
   assert.equal(report.time.totals.workedMinutes, 480);
   assert.equal(report.mealVouchers.count, 1);
 });
+
+
+test("includes month-to-month leave balance comparison when previous consultant report is supplied", () => {
+  const previousReport = {
+    generatedFor: { competenceDate: "2026-09-01" },
+    payrollAbsenceEvidence: { leaveBalances: [{ category: "vacation", entries: [
+      { label: "Ferie", closingBalance: "16", openingBalance: "3", unit: "giorni", balanceUnit: "giorni" }
+    ] }] }
+  };
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-10-01",
+    previousReport,
+    parsedPayroll: {
+      payroll_items: [{
+        label: "Ferie",
+        quantity: "2",
+        unit: "giorni",
+        opening_balance: "16",
+        closing_balance: "18",
+        balance_unit: "giorni"
+      }]
+    }
+  });
+  assert.equal(report.payrollAbsenceProgression.status, "matched");
+  assert.equal(report.payrollAbsenceProgression.comparisons[0].difference, 0);
+});
+
+test("does not fabricate monthly leave progression when previous report is absent", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-10-01"
+  });
+  assert.equal(report.payrollAbsenceProgression, null);
+});
