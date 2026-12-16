@@ -81,4 +81,13 @@ test("JPEG metadata inspector allows JFIF but rejects EXIF/XMP/IPTC/comment mark
   assert.equal(colorProfile.valid, true);
   assert.equal(colorProfile.metadataFree, true);
   assert.equal(inspectJpegMetadata(new Uint8Array([1,2,3])).valid, false);
+  const metadataAfterScan = new Uint8Array([0xff,0xd8,0xff,0xda,0x00,0x02,0x11,0x22,0xff,0xe1,0x00,0x04,0x12,0x34,0xff,0xd9]);
+  const late = inspectJpegMetadata(metadataAfterScan);
+  assert.equal(late.valid, false);
+  assert.equal(late.metadataFree, false);
+  assert.deepEqual(late.metadataMarkers, [0xe1]);
+  const trailingBytes = new Uint8Array([0xff,0xd8,0xff,0xda,0x00,0x02,0xff,0xd9,0x00]);
+  assert.equal(inspectJpegMetadata(trailingBytes).valid, false);
+  const truncatedScan = new Uint8Array([0xff,0xd8,0xff,0xda,0x00,0x02,0x11,0x22]);
+  assert.equal(inspectJpegMetadata(truncatedScan).valid, false);
 });
