@@ -18,6 +18,7 @@ test("normalizes a request and produces an exact attachment instruction", () => 
   assert.match(missingDocumentMessage(request), /statino presenze/);
   assert.match(missingDocumentMessage(request), /2026-09/);
   assert.match(missingDocumentMessage(request), /allegalo a questa richiesta/);
+  assert.ok(missingDocumentMessage(request).includes("\nRecuperalo"));
 });
 test("limits free text and preserves only known fields", () => {
   const request = normalizeMissingDocumentRequest({ type: "cedolino", month: "2026-09", note: "x".repeat(1500), secret: "no" });
