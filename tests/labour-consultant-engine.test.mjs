@@ -652,3 +652,27 @@ test("does not discard conflicting recovery dates across split segments of one w
   assert.equal(report.workedWeeklyRest.lines[0].status, "pending_recovery");
   assert.equal(report.workedWeeklyRest.totalCents, 0);
 });
+
+
+test("exposes one consolidated economic reconciliation without merging source evidence", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-01",
+    shifts: [{ date: "2026-09-01", type: "turno", start_time: "22:00", end_time: "06:00", post: "Varco" }],
+    parsedPayroll: { payroll_items: [{ label: "TOTALE COMPETENZE", competence: 1000 }, { label: "TOTALE TRATTENUTE", withholding: 200 }, { label: "NETTO DEL MESE", competence: 800 }] }
+  });
+  const overview = report.reconciliationOverview;
+  assert.equal(overview.schema, "turnigpg.economic-reconciliation-overview.v1");
+  assert.ok(overview.checks.some(item => item.id === "attendance"));
+  assert.ok(overview.checks.some(item => item.id === "payslip_arithmetic"));
+  assert.ok(overview.checks.some(item => item.id === "verified_expected_items"));
+  assert.ok(overview.checks.some(item => item.id === "overtime_quantity"));
+  assert.equal(overview.safeguards.missingDataTreatedAsZero, false);
+  assert.equal(overview.safeguards.duplicateQuantitiesSummedAcrossSources, false);
+  assert.equal(typeof overview.status, "string");
+});
+
+test("keeps the consolidated audit incomplete when the source documents are absent", () => {
+  const report = buildLabourConsultantReport({ section: "gpg", level: "4", competenceDate: "2026-09-01" });
+  assert.equal(report.reconciliationOverview.status, "incomplete");
+  assert.equal(report.reconciliationOverview.safeguards.monetaryDifferenceClaimedOnlyWithVerifiedExpectedAmount, true);
+});
