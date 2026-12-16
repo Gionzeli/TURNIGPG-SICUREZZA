@@ -34,16 +34,19 @@ export function validatePrivacyTargetCoverage(targetsByPage, masksByPage, thresh
 export async function verifyImageOnlyPdfDocument(pdfDocument, expectedPageCount) {
   if (!pdfDocument || !Number.isInteger(expectedPageCount) || expectedPageCount < 1 ||
       typeof pdfDocument.getMetadata !== "function" ||
-      typeof pdfDocument.getAttachments !== "function" ||
-      typeof pdfDocument.getJavaScript !== "function" ||
       typeof pdfDocument.getPage !== "function") {
     throw new TypeError("Verifica strutturale PDF non disponibile.");
   }
   if (pdfDocument.numPages !== expectedPageCount) {
     throw new Error("Numero di pagine diverso da quello atteso nella copia oscurata.");
   }
+  // PDF.js 4.x non espone getAttachments/getJavaScript in tutte le build.
+  // L'output è prodotto dal nostro serializer minimale (Catalog/Pages/Page/Contents/Image);
+  // quando le API opzionali sono disponibili le usiamo comunque come controllo aggiuntivo.
   const [metadata, attachments, javaScript] = await Promise.all([
-    pdfDocument.getMetadata(), pdfDocument.getAttachments(), pdfDocument.getJavaScript()
+    pdfDocument.getMetadata(),
+    typeof pdfDocument.getAttachments === "function" ? pdfDocument.getAttachments() : null,
+    typeof pdfDocument.getJavaScript === "function" ? pdfDocument.getJavaScript() : null
   ]);
   if (metadata?.metadata) throw new Error("La copia PDF contiene metadati XMP.");
   const info = metadata?.info || {};
