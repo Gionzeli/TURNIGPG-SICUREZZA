@@ -43,8 +43,8 @@ export function analyzeGpgSixPlusOnePlusOne(shifts = []) {
     const firstSix = window.slice(0, 6);
     const day7 = window[6], day8 = window[7];
     if (!firstSix.every(day => day.hasWork && !["weekly_rest", "smonto", "compensatory_rest"].includes(day.role))) continue;
-    const day7RoleValid = ["weekly_rest", "smonto"].includes(day7.role) && !day7.hasWork;
-    const day8RoleValid = day8.role === "compensatory_rest" && !day8.hasWork;
+    const day7RoleValid = day7.role === "weekly_rest" || (day7.role === "smonto" && !day7.hasWork);
+    const day8RoleValid = day8.role === "compensatory_rest";
     cycles.push({
       startDate: start, workedDates: firstSix.map(x => x.date),
       seventhDate: day7.date, seventhRole: day7.role,
