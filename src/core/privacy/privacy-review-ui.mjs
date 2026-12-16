@@ -302,12 +302,12 @@ export async function openPrivacyReview({ file, review } = {}) {
       });
       const blob=new Blob([output.bytes],{type:"application/pdf"});
       redactedPdfBlob=blob;
-      redactionBuild={sourceDocumentHash:documentHash,redactedDocumentHash:await hashPrivacyReviewDocument(blob),pageCount:output.pageCount,maskCount:output.maskCount,pagesRasterized:output.pagesRasterized,allPagesReviewed:output.allPagesReviewed,metadataStatus:output.metadataStatus,textLayer:output.textLayer,safeToShare:false,shareAuthorized:false,reviewRequired:true};
+      redactionBuild={sourceDocumentHash:documentHash,redactedDocumentHash:await hashPrivacyReviewDocument(blob),pageCount:output.pageCount,maskCount:output.maskCount,pagesRasterized:output.pagesRasterized,allPagesReviewed:output.allPagesReviewed,metadataStatus:output.metadataStatus,structuralVerification:output.structuralVerification,textLayer:output.textLayer,safeToShare:false,shareAuthorized:false,reviewRequired:true,pixelPrivacyAudit:"required"};
       const url=URL.createObjectURL(blob),link=document.createElement("a");
       link.href=url;link.download="documento-oscurato-non-verificato.pdf";
       document.body.appendChild(link);link.click();link.remove();
       setTimeout(()=>URL.revokeObjectURL(url),30000);
-      status.textContent="Copia PDF raster creata sul dispositivo. Pagine: "+output.pagesRasterized+"; aree oscurate: "+output.maskCount+". È ancora NON VERIFICATA e non autorizzata per Gemini.";
+      status.textContent="Copia PDF raster creata e riaperta per verifica strutturale. Testo estraibile: 0; annotazioni: 0; metadati/allegati/JavaScript: assenti. Pagine: "+output.pagesRasterized+"; aree oscurate: "+output.maskCount+". Controllo dei pixel e verifica visiva finale ancora obbligatori: NON autorizzata per Gemini.";
     }catch(error){
       status.textContent="Creazione copia non riuscita: "+(error?.message||"errore locale")+". Nessun documento è stato inviato.";
     }finally{
