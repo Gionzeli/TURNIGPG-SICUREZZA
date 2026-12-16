@@ -730,3 +730,41 @@ test("marks the consolidated audit incomplete when the official withholding tota
   assert.equal(report.reconciliationOverview.status, "incomplete");
   assert.ok(report.alerts.some(message => /controllo delle trattenute è incompleto/.test(message)));
 });
+
+test("integrates G4 service orders, attendance and payslip rows without hiding overnight review", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-11-16",
+    scheduleSystem: "6+1+1",
+    shifts: [
+      {date:"2026-11-16",type:"turno",start_time:"08:00",end_time:"16:00",post:"Ginecologia Ostetricia"},
+      {date:"2026-11-17",type:"turno",start_time:"06:00",end_time:"14:00",post:"Padiglione Oculistico"},
+      {date:"2026-11-18",type:"turno",start_time:"14:00",end_time:"22:00",post:"Psichiatria"},
+      {date:"2026-11-19",type:"turno",start_time:"22:00",end_time:"06:00",post:"Neuropsichiatria Infantile"}
+    ],
+    attendance: [
+      {date:"2026-11-16",ordinary_hours:8,overtime_hours:0},
+      {date:"2026-11-17",ordinary_hours:8,overtime_hours:0},
+      {date:"2026-11-18",ordinary_hours:8,overtime_hours:0},
+      {date:"2026-11-19",ordinary_hours:8,overtime_hours:0}
+    ],
+    parsedPayroll: {
+      profile: {company:"G4 VIGILANZA",cnel:"HV17",level:"4"},
+      payroll_items: [
+        {code:"8016",label:"STRAOR. DOMEN./FEST. 50%",quantity:"4,00",unit:"ORE",competence:44.96},
+        {code:"8019",label:"LAV. STRAORD. NOTT.35%",quantity:"8,00",unit:"ORE",competence:80.93},
+        {label:"TOTALE LORDO",competence:1593.38},
+        {label:"TOTALE TRATTENUTE",withholding:211.38},
+        {label:"NETTO BUSTA ATTUALE",competence:1382},
+        {label:"ARROTONDAMENTO",adjustment:0}
+      ]
+    }
+  });
+  assert.equal(report.attendance.days.find(day=>day.date==="2026-11-16").status,"matched");
+  assert.equal(report.attendance.days.find(day=>day.date==="2026-11-19").status,"review_overnight_allocation");
+  assert.equal(report.attendance.overnightReviewDayCount,1);
+  assert.ok(report.payroll.lines.some(line=>line.code==="8016" && line.quantity==="4,00"));
+  assert.ok(report.payroll.lines.some(line=>line.code==="8019" && line.quantity==="8,00"));
+  assert.equal(report.safeguards.automaticCorrection,false);
+});
