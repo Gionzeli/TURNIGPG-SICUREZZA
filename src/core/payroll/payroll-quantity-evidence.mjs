@@ -91,6 +91,8 @@ export function reconcilePayrollQuantityEvidence({
     readableOvertimeLineCount: readableLineCount,
     unreadableOvertimeLineCount: unreadableLineCount,
     differences,
-    note: "Confronto delle quantità dichiarate: non stabilisce se le ore siano giuridicamente straordinarie o dovute. Il candidato turni usa il limite giornaliero configurato di 7 ore e 15 minuti; autorizzazioni, pause, accordi e causali devono essere verificati."
+    note: overtimeAnalysis?.status === "awaiting_verified_daily_parameters"
+      ? "Il confronto con i turni resta sospeso: non è disponibile un limite giornaliero contrattuale/aziendale verificato. Il totale del cedolino e quello dello statino possono comunque essere confrontati tra loro."
+      : "Confronto delle quantità dichiarate: non stabilisce se le ore siano giuridicamente straordinarie o dovute. I candidati turni richiedono un parametro giornaliero verificato, autorizzazioni, pause, accordi e causali."
   };
 }
