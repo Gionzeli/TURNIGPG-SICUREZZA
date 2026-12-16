@@ -56,7 +56,7 @@ export function calculateInpsContributions({
   if (profile && (!profile.validFrom || competenceDate < profile.validFrom || (profile.validTo && competenceDate > profile.validTo))) reasons.push("inps_profile_not_valid_for_competence_date");
   if (profile && (!Array.isArray(profile.rates) || !profile.rates.length || !profile.source)) reasons.push("inps_profile_rates_or_source_missing");
   if (profile?.rates?.some(item => !item.code || !item.label || !validRate(item.employeeRate) || !validRate(item.employerRate))) reasons.push("inps_profile_contains_invalid_rate");
-  if (applyAdditionalOnePercent && (ytdInput === null || ytdInput < 0)) reasons.push("year_to_date_contribution_base_required_for_additional_one_percent");
+  if (competenceDate?.startsWith("2026-") && (ytdInput === null || ytdInput < 0)) reasons.push("year_to_date_contribution_base_required_for_2026_annual_ceiling");
   if (reasons.length) return {
     status: "incomplete", eligibleForCalculation: false, employeeTotal: null,
     employerTotal: null, combinedTotal: null, lines: [], reasons,
@@ -64,7 +64,7 @@ export function calculateInpsContributions({
   };
 
   const annualCap = competenceDate.startsWith("2026-") ? INPS_LIMITS_2026.annualContributionMaximumCents : null;
-  const base = annualCap === null ? baseInput : Math.min(baseInput, Math.max(0, annualCap - (ytdInput ?? 0)));
+  const base = annualCap === null ? baseInput : Math.min(baseInput, Math.max(0, annualCap - ytdInput));
   const lines = profile.rates.map(item => ({
     code: item.code, label: item.label,
     employeeRate: item.employeeRate, employerRate: item.employerRate,
