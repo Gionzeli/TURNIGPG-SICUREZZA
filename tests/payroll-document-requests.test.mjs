@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { payrollRequestDatabaseName, normalizeMissingDocumentRequest, missingDocumentMessage } from "../src/core/payroll/payroll-document-requests.mjs";
+import { payrollRequestDatabaseName, normalizeMissingDocumentRequest, missingDocumentMessage, markRequestDocumentReceived } from "../src/core/payroll/payroll-document-requests.mjs";
 
 test("isolates request queues by authenticated UID", () => {
   assert.notEqual(payrollRequestDatabaseName("uid_A"), payrollRequestDatabaseName("uid_B"));
@@ -23,4 +23,17 @@ test("limits free text and preserves only known fields", () => {
   const request = normalizeMissingDocumentRequest({ type: "cedolino", month: "2026-09", note: "x".repeat(1500), secret: "no" });
   assert.equal(request.note.length, 1000);
   assert.equal("secret" in request, false);
+});
+
+test("links only a matching received document and changes request state", async () => {
+  let updated = null;
+  const item = { id:"r1", type:"statino", month:"2026-09" };
+  const requests = {
+    list: async () => [item],
+    update: async (id, patch) => { updated = { id, patch }; return updated; }
+  };
+  const result = await markRequestDocumentReceived(requests, "r1", { id:"d1", type:"statino", month:"2026-09" });
+  assert.equal(result.patch.status,"received");
+  assert.equal(result.patch.linkedDocumentId,"d1");
+  await assert.rejects(() => markRequestDocumentReceived(requests, "r1", { id:"d2", type:"cedolino", month:"2026-09" }), /non corrisponde/);
 });
