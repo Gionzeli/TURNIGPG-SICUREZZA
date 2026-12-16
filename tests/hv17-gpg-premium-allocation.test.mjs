@@ -37,7 +37,8 @@ test("rejects intervals outside the source segment", () => {
 test("calculates Sunday allowance separately and flags unresolved cumulation", () => {
   const result = allocateHv17GpgPremiumMinutes({
     segments:[segment],
-    allocations:[{segmentId:"sun",category:"overtime_weekly_rest",startMinute:0,endMinute:120}]
+    allocations:[{segmentId:"sun",category:"overtime_weekly_rest",startMinute:0,endMinute:120}],
+    sundayRateCentsPerHour: 71
   });
   assert.equal(result.sunday.minutes,480);
   assert.equal(result.sunday.amountCents,568);
@@ -49,7 +50,7 @@ test("does not apply Sunday allowance to non-Sunday segments", () => {
     segments:[{...segment,sunday:false}]
   });
   assert.equal(result.sunday.minutes,0);
-  assert.equal(result.sunday.amountCents,0);
+  assert.equal(result.sunday.amountCents,null);
   assert.equal(result.sunday.cumulationStatus,"no_premium_overlap");
 });
 
@@ -74,9 +75,19 @@ test("Securpol September regression: 16 Sunday hours produce the separate 11.36 
     segments: [
       { id: "september-sunday-a", startMinute: 360, endMinute: 840, sunday: true },
       { id: "september-sunday-b", startMinute: 840, endMinute: 1320, sunday: true }
-    ]
+    ],
+    sundayRateCentsPerHour: 71
   });
   assert.equal(result.status, "awaiting_explicit_allocation");
   assert.equal(result.sunday.minutes, 960);
   assert.equal(result.sunday.amountCents, 1136);
+});
+
+
+test("does not invent a Sunday allowance amount without an explicit verified rate", () => {
+  const result = allocateHv17GpgPremiumMinutes({ segments: [segment] });
+  assert.equal(result.sunday.minutes, 480);
+  assert.equal(result.sunday.rateCentsPerHour, null);
+  assert.equal(result.sunday.amountCents, null);
+  assert.equal(result.sunday.status, "pending_verified_rate");
 });
