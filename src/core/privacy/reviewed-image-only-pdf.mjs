@@ -229,7 +229,12 @@ export async function buildReviewedImageOnlyPdf({
       });
     }
     const output = buildImageOnlyPdf(pages);
-    const verificationDocument = await pdfjs.getDocument({ data: output.bytes }).promise;
+    // PDF.js transfers its input buffer to the worker. Verify a copy so the
+    // original output bytes remain available to the caller for Blob/download.
+    const verificationBytes = output.bytes instanceof Uint8Array
+      ? output.bytes.slice()
+      : new Uint8Array(output.bytes).slice();
+    const verificationDocument = await pdfjs.getDocument({ data: verificationBytes }).promise;
     let structuralVerification;
     try {
       structuralVerification = await verifyImageOnlyPdfDocument(verificationDocument, pageCount);
