@@ -115,8 +115,8 @@ export function missingDocumentMessage(request) {
   const item = normalizeMissingDocumentRequest(request);
   const names = { cedolino: "cedolino paga", statino: "statino presenze", turni: "prospetto turni" };
   const employer = item.company ? ` dell'azienda ${item.company}` : "";
-  const note = item.note ? `\\nNota: ${item.note}` : "";
-  return `Per completare il controllo del mese ${item.month} manca il seguente documento: ${names[item.type]}${employer}.\\nRecuperalo dal portale o dall'e-mail aziendale e allegalo a questa richiesta.${note}`;
+  const note = item.note ? `\nNota: ${item.note}` : "";
+  return `Per completare il controllo del mese ${item.month} manca il seguente documento: ${names[item.type]}${employer}.\nRecuperalo dal portale o dall'e-mail aziendale e allegalo a questa richiesta.${note}`;
 }
 
 /** Link an imported archive record to its open request; never sends a notification. */
