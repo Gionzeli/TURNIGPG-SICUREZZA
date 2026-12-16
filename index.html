@@ -830,7 +830,7 @@ fillParams();fillProfile();resetForm();render();
 let U=null,DB=null,ME=null,ADMIN=false,MEM=null,MYREQ=null,REQ=[],REQD={},MEMS=[],UPD=[],CUR="home",ready=false,knownPendingActivationIds=null;
 const STANDALONE=false,LINK=STANDALONE?location.href.split("#")[0].split("?")[0]:"https://gionzeli.github.io/TURNIGPG-SICUREZZA/",fd=d=>d?d.split("-").reverse().join("/"):"";
 const okAccess=()=>{if(ADMIN||STANDALONE)return true;const t=today();return !!(MEM&&MEM.active&&(!MEM.start||t>=MEM.start)&&(!MEM.end||t<=MEM.end))};
-function show(p){if(p==="home")p="turni";if((p==="home"||p==="turni"||p==="paga"||p==="consulente"||p==="skill"||p==="dsm"||p==="adm")&&!okAccess())p="gate";CUR=p;if(p==="consulente")refreshPayrollArchivePanel();["home","turni","paga","consulente","skill","dsm","gate","agg","support","adm"].forEach(x=>$("pg_"+x).hidden=x!==p);
+function show(p){if(p==="home")p="turni";if(p==="consulente"&&(!ME||!okAccess()))p="gate";if((p==="home"||p==="turni"||p==="paga"||p==="consulente"||p==="skill"||p==="dsm"||p==="adm")&&!okAccess())p="gate";CUR=p;if(p==="consulente")refreshPayrollArchivePanel();["home","turni","paga","consulente","skill","dsm","gate","agg","support","adm"].forEach(x=>$("pg_"+x).hidden=x!==p);
 const adm=ADMIN&&!STANDALONE;document.querySelectorAll("#nav button").forEach(b=>{b.className=b.dataset.p===p?"pri":"";if(b.dataset.p==="home"||b.dataset.p==="turni"||b.dataset.p==="paga"||b.dataset.p==="consulente"||b.dataset.p==="skill"||b.dataset.p==="dsm"||b.dataset.p==="adm")b.hidden=!okAccess()});if(window.TURNI_FIREBASE_CONFIG?.enabled){$("nav_adm").hidden=!ADMIN;const gb=document.querySelector('#nav button[data-p="gate"]');if(gb)gb.textContent=ADMIN?"Account / richieste":"Accesso";}const navMore=$("navMore");if(navMore){navMore.classList.toggle("active",["agg","support","adm","gate"].includes(p));navMore.open=false;}
 $("nav_adm").textContent="Condividi";$("admh").textContent=adm?"Condividi e gestisci collaboratori":"Condividi e supporto";$("invselw").hidden=!adm;
 $("aibox").hidden=!okAccess();$("mbar").hidden=p!=="turni";
@@ -934,8 +934,9 @@ $("privacyReviewTurni").onclick=()=>openLastDocumentPrivacyReview("s");
 $("privacyReviewPayroll").onclick=()=>openLastDocumentPrivacyReview("p");
 async function archiveImportedDocument({file,type,month,company,extraction,periodStart=null,periodEnd=null}){
  try{
-  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=1");
-  const archive=await archiveModule.openPayrollArchive();
+  if(!ME||!okAccess())throw new Error("Accedi con un account attivo per usare il tuo archivio personale.");
+  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=2");
+  const archive=await archiveModule.openPayrollArchive({ownerId:ME});
   try{
    const result=await archive.save({blob:file,sourceName:file.name||"documento.pdf",meta:{type,month,company,periodStart,periodEnd,label:file.name||""},extraction});
    return result.status==="duplicate"?"PDF già presente nell'archivio": "PDF originale archiviato sul dispositivo";
@@ -1384,8 +1385,9 @@ function payrollArchiveHTML(){const items=Array.isArray(X.payrollItems)?X.payrol
 
 let payrollArchiveModule=null;
 async function withPayrollArchive(fn){
- if(!payrollArchiveModule)payrollArchiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=1");
- const archive=await payrollArchiveModule.openPayrollArchive();
+ if(!ME||!okAccess())throw new Error("Archivio e consulente personali disponibili solo con account attivo.");
+ if(!payrollArchiveModule)payrollArchiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=2");
+ const archive=await payrollArchiveModule.openPayrollArchive({ownerId:ME});
  try{return await fn(archive)}finally{archive.close()}
 }
 function payrollArchiveManagerHTML(){
