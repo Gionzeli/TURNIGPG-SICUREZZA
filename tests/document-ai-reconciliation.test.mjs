@@ -42,3 +42,15 @@ test("reconciliation reports shift mismatches and unmatched rows",()=>{
  assert.equal(result.entries.find(x=>x.key.startsWith("2026-09-02"))?.status,"gemini_only");
  assert.equal(result.autoApplied,false);
 });
+
+test("reconciliation allowlists payroll keys and strips extra personal fields from shift rows",()=>{
+ const payroll=reconcileDocumentExtractions("payroll",
+  {values:{paga_base:100,employee_name:"Mario Rossi"}},
+  {values:{paga_base:101,iban:"IT00PRIVATE"}});
+ assert.deepEqual(Object.keys(payroll.fields),["paga_base"]);
+ const shifts=reconcileDocumentExtractions("shifts",
+  {shifts:[{date:"2026-09-01",type:"turno",start_time:"06:00",end_time:"14:00",post:"Varco Ennio",employee_name:"Mario Rossi"}]},
+  {shifts:[{date:"2026-09-01",type:"turno",start_time:"06:00",end_time:"14:00",post:"Varco Ennio",iban:"IT00PRIVATE"}]});
+ assert.equal(JSON.stringify(shifts).includes("Mario Rossi"),false);
+ assert.equal(JSON.stringify(shifts).includes("IT00PRIVATE"),false);
+});
