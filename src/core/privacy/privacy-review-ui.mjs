@@ -168,6 +168,11 @@ export function collectPrivacyCandidates(review) {
   return output;
 }
 
+export function canConfirmPrivacyPage({ visualInspectionConfirmed, targets = [], masks = [] } = {}) {
+  if (visualInspectionConfirmed !== true || !Array.isArray(targets) || !Array.isArray(masks)) return false;
+  return targets.every(target => privacyTargetCoveredByMask(target, masks, 1.0));
+}
+
 const categoryLabel = value => ({
   fiscal_code:"Codice fiscale", iban:"IBAN", email:"Email", phone:"Telefono", signature_label:"Etichetta firma: controllare e oscurare l’area della firma",
   identity_label:"Etichetta nome/intestatario", identity_value:"Nome/cognome",
@@ -199,6 +204,9 @@ export async function openPrivacyReview({ file, review } = {}) {
   const pageLabel=document.createElement("strong"); pageLabel.style.cssText="font-size:13px";
   const draw=document.createElement("button"); draw.type="button"; draw.textContent="Aggiungi area da oscurare";
   const undo=document.createElement("button"); undo.type="button"; undo.textContent="Annulla ultima area";
+  const visualCheckRow=document.createElement("label"); visualCheckRow.style.cssText="display:flex;align-items:flex-start;gap:9px;font-size:13px;line-height:1.35;padding:8px;border:1px solid var(--line,#ccc);border-radius:8px";
+  const visualCheck=document.createElement("input"); visualCheck.type="checkbox"; visualCheck.style.cssText="width:20px;height:20px;flex:0 0 auto;margin:0";
+  const visualCheckText=document.createElement("span"); visualCheckText.textContent="Ho controllato tutta la pagina, comprese firme, timbri, QR/barcode e dati personali nelle immagini; ho oscurato manualmente ogni elemento personale."; visualCheckRow.append(visualCheck,visualCheckText);
   const markReviewed=document.createElement("button"); markReviewed.type="button"; markReviewed.textContent="Segna pagina controllata";
   const canvasWrap=document.createElement("div"); canvasWrap.style.cssText="flex:1;min-height:120px;overflow:auto;text-align:center;border:1px solid var(--line,#ccc);border-radius:9px;background:#777;padding:4px";
   const canvas=document.createElement("canvas"); canvas.style.cssText="display:block;max-width:100%;height:auto;margin:0 auto;touch-action:none;cursor:crosshair";
@@ -208,7 +216,7 @@ export async function openPrivacyReview({ file, review } = {}) {
   const makeCopy=document.createElement("button"); makeCopy.type="button"; makeCopy.textContent="Crea copia PDF oscurata"; makeCopy.disabled=true;
   const close=document.createElement("button"); close.type="button"; close.className="pri"; close.textContent="Chiudi controllo";
   nav.append(prev,pageLabel,next,draw,undo,markReviewed); canvasWrap.append(canvas); footer.append(count,makeCopy,close);
-  panel.append(title,warning,nav,canvasWrap,status,footer); overlay.append(panel); document.body.append(overlay);
+  panel.append(title,warning,visualCheckRow,nav,canvasWrap,status,footer); overlay.append(panel); document.body.append(overlay);
 
   let pageNumber=1, pageCount=0, drawing=false, drawMode=false, start=null, currentPage=null;
   const manualMasks = new Map();
@@ -332,7 +340,7 @@ export async function openPrivacyReview({ file, review } = {}) {
     status.textContent="Caricamento pagina "+pageNumber+"…";
     prev.disabled=pageNumber<=1; next.disabled=pageNumber>=pageCount;
     pageLabel.textContent="Pagina "+pageNumber+" / "+pageCount;
-    markReviewed.textContent=reviewedPages.has(pageNumber)?"Pagina controllata ✓":"Segna pagina controllata";
+    markReviewed.textContent=reviewedPages.has(pageNumber)?"Pagina controllata ✓":"Segna pagina controllata";\n    visualCheck.checked=reviewedPages.has(pageNumber);
     makeCopy.disabled=!canCreateCopy();
     const sourceCandidates=candidatesByPage.get(pageNumber)||[];
     if(pdf){
