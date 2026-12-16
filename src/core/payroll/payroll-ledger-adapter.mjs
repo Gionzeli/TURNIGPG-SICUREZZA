@@ -36,6 +36,12 @@ export function adaptParsedPayroll(parsed = {}) {
     statistical: item.statistical ?? item.dati_statistici ?? null,
     period: item.period ?? null,
     year_to_date: item.year_to_date ?? item.progressive ?? null,
+    // Preserve explicit leave-account balances exactly as printed; never derive missing balances.
+    accrued_quantity: item.accrued_quantity ?? item.accrued ?? item.maturato ?? null,
+    used_quantity: item.used_quantity ?? item.used ?? item.goduto ?? null,
+    opening_balance: item.opening_balance ?? item.initial_balance ?? item.residue_previous ?? null,
+    closing_balance: item.closing_balance ?? item.residual ?? item.residuo ?? item.balance ?? null,
+    balance_unit: item.balance_unit ?? item.unit ?? item.unit_of_measure ?? null,
     source_page: item.source_page ?? item.page ?? null,
     source_line: item.source_line ?? item.line_number ?? null,
     original_text: item.original_text ?? item.raw_text ?? item.text ?? "",
