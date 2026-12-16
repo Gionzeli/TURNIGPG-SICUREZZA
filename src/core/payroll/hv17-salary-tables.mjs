@@ -41,7 +41,11 @@ export function getHv17SalaryComponents({ section, level, date, senioritySteps =
   const dateValue = String(date || "");
   const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(dateValue) ? new Date(dateValue + "T00:00:00.000Z") : null;
   if (!parsedDate || Number.isNaN(parsedDate.valueOf()) || parsedDate.toISOString().slice(0, 10) !== dateValue) throw new TypeError("date must be a real YYYY-MM-DD date");
-  const rows = section === "gpg" ? HV17_GPG_BASE_PAY : (section === "security" || section === "portierato") ? HV17_SECURITY_BASE_PAY : [];
+  // "Portierato" is a job label, not a sufficient contractual classification.
+  // Do not silently apply the Servizi di Sicurezza D/E table: require the
+  // employee profile to be explicitly classified as section="security".
+  if (section === "portierato") return [];
+  const rows = section === "gpg" ? HV17_GPG_BASE_PAY : section === "security" ? HV17_SECURITY_BASE_PAY : [];
   const row = latestRow(rows, date);
   const values = row?.values || {};
   const components = [];
