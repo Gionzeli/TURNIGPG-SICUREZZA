@@ -79,7 +79,7 @@ export function openPayrollArchive({ownerId,indexedDB=globalThis.indexedDB}={}) 
   });
 }
 export function createPayrollArchive(db) {
-  async function save({blob,meta,extraction=null,sourceName="",source={}}) {
+  async function save({blob,meta,extraction=null,sourceName="",source=null}) {
     requireBlob(blob);
     const normalized=normalizeArchiveDocumentMeta(meta);
     const hash=await sha256(blob);
@@ -88,7 +88,7 @@ export function createPayrollArchive(db) {
     const docs=tx.objectStore(DOCS), existing=await request(docs.index("hash").get(hash));
     if(existing){await done;return {status:"duplicate",document:stripBlob(existing)};}
     const id=globalThis.crypto?.randomUUID?.() || hash.slice(0,32);
-    const record={id,hash, ...normalized, source: normalizeArchiveSource(source), sourceName:String(sourceName).slice(0,200),mime:blob.type||"application/pdf",size:blob.size,blob,createdAt:new Date().toISOString(),revision:1};
+    const record={id,hash, ...normalized, source: normalizeArchiveSource(source ?? meta?.source ?? {}), sourceName:String(sourceName).slice(0,200),mime:blob.type||"application/pdf",size:blob.size,blob,createdAt:new Date().toISOString(),revision:1};
     docs.add(record);
     if(extraction!==null) tx.objectStore(EXTRACTS).put({documentId:id,month:normalized.month,version:1,updatedAt:record.createdAt,payload:structuredClone(extraction)});
     await done;
