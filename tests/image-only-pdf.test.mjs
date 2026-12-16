@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildImageOnlyPdf, paintOpaqueRedactionMasks, inspectJpegMetadata } from "../src/core/privacy/image-only-pdf.mjs";
 
-const tinyJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+const tinyJpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0x00, 0x02, 0xff, 0xd9]);
 
 test("builds a multi-page image-only PDF without text or document metadata objects", () => {
   const result = buildImageOnlyPdf([
@@ -26,6 +26,13 @@ test("rejects empty pages and malformed JPEG input", () => {
   assert.throws(() => buildImageOnlyPdf([]), /almeno una pagina/i);
   assert.throws(() => buildImageOnlyPdf([{ jpegBytes: new Uint8Array([1,2,3]), width: 10, height: 10 }]), /JPEG/i);
   assert.throws(() => buildImageOnlyPdf([{ jpegBytes: tinyJpeg, width: 0, height: 10 }]), /JPEG/i);
+});
+
+test("PDF assembly rejects metadata-bearing JPEGs even when called directly", () => {
+  const exifJpeg = new Uint8Array([0xff,0xd8,0xff,0xe1,0x00,0x04,0x12,0x34,0xff,0xda,0x00,0x02,0xff,0xd9]);
+  const commentJpeg = new Uint8Array([0xff,0xd8,0xff,0xfe,0x00,0x04,0x41,0x42,0xff,0xda,0x00,0x02,0xff,0xd9]);
+  assert.throws(() => buildImageOnlyPdf([{ jpegBytes: exifJpeg, width: 10, height: 10 }]), /metadati/i);
+  assert.throws(() => buildImageOnlyPdf([{ jpegBytes: commentJpeg, width: 10, height: 10 }]), /metadati/i);
 });
 
 test("paints opaque masks in page-pixel coordinates and reports applied count", () => {
