@@ -267,9 +267,12 @@ export async function openPrivacyReview({ file, review } = {}) {
     const saved=await persistReview();
     if(settled)return;
     if(saved===false){status.textContent="Impossibile salvare la revisione privacy sul dispositivo. Controlla la memoria locale e riprova: il controllo resta aperto." ;return;}
+    // Finish any queued page render before destroying the PDF.js document.
+    // The UI can be closed while barcode detection or a render is still queued;
+    // destroying the worker first rejects that in-flight task as
+    // RenderingCancelledException and breaks the immediate reopen flow.
+    try{await renderQueue.catch(()=>{})}catch{}
     settled=true;overlay.remove();
-    // Wait for PDF.js teardown before resolving close: immediate reopen must not
-    // race worker cleanup and cancel the next document's page render.
     try{await pdf?.destroy?.()}catch{}
     try{imageBitmap?.close?.()}catch{}
     resolveClosed({
