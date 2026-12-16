@@ -194,3 +194,18 @@ Le sezioni precedenti descrivono anche passaggi intermedi e non devono essere le
 - Test browser di chiusura e riapertura, classificazione Securpol e controlli parser superati sul commit `58fd4b02c851362fe3dde4976ba840621e139ed2`.
 - Versione PWA e Service Worker allineata a `3.485`; tutti e tre i workflow sul commit finale `f78f669c58d478592e3eb3b1fa2e2897589ed78d` sono terminati con esito `success`.
 - La revisione del layout reale Securpol è rimasta locale e non ha prodotto una copia oscurata. L'esito non autorizza Gemini: `safeToShare=false` e `LOCAL_REDACTION_VERIFIED=false` restano invariati.
+
+
+## Prova locale di rasterizzazione manuale su Securpol — 16/12/2026
+
+È stata eseguita una prova locale separata dal generatore JavaScript dell'app, usando il campione Securpol originale già presente nella sessione privata. Le maschere sono state posizionate manualmente dopo l'ispezione visiva delle tre pagine:
+
+- Pagina 1: blocco identificativo del dipendente/indirizzo e codice fiscale.
+- Pagine 2 e 3: codice dipendente, nominativo, codice fiscale/matricola e date personali nel riquadro anagrafico.
+- Pagina 3: blocco coordinate bancarie e QR.
+
+La copia di prova è stata ricostruita come PDF raster image-only, senza copiare gli oggetti del PDF originale. Controllo indipendente locale: 3 pagine; livello testuale estraibile vuoto su tutte; una sola immagine raster per pagina; metadati documentali vuoti; nessun allegato incorporato e nessuna annotazione. Una seconda scansione OCR locale non ha trovato corrispondenze per i pattern di codice fiscale, IBAN o email nei pixel della copia; questo controllo OCR non è esaustivo.
+
+La tabella presenze, le voci retributive e gli importi non coperti dalle maschere restano visibili. Il file di prova e il campione originale sono rimasti locali e non sono stati aggiunti al repository né inviati a servizi esterni.
+
+**Limite fondamentale:** questa prova è stata realizzata con uno script locale di audit e PyMuPDF, non con buildReviewedImageOnlyPdf né con la finestra di revisione dell'app. Dimostra che una rasterizzazione manuale con queste aree può preservare il cedolino utile eliminando il livello testuale e i metadati, ma non certifica ancora il generatore dell'app, la precisione delle sue maschere o l'assenza di ogni dato personale nei pixel. safeToShare=false, LOCAL_REDACTION_VERIFIED=false; Gemini resta bloccato.
