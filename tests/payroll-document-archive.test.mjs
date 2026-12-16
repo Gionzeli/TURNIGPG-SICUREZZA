@@ -1,15 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeArchiveDocumentMeta, payrollArchiveDatabaseName } from "../src/core/payroll/payroll-document-archive.mjs";
+import { normalizeArchiveDocumentMeta, normalizeArchiveSource, payrollArchiveDatabaseName } from "../src/core/payroll/payroll-document-archive.mjs";
 
 test("requires supported document type and valid competence month",()=>{
  assert.throws(()=>normalizeArchiveDocumentMeta({type:"paga",month:"2026-09"}));
  assert.throws(()=>normalizeArchiveDocumentMeta({type:"cedolino",month:"2026-13"}));
 });
 test("normalizes valid metadata without leaking arbitrary fields",()=>{
- assert.deepEqual(normalizeArchiveDocumentMeta({type:"CEDOLINO",month:"2026-09",company:"Securpol",secret:"x"}),{
-  type:"cedolino",month:"2026-09",company:"Securpol",periodStart:null,periodEnd:null,label:""
- });
+ const meta = normalizeArchiveDocumentMeta({type:"CEDOLINO",month:"2026-09",company:"Securpol",secret:"x"});
+ assert.deepEqual({type:meta.type,month:meta.month,company:meta.company,periodStart:meta.periodStart,periodEnd:meta.periodEnd,label:meta.label},
+  {type:"cedolino",month:"2026-09",company:"Securpol",periodStart:null,periodEnd:null,label:""});
+ assert.equal(meta.source.channel,"unknown");
+ assert.equal("secret" in meta,false);
 });
 
 test("isolates archive database by authenticated account UID",()=>{
@@ -23,4 +25,12 @@ test("refuses missing or unsafe account identity instead of opening shared archi
  assert.throws(()=>payrollArchiveDatabaseName(""));
  assert.throws(()=>payrollArchiveDatabaseName("../other-user"));
  assert.throws(()=>payrollArchiveDatabaseName(null));
+});
+
+test("validates and normalizes PDF provenance",()=>{
+ const source=normalizeArchiveSource({channel:"email_download",reference:"posta aziendale",extra:"ignored"});
+ assert.equal(source.channel,"email_download");
+ assert.equal(source.reference,"posta aziendale");
+ assert.equal("extra" in source,false);
+ assert.throws(()=>normalizeArchiveSource({channel:"mailbox_full_access"}));
 });
