@@ -539,6 +539,10 @@ details.fold>summary{min-height:42px}
   button{transition:none}
   button:active{transform:none}
 }
+
+.page-intro{display:grid;gap:5px;margin:0 0 2px;padding:2px 2px 8px}
+.page-intro h1{font-size:clamp(25px,3vw,32px);font-weight:780;letter-spacing:-.7px;line-height:1.15}
+.page-intro .hint{font-size:14px;line-height:1.55;max-width:760px;margin:0}
 </style>
 </head>
 <body>
@@ -552,6 +556,7 @@ details.fold>summary{min-height:42px}
 <div id="mbar" class="row sp wrap" hidden><div><div class="hint">I tuoi turni</div><h1 id="mlabel"></h1></div><div class="row noprint"><button id="calendarBatch" type="button" class="pri">Trasferisci al calendario</button><button id="prev" aria-label="Mese precedente">‹</button><button id="next" aria-label="Mese successivo">›</button><button id="print">Stampa / PDF</button></div></div>
 <main id="pg_home" hidden></main>
 <main id="pg_turni" hidden>
+  <section class="page-intro"><h1>I miei turni</h1><p class="hint">Calendario, importazione dei PDF e gestione delle giornate di servizio.</p></section>
   <details class="card fold" id="cal"></details>
   <section class="card noprint" id="homeTurniReader">
     <h3>Leggi i turni</h3>
@@ -598,6 +603,7 @@ details.fold>summary{min-height:42px}
   </details>
 </main>
 <main id="pg_paga" hidden>
+  <section class="page-intro"><h1>Busta paga</h1><p class="hint">Riepilogo mensile, competenze, trattenute e documenti archiviati.</p></section>
   <div class="kpis" id="kpis"></div>
   <div class="card" id="forecast"></div>
   <section class="card" id="payrollArchive"></section>
