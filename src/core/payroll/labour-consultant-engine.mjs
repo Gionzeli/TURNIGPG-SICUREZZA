@@ -288,9 +288,25 @@ export function buildLabourConsultantReport({
       comparisonBasis: "Valore osservato; non usato come importo contrattuale dovuto."
     });
   }
+  const sundayAllowanceExpectation = Number.isSafeInteger(premiumAllocation.sunday?.amountCents) &&
+      premiumAllocation.sunday.amountCents >= 0 && premiumAllocation.sunday.minutes > 0
+    ? [{
+        id: "calculated-sunday-allowance-" + competenceDate,
+        code: "sunday_allowance",
+        label: "Indennità lavoro domenicale",
+        amountCents: premiumAllocation.sunday.amountCents,
+        ccnl, section, level: String(level),
+        status: "source_verified",
+        effectiveFrom: competenceDate,
+        evidence: "Calcolata sulle ore effettivamente lavorate di domenica (" +
+          premiumAllocation.sunday.minutes + " minuti) alla tariffa HV17 verificata di " +
+          money(premiumAllocation.sunday.rateCentsPerHour) + " EUR/ora. Il cumulo con maggiorazioni percentuali resta soggetto a verifica contrattuale."
+      }]
+    : [];
   const expectedItems = [
     ...calculatedAllowanceExpectations,
     ...workedRestExpectation,
+    ...sundayAllowanceExpectation,
     ...expectedPayrollItems
   ];
   const expectedVsPaid = compareExpectedPayrollItems({
