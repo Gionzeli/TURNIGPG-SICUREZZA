@@ -4,6 +4,7 @@ import {
   calculate2026ContractRenewalIncreaseTax,
   calculate2026ShiftPremiumSubstituteTax,
   calculateIrpefGrossAnnual,
+  calculateMunicipalSurchargeAnnual,
   calculatePugliaRegionalSurchargeAnnual
 } from "../src/core/payroll/tax-rules-2026.mjs";
 
@@ -55,4 +56,15 @@ test("2026 contract renewal increase tax requires qualifying date and income thr
 
 test("annual tax functions reject invalid input", () => {
   assert.throws(() => calculateIrpefGrossAnnual(-1), /non-negative/);
+});
+
+test("municipal surcharge requires official municipality-specific 2026 profile", () => {
+  const profile = {
+    status: "source_verified", taxYear: 2026, municipality: "Comune di prova",
+    exemptionThresholdCents: 800000, source: "Delibera comunale ufficiale",
+    brackets: [{ upToCents: null, rate: 0.008 }]
+  };
+  assert.equal(calculateMunicipalSurchargeAnnual(8000, profile).tax, 0);
+  assert.equal(calculateMunicipalSurchargeAnnual(10000, profile).tax, 80);
+  assert.equal(calculateMunicipalSurchargeAnnual(10000, null).status, "incomplete");
 });
