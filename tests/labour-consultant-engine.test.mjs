@@ -492,14 +492,36 @@ test("consultant report uses the same generic-rest rule after night and morning 
 });
 
 
-test("keeps Securpol September two paid non-goduti days unattributed without explicit worked-rest dates", () => {
+test("reconciles the real Securpol September rest cycle without inventing worked rest days", () => {
   const report = buildLabourConsultantReport({
     section: "gpg",
     level: "4",
     competenceDate: "2026-09-30",
+    scheduleSystem: "6+1+1",
     shifts: [
-      { date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", post: "Postazione notte" },
-      { date: "2026-09-19", type: "riposo_compensativo", label: "Riposo compensativo" }
+      { date: "2026-09-02", type: "riposo", label: "TURNO DI RIPOSO" },
+      { date: "2026-09-03", type: "riposo_compensativo", label: "RIPOSO COMPENSATIVO (6+1+1)" },
+      { date: "2026-09-10", type: "riposo", label: "TURNO DI RIPOSO" },
+      { date: "2026-09-11", type: "riposo_compensativo", label: "RIPOSO COMPENSATIVO (6+1+1)" },
+      { date: "2026-09-16", type: "turno", start_time: "22:00", end_time: "06:00", post: "Farmacia Modugno" },
+      { date: "2026-09-17", type: "turno", start_time: "18:00", end_time: "06:00", post: "PS Varco Viale Ennio" },
+      { date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", post: "Psichiatria universitaria" },
+      { date: "2026-09-19", type: "riposo_compensativo", label: "RIPOSO COMPENSATIVO (6+1+1)" },
+      { date: "2026-09-20", type: "turno", start_time: "06:00", end_time: "14:00", post: "Pronto Soccorso Area Verde" },
+      { date: "2026-09-21", type: "turno", start_time: "06:00", end_time: "14:00", post: "Ingresso Varco Via Storelli" },
+      { date: "2026-09-21", type: "turno", start_time: "14:00", end_time: "18:00", post: "Pronto Soccorso Oculistico" },
+      { date: "2026-09-22", type: "turno", start_time: "14:00", end_time: "22:00", post: "Psichiatria universitaria" },
+      { date: "2026-09-23", type: "turno", start_time: "14:00", end_time: "22:00", post: "Pronto Soccorso Triage" },
+      { date: "2026-09-24", type: "turno", start_time: "18:00", end_time: "06:00", post: "Farmacia Modugno" },
+      { date: "2026-09-25", type: "turno", start_time: "18:00", end_time: "22:00", post: "Pronto Soccorso Triage" },
+      { date: "2026-09-25", type: "turno", start_time: "22:00", end_time: "06:00", post: "PS Varco Viale Ennio" },
+      { date: "2026-09-26", type: "turno", start_time: "22:00", end_time: "08:00", post: "U.O. Farmacia" },
+      { date: "2026-09-27", type: "riposo_compensativo", label: "RIPOSO COMPENSATIVO (6+1+1)" },
+      { date: "2026-09-28", type: "turno", start_time: "06:00", end_time: "14:00", post: "Pronto Soccorso Oculistico" },
+      { date: "2026-09-28", type: "turno", start_time: "14:00", end_time: "18:00", post: "PS Varco Viale Ennio" },
+      { date: "2026-09-29", type: "turno", start_time: "06:00", end_time: "18:00", post: "Pronto Soccorso Oculistico" },
+      { date: "2026-09-30", type: "turno", start_time: "06:00", end_time: "14:00", post: "Pronto Soccorso Triage" },
+      { date: "2026-09-30", type: "turno", start_time: "14:00", end_time: "18:00", post: "U.O. Psichiatria universitaria" }
     ],
     parsedPayroll: {
       payroll_items: [
@@ -507,13 +529,18 @@ test("keeps Securpol September two paid non-goduti days unattributed without exp
       ]
     }
   });
+  assert.equal(report.restCycle.totals.weeklyRestDays, 2);
+  assert.equal(report.restCycle.totals.compensatoryRestDays, 4);
+  assert.equal(report.restCycle.totals.smontoDays, 0);
+  assert.equal(report.restCycle.totals.unspecifiedRestDays, 0);
+  assert.equal(report.restCycle.totals.weeklyRestWorkedDays, 0);
+  assert.equal(report.restCycle.totals.compensatoryRestWorkedDays, 0);
   assert.equal(report.payrollRestQuantityEvidence.status, "attribution_unavailable");
   assert.equal(report.payrollRestQuantityEvidence.paidDays, 2);
   assert.equal(report.payrollRestQuantityEvidence.explicitWorkedRestDays, 0);
   assert.equal(report.payrollRestQuantityEvidence.differenceDays, null);
   assert.equal(report.payrollRestQuantityEvidence.paidDaysAttribution, "not_inferred_from_payslip_line");
 });
-
 
 test("consultant report routes explicit premium intervals through the exclusive HV17 allocator", () => {
   const report = buildLabourConsultantReport({
