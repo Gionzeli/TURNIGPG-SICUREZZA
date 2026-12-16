@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.517",
+    "d": "2026-12-16",
+    "t": "Consulente: raccolta progressiva e archiviazione dei PDF turni già registrati",
+    "b": "Il PDF dei turni viene archiviato anche quando tutte le giornate risultano già presenti nell’app: nessun duplicato viene creato e l’estrazione viene conservata. Nel Consulente compare la copertura documentale del mese e l’esito resta parziale finché mancano cedolino, turni o dettaglio giornaliero necessari. Lettore PDF/OCR invariato; Gemini resta un supporto separato e non partecipa all’importazione."
+  },
+  {
     "v": "3.516",
     "d": "2026-12-16",
     "t": "Consulente: avvio diretto dopo l’importazione del cedolino",
