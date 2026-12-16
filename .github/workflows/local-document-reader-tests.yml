@@ -21,6 +21,8 @@ on:
       - "shift-document-reader.js"
       - "tests/browser/shift-pdfjs-import.html"
       - "index.html"
+      - "sw.js"
+      - "tests/service-worker-cache-manifest.test.mjs"
       - "src/core/payroll/payroll-tax-summary.mjs"
       - "src/core/payroll/labour-consultant-engine.mjs"
       - "tests/payroll-tax-summary.test.mjs"
@@ -168,3 +170,5 @@ jobs:
           curl -fsSI --retry 2 "https://tessdata.projectnaptha.com/4.0.0/ita.traineddata.gz" >/dev/null
       - name: Check service worker syntax
         run: node --check sw.js
+      - name: Verify PWA cache manifest and version alignment
+        run: node --test tests/service-worker-cache-manifest.test.mjs
