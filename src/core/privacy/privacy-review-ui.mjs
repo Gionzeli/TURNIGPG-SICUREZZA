@@ -173,6 +173,34 @@ export function canConfirmPrivacyPage({ visualInspectionConfirmed, targets = [],
   return targets.every(target => privacyTargetCoveredByMask(target, masks, 1.0));
 }
 
+/**
+ * Converte i candidati PII geometrici in maschere suggerite, espanse di un
+ * piccolo margine. Sono proposte automatiche: non sostituiscono il controllo
+ * visivo di firme, timbri, dati non riconosciuti o pagine senza geometria.
+ */
+export function createSuggestedPrivacyMasks(candidates, sourceWidth, sourceHeight, targetWidth, targetHeight, padding = 0.003) {
+  const values = [sourceWidth, sourceHeight, targetWidth, targetHeight, padding].map(Number);
+  if (!values.every(Number.isFinite) || values.slice(0, 4).some(value => value <= 0) || padding < 0 || padding > 0.05 || !Array.isArray(candidates)) return [];
+  const [sw, sh, tw, th, pad] = values;
+  const output = [];
+  const seen = new Set();
+  for (const candidate of candidates) {
+    const box = candidate?.bbox || candidate;
+    const mapped = mapPrivacyBoxToViewport(box, sw, sh, tw, th);
+    if (!mapped) continue;
+    const mask = {
+      x0: Math.max(0, mapped.x0 / tw - pad),
+      y0: Math.max(0, mapped.y0 / th - pad),
+      x1: Math.min(1, mapped.x1 / tw + pad),
+      y1: Math.min(1, mapped.y1 / th + pad)
+    };
+    if (mask.x1 <= mask.x0 || mask.y1 <= mask.y0) continue;
+    const key = [mask.x0, mask.y0, mask.x1, mask.y1].map(value => value.toFixed(5)).join(":");
+    if (!seen.has(key)) { seen.add(key); output.push(mask); }
+  }
+  return output;
+}
+
 const categoryLabel = value => ({
   fiscal_code:"Codice fiscale", iban:"IBAN", email:"Email", phone:"Telefono", signature_label:"Etichetta firma: controllare e oscurare l’area della firma",
   identity_label:"Etichetta nome/intestatario", identity_value:"Nome/cognome",
@@ -197,11 +225,12 @@ export async function openPrivacyReview({ file, review } = {}) {
   panel.setAttribute("aria-label","Revisione privacy documento");
   panel.style.cssText = "width:min(980px,100%);height:min(96vh,100%);display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--card,#fff);color:var(--tx,#222);border:1px solid var(--line,#ccc);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.4)";
   const title=document.createElement("h2"); title.textContent="CONTROLLO PRIVACY LOCALE"; title.style.cssText="font-size:17px;margin:0";
-  const warning=document.createElement("p"); warning.textContent="Controlla ogni pagina. I riquadri ambra sono candidati automatici, non oscuramenti; puoi aggiungere rettangoli trascinando sul documento. Maschere e conferme vengono salvate localmente sul dispositivo se IndexedDB è disponibile; in caso contrario restano solo nella sessione e compare un avviso. Il PDF originale non viene copiato nell'archivio privacy. La copia PDF scaricata non è certificata e non autorizza l'invio a Gemini."; warning.style.cssText="font-size:12px;line-height:1.4;margin:0;color:var(--mu,#666)";
+  const warning=document.createElement("p"); warning.textContent="Controlla ogni pagina. “Oscura candidati rilevati” applica maschere nere automatiche ai dati individuati; verifica il risultato e aggiungi rettangoli manuali per dati non rilevati. I riquadri ambra sono soltanto candidati finché non vengono mascherati. Maschere e conferme vengono salvate localmente sul dispositivo se IndexedDB è disponibile; in caso contrario restano solo nella sessione e compare un avviso. Il PDF originale non viene copiato nell'archivio privacy. La copia PDF scaricata non è certificata e non autorizza l'invio a Gemini."; warning.style.cssText="font-size:12px;line-height:1.4;margin:0;color:var(--mu,#666)";
   const nav=document.createElement("div"); nav.style.cssText="display:flex;align-items:center;gap:8px;flex-wrap:wrap";
   const prev=document.createElement("button"); prev.type="button"; prev.textContent="‹ Pagina precedente";
   const next=document.createElement("button"); next.type="button"; next.textContent="Pagina successiva ›";
   const pageLabel=document.createElement("strong"); pageLabel.style.cssText="font-size:13px";
+  const autoMask=document.createElement("button"); autoMask.type="button"; autoMask.textContent="Oscura candidati rilevati";
   const draw=document.createElement("button"); draw.type="button"; draw.textContent="Aggiungi area da oscurare";
   const undo=document.createElement("button"); undo.type="button"; undo.textContent="Annulla ultima area";
   const visualCheckRow=document.createElement("label"); visualCheckRow.style.cssText="display:flex;align-items:flex-start;gap:9px;font-size:13px;line-height:1.35;padding:8px;border:1px solid var(--line,#ccc);border-radius:8px";
@@ -215,7 +244,7 @@ export async function openPrivacyReview({ file, review } = {}) {
   const count=document.createElement("span"); count.style.cssText="font-size:12px;color:var(--mu,#666)";
   const makeCopy=document.createElement("button"); makeCopy.type="button"; makeCopy.textContent="Crea copia PDF oscurata"; makeCopy.disabled=true;
   const close=document.createElement("button"); close.type="button"; close.className="pri"; close.textContent="Chiudi controllo";
-  nav.append(prev,pageLabel,next,draw,undo,markReviewed); canvasWrap.append(canvas); footer.append(count,makeCopy,close);
+  nav.append(prev,pageLabel,next,autoMask,draw,undo,markReviewed); canvasWrap.append(canvas); footer.append(count,makeCopy,close);
   panel.append(title,warning,visualCheckRow,nav,canvasWrap,status,footer); overlay.append(panel); document.body.append(overlay);
 
   let pageNumber=1, pageCount=0, drawing=false, drawMode=false, start=null, currentPage=null;
@@ -297,6 +326,26 @@ export async function openPrivacyReview({ file, review } = {}) {
     });
   };
   close.addEventListener("click",closeDialog);
+  autoMask.addEventListener("click",()=>{
+    const sourceCandidates=candidatesByPage.get(pageNumber)||[];
+    const layout=(review?.pages||[]).find(page=>Number(page.pageNumber)===pageNumber);
+    const sourceLayout=(layout?.layouts||[]).find(item=>item.width&&item.height);
+    const sourceWidth=Number(sourceLayout?.width||imageBitmap?.width||canvas.width);
+    const sourceHeight=Number(sourceLayout?.height||imageBitmap?.height||canvas.height);
+    const suggested=createSuggestedPrivacyMasks(sourceCandidates,sourceWidth,sourceHeight,canvas.width,canvas.height);
+    if(!suggested.length){
+      status.textContent="Nessun candidato automatico con coordinate affidabili in questa pagina. Controlla a vista e usa “Aggiungi area da oscurare” per firme, timbri, coordinate bancarie o altri dati.";
+      return;
+    }
+    const existing=getMasks(pageNumber);
+    const known=new Set(existing.map(mask=>[mask.x0,mask.y0,mask.x1,mask.y1].map(value=>Number(value).toFixed(5)).join(":")));
+    const added=suggested.filter(mask=>!known.has([mask.x0,mask.y0,mask.x1,mask.y1].map(value=>Number(value).toFixed(5)).join(":")));
+    manualMasks.set(pageNumber,[...existing,...added]);
+    reviewedPages.delete(pageNumber);
+    void persistReview();
+    status.textContent="Applicate "+added.length+" maschere suggerite sui candidati rilevati. Controlla comunque tutta la pagina: firme, timbri, QR/barcode e dati nelle immagini possono richiedere maschere manuali.";
+    renderPage();
+  });
   makeCopy.addEventListener("click",async()=>{
     if(reviewedPages.size!==pageCount){status.textContent="Controlla e contrassegna tutte le pagine prima di creare la copia.";return}
     if(totalManualMasks()<1){status.textContent="Nessuna area oscurata: aggiungi almeno un rettangolo nero sui dati personali prima di creare la copia.";return}
@@ -427,7 +476,7 @@ export async function openPrivacyReview({ file, review } = {}) {
     }
     const missing=(review?.missingPageNumbers||[]).includes(pageNumber);
     status.textContent=(missing?"ATTENZIONE: nessuna geometria leggibile rilevata per questa pagina. ":"")+
-      sourceCandidates.length+" candidati automatici evidenziati. "+getMasks(pageNumber).length+" aree manuali aggiunte. "+
+      sourceCandidates.length+" candidati automatici evidenziati. "+getMasks(pageNumber).length+" aree oscurate (automatiche suggerite o manuali). "+
       "Firma e timbri devono essere controllati a vista. "+
       (barcodeScan.status==="detected"?"Rilevati "+barcodeScan.candidates.length+" possibili QR/barcode: controllali e oscurali manualmente. ":
        barcodeScan.status==="unsupported"?"Rilevamento QR/barcode non supportato da questo browser: controllo visivo obbligatorio. ":
