@@ -2,8 +2,8 @@
 
 ## Motore e percorso dati
 
-- Cedolini e turni vengono letti esclusivamente da Gemini Developer API tramite Firebase AI Logic (GoogleAIBackend).
-- Non viene caricato né eseguito alcun motore di lettura locale, modello ONNX o runtime di inferenza sul dispositivo.
+- Il percorso Gemini usa direttamente Gemini Developer API; non è una chiamata Firebase AI Logic / GoogleAIBackend.
+- Il progetto mantiene un primo contesto OCR locale e un modulo di confronto OCR/Gemini (`document-ai-reconciliation.mjs`), ma il confronto completo non è operativo finché l'invio Gemini resta bloccato.
 - Il percorso Gemini è presente nel codice, ma nel branch di sviluppo l'invio è attualmente bloccato da `prepareGeminiInput`.
 - Il gate rifiuta il documento originale prima della chiamata a Google; quindi, finché resta attivo, nessun PDF, JPG, PNG o WEBP viene passato a Gemini tramite questo flusso.
 - La pipeline di oscuramento irreversibile locale e rimozione dei metadati non è ancora implementata/verificata. Non considerare il semplice prompt che chiede a Gemini di ignorare i dati personali come una protezione.
