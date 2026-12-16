@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.481",
+    "d": "2026-12-16",
+    "t": "Avviso privacy: chiarita la conservazione locale",
+    "b": "La revisione spiega che maschere e conferme sono salvate sul dispositivo tramite IndexedDB quando disponibile; in caso contrario restano solo nella sessione e viene mostrato un avviso. Il PDF originale non viene copiato nell’archivio privacy. Nessuna modifica al blocco Gemini: la copia resta non verificata."
+  },
+  {
     "v": "3.480",
     "d": "2026-12-16",
     "t": "Controllo privacy: conferma visiva obbligatoria per ogni pagina",
