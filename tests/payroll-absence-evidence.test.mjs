@@ -14,8 +14,8 @@ test("classifies vacation, paid leave and sickness as distinct payroll causes", 
 
 test("matches only explicit attendance causes and never treats worked hours as leave", () => {
   const payrollLineAnalysis = analyzePayrollLines([
-    { label: "Ferie godute", quantity: "11", unit: "giorni", period: "mese" },
-    { label: "Permessi ROL", quantity: "4,5", unit: "ore" },
+    { label: "Ferie godute", quantity: "11", unit: "giorni", period: "mese", accrued: "24", used: "11", opening_balance: "3", closing_balance: "16" },
+    { label: "Permessi ROL", quantity: "4,5", unit: "ore", accrued: "8", used: "4,5", closing_balance: "12,5" },
     { label: "Malattia" },
     { label: "Riposo compensativo" }
   ]);
@@ -31,7 +31,8 @@ test("matches only explicit attendance causes and never treats worked hours as l
   });
   assert.equal(result.categories.find(item => item.category === "vacation").status, "present_both");
   assert.deepEqual(result.categories.find(item => item.category === "vacation").paidQuantities,
-    [{ label: "Ferie godute", quantity: "11", unit: "giorni", period: "mese", yearToDate: null }]);
+    [{ label: "Ferie godute", quantity: "11", unit: "giorni", period: "mese", yearToDate: null,
+      accrued: "24", used: "11", openingBalance: "3", closingBalance: "16", balanceUnit: "giorni" }]);
   assert.deepEqual(result.categories.find(item => item.category === "paid_leave").paidQuantities,
     [{ label: "Permessi ROL", quantity: "4,5", unit: "ore", period: "mese", yearToDate: null }]);
   assert.equal(result.categories.find(item => item.category === "sickness").status, "present_both");
