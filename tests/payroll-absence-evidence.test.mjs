@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { analyzePayrollLines } from "../src/core/payroll/payroll-line-classifier.mjs";
-import { reconcileAbsenceEvidence } from "../src/core/payroll/payroll-absence-evidence.mjs";
+import { reconcileAbsenceEvidence, reconcileLeaveBalanceProgression } from "../src/core/payroll/payroll-absence-evidence.mjs";
 
 test("classifies vacation, paid leave and sickness as distinct payroll causes", () => {
   const result = analyzePayrollLines([
@@ -80,4 +80,36 @@ test("matches explicit vacation and paid-leave causals from shift-order document
   assert.deepEqual(leave.shiftDates, ["2026-09-17"]);
   assert.equal(result.safeguards.leaveTreatedAsWorkedTime, false);
   assert.equal(result.safeguards.absenceHoursCalculated, false);
+});
+
+
+test("reconciles explicit leave balances across consecutive payslip months without inventing accruals", () => {
+  const previousEvidence = { leaveBalances: [{ category: "vacation", entries: [
+    { label: "Ferie", closingBalance: "16", openingBalance: "3", unit: "giorni", balanceUnit: "giorni" }
+  ] }] };
+  const currentEvidence = { leaveBalances: [{ category: "vacation", entries: [
+    { label: "Ferie", closingBalance: "18", openingBalance: "16", unit: "giorni", balanceUnit: "giorni" }
+  ] }] };
+  const matched = reconcileLeaveBalanceProgression({
+    previousCompetenceDate: "2026-09-01", currentCompetenceDate: "2026-10-01",
+    previousEvidence, currentEvidence
+  });
+  assert.equal(matched.status, "matched");
+  assert.equal(matched.comparisons[0].difference, 0);
+  assert.equal(matched.safeguards.balanceCarriedForward, false);
+  const mismatch = reconcileLeaveBalanceProgression({
+    previousCompetenceDate: "2026-09-01", currentCompetenceDate: "2026-10-01",
+    previousEvidence, currentEvidence: { leaveBalances: [{ category: "vacation", entries: [
+      { label: "Ferie", closingBalance: "18", openingBalance: "15", unit: "giorni", balanceUnit: "giorni" }
+    ] }] }
+  });
+  assert.equal(mismatch.status, "review");
+  assert.equal(mismatch.comparisons[0].status, "balance_difference");
+  const missing = reconcileLeaveBalanceProgression({
+    previousCompetenceDate: "2026-09-01", currentCompetenceDate: "2026-10-01",
+    previousEvidence, currentEvidence: { leaveBalances: [{ category: "vacation", entries: [
+      { label: "Ferie", closingBalance: null, openingBalance: null, unit: "giorni", balanceUnit: "giorni" }
+    ] }] }
+  });
+  assert.equal(missing.comparisons[0].status, "balance_not_explicit");
 });
