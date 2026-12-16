@@ -43,10 +43,12 @@ test("gli allegati restano separati tra account, i backup sono vincolati all'UID
         tx.onerror = () => reject(tx.error);
       });
       legacyDb.close();
-      const legacyRead = await store.getSkillDocument("account-a", "legacy-shared-doc");
+      const legacyNotVisibleBeforeRecovery = await store.getSkillDocument("account-a", "legacy-shared-doc");
+      const legacyVisibleToOtherAccount = await store.getSkillDocument("account-b", "legacy-shared-doc");
+      const recovered = await store.recoverLegacySkillDocument("account-a", "legacy-shared-doc");
+      const recoveredDocument = await store.getSkillDocument("account-a", "legacy-shared-doc");
       const legacyExport = await store.exportSkillDocuments("account-a", ["legacy-shared-doc"]);
-      await store.deleteSkillDocument("account-a", "legacy-shared-doc");
-      const legacyStillPresent = await store.getSkillDocument("account-a", "legacy-shared-doc");
+      const legacyStillPresent = await store.getLegacySkillDocumentForRecovery?.("legacy-shared-doc");
       return {
         savedName: savedA.name,
         savedText: await savedA.blob.text(),
@@ -55,7 +57,10 @@ test("gli allegati restano separati tra account, i backup sono vincolati all'UID
         missingAfterDelete: missingA == null,
         otherAccountStillIsolated: stillMissingB == null,
         restoredText,
-        legacyReadOnly: legacyRead?.legacySharedStore === true,
+        legacyNotVisibleBeforeRecovery: legacyNotVisibleBeforeRecovery == null,
+        legacyNotVisibleToOtherAccount: legacyVisibleToOtherAccount == null,
+        recoveryStatus: recovered.status,
+        recoveredText: await recoveredDocument?.blob?.text(),
         legacyBackupOwner: legacyExport[0]?.ownerId,
         legacyPreserved: legacyStillPresent?.legacySharedStore === true
       };
@@ -67,7 +72,10 @@ test("gli allegati restano separati tra account, i backup sono vincolati all'UID
     assert.equal(result.missingAfterDelete, true);
     assert.equal(result.otherAccountStillIsolated, true);
     assert.equal(result.restoredText, "PDF sample for browser test");
-    assert.equal(result.legacyReadOnly, true);
+    assert.equal(result.legacyNotVisibleBeforeRecovery, true);
+    assert.equal(result.legacyNotVisibleToOtherAccount, true);
+    assert.equal(result.recoveryStatus, "recovered");
+    assert.equal(result.recoveredText, "legacy document");
     assert.equal(result.legacyBackupOwner, "account-a");
     assert.equal(result.legacyPreserved, true);
   } finally {
