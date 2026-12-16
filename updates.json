@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.485",
+    "d": "2026-12-16",
+    "t": "Privacy Securpol: codice dipendente e chiusura PDF",
+    "b": "Il controllo privacy riconosce 'Codice dipendente' come identificativo da oscurare. La chiusura della revisione attende il completamento del teardown PDF.js prima di una riapertura, evitando corse nel rendering. Test automatici sul codice aggiornato superati; Gemini resta bloccato."
+  },
+  {
     "v": "3.484",
     "d": "2026-12-16",
     "t": "Stabilità revisione privacy PDF",
