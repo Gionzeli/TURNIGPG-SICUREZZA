@@ -18,6 +18,7 @@ import { calculateHv17GpgFixedAllowances } from "./hv17-gpg-fixed-allowances.mjs
 import { classifyGpgRestDays } from "./gpg-rest-cycle.mjs";
 import { calculateHv17WorkedWeeklyRest } from "./hv17-worked-weekly-rest.mjs";
 import { summarizePayrollWithholdings } from "./payroll-tax-summary.mjs";
+import { calculateInpsContributions } from "./inps-contribution-calculation.mjs";
 import { reconcilePayrollQuantityEvidence } from "./payroll-quantity-evidence.mjs";
 import { reconcileWorkedRestQuantityEvidence } from "./payroll-rest-quantity-evidence.mjs";
 import { analyzePayrollLines } from "./payroll-line-classifier.mjs";
@@ -48,6 +49,9 @@ export function buildLabourConsultantReport({
   salaryComponents = [],
   senioritySteps = null,
   fasivContributionStatus = "unknown",
+  inpsTaxableBase = null,
+  inpsYearToDateContributionBase = null,
+  inpsContributionProfile = null,
   shifts = [],
   attendance = [],
   parsedPayroll = null,
@@ -160,6 +164,13 @@ export function buildLabourConsultantReport({
     : { status: "not_provided", reconciliation: null, warnings: [] };
   const mealVouchers = calculateMealVouchersFromShifts({ section, shifts });
   const taxSummary = summarizePayrollWithholdings(payroll.lines || [], payroll.summary?.totalWithholding ?? null);
+  const inps = calculateInpsContributions({
+    taxableBase: inpsTaxableBase,
+    competenceDate,
+    profile: inpsContributionProfile,
+    yearToDateContributionBase: inpsYearToDateContributionBase,
+    applyAdditionalOnePercent: true
+  });
   const payrollLineAnalysis = analyzePayrollLines(payroll.lines || []);
   const payrollShiftEvidence = reconcilePayrollLinesWithShiftEvidence({ payrollLineAnalysis, time: { totals: timeTotals }, restCycle: { totals: restSummary } });
   const payrollRestQuantityEvidence = reconcileWorkedRestQuantityEvidence({
@@ -325,6 +336,7 @@ export function buildLabourConsultantReport({
   }
   if (payroll.reconciliation?.status === "attention") alerts.push("Il cedolino presenta una differenza aritmetica o di dettaglio.");
   if (payroll.reconciliation?.status === "incomplete") alerts.push("Il cedolino non contiene tutti i totali ufficiali necessari.");
+  if (inps.status !== "calculated") alerts.push("Calcolo INPS non completato: manca la base imponibile e/o il profilo contributivo aziendale UniEmens verificato.");
   if (taxSummary.reconciliationStatus === "detail_difference") alerts.push("La somma delle trattenute classificate non coincide con il totale ufficiale: verificare voci non riconosciute o dettaglio incompleto.");
   if (["detail_incomplete", "detail_missing", "official_total_missing"].includes(taxSummary.reconciliationStatus)) {
     alerts.push("Il controllo delle trattenute è incompleto: mancano righe leggibili o il totale ufficiale del cedolino. Nessuna trattenuta mancante viene stimata.");
@@ -415,6 +427,7 @@ export function buildLabourConsultantReport({
     attendance: attendanceCheck,
     payroll,
     taxes: taxSummary,
+    inps,
     payrollLineAnalysis,
     payrollShiftEvidence,
     payrollQuantityEvidence,
