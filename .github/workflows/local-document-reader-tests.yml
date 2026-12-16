@@ -10,6 +10,8 @@ on:
       - "src/core/privacy/document-ai-reconciliation.mjs"
       - "tests/document-ai-reconciliation.test.mjs"
       - "firebase-ai-reader.js"
+      - "src/core/privacy/gemini-shift-normalization.mjs"
+      - "tests/gemini-shift-normalization.test.mjs"
       - "tests/browser/shift-pdfjs-import.html"
       - "tests/privacy-review-ui.test.mjs"
       - "tests/privacy-target-coverage.test.mjs"
