@@ -185,7 +185,7 @@ export function buildPrivacyReview({ pdfTextLayoutPages = [], ocrLayoutPages = [
         /iban/i.test(labelText) ? "iban" :
         /(?:\bc\/c\b|conto\s+corrente|numero\s+conto|coordinate\s+bancarie)/i.test(labelText) ? "bank_account_value" :
         /(?:email|e-mail)/i.test(labelText) ? "email" :
-        /(?:telefono|cellulare)/i.test(labelText) ? "phone" : "identity_value";
+        /(?:telefono|cellulare)/i.test(labelText) ? "phone" :\n         /(?:firma|timbro)/i.test(labelText) ? "signature_label" : "identity_value";
       for (const neighbor of neighbors) {
         candidates.push({ category, bbox: { ...neighbor.bbox }, geometryAvailable: true, associatedWithLabel: true });
       }
