@@ -22,6 +22,7 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
   const nightRule = rule("night_allowance_fixed");
   const roadNightRule = rule("night_allowance_road");
   const riskRule = rule("risk_allowance_fixed_day");
+  const roadDayRiskRule = rule("risk_allowance_road_day");
   const competenceMonth = String(competenceDate).slice(0, 7);
   const eligible = shifts.filter(shift =>
     shift && isWorkedShift(shift) &&
@@ -42,10 +43,12 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
     // Per-service fixed allowances belong to the service-start month.
     if (!String(date).startsWith(competenceMonth)) continue;
     const summary = summarizeShiftTime(shift, { holidays });
-    const day = byServiceDate.get(date) || { fixedNightMinutes: 0, fixedDayMinutes: 0, roadNightMinutes: 0 };
+    const day = byServiceDate.get(date) || { fixedNightMinutes: 0, fixedDayMinutes: 0, roadNightMinutes: 0, roadDayMinutes: 0 };
     const dayMinutes = summary.totalMinutes - summary.nightMinutes;
-    if (shift.is_road_transport === true) day.roadNightMinutes += summary.nightMinutes;
-    else if (shift.is_piantonato === true) {
+    if (shift.is_road_transport === true || shift.is_bank_anti_robbery === true) {
+      if (summary.nightMinutes > 0) day.roadNightMinutes += summary.nightMinutes;
+      else day.roadDayMinutes += dayMinutes;
+    } else if (shift.is_piantonato === true) {
       day.fixedNightMinutes += summary.nightMinutes;
       day.fixedDayMinutes += dayMinutes;
     } else if (summary.nightMinutes > 0) {
@@ -71,6 +74,14 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
       else {
         const amountCents = roundCents(roadNightRule.amount);
         items.push({ date, code: "night_allowance_road", label: roadNightRule.label, minutes: day.roadNightMinutes, amountCents, status: "calculated", ruleId: roadNightRule.id, evidence: "Flag trasporto/scorta valori o zona stradale esplicitamente registrato; una quota per giornata di servizio." });
+        totalCents += amountCents;
+      }
+    }
+    if (day.roadDayMinutes > 0 && day.roadNightMinutes === 0) {
+      if (!roadDayRiskRule) pending.push({ date, code: "risk_allowance_road_day", minutes: day.roadDayMinutes, status: "rule_outside_validity", evidence: "Tariffa contrattuale non disponibile per la data di competenza." });
+      else {
+        const amountCents = roundCents(roadDayRiskRule.amount);
+        items.push({ date, code: "risk_allowance_road_day", label: roadDayRiskRule.label, minutes: day.roadDayMinutes, amountCents, status: "calculated", ruleId: roadDayRiskRule.id, evidence: "Flag esplicito zona stradale / trasporto e scorta valori / piantonamento bancario antirapina diurno; una quota per giornata di servizio." });
         totalCents += amountCents;
       }
     }
