@@ -101,7 +101,7 @@ export async function verifyRedactionMaskPixels(pdfDocument, masksByPage, expect
     }
     masks.set(pageNumber, entry.masks);
   }
-  let masksChecked = 0;
+  let masksChecked = 0, pixelsChecked = 0;
   for (let pageNumber = 1; pageNumber <= expectedPageCount; pageNumber++) {
     const page = await pdfDocument.getPage(pageNumber);
     const viewport = page.getViewport({ scale });
@@ -121,17 +121,15 @@ export async function verifyRedactionMaskPixels(pdfDocument, masksByPage, expect
         const x0 = Math.ceil(values[0] * canvas.width), y0 = Math.ceil(values[1] * canvas.height);
         const x1 = Math.floor(values[2] * canvas.width), y1 = Math.floor(values[3] * canvas.height);
         if (x1 - x0 < 3 || y1 - y0 < 3) throw new Error("Maschera troppo piccola per la verifica pixel nella pagina " + pageNumber + ".");
-        const points = [
-          [0.25, 0.25], [0.5, 0.25], [0.75, 0.25],
-          [0.25, 0.5], [0.5, 0.5], [0.75, 0.5],
-          [0.25, 0.75], [0.5, 0.75], [0.75, 0.75]
-        ];
-        for (const [rx, ry] of points) {
-          const x = Math.min(x1 - 1, x0 + Math.floor((x1 - x0) * rx));
-          const y = Math.min(y1 - 1, y0 + Math.floor((y1 - y0) * ry));
-          const pixel = context.getImageData(x, y, 1, 1).data;
-          if (pixel[0] > 40 || pixel[1] > 40 || pixel[2] > 40) {
-            throw new Error("Maschera non completamente nera nel PDF finale: pagina " + pageNumber + ".");
+        // Inspect every pixel, in one scanline at a time to keep memory bounded.
+        // JPEG edge bleed is tolerated only up to the documented near-black threshold.
+        for (let y = y0; y < y1; y++) {
+          const row = context.getImageData(x0, y, x1 - x0, 1).data;
+          for (let offset = 0; offset < row.length; offset += 4) {
+            if (row[offset] > 40 || row[offset + 1] > 40 || row[offset + 2] > 40) {
+              throw new Error("Maschera non nera in un pixel del PDF finale: pagina " + pageNumber + ".");
+            }
+            pixelsChecked++;
           }
         }
         masksChecked++;
@@ -142,8 +140,8 @@ export async function verifyRedactionMaskPixels(pdfDocument, masksByPage, expect
       page.cleanup?.();
     }
   }
-  if (masksChecked < 1) throw new Error("Nessuna maschera verificata nei pixel del PDF finale.");
-  return { pagesRendered: expectedPageCount, masksChecked, samplesPerMask: 9, pixelMaskAudit: "passed", fullPagePrivacyAudit: "manual-review-required" };
+  if (masksChecked < 1 || pixelsChecked < 1) throw new Error("Nessuna maschera verificata nei pixel del PDF finale.");
+  return { pagesRendered: expectedPageCount, masksChecked, pixelsChecked, pixelMaskAudit: "full-mask-pixels-passed", fullPagePrivacyAudit: "manual-review-required" };
 }
 
 const PDFJS_CDN = "https://cdn.jsdelivr.net/npm/pdfjs-dist@" + PDFJS_VERSION + "/build/";
