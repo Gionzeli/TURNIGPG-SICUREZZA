@@ -181,6 +181,10 @@ export function buildImageOnlyPdf(pages) {
         jpeg[jpeg.length - 2] !== 0xff || jpeg[jpeg.length - 1] !== 0xd9) {
       throw new TypeError(`Pagina ${index + 1}: JPEG o dimensioni non validi.`);
     }
+    const jpegMetadata = inspectJpegMetadata(jpeg);
+    if (!jpegMetadata.valid || !jpegMetadata.reachedScan || !jpegMetadata.metadataFree) {
+      throw new TypeError(`Pagina ${index + 1}: JPEG con metadati o struttura non verificabile.`);
+    }
     const pageWidth = Number(page.pageWidthPoints ?? width * 0.75);
     const pageHeight = Number(page.pageHeightPoints ?? height * 0.75);
     if (!Number.isFinite(pageWidth) || pageWidth <= 0 ||
