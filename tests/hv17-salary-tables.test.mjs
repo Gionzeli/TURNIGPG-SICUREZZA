@@ -22,6 +22,10 @@ test("security and portierato use the distinct A-E table", () => {
   const portierato = getHv17SalaryComponents({ section: "portierato", level: "D", date: "2026-12-01" });
   assert.equal(security[0].amountCents, 130000);
   assert.equal(portierato[0].amountCents, 130000);
+  const securityDecember2025 = getHv17SalaryComponents({ section: "security", level: "D", date: "2025-12-01" });
+  const fiduciaryDecember2025 = getHv17SalaryComponents({ section: "portierato", level: "D", date: "2025-12-01" });
+  assert.equal(securityDecember2025.find(x => x.code === "base_pay").amountCents, 126286);
+  assert.equal(fiduciaryDecember2025.find(x => x.code === "base_pay").amountCents, 126286);
   assert.equal(getHv17SalaryComponents({ section: "security", level: "4", date: "2026-12-01" }).length, 0);
 });
 
