@@ -6,7 +6,7 @@
 <title>Turni GPG</title>
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-src 'self' https: blob:; worker-src 'self' blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
-<meta name="theme-color" content="#0B57D0" id="app-theme-color"><link rel="manifest" id="app-manifest" href="manifest-gpg.webmanifest"><link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png"><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#155EEF" id="app-theme-color"><link rel="manifest" id="app-manifest" href="manifest-gpg.webmanifest"><link rel="icon" id="app-favicon" type="image/svg+xml" href="icon-gpg.svg"><link rel="apple-touch-icon" id="app-apple-icon" href="icon-gpg.svg">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Turni GPG" id="app-short-title"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{--bg:#F3F5FC;--card:#FFFFFF;--tx:#1A1C20;--mu:#44474F;--bd:#C4C6D0;--pr:#0B57D0;--pr-tx:#FFFFFF;--soft:#D3E3FD;--soft-tx:#041E49;--ok:#C4EED0;--ok-tx:#052E12;--warn:#FFE6A8;--warn-tx:#3B2A00;--bad:#F9DEDC;--bad-tx:#410E0B;--sc:#E3E9F7;--sc-tx:#1C2A44;--sh:0 1px 3px rgba(26,28,32,.14),0 1px 2px rgba(26,28,32,.08);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -664,6 +664,28 @@ main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
  main[id^="pg_"]{width:calc(100% - 16px)}
  main[id^="pg_"] .page-intro h1{font-size:24px}
  main[id^="pg_"] .kpis{gap:7px}
+}
+
+/* Icone coerenti per la navigazione principale. */
+#nav>button{display:inline-flex;align-items:center;gap:7px}
+#nav>button:before,#nav .nav-more>summary:before{
+ display:inline-grid;place-items:center;width:20px;height:20px;flex:none;
+ border-radius:7px;background:var(--soft);color:var(--soft-tx);
+ font-size:14px;font-weight:800;line-height:1;
+}
+#nav>button[data-p="turni"]:before{content:"▦"}
+#nav>button[data-p="paga"]:before{content:"€"}
+#nav>button[data-p="consulente"]:before{content:"◈"}
+#nav>button[data-p="skill"]:before{content:"▣"}
+#nav>button[data-p="agg"]:before{content:"↻"}
+#nav>button[data-p="support"]:before{content:"?"}
+#nav>button[data-p="adm"]:before{content:"♙"}
+#nav>button[data-p="gate"]:before{content:"⌑"}
+#nav .nav-more>summary:before{content:"•••";letter-spacing:1px}
+#nav>button.active:before,#nav>button[aria-current="page"]:before{background:rgba(255,255,255,.2);color:#fff}
+@media(max-width:640px){
+ #nav>button{gap:5px;padding-inline:11px}
+ #nav>button:before,#nav .nav-more>summary:before{width:18px;height:18px;font-size:12px}
 }
 </style>
 </head>
@@ -1878,18 +1900,28 @@ const ROLES={gpg:"guardia particolare giurata (GPG)",sicurezza:"addetto alla sic
 const roleTxt=()=>ROLES[X.role]||"lavoratore a turni di vigilanza, sicurezza o portierato";
 function applyRole(){
  const role=["gpg","sicurezza","portierato"].includes(X.role)?X.role:"gpg";
- const isGpg=role==="gpg",label=role==="gpg"?"Turni GPG":role==="sicurezza"?"Turni sicurezza":"Turni portierato";
+ const identity={
+  gpg:{label:"Turni GPG",manifest:"manifest-gpg.webmanifest",icon:"icon-gpg.svg",symbol:"#lgm",theme:"#155EEF"},
+  sicurezza:{label:"Sicurezza Turni",manifest:"manifest-sicurezza.webmanifest",icon:"icon-sicurezza.svg",symbol:"#lgm-security",theme:"#087A50"},
+  portierato:{label:"Portierato Turni",manifest:"manifest-portierato.webmanifest",icon:"icon-portierato.svg",symbol:"#lgm-portierato",theme:"#087FA5"}
+ }[role];
+ const isGpg=role==="gpg";
  document.documentElement.dataset.role=role;
  const brand=$("brand-title"),install=$("install-brand-title");
- if(brand)brand.textContent=label;
- if(install)install.textContent="Installa "+label;
- document.querySelectorAll("header .brand svg use, #insbar svg use").forEach(use=>use.setAttribute("href",isGpg?"#lgm":role==="portierato"?"#lgm-portierato":"#lgm-security"));
- document.querySelectorAll("header .brand svg, #insbar svg").forEach(svg=>svg.setAttribute("aria-label","Logo "+label));
- document.title=label;
- // Il manifest viene scelto nella pagina di installazione statica della mansione.
- const theme=$("app-theme-color");if(theme)theme.content=isGpg?"#0B57D0":"#167A43";
- const apple=$("app-short-title");if(apple)apple.content=label;
- const pi=$("is_piantonato"),pe=pi&&pi.parentElement;if(pe)pe.style.display=role==="portierato"?"none":"";const mv=$("has_meal_voucher"),mvp=mv&&mv.parentElement;if(mv){mv.checked=isGpg;mv.disabled=true;mv.title=isGpg?"Calcolo automatico per le GPG":"Buono pasto non previsto per questa sezione"}if(mvp)mvp.style.opacity=isGpg?"1":".55";
+ if(brand)brand.textContent=identity.label;
+ if(install)install.textContent="Installa "+identity.label;
+ document.querySelectorAll("header .brand svg use, #insbar svg use").forEach(use=>use.setAttribute("href",identity.symbol));
+ document.querySelectorAll("header .brand svg, #insbar svg").forEach(svg=>svg.setAttribute("aria-label","Logo "+identity.label));
+ document.title=identity.label;
+ const theme=$("app-theme-color");if(theme)theme.content=identity.theme;
+ const manifest=$("app-manifest");if(manifest&&manifest.getAttribute("href")!==identity.manifest)manifest.setAttribute("href",identity.manifest);
+ const favicon=$("app-favicon");if(favicon)favicon.setAttribute("href",identity.icon);
+ const appleIcon=$("app-apple-icon");if(appleIcon)appleIcon.setAttribute("href",identity.icon);
+ const apple=$("app-short-title");if(apple)apple.content=identity.label;
+ const pi=$("is_piantonato"),pe=pi&&pi.parentElement;if(pe)pe.style.display=role==="portierato"?"none":"";
+ const mv=$("has_meal_voucher"),mvp=mv&&mv.parentElement;
+ if(mv){mv.checked=isGpg;mv.disabled=true;mv.title=isGpg?"Calcolo automatico per le GPG":"Buono pasto non previsto per questa sezione"}
+ if(mvp)mvp.style.opacity=isGpg?"1":".55";
 }
 function infoHTML(s){const[y,m,d]=s.date.split("-").map(Number),dt=new Date(y,m-1,d),sd=dt.getDay()===0,t=TYPES[s.type]||TYPES.turno,wk=WORK.includes(s.type),p=S.params,c=calc(S.shifts.filter(x=>x.date===s.date)),
 first=S.shifts.filter(x=>x.date===s.date&&mealVoucherEligible(x)).sort((a,b)=>(a.start_time||"").localeCompare(b.start_time||""))[0],
