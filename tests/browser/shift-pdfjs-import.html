@@ -161,8 +161,9 @@
         });
         if (reviewedOutput.safeToShare !== false || reviewedOutput.shareAuthorized !== false ||
             reviewedOutput.maskCount !== 1 || reviewedOutput.pagesRasterized !== 1 ||
-            reviewedOutput.structuralVerification?.pixelMaskVerification?.pixelMaskAudit !== "passed" ||
-            reviewedOutput.structuralVerification?.pixelMaskVerification?.masksChecked !== 1) {
+            reviewedOutput.structuralVerification?.pixelMaskVerification?.pixelMaskAudit !== "full-mask-pixels-passed" ||
+            reviewedOutput.structuralVerification?.pixelMaskVerification?.masksChecked !== 1 ||
+            !(reviewedOutput.structuralVerification?.pixelMaskVerification?.pixelsChecked > 0)) {
           throw new Error("Il PDF oscurato di prova non ha mantenuto i vincoli fail-closed: " + JSON.stringify(reviewedOutput));
         }
         const uiGeneratedDoc = await pdfjs.getDocument({ data: new Uint8Array(await visualReview.redactedPdfBlob.arrayBuffer()) }).promise;
