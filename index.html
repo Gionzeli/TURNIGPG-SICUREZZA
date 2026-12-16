@@ -1235,9 +1235,12 @@ document.addEventListener("click",async e=>{
  const button=e.target.closest&&e.target.closest("#runLabourConsultant");if(!button)return;
  const out=$("labourConsultantResult");button.disabled=true;out.textContent="Analisi in corso…";
  try{
-  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=1");
+  // La competenza scelta nell'archivio governa l'intera analisi, non il mese corrente della schermata Turni.
+  const selectedMonth=$("archiveMonthFilter")?.value||S.month;
+  if(!/^\d{4}-\d{2}$/.test(selectedMonth))throw new Error("Seleziona una competenza valida prima dell'analisi.");
+  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=2");
   const archived=await withPayrollArchive(async archive=>{
-   const docs=await archive.list({month:S.month});
+   const docs=await archive.list({month:selectedMonth});
    const entries=await Promise.all(docs.map(async doc=>({doc,extraction:await archive.getExtraction(doc.id)})));
    return entries.filter(entry=>entry.extraction?.payload);
   });
@@ -1245,27 +1248,27 @@ document.addEventListener("click",async e=>{
   const archivedShiftRows=archived.filter(x=>x.doc.type==="turni").flatMap(x=>Array.isArray(x.extraction.payload.shifts)?x.extraction.payload.shifts:[]);
   const shiftKey=s=>[s.date,s.start_time,s.end_time,s.post,s.type].join("|");
   const shiftMap=new Map();
-  [...S.shifts.filter(s=>s.date&&s.date.startsWith(S.month)),...archivedShiftRows].forEach(s=>{if(s?.date&&s.date.startsWith(S.month)&&!shiftMap.has(shiftKey(s)))shiftMap.set(shiftKey(s),s);});
+  [...S.shifts.filter(s=>s.date&&s.date.startsWith(selectedMonth)),...archivedShiftRows].forEach(s=>{if(s?.date&&s.date.startsWith(selectedMonth)&&!shiftMap.has(shiftKey(s)))shiftMap.set(shiftKey(s),s);});
   const consultantShifts=[...shiftMap.values()];
   const archivedProfile=archivedPayroll?.profile||{};
   const section=String(archivedProfile.section||X.role||"gpg").toLowerCase().includes("portier")?"portierato":String(archivedProfile.section||X.role||"gpg").toLowerCase().includes("security")||String(archivedProfile.section||X.role||"gpg").toLowerCase().includes("sicurezza")?"security":"gpg";
-  const level=String(X.payrollItemsMeta?.level||archivedProfile.level||S.profile?.level||"").trim();
+  const level=String(archivedProfile.level||(selectedMonth===S.month?X.payrollItemsMeta?.level||S.profile?.level:"")||"").trim();
   if(!level){out.textContent="Livello contrattuale non disponibile nei dati importati o nell’archivio locale. Nessun dato è stato modificato.";return;}
-  const competenceDate=S.month+"-01";
-  const attendanceData=X.payrollAttendance||archivedPayroll?.attendance||null;
+  const competenceDate=selectedMonth+"-01";
+  const attendanceData=archivedPayroll?.attendance||(selectedMonth===S.month?X.payrollAttendance:null)||null;
   const attendanceSource=attendanceData?.days||attendanceData?.rows||[];
   const attendance=attendanceSource.map(d=>({date:d.date,weekday:d.weekday,ordinary_hours:d.ordinary_hours,overtime_hours:d.overtime_hours,ferie_hours:d.ferie_hours,codes:Array.isArray(d.codes)?d.codes:[],status:d.status}));
-  const payrollItems=Array.isArray(X.payrollItems)&&X.payrollItems.length?X.payrollItems:(Array.isArray(archivedPayroll?.payrollItems)?archivedPayroll.payrollItems:[]);
+  const payrollItems=Array.isArray(archivedPayroll?.payrollItems)&&archivedPayroll.payrollItems.length?archivedPayroll.payrollItems:(selectedMonth===S.month&&Array.isArray(X.payrollItems)?X.payrollItems:[]);
   const payrollValues=archivedPayroll?.values||{};
-  const parsedPayroll=payrollItems.length?{profile:{cnel:X.payrollItemsMeta?.cnel||archivedProfile.cnel||"HV17",level},values:{paga_base:S.params?.paga_base??payrollValues.paga_base??null,scatti:S.params?.scatti??payrollValues.scatti??null},payroll_items:payrollItems}:null;
+  const parsedPayroll=payrollItems.length?{profile:{cnel:archivedProfile.cnel||"HV17",level},values:{paga_base:payrollValues.paga_base??(selectedMonth===S.month?S.params?.paga_base:null)??null,scatti:payrollValues.scatti??(selectedMonth===S.month?S.params?.scatti:null)??null},payroll_items:payrollItems}:null;
   // Il cedolino importato e confermato fornisce una base osservata per il confronto:
   // non viene mai presentata come minimo contrattuale verificato.
   const salaryComponents=[];
   const parseItalianAmount=value=>{if(typeof value==="number")return value;let raw=String(value??"").trim().replace(/[€\s\u00a0]/g,"");if(!raw)return NaN;if(raw.includes(",")&&raw.includes("."))raw=raw.replace(/\./g,"").replace(",",".");else if(raw.includes(","))raw=raw.replace(",",".");else if(/^[-+]?\d{1,3}(?:\.\d{3})+$/.test(raw))raw=raw.replace(/\./g,"");return Number(raw);};
   for(const [code,key,label] of [["base_pay","paga_base","Paga base osservata nel cedolino"],["seniority_step","scatti","Scatti osservati nel cedolino"]]){
-   const amount=parseItalianAmount(S.params?.[key]??payrollValues[key]);
+   const amount=parseItalianAmount(payrollValues[key]??(selectedMonth===S.month?S.params?.[key]:null));
    if(Number.isFinite(amount)&&amount>0)salaryComponents.push({
-    id:"payslip-"+code+"-"+S.month,ccnl:"HV17",section,level,code,
+    id:"payslip-"+code+"-"+selectedMonth,ccnl:"HV17",section,level,code,
     amountCents:Math.round(amount*100),unit:"EUR_PER_MONTH",
     status:"user_confirmed",sourceType:"payslip_observation",
     effectiveFrom:competenceDate,effectiveTo:null,
@@ -1274,7 +1277,7 @@ document.addEventListener("click",async e=>{
   }
   const report=labourConsultantEngine.buildLabourConsultantReport({
    ccnl:"HV17",section,level,competenceDate,salaryComponents,
-   senioritySteps:X.payrollItemsMeta?.senioritySteps??S.profile?.senioritySteps??null,
+   senioritySteps:selectedMonth===S.month?(X.payrollItemsMeta?.senioritySteps??S.profile?.senioritySteps??null):null,
    shifts:consultantShifts,
    attendance,parsedPayroll,scheduleSystem:section==="gpg"?"6+1+1":null
   });
