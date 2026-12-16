@@ -889,7 +889,7 @@ main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.515",ADMIN_WA="393923801549";
+const APP_VER="3.516",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -1295,7 +1295,7 @@ async function archiveImportedDocument({file,type,month,company,extraction,perio
   }finally{archive.close();}
   let message=result.status==="duplicate"?"PDF già presente nell'archivio":"PDF originale archiviato sul dispositivo";
   try{
-   const requestModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.514");
+   const requestModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.516");
    const requests=await requestModule.openPayrollDocumentRequests({ownerId});
    try{
     const pending=(await requests.list({status:"requested",month})).filter(item=>item.type===type);
@@ -1342,7 +1342,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.514":"./shift-document-reader.js?v=3.514");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.516":"./shift-document-reader.js?v=3.516");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   lastLocalDocumentFile=f;
   $(kind==="p"?"privacyReviewPayroll":"privacyReviewTurni").hidden=!lastLocalDocumentResult?.privacyReview;
@@ -1433,6 +1433,20 @@ if(kind==="p"){
  if(!await confirmPayrollPreview(preview+"\n\nSaranno aggiornati "+keys.length+" parametri numerici, "+Object.keys(profileParsed).length+" dati contrattuali, "+leaveUpdatedCount+" valori di ferie/permessi e "+payrollItems.length+" voci economiche dettagliate. Tutti gli altri resteranno invariati.")){st.textContent="Importazione annullata: nessun parametro o dato contrattuale modificato.";return}
  const paramsBefore=cloneData(S.params),profileBefore=cloneData(S.profile),extraBefore=cloneData(X);S.params=fresh;S.profile={...S.profile,...profileParsed};if(o.leave&&Object.values(o.leave).some(g=>Object.values(g||{}).some(v=>v!==null&&v!==undefined)))X.leavePayslip=cleanLeavePayslip({...o.leave,importedAt:new Date().toISOString()});if(payrollItems.length){X.payrollItems=payrollItems;X.payrollItemsImportedAt=new Date().toISOString();X.payrollItemsMeta={company:String(detected.company||""),month:String(detected.payroll_month||""),cnel:String(detected.cnel||""),level:String(detected.level||"")}}X.payrollAttendance=o.attendance?{...o.attendance,importedAt:new Date().toISOString()}:null;X.payrollLocalTaxes=Array.isArray(o.local_taxes)?o.local_taxes.map(t=>({...t,amount:t.amount==null?null:Number(t.amount)})):[];const extraOk=xsave(),mainOk=save();if(!extraOk||!mainOk){S.params=paramsBefore;S.profile=profileBefore;X=extraBefore;const rbX=xsave(),rbS=save();fillParams();fillProfile();renderSkills();render();st.textContent=rbX&&rbS?"Importazione non completata: salvataggio non riuscito. Dati precedenti ripristinati.":"Errore di salvataggio e rollback incompleto: verifica i dati locali ed esporta un backup.";if(aiBadge){aiBadge.textContent="Dati non importati";aiBadge.className="tg w"}return}if(JSON.stringify(paramsBefore)!==JSON.stringify(S.params))recordChange("params",paramsBefore,cloneData(S.params),"Importazione parametri da cedolino");fillParams();fillProfile();render();
  const archiveMonth=/^\d{4}-\d{2}$/.test(String(detected.payroll_month||""))?String(detected.payroll_month):S.month;const archiveStatus=await archiveImportedDocument({file:f,type:"cedolino",month:archiveMonth,company:String(detected.company||"azienda non identificata"),extraction:{values:parsed,profile:profileParsed,leave:o.leave||null,attendance:o.attendance||null,payrollItems,localTaxes:o.local_taxes||[],ledger:payrollLedger},periodStart:archiveMonth+"-01"});st.textContent=keys.length+" parametri, "+Object.keys(profileParsed).length+" dati contrattuali e "+leaveUpdatedCount+" valori ferie/permessi aggiornati; gli altri sono rimasti invariati. "+archiveStatus+".";
+ const launchConsultant=document.createElement("button");
+ launchConsultant.type="button";launchConsultant.className="pri";launchConsultant.textContent="Apri Consulente e avvia verifica";
+ launchConsultant.style.cssText="margin-top:8px;width:100%";
+ launchConsultant.addEventListener("click",async()=>{
+  launchConsultant.disabled=true;launchConsultant.textContent="Apertura consulente…";
+  try{
+   show("consulente");render();await refreshPayrollArchivePanel();
+   const monthFilter=$("archiveMonthFilter");if(monthFilter)monthFilter.value=archiveMonth;
+   const runButton=$("runLabourConsultant");
+   if(!runButton)throw new Error("Pannello consulente non disponibile.");
+   runButton.click();launchConsultant.textContent="Consulenza avviata";
+  }catch(error){launchConsultant.disabled=false;launchConsultant.textContent="Riprova ad aprire il Consulente";st.textContent="Consulenza non avviata: "+String(error?.message||error);}
+ });
+ st.insertAdjacentElement("afterend",launchConsultant);
  if(aiBadge){aiBadge.textContent="Dati importati ✓";aiBadge.className="tg ok"}snack("Dati riconosciuti aggiornati")
 }
 else{
@@ -1566,7 +1580,7 @@ return '<h3>Ferie e permessi '+yr+'</h3><p class="hint">Conteggio dal 1 gennaio 
 }
 function leavePayslipHTML(lp){const fmt=v=>v==null?"—":Number(v).toLocaleString("it-IT",{minimumFractionDigits:0,maximumFractionDigits:2});const row=(label,x,unit)=>'<div class="line"><span>'+label+'</span><b>'+fmt(x)+' '+unit+'</b></div>';const updated=lp.importedAt?new Date(lp.importedAt).toLocaleDateString("it-IT"):"";const current=lp.ferie?.residue;return '<div style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px"><b>Situazione ferie e permessi dall’ultimo cedolino</b>'+(updated?'<p class="hint">Aggiornata il '+esc(updated)+'</p>':"")+(current!==null&&current!==undefined?'<div class="row sp" style="margin:8px 0"><span><b>Ferie residue attuali</b></span><b>'+fmt(current)+' giorni</b></div>':"")+'<p class="hint">Questi sono i saldi letti dal cedolino. Le quote annuali e le giornate registrate restano separate.</p><b>Ferie · giorni</b>'+row("Maturate",lp.ferie.maturate,"gg")+row("Godute",lp.ferie.godute,"gg")+row("Residue",lp.ferie.residue,"gg")+'<b>Permessi · ore</b>'+row("Maturati",lp.permessi.maturate,"h")+row("Goduti",lp.permessi.godute,"h")+row("Residui",lp.permessi.residue,"h")+'</div>'}
 let labourConsultantEngine=null;
-const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.514").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.516").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function labourConsultantPanelHTML(){
  return '<section id="labourConsultantPanel" style="margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px"><div class="row sp"><b>CONSULENTE DEL LAVORO · HV17</b><span class="tg">Fase 2</span></div><p class="hint">Analisi integrata di turni, statino presenze, cedolino, retribuzione e indennità. Evidenzia differenze e dati mancanti senza modificare gli archivi.</p><div class="g2" style="margin:10px 0"><div><label for="workedRestConfirmDate">Data del riposo lavorato</label><input id="workedRestConfirmDate" type="date" aria-describedby="workedRestConfirmHelp"></div><div><label for="workedRestConfirmRole">Tipo di riposo</label><select id="workedRestConfirmRole"><option value="weekly_rest">Riposo settimanale</option><option value="compensatory_rest">Riposo compensativo</option></select></div><div style="display:flex;align-items:end;gap:6px;flex-wrap:wrap"><button type="button" id="confirmWorkedWeeklyRest">Conferma giornata</button><button type="button" id="clearWorkedWeeklyRest">Annulla conferma</button></div></div><p class="hint" id="workedRestConfirmHelp">Usa questa conferma solo dopo aver verificato il documento aziendale. Il turno, gli orari, la postazione e la causale originale non vengono cambiati. La conferma è salvata solo su questo dispositivo.</p><button type="button" id="runLabourConsultant" class="pri" style="width:100%">Avvia consulenza e verifica cedolino</button><div id="labourConsultantResult" aria-live="polite" class="hint" style="margin-top:10px">Per l’analisi completa serve il livello contrattuale riconosciuto nel cedolino.</div></section>';
 }
@@ -1598,7 +1612,7 @@ document.addEventListener("click",async e=>{
   // La competenza scelta nell'archivio governa l'intera analisi, non il mese corrente della schermata Turni.
   const selectedMonth=$("archiveMonthFilter")?.value||S.month;
   if(!/^\d{4}-\d{2}$/.test(selectedMonth))throw new Error("Seleziona una competenza valida prima dell'analisi.");
-  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.514");
+  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.516");
   const archived=await withPayrollArchive(async archive=>{
    const docs=await archive.list({month:selectedMonth});
    const entries=await Promise.all(docs.map(async doc=>({doc,extraction:await archive.getExtraction(doc.id)})));
@@ -1618,14 +1632,14 @@ document.addEventListener("click",async e=>{
   const legacyPayrollMatches=monthFromLabel(X.payrollItemsMeta?.month||X.payrollItemsMeta?.payroll_month)===selectedMonth;
   const legacyPayroll=legacyPayrollMatches?{profile:{cnel:X.payrollItemsMeta?.cnel||"HV17",level:X.payrollItemsMeta?.level||S.profile?.level||""},values:{paga_base:S.params?.paga_base??null,scatti:S.params?.scatti??null},attendance:X.payrollAttendance||null,payrollItems:Array.isArray(X.payrollItems)?X.payrollItems:[]}:null;
   const payrollSource=archivedPayroll||legacyPayroll;
-  const monthSupplementModule=await import("./src/core/payroll/consultant-payroll-month-supplement.mjs?v=3.514");
+  const monthSupplementModule=await import("./src/core/payroll/consultant-payroll-month-supplement.mjs?v=3.516");
   const monthSupplements=monthSupplementModule.selectConsultantPayrollMonthSupplements({
    archivedPayroll,legacyMatches:legacyPayrollMatches,
    legacyExtra:{payrollLocalTaxes:X.payrollLocalTaxes,leavePayslip:X.leavePayslip}
   });
   const selectedLocalTaxes=monthSupplements.localTaxes;
   const selectedLeavePayslip=monthSupplements.leave;
-  const shiftSourceMerge=await import("./src/core/payroll/consultant-shift-source-merge.mjs?v=3.514");
+  const shiftSourceMerge=await import("./src/core/payroll/consultant-shift-source-merge.mjs?v=3.516");
   const mergedShiftSources=shiftSourceMerge.mergeConsultantShiftSources(
    S.shifts.filter(s=>s.date&&s.date.startsWith(selectedMonth)),archivedShiftRows.filter(s=>s?.date&&s.date.startsWith(selectedMonth))
   );
@@ -1737,7 +1751,7 @@ document.addEventListener("click",async e=>{
  finally{button.disabled=false;}
 });
 let shiftAttendanceReconciliationModule=null;
-const shiftAttendanceReconciliationReady=import("./src/core/payroll/shift-attendance-reconciliation.mjs?v=3.514").then(m=>{shiftAttendanceReconciliationModule=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const shiftAttendanceReconciliationReady=import("./src/core/payroll/shift-attendance-reconciliation.mjs?v=3.516").then(m=>{shiftAttendanceReconciliationModule=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function shiftAttendanceReconciliationHTML(){
  if(!shiftAttendanceReconciliationModule||!X.payrollAttendance||!Array.isArray(X.payrollAttendance.days)||!X.payrollAttendance.days.length)return "";
  const monthPrefix=String(S.month||"");
@@ -1826,7 +1840,7 @@ let payrollRequestsModule=null;
 async function withPayrollRequests(fn){
  if(!ADMIN)throw new Error("Richieste documenti disponibili soltanto nell’account amministratore.");
  const ownerId=await verifiedAdminOwnerId();
- if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.514");
+ if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.516");
  const requests=await payrollRequestsModule.openPayrollDocumentRequests({ownerId});
  try{return await fn(requests)}finally{requests.close()}
 }
@@ -1882,7 +1896,7 @@ document.addEventListener("submit",async e=>{
 });
 document.addEventListener("click",async e=>{
  const copy=e.target.closest&&e.target.closest("[data-request-copy]");
- if(copy){copy.disabled=true;try{if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.514");const rows=await withPayrollRequests(r=>r.list()),item=rows.find(x=>x.id===copy.dataset.requestCopy);if(!item)throw new Error("Richiesta non trovata.");const message=payrollRequestsModule.missingDocumentMessage(item);try{await navigator.clipboard.writeText(message);snack("Testo della richiesta copiato.");}catch(_){window.prompt("Copia il testo della richiesta:",message);}}catch(error){snack(error?.message||"Impossibile preparare il testo.");}finally{copy.disabled=false;}return;}
+ if(copy){copy.disabled=true;try{if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.516");const rows=await withPayrollRequests(r=>r.list()),item=rows.find(x=>x.id===copy.dataset.requestCopy);if(!item)throw new Error("Richiesta non trovata.");const message=payrollRequestsModule.missingDocumentMessage(item);try{await navigator.clipboard.writeText(message);snack("Testo della richiesta copiato.");}catch(_){window.prompt("Copia il testo della richiesta:",message);}}catch(error){snack(error?.message||"Impossibile preparare il testo.");}finally{copy.disabled=false;}return;}
  const close=e.target.closest&&e.target.closest("[data-request-close]");
  if(close){close.disabled=true;try{await withPayrollRequests(r=>r.update(close.dataset.requestClose,{status:"closed"}));await refreshPayrollRequestPanel();snack("Richiesta chiusa nell’archivio locale.");}catch(error){snack(error?.message||"Chiusura non riuscita.");}finally{close.disabled=false;}return;}
 });
