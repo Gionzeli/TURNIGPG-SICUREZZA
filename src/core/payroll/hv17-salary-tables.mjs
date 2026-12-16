@@ -88,6 +88,15 @@ export function getHv17SalaryComponents({ section, level, date, senioritySteps =
         "; " + senioritySteps + " scatti dichiarati nel profilo (massimo 6). " + (section === "gpg" ? SOURCES.agreement : SOURCES.fiduciary)
     });
     if (!made.errors.length) components.push(made.component);
+  } else if (Number.isFinite(stepTable[String(level)])) {
+    const made = makeSalaryComponent({
+      id: "HV17-" + section.toUpperCase() + "-" + level + "-SCATTI-PENDING",
+      ccnl: "HV17", section, level: String(level), code: "seniority_step",
+      amount: null, status: "pending_verification",
+      sourceType: null, effectiveFrom: section === "gpg" ? "2014-02-01" : "2024-01-01",
+      evidence: "Numero di scatti non confermato nel profilo: non viene dedotto dall'anzianità di servizio."
+    });
+    if (!made.errors.length) components.push(made.component);
   }
 
   if (["gpg", "security", "portierato"].includes(section)) {
