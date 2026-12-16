@@ -18,6 +18,14 @@ export const HV17_SECURITY_BASE_PAY = Object.freeze([
   { effectiveFrom: "2026-12-01", values: { A: 2032.24, B: 1849.18, C: 1556.29, D: 1300.00, E: 1207.14 } }
 ]);
 
+// Servizi fiduciari / portierato: tabella autonoma FISASCAT, non una deduzione
+// dalla mansione. I valori sono riportati separatamente dalla sezione Sicurezza.
+export const HV17_FIDUCIARY_BASE_PAY = Object.freeze([
+  { effectiveFrom: "2025-12-01", values: { A: 1973.87, B: 1796.12, C: 1511.71, D: 1262.86, E: 1170.00 } },
+  { effectiveFrom: "2026-04-01", values: { A: 2003.05, B: 1822.65, C: 1534.00, D: 1281.43, E: 1188.57 } },
+  { effectiveFrom: "2026-12-01", values: { A: 2032.24, B: 1849.18, C: 1556.29, D: 1300.00, E: 1207.14 } }
+]);
+
 export const HV17_GPG_SINGLE_SENIORITY_STEP = Object.freeze({
   Q: 31.30, "1": 26.12, "2": 23.83, "3": 22.46, "4": 21.13, "5": 20.52, "6": 19.66
 });
@@ -30,6 +38,7 @@ export const HV17_SECURITY_SINGLE_SENIORITY_STEP = Object.freeze({
 
 const SOURCES = Object.freeze({
   agreement: "https://fisascatcislromaelazio.it/contratti/vigilanza-privata",
+  fiduciary: "https://fisascatcislromaelazio.it/contratti/servizi-fiduciari/tabelle",
   ministry: "https://www.lavoro.gov.it/temi-e-priorita-rapporti-di-lavoro-e-relazioni-industriali/focus/decreto-direttoriale-n.-50-dell8"
 });
 
@@ -61,7 +70,7 @@ export function getHv17SalaryComponents({ section, level, date, senioritySteps =
       ccnl: "HV17", section, level: String(level), code: "base_pay",
       amount: values[String(level)], status: "source_verified",
       sourceType: "collective_agreement", effectiveFrom: row.effectiveFrom,
-      evidence: "Minimo mensile conglobato HV17, livello " + level + ", decorrenza " + row.effectiveFrom + ". Accordo 16/02/2024; riscontro tabella FISASCAT e DD Ministero Lavoro 50/2024. " + SOURCES.agreement + " | " + SOURCES.ministry
+      evidence: "Minimo mensile conglobato HV17, livello " + level + ", decorrenza " + row.effectiveFrom + ". Accordo 16/02/2024; riscontro tabella FISASCAT e DD Ministero Lavoro 50/2024. " + (section === "portierato" ? SOURCES.fiduciary : SOURCES.agreement) + " | " + SOURCES.ministry
     });
     if (!made.errors.length) components.push(made.component);
   }
