@@ -25,6 +25,7 @@ const RULES = [
   ["prior_month_rounding_adjustment", /arrotondamento mese precedente|arrotond mese pr/],
   ["figurative_contribution", /contributo coasco\s*\(?fig\.?\)?/],
   ["seniority_step", /scatt[oi] anzianita|anzianita/],
+  ["salary_assignment", /cessione (del )?quinto|cessione salari|trattenuta quinto|delega(?:zione)? di pagamento|pignoramento/],
   ["base_pay", /paga base|minimo tabellare|minimo contrattuale/],
   ["social_contribution", /inps|contribut[oi] previdenzial|contributi sociali/],
   ["income_tax", /irpef|imposta sul reddito/],
