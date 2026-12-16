@@ -130,8 +130,19 @@ export function buildLabourConsultantReport({
     holiday: segment.holiday === true,
     night: segment.night === true
   })));
+  const contractRules = ccnl === "HV17" && section === "gpg"
+    ? getHv17GpgEconomicRules({ date: competenceDate })
+    : [];
+  const sundayRule = contractRules.find(rule =>
+    rule.code === "sunday_allowance" && rule.status === "source_verified" &&
+    rule.unit === "EUR_PER_HOUR" && Number.isFinite(rule.amount) && rule.amount >= 0
+  );
   const premiumAllocation = section === "gpg" && ccnl === "HV17"
-    ? allocateHv17GpgPremiumMinutes({ segments: premiumSegments, allocations: premiumAllocations })
+    ? allocateHv17GpgPremiumMinutes({
+        segments: premiumSegments,
+        allocations: premiumAllocations,
+        sundayRateCentsPerHour: sundayRule ? Math.round(sundayRule.amount * 100) : null
+      })
     : { status: "not_applicable", premiumMinutes: {}, allocatedPremiumMinutes: 0, lines: [], sunday: { minutes: 0, amountCents: 0, status: "not_applicable", cumulationStatus: "not_applicable" } };
 
   const overtime = analyzeHv17SixPlusOnePlusOne({
@@ -169,9 +180,6 @@ export function buildLabourConsultantReport({
         currentEvidence: payrollAbsenceEvidence
       })
     : null;
-  const contractRules = ccnl === "HV17" && section === "gpg"
-    ? getHv17GpgEconomicRules({ date: competenceDate })
-    : [];
   const inferredRestByDate = new Map();
   for (const shift of restCycle.filter(item => item && item.rest_role === "weekly_rest" && item.rest_worked === true && item.date)) {
     const current = inferredRestByDate.get(shift.date) || {
@@ -311,6 +319,9 @@ export function buildLabourConsultantReport({
   if (premiumAllocation.status === "awaiting_explicit_allocation" && timeTotals.workedMinutes > 0) {
     alerts.push("Maggiorazioni percentuali non calcolate: manca l’attribuzione esplicita degli intervalli alle causali contrattuali.");
   }
+  if (premiumAllocation.sunday?.status === "pending_verified_rate" && premiumAllocation.sunday.minutes > 0) {
+    alerts.push("Indennità domenicale non calcolata: manca una tariffa contrattuale verificata per la data di competenza.");
+  }
   if (premiumAllocation.sunday?.cumulationStatus === "pending_contractual_cumulation_review") {
     alerts.push("Indennità domenicale presente insieme a una maggiorazione percentuale: verificare il cumulo contrattuale prima di confermare l’importo complessivo.");
   }
@@ -403,7 +414,8 @@ export function buildLabourConsultantReport({
       taxWithholdingCalculated: false,
       workedRestPremiumRequiresExplicitRecoveryAndDailyRate: true,
       percentagePremiumMinutesRequireExplicitNonOverlappingIntervals: true,
-      sundayPremiumCumulationRequiresContractualVerification: true
+      sundayPremiumCumulationRequiresContractualVerification: true,
+      sundayAllowanceRequiresDatedVerifiedRate: true
     }
   };
 }
