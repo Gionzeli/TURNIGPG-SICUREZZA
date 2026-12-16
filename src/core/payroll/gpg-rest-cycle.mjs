@@ -69,11 +69,11 @@ export function classifyGpgRestDays(shifts = []) {
     if (type === "smonto") {
       return { ...shift, rest_role: "smonto", rest_worked: false, cycle_basis: "explicit_pdf" };
     }
-    if (type === "riposo_lavorato") {
-      return { ...shift, rest_role: "weekly_rest", rest_worked: true, cycle_basis: "explicit_pdf" };
+    if (["riposo_lavorato", "turno_riposo"].includes(type)) {
+      return { ...shift, rest_role: "weekly_rest", rest_worked: true, cycle_basis: shift.cycle_basis || "explicit_pdf" };
     }
     if (type === "riposo_compensativo_lavorato") {
-      return { ...shift, rest_role: "compensatory_rest", rest_worked: true, cycle_basis: "explicit_pdf" };
+      return { ...shift, rest_role: "compensatory_rest", rest_worked: true, cycle_basis: shift.cycle_basis || "explicit_pdf" };
     }
     return { ...shift };
   });
