@@ -32,6 +32,8 @@ jobs:
 
       - name: Run document reader regression tests
         run: node --experimental-default-type=module --test tests/local-document-reader.test.mjs
+      - name: Run HV17 salary-table regression tests
+        run: node --experimental-default-type=module --test tests/hv17-salary-tables.test.mjs
 
       - name: Validate JavaScript and PWA assets
         shell: bash
