@@ -583,6 +583,88 @@ details.fold>summary,.fold>summary{border-radius:12px}
  .card{box-shadow:0 3px 12px rgba(20,45,80,.055)}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* Rifinitura grafica delle schermate: gerarchia, spazi e uso da telefono. */
+body{
+ background:
+  radial-gradient(ellipse at 4% 0%,color-mix(in srgb,var(--soft) 52%,transparent),transparent 34rem),
+  var(--bg);
+}
+main[id^="pg_"]{
+ width:min(100% - 28px,1040px);
+ margin:0 auto;
+ padding:clamp(16px,2.4vw,28px) 0 42px;
+ gap:clamp(13px,1.8vw,19px);
+}
+main[id^="pg_"]>section,
+main[id^="pg_"]>.card,
+main[id^="pg_"]>details.card{min-width:0}
+main[id^="pg_"] .page-intro{
+ position:relative;
+ padding:8px 4px 13px 15px;
+ border-left:4px solid var(--pr);
+ border-radius:3px 14px 14px 3px;
+ background:linear-gradient(90deg,color-mix(in srgb,var(--soft) 48%,transparent),transparent 78%);
+}
+main[id^="pg_"] .page-intro h1{font-size:clamp(26px,4vw,34px);line-height:1.08}
+main[id^="pg_"] .page-intro .hint{font-size:14px;max-width:680px}
+main[id="pg_turni"] #cal{
+ overflow:hidden;
+ border:1px solid color-mix(in srgb,var(--pr) 26%,var(--bd));
+ background:linear-gradient(145deg,var(--card),color-mix(in srgb,var(--soft) 25%,var(--card)));
+}
+main[id="pg_turni"] #homeTurniReader{
+ padding:clamp(17px,2.4vw,24px);
+ background:var(--card);
+}
+#homeTurniReader h3,#payrollArchive h3,#consultantWorkspace h3{
+ display:flex;align-items:center;gap:9px;
+}
+#homeTurniReader h3:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--pr);box-shadow:0 0 0 5px var(--soft)}
+main[id="pg_paga"] #forecast{background:linear-gradient(135deg,var(--card),color-mix(in srgb,var(--soft) 24%,var(--card)))}
+main[id="pg_paga"] #payrollArchive{background:var(--card)}
+main[id="pg_consulente"] #consultantWorkspace{
+ padding:clamp(16px,2.5vw,25px);
+ background:linear-gradient(145deg,var(--card),color-mix(in srgb,var(--soft) 18%,var(--card)));
+}
+main[id="pg_consulente"]>section.card:last-child{
+ border-style:dashed;
+ box-shadow:none;
+}
+main[id="pg_skill"] form.card,
+main[id="pg_skill"] .card{background:var(--card)}
+main[id^="pg_"] .card h3{line-height:1.3}
+main[id^="pg_"] .hint{line-height:1.55}
+main[id^="pg_"] details.fold>summary{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+main[id^="pg_"] details.fold>summary .ft{min-width:0}
+main[id^="pg_"] details.fold>summary .fs{font-size:12px;color:var(--mu);text-align:right}
+main[id^="pg_"] .row{align-items:center;gap:9px;flex-wrap:wrap}
+main[id^="pg_"] button{min-height:44px;padding-inline:16px}
+main[id^="pg_"] input,main[id^="pg_"] select,main[id^="pg_"] textarea{
+ width:100%;max-width:100%;box-sizing:border-box;
+}
+main[id^="pg_"] .kpis{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr))}
+main[id^="pg_"] .kpi{min-width:0;overflow-wrap:anywhere}
+main[id^="pg_"] .kpi small{display:block;line-height:1.35}
+main[id^="pg_"] .kpi b{font-variant-numeric:tabular-nums}
+main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
+@media(max-width:640px){
+ main[id^="pg_"]{width:calc(100% - 22px);padding-top:13px;padding-bottom:30px}
+ main[id^="pg_"] .page-intro{padding:7px 3px 10px 12px}
+ main[id^="pg_"] .page-intro h1{font-size:27px}
+ main[id^="pg_"] details.fold>summary{align-items:flex-start}
+ main[id^="pg_"] details.fold>summary .fs{max-width:44%;font-size:11px}
+ main[id^="pg_"] .row>button{flex:1 1 auto}
+ main[id^="pg_"] .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ main[id^="pg_"] .kpi{padding:12px 11px}
+}
+@media(max-width:360px){
+ main[id^="pg_"]{width:calc(100% - 16px)}
+ main[id^="pg_"] .page-intro h1{font-size:24px}
+ main[id^="pg_"] .kpis{gap:7px}
+}
 </style>
 </head>
 <body>
