@@ -543,6 +543,46 @@ details.fold>summary{min-height:42px}
 .page-intro{display:grid;gap:5px;margin:0 0 2px;padding:2px 2px 8px}
 .page-intro h1{font-size:clamp(25px,3vw,32px);font-weight:780;letter-spacing:-.7px;line-height:1.15}
 .page-intro .hint{font-size:14px;line-height:1.55;max-width:760px;margin:0}
+
+/* Identità visiva rinnovata: colori più netti, contrasto e azioni evidenti. */
+:root{
+ --bg:#EEF3FA;--card:#FFFFFF;--tx:#14243A;--mu:#52647A;--bd:#D5E0EC;
+ --pr:#155EEF;--pr-tx:#FFFFFF;--soft:#DCE8FF;--soft-tx:#12336D;
+ --sc:#E7EEF8;--sc-tx:#203B5D;--sh:0 5px 18px rgba(20,45,80,.075);
+}
+:root[data-role="gpg"]{--pr:#155EEF;--pr-tx:#FFFFFF;--soft:#DCE8FF;--soft-tx:#12336D;--sc:#E7EEF8;--sc-tx:#203B5D}
+:root[data-role="sicurezza"]{--pr:#087A50;--pr-tx:#FFFFFF;--soft:#D9F3E7;--soft-tx:#104B35;--sc:#E4F4EC;--sc-tx:#174C37}
+:root[data-role="portierato"]{--pr:#087FA5;--pr-tx:#FFFFFF;--soft:#D9F3FA;--soft-tx:#10485B;--sc:#E4F5F9;--sc-tx:#164B5D}
+body{background:var(--bg);color:var(--tx)}
+header{background:linear-gradient(115deg,var(--pr),color-mix(in srgb,var(--pr) 78%,#14243A));color:#fff;box-shadow:0 7px 22px color-mix(in srgb,var(--pr) 20%,transparent)}
+header .brand b{letter-spacing:-.35px}
+#nav{background:var(--card);border:1px solid var(--bd);box-shadow:0 5px 18px rgba(20,45,80,.07)}
+#nav>button{border:1px solid transparent;background:transparent;color:var(--mu);border-radius:13px}
+#nav>button.active,#nav>button[aria-current="page"]{background:var(--pr);color:var(--pr-tx);box-shadow:0 4px 12px color-mix(in srgb,var(--pr) 25%,transparent)}
+#nav .nav-more>summary{border-radius:13px}
+.card{border:1px solid color-mix(in srgb,var(--bd) 82%,transparent);box-shadow:var(--sh)}
+.page-intro{padding:7px 3px 11px}
+.page-intro h1{color:var(--tx);letter-spacing:-.85px}
+.page-intro .hint{color:var(--mu)}
+button{border-radius:13px;font-weight:700}
+button.pri{background:var(--pr);color:var(--pr-tx);box-shadow:0 4px 12px color-mix(in srgb,var(--pr) 24%,transparent)}
+button:not(.pri){border:1px solid var(--bd)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid color-mix(in srgb,var(--pr) 55%,white);outline-offset:2px}
+input,select,textarea{border-color:var(--bd)}
+.kpi{border:1px solid color-mix(in srgb,var(--pr) 15%,var(--bd));background:linear-gradient(145deg,var(--card),color-mix(in srgb,var(--soft) 32%,var(--card)))}
+.kpi b{color:var(--pr)}
+details.fold>summary,.fold>summary{border-radius:12px}
+.tg{border-radius:999px;font-weight:700}
+#homeTurniReader{border-left:4px solid var(--pr)}
+#payrollArchive{border-top:4px solid var(--pr)}
+#consultantWorkspace{border-top:4px solid var(--pr)}
+@media(max-width:640px){
+ #nav{background:var(--card);border-radius:16px}
+ #nav>button{border-radius:11px}
+ .page-intro{padding:5px 2px 8px}
+ .card{box-shadow:0 3px 12px rgba(20,45,80,.055)}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
