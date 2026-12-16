@@ -179,3 +179,10 @@ Le sezioni precedenti descrivono anche passaggi intermedi e non devono essere le
 - Commit: `73d7946d64037cf29f43fdf8c86eeda98a95a8b6` (codice) e `ce4322d11e560ffb460841bf76941f335e6acf5a` (test).
 - Tutti e tre i workflow sul commit di test `ce4322d11e560ffb460841bf76941f335e6acf5a` risultano completati con esito `success`: Local document reader checks, Payroll rule catalog tests e GPG document vault tests.
 - Questo controllo riguarda i marcatori JPEG e la struttura del PDF generato; non dimostra che i pixel siano privi di dati personali. Il collaudo con PDF reali attraverso l'app e la verifica indipendente di recuperabilità restano aperti. `safeToShare=false`, `LOCAL_REDACTION_VERIFIED=false`; Gemini resta bloccato.
+
+
+## Revisione visiva locale del cedolino Securpol — 16/12/2026
+- Esaminato localmente il campione Securpol originale di tre pagine già presente nella Libreria, senza caricarlo nel repository e senza inviarlo a servizi esterni.
+- La revisione visiva ha confermato che le aree da controllare non sono limitate alla prima pagina: dati anagrafici e indirizzo nella pagina iniziale; identificativi del dipendente e codice fiscale nelle pagine successive; coordinate bancarie e QR nella pagina finale.
+- Non sono stati copiati nel repository nomi, codici, coordinate bancarie o altri valori personali. Il PDF originale resta invariato.
+- Questa ispezione serve a individuare i casi da coprire nel test Securpol; non è stata prodotta né validata una copia oscurata reale. Le maschere devono essere applicate e confermate pagina per pagina nel generatore dell'app, poi sottoposte a verifica indipendente. Gemini resta bloccato.
