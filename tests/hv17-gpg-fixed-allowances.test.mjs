@@ -130,3 +130,14 @@ test("keeps road-night and fixed-day qualifications separate on the same service
   assert.equal(result.items.some(item => item.code === "risk_allowance_fixed_day"), true);
   assert.equal(result.items.some(item => item.code === "night_allowance_fixed"), false);
 });
+
+test("excludes timed leave and non-work rest rows from fixed allowance calculations", () => {
+  const result = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-09-01",
+    shifts: [
+      { date: "2026-09-06", type: "turno", start_time: "22:00", end_time: "06:00", is_piantonato: true },
+      { date: "2026-09-07", type: "ferie", start_time: "22:00", end_time: "06:00", is_piantonato: true }
+    ]
+  });
+  assert.equal(result.items.filter(item => item.date === "2026-09-07").length, 0);
+});
