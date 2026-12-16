@@ -20,6 +20,7 @@ const EXTRACTS = "extractions";
 function requireBlob(blob) {
   if (!(blob instanceof Blob) || blob.size === 0) throw new TypeError("PDF vuoto o non valido.");
 }
+const SOURCE_CHANNELS = new Set(["device_file_picker", "android_share", "email_download", "portal_export", "camera_scan", "chat_import", "unknown"]);
 export function normalizeArchiveDocumentMeta(meta = {}) {
   const type = String(meta.type || "").trim().toLowerCase();
   if (!["cedolino", "statino", "turni"].includes(type)) throw new TypeError("Tipo documento non valido.");
@@ -30,8 +31,14 @@ export function normalizeArchiveDocumentMeta(meta = {}) {
     company: String(meta.company || "non specificata").trim().slice(0,120),
     periodStart: meta.periodStart || null,
     periodEnd: meta.periodEnd || null,
-    label: String(meta.label || "").trim().slice(0,160)
+    label: String(meta.label || "").trim().slice(0,160),
+    source: normalizeArchiveSource(meta.source)
   };
+}
+export function normalizeArchiveSource(source = {}) {
+  const channel = String(source.channel || "unknown").trim().toLowerCase();
+  if (!SOURCE_CHANNELS.has(channel)) throw new TypeError("Provenienza documento non riconosciuta.");
+  return { channel, reference: String(source.reference || "").trim().slice(0,160), importedAt: String(source.importedAt || new Date().toISOString()).slice(0,40) };
 }
 async function sha256(blob) {
   if (!globalThis.crypto?.subtle) throw new Error("SHA-256 non disponibile in questo contesto sicuro.");
@@ -72,7 +79,7 @@ export function openPayrollArchive({ownerId,indexedDB=globalThis.indexedDB}={}) 
   });
 }
 export function createPayrollArchive(db) {
-  async function save({blob,meta,extraction=null,sourceName=""}) {
+  async function save({blob,meta,extraction=null,sourceName="",source={}}) {
     requireBlob(blob);
     const normalized=normalizeArchiveDocumentMeta(meta);
     const hash=await sha256(blob);
@@ -81,7 +88,7 @@ export function createPayrollArchive(db) {
     const docs=tx.objectStore(DOCS), existing=await request(docs.index("hash").get(hash));
     if(existing){await done;return {status:"duplicate",document:stripBlob(existing)};}
     const id=globalThis.crypto?.randomUUID?.() || hash.slice(0,32);
-    const record={id,hash, ...normalized, sourceName:String(sourceName).slice(0,200),mime:blob.type||"application/pdf",size:blob.size,blob,createdAt:new Date().toISOString(),revision:1};
+    const record={id,hash, ...normalized, source: normalizeArchiveSource(source), sourceName:String(sourceName).slice(0,200),mime:blob.type||"application/pdf",size:blob.size,blob,createdAt:new Date().toISOString(),revision:1};
     docs.add(record);
     if(extraction!==null) tx.objectStore(EXTRACTS).put({documentId:id,month:normalized.month,version:1,updatedAt:record.createdAt,payload:structuredClone(extraction)});
     await done;
