@@ -3,6 +3,16 @@
  * No cloud upload, no silent replacement; SHA-256 deduplication is explicit.
  */
 export const PAYROLL_ARCHIVE_DB = "turnigpg-payroll-archive";
+export const PAYROLL_ARCHIVE_USER_DB_PREFIX = "turnigpg-payroll-archive-user-";
+
+/** Resolve a private database name from the authenticated Firebase UID. */
+export function payrollArchiveDatabaseName(ownerId) {
+  const id = String(ownerId || "").trim();
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) {
+    throw new TypeError("Identità account non disponibile: archivio personale bloccato.");
+  }
+  return PAYROLL_ARCHIVE_USER_DB_PREFIX + id;
+}
 export const PAYROLL_ARCHIVE_VERSION = 1;
 const DOCS = "documents";
 const EXTRACTS = "extractions";
@@ -35,10 +45,14 @@ function request(req) {
 function transactionDone(tx) {
   return new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Transazione annullata"));});
 }
-export function openPayrollArchive({indexedDB=globalThis.indexedDB}={}) {
+export function openPayrollArchive({ownerId,indexedDB=globalThis.indexedDB}={}) {
+  let databaseName;
+  try { databaseName = payrollArchiveDatabaseName(ownerId); }
+  catch (error) { return Promise.reject(error); }
   if (!indexedDB) return Promise.reject(new Error("IndexedDB non disponibile."));
   return new Promise((resolve,reject)=>{
-    const req=indexedDB.open(PAYROLL_ARCHIVE_DB,PAYROLL_ARCHIVE_VERSION);
+    // Never open the legacy shared database: it is preserved untouched as a recovery source.
+    const req=indexedDB.open(databaseName,PAYROLL_ARCHIVE_VERSION);
     req.onupgradeneeded=()=>{
       const db=req.result;
       if(!db.objectStoreNames.contains(DOCS)){
