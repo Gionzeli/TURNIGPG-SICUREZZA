@@ -38,6 +38,25 @@ test("daytime risk allowance is not combined with night allowance on the same se
   assert.equal(result.items.some(item => item.code === "risk_allowance_fixed_day"), false);
 });
 
+
+test("calculates daytime road and anti-robbery risk allowance only with explicit service flags", () => {
+  const road = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-09-01",
+    shifts: [{ date: "2026-09-18", type: "turno", start_time: "06:00", end_time: "14:00", is_road_transport: true }]
+  });
+  const bank = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-09-01",
+    shifts: [{ date: "2026-09-19", type: "turno", start_time: "06:00", end_time: "14:00", is_bank_anti_robbery: true }]
+  });
+  assert.equal(road.items.find(item => item.code === "risk_allowance_road_day").amountCents, 312);
+  assert.equal(bank.items.find(item => item.code === "risk_allowance_road_day").amountCents, 312);
+  const unknown = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-09-01",
+    shifts: [{ date: "2026-09-20", type: "turno", start_time: "06:00", end_time: "14:00", post: "Ronda ispettiva" }]
+  });
+  assert.equal(unknown.items.some(item => item.code === "risk_allowance_road_day"), false);
+});
+
 test("ignores unworked rest and leave days", () => {
   const result = calculateHv17GpgFixedAllowances({
     competenceDate: "2026-09-01",
