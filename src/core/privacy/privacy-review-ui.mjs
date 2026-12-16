@@ -264,17 +264,24 @@ export async function openPrivacyReview({ file, review } = {}) {
   };
   const closeDialog=async()=>{
     if(settled)return;
+    close.dataset.closeState="saving";
+    status.textContent="Salvataggio revisione privacy…";
     const saved=await persistReview();
     if(settled)return;
-    if(saved===false){status.textContent="Impossibile salvare la revisione privacy sul dispositivo. Controlla la memoria locale e riprova: il controllo resta aperto." ;return;}
-    // Finish any queued page render before destroying the PDF.js document.
-    // The UI can be closed while barcode detection or a render is still queued;
-    // destroying the worker first rejects that in-flight task as
-    // RenderingCancelledException and breaks the immediate reopen flow.
-    try{await renderQueue.catch(()=>{})}catch{}
+    if(saved===false){
+      close.dataset.closeState="save-failed";
+      status.textContent="Impossibile salvare la revisione privacy sul dispositivo. Controlla la memoria locale e riprova: il controllo resta aperto.";
+      return;
+    }
+    close.dataset.closeState="waiting-render";
+    // Finish queued PDF.js rendering before destroying its worker. Barcode
+    // detection is bounded separately, so this wait should be short.
+    try{await Promise.race([renderQueue.catch(()=>{}),new Promise(resolve=>setTimeout(resolve,5000))])}catch{}
+    close.dataset.closeState="closing";
     settled=true;overlay.remove();
     try{await pdf?.destroy?.()}catch{}
     try{imageBitmap?.close?.()}catch{}
+    close.dataset.closeState="closed";
     resolveClosed({
       closed:true,
       manualMaskCount:[...manualMasks.values()].reduce((n,list)=>n+list.length,0),
