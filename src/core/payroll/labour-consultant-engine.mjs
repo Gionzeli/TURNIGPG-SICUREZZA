@@ -26,6 +26,12 @@ import { reconcileAbsenceEvidence } from "./payroll-absence-evidence.mjs";
 
 const WORKED_SHIFT_TYPES = new Set(["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato"]);
 
+function isWorkedShift(item) {
+  const type = String(item?.type || "turno").toLowerCase();
+  return WORKED_SHIFT_TYPES.has(type) ||
+    (item?.rest_worked === true && ["weekly_rest", "compensatory_rest"].includes(item?.rest_role));
+}
+
 function money(cents) {
   return cents == null ? null : Number((cents / 100).toFixed(2));
 }
@@ -98,7 +104,7 @@ export function buildLabourConsultantReport({
     compensatoryRestWorkedDays: compensatoryWorkedDates.length
   };
 
-  const workedShifts = shifts.filter(item => item && WORKED_SHIFT_TYPES.has(String(item.type || "turno").toLowerCase()));
+  const workedShifts = shifts.filter(item => item && isWorkedShift(item));
   const shiftDays = workedShifts.filter(item => item.start_time && item.end_time);
   const timeAnalysis = shiftDays.map(shift => ({
     date: shift.date,
