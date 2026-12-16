@@ -51,3 +51,15 @@ test("never labels smonto or rest rows as worked time without clock times", () =
   });
   assert.equal(result.days.length,0);
 });
+
+test("excludes timed leave and rest-only rows from worked overtime candidates", () => {
+  const report = analyzeHv17SixPlusOnePlusOne({
+    scheduleSystem: "6+1+1",
+    shifts: [
+      { date: "2026-09-18", type: "turno", start_time: "06:00", end_time: "14:00" },
+      { date: "2026-09-18", type: "ferie", start_time: "14:00", end_time: "22:00" }
+    ]
+  });
+  assert.equal(report.totalWorkedMinutes, 480);
+  assert.equal(report.totalCandidateMinutes, 45);
+});
