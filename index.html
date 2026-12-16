@@ -1260,7 +1260,7 @@ document.addEventListener("click",async e=>{
   const attendance=attendanceSource.map(d=>({date:d.date,weekday:d.weekday,ordinary_hours:d.ordinary_hours,overtime_hours:d.overtime_hours,ferie_hours:d.ferie_hours,codes:Array.isArray(d.codes)?d.codes:[],status:d.status}));
   const payrollItems=Array.isArray(archivedPayroll?.payrollItems)&&archivedPayroll.payrollItems.length?archivedPayroll.payrollItems:(selectedMonth===S.month&&Array.isArray(X.payrollItems)?X.payrollItems:[]);
   const payrollValues=archivedPayroll?.values||{};
-  const parsedPayroll=payrollItems.length?{profile:{cnel:X.payrollItemsMeta?.cnel||archivedProfile.cnel||"HV17",level},values:{paga_base:payrollValues.paga_base??(selectedMonth===S.month?S.params?.paga_base:null)??null,scatti:payrollValues.scatti??(selectedMonth===S.month?S.params?.scatti:null)??null},payroll_items:payrollItems}:null;
+  const parsedPayroll=payrollItems.length?{profile:{cnel:archivedProfile.cnel||"HV17",level},values:{paga_base:payrollValues.paga_base??(selectedMonth===S.month?S.params?.paga_base:null)??null,scatti:payrollValues.scatti??(selectedMonth===S.month?S.params?.scatti:null)??null},payroll_items:payrollItems}:null;
   // Il cedolino importato e confermato fornisce una base osservata per il confronto:
   // non viene mai presentata come minimo contrattuale verificato.
   const salaryComponents=[];
@@ -1268,7 +1268,7 @@ document.addEventListener("click",async e=>{
   for(const [code,key,label] of [["base_pay","paga_base","Paga base osservata nel cedolino"],["seniority_step","scatti","Scatti osservati nel cedolino"]]){
    const amount=parseItalianAmount(payrollValues[key]??(selectedMonth===S.month?S.params?.[key]:null));
    if(Number.isFinite(amount)&&amount>0)salaryComponents.push({
-    id:"payslip-"+code+"-"+S.month,ccnl:"HV17",section,level,code,
+    id:"payslip-"+code+"-"+selectedMonth,ccnl:"HV17",section,level,code,
     amountCents:Math.round(amount*100),unit:"EUR_PER_MONTH",
     status:"user_confirmed",sourceType:"payslip_observation",
     effectiveFrom:competenceDate,effectiveTo:null,
@@ -1277,7 +1277,7 @@ document.addEventListener("click",async e=>{
   }
   const report=labourConsultantEngine.buildLabourConsultantReport({
    ccnl:"HV17",section,level,competenceDate,salaryComponents,
-   senioritySteps:X.payrollItemsMeta?.senioritySteps??S.profile?.senioritySteps??null,
+   senioritySteps:selectedMonth===S.month?(X.payrollItemsMeta?.senioritySteps??S.profile?.senioritySteps??null):null,
    shifts:consultantShifts,
    attendance,parsedPayroll,scheduleSystem:section==="gpg"?"6+1+1":null
   });
