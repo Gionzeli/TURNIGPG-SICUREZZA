@@ -715,3 +715,18 @@ test("Sunday allowance is not calculated outside the dated HV17 rule validity", 
   assert.equal(report.premiumAllocation.sunday.status, "pending_verified_rate");
   assert.ok(report.alerts.some(message => message.includes("tariffa contrattuale verificata")));
 });
+
+
+test("marks the consolidated audit incomplete when the official withholding total is missing", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-01",
+    parsedPayroll: {
+      payroll_items: [{ code: "Z00000", label: "Contributo IVS", withholding: 100 }]
+    }
+  });
+  assert.equal(report.taxes.reconciliationStatus, "official_total_missing");
+  assert.equal(report.reconciliationOverview.status, "incomplete");
+  assert.ok(report.alerts.some(message => /controllo delle trattenute è incompleto/.test(message)));
+});
