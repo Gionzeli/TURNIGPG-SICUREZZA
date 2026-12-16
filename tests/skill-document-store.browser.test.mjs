@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
-test("IndexedDB stores, exports, restores and deletes private GPG scans", async () => {
+test("gli allegati restano separati tra account e i backup sono vincolati all'UID", async () => {
   const browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage();
@@ -10,29 +10,37 @@ test("IndexedDB stores, exports, restores and deletes private GPG scans", async 
     const result = await page.evaluate(async () => {
       const store = await import("/src/storage/skill-document-store.mjs");
       const source = new File(["PDF sample for browser test"], "porto-armi.pdf", { type: "application/pdf" });
-      await store.saveSkillDocument("browser-test-doc", source);
-      const saved = await store.getSkillDocument("browser-test-doc");
-      const exported = await store.exportSkillDocuments(["browser-test-doc"]);
-      await store.deleteSkillDocument("browser-test-doc");
-      const restored = await store.restoreSkillDocuments(exported);
-      const reopened = await store.getSkillDocument("browser-test-doc");
-      const restoredText = await reopened.blob.text();
-      await store.deleteSkillDocument("browser-test-doc");
+      await store.saveSkillDocument("account-a", "same-document-id", source);
+      const savedA = await store.getSkillDocument("account-a", "same-document-id");
+      const visibleToB = await store.getSkillDocument("account-b", "same-document-id");
+      const exported = await store.exportSkillDocuments("account-a", ["same-document-id"]);
+      let crossAccountRestoreBlocked = false;
+      try { await store.restoreSkillDocuments("account-b", exported); }
+      catch (error) { crossAccountRestoreBlocked = /altro account/.test(error.message); }
+      await store.deleteSkillDocument("account-a", "same-document-id");
+      const missingA = await store.getSkillDocument("account-a", "same-document-id");
+      const stillMissingB = await store.getSkillDocument("account-b", "same-document-id");
+      await store.restoreSkillDocuments("account-a", exported);
+      const restoredA = await store.getSkillDocument("account-a", "same-document-id");
+      const restoredText = await restoredA.blob.text();
+      await store.deleteSkillDocument("account-a", "same-document-id");
       return {
-        savedName: saved.name,
-        savedText: await saved.blob.text(),
-        exportedCount: exported.length,
-        restoredCount: restored.length,
-        restoredText,
-        missingAfterDelete: await store.getSkillDocument("browser-test-doc")
+        savedName: savedA.name,
+        savedText: await savedA.blob.text(),
+        isolatedFromB: visibleToB === undefined,
+        crossAccountRestoreBlocked,
+        missingAfterDelete: missingA === undefined,
+        otherAccountStillIsolated: stillMissingB === undefined,
+        restoredText
       };
     });
     assert.equal(result.savedName, "porto-armi.pdf");
     assert.equal(result.savedText, "PDF sample for browser test");
-    assert.equal(result.exportedCount, 1);
-    assert.equal(result.restoredCount, 1);
+    assert.equal(result.isolatedFromB, true);
+    assert.equal(result.crossAccountRestoreBlocked, true);
+    assert.equal(result.missingAfterDelete, true);
+    assert.equal(result.otherAccountStillIsolated, true);
     assert.equal(result.restoredText, "PDF sample for browser test");
-    assert.equal(result.missingAfterDelete, undefined);
   } finally {
     await browser.close();
   }
