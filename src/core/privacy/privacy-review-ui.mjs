@@ -345,7 +345,8 @@ export async function openPrivacyReview({ file, review } = {}) {
     status.textContent="Caricamento pagina "+pageNumber+"…";
     prev.disabled=pageNumber<=1; next.disabled=pageNumber>=pageCount;
     pageLabel.textContent="Pagina "+pageNumber+" / "+pageCount;
-    markReviewed.textContent=reviewedPages.has(pageNumber)?"Pagina controllata ✓":"Segna pagina controllata";\n    visualCheck.checked=reviewedPages.has(pageNumber);
+    markReviewed.textContent=reviewedPages.has(pageNumber)?"Pagina controllata ✓":"Segna pagina controllata";
+    visualCheck.checked=reviewedPages.has(pageNumber);
     makeCopy.disabled=!canCreateCopy();
     const sourceCandidates=candidatesByPage.get(pageNumber)||[];
     if(pdf){
