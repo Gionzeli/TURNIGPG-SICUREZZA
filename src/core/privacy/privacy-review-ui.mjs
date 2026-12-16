@@ -222,7 +222,7 @@ export async function openPrivacyReview({ file, review } = {}) {
   const manualMasks = new Map();
   const pageSizes = new Map();
   const reviewedPages = new Set(Array.isArray(review?.confirmedPageNumbers) ? review.confirmedPageNumbers.map(Number) : []);
-  for (const entry of Array.isArray(review?.manualMasksByPage) ? review.manualMasksByPage : []) {
+  for (const entry of (Array.isArray(review?.masksByPage) ? review.masksByPage : Array.isArray(review?.manualMasksByPage) ? review.manualMasksByPage : [])) {
     const number=Number(entry?.pageNumber);
     if(!Number.isInteger(number)||number<1||!Array.isArray(entry?.masks))continue;
     const valid=entry.masks.filter(mask=>{
@@ -264,8 +264,9 @@ export async function openPrivacyReview({ file, review } = {}) {
   };
   const closeDialog=async()=>{
     if(settled)return;
-    await persistReview();
+    const saved=await persistReview();
     if(settled)return;
+    if(saved===false){status.textContent="Impossibile salvare la revisione privacy sul dispositivo. Controlla la memoria locale e riprova: il controllo resta aperto." ;return;}
     settled=true;overlay.remove();
     // Wait for PDF.js teardown before resolving close: immediate reopen must not
     // race worker cleanup and cancel the next document's page render.
