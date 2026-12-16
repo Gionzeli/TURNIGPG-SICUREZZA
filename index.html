@@ -60,7 +60,7 @@ details summary{cursor:pointer;font-weight:500}
 [hidden]{display:none!important}
 textarea{width:100%;min-height:90px;border-radius:12px;border:1px solid var(--bd);background:transparent;color:var(--tx);padding:10px 14px;font:inherit;margin:8px 0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
- .hourgrid{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(48px,.7fr));gap:8px;align-items:center;font-size:13px}.hourgrid .hh{text-align:right;font-variant-numeric:tabular-nums}.hourgrid .head{font-size:11px;color:var(--mu);font-weight:700;text-align:right}.hourgrid .name{font-weight:600}.hourgrid .total{font-weight:700;border-top:1px solid var(--bd);padding-top:8px;margin-top:4px}
+ .hourgrid{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(48px,.7fr));gap:8px;align-items:center;font-size:13px}.hourgrid .hh{text-align:right;font-variant-numeric:tabular-nums}.hourgrid .head{font-size:11px;color:var(--mu);font-weight:700;text-align:right}.hourgrid .name{font-weight:500;color:var(--mu)}.hourgrid .total{font-weight:650;border-top:1px solid color-mix(in srgb,var(--bd) 65%,transparent);padding-top:8px;margin-top:4px}.hourgrid{gap:9px 10px}.hourgrid .hh{color:var(--tx);font-weight:500}.hourgrid .head{font-weight:600;color:var(--mu)}
 .tile{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:22px;background:color-mix(in srgb,var(--h) 16%,var(--card));position:relative;overflow:hidden}
 .tile::after{content:"";position:absolute;right:-18px;top:-18px;width:64px;height:64px;border-radius:50%;background:color-mix(in srgb,var(--h) 22%,transparent)}
 .ti{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;font-size:18px;background:color-mix(in srgb,var(--h) 28%,var(--card));z-index:1}
@@ -819,6 +819,8 @@ main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
     <p class="hint" id="aist" aria-live="polite"></p>
   </section>
   <section id="payrollStatement" class="payslip-stage" aria-label="Cedolino mensile"></section>
+  <details class="card noprint fold" id="mealFold"><summary><span class="ft">Buoni pasto del mese</span><span class="fs">Valore separato dal netto</span></summary><div class="foldbody" id="meal"></div></details>
+  <details class="card fold" id="resid"></details>
   <div class="kpis" id="kpis" hidden></div>
   <div class="card" id="forecast" hidden></div>
   <section class="card" id="payrollArchive" hidden></section>
@@ -828,8 +830,6 @@ main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
   <div class="cols">
     <div style="display:grid;gap:14px">
       <details class="card fold" id="brk" hidden></details>
-      <details class="card noprint fold" id="mealFold"><summary><span class="ft">Buoni pasto</span><span class="fs">Espandi / Comprimi</span></summary><div class="foldbody" id="meal"></div></details>
-      <details class="card fold" id="resid"></details>
       <details class="card fold" id="chart"></details>
     </div>
     <div style="display:grid;gap:14px">
@@ -889,7 +889,7 @@ main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.514",ADMIN_WA="393923801549";
+const APP_VER="3.515",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -1796,19 +1796,21 @@ function payrollStatementHTML(c,monthLabel,documentHtml,reconciliationHtml){
  ];
  const earningRows=earnings.map(([label,value])=>line(label,value)).join("");
  const deductionRows=deductions.filter(([,value])=>value>0).map(([label,value])=>line(label,value)).join("");
+ const leaveHours=attendance&&attendance.totals&&Number.isFinite(Number(attendance.totals.ferie))?Number(attendance.totals.ferie):null;
+ const attendanceLeave=leaveHours!==null?'<div class="payslip-line"><span>Ferie godute da statino presenze</span><b>'+leaveHours.toLocaleString("it-IT",{maximumFractionDigits:2})+' h</b></div>':"";
  const status=hasPayroll?"Dati del cedolino originale":hasDocument?"Statino presenze importato":"Simulazione dai turni";
  const docSection=hasDocument
   ?'<section class="payslip-real"><div class="payslip-section-title"><span>Documento importato</span><span class="payslip-tag">'+(hasPayroll?"LETTURA REALE":"STATINO")+'</span></div>'+documentHtml+'</section>'
   :'<section class="payslip-empty"><b>Nessun cedolino originale importato per questa competenza.</b><p>I dati seguenti sono una simulazione basata sui turni registrati. Per compilare il cedolino reale, importa il PDF e conferma l’anteprima: le voci riconosciute compariranno qui.</p></section>';
  const simulation='<details class="payslip-simulation" '+(hasPayroll?"":"open")+'><summary><span>Simulazione economica dai turni</span><small>'+(complete?"Stima con i parametri disponibili":"Stima parziale · dati retributivi mancanti")+'</small></summary><div class="payslip-sim-body">'+
-  '<div class="payslip-facts"><div><small>Ore lavorate</small><b>'+Number(c.h||0).toFixed(2).replace(".",",")+' h</b></div><div><small>Ore straordinarie</small><b>'+Number(c.ot||0).toFixed(2).replace(".",",")+' h</b></div><div><small>Riposi lavorati</small><b>'+Number(c.restDays||0)+'</b></div><div><small>Buoni pasto</small><b>'+Number(c.meals||0)+'</b></div></div>'+
+  '<div class="payslip-facts"><div><small>Ore lavorate</small><b>'+Number(c.h||0).toFixed(2).replace(".",",")+' h</b></div><div><small>Ore straordinarie</small><b>'+Number(c.ot||0).toFixed(2).replace(".",",")+' h</b></div><div><small>Riposi lavorati</small><b>'+Number(c.restDays||0)+'</b></div><div><small>Buoni pasto · valore separato</small><b>'+Number(c.meals||0)+' · '+fmt(c.mv||0)+'</b></div></div>'+
   '<div class="payslip-columns"><section><h4>Competenze stimate</h4>'+earningRows+'<div class="payslip-line payslip-total"><span>Totale lordo stimato</span><b>'+fmt(c.gross)+'</b></div></section><section><h4>Trattenute stimate</h4>'+(deductionRows||'<p class="hint">Nessuna trattenuta valorizzata nei dati disponibili.</p>')+'<div class="payslip-line payslip-total"><span>Totale trattenute</span><b>'+fmt(c.ded)+'</b></div></section></div>'+
   '<div class="payslip-net"><span>NETTO STIMATO</span><b>'+fmt(c.net)+'</b></div>'+
   '<p class="hint">'+(complete?"La simulazione usa le aliquote e le voci attualmente disponibili; non sostituisce il calcolo fiscale del cedolino ufficiale.":"La stima è incompleta: mancano uno o più valori di paga fissa o aliquote. Non vengono inventati né completati automaticamente.")+' I buoni pasto sono separati dal netto.</p></div></details>';
  const reconcile=reconciliationHtml?'<details class="payslip-check"><summary>Confronto turni e statino presenze</summary>'+reconciliationHtml+'</details>':"";
  return '<article class="payslip-paper"><header class="payslip-header"><div><span class="payslip-eyebrow">TURNI GPG · CONTROLLO RETRIBUTIVO</span><h2>CEDOLINO MENSILE</h2><p>Competenza: <b>'+esc(monthLabel)+'</b> · '+esc(period)+'</p></div><span class="payslip-tag">'+(hasPayroll?"PDF LETTO":hasDocument?"STATINO LETTO":"SIMULAZIONE")+'</span></header>'+
   '<div class="payslip-meta"><div><small>Azienda</small><b>'+esc(metaLine[0])+'</b></div><div><small>CCNL / livello</small><b>'+esc([meta.cnel,meta.level?"Livello "+meta.level:""].filter(Boolean).join(" · ")||"Da riconoscere dal cedolino")+'</b></div><div><small>Dipendente</small><b>'+esc(X.name||"Dati non indicati")+'</b></div><div><small>Periodo</small><b>'+esc(period)+'</b></div></div>'+
-  docSection+simulation+reconcile+
+  docSection+attendanceLeave+simulation+reconcile+
   '<footer class="payslip-footer">Documento di consultazione dell’app. I dati letti dal PDF restano distinti dalle simulazioni. Fa fede il cedolino ufficiale del datore di lavoro.</footer></article>';
 }
 
