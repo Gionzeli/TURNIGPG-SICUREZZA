@@ -1504,7 +1504,7 @@ function leavePayslipHTML(lp){const fmt=v=>v==null?"—":Number(v).toLocaleStrin
 let labourConsultantEngine=null;
 const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.512").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function labourConsultantPanelHTML(){
- return '<section id="labourConsultantPanel" style="margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px"><div class="row sp"><b>CONSULENTE DEL LAVORO · HV17</b><span class="tg">Fase 2</span></div><p class="hint">Analisi integrata di turni, statino presenze, cedolino, retribuzione e indennità. Evidenzia differenze e dati mancanti senza modificare gli archivi.</p><div class="g2" style="margin:10px 0"><div><label for="workedRestConfirmDate">Data del riposo settimanale lavorato</label><input id="workedRestConfirmDate" type="date" aria-describedby="workedRestConfirmHelp"></div><div style="display:flex;align-items:end;gap:6px;flex-wrap:wrap"><button type="button" id="confirmWorkedWeeklyRest">Conferma giornata</button><button type="button" id="clearWorkedWeeklyRest">Annulla conferma</button></div></div><p class="hint" id="workedRestConfirmHelp">Usa questa conferma solo dopo aver verificato il documento aziendale. Il turno, gli orari, la postazione e la causale originale non vengono cambiati. La conferma è salvata solo su questo dispositivo.</p><button type="button" id="runLabourConsultant" class="pri" style="width:100%">Avvia consulenza e verifica cedolino</button><div id="labourConsultantResult" aria-live="polite" class="hint" style="margin-top:10px">Per l’analisi completa serve il livello contrattuale riconosciuto nel cedolino.</div></section>';
+ return '<section id="labourConsultantPanel" style="margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px"><div class="row sp"><b>CONSULENTE DEL LAVORO · HV17</b><span class="tg">Fase 2</span></div><p class="hint">Analisi integrata di turni, statino presenze, cedolino, retribuzione e indennità. Evidenzia differenze e dati mancanti senza modificare gli archivi.</p><div class="g2" style="margin:10px 0"><div><label for="workedRestConfirmDate">Data del riposo lavorato</label><input id="workedRestConfirmDate" type="date" aria-describedby="workedRestConfirmHelp"></div><div><label for="workedRestConfirmRole">Tipo di riposo</label><select id="workedRestConfirmRole"><option value="weekly_rest">Riposo settimanale</option><option value="compensatory_rest">Riposo compensativo</option></select></div><div style="display:flex;align-items:end;gap:6px;flex-wrap:wrap"><button type="button" id="confirmWorkedWeeklyRest">Conferma giornata</button><button type="button" id="clearWorkedWeeklyRest">Annulla conferma</button></div></div><p class="hint" id="workedRestConfirmHelp">Usa questa conferma solo dopo aver verificato il documento aziendale. Il turno, gli orari, la postazione e la causale originale non vengono cambiati. La conferma è salvata solo su questo dispositivo.</p><button type="button" id="runLabourConsultant" class="pri" style="width:100%">Avvia consulenza e verifica cedolino</button><div id="labourConsultantResult" aria-live="polite" class="hint" style="margin-top:10px">Per l’analisi completa serve il livello contrattuale riconosciuto nel cedolino.</div></section>';
 }
 document.addEventListener("click",async e=>{
  const confirm=e.target.closest&&e.target.closest("#confirmWorkedWeeklyRest");
@@ -1519,13 +1519,13 @@ document.addEventListener("click",async e=>{
   const before=cloneData(S.shifts);
   const targetRows=rows.filter(s=>s.start_time&&s.end_time);
   targetRows.forEach(s=>{
-   if(confirm){s.rest_role="weekly_rest";s.rest_worked=true;s.cycle_basis="user_confirmed";s.rest_confirmation_source="user";s.rest_confirmed_at=new Date().toISOString();}
+   if(confirm){const selectedRole=$("workedRestConfirmRole")?.value==="compensatory_rest"?"compensatory_rest":"weekly_rest";s.rest_role=selectedRole;s.rest_worked=true;s.cycle_basis="user_confirmed";s.rest_confirmation_source="user";s.rest_confirmed_at=new Date().toISOString();}
    else if(s.rest_confirmation_source==="user"){
     delete s.rest_role;delete s.rest_worked;delete s.cycle_basis;delete s.rest_confirmation_source;delete s.rest_confirmed_at;
    }
   });
   if(!save()){S.shifts=before;return;}
-  snack(confirm?"Giornata confermata come riposo settimanale lavorato.":"Conferma rimossa. Il turno originale è rimasto invariato.");
+  snack(confirm?($("workedRestConfirmRole")?.value==="compensatory_rest"?"Giornata confermata come riposo compensativo lavorato.":"Giornata confermata come riposo settimanale lavorato."):"Conferma rimossa. Il turno originale è rimasto invariato.");
   return;
  }
  const button=e.target.closest&&e.target.closest("#runLabourConsultant");if(!button)return;
