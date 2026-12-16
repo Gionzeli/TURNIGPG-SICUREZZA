@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.522",
+    "d": "2026-12-16",
+    "t": "Privacy documenti: maschere automatiche suggerite",
+    "b": "Nella revisione privacy è disponibile il comando Oscura candidati rilevati: applica maschere nere locali ai candidati PII con geometria OCR/PDF, mantenendo leggibili il resto della pagina, turni, presenze e importi. Il controllo visivo pagina per pagina resta obbligatorio; firme, timbri, dati nelle immagini e candidati non rilevati richiedono verifica e maschere manuali. Copia raster non autorizzata per Gemini."
+  },
+  {
     "v": "3.521",
     "d": "2026-12-16",
     "t": "Corretto il falso conteggio dello straordinario",
