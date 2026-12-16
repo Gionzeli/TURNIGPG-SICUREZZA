@@ -10,6 +10,7 @@ on:
       - "src/core/privacy/document-ai-reconciliation.mjs"
       - "tests/document-ai-reconciliation.test.mjs"
       - "firebase-ai-reader.js"
+      - "tests/browser/shift-pdfjs-import.html"
       - "tests/privacy-review-ui.test.mjs"
       - "tests/privacy-target-coverage.test.mjs"
       - "tests/image-only-pdf.test.mjs"
@@ -47,6 +48,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: Check Gemini reader syntax
+        run: |
+          cp firebase-ai-reader.js firebase-ai-reader.mjs
+          node --check firebase-ai-reader.mjs
       - name: Check reader module syntax
         run: |
           cp local-document-reader.js local-document-reader.mjs
