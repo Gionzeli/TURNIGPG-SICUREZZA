@@ -17,7 +17,8 @@ test("invalid targets and invalid thresholds fail closed",()=>{
   assert.equal(privacyTargetCoveredByMask({x0:0,y0:0,x1:1,y1:1},[{x0:0,y0:0,x1:1,y1:1}],1.1),false);
 });
 
-// The same gate is called by the review UI before a page can be confirmed.\ntest("page confirmation requires explicit full-page visual acknowledgement",()=>{
+// The same gate is called by the review UI before a page can be confirmed.
+test("page confirmation requires explicit full-page visual acknowledgement",()=>{
   const target={x0:.2,y0:.2,x1:.4,y1:.4};
   const covered=[{x0:.19,y0:.19,x1:.41,y1:.41}];
   assert.equal(canConfirmPrivacyPage({visualInspectionConfirmed:false,targets:[target],masks:covered}),false);
