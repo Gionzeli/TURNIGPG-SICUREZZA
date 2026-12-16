@@ -171,3 +171,11 @@ Le sezioni precedenti descrivono anche passaggi intermedi e non devono essere le
 - Queste protezioni non rilevano necessariamente ogni dato personale nei pixel. Nomi non etichettati, firme, timbri e codici non rilevati automaticamente richiedono ancora ispezione visiva e oscuramento manuale.
 - Non è ancora stato eseguito il collaudo end-to-end del PDF generato dall'app usando i campioni reali autorizzati, né l'analisi di recuperabilità del contenuto raster. Il valore safeToShare resta false, LOCAL_REDACTION_VERIFIED resta false e Gemini resta bloccato.
 - L'audit statico dei campioni originali non sostituisce la verifica dell'output generato: non usare i documenti originali o il campione G4 come prova di anonimizzazione.
+
+
+## Blocco JPEG con metadati anche nell'assemblatore PDF — 16/12/2026
+- Irrigidito `buildImageOnlyPdf`: ora controlla ogni JPEG prima di inserirlo nel PDF e rifiuta input non verificabili o con marcatori metadata EXIF/XMP/IPTC/commenti, anche se la funzione viene invocata direttamente senza passare dal generatore revisionato.
+- Aggiornati i test con un JPEG minimo che raggiunge il marker di scansione; aggiunte regressioni per JPEG con EXIF e commenti.
+- Commit: `73d7946d64037cf29f43fdf8c86eeda98a95a8b6` (codice) e `ce4322d11e560ffb460841bf76941f335e6acf5a` (test).
+- Tutti e tre i workflow sul commit di test `ce4322d11e560ffb460841bf76941f335e6acf5a` risultano completati con esito `success`: Local document reader checks, Payroll rule catalog tests e GPG document vault tests.
+- Questo controllo riguarda i marcatori JPEG e la struttura del PDF generato; non dimostra che i pixel siano privi di dati personali. Il collaudo con PDF reali attraverso l'app e la verifica indipendente di recuperabilità restano aperti. `safeToShare=false`, `LOCAL_REDACTION_VERIFIED=false`; Gemini resta bloccato.
