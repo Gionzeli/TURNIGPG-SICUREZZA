@@ -37,7 +37,7 @@ const cents = value => {
  */
 export function summarizePayrollWithholdings(lines = [], officialTotal = null) {
   if (!Array.isArray(lines)) throw new TypeError("lines must be an array");
-  const groups = Object.fromEntries(["inps","irpef","regional","municipal","provincial","prior_month_rounding","other"].map(key => [key, { cents: 0, count: 0, lines: [] }]));
+  const groups = Object.fromEntries(["inps","irpef","substitute_tax","regional","municipal","provincial","prior_month_rounding","other"].map(key => [key, { cents: 0, count: 0, lines: [] }]));
   const nonDeductionAdjustments = [];
   const nonCashItems = [];
   let unreadableWithholdingLineCount = 0;
@@ -87,6 +87,6 @@ export function summarizePayrollWithholdings(lines = [], officialTotal = null) {
     : positiveWithholdingLineCount === 0 ? "detail_missing"
     : unreadableWithholdingLineCount > 0 ? "detail_incomplete"
     : Math.abs(classifiedCents - officialCents) <= 1 ? "matched" : "detail_difference";
-  result.note = "Somma delle sole trattenute positive leggibili nelle righe di dettaglio. Conguagli negativi e importi zero sono mostrati separatamente, non sommati come trattenute. Il confronto con il totale ufficiale è indicativo: righe mancanti o non riconosciute possono produrre differenze. Non calcola imposte o contributi dovuti.";
+  result.note = "Somma delle sole trattenute positive leggibili nelle righe di dettaglio. Le imposte sostitutive sono separate dall’IRPEF ordinaria. Conguagli negativi e importi zero sono mostrati separatamente, non sommati come trattenute. Il confronto con il totale ufficiale è indicativo: righe mancanti o non riconosciute possono produrre differenze. Non calcola imposte o contributi dovuti.";
   return result;
 }
