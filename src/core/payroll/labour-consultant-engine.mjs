@@ -339,6 +339,8 @@ export function buildLabourConsultantReport({
   });
 
   const alerts = [];
+  if (section === "gpg" && gpgCycleAnalysis.status === "review") alerts.push("Sequenza GPG 6+1+1 da verificare: controllare il settimo giorno (riposo o smonto) e l’ottavo giorno (compensativo). Nessuna causale è stata inventata.");
+  if (section === "gpg" && gpgCycleAnalysis.ambiguousDates.length) alerts.push("Giornate con causale di riposo ambigua: " + gpgCycleAnalysis.ambiguousDates.join(", ") + ". Serve verifica del turno precedente o conferma manuale.");
   if (salary.status !== "complete") alerts.push("Retribuzione di riferimento incompleta o con componenti da verificare.");
   if (salaryReconciliationItems.some(item => item.status === "amount_difference")) alerts.push("Paga base o scatti letti nel riquadro retributivo non coincidono con il riferimento HV17 per livello e decorrenza.");
   if (overtime.totalCandidateMinutes > 0) alerts.push("Straordinario candidato: verificare autorizzazione, recuperi e accordi applicabili.");
@@ -431,7 +433,7 @@ export function buildLabourConsultantReport({
     },
     time: { totals: timeTotals, days: timeAnalysis },
     premiumAllocation,
-    restCycle: { days: restCycle, totals: restSummary, rule: "Le causali esplicite dei PDF e le conferme manuali hanno precedenza. Solo la causale generica riposo può essere distinta usando il turno del giorno precedente: mattina = riposo settimanale, notte = smonto; turni misti o incompleti = non classificato. Il ciclo 6+1+1 da solo non crea causali." },
+    restCycle: { days: restCycle, totals: restSummary, cycleAnalysis: gpgCycleAnalysis, rule: "Le causali esplicite dei PDF e le conferme manuali hanno precedenza. Solo la causale generica riposo può essere distinta usando il turno del giorno precedente: mattina = riposo settimanale, notte = smonto; turni misti o incompleti = non classificato. Il ciclo 6+1+1 da solo non crea causali." },
     overtime,
     workedWeeklyRest,
     fixedAllowances,
