@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.513",
+    "d": "2026-12-16",
+    "t": "Busta paga riordinata in un unico cedolino 3D",
+    "b": "Riunita la schermata Busta paga in un solo cedolino leggibile: i dati riconosciuti dal PDF restano distinti dalla simulazione basata sui turni. Eliminati dalla vista principale i riepiloghi duplicati; archivio, backup, ferie e permessi restano disponibili negli strumenti secondari. Versione app, lettori e cache PWA allineati a 3.513."
+  },
+  {
     "v": "3.486",
     "d": "2026-12-16",
     "t": "Controllo JPEG completo fino alla fine dell'immagine",
