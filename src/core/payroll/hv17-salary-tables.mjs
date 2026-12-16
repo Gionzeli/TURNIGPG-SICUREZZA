@@ -65,17 +65,6 @@ export function getHv17SalaryComponents({ section, level, date, senioritySteps =
     });
     if (!made.errors.length) components.push(made.component);
   }
-  if (section === "gpg" && Number.isInteger(senioritySteps) && senioritySteps >= 0 && senioritySteps <= 6 && Number.isFinite(HV17_GPG_SINGLE_SENIORITY_STEP[String(level)])) {
-    const perStep = HV17_GPG_SINGLE_SENIORITY_STEP[String(level)];
-    const made = makeSalaryComponent({
-      id: "HV17-GPG-" + level + "-SCATTI-" + senioritySteps + "-2026",
-      ccnl: "HV17", section, level: String(level), code: "seniority_step",
-      amount: Number((perStep * senioritySteps).toFixed(2)), status: "source_verified",
-      sourceType: "collective_agreement", effectiveFrom: "2014-02-01",
-      evidence: "Valore unitario scatto triennale livello " + level + ": EUR " + perStep.toFixed(2) + "; " + senioritySteps + " scatti dichiarati nel profilo (massimo 6). " + SOURCES.agreement
-    });
-    if (!made.errors.length) components.push(made.component);
-  }
   const stepTable = section === "gpg" ? HV17_GPG_SINGLE_SENIORITY_STEP
     : section === "security" ? HV17_SECURITY_SINGLE_SENIORITY_STEP : {};
   if (Number.isInteger(senioritySteps) && senioritySteps >= 0 && senioritySteps <= 6 &&
