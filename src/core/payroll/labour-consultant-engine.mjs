@@ -22,7 +22,7 @@ import { reconcilePayrollQuantityEvidence } from "./payroll-quantity-evidence.mj
 import { reconcileWorkedRestQuantityEvidence } from "./payroll-rest-quantity-evidence.mjs";
 import { analyzePayrollLines } from "./payroll-line-classifier.mjs";
 import { reconcilePayrollLinesWithShiftEvidence } from "./payroll-shift-evidence.mjs";
-import { reconcileAbsenceEvidence } from "./payroll-absence-evidence.mjs";
+import { reconcileAbsenceEvidence, reconcileLeaveBalanceProgression } from "./payroll-absence-evidence.mjs";
 
 const WORKED_SHIFT_TYPES = new Set(["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato"]);
 
@@ -55,7 +55,8 @@ export function buildLabourConsultantReport({
   authorizedOvertimeDates = [],
   holidays = [],
   workedRestRecords = [],
-  premiumAllocations = []
+  premiumAllocations = [],
+  previousReport = null
 } = {}) {
   if (!["gpg", "security", "portierato"].includes(section)) {
     throw new TypeError("section must be gpg, security or portierato");
@@ -160,6 +161,14 @@ export function buildLabourConsultantReport({
     scheduleSystem
   });
   const payrollAbsenceEvidence = reconcileAbsenceEvidence({ payrollLineAnalysis, attendance: attendanceRecords, shifts: restCycle });
+  const payrollAbsenceProgression = previousReport?.generatedFor?.competenceDate && previousReport?.payrollAbsenceEvidence
+    ? reconcileLeaveBalanceProgression({
+        previousCompetenceDate: previousReport.generatedFor.competenceDate,
+        currentCompetenceDate: competenceDate,
+        previousEvidence: previousReport.payrollAbsenceEvidence,
+        currentEvidence: payrollAbsenceEvidence
+      })
+    : null;
   const contractRules = ccnl === "HV17" && section === "gpg"
     ? getHv17GpgEconomicRules({ date: competenceDate })
     : [];
@@ -319,6 +328,7 @@ export function buildLabourConsultantReport({
     payrollQuantityEvidence,
     payrollRestQuantityEvidence,
     payrollAbsenceEvidence,
+    payrollAbsenceProgression,
     expectedVsPaid,
     contractRules,
     mealVouchers,
