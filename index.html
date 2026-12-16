@@ -564,10 +564,9 @@ details.fold>summary{min-height:42px}
     <div class="row"><button class="pri" id="ait" type="button">Leggi turni</button><button id="privacyReviewTurni" type="button" hidden>Controlla privacy</button><span class="tg w" id="aistatHome">Lettore locale pronto</span></div>
     <p class="hint" id="aistHome" aria-live="polite"></p>
   </section>
-  <details class="card fold" id="legacyCompatibility" open>
-    <summary><span class="ft">Gestione turni</span><span class="fs">Registra e consulta le giornate</span></summary>
+  <details class="card fold" id="legacyCompatibility">
+    <summary><span class="ft">Inserimento manuale e storico</span><span class="fs">Apri solo quando devi correggere o aggiungere un turno</span></summary>
     <div class="foldbody">
-      <p class="hint">Qui trovi il calendario e lo storico dei tuoi turni. Registra ogni giornata una sola volta.</p>
   <div class="cols">
     <div style="display:grid;gap:14px">
       <form class="card noprint" id="f">
@@ -607,6 +606,9 @@ details.fold>summary{min-height:42px}
   <div class="kpis" id="kpis"></div>
   <div class="card" id="forecast"></div>
   <section class="card" id="payrollArchive"></section>
+  <details class="card fold" id="legacyPayrollTools">
+    <summary><span class="ft">Altri strumenti e impostazioni</span><span class="fs">Apri solo quando servono</span></summary>
+    <div class="foldbody" style="display:grid;gap:14px">
   <div class="cols">
     <div style="display:grid;gap:14px">
       <details class="card fold" id="brk"></details>
@@ -635,7 +637,9 @@ details.fold>summary{min-height:42px}
     <div class="row"><button class="pri" id="expe">Backup cifrato</button><button id="exp">Senza password</button><button id="csv">Esporta Excel (CSV)</button><button id="imp">Ripristina da file</button><input type="file" id="file" accept=".json,application/json" hidden></div>
     </div>
   </details>
-  <p class="hint">Stima indicativa basata sui tuoi parametri. Il cedolino ufficiale può differire.</p>
+  <p class="hint">Le stime restano indicative: fanno fede i valori del cedolino ufficiale.</p>
+    </div>
+  </details>
 </main>
 <main id="pg_consulente" hidden><section class="page-intro"><h1>Consulente del lavoro</h1><p class="hint">Controllo integrato HV17: turni, statino presenze, cedolino, indennità e differenze retributive. Analisi in sola lettura; i dati mancanti vengono segnalati, non inventati.</p></section><section class="card" id="consultantWorkspace"><div id="payrollArchiveManager"></div><div id="payrollRequestManager"></div><div id="labourConsultantMount"></div></section><section class="card"><h3>Documenti necessari</h3><ul><li>Turni del mese registrati o importati.</li><li>Statino presenze, se disponibile.</li><li>Cedolino dello stesso mese, letto e confermato.</li><li>CCNL, sezione e livello contrattuale riconosciuti.</li></ul></section></main><main id="pg_skill" hidden><section class="page-intro"><h1>Documenti e qualifiche</h1><p class="hint">Registra attestati, corsi, porto d’armi e decreti GPG. Inserisci le date, allega la scansione e tieni sotto controllo le scadenze.</p></section><form class="card noprint" id="skillForm"><h3 id="skillFormTitle">Aggiungi un documento</h3><div class="g2"><div><label for="skillType">Tipo</label><select id="skillType"><option>Attestato</option><option>Corso</option><option>Qualifica</option><option>Abilitazione</option><option>Certificazione</option><option>Porto d’armi</option><option>Decreto di nomina GPG</option><option>Altro</option></select></div><div><label for="skillTitle">Nome / titolo</label><input id="skillTitle" required maxlength="100" placeholder="Es. Primo soccorso"></div><div><label for="skillIssuer">Ente / organizzatore</label><input id="skillIssuer" maxlength="100"></div><div><label for="skillDate">Data rilascio</label><input id="skillDate" type="date"></div><div><label for="skillExpiry">Data scadenza</label><input id="skillExpiry" type="date"></div><div><label for="skillHours">Durata (ore)</label><input id="skillHours" inputmode="decimal" placeholder="Facoltativa"></div></div><label for="skillNotes" style="margin-top:8px">Note facoltative</label><textarea id="skillNotes" rows="2" maxlength="500"></textarea><div style="margin-top:8px"><label for="skillDocument">Scansione o foto del documento (PDF, JPG, PNG, WebP · max 8 MB)</label><input id="skillDocument" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"><p class="hint">Il file resta nell’archivio privato di questo dispositivo. Per trasferirlo su un altro telefono usa il backup cifrato: gli allegati non entrano nel backup senza password.</p><div id="skillDocumentCurrent" class="hint"></div><label class="chk" id="skillDocumentRemoveWrap" hidden><input type="checkbox" id="skillDocumentRemove">Rimuovi l’allegato esistente</label></div><div class="row" style="margin-top:10px"><button class="pri" id="skillSave">Salva documento</button><button type="button" id="skillCancel" hidden>Annulla</button></div><p class="hint" id="skillStatus" aria-live="polite"></p></form><section class="card"><div class="row sp"><h3>I miei documenti</h3><span class="tg" id="skillCount">0 registrate</span></div><div id="skillList"></div></section><section class="card"><h3>Promemoria scadenze</h3><p class="hint">Controllo locale all’apertura dell’app: 30 giorni, 7 giorni, il giorno della scadenza e quando risulta scaduta. Con le notifiche abilitate ricevi gli avvisi quando apri l’app o la riporti in primo piano. Non è una pianificazione in background: il browser non garantisce avvisi se l’app resta chiusa o inattiva.</p><button type="button" id="skillNotifyEnable">Attiva notifiche scadenze</button><p class="hint" id="skillNotifyStatus" aria-live="polite"></p><div id="skillDeadlines"></div></section></main><main id="pg_gate" hidden><div class="card gate">
 <svg class="lgbig" role="img" aria-label="Logo"><use href="#lg"/></svg><h1>Accesso collaboratori</h1><p class="hint">Accedi o crea un account con email e password. Dopo la verifica dell’indirizzo, l’amministratore deve approvare l’accesso e impostare il periodo di collaborazione. Turni, buste paga e documenti restano su questo dispositivo: non vengono sincronizzati con Firebase.</p><p class="hint">Turni GPG/sicurezza · profilo personale · versione <span id="vergate"></span></p>
