@@ -85,7 +85,7 @@ export function getHv17SalaryComponents({ section, level, date, senioritySteps =
       amount: Number((perStep * senioritySteps).toFixed(2)), status: "source_verified",
       sourceType: "collective_agreement", effectiveFrom: section === "gpg" ? "2014-02-01" : "2024-01-01",
       evidence: "Valore unitario scatto triennale livello " + level + ": EUR " + perStep.toFixed(2) +
-        "; " + senioritySteps + " scatti dichiarati nel profilo (massimo 6). " + SOURCES.agreement
+        "; " + senioritySteps + " scatti dichiarati nel profilo (massimo 6). " + (section === "gpg" ? SOURCES.agreement : SOURCES.fiduciary)
     });
     if (!made.errors.length) components.push(made.component);
   }
