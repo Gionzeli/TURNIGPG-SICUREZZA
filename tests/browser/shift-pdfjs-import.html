@@ -87,12 +87,8 @@
             visualReview.masksByPage?.[0]?.masks?.length !== 1) {
           throw new Error("La revisione visiva locale non ha conservato le maschere temporanee o il blocco di condivisione: "+JSON.stringify(visualReview));
         }
-        const reopenedReview = await openPrivacyReview({
-          file, review: parsed.privacyReview
-        });
-        if (reopenedReview.manualMaskCount !== 1 || reopenedReview.confirmedPageNumbers?.[0] !== 1) {
-          throw new Error("La revisione privacy non ha ripristinato maschere e conferme da IndexedDB dopo la riapertura.");
-        }
+        // The Playwright browser test reopens the review after verifying that
+        // the first dialog has closed. Avoid opening a second dialog here too.
         globalThis.BarcodeDetector = NativeBarcodeDetector;
         const byType = type => shifts.filter(item => item.type === type);
         const has = (type, date, hours) => shifts.some(item => item.type === type && item.date === date && (hours === undefined || item.hours === hours));
