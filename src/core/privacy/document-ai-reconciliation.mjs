@@ -7,7 +7,9 @@ const PAYROLL_VALUE_KEYS = [
 const HOUR_KEYS = ["worked","night","sunday","holiday"];
 const LEAVE_GROUPS = ["ferie","permessi"];
 const LEAVE_FIELDS = ["maturate","godute","residue"];
-const SHIFT_TYPES = new Set(["turno","turno_riposo","riposo_compensativo_lavorato","riposo","riposo_compensativo","ferie","permesso","malattia"]);
+const SHIFT_TYPES = new Set(["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","riposo","riposo_compensativo","smonto","ferie","permesso","malattia"]);
+const REST_ROLES = new Set(["weekly_rest","smonto","compensatory_rest","rest_unspecified"]);
+const CYCLE_BASES = new Set(["explicit_pdf","user_confirmed","inferred_previous_shift","unresolved_previous_shift"]);
 const timeOk = value => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(value || ""));
 const dateOk = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ""));
 const finiteNonNegative = value => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0;
@@ -47,7 +49,9 @@ export function createLocalOcrContext(kind, extraction) {
         start_time:timeOk(item.start_time)?item.start_time:"",
         end_time:timeOk(item.end_time)?item.end_time:"",
         post:safePost(item.post),
-        is_night:item.is_night===true,is_sunday:item.is_sunday===true
+        is_night:item.is_night===true,is_sunday:item.is_sunday===true,
+        ...(REST_ROLES.has(item.rest_role)?{rest_role:item.rest_role}:{}),
+        ...(CYCLE_BASES.has(item.cycle_basis)?{cycle_basis:item.cycle_basis}:{})
       }));
     return { kind:"shifts", shifts };
   }
@@ -81,7 +85,7 @@ export function reconcileDocumentExtractions(kind, localExtraction, geminiExtrac
       const a=local.get(key)||[],b=gemini.get(key)||[],count=Math.max(a.length,b.length);
       for(let index=0;index<count;index++){
         const left=a[index]||null,right=b[index]||null;
-        const status=!left?"gemini_only":!right?"local_only":safePost(left.post)===safePost(right.post)?"match":"mismatch";
+        const status=!left?"gemini_only":!right?"local_only":safePost(left.post)!==safePost(right.post)|| (left.rest_role&&right.rest_role&&left.rest_role!==right.rest_role)?"mismatch":"match";
         entries.push({key,occurrence:index+1,local:left,gemini:right,status});
       }
     }
