@@ -9,11 +9,12 @@ const profile = {
 };
 
 test("INPS calculation keeps employee and employer shares separate", () => {
-  const result = calculateInpsContributions({ taxableBase: 2000, competenceDate: "2026-06-01", profile });
+  const result = calculateInpsContributions({ taxableBase: 2000, competenceDate: "2026-06-01", profile, yearToDateContributionBase: 0 });
   assert.equal(result.status, "calculated");
   assert.equal(result.employeeTotal, 183.8);
   assert.equal(result.employerTotal, 476.2);
   assert.equal(result.combinedTotal, 660);
+  assert.equal(result.additionalEmployeeAmount, 0);
 });
 
 test("missing employer profile blocks invented contribution rates", () => {
@@ -21,10 +22,11 @@ test("missing employer profile blocks invented contribution rates", () => {
   assert.equal(result.status, "incomplete");
   assert.equal(result.employeeTotal, null);
   assert.ok(result.reasons.includes("employer_specific_inps_profile_not_verified"));
+  assert.ok(result.reasons.includes("year_to_date_contribution_base_required_for_2026_annual_ceiling"));
 });
 
 test("profile validity is checked against competence date", () => {
-  const result = calculateInpsContributions({ taxableBase: 2000, competenceDate: "2025-12-01", profile });
+  const result = calculateInpsContributions({ taxableBase: 2000, competenceDate: "2025-12-01", profile, yearToDateContributionBase: 0 });
   assert.ok(result.reasons.includes("inps_profile_not_valid_for_competence_date"));
 });
 
