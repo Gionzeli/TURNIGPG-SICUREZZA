@@ -95,3 +95,23 @@ test("generic PDF TURNO DI RIPOSO after a morning shift is weekly rest", () => {
   assert.equal(result[1].rest_role,"weekly_rest");
   assert.equal(result[1].cycle_basis,"inferred_previous_shift");
 });
+
+
+test("recognizes both legacy and PDF weekly-rest worked labels",()=>{
+ const result=classifyGpgRestDays([
+  {date:"2026-09-10",type:"turno_riposo",start_time:"06:00",end_time:"14:00"},
+  {date:"2026-09-11",type:"riposo_lavorato",start_time:"06:00",end_time:"14:00"}
+ ]);
+ assert.deepEqual(result.map(x=>x.rest_role),["weekly_rest","weekly_rest"]);
+ assert.deepEqual(result.map(x=>x.rest_worked),[true,true]);
+ assert.ok(result.every(x=>x.cycle_basis==="explicit_pdf"));
+});
+
+test("classifies compensatory rest worked separately from weekly rest",()=>{
+ const result=classifyGpgRestDays([
+  {date:"2026-09-10",type:"riposo_compensativo_lavorato",start_time:"06:00",end_time:"14:00"}
+ ]);
+ assert.equal(result[0].rest_role,"compensatory_rest");
+ assert.equal(result[0].rest_worked,true);
+ assert.equal(result[0].cycle_basis,"explicit_pdf");
+});
