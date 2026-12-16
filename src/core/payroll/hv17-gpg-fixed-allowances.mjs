@@ -9,6 +9,11 @@ import { getHv17GpgEconomicRules } from "./hv17-gpg-economic-rules.mjs";
 const roundCents = value => Math.round((value + Number.EPSILON) * 100);
 const WORKED_TYPES = new Set(["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato"]);
 
+function isWorkedShift(shift) {
+  const type = String(shift?.type || "turno").toLowerCase();
+  return WORKED_TYPES.has(type) || (shift?.rest_worked === true && ["weekly_rest", "compensatory_rest"].includes(shift?.rest_role));
+}
+
 export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, holidays = [] } = {}) {
   if (!Array.isArray(shifts)) throw new TypeError("shifts must be an array");
   const rules = getHv17GpgEconomicRules({ date: competenceDate });
@@ -19,7 +24,7 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
   const riskRule = rule("risk_allowance_fixed_day");
   const competenceMonth = String(competenceDate).slice(0, 7);
   const eligible = shifts.filter(shift =>
-    shift && WORKED_TYPES.has(String(shift.type || "turno").toLowerCase()) &&
+    shift && isWorkedShift(shift) &&
     shift.start_time && shift.end_time
   );
   const byServiceDate = new Map();
