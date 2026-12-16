@@ -1,6 +1,8 @@
 import { prepareGeminiInput } from "./gemini-document-input.js";
 import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.496";
 import { createLocalOcrContext } from "./src/core/privacy/document-ai-reconciliation.mjs";
+import { normalizeShifts } from "./src/core/privacy/gemini-shift-normalization.mjs";
+export { normalizeShifts };
 // Chiamata diretta Gemini Developer API: chiave fornita dall'utente, solo in memoria.
 let activeGeminiRequest = null;
 function getApiKey() {
@@ -67,35 +69,6 @@ function normalizePayroll(data) {
   const profile={};
   for(const key of ["ccnl","section","level","role"]){const value=String(data?.profile?.[key]||"").replace(/[<>]/g,"").trim().slice(0,100);if(value)profile[key]=value;}
   return { month, hours, values, evidence, labels, hourEvidence, payroll_items, leave, profile, warnings: Array.isArray(data?.warnings) ? data.warnings.map(x => String(x).slice(0, 180)).slice(0, 10) : [] };
-}
-export function normalizeShifts(data) {
-  const source = Array.isArray(data?.shifts) ? data.shifts : [];
-  const allowed = new Set(["turno", "turno_riposo", "riposo_compensativo_lavorato", "riposo", "riposo_compensativo", "ferie", "permesso", "malattia"]);
-  const seen = new Set(), shifts = [];
-  for (const item of source.slice(0, 120)) {
-    const date = String(item?.date || "");
-    const start_time = String(item?.start_time || "");
-    const end_time = String(item?.end_time || "");
-    const type = allowed.has(item?.type) ? item.type : "turno";
-    const timeOk = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
-    const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-    if (!dateMatch) continue;
-    const [, yearText, monthText, dayText] = dateMatch;
-    const checkedDate = new Date(Date.UTC(Number(yearText), Number(monthText) - 1, Number(dayText)));
-    if (checkedDate.getUTCFullYear() !== Number(yearText) || checkedDate.getUTCMonth() + 1 !== Number(monthText) || checkedDate.getUTCDate() !== Number(dayText)) continue;
-    if (["turno", "turno_riposo", "riposo_compensativo_lavorato"].includes(type)) if (!timeOk(start_time) || !timeOk(end_time) || start_time === end_time) continue;
-    const post = String(item?.post || "").replace(/[<>]/g, "").trim().slice(0, 120);
-    const key = [date, type, start_time, end_time, post.toLowerCase()].join("|");
-    if (seen.has(key)) continue;
-    seen.add(key);
-    shifts.push({ date, type, start_time, end_time, post, is_night: item?.is_night === true, is_sunday: item?.is_sunday === true, evidence: String(item?.evidence || "").slice(0, 180) });
-  }
-  const labels = {};
-  for (const key of ["date", "start_time", "end_time", "post"]) {
-    const label = String(data?.labels?.[key] || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 48);
-    if (label.length >= 3 && !/\d|@|€|iban|codice fiscale|matricola|telefono|email/i.test(label)) labels[key] = label;
-  }
-  return { shifts, labels, warnings: Array.isArray(data?.warnings) ? data.warnings.map(x => String(x).slice(0, 180)).slice(0, 10) : [] };
 }
 export async function extractWithGemini(kind, documentFiles, learnedHints = [], localExtraction = null) {
   if (!["payroll", "shifts"].includes(kind)) throw new Error("Tipo documento non supportato.");
