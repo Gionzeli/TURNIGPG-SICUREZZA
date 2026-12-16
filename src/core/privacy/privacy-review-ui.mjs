@@ -188,12 +188,14 @@ export function createSuggestedPrivacyMasks(candidates, sourceWidth, sourceHeigh
     const box = candidate?.bbox || candidate;
     const mapped = mapPrivacyBoxToViewport(box, sw, sh, tw, th);
     if (!mapped) continue;
-    const mask = {
+    const normalized = {
       x0: Math.max(0, mapped.x0 / tw - pad),
       y0: Math.max(0, mapped.y0 / th - pad),
       x1: Math.min(1, mapped.x1 / tw + pad),
       y1: Math.min(1, mapped.y1 / th + pad)
     };
+    // Stabilizza i decimali normalizzati per storage e confronti riproducibili.
+    const mask = Object.fromEntries(Object.entries(normalized).map(([key, value]) => [key, Number(value.toFixed(5))]));
     if (mask.x1 <= mask.x0 || mask.y1 <= mask.y0) continue;
     const key = [mask.x0, mask.y0, mask.x1, mask.y1].map(value => value.toFixed(5)).join(":");
     if (!seen.has(key)) { seen.add(key); output.push(mask); }
