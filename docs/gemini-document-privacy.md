@@ -147,3 +147,15 @@ Prima di creare una nuova copia dopo la riapertura di una revisione salvata, l'i
 ## Conferma visiva esplicita per pagina — 16 dicembre 2026
 
 La revisione richiede ora una casella di conferma separata su ogni pagina prima di poterla contrassegnare come controllata. La casella dichiara che l'utente ha esaminato l'intera pagina, incluse firme, timbri, QR/barcode e dati personali incorporati nelle immagini, e ha oscurato manualmente gli elementi personali. La conferma della pagina viene conservata insieme alle maschere locali; se una maschera viene aggiunta o rimossa, la conferma della pagina viene revocata e deve essere ripetuta. La conferma visiva non è una prova automatica di completezza: il PDF prodotto resta non verificato, `safeToShare=false`, e il gate Gemini resta chiuso.
+
+
+## Audit statico dei campioni PDF locali — 16 dicembre 2026
+
+Verifica eseguita sui due campioni già presenti nella Libreria, senza caricarli nel repository e senza trasmetterli a servizi esterni.
+
+- Campione Securpol originale: 3 pagine; conserva un livello testuale e metadati PDF non vuoti. L'OCR locale ha rilevato indicatori compatibili con dati identificativi in più pagine. È un originale con dati personali: non deve essere condiviso.
+- Campione G4 già oscurato: 2 pagine; la seconda conserva un livello testuale estraibile di circa 4.000 caratteri e immagini incorporate. L'assenza di alcuni indicatori testuali controllati e i metadati vuoti non dimostrano che tutte le informazioni siano state eliminate; le bande nere visibili non certificano la rimozione del testo sottostante.
+- In entrambi i campioni non sono stati rilevati allegati incorporati, annotazioni o widget PDF nell'ispezione strutturale.
+- Questo è un audit statico preliminare con PyMuPDF e OCR locale, non una prova end-to-end del generatore dell'app. Nessuna copia è stata dichiarata sicura o condivisibile.
+
+Esito: i campioni non sono autorizzati all'invio a Gemini. Il campione G4 non va trattato come fixture anonima certificata; il documento Securpol originale resta locale. Per la verifica end-to-end occorre produrre una copia con il generatore dell'app, quindi controllare raster, testo estraibile, metadati, allegati, annotazioni e contenuti recuperabili della copia risultante.
