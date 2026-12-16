@@ -172,15 +172,36 @@ export function buildLabourConsultantReport({
   const contractRules = ccnl === "HV17" && section === "gpg"
     ? getHv17GpgEconomicRules({ date: competenceDate })
     : [];
-  const inferredWorkedRestRecords = [...new Map(restCycle
-    .filter(shift => shift && shift.rest_role === "weekly_rest" && shift.rest_worked === true && shift.date)
-    .map(shift => [shift.date, shift])).values()].map(shift => ({
+  const inferredRestByDate = new Map();
+  for (const shift of restCycle.filter(item => item && item.rest_role === "weekly_rest" && item.rest_worked === true && item.date)) {
+    const current = inferredRestByDate.get(shift.date) || {
       workedDate: shift.date, restRole: "weekly_rest", worked: true,
-      recoveryDate: shift.recovery_date || shift.recoveryDate || null,
-      dailyRateCents: shift.daily_rate_cents ?? shift.dailyRateCents ?? null
-    }));
+      recoveryCandidates: new Set(), rateCandidates: new Set()
+    };
+    const recovery = shift.recovery_date || shift.recoveryDate || null;
+    const rate = shift.daily_rate_cents ?? shift.dailyRateCents ?? null;
+    if (recovery) current.recoveryCandidates.add(recovery);
+    if (rate !== null) current.rateCandidates.add(rate);
+    inferredRestByDate.set(shift.date, current);
+  }
+  const inferredWorkedRestRecords = [...inferredRestByDate.values()].map(item => ({
+    workedDate: item.workedDate,
+    restRole: item.restRole,
+    worked: true,
+    recoveryDate: item.recoveryCandidates.size === 1 ? [...item.recoveryCandidates][0] : null,
+    dailyRateCents: item.rateCandidates.size === 1 ? [...item.rateCandidates][0] : null
+  }));
+  // Explicit records enrich/override inferred shift evidence by date; they do not
+  // suppress other worked weekly-rest dates found in the turn schedule.
+  const explicitRestByDate = new Map(workedRestRecords.map(record => [record.workedDate, record]));
+  const combinedWorkedRestRecords = inferredWorkedRestRecords.map(record =>
+    explicitRestByDate.has(record.workedDate) ? { ...record, ...explicitRestByDate.get(record.workedDate) } : record
+  );
+  for (const record of workedRestRecords) {
+    if (!combinedWorkedRestRecords.some(item => item.workedDate === record.workedDate)) combinedWorkedRestRecords.push(record);
+  }
   const workedWeeklyRest = ccnl === "HV17" && section === "gpg"
-    ? calculateHv17WorkedWeeklyRest({ records: workedRestRecords.length ? workedRestRecords : inferredWorkedRestRecords, competenceDate })
+    ? calculateHv17WorkedWeeklyRest({ records: combinedWorkedRestRecords, competenceDate })
     : { status: "not_applicable", lines: [], totalCents: 0, total: 0, pendingCount: 0, note: "Calcolo disponibile soltanto per GPG HV17." };
   const fixedAllowances = ccnl === "HV17" && section === "gpg"
     ? calculateHv17GpgFixedAllowances({ shifts: workedShifts, competenceDate, holidays })
