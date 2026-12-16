@@ -37,3 +37,20 @@ test("links only a matching received document and changes request state", async 
   assert.equal(result.patch.linkedDocumentId,"d1");
   await assert.rejects(() => markRequestDocumentReceived(requests, "r1", { id:"d2", type:"cedolino", month:"2026-09" }), /non corrisponde/);
 });
+
+test("links a statino request to a payslip PDF only when attendance pages were extracted", async () => {
+  let updated = null;
+  const item = { id:"r-statino", type:"statino", month:"2026-09" };
+  const requests = {
+    list: async () => [item],
+    update: async (id, patch) => { updated = { id, patch }; return updated; }
+  };
+  await markRequestDocumentReceived(requests, "r-statino", {
+    id:"pdf-cedolino", type:"cedolino", month:"2026-09", includes:["statino"]
+  });
+  assert.equal(updated.patch.status, "received");
+  assert.equal(updated.patch.linkedDocumentId, "pdf-cedolino");
+  await assert.rejects(() => markRequestDocumentReceived(requests, "r-statino", {
+    id:"pdf-no-statino", type:"cedolino", month:"2026-09", includes:[]
+  }), /non corrisponde/);
+});
