@@ -8,15 +8,25 @@ test("does not apply 6+1+1 daily analysis unless schedule system is explicit", (
   assert.equal(result.totalCandidateMinutes,0);
 });
 
-test("uses 7h15 daily limit for explicitly selected 6+1+1 system", () => {
+test("does not invent a daily overtime threshold for 6+1+1 without a verified parameter", () => {
   const result=analyzeHv17SixPlusOnePlusOne({
     scheduleSystem:"6+1+1",
     shifts:[{date:"2026-09-18",start_time:"06:00",end_time:"15:00"}]
   });
   assert.equal(result.days[0].workedMinutes,540);
-  assert.equal(result.days[0].normalLimitMinutes,435);
+  assert.equal(result.days[0].normalLimitMinutes,null);
+  assert.equal(result.days[0].candidateMinutes,null);
+  assert.equal(result.status,"awaiting_verified_daily_parameters");
+  assert.equal(result.totalCandidateMinutes,null);
+});
+
+test("calculates candidates only with an explicitly verified daily limit", () => {
+  const result=analyzeHv17SixPlusOnePlusOne({
+    scheduleSystem:"6+1+1", dailyContractMinutes:435,
+    shifts:[{date:"2026-09-18",start_time:"06:00",end_time:"15:00"}]
+  });
   assert.equal(result.days[0].candidateMinutes,105);
-  assert.equal(result.days[0].status,"candidate_requires_authorization");
+  assert.equal(result.status,"analysis_only");
 });
 
 test("aggregates multiple posts on the same service date", () => {
@@ -29,7 +39,7 @@ test("aggregates multiple posts on the same service date", () => {
   });
   assert.equal(result.days.length,1);
   assert.equal(result.days[0].workedMinutes,480);
-  assert.equal(result.days[0].candidateMinutes,45);
+  assert.equal(result.days[0].candidateMinutes,null);
 });
 
 test("keeps overnight work on its service date and records authorization separately", () => {
@@ -39,9 +49,8 @@ test("keeps overnight work on its service date and records authorization separat
     shifts:[{date:"2026-09-18",start_time:"22:00",end_time:"07:00"}]
   });
   assert.equal(result.days[0].workedMinutes,540);
-  assert.equal(result.days[0].candidateMinutes,105);
-  assert.equal(result.days[0].authorization,"recorded");
-  assert.equal(result.days[0].status,"candidate_authorized");
+  assert.equal(result.days[0].candidateMinutes,null);
+  assert.equal(result.days[0].authorization,"not_determined");
 });
 
 test("never labels smonto or rest rows as worked time without clock times", () => {
@@ -61,7 +70,7 @@ test("excludes timed leave and rest-only rows from worked overtime candidates", 
     ]
   });
   assert.equal(report.totalWorkedMinutes, 480);
-  assert.equal(report.totalCandidateMinutes, 45);
+  assert.equal(report.totalCandidateMinutes, null);
 });
 
 test("includes user-confirmed generic worked rest in overtime time totals", () => {
