@@ -141,7 +141,10 @@ jobs:
               const stage = await closeDialog.getByRole("button", { name: "Chiudi controllo" }).getAttribute("data-close-state");
               throw new Error("Chiusura privacy non completata (fase " + stage + "): " + closeError.slice(-1200));
             }
-            // Reopen explicitly: waiting for a closed dialog caused a timeout.
+            // Wait until the fixture has resumed after the first close (including PDF.js cleanup)
+            // before opening a second review against the same source File.
+            await page.waitForFunction(() => window.__privacyReviewTestFirstClosed === true, null, { timeout: 15000 });
+            await page.waitForFunction(() => window.__privacyReviewTestFile?.size > 0, null, { timeout: 5000 });
             await page.evaluate(() => {
               window.__privacyReviewReopenPromise = import("/src/core/privacy/privacy-review-ui.mjs").then(({ openPrivacyReview }) =>
                 openPrivacyReview({ file: window.__privacyReviewTestFile, review: window.__privacyReviewTestState })
