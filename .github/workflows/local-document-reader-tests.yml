@@ -3,11 +3,29 @@ on:
   pull_request:
     paths:
       - "local-document-reader.js"
+      - "src/core/privacy/ocr-layout.mjs"
+      - "src/core/privacy/image-only-pdf.mjs"
+      - "src/core/privacy/privacy-review-ui.mjs"
+      - "src/core/privacy/reviewed-image-only-pdf.mjs"
+      - "tests/privacy-review-ui.test.mjs"
+      - "tests/privacy-target-coverage.test.mjs"
+      - "tests/image-only-pdf.test.mjs"
+      - "tests/ocr-layout.test.mjs"
       - "shift-document-reader.js"
       - "tests/browser/shift-pdfjs-import.html"
       - "index.html"
+      - "src/core/payroll/payroll-tax-summary.mjs"
+      - "src/core/payroll/labour-consultant-engine.mjs"
+      - "tests/payroll-tax-summary.test.mjs"
       - "tests/local-document-reader.test.mjs"
+      - "tests/shift-attendance-reconciliation.test.mjs"
+      - "src/core/payroll/gpg-rest-cycle.mjs"
+      - "tests/gpg-rest-cycle.test.mjs"
+      - "src/core/payroll/shift-attendance-reconciliation.mjs"
+      - "tests/ocr-layout.test.mjs"
       - "tests/shift-absence-causes.test.mjs"
+      - "src/core/privacy/privacy-review-ui.mjs"
+      - "tests/privacy-review-ui.test.mjs"
       - ".github/workflows/local-document-reader-tests.yml"
   push:
     branches:
@@ -31,7 +49,9 @@ jobs:
           cp local-document-reader.js local-document-reader.mjs
           node --check local-document-reader.mjs
       - name: Run document parser tests
-        run: node --test tests/local-document-reader.test.mjs tests/shift-absence-causes.test.mjs
+        run: node --test tests/local-document-reader.test.mjs tests/shift-attendance-reconciliation.test.mjs tests/gpg-rest-cycle.test.mjs tests/shift-absence-causes.test.mjs tests/ocr-layout.test.mjs tests/image-only-pdf.test.mjs tests/privacy-review-ui.test.mjs tests/privacy-target-coverage.test.mjs
+      - name: Test riepilogo trattenute consulente del lavoro
+        run: node --test tests/payroll-tax-summary.test.mjs
       - name: Test PDF.js reale e importazione turni in Chromium
         run: |
           npm install --no-save playwright@1.56.1
@@ -49,6 +69,42 @@ jobs:
             page.on("pageerror", error => errors.push(error.stack || error.message));
             await page.goto("http://127.0.0.1:8000/tests/browser/shift-pdfjs-import.html", { waitUntil: "load", timeout: 20000 });
             await page.locator("#run").click({ timeout: 10000 });
+            const review = page.locator('[role="dialog"][aria-label="Revisione privacy documento"]');
+            await review.waitFor({ state: "visible", timeout: 30000 });
+            const previewCanvas = review.locator('canvas[data-ready="true"]');
+            await previewCanvas.waitFor({ state: "visible", timeout: 30000 });
+            await page.waitForFunction(() => {
+              const canvas = document.querySelector('[role="dialog"] canvas[data-ready="true"]');
+              return canvas?.dataset.barcodeScanStatus === "detected" && canvas?.dataset.barcodeCount === "1";
+            }, null, { timeout: 10000 });
+            const privacyStatus = await review.locator("p").filter({ hasText: "QR/barcode" }).textContent();
+            assert.match(privacyStatus || "", /Rilevati 1 possibili QR\/barcode/);
+            assert.equal((await review.innerText()).includes("PRIVATE_TEST_QR_PAYLOAD"), false, "Il payload del QR non deve essere mostrato nella revisione.");
+            await review.getByRole("button", { name: "Aggiungi area da oscurare" }).click();
+            const canvasBox = await previewCanvas.boundingBox();
+            assert.ok(canvasBox && canvasBox.width > 100 && canvasBox.height > 100, "Anteprima pagina non renderizzata.");
+            await previewCanvas.evaluate(canvas => {
+              const rect = canvas.getBoundingClientRect();
+              const options = { bubbles: true, pointerId: 7, pointerType: "mouse", isPrimary: true };
+              canvas.dispatchEvent(new PointerEvent("pointerdown", { ...options, clientX: rect.left + 2, clientY: rect.top + 2 }));
+              canvas.dispatchEvent(new PointerEvent("pointerup", { ...options, clientX: rect.right - 2, clientY: rect.bottom - 2 }));
+            });
+            const drawingState = await previewCanvas.evaluate(canvas => ({mode:canvas.dataset.drawMode,down:canvas.dataset.pointerDown,up:canvas.dataset.pointerUp,mask:canvas.dataset.lastMask}));
+            assert.deepEqual(drawingState, {mode:"true",down:"true",up:"true",mask:"true"}, "Interazione di disegno maschera non completata.");
+            await review.getByRole("button", { name: "Segna pagina controllata" }).click();
+            assert.match(await review.locator("p").filter({ hasText: "Conferma bloccata" }).textContent() || "", /prima spunta/i,
+              "La revisione deve bloccare la conferma senza presa visione esplicita.");
+            await review.getByRole("checkbox").check();
+            await review.getByRole("button", { name: "Segna pagina controllata" }).click();
+            const downloadPromise = page.waitForEvent("download");
+            await review.getByRole("button", { name: "Crea copia PDF oscurata" }).click();
+            const redactedDownload = await downloadPromise;
+            assert.equal(redactedDownload.suggestedFilename(), "documento-oscurato-non-verificato.pdf");
+            await review.getByRole("button", { name: "Chiudi controllo" }).click();
+            const reopenedReview = page.locator('[role="dialog"][aria-label="Revisione privacy documento"]');
+            await reopenedReview.waitFor({ state: "visible", timeout: 30000 });
+            await reopenedReview.getByRole("button", { name: "Pagina controllata ✓" }).waitFor({ state: "visible", timeout: 10000 });
+            await reopenedReview.getByRole("button", { name: "Chiudi controllo" }).click();
             await page.waitForFunction(() => /^(PASS|FAIL)/.test(document.querySelector("#status")?.textContent || ""), null, { timeout: 60000 });
             const status = await page.locator("#status").textContent();
             const details = await page.locator("#result").textContent();

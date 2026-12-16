@@ -1,0 +1,59 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { compareExpectedPayrollItems } from "../src/core/payroll/expected-vs-paid.mjs";
+
+const profile = { ccnl: "HV17", section: "gpg", level: "4" };
+const expected = [{
+  id: "base-l4-2026", code: "base_pay", label: "Paga base",
+  amountCents: 146888, status: "source_verified", ccnl: "HV17",
+  section: "gpg", level: "4", effectiveFrom: "2026-01-01",
+  evidence: "Test sintetico: tabella contrattuale verificata"
+}];
+
+test("matches a verified expected item against the paid payslip line", () => {
+  const result = compareExpectedPayrollItems({
+    expectedItems: expected, paidLines: [{ code: "base_pay", label: "Paga base", competence: 1468.88 }],
+    profile, competenceDate: "2026-09-01"
+  });
+  assert.equal(result.status, "matched");
+  assert.equal(result.items[0].expected, 1468.88);
+  assert.equal(result.items[0].paid, 1468.88);
+  assert.equal(result.items[0].difference, 0);
+});
+
+test("flags a difference and a missing expected item", () => {
+  const result = compareExpectedPayrollItems({
+    expectedItems: expected, paidLines: [{ code: "base_pay", label: "Paga base", competence: 1400 }],
+    profile, competenceDate: "2026-09-01"
+  });
+  assert.equal(result.status, "attention");
+  assert.equal(result.items[0].status, "amount_difference");
+  assert.equal(result.items[0].difference, -68.88);
+  const missing = compareExpectedPayrollItems({
+    expectedItems: expected, paidLines: [], profile, competenceDate: "2026-09-01"
+  });
+  assert.equal(missing.items[0].status, "missing_from_payslip");
+});
+
+test("never treats observed or pending amounts as verified expectations", () => {
+  const result = compareExpectedPayrollItems({
+    expectedItems: [
+      ...expected,
+      { code: "seniority_step", label: "Scatti", amountCents: 8452, status: "user_confirmed" },
+      { code: "allowance", label: "Indennità", amountCents: null, status: "pending_verification" }
+    ],
+    paidLines: [{ code: "base_pay", label: "Paga base", competence: 1468.88 }],
+    profile, competenceDate: "2026-09-01"
+  });
+  assert.equal(result.comparedCount, 1);
+  assert.equal(result.items.length, 1);
+  assert.equal(result.unverifiedPaidLines.length, 0);
+});
+
+test("does not compare a rule outside its validity dates or profile", () => {
+  const result = compareExpectedPayrollItems({
+    expectedItems: expected, paidLines: [], profile, competenceDate: "2025-12-01"
+  });
+  assert.equal(result.status, "no_verified_expectations");
+  assert.equal(result.comparedCount, 0);
+});

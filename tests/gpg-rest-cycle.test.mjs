@@ -1,0 +1,97 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { classifyGpgRestDays } from "../src/core/payroll/gpg-rest-cycle.mjs";
+
+test("PDF causals are authoritative and are never rewritten from adjacent shifts", () => {
+  const result = classifyGpgRestDays([
+    {date:"2026-11-13",type:"riposo_lavorato",start_time:"22:00",end_time:"06:00",hours:8},
+    {date:"2026-11-14",type:"riposo_compensativo",hours:0},
+    {date:"2026-11-15",type:"turno",start_time:"06:00",end_time:"18:00",hours:12}
+  ]);
+  assert.equal(result[0].type,"riposo_lavorato");
+  assert.equal(result[0].rest_role,"weekly_rest");
+  assert.equal(result[0].rest_worked,true);
+  assert.equal(result[1].type,"riposo_compensativo");
+  assert.equal(result[1].rest_role,"compensatory_rest");
+  assert.equal(result[1].rest_worked,false);
+  assert.equal(result[2].type,"turno");
+  assert.equal(result[2].rest_role,undefined);
+  assert.equal(result[2].cycle_basis,undefined);
+});
+
+test("generic rest after a daytime shift is weekly rest", () => {
+  const result = classifyGpgRestDays([
+    {date:"2026-09-10",type:"turno",start_time:"06:00",end_time:"14:00"},
+    {date:"2026-09-11",type:"riposo"}
+  ]);
+  assert.equal(result[1].rest_role,"weekly_rest");
+  assert.equal(result[1].cycle_basis,"inferred_previous_shift");
+});
+
+test("generic rest after a night shift is smonto", () => {
+  const result = classifyGpgRestDays([
+    {date:"2026-09-10",type:"turno",start_time:"22:00",end_time:"06:00"},
+    {date:"2026-09-11",type:"riposo"}
+  ]);
+  assert.equal(result[1].rest_role,"smonto");
+  assert.equal(result[1].cycle_basis,"inferred_previous_shift");
+});
+
+test("explicit PDF rest, compensatory rest and smonto retain their exact causals", () => {
+  const result = classifyGpgRestDays([
+    {date:"2026-09-10",type:"riposo"},
+    {date:"2026-09-11",type:"riposo_compensativo"},
+    {date:"2026-09-12",type:"smonto"}
+  ]);
+  assert.deepEqual(result.map(x=>x.type),["riposo","riposo_compensativo","smonto"]);
+  assert.deepEqual(result.map(x=>x.rest_role),["rest_unspecified","compensatory_rest","smonto"]);
+  assert.ok(result.every(x=>x.cycle_basis==="explicit_pdf" || x.cycle_basis==="unresolved_previous_shift"));
+});
+
+test("generic rest remains unresolved after mixed or incomplete prior shifts", () => {
+  const result = classifyGpgRestDays([
+    {date:"2026-09-10",type:"turno",start_time:"06:00",end_time:"14:00"},
+    {date:"2026-09-10",type:"turno",start_time:"22:00",end_time:"06:00"},
+    {date:"2026-09-11",type:"riposo"}
+  ]);
+  assert.equal(result[2].rest_role,"rest_unspecified");
+  assert.equal(result[2].cycle_basis,"unresolved_previous_shift");
+});
+
+test("ferie, requests, permessi and unknown company labels are preserved verbatim", () => {
+  const input = [
+    {date:"2026-09-10",type:"ferie"},
+    {date:"2026-09-11",type:"richiesta ferie"},
+    {date:"2026-09-12",type:"permesso"},
+    {date:"2026-09-13",type:"riposo aziendale speciale"}
+  ];
+  const result = classifyGpgRestDays(input);
+  assert.deepEqual(result.map(x=>x.type),input.map(x=>x.type));
+  assert.ok(result.every(x=>x.rest_role===undefined));
+});
+
+test("invalid dates remain unchanged and invalid input is rejected", () => {
+  const input = [{date:"2026-02-30",type:"riposo"}];
+  assert.deepEqual(classifyGpgRestDays(input),input);
+  assert.throws(()=>classifyGpgRestDays(null),/array/);
+});
+
+
+test("generic PDF TURNO DI RIPOSO after a night shift is classified as smonto", () => {
+  const result = classifyGpgRestDays([
+    {date:"2026-09-10",type:"turno",start_time:"22:00",end_time:"06:00"},
+    {date:"2026-09-11",type:"riposo",label:"TURNO DI RIPOSO",cycle_basis:"explicit_pdf"}
+  ]);
+  assert.equal(result[1].rest_role,"smonto");
+  assert.equal(result[1].cycle_basis,"inferred_previous_shift");
+  assert.equal(result[1].rest_worked,false);
+});
+
+test("generic PDF TURNO DI RIPOSO after a morning shift is weekly rest", () => {
+  const result = classifyGpgRestDays([
+    {date:"2026-09-10",type:"turno",start_time:"06:00",end_time:"14:00"},
+    {date:"2026-09-11",type:"riposo",label:"TURNO DI RIPOSO",cycle_basis:"explicit_pdf"}
+  ]);
+  assert.equal(result[1].rest_role,"weekly_rest");
+  assert.equal(result[1].cycle_basis,"inferred_previous_shift");
+});

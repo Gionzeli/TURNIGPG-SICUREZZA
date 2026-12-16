@@ -1,0 +1,75 @@
+/**
+ * Adapter boundary between the existing local-document-reader parsePayroll()
+ * output and the isolated payroll-ledger reconciliation engine.
+ * No persistence, network, automatic correction, or deduplication.
+ */
+import { reconcilePayslip } from "./payroll-ledger.mjs";
+
+const moneyOrNull = value => value === null || value === undefined || value === "" ? null : value;
+
+function findSummary(items, labelPattern, field) {
+  const item = items.find(row => labelPattern.test(String(row.label || "")));
+  return item ? moneyOrNull(item[field]) : null;
+}
+
+export function adaptParsedPayroll(parsed = {}) {
+  const sourceItems = Array.isArray(parsed.payroll_items) ? parsed.payroll_items : [];
+  const summaryLine = item => /^(?:TOTALE COMPETENZE|TOTALE LORDO|TOTALE CONTRIBUTI SOCIALI|TOTALE TRATTENUTE(?:\s+IRPEF(?:\s+T\.?\s*S\.?)?)?|NETTO DEL MESE|NETTO BUSTA(?: ATTUALE)?|ARROTONDAMENTO(?:\s+(?:DEL\s+)?MESE(?:\s+CORRENTE)?)?)$/i.test(String(item?.label || "").trim());
+  const detailSourceItems = sourceItems.filter(item => !summaryLine(item));
+  const warnings = [];
+  const lines = detailSourceItems.map((item, index) => ({
+    id: `parser-line-${index + 1}`,
+    code: item.code || "",
+    label: item.label || "",
+    competence: moneyOrNull(item.competence),
+    withholding: moneyOrNull(item.withholding),
+    adjustment: moneyOrNull(item.adjustment),
+    benefit: moneyOrNull(item.benefit),
+    net_addition: moneyOrNull(item.net_addition),
+    tax_base: moneyOrNull(item.tax_base),
+    tax_deduction: moneyOrNull(item.tax_deduction),
+    // Keep G4/Securpol layout columns verbatim for the payslip mirror.
+    quantity: item.quantity ?? item.hours_days ?? item.ore_giorni ?? null,
+    unit: item.unit ?? item.unit_of_measure ?? null,
+    base: item.base ?? item.calculation_base ?? null,
+    rate: item.rate ?? item.aliquota ?? null,
+    statistical: item.statistical ?? item.dati_statistici ?? null,
+    period: item.period ?? null,
+    year_to_date: item.year_to_date ?? item.progressive ?? null,
+    source_page: item.source_page ?? item.page ?? null,
+    source_line: item.source_line ?? item.line_number ?? null,
+    original_text: item.original_text ?? item.raw_text ?? item.text ?? "",
+    evidence: item.evidence || ""
+  })).filter(item => item.label);
+
+  if (lines.length !== detailSourceItems.length) warnings.push("Una o più righe di dettaglio del parser senza etichetta sono state escluse dal registro e richiedono revisione.");
+
+  const gross = findSummary(sourceItems, /^TOTALE COMPETENZE$/i, "competence")
+    ?? findSummary(sourceItems, /^TOTALE LORDO$/i, "competence");
+  const withholding = findSummary(sourceItems, /^TOTALE TRATTENUTE$/i, "withholding");
+  const net = findSummary(sourceItems, /^NETTO DEL MESE$|^NETTO BUSTA(?: ATTUALE)?$/i, "competence");
+  const rounding = sourceItems.find(item => /^ARROTONDAMENTO(?:\s+(?:DEL\s+)?MESE(?:\s+CORRENTE)?)?$/i.test(String(item.label || "").trim()));
+  const summary = {
+    grossCompetence: gross,
+    totalWithholding: withholding,
+    netPay: net,
+    rounding: rounding ? moneyOrNull(rounding.adjustment) : null
+  };
+
+  const missingOfficial = Object.entries(summary).filter(([key, value]) => value === null && key !== "rounding").map(([key]) => key);
+  if (missingOfficial.length) warnings.push("Riepilogo ufficiale incompleto: " + missingOfficial.join(", ") + ". Il controllo netto rimane incompleto; non vengono ricostruiti totali dai dettagli.");
+  const reconciliation = reconcilePayslip({ summary, lines, lineItemsAreDetailOnly: false });
+
+  return {
+    schema: "turnigpg.payroll-ledger-adapter.v1",
+    profile: parsed.profile || {},
+    values: parsed.values || {},
+    lines,
+    summary,
+    reconciliation,
+    warnings: [...warnings, ...(Array.isArray(parsed.warnings) ? parsed.warnings : [])],
+    source: "local-document-reader.parsePayroll",
+    automaticCorrection: false,
+    persistencePerformed: false
+  };
+}

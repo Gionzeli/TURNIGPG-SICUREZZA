@@ -1,0 +1,327 @@
+/**
+ * Central orchestration layer for the Turni GPG labour/payroll consultant.
+ * It composes existing pure engines into one read-only report. It does not
+ * persist, mutate source records, invent missing contractual rates or issue
+ * legal conclusions.
+ */
+import { resolveSalaryReference } from "./salary-reference.mjs";
+import { adaptParsedPayroll } from "./payroll-ledger-adapter.mjs";
+import { summarizeShiftTime } from "./shift-premium-engine.mjs";
+import { allocateHv17GpgPremiumMinutes } from "./hv17-gpg-premium-allocation.mjs";
+import { analyzeHv17SixPlusOnePlusOne } from "./hv17-6-1-1-overtime.mjs";
+import { reconcileShiftAttendance } from "./shift-attendance-reconciliation.mjs";
+import { calculateMealVouchersFromShifts } from "./rule-catalog.mjs";
+import { compareExpectedPayrollItems } from "./expected-vs-paid.mjs";
+import { getHv17SalaryComponents } from "./hv17-salary-tables.mjs";
+import { getHv17GpgEconomicRules } from "./hv17-gpg-economic-rules.mjs";
+import { calculateHv17GpgFixedAllowances } from "./hv17-gpg-fixed-allowances.mjs";
+import { classifyGpgRestDays } from "./gpg-rest-cycle.mjs";
+import { calculateHv17WorkedWeeklyRest } from "./hv17-worked-weekly-rest.mjs";
+import { summarizePayrollWithholdings } from "./payroll-tax-summary.mjs";
+import { reconcilePayrollQuantityEvidence } from "./payroll-quantity-evidence.mjs";
+import { reconcileWorkedRestQuantityEvidence } from "./payroll-rest-quantity-evidence.mjs";
+import { analyzePayrollLines } from "./payroll-line-classifier.mjs";
+import { reconcilePayrollLinesWithShiftEvidence } from "./payroll-shift-evidence.mjs";
+import { reconcileAbsenceEvidence } from "./payroll-absence-evidence.mjs";
+
+function money(cents) {
+  return cents == null ? null : Number((cents / 100).toFixed(2));
+}
+
+/**
+ * Build a unified employment/payroll review.
+ * Required: section, level, competenceDate. Sources are passed in explicitly.
+ */
+export function buildLabourConsultantReport({
+  ccnl = "HV17",
+  section,
+  level,
+  competenceDate,
+  salaryComponents = [],
+  senioritySteps = null,
+  shifts = [],
+  attendance = [],
+  parsedPayroll = null,
+  expectedPayrollItems = [],
+  scheduleSystem = null,
+  authorizedOvertimeDates = [],
+  holidays = [],
+  workedRestRecords = [],
+  premiumAllocations = []
+} = {}) {
+  if (!["gpg", "security", "portierato"].includes(section)) {
+    throw new TypeError("section must be gpg, security or portierato");
+  }
+  if (!String(level || "").trim()) throw new TypeError("level is required");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(competenceDate || ""))) {
+    throw new TypeError("competenceDate must be YYYY-MM-DD");
+  }
+  if (!Array.isArray(shifts) || !Array.isArray(attendance) || !Array.isArray(salaryComponents)) {
+    throw new TypeError("shifts, attendance and salaryComponents must be arrays");
+  }
+
+  const catalogComponents = ccnl === "HV17"
+    ? getHv17SalaryComponents({ section, level, date: competenceDate, senioritySteps })
+    : [];
+  const usableSuppliedComponents = salaryComponents.filter(item =>
+    item && (item.status === "source_verified" || item.status === "pending_verification")
+  );
+  const salary = resolveSalaryReference(
+    { ccnl, section, level, date: competenceDate },
+    [...catalogComponents, ...usableSuppliedComponents]
+  );
+
+  const restCycle = section === "gpg" ? classifyGpgRestDays(shifts) : [];
+  // The source PDF can split one calendar day into multiple postazioni.
+  // Rest-cycle totals must count dates, not rows/segments.
+  const datesForRole = role => [...new Set(restCycle
+    .filter(shift => shift.rest_role === role && shift.date)
+    .map(shift => shift.date))];
+  const weeklyRestDates = datesForRole("weekly_rest");
+  const smontoDates = datesForRole("smonto");
+  const compensatoryRestDates = datesForRole("compensatory_rest");
+  const unspecifiedRestDates = datesForRole("rest_unspecified");
+  const weeklyWorkedDates = [...new Set(restCycle
+    .filter(shift => shift.rest_role === "weekly_rest" && shift.rest_worked === true && shift.date)
+    .map(shift => shift.date))];
+  const compensatoryWorkedDates = [...new Set(restCycle
+    .filter(shift => shift.rest_role === "compensatory_rest" && shift.rest_worked === true && shift.date)
+    .map(shift => shift.date))];
+  const restSummary = {
+    weeklyRestDays: weeklyRestDates.length,
+    smontoDays: smontoDates.length,
+    compensatoryRestDays: compensatoryRestDates.length,
+    unspecifiedRestDays: unspecifiedRestDates.length,
+    weeklyRestWorkedDays: weeklyWorkedDates.length,
+    compensatoryRestWorkedDays: compensatoryWorkedDates.length
+  };
+
+  const shiftDays = shifts.filter(item => item && item.start_time && item.end_time);
+  const timeAnalysis = shiftDays.map(shift => ({
+    date: shift.date,
+    post: shift.post || "",
+    type: shift.type || "turno",
+    ...summarizeShiftTime(shift, { holidays })
+  }));
+  const timeTotals = timeAnalysis.reduce((totals, day) => {
+    totals.workedMinutes += day.totalMinutes;
+    totals.nightMinutes += day.nightMinutes;
+    totals.sundayMinutes += day.sundayMinutes;
+    totals.holidayMinutes += day.holidayMinutes;
+    return totals;
+  }, { workedMinutes: 0, nightMinutes: 0, sundayMinutes: 0, holidayMinutes: 0 });
+
+  const premiumSegments = timeAnalysis.flatMap((day, dayIndex) => day.segments.map((segment, segmentIndex) => ({
+    id: `shift-${dayIndex}-${segmentIndex}`,
+    startMinute: segment.startMinute,
+    endMinute: segment.endMinute,
+    sunday: segment.sunday === true,
+    holiday: segment.holiday === true,
+    night: segment.night === true
+  })));
+  const premiumAllocation = section === "gpg" && ccnl === "HV17"
+    ? allocateHv17GpgPremiumMinutes({ segments: premiumSegments, allocations: premiumAllocations })
+    : { status: "not_applicable", premiumMinutes: {}, allocatedPremiumMinutes: 0, lines: [], sunday: { minutes: 0, amountCents: 0, status: "not_applicable", cumulationStatus: "not_applicable" } };
+
+  const overtime = analyzeHv17SixPlusOnePlusOne({
+    shifts,
+    scheduleSystem,
+    authorizedOvertimeDates
+  });
+  const attendanceRecords = attendance.length ? attendance : (Array.isArray(parsedPayroll?.attendance?.days) ? parsedPayroll.attendance.days : []);
+  const attendanceCheck = attendanceRecords.length
+    ? reconcileShiftAttendance({ shifts, attendance: attendanceRecords })
+    : { status: "not_provided", comparedDayCount: 0, days: [], totals: null };
+  const payroll = parsedPayroll
+    ? adaptParsedPayroll(parsedPayroll)
+    : { status: "not_provided", reconciliation: null, warnings: [] };
+  const mealVouchers = calculateMealVouchersFromShifts({ section, shifts });
+  const taxSummary = summarizePayrollWithholdings(payroll.lines || [], payroll.summary?.totalWithholding ?? null);
+  const payrollLineAnalysis = analyzePayrollLines(payroll.lines || []);
+  const payrollShiftEvidence = reconcilePayrollLinesWithShiftEvidence({ payrollLineAnalysis, time: { totals: timeTotals }, restCycle: { totals: restSummary } });
+  const payrollRestQuantityEvidence = reconcileWorkedRestQuantityEvidence({
+    payrollLines: payroll.lines || [],
+    shifts: restCycle
+  });
+  const payrollQuantityEvidence = reconcilePayrollQuantityEvidence({
+    payrollLines: payroll.lines || [],
+    overtimeAnalysis: overtime,
+    attendance: parsedPayroll?.attendance || attendanceRecords,
+    scheduleSystem
+  });
+  const payrollAbsenceEvidence = reconcileAbsenceEvidence({ payrollLineAnalysis, attendance: attendanceRecords, shifts: restCycle });
+  const contractRules = ccnl === "HV17" && section === "gpg"
+    ? getHv17GpgEconomicRules({ date: competenceDate })
+    : [];
+  const inferredWorkedRestRecords = [...new Map(restCycle
+    .filter(shift => shift && shift.rest_role === "weekly_rest" && shift.rest_worked === true && shift.date)
+    .map(shift => [shift.date, shift])).values()].map(shift => ({
+      workedDate: shift.date, restRole: "weekly_rest", worked: true,
+      recoveryDate: shift.recovery_date || shift.recoveryDate || null,
+      dailyRateCents: shift.daily_rate_cents ?? shift.dailyRateCents ?? null
+    }));
+  const workedWeeklyRest = ccnl === "HV17" && section === "gpg"
+    ? calculateHv17WorkedWeeklyRest({ records: workedRestRecords.length ? workedRestRecords : inferredWorkedRestRecords, competenceDate })
+    : { status: "not_applicable", lines: [], totalCents: 0, total: 0, pendingCount: 0, note: "Calcolo disponibile soltanto per GPG HV17." };
+  const fixedAllowances = ccnl === "HV17" && section === "gpg"
+    ? calculateHv17GpgFixedAllowances({ shifts, competenceDate, holidays })
+    : { status: "not_applicable", items: [], pending: [], totalCents: 0, total: 0, note: "Indennità fisse disponibili soltanto per GPG HV17." };
+  const componentLabels = { base_pay: "Paga base", seniority_step: "Scatti di anzianità", fixed_allowance: "Indennità fissa", personal_allowance: "Superminimo / assegno personale" };
+  const calculatedAllowanceExpectations = [...fixedAllowances.items.reduce((map, item) => {
+    const current = map.get(item.code) || { code: item.code, label: item.label, amountCents: 0, dates: [], evidence: [] };
+    current.amountCents += item.amountCents;
+    current.dates.push(item.date);
+    current.evidence.push(item.evidence);
+    map.set(item.code, current);
+    return map;
+  }, new Map()).values()].map(item => ({
+    ...item,
+    id: "calculated-" + item.code + "-" + competenceDate,
+    ccnl, section, level: String(level),
+    status: "source_verified",
+    effectiveFrom: competenceDate,
+    evidence: "Calcolo da turni effettivi e regola HV17 verificata. Date: " + [...new Set(item.dates)].sort().join(", ") + ". " + [...new Set(item.evidence)].join(" ")
+  }));
+  const calculatedWorkedRestLines = workedWeeklyRest.lines.filter(line => line.status === "calculated");
+  const workedRestExpectation = calculatedWorkedRestLines.length ? [{
+    id: "calculated-worked-weekly-rest-" + competenceDate,
+    code: "worked_weekly_rest_premium",
+    label: "Maggiorazione riposo settimanale lavorato",
+    amountCents: calculatedWorkedRestLines.reduce((sum, line) => sum + line.amountCents, 0),
+    ccnl, section, level: String(level),
+    status: "source_verified",
+    effectiveFrom: competenceDate,
+    evidence: "Calcolo basato su riposo settimanale lavorato esplicito, recupero effettivo e paga giornaliera verificata. Date: " +
+      calculatedWorkedRestLines.map(line => line.workedDate).join(", ") +
+      ". Regole: " + [...new Set(calculatedWorkedRestLines.map(line => line.ruleId))].join(", ")
+  }] : [];
+  const salaryObservedFields = { base_pay: "paga_base", seniority_step: "scatti" };
+  const salaryReconciliationItems = salary.components.map(component => {
+    const field = salaryObservedFields[component.code];
+    const rawObserved = field ? parsedPayroll?.values?.[field] : null;
+    const observedText = String(rawObserved ?? "").trim().replace(/[€\s\u00a0]/g, "");
+    const observedNormalized = observedText.includes(",")
+      ? observedText.replace(/\./g, "").replace(",", ".")
+      : observedText;
+    const observed = rawObserved === null || rawObserved === undefined || rawObserved === ""
+      ? null
+      : (typeof rawObserved === "number" ? rawObserved : Number(observedNormalized));
+    const expected = money(component.amountCents);
+    const validObserved = Number.isFinite(observed) && observed >= 0 ? observed : null;
+    const difference = validObserved === null ? null : Number((validObserved - expected).toFixed(2));
+    return {
+      code: component.code,
+      label: componentLabels[component.code] || component.code,
+      expectedMonthly: expected,
+      observedMonthly: validObserved,
+      difference,
+      status: validObserved === null ? "not_provided" : Math.abs(difference) <= 0.01 ? "matched" : "amount_difference",
+      evidence: component.evidence || "",
+      comparisonBasis: "Riquadro retribuzione mensile del cedolino; non confrontato con le singole righe variabili del mese."
+    };
+  });
+  const knownSalaryCodes = new Set(salary.components.map(component => component.code));
+  for (const [code, field] of Object.entries(salaryObservedFields)) {
+    if (knownSalaryCodes.has(code)) continue;
+    const raw = parsedPayroll?.values?.[field];
+    if (raw === null || raw === undefined || raw === "") continue;
+    const rawText = String(raw).trim().replace(/[€\s\u00a0]/g, "");
+    const normalized = rawText.includes(",") ? rawText.replace(/\./g, "").replace(",", ".") : rawText;
+    const observed = typeof raw === "number" ? raw : Number(normalized);
+    salaryReconciliationItems.push({
+      code,
+      label: componentLabels[code] || code,
+      expectedMonthly: null,
+      observedMonthly: Number.isFinite(observed) && observed >= 0 ? observed : null,
+      difference: null,
+      status: Number.isFinite(observed) && observed >= 0 ? "observed_only" : "not_provided",
+      evidence: "Importo letto dal riquadro retributivo del cedolino; numero di scatti o spettanza non verificati automaticamente.",
+      comparisonBasis: "Valore osservato; non usato come importo contrattuale dovuto."
+    });
+  }
+  const expectedItems = [
+    ...calculatedAllowanceExpectations,
+    ...workedRestExpectation,
+    ...expectedPayrollItems
+  ];
+  const expectedVsPaid = compareExpectedPayrollItems({
+    expectedItems,
+    paidLines: payroll.lines || [],
+    profile: { ccnl, section, level },
+    competenceDate
+  });
+
+  const alerts = [];
+  if (salary.status !== "complete") alerts.push("Retribuzione di riferimento incompleta o con componenti da verificare.");
+  if (salaryReconciliationItems.some(item => item.status === "amount_difference")) alerts.push("Paga base o scatti letti nel riquadro retributivo non coincidono con il riferimento HV17 per livello e decorrenza.");
+  if (overtime.totalCandidateMinutes > 0) alerts.push("Straordinario candidato: verificare autorizzazione, recuperi e accordi applicabili.");
+  if (attendanceCheck.status === "attention" || attendanceCheck.status === "review_required") {
+    alerts.push("Il confronto turni/statino richiede verifica.");
+  }
+  if (payroll.reconciliation?.status === "attention") alerts.push("Il cedolino presenta una differenza aritmetica o di dettaglio.");
+  if (payroll.reconciliation?.status === "incomplete") alerts.push("Il cedolino non contiene tutti i totali ufficiali necessari.");
+  if (taxSummary.reconciliationStatus === "detail_difference") alerts.push("La somma delle trattenute classificate non coincide con il totale ufficiale: verificare voci non riconosciute o dettaglio incompleto.");
+  if (expectedVsPaid.status === "attention") alerts.push("Una o più voci con importo contrattuale verificato non coincidono con il cedolino o non sono presenti.");
+  if (payrollAbsenceEvidence.status === "review") alerts.push("Ferie, permessi, malattia o causali di riposo richiedono un confronto tra cedolino, statino e turni: una o più evidenze non coincidono o mancano.");
+  if (payrollQuantityEvidence.status === "review") alerts.push("Le quantità di straordinario del cedolino/statino non coincidono con i candidati ricavati dai turni: verificare le giornate indicate e le regole aziendali.");
+  if (["quantity_difference", "paid_quantity_unreadable", "conflicting_shift_rest_roles"].includes(payrollRestQuantityEvidence.status)) {
+    alerts.push("La quantità dei riposi non goduti in cedolino richiede il collegamento alle giornate effettivamente lavorate nel ciclo 6+1+1.");
+  }
+  if (premiumAllocation.status === "awaiting_explicit_allocation" && timeTotals.workedMinutes > 0) {
+    alerts.push("Maggiorazioni percentuali non calcolate: manca l’attribuzione esplicita degli intervalli alle causali contrattuali.");
+  }
+  if (premiumAllocation.sunday?.cumulationStatus === "pending_contractual_cumulation_review") {
+    alerts.push("Indennità domenicale presente insieme a una maggiorazione percentuale: verificare il cumulo contrattuale prima di confermare l’importo complessivo.");
+  }
+  if (timeTotals.nightMinutes || timeTotals.sundayMinutes || timeTotals.holidayMinutes) {
+    alerts.push("Le fasce notturne, domenicali e festive sono classificate in minuti; le maggiorazioni economiche restano subordinate a regole verificate.");
+  }
+
+  return {
+    schema: "turnigpg.labour-consultant-report.v1",
+    generatedFor: { ccnl, section, level: String(level).trim(), competenceDate },
+    salary: {
+      status: salary.status,
+      fixedMonthly: money(salary.fixedMonthlyCents),
+      basePay: money(salary.basePayCents),
+      canClaimContractualMinimum: salary.canClaimContractualMinimum,
+      components: salary.components,
+      pendingComponents: salary.pendingComponents,
+      reconciliation: {
+        status: salaryReconciliationItems.some(item => item.status === "amount_difference") ? "attention"
+          : salaryReconciliationItems.length && salaryReconciliationItems.every(item => item.status === "matched") ? "matched"
+          : "incomplete",
+        items: salaryReconciliationItems,
+        note: "Paga base e scatti sono confrontati con i valori mensili del riquadro retributivo, non con le competenze variabili ripartite per giorni. Gli scatti sono verificabili soltanto quando il numero è esplicitamente disponibile."
+      }
+    },
+    time: { totals: timeTotals, days: timeAnalysis },
+    premiumAllocation,
+    restCycle: { days: restCycle, totals: restSummary, rule: "Le causali esplicite dei PDF e le conferme manuali hanno precedenza. Solo la causale generica riposo può essere distinta usando il turno del giorno precedente: mattina = riposo settimanale, notte = smonto; turni misti o incompleti = non classificato. Il ciclo 6+1+1 da solo non crea causali." },
+    overtime,
+    workedWeeklyRest,
+    fixedAllowances,
+    attendance: attendanceCheck,
+    payroll,
+    taxes: taxSummary,
+    payrollLineAnalysis,
+    payrollShiftEvidence,
+    payrollQuantityEvidence,
+    payrollRestQuantityEvidence,
+    payrollAbsenceEvidence,
+    expectedVsPaid,
+    contractRules,
+    mealVouchers,
+    alerts,
+    safeguards: {
+      readOnly: true,
+      automaticCorrection: false,
+      persistencePerformed: false,
+      unverifiedPremiumAmountsApplied: false,
+      taxWithholdingCalculated: false,
+      workedRestPremiumRequiresExplicitRecoveryAndDailyRate: true,
+      percentagePremiumMinutesRequireExplicitNonOverlappingIntervals: true,
+      sundayPremiumCumulationRequiresContractualVerification: true
+    }
+  };
+}

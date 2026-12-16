@@ -1,0 +1,76 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { analyzePayrollLines } from "../src/core/payroll/payroll-line-classifier.mjs";
+import { reconcileAbsenceEvidence } from "../src/core/payroll/payroll-absence-evidence.mjs";
+
+test("classifies vacation, paid leave and sickness as distinct payroll causes", () => {
+  const result = analyzePayrollLines([
+    { label: "Ferie godute" },
+    { label: "Permessi ROL" },
+    { label: "Integrazione malattia" }
+  ]);
+  assert.deepEqual(result.lines.map(line => line.category), ["vacation", "paid_leave", "sickness"]);
+});
+
+test("matches only explicit attendance causes and never treats worked hours as leave", () => {
+  const payrollLineAnalysis = analyzePayrollLines([
+    { label: "Ferie godute" },
+    { label: "Permessi ROL" },
+    { label: "Malattia" },
+    { label: "Riposo compensativo" }
+  ]);
+  const result = reconcileAbsenceEvidence({
+    payrollLineAnalysis,
+    attendance: [
+      { date: "2026-09-02", ordinary_hours: 8 },
+      { date: "2026-09-03", causale: "Ferie" },
+      { date: "2026-09-04", reason: "ROL" },
+      { date: "2026-09-05", label: "Malattia" },
+      { date: "2026-09-06", type: "Riposo compensativo" }
+    ]
+  });
+  assert.equal(result.categories.find(item => item.category === "vacation").status, "present_both");
+  assert.equal(result.categories.find(item => item.category === "paid_leave").status, "present_both");
+  assert.equal(result.categories.find(item => item.category === "sickness").status, "present_both");
+  assert.equal(result.categories.find(item => item.category === "compensatory_rest_not_worked").status, "attendance_causal_without_paid_line");
+  assert.equal(result.safeguards.leaveTreatedAsWorkedTime, false);
+  assert.equal(result.safeguards.absenceHoursCalculated, false);
+});
+
+test("keeps a payslip absence line visible when no matching attendance causal exists", () => {
+  const payrollLineAnalysis = analyzePayrollLines([{ label: "Ferie godute" }]);
+  const result = reconcileAbsenceEvidence({ payrollLineAnalysis, attendance: [{ date: "2026-09-02", ordinary_hours: 8 }] });
+  assert.equal(result.categories[0].status, "paid_line_without_attendance_causal");
+});
+
+
+test("matches explicit vacation and paid-leave causals from shift-order documents", () => {
+  const payrollLineAnalysis = analyzePayrollLines([
+    { label: "Ferie godute", competence: 657.21 },
+    { label: "Permessi ROL" }
+  ]);
+  const vacationDates = [
+    "2026-09-01",
+    "2026-09-04", "2026-09-05", "2026-09-06", "2026-09-07",
+    "2026-09-08", "2026-09-09",
+    "2026-09-12", "2026-09-13", "2026-09-14", "2026-09-15"
+  ];
+  const result = reconcileAbsenceEvidence({
+    payrollLineAnalysis,
+    attendance: [],
+    shifts: [
+      ...vacationDates.map(date => ({ date, type: "ferie", hours: 0 })),
+      { date: "2026-09-16", type: "turno", start_time: "22:00", end_time: "06:00", post: "Farmacia" },
+      { date: "2026-09-17", type: "permesso", hours: 4 }
+    ]
+  });
+  const vacation = result.categories.find(item => item.category === "vacation");
+  const leave = result.categories.find(item => item.category === "paid_leave");
+  assert.equal(vacation.status, "present_both");
+  assert.equal(vacation.shiftRecordCount, 11);
+  assert.deepEqual(vacation.shiftDates, vacationDates);
+  assert.equal(leave.status, "present_both");
+  assert.deepEqual(leave.shiftDates, ["2026-09-17"]);
+  assert.equal(result.safeguards.leaveTreatedAsWorkedTime, false);
+  assert.equal(result.safeguards.absenceHoursCalculated, false);
+});

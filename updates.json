@@ -1,5 +1,53 @@
 [
   {
+    "v": "3.486",
+    "d": "2026-12-16",
+    "t": "Controllo JPEG completo fino alla fine dell'immagine",
+    "b": "Il controllo della copia PDF esamina ora anche i marcatori presenti dopo l'inizio dei dati JPEG e rifiuta scansioni troncate, marcatori inattesi e byte aggiuntivi dopo la fine dell'immagine. Aggiunti test di regressione. La copia resta non verificata e Gemini rimane bloccato."
+  },
+  {
+    "v": "3.485",
+    "d": "2026-12-16",
+    "t": "Privacy Securpol: codice dipendente e chiusura PDF",
+    "b": "Il controllo privacy riconosce 'Codice dipendente' come identificativo da oscurare. La chiusura della revisione attende il completamento del teardown PDF.js prima di una riapertura, evitando corse nel rendering. Test automatici sul codice aggiornato superati; Gemini resta bloccato."
+  },
+  {
+    "v": "3.484",
+    "d": "2026-12-16",
+    "t": "Stabilità revisione privacy PDF",
+    "b": "La chiusura del controllo privacy attende ora il completamento della chiusura del documento PDF.js prima di consentire una riapertura, evitando corse tra worker e rendering. Versioni app e Service Worker allineate. Verifiche automatiche in corso."
+  },
+  {
+    "v": "3.483",
+    "d": "2026-12-16",
+    "t": "Privacy cedolino Securpol: riconoscimento codice dipendente",
+    "b": "Il controllo privacy riconosce ora anche la dicitura 'Codice dipendente' come identificativo da oscurare, oltre a 'Matricola'. Aggiunto un test sintetico del layout Securpol. I controlli automatici devono completarsi prima della pubblicazione; Gemini resta bloccato."
+  },
+  {
+    "v": "3.482",
+    "d": "2026-12-16",
+    "t": "Protezione privacy: blocco JPEG con metadati",
+    "b": "Il generatore PDF rifiuta ora anche in fase di assemblaggio immagini JPEG con marcatori EXIF, XMP, IPTC o commenti, oltre a controllare la struttura del file. I test automatici sono superati. La copia resta non verificata e Gemini continua a essere bloccato in attesa del collaudo indipendente con documenti reali."
+  },
+  {
+    "v": "3.481",
+    "d": "2026-12-16",
+    "t": "Avviso privacy: chiarita la conservazione locale",
+    "b": "La revisione spiega che maschere e conferme sono salvate sul dispositivo tramite IndexedDB quando disponibile; in caso contrario restano solo nella sessione e viene mostrato un avviso. Il PDF originale non viene copiato nell’archivio privacy. Nessuna modifica al blocco Gemini: la copia resta non verificata."
+  },
+  {
+    "v": "3.480",
+    "d": "2026-12-16",
+    "t": "Controllo privacy: conferma visiva obbligatoria per ogni pagina",
+    "b": "Prima di contrassegnare una pagina come controllata, l’app richiede una conferma esplicita di aver esaminato l’intera pagina, incluse firme, timbri, QR/barcode e dati personali incorporati nelle immagini. La conferma è salvata insieme alla revisione locale e viene azzerata se si modifica una maschera. I candidati automatici devono comunque essere coperti al 100%. La copia resta non certificata e Gemini continua a essere bloccato."
+  },
+  {
+    "v": "3.479",
+    "d": "2026-12-16",
+    "t": "Revisione privacy: maschere salvate sul dispositivo",
+    "b": "La revisione delle pagine PDF conserva localmente maschere nere e conferme in IndexedDB, associate all’hash SHA-256 del documento. Riaprendo lo stesso file, le aree vengono ripristinate; se il PDF cambia, la revisione precedente non viene riutilizzata. Il salvataggio contiene solo coordinate e conferme, non una copia del PDF. Prima di esportare una nuova copia, l’app ricalcola i candidati su tutte le pagine e richiede copertura completa di ogni candidato: anche una porzione scoperta blocca la copia. La redazione resta non certificata e Gemini rimane bloccato."
+  },
+  {
     "v": "3.470",
     "d": "2026-12-13",
     "t": "Calcolo HV17: saldo ore, riposo e festività separati",

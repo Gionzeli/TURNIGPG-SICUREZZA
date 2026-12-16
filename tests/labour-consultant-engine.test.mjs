@@ -1,0 +1,572 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildLabourConsultantReport } from "../src/core/payroll/labour-consultant-engine.mjs";
+import { makeSalaryComponent } from "../src/core/payroll/salary-reference.mjs";
+
+const salary = makeSalaryComponent({
+  id: "HV17-GPG-L4-BASE-TEST",
+  ccnl: "HV17",
+  section: "gpg",
+  level: "4",
+  code: "base_pay",
+  amount: "1468,88",
+  status: "source_verified",
+  sourceType: "collective_agreement",
+  effectiveFrom: "2026-01-01",
+  evidence: "Fixture sintetica di test"
+}).component;
+
+test("unifies salary, shifts, attendance, payroll and meal voucher in one report", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-18",
+    salaryComponents: [salary],
+    scheduleSystem: "6+1+1",
+    shifts: [{
+      date: "2026-09-18",
+      type: "turno_riposo",
+      start_time: "06:00",
+      end_time: "14:00",
+      hours: 8,
+      post: "Postazione test"
+    }],
+    attendance: [{ date: "2026-09-18", ordinary_hours: 8, overtime_hours: 0 }],
+    parsedPayroll: {
+      payroll_items: [
+        { label: "TOTALE COMPETENZE", competence: 1000 },
+        { label: "TOTALE TRATTENUTE", withholding: 200 },
+        { label: "NETTO DEL MESE", competence: 800 },
+        { label: "Arrotondamento", adjustment: 0 }
+      ]
+    }
+  });
+
+  assert.equal(report.schema, "turnigpg.labour-consultant-report.v1");
+  assert.equal(report.salary.basePay, 1468.88);
+  assert.equal(report.time.totals.workedMinutes, 480);
+  assert.equal(report.attendance.status, "matched");
+  assert.equal(report.payroll.reconciliation.arithmetic.status, "balanced");
+  assert.equal(report.mealVouchers.count, 1);
+  assert.equal(report.mealVouchers.total, 5.29);
+  assert.equal(report.safeguards.readOnly, true);
+  assert.equal(report.safeguards.automaticCorrection, false);
+});
+
+test("keeps unavailable contract amounts pending and does not calculate tax or premium money", () => {
+  const report = buildLabourConsultantReport({
+    section: "security",
+    level: "4",
+    competenceDate: "2026-09-18",
+    shifts: [{ date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", hours: 8, post: "Postazione" }]
+  });
+  assert.equal(report.salary.basePay, null);
+  assert.equal(report.salary.status, "incomplete");
+  assert.equal(report.time.totals.nightMinutes, 480);
+  assert.equal(report.mealVouchers.count, 0);
+  assert.equal(report.safeguards.unverifiedPremiumAmountsApplied, false);
+  assert.equal(report.safeguards.taxWithholdingCalculated, false);
+});
+
+test("requires explicit employment profile and competence date", () => {
+  assert.throws(() => buildLabourConsultantReport({ section: "gpg", level: "4" }), /competenceDate/);
+});
+
+
+test("uses seniority steps only when an explicit count is supplied", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-18",
+    senioritySteps: 4
+  });
+  const steps = report.salary.components.find(item => item.code === "seniority_step");
+  assert.equal(steps.amountCents, 8452);
+  assert.equal(report.salary.reconciliation.items.find(item => item.code === "seniority_step").status, "not_provided");
+  assert.equal(report.expectedVsPaid.items.some(item => item.code === "seniority_step"), false);
+});
+
+
+test("keeps observed scatti visible without inferring the employee's step count", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-01",
+    parsedPayroll: { values: { paga_base: 1468.88, scatti: 84.52 } }
+  });
+  const steps = report.salary.reconciliation.items.find(item => item.code === "seniority_step");
+  assert.equal(steps.observedMonthly, 84.52);
+  assert.equal(steps.expectedMonthly, null);
+  assert.equal(steps.status, "observed_only");
+});
+
+test("compares monthly base pay and seniority with the payslip salary box, not daily variable lines", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-01",
+    senioritySteps: 4,
+    parsedPayroll: {
+      values: { paga_base: 1468.88, scatti: 84.52 },
+      payroll_items: [
+        { code: "Z00001", label: "Retribuzione", competence: 896.19 },
+        { code: "Z00250", label: "Ferie godute", competence: 657.21 },
+        { code: "Z40030", label: "Straordinario 30%", competence: 472.75 },
+        { code: "000293", label: "IND.LAV.DOMENICA", competence: 11.36 },
+        { code: "001367", label: "RIPOSI NON GODUTI 40%", competence: 167.29 },
+        { label: "TOTALE COMPETENZE", competence: 2234.43 },
+        { label: "TOTALE TRATTENUTE", withholding: 592 },
+        { label: "Arrotondamento", adjustment: 0.57 },
+        { label: "NETTO DEL MESE", competence: 1643 }
+      ]
+    }
+  });
+  assert.equal(report.salary.reconciliation.status, "matched");
+  assert.deepEqual(report.salary.reconciliation.items.map(item => item.status), ["matched", "matched"]);
+  assert.equal(report.salary.reconciliation.items[0].expectedMonthly, 1468.88);
+  assert.equal(report.salary.reconciliation.items[1].expectedMonthly, 84.52);
+  assert.equal(report.payroll.reconciliation.arithmetic.status, "balanced");
+  assert.equal(report.payroll.reconciliation.totals.netPay, 1643);
+  assert.equal(report.expectedVsPaid.items.some(item => item.code === "base_pay" || item.code === "seniority_step"), false);
+});
+
+test("compares calculated Sunday allowance from shifts with the payslip line", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-01",
+    shifts: [{
+      date: "2026-09-19",
+      type: "turno",
+      start_time: "22:00",
+      end_time: "06:00",
+      hours: 8,
+      post: "Postazione test"
+    }],
+    parsedPayroll: {
+      payroll_items: [
+        { label: "Indennità lavoro domenicale", competence: 4.26 }
+      ]
+    }
+  });
+  const sunday = report.expectedVsPaid.items.find(item => item.code === "sunday_allowance");
+  assert.equal(sunday.expected, 4.26);
+  assert.equal(sunday.paid, 4.26);
+  assert.equal(sunday.status, "matched");
+});
+
+
+test("classifies weekly rest, smonto and compensatory rest without merging them", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-18",
+    scheduleSystem: "6+1+1",
+    shifts: [
+      { date: "2026-09-17", type: "turno", start_time: "06:00", end_time: "14:00" },
+      { date: "2026-09-18", type: "riposo" },
+      { date: "2026-09-19", type: "riposo_compensativo" },
+      { date: "2026-09-20", type: "turno", start_time: "22:00", end_time: "06:00" },
+      { date: "2026-09-21", type: "smonto" },
+      { date: "2026-09-22", type: "riposo_compensativo_lavorato", start_time: "06:00", end_time: "14:00" }
+    ]
+  });
+  assert.equal(report.restCycle.totals.weeklyRestDays, 1);
+  assert.equal(report.restCycle.totals.unspecifiedRestDays, 0);
+  assert.equal(report.restCycle.totals.smontoDays, 1);
+  assert.equal(report.restCycle.totals.compensatoryRestDays, 2);
+  assert.equal(report.restCycle.totals.compensatoryRestWorkedDays, 1);
+  assert.equal(report.restCycle.days.find(x => x.date === "2026-09-21").rest_role, "smonto");
+});
+
+test("counts split worked-rest segments as one calendar day in the consultant summary", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-10",
+    shifts: [
+      { date: "2026-09-10", type: "riposo_lavorato", start_time: "06:00", end_time: "14:00", post: "Varco A" },
+      { date: "2026-09-10", type: "riposo_lavorato", start_time: "14:00", end_time: "18:00", post: "Varco B" }
+    ]
+  });
+  assert.equal(report.restCycle.totals.weeklyRestDays, 1);
+  assert.equal(report.restCycle.totals.weeklyRestWorkedDays, 1);
+  assert.equal(report.workedWeeklyRest.lines.length, 1);
+  assert.equal(report.payrollRestQuantityEvidence.explicitWorkedRestDays, 1);
+});
+
+test("reports explicit worked weekly rest as pending when recovery and daily rate are unavailable", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-18",
+    shifts: [
+      { date: "2026-09-17", type: "turno", start_time: "06:00", end_time: "14:00", post: "Varco" },
+      { date: "2026-09-18", type: "riposo_lavorato", start_time: "06:00", end_time: "14:00", post: "Varco" }
+    ]
+  });
+  assert.equal(report.workedWeeklyRest.lines.length, 1);
+  assert.equal(report.workedWeeklyRest.lines[0].status, "pending_recovery");
+  assert.equal(report.workedWeeklyRest.totalCents, 0);
+});
+
+
+test("includes a fully verified worked weekly-rest premium in due-versus-paid comparison", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-01",
+    shifts: [{
+      date: "2026-09-02",
+      type: "riposo_lavorato",
+      start_time: "06:00",
+      end_time: "14:00",
+      hours: 8,
+      post: "Varco",
+      recovery_date: "2026-09-09",
+      daily_rate_cents: 6000
+    }],
+    parsedPayroll: {
+      payroll_items: [{ label: "Maggiorazione riposo settimanale lavorato", competence: 18 }]
+    }
+  });
+  assert.equal(report.workedWeeklyRest.total, 18);
+  const comparison = report.expectedVsPaid.items.find(item => item.code === "worked_weekly_rest_premium");
+  assert.equal(comparison.expected, 18);
+  assert.equal(comparison.paid, 18);
+  assert.equal(comparison.status, "matched");
+});
+
+
+test("consultant report preserves explicit compensatory-rest provenance from imported PDF", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-18",
+    shifts: [
+      { date: "2026-09-17", type: "turno", start_time: "22:00", end_time: "06:00", hours: 8 },
+      { date: "2026-09-18", type: "riposo", rest_role: "compensatory_rest", cycle_basis: "explicit_pdf", hours: 0 }
+    ]
+  });
+  const rest = report.restCycle.days.find(day => day.date === "2026-09-18");
+  assert.equal(rest.rest_role, "compensatory_rest");
+  assert.equal(rest.cycle_basis, "explicit_pdf");
+  assert.equal(report.restCycle.totals.compensatoryRestDays, 1);
+  assert.equal(report.restCycle.totals.smontoDays, 0);
+});
+
+
+test("consultant report carries explicit road-transport night allowance into due-versus-paid", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-01",
+    shifts: [{ date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", is_road_transport: true }]
+  });
+  assert.equal(report.fixedAllowances.items.length, 1);
+  assert.equal(report.fixedAllowances.items[0].code, "night_allowance_road");
+  assert.equal(report.fixedAllowances.total, 5.61);
+  const allowance = report.expectedVsPaid.items.find(item => item.code === "night_allowance_road");
+  assert.ok(allowance);
+  assert.equal(allowance.expected, 5.61);
+  assert.equal(allowance.status, "missing_from_payslip");
+});
+
+
+test("cross-checks classified payslip premium labels against actual shift time", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-18",
+    shifts: [{
+      date: "2026-09-18",
+      type: "turno",
+      start_time: "22:00",
+      end_time: "06:00",
+      hours: 8,
+      post: "Postazione test"
+    }],
+    parsedPayroll: {
+      payroll_items: [
+        { code: "N001", label: "Lavoro notturno", competence: 12.50 },
+        { code: "D001", label: "IND.LAV.DOMENICA", competence: 5.68 }
+      ]
+    }
+  });
+  const night = report.payrollShiftEvidence.categories.find(item => item.category === "night_work");
+  const sunday = report.payrollShiftEvidence.categories.find(item => item.category === "sunday_work");
+  assert.equal(night.status, "present_both");
+  assert.equal(night.shiftEvidence, 480);
+  assert.equal(sunday.status, "paid_line_without_shift_evidence");
+  assert.equal(report.payrollAbsenceEvidence.schema, "turnigpg.payroll-absence-evidence.v1");
+  assert.equal(report.payrollAbsenceEvidence.safeguards.leaveTreatedAsWorkedTime, false);
+  assert.match(report.payrollShiftEvidence.note, /non dimostra da sola un errore/);
+});
+
+test("uses attendance rows embedded by the local payroll reader when no separate attendance is passed", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-01",
+    shifts: [{ date: "2026-09-02", type: "turno", hours: 8, start_time: "06:00", end_time: "14:00", post: "Varco" }],
+    parsedPayroll: {
+      attendance: {
+        period: "SETTEMBRE 2026",
+        days: [
+          { date: "2026-09-02", ordinary_hours: 8, overtime_hours: null, ferie_hours: null, codes: [] },
+          { date: "2026-09-03", ordinary_hours: null, overtime_hours: null, ferie_hours: 8, codes: ["FE"] }
+        ]
+      },
+      payroll_items: [{ label: "Ferie godute", competence: 8 }]
+    }
+  });
+  assert.equal(report.attendance.status, "matched");
+  assert.equal(report.payrollAbsenceEvidence.categories.find(item => item.category === "vacation").status, "present_both");
+});
+
+
+test("integrates overtime quantity evidence and flags a 45-minute discrepancy", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-18",
+    scheduleSystem: "6+1+1",
+    shifts: [
+      { date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", hours: 8, post: "Postazione" }
+    ],
+    parsedPayroll: {
+      attendance: { totals: { straordinario: 1.5 }, days: [] },
+      payroll_items: [
+        { label: "Straordinario 30%", quantity: "1,50000", unit: "ORE", competence: 17.51 },
+        { label: "TOTALE COMPETENZE", competence: 1000 },
+        { label: "TOTALE TRATTENUTE", withholding: 200 },
+        { label: "NETTO DEL MESE", competence: 800 }
+      ]
+    }
+  });
+  assert.equal(report.payrollQuantityEvidence.status, "review");
+  assert.equal(report.payrollQuantityEvidence.shiftCandidateHours, 0.75);
+  assert.equal(report.payrollQuantityEvidence.payslipOvertimeHours, 1.5);
+  assert.equal(report.payrollQuantityEvidence.attendanceOvertimeHours, 1.5);
+  assert.equal(report.payrollQuantityEvidence.differences.shiftVsPayslipMinutes, -45);
+  assert.ok(report.alerts.some(alert => /quantità di straordinario/.test(alert)));
+});
+
+
+test("keeps aggregated non-goduti quantity informational when dates cannot be attributed", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-30",
+    scheduleSystem: "6+1+1",
+    shifts: [
+      { date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", hours: 8, post: "Psichiatria" },
+      { date: "2026-09-19", type: "riposo_compensativo", hours: 0, post: "" },
+      { date: "2026-09-26", type: "turno", start_time: "22:00", end_time: "08:00", hours: 10, post: "Farmacia" },
+      { date: "2026-09-27", type: "riposo_compensativo", hours: 0, post: "" }
+    ],
+    parsedPayroll: {
+      payroll_items: [
+        { label: "RIPOSI NON GODUTI 40%", quantity: "2,00000", unit: "GG", competence: 167.29 },
+        { label: "TOTALE COMPETENZE", competence: 1000 },
+        { label: "TOTALE TRATTENUTE", withholding: 200 },
+        { label: "NETTO DEL MESE", competence: 800 }
+      ]
+    }
+  });
+  assert.equal(report.payrollRestQuantityEvidence.status, "attribution_unavailable");
+  assert.equal(report.payrollRestQuantityEvidence.paidDays, 2);
+  assert.deepEqual(report.payrollRestQuantityEvidence.explicitWorkedRestDates, []);
+  assert.equal(report.alerts.some(alert => /riposi non goduti/.test(alert)), false);
+});
+
+
+test("keeps a normal PDF shift separate from a user-confirmed worked weekly-rest context", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-11-01",
+    shifts: [
+      { date: "2026-11-13", type: "turno", start_time: "22:00", end_time: "06:00", hours: 8,
+        post: "Farmacia Modugno", rest_role: "weekly_rest", rest_worked: true, cycle_basis: "user_confirmed" },
+      { date: "2026-11-14", type: "riposo_compensativo", hours: 0 }
+    ]
+  });
+  const day13 = report.restCycle.days.find(x => x.date === "2026-11-13");
+  const day14 = report.restCycle.days.find(x => x.date === "2026-11-14");
+  assert.equal(day13.type, "turno");
+  assert.equal(day13.rest_role, "weekly_rest");
+  assert.equal(report.restCycle.rule.includes("mattina = riposo settimanale, notte = smonto"), true);
+  assert.equal(day13.rest_worked, true);
+  assert.equal(day14.type, "riposo_compensativo");
+  assert.equal(day14.rest_role, "compensatory_rest");
+  assert.equal(report.restCycle.totals.weeklyRestWorkedDays, 1);
+  assert.equal(report.restCycle.totals.compensatoryRestDays, 1);
+  assert.equal(report.workedWeeklyRest.lines[0].status, "pending_recovery");
+  assert.equal(report.payrollRestQuantityEvidence.explicitWorkedRestDates[0], "2026-11-13");
+});
+
+
+test("integrates Securpol September withholding classification through the consultant report", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-01",
+    parsedPayroll: {
+      payroll_items: [
+        { code: "001226", label: "Buoni pasto CIT BARI BAT", withholding: 68.77 },
+        { code: "004101", label: "CONTRIBUTO COASCO (FIG.)", withholding: 1468.88 },
+        { code: "400033", label: "Cessione salari", withholding: 64.00 },
+        { code: "ZP9960", label: "Arrotond. mese pr.", withholding: 0.71 },
+        { code: "ZPS000", label: "Trattenuta sindacale", withholding: 14.69 },
+        { code: "Z00000", label: "Contributo IVS", withholding: 205.31 },
+        { code: "Z00055", label: "FIS D.Lgs.148/2015 oltre 15dip", withholding: 5.96 },
+        { code: "Z00071", label: "Contributo CIGS", withholding: 6.71 },
+        { code: "000097", label: "CONTR COASCO", withholding: 1.47 },
+        { code: "F03020", label: "Ritenute IRPEF", withholding: 235.71 },
+        { code: "F03326", label: "Imposta sostitutiva L.199/25 c10", withholding: 3.39 },
+        { code: "F09110", label: "Addizionale regionale", withholding: 33.75 },
+        { code: "F09130", label: "Addizionale comunale", withholding: 13.54 },
+        { code: "F09140", label: "Acconto addizionale comunale", withholding: 6.76 },
+        { label: "TOTALE COMPETENZE", competence: 2234.43 },
+        { label: "TOTALE TRATTENUTE", withholding: 592.00 },
+        { label: "ARROTONDAMENTO", adjustment: 0.57 },
+        { label: "NETTO DEL MESE", competence: 1643.00 }
+      ]
+    }
+  });
+
+  assert.equal(report.taxes.totalClassified, 592.00);
+  assert.equal(report.taxes.officialTotal, 592.00);
+  assert.equal(report.taxes.differenceFromOfficial, 0);
+  assert.equal(report.taxes.reconciliationStatus, "matched");
+  assert.equal(report.taxes.prior_month_rounding.total, 0.71);
+  assert.deepEqual(report.taxes.nonCashItems.map(item => item.amount), [68.77, 1468.88]);
+  assert.equal(report.payroll.reconciliation.arithmetic.status, "balanced");
+  assert.equal(report.payroll.reconciliation.totals.rounding, 0.57);
+});
+
+
+test("integrates Securpol September vacation dates from service orders into consultant absence review", () => {
+  const vacationDates = [
+    "2026-09-01",
+    "2026-09-04", "2026-09-05", "2026-09-06", "2026-09-07",
+    "2026-09-08", "2026-09-09",
+    "2026-09-12", "2026-09-13", "2026-09-14", "2026-09-15"
+  ];
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-30",
+    shifts: vacationDates.map(date => ({ date, type: "ferie", hours: 0 })),
+    parsedPayroll: {
+      payroll_items: [{ label: "Ferie godute 11 GG", competence: 657.21 }]
+    }
+  });
+  const vacation = report.payrollAbsenceEvidence.categories.find(item => item.category === "vacation");
+  assert.equal(vacation.status, "present_both");
+  assert.equal(vacation.shiftRecordCount, 11);
+  assert.deepEqual(vacation.shiftDates, vacationDates);
+  assert.equal(report.payrollAbsenceEvidence.safeguards.leaveTreatedAsWorkedTime, false);
+  assert.equal(report.payrollAbsenceEvidence.safeguards.absenceHoursCalculated, false);
+});
+
+
+test("consultant report uses the same generic-rest rule after night and morning shifts", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-12",
+    shifts: [
+      { date: "2026-09-10", type: "turno", start_time: "22:00", end_time: "06:00", post: "Postazione notte" },
+      { date: "2026-09-11", type: "riposo", label: "TURNO DI RIPOSO", cycle_basis: "explicit_pdf" },
+      { date: "2026-09-12", type: "turno", start_time: "06:00", end_time: "14:00", post: "Postazione mattina" },
+      { date: "2026-09-13", type: "riposo", label: "TURNO DI RIPOSO", cycle_basis: "explicit_pdf" }
+    ]
+  });
+  assert.equal(report.restCycle.days[1].rest_role, "smonto");
+  assert.equal(report.restCycle.days[3].rest_role, "weekly_rest");
+  assert.equal(report.restCycle.totals.smontoDays, 1);
+  assert.equal(report.restCycle.totals.weeklyRestDays, 1);
+  assert.equal(report.restCycle.totals.unspecifiedRestDays, 0);
+});
+
+
+test("keeps Securpol September two paid non-goduti days unattributed without explicit worked-rest dates", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-30",
+    shifts: [
+      { date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", post: "Postazione notte" },
+      { date: "2026-09-19", type: "riposo_compensativo", label: "Riposo compensativo" }
+    ],
+    parsedPayroll: {
+      payroll_items: [
+        { code: "001367", label: "RIPOSI NON GODUTI 40%", quantity: "2,00000", unit: "GG", competence: 167.29 }
+      ]
+    }
+  });
+  assert.equal(report.payrollRestQuantityEvidence.status, "attribution_unavailable");
+  assert.equal(report.payrollRestQuantityEvidence.paidDays, 2);
+  assert.equal(report.payrollRestQuantityEvidence.explicitWorkedRestDays, 0);
+  assert.equal(report.payrollRestQuantityEvidence.differenceDays, null);
+  assert.equal(report.payrollRestQuantityEvidence.paidDaysAttribution, "not_inferred_from_payslip_line");
+});
+
+
+test("consultant report routes explicit premium intervals through the exclusive HV17 allocator", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-20",
+    shifts: [
+      { date: "2026-09-20", type: "turno", start_time: "06:00", end_time: "14:00", post: "Postazione domenicale" }
+    ],
+    premiumAllocations: [
+      { segmentId: "shift-0-0", category: "overtime_weekly_rest", startMinute: 360, endMinute: 420 },
+      { segmentId: "shift-0-0", category: "overtime_holiday", startMinute: 420, endMinute: 480 }
+    ]
+  });
+  assert.equal(report.premiumAllocation.status, "calculated_with_explicit_intervals");
+  assert.equal(report.premiumAllocation.premiumMinutes.overtime_weekly_rest, 60);
+  assert.equal(report.premiumAllocation.premiumMinutes.overtime_holiday, 60);
+  assert.equal(report.premiumAllocation.allocatedPremiumMinutes, 120);
+  assert.equal(report.premiumAllocation.sunday.minutes, 480);
+  assert.equal(report.premiumAllocation.sunday.amountCents, 568);
+  assert.equal(report.premiumAllocation.sunday.cumulationStatus, "pending_contractual_cumulation_review");
+  assert.ok(report.alerts.some(x => x.includes("cumulo contrattuale")));
+});
+
+test("consultant report rejects overlapping percentage-premium minutes", () => {
+  assert.throws(() => buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-20",
+    shifts: [
+      { date: "2026-09-20", type: "turno", start_time: "06:00", end_time: "14:00", post: "Postazione domenicale" }
+    ],
+    premiumAllocations: [
+      { segmentId: "shift-0-0", category: "overtime_weekly_rest", startMinute: 360, endMinute: 450 },
+      { segmentId: "shift-0-0", category: "overtime_holiday", startMinute: 420, endMinute: 480 }
+    ]
+  }), /same minutes/);
+});
+
+test("consultant report clearly marks percentage premiums pending without explicit interval allocation", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-20",
+    shifts: [{ date: "2026-09-20", type: "turno", start_time: "06:00", end_time: "14:00", post: "Postazione domenicale" }]
+  });
+  assert.equal(report.premiumAllocation.status, "awaiting_explicit_allocation");
+  assert.equal(report.premiumAllocation.allocatedPremiumMinutes, 0);
+  assert.ok(report.alerts.some(x => x.includes("manca l’attribuzione esplicita")));
+});
+
+test("consultant allocates Sunday allowance only to the Sunday portion of an overnight shift", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-19",
+    shifts: [{ date: "2026-09-19", type: "turno", start_time: "22:00", end_time: "06:00", post: "Postazione notte" }]
+  });
+  assert.equal(report.time.totals.workedMinutes, 480);
+  assert.equal(report.time.totals.sundayMinutes, 360);
+  assert.equal(report.premiumAllocation.sunday.minutes, 360);
+  assert.equal(report.premiumAllocation.sunday.amountCents, 426);
+  assert.equal(report.premiumAllocation.status, "awaiting_explicit_allocation");
+});

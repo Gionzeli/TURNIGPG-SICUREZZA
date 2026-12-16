@@ -1,3 +1,5 @@
+import { classifyGpgRestDays } from "./src/core/payroll/gpg-rest-cycle.mjs";
+import { normalizePdfTextItems, normalizeOcrWords, addNormalizedOcrCoordinates, buildPrivacyReview } from "./src/core/privacy/ocr-layout.mjs";
 // Lettore documentale locale per Turni GPG: PDF.js + Tesseract.js, senza API o upload dei documenti.
 const PDFJS_VERSION = "4.10.38";
 const TESS_VERSION = "5.1.1";
@@ -138,7 +140,7 @@ function textItemsToLines(items, pageRotation = 0) {
       .map(item=>item.value).join(" ").replace(/\s+/g," ").trim()
   ).filter(Boolean);
 }
-async function recognizeImage(source, status) {
+async function recognizeImageDetailed(source, status) {
   const { createWorker } = await loadTesseract();
   status && (status.textContent = "Scansione locale: caricamento riconoscimento italiano…");
   const worker = await createWorker("ita", 1, {
@@ -153,10 +155,18 @@ async function recognizeImage(source, status) {
   });
   try {
     const result = await worker.recognize(source);
-    return String(result.data?.text || "");
+    return {
+      text: String(result.data?.text || ""),
+      words: Array.isArray(result.data?.words) ? result.data.words : [],
+      imageWidth: Number(result.data?.imageWidth || result.data?.width || source?.width || source?.naturalWidth || 0),
+      imageHeight: Number(result.data?.imageHeight || result.data?.height || source?.height || source?.naturalHeight || 0)
+    };
   } finally {
     await worker.terminate();
   }
+}
+async function recognizeImage(source, status) {
+  return (await recognizeImageDetailed(source, status)).text;
 }
 async function extractDocumentText(file, status) {
   const name = String(file.name || "").toLowerCase();
@@ -165,9 +175,18 @@ async function extractDocumentText(file, status) {
     if (!/^image\/(jpeg|png|webp)$/i.test(file.type || "") && !/\.(jpe?g|png|webp)$/i.test(name)) {
       throw new Error("Formato non supportato: scegli un PDF, JPG, PNG o WEBP.");
     }
-    const text = await recognizeImage(file, status);
+    const detailed = await recognizeImageDetailed(file, status);
+    const text = detailed.text;
     if (text.trim().length < 8) throw new Error("Non riesco a leggere il testo dell'immagine. Prova con una scansione più nitida.");
-    return { text, pages: 1, source: "OCR locale" };
+    const words = detailed.imageWidth > 0 && detailed.imageHeight > 0
+      ? normalizeOcrWords(detailed.words, detailed.imageWidth, detailed.imageHeight) : [];
+    const layout = words.length ? {
+      pageNumber: 1, coordinateSpace: "rendered-image-pixels",
+      normalizedCoordinateSpace: "page-fraction-0-to-1",
+      imageWidth: detailed.imageWidth, imageHeight: detailed.imageHeight,
+      words: addNormalizedOcrCoordinates(words, detailed.imageWidth, detailed.imageHeight)
+    } : null;
+    return { text, pages: 1, source: "OCR locale", ...(layout ? { ocrLayoutPages: [layout] } : {}) };
   }
   if (file.size > 25 * 1024 * 1024) throw new Error("PDF troppo grande: limite di 25 MB.");
   status && (status.textContent = "Apertura PDF sul dispositivo…");
@@ -177,17 +196,22 @@ async function extractDocumentText(file, status) {
   if (pdf.numPages > 20) throw new Error("Il PDF contiene più di 20 pagine. Dividilo in documenti più piccoli.");
   const textPages = [];
   const rawTextPages = [];
+  const pdfTextLayoutPages = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
     status && (status.textContent = "Lettura locale PDF: pagina " + pageNumber + " di " + pdf.numPages + "…");
     const page = await pdf.getPage(pageNumber);
     const content = await page.getTextContent();
     rawTextPages.push((content.items || []).map(item => cleanText(item.str)).filter(Boolean).join("\n"));
     textPages.push(textItemsToLines(content.items, page.rotate).join("\n"));
+    const geometryViewport = page.getViewport({ scale: 1.7 });
+    const textLayout = normalizePdfTextItems(content.items || [], geometryViewport, pageNumber);
+    if (textLayout) pdfTextLayoutPages.push(textLayout);
   }
   let text = textPages.join("\n\n");
-  if (text.replace(/\s/g,"").length >= 35 && /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|ORE CCNL|CODICE CNEL)/i.test(text)) return { text, rawText: rawTextPages.join("\n\n"), pages: pdf.numPages, source: "PDF testuale" };
+  if (text.replace(/\s/g,"").length >= 35 && /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|ORE CCNL|CODICE CNEL)/i.test(text)) return { text, rawText: rawTextPages.join("\n\n"), pages: pdf.numPages, source: "PDF testuale", ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}) };
   status && (status.textContent = "PDF scansionato: avvio OCR italiano sul dispositivo…");
   const ocrPages = [];
+  const ocrLayoutPages = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
     status && (status.textContent = "OCR locale: pagina " + pageNumber + " di " + pdf.numPages + "…");
     const page = await pdf.getPage(pageNumber);
@@ -197,12 +221,26 @@ async function extractDocumentText(file, status) {
     canvas.height = Math.ceil(viewport.height);
     const context = canvas.getContext("2d", { alpha: false });
     await page.render({ canvasContext: context, viewport }).promise;
-    ocrPages.push(await recognizeImage(canvas, status));
-    canvas.width = 0; canvas.height = 0;
+    try {
+      const detailed = await recognizeImageDetailed(canvas, status);
+      ocrPages.push(detailed.text);
+      const words = normalizeOcrWords(detailed.words, canvas.width, canvas.height);
+      if (words.length) ocrLayoutPages.push({
+        pageNumber, coordinateSpace: "rendered-image-pixels",
+        normalizedCoordinateSpace: "page-fraction-0-to-1",
+        imageWidth: canvas.width, imageHeight: canvas.height,
+        viewport: { width: viewport.width, height: viewport.height, scale: viewport.scale },
+        rotation: page.rotate || 0,
+        words: addNormalizedOcrCoordinates(words, canvas.width, canvas.height)
+      });
+    } finally {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
   }
   text = ocrPages.join("\n\n");
   if (text.replace(/\s/g,"").length < 20) throw new Error("OCR completato ma non è stato riconosciuto testo sufficiente. Usa una scansione più nitida.");
-  return { text, pages: pdf.numPages, source: "OCR locale" };
+  return { text, pages: pdf.numPages, source: "OCR locale", ...(ocrLayoutPages.length ? { ocrLayoutPages } : {}), ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}) };
 }
 const MONTHS = {gennaio:1,febbraio:2,marzo:3,aprile:4,maggio:5,giugno:6,luglio:7,agosto:8,settembre:9,ottobre:10,novembre:11,dicembre:12};
 const DAY_NAMES = "lunedì|lunedi|lun|martedì|martedi|mar|mercoledì|mercoledi|mer|giovedì|giovedi|gio|venerdì|venerdi|ven|sabato|sab|domenica|dom";
@@ -305,11 +343,15 @@ function parseShifts(text) {
         hours = Number(explicitHours[1].replace(",","."));
         durationUnit = "hours";
       }
-      result.push({ date: targetDate, type: absence.type, post: "", start_time: startTime, end_time: endTime, hours, absenceLabel: rest.slice(0,180), durationUnit });
+      result.push({ date: targetDate, type: absence.type, post: "", start_time: startTime, end_time: endTime, hours, absenceLabel: rest.slice(0,180), sourceCausale: rest.slice(0,180), durationUnit });
+      continue;
+    }
+    if (/\bsmonto\b/i.test(rest) && !/\d{1,2}[.:,]\d{2}/.test(rest)) {
+      result.push({ date: targetDate, type: "smonto", rest_role: "smonto", cycle_basis: "explicit_pdf", sourceCausale: rest.slice(0,180), post: "", start_time: "", end_time: "", hours: 0 });
       continue;
     }
     if (/\b(riposo|rip\.?)\b/i.test(rest) && !/\d{1,2}[.:,]\d{2}/.test(rest)) {
-      result.push({ date: targetDate, type: /compensativo|recupero/i.test(rest) ? "riposo_compensativo" : "riposo", post: "", start_time: "", end_time: "", hours: 0 });
+      result.push({ date: targetDate, type: /compensativo|recupero/i.test(rest) ? "riposo_compensativo" : "riposo", sourceCausale: rest.slice(0,180), post: "", start_time: "", end_time: "", hours: 0 });
       continue;
     }
     const times = [...rest.matchAll(/(\d{1,2}[.:,]\d{2})\s*(?:[-–—]\s*|\s+)(\d{1,2}[.:,]\d{2})/g)];
@@ -326,7 +368,9 @@ function parseShifts(text) {
       const a = +start.slice(0,2)*60 + +start.slice(3), b = +end.slice(0,2)*60 + +end.slice(3);
       const hours = Math.round(((b > a ? b-a : 1440-a+b)/60)*100)/100;
       if (hours <= 0 || hours > 24) continue;
-      result.push({ date: targetDate, type: "turno", post: post.slice(0,120), start_time: start, end_time: end, hours });
+      const workedRestType = /(?:RIPOSO\s+COMPENSATIVO(?:\s+LAVORATO)?|COMPENSATIVO\s+LAVORATO)/i.test(rest) ? "riposo_compensativo_lavorato" : /(?:TURNO\s+(?:DI\s+)?RIPOSO|RIPOSO\s+LAVORATO)/i.test(rest) ? "riposo_lavorato" : "turno";
+      const sourceCausaleMatch = rest.match(/(?:RIPOSO\s+COMPENSATIVO(?:\s+LAVORATO)?|COMPENSATIVO\s+LAVORATO|TURNO\s+(?:DI\s+)?RIPOSO|RIPOSO\s+LAVORATO)/i);
+      result.push({ date: targetDate, type: workedRestType, sourceCausale: sourceCausaleMatch?.[0] || "", post: post.slice(0,120), start_time: start, end_time: end, hours });
     }
   }
   const seen = new Set();
@@ -435,14 +479,24 @@ export async function readLocalDocument(file, kind, status) {
   const extracted = await extractDocumentText(file,status);
   status && (status.textContent = "Testo estratto localmente: riconoscimento dei campi…");
   if (kind === "s") {
-    const shifts = parseShiftCandidates(extracted.text, extracted.rawText || "");
+    const shifts = classifyGpgRestDays(parseShiftCandidates(extracted.text, extracted.rawText || ""));
     if (!shifts.length) throw new Error("Non ho riconosciuto turni completi con data, orario e postazione. Nessun dato è stato modificato.");
-    return { shifts, warnings: [], source: extracted.source, pageCount: extracted.pages };
+    const privacyReview = buildPrivacyReview({
+      ocrLayoutPages: extracted.ocrLayoutPages || [],
+      pdfTextLayoutPages: extracted.pdfTextLayoutPages || [],
+      pageCount: extracted.pages
+    });
+    return { shifts, warnings: [], source: extracted.source, pageCount: extracted.pages, privacyReview, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
   }
   const payroll = parsePayroll(extracted.text);
   if (!payroll.payroll_items.length && !Object.keys(payroll.values).length) {
     throw new Error("Non ho riconosciuto voci retributive nel cedolino. Nessun dato è stato modificato.");
   }
-  return { ...payroll, source: extracted.source, pageCount: extracted.pages };
+  const privacyReview = buildPrivacyReview({
+    ocrLayoutPages: extracted.ocrLayoutPages || [],
+    pdfTextLayoutPages: extracted.pdfTextLayoutPages || [],
+    pageCount: extracted.pages
+  });
+  return { ...payroll, source: extracted.source, pageCount: extracted.pages, privacyReview, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
 }
-export const __test = { textItemsToLines, findPeriod, parseShifts, parseShiftCandidates, parsePayroll, normalizeTime };
+export const __test = { textItemsToLines, findPeriod, parseShifts, parseShiftCandidates, parsePayroll, normalizeTime, classifyGpgRestDays };

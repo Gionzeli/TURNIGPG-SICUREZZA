@@ -1,0 +1,110 @@
+name: Payroll rule catalog tests
+
+on:
+  pull_request:
+    paths:
+      - "src/core/payroll/**"
+      - "tests/**"
+      - "index.html"
+      - "firebase-ai-reader.js"
+      - "gemini-document-input.js"
+      - "local-document-reader.js"
+      - "shift-document-reader.js"
+      - ".github/workflows/payroll-rule-catalog-tests.yml"
+  push:
+    branches:
+      - "phase2/**"
+    paths:
+      - "src/core/payroll/**"
+      - "tests/payroll-tax-summary.test.mjs"
+      - "index.html"
+      - "firebase-ai-reader.js"
+      - "gemini-document-input.js"
+      - "tests/gemini-document-input.test.mjs"
+      - "local-document-reader.js"
+      - "shift-document-reader.js"
+      - "tests/payroll-rule-catalog.test.mjs"
+      - "tests/salary-reference.test.mjs"
+      - "tests/tax-rules-2026.test.mjs"
+      - "tests/payroll-ledger-adapter.test.mjs"
+      - "tests/gpg-rest-cycle.test.mjs"
+      - "tests/local-document-reader.test.mjs"
+      - "src/core/payroll/shift-premium-engine.mjs"
+      - "tests/shift-premium-engine.test.mjs"
+      - "src/core/payroll/hv17-6-1-1-overtime.mjs"
+      - "tests/shift-attendance-reconciliation.test.mjs"
+      - "tests/labour-consultant-engine.test.mjs"
+      - "src/core/payroll/expected-vs-paid.mjs"
+      - "tests/expected-vs-paid.test.mjs"
+      - "tests/payroll-line-classifier.test.mjs"
+      - "tests/payroll-shift-evidence.test.mjs"
+      - "tests/payroll-quantity-evidence.test.mjs"
+      - "src/core/payroll/hv17-salary-tables.mjs"
+      - "tests/hv17-salary-tables.test.mjs"
+      - "src/core/payroll/hv17-gpg-economic-rules.mjs"
+      - "tests/hv17-gpg-economic-rules.test.mjs"
+      - "src/core/payroll/hv17-gpg-fixed-allowances.mjs"
+      - "tests/hv17-gpg-fixed-allowances.test.mjs"
+      - "src/core/payroll/hv17-worked-weekly-rest.mjs"
+      - "tests/hv17-worked-weekly-rest.test.mjs"
+      - "tests/payroll-tax-summary.test.mjs"
+      - "tests/payroll-rest-quantity-evidence.test.mjs"
+      - "tests/privacy-review-ui.test.mjs"
+      - "tests/privacy-review-storage.test.mjs"
+      - "tests/privacy-target-coverage.test.mjs"
+      - "tests/reviewed-image-only-pdf-coverage.test.mjs"
+      - ".github/workflows/payroll-rule-catalog-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  payroll-rule-catalog:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Check module syntax
+        run: node --check src/core/payroll/rule-catalog.mjs
+      - name: Run payroll rule catalog tests
+        run: node --test tests/payroll-rule-catalog.test.mjs tests/salary-reference.test.mjs tests/payroll-ledger.test.mjs tests/payroll-ledger-adapter.test.mjs tests/tax-rules-2026.test.mjs tests/gpg-rest-cycle.test.mjs tests/local-document-reader.test.mjs tests/shift-premium-engine.test.mjs tests/hv17-6-1-1-overtime.test.mjs tests/labour-consultant-engine.test.mjs tests/expected-vs-paid.test.mjs tests/payroll-line-classifier.test.mjs tests/payroll-shift-evidence.test.mjs tests/payroll-quantity-evidence.test.mjs tests/hv17-salary-tables.test.mjs tests/hv17-gpg-economic-rules.test.mjs tests/hv17-gpg-fixed-allowances.test.mjs tests/hv17-worked-weekly-rest.test.mjs tests/payroll-tax-summary.test.mjs tests/payroll-rest-quantity-evidence.test.mjs tests/gemini-document-input.test.mjs tests/privacy-review-ui.test.mjs tests/privacy-target-coverage.test.mjs tests/reviewed-image-only-pdf-coverage.test.mjs tests/privacy-review-storage.test.mjs
+      - name: Check payroll tax summary module syntax
+        run: node --check src/core/payroll/payroll-tax-summary.mjs
+      - name: Check worked weekly rest module syntax
+        run: node --check src/core/payroll/hv17-worked-weekly-rest.mjs
+      - name: Check salary reference module syntax
+        run: node --check src/core/payroll/salary-reference.mjs
+      - name: Check payroll ledger module syntax
+        run: node --check src/core/payroll/payroll-ledger.mjs
+      - name: Check payroll ledger adapter syntax
+        run: node --check src/core/payroll/payroll-ledger-adapter.mjs
+      - name: Check HV17 6+1+1 overtime module syntax
+        run: node --check src/core/payroll/hv17-6-1-1-overtime.mjs
+      - name: Check shift premium engine module syntax
+        run: node --check src/core/payroll/shift-premium-engine.mjs
+      - name: Check shift attendance reconciliation module syntax
+        run: node --check src/core/payroll/shift-attendance-reconciliation.mjs
+      - name: Check GPG rest cycle module syntax
+        run: node --check src/core/payroll/gpg-rest-cycle.mjs
+      - name: Check HV17 GPG fixed allowances syntax
+        run: node --check src/core/payroll/hv17-gpg-fixed-allowances.mjs
+      - name: Check HV17 GPG economic rules syntax
+        run: node --check src/core/payroll/hv17-gpg-economic-rules.mjs
+      - name: Check HV17 salary tables syntax
+        run: node --check src/core/payroll/hv17-salary-tables.mjs
+      - name: Check payroll shift evidence syntax
+        run: node --check src/core/payroll/payroll-shift-evidence.mjs
+      - name: Check payroll line classifier syntax
+        run: node --check src/core/payroll/payroll-line-classifier.mjs
+      - name: Check expected vs paid module syntax
+        run: node --check src/core/payroll/expected-vs-paid.mjs
+      - name: Check labour consultant engine syntax
+        run: node --check src/core/payroll/labour-consultant-engine.mjs
+      - name: Check 2026 tax rules module syntax
+        run: node --check src/core/payroll/tax-rules-2026.mjs

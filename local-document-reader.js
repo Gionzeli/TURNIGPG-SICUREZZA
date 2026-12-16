@@ -1,4 +1,5 @@
 // Lettore documentale locale per Turni GPG: PDF.js + Tesseract.js, senza API o upload dei documenti.
+import { normalizeOcrWords, addNormalizedOcrCoordinates, normalizePdfTextItems, buildPrivacyReview } from "./src/core/privacy/ocr-layout.mjs";
 const PDFJS_VERSION = "4.10.38";
 const TESS_VERSION = "5.1.1";
 const PDFJS_CDN = "https://cdn.jsdelivr.net/npm/pdfjs-dist@" + PDFJS_VERSION + "/build/";
@@ -146,7 +147,7 @@ function textItemsToLines(items, pageRotation = 0, forceHorizontal = false) {
       .map(item=>item.value).join(" ").replace(/\s+/g," ").trim()
   ).filter(Boolean);
 }
-async function recognizeImage(source, status) {
+async function recognizeImageDetailed(source, status) {
   const { createWorker } = await loadTesseract();
   status && (status.textContent = "Scansione locale: caricamento riconoscimento italiano…");
   const worker = await createWorker("ita", 1, {
@@ -161,10 +162,38 @@ async function recognizeImage(source, status) {
   });
   try {
     const result = await worker.recognize(source);
-    return String(result.data?.text || "");
+    const data = result.data || {};
+    return {
+      text: String(data.text || ""),
+      words: Array.isArray(data.words) ? data.words : [],
+      imageWidth: Number(data.imageWidth || data.width || source.width || 0),
+      imageHeight: Number(data.imageHeight || data.height || source.height || 0)
+    };
   } finally {
     await worker.terminate();
   }
+}
+async function recognizeImage(source, status) {
+  return (await recognizeImageDetailed(source, status)).text;
+}
+function createOcrLayoutPage(ocrResult, pageNumber, metadata = {}) {
+  const width = Number(ocrResult?.imageWidth);
+  const height = Number(ocrResult?.imageHeight);
+  if (!Number.isFinite(width) || width <= 0 || !Number.isFinite(height) || height <= 0) return null;
+  const pixelWords = normalizeOcrWords(ocrResult.words, width, height);
+  if (!pixelWords.length) return null;
+  const words = addNormalizedOcrCoordinates(pixelWords, width, height);
+  if (!words.length) return null;
+  return {
+    pageNumber,
+    coordinateSpace: "rendered-image-pixels",
+    normalizedCoordinateSpace: "page-fraction-0-to-1",
+    imageWidth: width,
+    imageHeight: height,
+    viewport: metadata.viewport || null,
+    rotation: Number(metadata.rotation || 0),
+    words
+  };
 }
 function hasUsablePdfText(text) {
   const markers = /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|PERIODO\s+DI\s+(?:RIFERIMENTO|RETRIBUZIONE)|ELEMENTI\s+DELLA\s+RETRIBUZIONE|VOCI\s+VARIABILI\s+DEL\s+MESE|PAGA\s+BASE|P\.?\s*B\.?\s*T\.?\s*C\.?|IMPONIBILE\s+IRPEF|TOTALE\s+COMPETENZE|TOTALE\s+TRATTENUTE|ORE\s+CCNL|CODICE\s+CNEL)/i;
@@ -177,9 +206,23 @@ async function extractDocumentText(file, status, kind = "s") {
     if (!/^image\/(jpeg|png|webp)$/i.test(file.type || "") && !/\.(jpe?g|png|webp)$/i.test(name)) {
       throw new Error("Formato non supportato: scegli un PDF, JPG, PNG o WEBP.");
     }
-    const text = await recognizeImage(file, status);
+    let detailed;
+    if (typeof createImageBitmap === "function") {
+      const bitmap = await createImageBitmap(file);
+      try {
+        detailed = await recognizeImageDetailed(bitmap, status);
+      } finally {
+        bitmap.close?.();
+      }
+    } else {
+      // Fallback compatibile: la lettura resta disponibile anche senza ImageBitmap,
+      // ma in questo browser non vengono promesse coordinate immagine.
+      detailed = { text: await recognizeImage(file, status), words: [], imageWidth: 0, imageHeight: 0 };
+    }
+    const text = detailed.text;
     if (text.trim().length < 8) throw new Error("Non riesco a leggere il testo dell'immagine. Prova con una scansione più nitida.");
-    return { text, pages: 1, source: "OCR locale" };
+    const ocrLayout = createOcrLayoutPage(detailed, 1);
+    return { text, pages: 1, source: "OCR locale", ...(ocrLayout ? { ocrLayoutPages: [ocrLayout] } : {}) };
   }
   if (file.size > 25 * 1024 * 1024) throw new Error("PDF troppo grande: limite di 25 MB.");
   status && (status.textContent = "Apertura PDF sul dispositivo…");
@@ -190,10 +233,14 @@ async function extractDocumentText(file, status, kind = "s") {
   const textPages = [];
   const rawTextPages = [];
   const pdfPages = [];
+  const pdfTextLayoutPages = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
     status && (status.textContent = "Lettura locale PDF: pagina " + pageNumber + " di " + pdf.numPages + "…");
     const page = await pdf.getPage(pageNumber);
     const content = await page.getTextContent();
+    const geometryViewport = page.getViewport({ scale: 1.7 });
+    const textLayout = normalizePdfTextItems(content.items || [], geometryViewport, pageNumber);
+    if (textLayout) pdfTextLayoutPages.push(textLayout);
     if (kind === "p") pdfPages.push({ items: content.items || [], rotate: page.rotate || 0 });
     // Conserva l'ordine originale degli item PDF.js per il fallback dei prospetti AFP verticali.
     if (kind === "s") rawTextPages.push((content.items || []).map(item => cleanText(item.str)).filter(Boolean).join("\n"));
@@ -201,9 +248,10 @@ async function extractDocumentText(file, status, kind = "s") {
   }
   let text = textPages.join("\n\n");
   const payrollTextMarkers = /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|PERIODO\s+DI\s+(?:RIFERIMENTO|RETRIBUZIONE)|ELEMENTI\s+DELLA\s+RETRIBUZIONE|VOCI\s+VARIABILI\s+DEL\s+MESE|PAGA\s+BASE|P\.?\s*B\.?\s*T\.?\s*C\.?|IMPONIBILE\s+IRPEF|TOTALE\s+COMPETENZE|TOTALE\s+TRATTENUTE|ORE\s+CCNL|CODICE\s+CNEL)/i;
-  if (text.replace(/\s/g,"").length >= 35 && payrollTextMarkers.test(text)) return { text, rawText: rawTextPages.join("\n\n"), pageTexts: textPages, pages: pdf.numPages, source: "PDF testuale", ...(kind === "p" ? { pdfPages } : {}) };
+  if (text.replace(/\s/g,"").length >= 35 && payrollTextMarkers.test(text)) return { text, rawText: rawTextPages.join("\n\n"), pageTexts: textPages, pages: pdf.numPages, source: "PDF testuale", ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}), ...(kind === "p" ? { pdfPages } : {}) };
   status && (status.textContent = "PDF scansionato: avvio OCR italiano sul dispositivo…");
   const ocrPages = [];
+  const ocrLayoutPages = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
     status && (status.textContent = "OCR locale: pagina " + pageNumber + " di " + pdf.numPages + "…");
     const page = await pdf.getPage(pageNumber);
@@ -213,12 +261,21 @@ async function extractDocumentText(file, status, kind = "s") {
     canvas.height = Math.ceil(viewport.height);
     const context = canvas.getContext("2d", { alpha: false });
     await page.render({ canvasContext: context, viewport }).promise;
-    ocrPages.push(await recognizeImage(canvas, status));
-    canvas.width = 0; canvas.height = 0;
+    try {
+      const detailed = await recognizeImageDetailed(canvas, status);
+      ocrPages.push(detailed.text);
+      const layout = createOcrLayoutPage(detailed, pageNumber, {
+        viewport: { width: viewport.width, height: viewport.height, scale: 1.7 },
+        rotation: page.rotate || 0
+      });
+      if (layout) ocrLayoutPages.push(layout);
+    } finally {
+      canvas.width = 0; canvas.height = 0;
+    }
   }
   text = ocrPages.join("\n\n");
   if (text.replace(/\s/g,"").length < 20) throw new Error("OCR completato ma non è stato riconosciuto testo sufficiente. Usa una scansione più nitida.");
-  return { text, pageTexts: ocrPages, pages: pdf.numPages, source: "OCR locale", ...(kind === "p" ? { pdfPages } : {}) };
+  return { text, pageTexts: ocrPages, pages: pdf.numPages, source: "OCR locale", ...(ocrLayoutPages.length ? { ocrLayoutPages } : {}), ...(kind === "p" ? { pdfPages } : {}) };
 }
 const MONTHS = {gennaio:1,febbraio:2,marzo:3,aprile:4,maggio:5,giugno:6,luglio:7,agosto:8,settembre:9,ottobre:10,novembre:11,dicembre:12};
 const DAY_NAMES = "lunedì|lunedi|lun|martedì|martedi|mar|mercoledì|mercoledi|mer|giovedì|giovedi|gio|venerdì|venerdi|ven|sabato|sab|domenica|dom";
@@ -456,16 +513,20 @@ function parsePayrollAttendanceFromText(text) {
     if (!m || Number(m[2]) > 59) return null;
     return Math.round((Number(m[1]) * 60 + Number(m[2])) / 60 * 100) / 100;
   };
-  const totals = { ordinary: null, ferie: null, straordinario: null };
+  const totals = { ordinary: null, ferie: null, straordinario: null, straordinario_feriale: null, straordinario_festivo: null };
   const totalPatterns = [
     ["ordinary", /ORE\s+ORDINARIE\s+(\d{1,3},\d{2})\s*HM/i],
     ["ferie", /FE\s+FERIE\s+(\d{1,3},\d{2})\s*HM/i],
-    ["straordinario", /ST\s+STRAORDINARIO\s+(\d{1,3},\d{2})\s*HM/i]
+    ["straordinario_feriale", /ST\s+STRAORDINARIO\s+(\d{1,3},\d{2})\s*HM/i],
+    ["straordinario_festivo", /SH\s+STRAORD\.?\s*FEST(?:IVO)?\.?\s+(\d{1,3},\d{2})\s*HM/i]
   ];
   for (const [key, pattern] of totalPatterns) {
     const m = raw.match(pattern);
     if (m) totals[key] = toHours(m[1]);
   }
+  const overtimeTotals = [totals.straordinario_feriale, totals.straordinario_festivo]
+    .filter(value => value !== null);
+  if (overtimeTotals.length) totals.straordinario = Math.round(overtimeTotals.reduce((sum, value) => sum + value, 0) * 100) / 100;
   const days = [];
   for (const line of lines) {
     const row = line.match(/^\s*(LU|MA|ME|GI|VE|SA|DO)\s+(\d{1,2})\b(.*)$/i);
@@ -476,11 +537,11 @@ function parsePayrollAttendanceFromText(text) {
     const rest = row[3] || "";
     const values = [...rest.matchAll(/\b(\d{1,3},\d{2})\b/g)].map(m => toHours(m[1])).filter(v => v !== null);
     const hasFerie = /\bFE\b/i.test(rest);
-    const hasOvertime = /\bST\b/i.test(rest);
+    const hasOvertime = /\b(?:ST|SH)\b/i.test(rest);
     const ordinary = hasFerie || !values.length ? null : values[0];
     const overtime = hasOvertime ? (values.length >= 2 ? values[1] : (values[0] ?? null)) : null;
     const ferieHours = hasFerie ? (values[0] ?? null) : null;
-    const codes = [...rest.matchAll(/\b(FE|ST|PE|PR|ROL|MAL|MALATTIA|PERM)\b/gi)].map(m => m[1].toUpperCase());
+    const codes = [...rest.matchAll(/\b(FE|ST|SH|PE|PR|ROL|MAL|MALATTIA|PERM)\b/gi)].map(m => m[1].toUpperCase());
     days.push({
       date: year + "-" + String(monthNumber).padStart(2, "0") + "-" + String(day).padStart(2, "0"),
       weekday: row[1].toUpperCase(),
@@ -546,6 +607,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
   for (let i = 0; i < lines.length; i++) {
     const row = lines[i].match(codeRow);
     if (!row) continue;
+    const sourceLine = i + 1;
     const parts = [row[2]];
     for (let j = i + 1; j < lines.length && !codeRow.test(lines[j]); j++) {
       const next = cleanText(lines[j]);
@@ -568,7 +630,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
         } else break;
       }
     }
-    continuations.push({ code: row[1], text: parts.join(" ") });
+    continuations.push({ code: row[1], text: parts.join(" "), source_line: sourceLine });
   }
   for (const row of continuations) {
     const amounts = [...row.text.matchAll(moneyRx)].map(m=>({value:money(m[0]),raw:m[0],index:m.index}));
@@ -581,7 +643,27 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     if (/C\s*\/\s*(?:DITTA|AZIE)|C\/AZIE|COASCO\s*\(FIG\.\)|FONDO\s+ASSISTENZA\s+SANITARIA/i.test(label)) continue;
     const last = amounts[amounts.length-1].value;
     if (last === null) continue;
-    const item = { code: row.code, label, withholding: null, competence: null, benefit: null, tax_base: null, tax_deduction: null, adjustment: null, evidence: row.text.slice(0,240) };
+    const item = {
+      code: row.code, label, withholding: null, competence: null, benefit: null,
+      tax_base: null, tax_deduction: null, adjustment: null,
+      source_line: row.source_line ?? null, original_text: row.text.slice(0,2000),
+      evidence: row.text.slice(0,240)
+    };
+    // Keep source precision and the printed column order: Securpol Zucchetti
+    // prints base/quantity/unit/amount; G4 prints quantity/base/amount.
+    const printedUnit = row.text.match(/\b(ORE|GG|MESE)\b/i)?.[1]?.toUpperCase() || null;
+    const printedRate = row.text.match(/(\d{1,3}(?:\.\d{3})*,\d{2,5})\s*%/);
+    if (printedRate && amounts.length >= 3) {
+      item.base = amounts[0].raw;
+      item.rate = printedRate[1] + "%";
+    } else if (/^G4\s+VIGILANZA/i.test(profile.company || "") && amounts.length >= 3) {
+      item.quantity = amounts[0].raw;
+      item.base = amounts[1].raw;
+    } else if (printedUnit && amounts.length >= 3) {
+      item.base = amounts[0].raw;
+      item.quantity = amounts[1].raw;
+      item.unit = printedUnit;
+    }
     // Imponibili e IRPEF lorda sono basi/valori fiscali informativi, non trattenute nette.
     if (/\birpef\s+lorda\b|\bimponibile\s+(?:irpef|magg\s*\/\s*ind)\b/i.test(label)) {
       item.tax_base = last;
@@ -612,6 +694,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     { label: "TOTALE CONTRIBUTI SOCIALI", regex: /TOTALE\s+CONTRIBUTI\s+SOCIALI/i, pick: "last", kind: "withholding", span: 300, stop: /IMP\.\s*T\.S\./i },
     { label: "NETTO BUSTA", regex: /NETTO\s+BUSTA(?:\s+ATTUALE)?/i, pick: "last", kind: "competence", span: 120, stop: /FERIE\s+A\.P\./i },
     { label: "TOTALE COMPETENZE", regex: /TOTALE\s+COMPETENZE/i, pick: "first", kind: "competence", span: 70 },
+    { label: "ARROTONDAMENTO", regex: /\bARROTONDAMENTO\b/i, pick: "first", kind: "adjustment", span: 70 },
     { label: "TOTALE TRATTENUTE IRPEF T.S.", regex: /TOTALE\s+TRATTENUTE\s+IRPEF\s+T\.?\s*S\.?/i, pick: "last", kind: "withholding", span: 100, stop: /IMP\.\s*T\.S\.\s*ARR/i },
     { label: "TOTALE TRATTENUTE IRPEF", regex: /TOTALE\s+TRATTENUTE\s+IRPEF(?!\s+T\.?\s*S\.?)\b/i, pick: "last", kind: "withholding", span: 120, stop: /ACCONTO|TOTALE\s+TRATTENUTE(?!\s+IRPEF)/i },
     { label: "TOTALE TRATTENUTE", regex: /TOTALE\s+TRATTENUTE(?!\s+IRPEF)\b/i, pick: "last", kind: "withholding", span: 120, stop: /ARROTONDAMENTO|IRPEF\s+ERARIO|NETTO/i },
@@ -624,7 +707,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     if (rule.stop) { const stop = rule.stop.exec(tail); if (stop) tail = tail.slice(0, stop.index); }
     const amounts = [...tail.matchAll(moneyRx)].map(x => money(x[0])).filter(x => x !== null);
     const value = rule.pick === "first" ? amounts[0] : amounts[amounts.length - 1];
-    if (value !== undefined) payrollItems.push({ code: "", label: rule.label, withholding: rule.kind === "withholding" ? value : null, competence: rule.kind === "competence" ? value : null, evidence: (m[0] + " " + tail).slice(0,180) });
+    if (value !== undefined) payrollItems.push({ code: "", label: rule.label, withholding: rule.kind === "withholding" ? value : null, competence: rule.kind === "competence" ? value : null, adjustment: rule.kind === "adjustment" ? value : null, evidence: (m[0] + " " + tail).slice(0,180) });
   }
   const seen = new Set();
   const unique = payrollItems.filter(item=>{const key=[item.code,item.label,item.withholding,item.competence].join("|");if(seen.has(key))return false;seen.add(key);return true;});
@@ -658,13 +741,24 @@ export async function readLocalDocument(file, kind, status) {
         extractionMode = "ordine originale PDF";
       }
     }
+    shifts = classifyGpgRestDays(shifts);
     if (!shifts.length) throw new Error("Non ho riconosciuto turni completi con data, orario e postazione. Nessun dato è stato modificato.");
-    return { shifts, warnings: [], source: extracted.source + " · " + extractionMode, pageCount: extracted.pages };
+    const privacyReview = buildPrivacyReview({
+      ocrLayoutPages: extracted.ocrLayoutPages || [],
+      pdfTextLayoutPages: extracted.pdfTextLayoutPages || [],
+      pageCount: extracted.pages
+    });
+    return { shifts, warnings: [], source: extracted.source + " · " + extractionMode, pageCount: extracted.pages, privacyReview, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
   }
   const payroll = parsePayroll(extracted.text, extracted.pdfPages || [], extracted.pageTexts?.[0] || "");
   if (!payroll.payroll_items.length && !Object.keys(payroll.values).length) {
     throw new Error("Non ho riconosciuto voci retributive nel cedolino. Nessun dato è stato modificato.");
   }
-  return { ...payroll, source: extracted.source, pageCount: extracted.pages };
+  const privacyReview = buildPrivacyReview({
+    ocrLayoutPages: extracted.ocrLayoutPages || [],
+    pdfTextLayoutPages: extracted.pdfTextLayoutPages || [],
+    pageCount: extracted.pages
+  });
+  return { ...payroll, source: extracted.source, pageCount: extracted.pages, privacyReview, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
 }
-export const __test = { hasUsablePdfText, textItemsToLines, findPeriod, parseShifts, parsePayroll, normalizeTime, parsePayrollLeaveFromPdfPages, parsePayrollAttendanceFromText };
+export const __test = { createOcrLayoutPage, hasUsablePdfText, textItemsToLines, findPeriod, parseShifts, parsePayroll, normalizeTime, parsePayrollLeaveFromPdfPages, parsePayrollAttendanceFromText };

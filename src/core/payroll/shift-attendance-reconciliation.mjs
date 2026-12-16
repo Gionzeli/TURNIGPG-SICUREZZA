@@ -1,0 +1,135 @@
+/**
+ * Conservative reconciliation between imported service shifts and payslip attendance rows.
+ * Compares the union of dates in both sources and reports missing app/statino entries.
+ * It never infers missing shifts,
+ * treats leave as worked time, or changes source records.
+ */
+const MINUTES_TOLERANCE = 1;
+
+function validDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))) return false;
+  const d = new Date(value + "T12:00:00.000Z");
+  return !Number.isNaN(d.valueOf()) && d.toISOString().slice(0, 10) === value;
+}
+function toMinutes(hours) {
+  if (hours === null || hours === undefined || hours === "") return null;
+  const value = Number(hours);
+  return Number.isFinite(value) && value >= 0 ? Math.round(value * 60) : null;
+}
+function durationMinutes(shift) {
+  if (shift.hours !== null && shift.hours !== undefined && shift.hours !== "" &&
+      Number.isFinite(Number(shift.hours)) && Number(shift.hours) >= 0) {
+    return Math.round(Number(shift.hours) * 60);
+  }
+  const parse = value => {
+    const m = String(value || "").match(/^(\d{2}):(\d{2})$/);
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  };
+  const start = parse(shift.start_time), end = parse(shift.end_time);
+  if (start === null || end === null || start === end) return null;
+  return end > start ? end - start : 1440 - start + end;
+}
+function isOvernight(shift) {
+  return Boolean(shift.start_time && shift.end_time && shift.end_time <= shift.start_time);
+}
+
+/**
+ * shifts: records from shift-document-reader.js (date,type,hours,start_time,end_time,post)
+ * attendance: parsePayrollAttendanceFromText(...).days
+ * Ordinary and overtime are counted as worked time; ferie is deliberately excluded.
+ */
+export function reconcileShiftAttendance({ shifts = [], attendance = [], toleranceMinutes = MINUTES_TOLERANCE } = {}) {
+  if (!Array.isArray(shifts) || !Array.isArray(attendance)) {
+    throw new TypeError("shifts and attendance must be arrays");
+  }
+  const shiftDays = new Map();
+  const overnightDates = new Set();
+  const invalidShifts = [];
+  for (const shift of shifts) {
+    if (!shift || !validDate(shift.date)) { invalidShifts.push(shift || null); continue; }
+    if (!["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato"].includes(String(shift.type || "").toLowerCase())) continue;
+    const minutes = durationMinutes(shift);
+    if (minutes === null) { invalidShifts.push(shift); continue; }
+    shiftDays.set(shift.date, (shiftDays.get(shift.date) || 0) + minutes);
+    if (isOvernight(shift)) overnightDates.add(shift.date);
+  }
+  const attendanceDays = new Map();
+  for (const day of attendance) {
+    if (!day || !validDate(day.date)) continue;
+    const ordinary = toMinutes(day.ordinary_hours);
+    const overtime = toMinutes(day.overtime_hours);
+    if (ordinary === null && overtime === null) continue;
+    attendanceDays.set(day.date, (attendanceDays.get(day.date) || 0) + (ordinary || 0) + (overtime || 0));
+  }
+  const allDates = [...new Set([...shiftDays.keys(), ...attendanceDays.keys()])].sort();
+  const dates = allDates.filter(date => (shiftDays.get(date) || 0) > 0 || (attendanceDays.get(date) || 0) > 0);
+  const compared = dates.map(date => {
+    const hasShift = shiftDays.has(date);
+    const hasAttendance = attendanceDays.has(date);
+    const shiftMinutes = shiftDays.get(date) || 0;
+    const attendanceMinutes = attendanceDays.get(date) || 0;
+    const differenceMinutes = attendanceMinutes - shiftMinutes;
+    const overnight = overnightDates.has(date);
+    const withinTolerance = Math.abs(differenceMinutes) <= Math.max(0, Number(toleranceMinutes) || 0);
+    let status, explanation;
+    if (!hasShift && hasAttendance && attendanceMinutes > 0) {
+      status = "missing_in_app";
+      explanation = "Lo statino aziendale riporta ore lavorate, ma nell'app non risulta un turno inserito per questa data.";
+    } else if (hasShift && !hasAttendance && shiftMinutes > 0) {
+      status = "missing_in_statino";
+      explanation = "Nell'app risulta un turno lavorato, ma nello statino non è stata trovata una riga presenze per questa data.";
+    } else if (overnight) {
+      status = "review_overnight_allocation";
+      explanation = "Turno oltre mezzanotte: verificare l'attribuzione delle ore tra le due date.";
+    } else if (withinTolerance) {
+      status = "matched";
+      explanation = "Ore dei turni inseriti nell'app e ore dello statino coincidenti.";
+    } else if (differenceMinutes > 0) {
+      status = "missing_app_hours";
+      explanation = "Nello statino risultano più ore che nell'app: possibile turno o segmento non inserito.";
+    } else {
+      status = "extra_app_hours";
+      explanation = "Nell'app risultano più ore che nello statino: verificare durata, duplicati o variazioni del servizio.";
+    }
+    return {
+      date, shiftMinutes, attendanceMinutes, differenceMinutes, status,
+      missingAppMinutes: Math.max(0, differenceMinutes),
+      extraAppMinutes: Math.max(0, -differenceMinutes),
+      explanation
+    };
+  });
+  const comparable = compared.filter(day => day.status !== "review_overnight_allocation");
+  const shiftTotalMinutes = comparable.reduce((sum, day) => sum + day.shiftMinutes, 0);
+  const attendanceTotalMinutes = comparable.reduce((sum, day) => sum + day.attendanceMinutes, 0);
+  const missingInAppDates = compared.filter(day => ["missing_in_app", "missing_app_hours"].includes(day.status)).map(day => day.date);
+  const missingInStatinoDates = compared.filter(day => day.status === "missing_in_statino").map(day => day.date);
+  const extraAppDates = compared.filter(day => day.status === "extra_app_hours").map(day => day.date);
+  return {
+    status: compared.length === 0 ? "incomplete" : compared.some(day => ["missing_in_app", "missing_app_hours", "missing_in_statino", "extra_app_hours"].includes(day.status)) ? "attention" :
+      compared.some(day => day.status === "review_overnight_allocation") ? "review_required" : "matched",
+    comparedDayCount: compared.length,
+    differenceDayCount: compared.filter(day => ["missing_in_app", "missing_app_hours", "missing_in_statino", "extra_app_hours"].includes(day.status)).length,
+    missingInAppDates,
+    missingInStatinoDates,
+    extraAppDates,
+    overnightReviewDayCount: compared.filter(day => day.status === "review_overnight_allocation").length,
+    days: compared,
+    totals: {
+      comparableDayCount: comparable.length,
+      shiftMinutes: shiftTotalMinutes,
+      attendanceMinutes: attendanceTotalMinutes,
+      differenceMinutes: attendanceTotalMinutes - shiftTotalMinutes
+    },
+    excluded: {
+      shiftDatesWithoutAttendance: [...shiftDays.keys()].filter(date => !attendanceDays.has(date)).sort(),
+      attendanceDatesWithoutShift: [...attendanceDays.keys()].filter(date => !shiftDays.has(date)).sort(),
+      invalidShiftCount: invalidShifts.length
+    },
+    safeguards: [
+      "Confronta l'unione delle date: evidenzia anche turni assenti in app e turni presenti in app ma non nello statino.",
+      "Ferie e permessi non vengono sommati alle ore lavorate.",
+      "I turni notturni restano da verificare perché lo statino può distribuirli sul giorno successivo.",
+      "Nessuna correzione o modifica automatica dei documenti."
+    ]
+  };
+}

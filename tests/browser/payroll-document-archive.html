@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="it">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Test archivio PDF locale</title></head>
+<body>
+<pre id="status">RUNNING</pre>
+<script type="module">
+import {openPayrollArchive, PAYROLL_ARCHIVE_DB} from "../../src/core/payroll/payroll-document-archive.mjs";
+const status=document.querySelector("#status");
+const assert=(condition,message)=>{if(!condition)throw new Error(message);};
+const deleteDb=()=>new Promise((resolve,reject)=>{const r=indexedDB.deleteDatabase(PAYROLL_ARCHIVE_DB);r.onsuccess=resolve;r.onerror=()=>reject(r.error);r.onblocked=()=>reject(new Error("Database bloccato"));});
+try{
+ if(sessionStorage.getItem("archive-test-stage")==="saved"){
+  const archive=await openPayrollArchive();
+  try{
+   const docs=await archive.list({month:"2026-11"});
+   assert(docs.length===2,"I PDF non persistono dopo il reload o risultano duplicati.");
+   const payroll=docs.find(d=>d.type==="cedolino");
+   const shifts=docs.find(d=>d.type==="turni");
+   assert(payroll&&shifts,"Tipologie documento non conservate.");
+   const doc=await archive.get(payroll.id);
+   assert(doc?.blob instanceof Blob && doc.blob.size>0,"PDF originale non recuperabile.");
+   const extraction=await archive.getExtraction(payroll.id);
+   assert(extraction?.payload?.payrollItems?.[0]?.label==="Paga base","Estrazione non persistita.");
+   assert((await archive.list({month:"2026-12",type:"turni"})).length===1,"PDF turni a cavallo mese non visibile a dicembre.");
+   const context=await archive.consultantContext({months:["2026-12"]});
+   assert(context.documents.length===1 && context.documents[0].extraction.shifts[0].date==="2026-12-01","Contesto consulente cross-mese incompleto.");
+   await archive.remove(payroll.id);
+   await archive.remove(shifts.id);
+   assert((await archive.list({month:"2026-11"})).length===0,"Eliminazione documento non riuscita.");
+   assert(await archive.getExtraction(payroll.id)===undefined,"Estrazione non eliminata insieme al PDF.");
+  }finally{archive.close();}
+  sessionStorage.removeItem("archive-test-stage");
+  status.textContent="PASS — persistenza dopo reload, PDF originale, estrazione, contesto consulente, deduplicazione ed eliminazione.";
+ }else{
+  await deleteDb();
+  const archive=await openPayrollArchive();
+  try{
+   const blob=new Blob(["%PDF-1.4\narchivio test locale\n%%EOF"],{type:"application/pdf"});
+   const meta={type:"cedolino",month:"2026-11",company:"SECURPOL",label:"test"};
+   const extraction={payrollItems:[{label:"Paga base",amount:1468.88}]};
+   const first=await archive.save({blob,meta,extraction,sourceName:"cedolino-test.pdf"});
+   assert(first.status==="saved","Primo salvataggio non riuscito.");
+   const second=await archive.save({blob,meta,extraction,sourceName:"cedolino-test-duplicato.pdf"});
+   assert(second.status==="duplicate","Duplicato non riconosciuto.");
+   assert((await archive.list({month:"2026-11"})).length===1,"Il duplicato è stato salvato.");
+   const shiftBlob=new Blob(["%PDF-1.4\\nturni cross month\\n%%EOF"],{type:"application/pdf"});
+   const shiftSave=await archive.save({blob:shiftBlob,meta:{type:"turni",month:"2026-11",company:"SECURPOL",periodStart:"2026-11-27",periodEnd:"2026-12-03"},extraction:{shifts:[{date:"2026-12-01",start_time:"06:00",end_time:"14:00",post:"Varco"}]},sourceName:"turni-novembre-dicembre.pdf"});
+   assert(shiftSave.status==="saved","PDF turni a cavallo mese non salvato.");
+  }finally{archive.close();}
+  sessionStorage.setItem("archive-test-stage","saved");
+  location.reload();
+ }
+}catch(error){
+ sessionStorage.removeItem("archive-test-stage");
+ status.textContent="FAIL — "+(error?.stack||error?.message||String(error));
+}
+</script>
+</body></html>

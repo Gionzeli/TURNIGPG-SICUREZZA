@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { __test } from "../local-document-reader.js";
 import { __test as shift444 } from "../shift-document-reader.js";
@@ -97,6 +98,8 @@ F03020 Ritenute IRPEF 235,71
 F09110 Addizionale regionale 2025 PUGLIA Residuo 67,49 33,75
 F09130 Addizionale comunale 2025 Residuo 27,08 13,54
 F09140 Acconto addiz. comunale 2026 Residuo 13,50 6,76
+ZP9960 Arrotond. mese pr. 0,71
+ARROTONDAMENTO 0,57
 TOTALE COMPETENZE 2.234,43
 TOTALE TRATTENUTE 592,00
 NETTO DEL MESE 1.643,00`;
@@ -113,6 +116,9 @@ NETTO DEL MESE 1.643,00`;
   assert.equal(find("Retribuzione")?.competence, 896.19);
   assert.equal(find("Ferie godute")?.competence, 657.21);
   assert.equal(find("Straordinario 30%")?.competence, 472.75);
+  assert.equal(find("Straordinario 30%")?.base, "11,67295");
+  assert.equal(find("Straordinario 30%")?.quantity, "40,50000");
+  assert.equal(find("Straordinario 30%")?.unit, "ORE");
   assert.equal(find("IND.LAV.DOMENICA")?.competence, 11.36);
   assert.equal(find("IND.LAV.NOTT.")?.competence, 25.08);
   assert.equal(find("Addizionale regionale 2025 PUGLIA Residuo")?.withholding, 33.75);
@@ -120,6 +126,8 @@ NETTO DEL MESE 1.643,00`;
   assert.equal(find("TOTALE COMPETENZE")?.competence, 2234.43);
   assert.equal(find("TOTALE TRATTENUTE")?.withholding, 592);
   assert.equal(find("NETTO DEL MESE")?.competence, 1643);
+  assert.equal(find("Arrotond. mese pr.")?.adjustment, 0.71);
+  assert.equal(find("ARROTONDAMENTO")?.adjustment, 0.57);
 });
 
 test("Securpol: separa le righe economiche accodate e conserva i riposi non goduti senza duplicare lo straordinario", () => {
@@ -224,7 +232,7 @@ ME 16 7,15 0,45 ST 0,45
 Ore ordinarie 94,15hm FE FERIE 79,45hm ST STRAORDINARIO 40,30hm`;
   const attendance = __test.parsePayrollAttendanceFromText(statino);
   assert.equal(attendance.period, "SETTEMBRE 2026");
-  assert.deepEqual(attendance.totals, {ordinary:94.25,ferie:79.75,straordinario:40.5});
+  assert.deepEqual(attendance.totals, {ordinary:94.25,ferie:79.75,straordinario:40.5,straordinario_feriale:40.5,straordinario_festivo:null});
   assert.deepEqual(attendance.days[0], {
     date:"2026-09-01",weekday:"MA",ordinary_hours:null,overtime_hours:null,
     ferie_hours:7.25,codes:["FE"],status:"presenza o causale registrata"
@@ -235,6 +243,39 @@ Ore ordinarie 94,15hm FE FERIE 79,45hm ST STRAORDINARIO 40,30hm`;
   assert.deepEqual([workedDay.ordinary_hours,workedDay.overtime_hours],[7.25,0.75]);
   const payroll = __test.parsePayroll("SECURPOL SPA\\nSETTEMBRE 2026", [], statino);
   assert.deepEqual(payroll.attendance.totals, attendance.totals);
+});
+
+test("Securpol novembre: somma ST e SH nello straordinario e conserva la causale festiva", () => {
+  const statino = `Novembre 2026
+DO 1 7,15 4,45 SH 4,45
+LU 2 7,15 4,45 ST 4,45
+MA 3 7,15 4,45 ST 4,45
+ME 4 7,15 0,45 ST 0,45
+Ore ordinarie 174,00hm
+FE FERIE 7,15hm
+ST STRAORDINARIO 85,15hm
+SH STRAORD.FEST. 4,45hm`;
+  const attendance = __test.parsePayrollAttendanceFromText(statino);
+  assert.equal(attendance.totals.straordinario_feriale, 85.25);
+  assert.equal(attendance.totals.straordinario_festivo, 4.75);
+  assert.equal(attendance.totals.straordinario, 90);
+  assert.deepEqual(attendance.days[0].codes, ["SH"]);
+  assert.equal(attendance.days[0].overtime_hours, 4.75);
+  assert.equal(attendance.days[1].overtime_hours, 4.75);
+  const payroll = __test.parsePayroll("SECURPOL SPA\\nNOVEMBRE 2026", [], statino);
+  assert.equal(payroll.attendance.totals.straordinario, 90);
+
+  const october = __test.parsePayrollAttendanceFromText(`Ottobre 2026
+GI 1 7,15 0,45 ST 0,45
+DO 4 7,15 4,45 SH 4,45
+Ore ordinarie 188,30hm
+ST STRAORDINARIO 82,45hm
+SH STRAORD.FEST. 4,45hm`);
+  assert.equal(october.totals.straordinario_feriale, 82.75);
+  assert.equal(october.totals.straordinario_festivo, 4.75);
+  assert.equal(october.totals.straordinario, 87.5);
+  assert.equal(october.days[1].codes.includes("SH"), true);
+  assert.equal(october.days[1].overtime_hours, 4.75);
 });
 
 test("riconosce i campi principali e le voci di un cedolino G4 HV17", () => {
@@ -249,6 +290,7 @@ P.B.T.C. 1.281,43 SCATTI ANZ 15,00
 8019 LAV. STRAORD. NOTT.35% 8,00 10,11665 80,93
 866 INDENNITA' SESTO GIORNO 3,00 5,89286 17,68
 8025 LAVORO STRAORD. 25% 1,00 9,36727 9,37
+0001 CONTRIBUTI SOCIALI 1.593,00 9,19000 % 146,40
 173 QUATTORDICESIMA RES.MESE 1,00 108,03583 108,04
 9117 RATA ADDIZ.REGIONALE A.P. 26,27
 9119 RATA ADD.COMUNALE A.P. 10,74
@@ -280,7 +322,14 @@ FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES.
   const items = payroll.payroll_items;
   const find = label => items.find(x => x.label === label);
   assert.equal(find("LAVORO ORDINARIO (giorni)")?.competence, 1296.43);
+  assert.equal(find("LAVORO ORDINARIO (giorni)")?.quantity, "22,00");
+  assert.equal(find("LAVORO ORDINARIO (giorni)")?.base, "58,92864");
   assert.equal(find("STRAOR. DOMEN./FEST. 50%")?.competence, 44.96);
+  assert.equal(find("STRAOR. DOMEN./FEST. 50%")?.quantity, "4,00");
+  assert.equal(find("STRAOR. DOMEN./FEST. 50%")?.base, "11,24072");
+  assert.equal(find("CONTRIBUTI SOCIALI")?.base, "1.593,00");
+  assert.equal(find("CONTRIBUTI SOCIALI")?.rate, "9,19000%");
+  assert.equal(find("CONTRIBUTI SOCIALI")?.withholding, 146.4);
   assert.equal(find("LAV.DOMEN. solo magg. 15%")?.competence, 35.97);
   assert.equal(find("LAV. STRAORD. NOTT.35%")?.competence, 80.93);
   assert.equal(find("INDENNITA' SESTO GIORNO")?.competence, 17.68);
@@ -912,4 +961,165 @@ Trattenute 13,54 €`;
   assert.deepEqual(result.local_taxes.map(x => [x.kind,x.amount]), [
     ["irpef",458.58],["irpef",235.71],["regionale",33.75],["comunale",13.54]
   ]);
+});
+
+
+test("il lettore turni effettivo classifica i riposi espliciti dopo la lettura PDF", () => {
+  const raw = `PERIODO: 11/12/2026 - 17/12/2026
+11/12/26 VEN 22,00 6,00 VIGILANZA FISSA POSTAZIONE A
+12/12/26 SAB TURNO DI RIPOSO
+13/12/26 DOM RIPOSO COMPENSATIVO
+14/12/26 LUN 06,00 14,00 VIGILANZA FISSA POSTAZIONE B`;
+  const parsed = shift444.parseShiftCandidates(raw, raw);
+  const classified = shift444.classifyGpgRestDays(parsed);
+  assert.equal(classified.find(x => x.date === "2026-12-12")?.type, "riposo");
+  assert.equal(classified.find(x => x.date === "2026-12-12")?.rest_role, "smonto");
+  assert.equal(classified.find(x => x.date === "2026-12-13")?.rest_role, "compensatory_rest");
+  assert.equal(classified.find(x => x.date === "2026-12-12")?.cycle_basis, "inferred_previous_shift");
+});
+
+
+test("non interpreta una causale smonto con orari come un riposo senza turno", () => {
+  const parsed = shift444.parseShiftCandidates("12/12/2026 SMONTO 06:00 14:00 POSTAZIONE A");
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].type, "turno");
+  assert.equal(parsed[0].start_time, "06:00");
+  assert.equal(parsed[0].end_time, "14:00");
+});
+
+
+test("classifica il compensativo lavorato come tale quando il PDF riporta anche gli orari", () => {
+  const parsed = shift444.parseShiftCandidates(
+    "18/09/2026 RIPOSO COMPENSATIVO 06:00 14:00 VARCO PRINCIPALE"
+  );
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].type, "riposo_compensativo_lavorato");
+  assert.equal(parsed[0].hours, 8);
+  assert.match(parsed[0].post, /VARCO PRINCIPALE/);
+});
+
+
+test("Securpol settembre 2026: acquisisce 1-3 settembre dal PDF reale senza confondere ferie e riposi", () => {
+  const raw = `SECURPOL PUGLIA
+PERIODO: 01/09/2026 - 03/09/2026
+01/09/26 MAR FERIE - DA PIANO FERIE AZ
+02/09/26 MER TURNO DI RIPOSO
+03/09/26 GIO RIPOSO COMPENSATIVO (6+1+`;
+  const parsed = shift444.parseShiftCandidates(raw, raw);
+  assert.equal(parsed.length, 3, JSON.stringify(parsed, null, 2));
+  assert.deepEqual(parsed.map(x => [x.date, x.type]), [
+    ["2026-09-01", "ferie"],
+    ["2026-09-02", "riposo"],
+    ["2026-09-03", "riposo_compensativo"]
+  ]);
+  assert.ok(parsed.every(x => x.hours === 0 && !x.start_time && !x.end_time));
+  const classified = shift444.classifyGpgRestDays(parsed);
+  assert.equal(classified.find(x => x.date === "2026-09-02")?.type, "riposo");
+  assert.equal(classified.find(x => x.date === "2026-09-02")?.rest_role, "rest_unspecified");
+  assert.equal(classified.find(x => x.date === "2026-09-03")?.type, "riposo_compensativo");
+});
+
+test("Securpol settembre 2026: legge turni notturni e spezzati dal PDF reale 18-22 settembre", () => {
+  const raw = `SECURPOL PUGLIA
+PERIODO: 18/09/2026 - 22/09/2026
+18/09/26 VEN 22,00 6,00 VIGILANZA FISSA AOUC POLICLINICO BARI U.O. PSICHIATRIA UNIVERSITARIA
+19/09/26 SAB RIPOSO COMPENSATIVO (6+1+
+20/09/26 DOM 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI PRONTO SOCCORSO AREA VERDE
+21/09/26 LUN 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI INGRESSO VARCO VIA STORELLI
+14,00 18,00 VIGILANZA FISSA AOUC POLICLINICO BARI PRONTO SOCCORSO OCULISTICO
+22/09/26 MAR 14,00 22,00 VIGILANZA FISSA AOUC POLICLINICO BARI U.O. PSICHIATRIA UNIVERSITARIA`;
+  const parsed = shift444.parseShiftCandidates(raw, raw);
+  assert.equal(parsed.length, 6, JSON.stringify(parsed, null, 2));
+  assert.deepEqual(parsed.map(x => [x.date, x.type, x.start_time, x.end_time]), [
+    ["2026-09-18", "turno", "22:00", "06:00"],
+    ["2026-09-19", "riposo_compensativo", "", ""],
+    ["2026-09-20", "turno", "06:00", "14:00"],
+    ["2026-09-21", "turno", "06:00", "14:00"],
+    ["2026-09-21", "turno", "14:00", "18:00"],
+    ["2026-09-22", "turno", "14:00", "22:00"]
+  ]);
+  const classified = shift444.classifyGpgRestDays(parsed);
+  assert.equal(classified.find(x => x.date === "2026-09-19")?.rest_role, "compensatory_rest");
+  assert.equal(classified.filter(x => x.date === "2026-09-21").length, 2);
+});
+
+test("il lettore conserva coordinate parola OCR per immagini e pagine PDF scansionate", () => {
+  const layout = __test.createOcrLayoutPage({
+    imageWidth: 340,
+    imageHeight: 180,
+    words: [
+      { text: "CODICE", confidence: 98, bbox: { x0: 12, y0: 20, x1: 80, y1: 42 } },
+      { text: "FISCALE", confidence: 95, bbox: { x0: 84, y0: 20, x1: 151, y1: 42 } },
+      { text: "fuori", confidence: 99, bbox: { x0: 330, y0: 20, x1: 350, y1: 42 } }
+    ]
+  }, 2, { viewport: { width: 340, height: 180, scale: 1.7 }, rotation: 90 });
+  assert.equal(layout.pageNumber, 2);
+  assert.equal(layout.coordinateSpace, "rendered-image-pixels");
+  assert.equal(layout.normalizedCoordinateSpace, "page-fraction-0-to-1");
+  assert.deepEqual(layout.words[0].normalized, {
+    x0: 12 / 340, y0: 20 / 180, x1: 80 / 340, y1: 42 / 180
+  });
+  assert.deepEqual([layout.imageWidth, layout.imageHeight], [340, 180]);
+  assert.deepEqual(layout.viewport, { width: 340, height: 180, scale: 1.7 });
+  assert.equal(layout.rotation, 90);
+  assert.deepEqual(layout.words.map(word => word.text), ["CODICE", "FISCALE"]);
+  assert.deepEqual(layout.words[0].bbox, { x0: 12, y0: 20, x1: 80, y1: 42 });
+});
+
+test("il lettore non dichiara coordinate se Tesseract non restituisce parole utilizzabili", () => {
+  assert.equal(__test.createOcrLayoutPage({ imageWidth: 100, imageHeight: 100, words: [] }, 1), null);
+  assert.equal(__test.createOcrLayoutPage({ imageWidth: 0, imageHeight: 100, words: [] }, 1), null);
+});
+
+
+test("Securpol 13-15 novembre 2026 preserves the actual PDF shift and compensatory-rest label", () => {
+  const raw = `13/11/26 VEN 22,00 6,00 VIGILANZA FISSA AOUC POLICLINICO BARI FARMACIA MODUGNO
+14/11/26 SAB RIPOSO COMPENSATIVO (6+1+
+15/11/26 DOM 6,00 14,00 VIGILANZA FISSA AOUC POLICLINICO BARI PSICHIATRIA
+                14,00 18,00 VIGILANZA FISSA AOUC POLICLINICO BARI VARCO STORELLI`;
+  const parsed = shift444.parseShiftCandidates(raw, raw);
+  const day13 = parsed.find(x => x.date === "2026-11-13");
+  const day14 = parsed.find(x => x.date === "2026-11-14");
+  const day15 = parsed.filter(x => x.date === "2026-11-15");
+  assert.equal(day13.type, "turno");
+  assert.equal(day13.start_time, "22:00");
+  assert.equal(day13.end_time, "06:00");
+  assert.match(day13.post, /FARMACIA MODUGNO/);
+  assert.equal(day14.type, "riposo_compensativo");
+  assert.equal(day14.sourceCausale, "RIPOSO COMPENSATIVO (6+1+");
+  assert.equal(day15.length, 2);
+  assert.ok(day15.every(x => x.type === "turno"));
+  // La qualifica del 13 come riposo settimanale lavorato è una conferma separata:
+  // non è una causale stampata nell'ordine di servizio.
+  const confirmed = shift444.classifyGpgRestDays(parsed.map(x => x.date === "2026-11-13"
+    ? { ...x, rest_role: "weekly_rest", rest_worked: true, cycle_basis: "user_confirmed" }
+    : x));
+  const confirmed13 = confirmed.find(x => x.date === "2026-11-13");
+  assert.equal(confirmed13.type, "turno");
+  assert.equal(confirmed13.rest_role, "weekly_rest");
+  assert.equal(confirmed13.rest_worked, true);
+  assert.equal(confirmed13.cycle_basis, "user_confirmed");
+  assert.equal(confirmed.find(x => x.date === "2026-11-14")?.rest_role, "compensatory_rest");
+});
+
+test("G4 keeps the exact company causale RIPOSO SEMPLICE while exposing a normalized category", () => {
+  const raw = `AZIENDA: G4 VIGILANZA S.P.A.
+PROGRAMMA ORDINE DI SERVIZIO DAL 16/11/2026 AL 22/11/2026
+22 dom RIPOSO SEMPLICE`;
+  const parsed = shift444.parseShiftCandidates(raw, raw);
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].date, "2026-11-22");
+  assert.equal(parsed[0].type, "riposo");
+  assert.equal(parsed[0].sourceCausale, "RIPOSO SEMPLICE");
+  assert.equal(shift444.classifyGpgRestDays(parsed)[0].rest_role, "rest_unspecified");
+});
+
+
+test("La conferma del riposo lavorato valida la data e non sovrascrive le causali PDF", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /!\s*\/\^\\d\{4\}-\\d\{2\}-\\d\{2\}\$\//);
+  assert.match(html, /targetRows=rows\.filter\(s=>s\.start_time&&s\.end_time\)/);
+  assert.match(html, /s\.cycle_basis==="explicit_pdf"&&s\.rest_role/);
+  assert.match(html, /else if\(s\.rest_confirmation_source==="user"\)/);
+  assert.match(html, /delete s\.rest_role;delete s\.rest_worked;delete s\.cycle_basis/);
 });
