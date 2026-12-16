@@ -81,6 +81,71 @@ export async function verifyImageOnlyPdfDocument(pdfDocument, expectedPageCount)
   };
 }
 
+/**
+ * Re-renders every page of the serialized PDF and samples the interior of every
+ * requested mask. This proves that the opaque masks survived PDF serialization;
+ * it does not detect unlisted personal data elsewhere on the page.
+ */
+export async function verifyRedactionMaskPixels(pdfDocument, masksByPage, expectedPageCount, scale = 1.7) {
+  if (!pdfDocument || typeof pdfDocument.getPage !== "function" ||
+      !Array.isArray(masksByPage) || !Number.isInteger(expectedPageCount) ||
+      expectedPageCount < 1 || typeof document === "undefined") {
+    throw new TypeError("Verifica pixel delle maschere non disponibile.");
+  }
+  const masks = new Map();
+  for (const entry of masksByPage) {
+    const pageNumber = Number(entry?.pageNumber);
+    if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > expectedPageCount ||
+        masks.has(pageNumber) || !Array.isArray(entry?.masks)) {
+      throw new TypeError("Maschere non valide per la verifica pixel.");
+    }
+    masks.set(pageNumber, entry.masks);
+  }
+  let masksChecked = 0;
+  for (let pageNumber = 1; pageNumber <= expectedPageCount; pageNumber++) {
+    const page = await pdfDocument.getPage(pageNumber);
+    const viewport = page.getViewport({ scale });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) throw new Error("Canvas non disponibile per la verifica pixel.");
+    try {
+      await page.render({ canvasContext: context, viewport }).promise;
+      for (const mask of masks.get(pageNumber) || []) {
+        const values = [mask?.x0, mask?.y0, mask?.x1, mask?.y1].map(Number);
+        if (!values.every(Number.isFinite) || values[0] < 0 || values[1] < 0 ||
+            values[2] > 1 || values[3] > 1 || values[2] <= values[0] || values[3] <= values[1]) {
+          throw new Error("Maschera con coordinate non valide nella pagina " + pageNumber + ".");
+        }
+        const x0 = Math.ceil(values[0] * canvas.width), y0 = Math.ceil(values[1] * canvas.height);
+        const x1 = Math.floor(values[2] * canvas.width), y1 = Math.floor(values[3] * canvas.height);
+        if (x1 - x0 < 3 || y1 - y0 < 3) throw new Error("Maschera troppo piccola per la verifica pixel nella pagina " + pageNumber + ".");
+        const points = [
+          [0.25, 0.25], [0.5, 0.25], [0.75, 0.25],
+          [0.25, 0.5], [0.5, 0.5], [0.75, 0.5],
+          [0.25, 0.75], [0.5, 0.75], [0.75, 0.75]
+        ];
+        for (const [rx, ry] of points) {
+          const x = Math.min(x1 - 1, x0 + Math.floor((x1 - x0) * rx));
+          const y = Math.min(y1 - 1, y0 + Math.floor((y1 - y0) * ry));
+          const pixel = context.getImageData(x, y, 1, 1).data;
+          if (pixel[0] > 40 || pixel[1] > 40 || pixel[2] > 40) {
+            throw new Error("Maschera non completamente nera nel PDF finale: pagina " + pageNumber + ".");
+          }
+        }
+        masksChecked++;
+      }
+    } finally {
+      canvas.width = 0;
+      canvas.height = 0;
+      page.cleanup?.();
+    }
+  }
+  if (masksChecked < 1) throw new Error("Nessuna maschera verificata nei pixel del PDF finale.");
+  return { pagesRendered: expectedPageCount, masksChecked, samplesPerMask: 9, pixelMaskAudit: "passed", fullPagePrivacyAudit: "manual-review-required" };
+}
+
 const PDFJS_CDN = "https://cdn.jsdelivr.net/npm/pdfjs-dist@" + PDFJS_VERSION + "/build/";
 let pdfjsPromise;
 async function loadPdfJs() {
@@ -170,6 +235,9 @@ export async function buildReviewedImageOnlyPdf({
     let structuralVerification;
     try {
       structuralVerification = await verifyImageOnlyPdfDocument(verificationDocument, pageCount);
+      structuralVerification.pixelMaskVerification = await verifyRedactionMaskPixels(
+        verificationDocument, masksByPage, pageCount, scale
+      );
     } finally {
       try { await verificationDocument.destroy(); } catch {}
     }
