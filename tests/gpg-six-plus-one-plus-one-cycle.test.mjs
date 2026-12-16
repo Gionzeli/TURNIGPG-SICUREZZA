@@ -43,3 +43,14 @@ test("flags a missing or misclassified compensatory day instead of inventing it"
 test("does not confirm incomplete sequences",()=>{
  assert.equal(analyzeGpgSixPlusOnePlusOne(sixDays).status,"insufficient_sequence");
 });
+
+test("keeps work performed on weekly and compensatory rest separately visible",()=>{
+ const result=analyzeGpgSixPlusOnePlusOne([
+  ...sixDays,
+  {date:"2026-09-16",type:"riposo_lavorato",rest_role:"weekly_rest",rest_worked:true,start_time:"06:00",end_time:"14:00"},
+  {date:"2026-09-17",type:"riposo_compensativo_lavorato",rest_role:"compensatory_rest",rest_worked:true,start_time:"06:00",end_time:"14:00"}
+ ]);
+ assert.equal(result.status,"confirmed");
+ assert.equal(result.cycles[0].seventhWorked,true);
+ assert.equal(result.cycles[0].eighthWorked,true);
+});
