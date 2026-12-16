@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.523",
+    "d": "2026-12-16",
+    "t": "Stabilizzazione delle maschere privacy",
+    "b": "Normalizzati i decimali delle maschere suggerite per rendere riproducibili salvataggio e verifiche automatiche. La revisione visiva pagina per pagina resta obbligatoria e Gemini resta bloccato finché la verifica completa della copia protetta non autorizza la condivisione."
+  },
+  {
     "v": "3.522",
     "d": "2026-12-16",
     "t": "Privacy documenti: maschere automatiche suggerite",
