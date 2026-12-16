@@ -124,3 +124,32 @@ test("legacy turno_riposo remains worked when explicit role metadata is already 
  assert.equal(result[0].rest_role,"weekly_rest");
  assert.equal(result[0].rest_worked,true);
 });
+
+\ntest("contiguous PDF segments forming a night shift classify the following rest as smonto",()=>{
+ const result=classifyGpgRestDays([
+  {date:"2026-09-10",type:"turno",start_time:"18:00",end_time:"22:00"},
+  {date:"2026-09-10",type:"turno",start_time:"22:00",end_time:"06:00"},
+  {date:"2026-09-11",type:"riposo"}
+ ]);
+ assert.equal(result[2].rest_role,"smonto");
+ assert.equal(result[2].cycle_basis,"inferred_previous_shift");
+});
+
+test("contiguous daytime PDF segments remain a daytime shift before weekly rest",()=>{
+ const result=classifyGpgRestDays([
+  {date:"2026-09-10",type:"turno",start_time:"06:00",end_time:"14:00"},
+  {date:"2026-09-10",type:"turno",start_time:"14:00",end_time:"18:00"},
+  {date:"2026-09-11",type:"riposo"}
+ ]);
+ assert.equal(result[2].rest_role,"weekly_rest");
+});
+
+test("separate daytime and nighttime duties on the same date remain ambiguous",()=>{
+ const result=classifyGpgRestDays([
+  {date:"2026-09-10",type:"turno",start_time:"06:00",end_time:"14:00"},
+  {date:"2026-09-10",type:"turno",start_time:"22:00",end_time:"06:00"},
+  {date:"2026-09-11",type:"riposo"}
+ ]);
+ assert.equal(result[2].rest_role,"rest_unspecified");
+ assert.equal(result[2].cycle_basis,"unresolved_previous_shift");
+});
