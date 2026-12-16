@@ -57,24 +57,37 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
   const items = [];
   let totalCents = 0;
   for (const [date, minutes] of sundayMinutes) {
+    if (!sundayRule) {
+      pending.push({ date, code: "sunday_allowance", minutes, status: "rule_outside_validity", evidence: "Tariffa contrattuale non disponibile per la data di competenza; nessun importo stimato." });
+      continue;
+    }
     const amountCents = roundCents((minutes / 60) * sundayRule.amount);
     items.push({ date, code: "sunday_allowance", label: sundayRule.label, minutes, rate: sundayRule.amount, amountCents, status: "calculated", ruleId: sundayRule.id, evidence: "Ore attribuite alla domenica effettiva di calendario, anche se il turno è iniziato il giorno precedente." });
     totalCents += amountCents;
   }
   for (const [date, day] of byServiceDate) {
     if (day.roadNightMinutes > 0) {
-      const amountCents = roundCents(roadNightRule.amount);
-      items.push({ date, code: "night_allowance_road", label: roadNightRule.label, minutes: day.roadNightMinutes, amountCents, status: "calculated", ruleId: roadNightRule.id, evidence: "Flag trasporto/scorta valori o zona stradale esplicitamente registrato; una quota per giornata di servizio." });
-      totalCents += amountCents;
+      if (!roadNightRule) pending.push({ date, code: "night_allowance_road", minutes: day.roadNightMinutes, status: "rule_outside_validity", evidence: "Tariffa contrattuale non disponibile per la data di competenza." });
+      else {
+        const amountCents = roundCents(roadNightRule.amount);
+        items.push({ date, code: "night_allowance_road", label: roadNightRule.label, minutes: day.roadNightMinutes, amountCents, status: "calculated", ruleId: roadNightRule.id, evidence: "Flag trasporto/scorta valori o zona stradale esplicitamente registrato; una quota per giornata di servizio." });
+        totalCents += amountCents;
+      }
     }
     if (day.fixedNightMinutes > 0) {
-      const amountCents = roundCents(nightRule.amount);
-      items.push({ date, code: "night_allowance_fixed", label: nightRule.label, minutes: day.fixedNightMinutes, amountCents, status: "calculated", ruleId: nightRule.id, evidence: "Flag piantonamento fisso esplicitamente registrato sul turno notturno; una quota per giornata di servizio." });
-      totalCents += amountCents;
+      if (!nightRule) pending.push({ date, code: "night_allowance_fixed", minutes: day.fixedNightMinutes, status: "rule_outside_validity", evidence: "Tariffa contrattuale non disponibile per la data di competenza." });
+      else {
+        const amountCents = roundCents(nightRule.amount);
+        items.push({ date, code: "night_allowance_fixed", label: nightRule.label, minutes: day.fixedNightMinutes, amountCents, status: "calculated", ruleId: nightRule.id, evidence: "Flag piantonamento fisso esplicitamente registrato sul turno notturno; una quota per giornata di servizio." });
+        totalCents += amountCents;
+      }
     } else if (day.fixedDayMinutes > 0) {
-      const amountCents = roundCents(riskRule.amount);
-      items.push({ date, code: "risk_allowance_fixed_day", label: riskRule.label, minutes: day.fixedDayMinutes, amountCents, status: "calculated", ruleId: riskRule.id, evidence: "Flag piantonamento fisso esplicitamente registrato sul turno diurno; servizio diurno senza fascia notturna." });
-      totalCents += amountCents;
+      if (!riskRule) pending.push({ date, code: "risk_allowance_fixed_day", minutes: day.fixedDayMinutes, status: "rule_outside_validity", evidence: "Tariffa contrattuale non disponibile per la data di competenza." });
+      else {
+        const amountCents = roundCents(riskRule.amount);
+        items.push({ date, code: "risk_allowance_fixed_day", label: riskRule.label, minutes: day.fixedDayMinutes, amountCents, status: "calculated", ruleId: riskRule.id, evidence: "Flag piantonamento fisso esplicitamente registrato sul turno diurno; servizio diurno senza fascia notturna." });
+        totalCents += amountCents;
+      }
     }
   }
   return {
