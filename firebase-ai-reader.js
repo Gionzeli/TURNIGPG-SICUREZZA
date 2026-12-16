@@ -1,5 +1,8 @@
 import { prepareGeminiInput } from "./gemini-document-input.js";
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.430";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.503";
+import { createLocalOcrContext } from "./src/core/privacy/document-ai-reconciliation.mjs";
+import { normalizeShifts } from "./src/core/privacy/gemini-shift-normalization.mjs";
+export { normalizeShifts };
 // Chiamata diretta Gemini Developer API: chiave fornita dall'utente, solo in memoria.
 let activeGeminiRequest = null;
 function getApiKey() {
@@ -67,36 +70,7 @@ function normalizePayroll(data) {
   for(const key of ["ccnl","section","level","role"]){const value=String(data?.profile?.[key]||"").replace(/[<>]/g,"").trim().slice(0,100);if(value)profile[key]=value;}
   return { month, hours, values, evidence, labels, hourEvidence, payroll_items, leave, profile, warnings: Array.isArray(data?.warnings) ? data.warnings.map(x => String(x).slice(0, 180)).slice(0, 10) : [] };
 }
-export function normalizeShifts(data) {
-  const source = Array.isArray(data?.shifts) ? data.shifts : [];
-  const allowed = new Set(["turno", "turno_riposo", "riposo_compensativo_lavorato", "riposo", "riposo_compensativo", "ferie", "permesso", "malattia"]);
-  const seen = new Set(), shifts = [];
-  for (const item of source.slice(0, 120)) {
-    const date = String(item?.date || "");
-    const start_time = String(item?.start_time || "");
-    const end_time = String(item?.end_time || "");
-    const type = allowed.has(item?.type) ? item.type : "turno";
-    const timeOk = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
-    const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-    if (!dateMatch) continue;
-    const [, yearText, monthText, dayText] = dateMatch;
-    const checkedDate = new Date(Date.UTC(Number(yearText), Number(monthText) - 1, Number(dayText)));
-    if (checkedDate.getUTCFullYear() !== Number(yearText) || checkedDate.getUTCMonth() + 1 !== Number(monthText) || checkedDate.getUTCDate() !== Number(dayText)) continue;
-    if (["turno", "turno_riposo", "riposo_compensativo_lavorato"].includes(type)) if (!timeOk(start_time) || !timeOk(end_time) || start_time === end_time) continue;
-    const post = String(item?.post || "").replace(/[<>]/g, "").trim().slice(0, 120);
-    const key = [date, type, start_time, end_time, post.toLowerCase()].join("|");
-    if (seen.has(key)) continue;
-    seen.add(key);
-    shifts.push({ date, type, start_time, end_time, post, is_night: item?.is_night === true, is_sunday: item?.is_sunday === true, evidence: String(item?.evidence || "").slice(0, 180) });
-  }
-  const labels = {};
-  for (const key of ["date", "start_time", "end_time", "post"]) {
-    const label = String(data?.labels?.[key] || "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 48);
-    if (label.length >= 3 && !/\d|@|€|iban|codice fiscale|matricola|telefono|email/i.test(label)) labels[key] = label;
-  }
-  return { shifts, labels, warnings: Array.isArray(data?.warnings) ? data.warnings.map(x => String(x).slice(0, 180)).slice(0, 10) : [] };
-}
-export async function extractWithGemini(kind, documentFiles, learnedHints = []) {
+export async function extractWithGemini(kind, documentFiles, learnedHints = [], localExtraction = null) {
   if (!["payroll", "shifts"].includes(kind)) throw new Error("Tipo documento non supportato.");
   // La pipeline di protezione è un gate obbligatorio: non passare mai il PDF originale a Gemini.
   const protectedFiles = await Promise.all(documentFiles.map(file => prepareGeminiInput(file)));
@@ -105,6 +79,8 @@ export async function extractWithGemini(kind, documentFiles, learnedHints = []) 
   const learned = Array.isArray(learnedHints) ? learnedHints.slice(0, 30).map(rule => ({ field: String(rule.field || "").slice(0, 32), alias: String(rule.alias || "").slice(0, 48) })) : [];
   const archiveForKind = kind === "payroll" ? { id: DOCUMENT_LEARNING_ARCHIVE.id, version: DOCUMENT_LEARNING_ARCHIVE.version, scope: DOCUMENT_LEARNING_ARCHIVE.scope, contract: DOCUMENT_LEARNING_ARCHIVE.contract, payroll: DOCUMENT_LEARNING_ARCHIVE.payroll } : { id: DOCUMENT_LEARNING_ARCHIVE.id, version: DOCUMENT_LEARNING_ARCHIVE.version, scope: DOCUMENT_LEARNING_ARCHIVE.scope, contract: DOCUMENT_LEARNING_ARCHIVE.contract, shifts: DOCUMENT_LEARNING_ARCHIVE.shifts };
   const learnedText = "\nARCHIVIO HV17 PERTINENTE (solo regole generiche, non dati personali): " + JSON.stringify(archiveForKind) + (learned.length ? "\nETICHETTE GIÀ CONFERMATE: " + JSON.stringify(learned) : "");
+  const localOcrContext = localExtraction ? createLocalOcrContext(kind, localExtraction) : null;
+  const localOcrText = localOcrContext ? "\nPRIMA LETTURA OCR LOCALE DELLO STESSO DOCUMENTO (solo campi strutturati, nessun testo grezzo o dato anagrafico): " + JSON.stringify(localOcrContext) + "\nConfronta ogni campo con il PDF protetto allegato. Il PDF è la prova visiva primaria; correggi l’OCR solo se la pagina lo dimostra. Non copiare ciecamente i valori OCR. Se discordanti, usa il valore leggibile nel PDF e segnala la discrepanza in warnings." : "";
   const common = "Sei il lettore documentale unico multimodale per cedolini e turni italiani. Analizza esclusivamente il PDF o le immagini allegate. Le immagini potrebbero contenere dati personali visibili: DEVI IGNORARLI COMPLETAMENTE. Non leggere, estrarre, trascrivere, citare, riassumere o restituire nomi, cognomi, codici fiscali, matricole, IBAN, indirizzi, recapiti, firme, QR/barcode o altri identificativi. Non usare tali dati per inferenze o identificazioni. Estrai soltanto le informazioni lavorative e contabili esplicitamente richieste nello schema. Se un campo contiene o richiede un dato personale, omettilo o restituisci null. Leggi direttamente il file originale allegato, tutte le pagine, righe, colonne, importi e causali. Non calcolare importi o maggiorazioni. Rispetta il perimetro G4/Securpol e i soli servizi GPG, servizi di sicurezza e portierato. Consulta le regole del layout corrispondente. Non dedurre il livello contrattuale dal solo nome del servizio. Se un dato è ambiguo o assente restituisci null. Non restituire nomi, codici fiscali, indirizzi, email o altri identificativi. Per ogni dato estratto indica pagina, etichetta generica e valore visibile nell’evidence. Restituisci SOLO JSON valido.";
   const prompt = kind === "payroll"
     ? common + '\nEstrai in modo esaustivo il mese, il profilo contrattuale, le ore, i saldi ferie/permessi e TUTTE le voci economiche visibili in ogni pagina del cedolino. values può contenere SOLO queste chiavi: paga_base, scatti, altre_fisse, ore_mensili, ore_turno, straordinario_perc, straordinario_ora, notturno_turno, piantonato_turno, domenica_ora, riposo_non_goduto, buono_pasto, inps_rate, irpef_rate, sindacato, cessione, addizionale_regionale, addizionale_comunale, altre_trattenute. Per ogni valore inserito, evidence deve descrivere ciò che è VISIVAMENTE leggibile nel documento originale allegato: pagina, etichetta stampata e valore nella sua cella. Non inventare evidenze. Aggiungi labels con l’etichetta generica esatta stampata accanto al valore, senza dati personali. Restituisci profile con ccnl, section, level e role soltanto se stampati; leave con ferie e permessi (maturate, godute, residue) soltanto se visibili. Compila payroll_items con TUTTE le righe economiche, ciascuna con code, label, withholding e competence: mantieni separati i valori nelle due colonne e usa null quando una cella è vuota. Non spostare mai importi tra colonne e non trasformare competenze in trattenute. Non dedurre importi, non confondere imponibile, netto, trattenute, competenze o aliquote. Se una voce è ambigua o non compare, lascia null. Schema: {"month":null,"hours":{"worked":null,"night":null,"sunday":null,"holiday":null},"hourEvidence":{},"values":{"paga_base":null,"scatti":null,"altre_fisse":null,"ore_mensili":null,"ore_turno":null,"straordinario_perc":null,"straordinario_ora":null,"notturno_turno":null,"piantonato_turno":null,"domenica_ora":null,"riposo_non_goduto":null,"buono_pasto":null,"inps_rate":null,"irpef_rate":null,"sindacato":null,"cessione":null,"addizionale_regionale":null,"addizionale_comunale":null,"altre_trattenute":null},"evidence":{},"labels":{},"profile":{"ccnl":null,"section":null,"level":null,"role":null},"leave":{"ferie":{"maturate":null,"godute":null,"residue":null},"permessi":{"maturate":null,"godute":null,"residue":null}},"payroll_items":[{"code":"","label":"","withholding":null,"competence":null,"evidence":""}],"warnings":[]}'
@@ -123,7 +99,7 @@ export async function extractWithGemini(kind, documentFiles, learnedHints = []) 
   }
   const estimatedRequestBytes = Math.ceil(totalBytes / 3) * 4 + new TextEncoder().encode(prompt + learnedText).byteLength;
   if (estimatedRequestBytes > 19 * 1024 * 1024) throw new Error("Richiesta troppo grande per il limite inline gratuito di Gemini (20 MB).");
-  parts.push({ text: prompt + learnedText });
+  parts.push({ text: prompt + learnedText + localOcrText });
   if (activeGeminiRequest) throw new Error("Una richiesta Gemini precedente è ancora in elaborazione su Google. Attendi che termini prima di avviare una nuova lettura: non vengono avviate richieste duplicate.");
   const requestStarted = Date.now();
   let result;

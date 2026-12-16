@@ -13,6 +13,7 @@ test("loads dated HV17 GPG overtime, Sunday, holiday, night and rest rules", () 
   assert.equal(byCode.night_allowance_fixed.amount, 4.18);
   assert.equal(byCode.night_allowance_road.amount, 5.61);
   assert.equal(byCode.risk_allowance_fixed_day.amount, 0.65);
+  assert.equal(byCode.risk_allowance_road_day.amount, 3.12);
   assert.equal(byCode.worked_rest_recovery_by_day7.amount, 30);
   assert.equal(byCode.worked_rest_recovery_after_day7.amount, 40);
   assert.ok(rules.every(rule => rule.status === "source_verified"));

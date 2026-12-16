@@ -7,13 +7,22 @@ on:
       - "src/core/privacy/image-only-pdf.mjs"
       - "src/core/privacy/privacy-review-ui.mjs"
       - "src/core/privacy/reviewed-image-only-pdf.mjs"
+      - "src/core/privacy/document-ai-reconciliation.mjs"
+      - "tests/document-ai-reconciliation.test.mjs"
+      - "firebase-ai-reader.js"
+      - "src/core/privacy/gemini-shift-normalization.mjs"
+      - "tests/gemini-shift-normalization.test.mjs"
+      - "tests/browser/shift-pdfjs-import.html"
       - "tests/privacy-review-ui.test.mjs"
       - "tests/privacy-target-coverage.test.mjs"
+      - "tests/reviewed-image-only-pdf-verification.test.mjs"
       - "tests/image-only-pdf.test.mjs"
       - "tests/ocr-layout.test.mjs"
       - "shift-document-reader.js"
       - "tests/browser/shift-pdfjs-import.html"
       - "index.html"
+      - "sw.js"
+      - "tests/service-worker-cache-manifest.test.mjs"
       - "src/core/payroll/payroll-tax-summary.mjs"
       - "src/core/payroll/labour-consultant-engine.mjs"
       - "tests/payroll-tax-summary.test.mjs"
@@ -44,12 +53,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: Check Gemini reader syntax
+        run: |
+          cp firebase-ai-reader.js firebase-ai-reader.mjs
+          node --check firebase-ai-reader.mjs
       - name: Check reader module syntax
         run: |
           cp local-document-reader.js local-document-reader.mjs
           node --check local-document-reader.mjs
       - name: Run document parser tests
-        run: node --test tests/local-document-reader.test.mjs tests/shift-attendance-reconciliation.test.mjs tests/gpg-rest-cycle.test.mjs tests/shift-absence-causes.test.mjs tests/ocr-layout.test.mjs tests/image-only-pdf.test.mjs tests/privacy-review-ui.test.mjs tests/privacy-target-coverage.test.mjs
+        run: node --test tests/local-document-reader.test.mjs tests/shift-attendance-reconciliation.test.mjs tests/gpg-rest-cycle.test.mjs tests/shift-absence-causes.test.mjs tests/ocr-layout.test.mjs tests/image-only-pdf.test.mjs tests/privacy-review-ui.test.mjs tests/privacy-target-coverage.test.mjs tests/reviewed-image-only-pdf-verification.test.mjs tests/document-ai-reconciliation.test.mjs
       - name: Test riepilogo trattenute consulente del lavoro
         run: node --test tests/payroll-tax-summary.test.mjs
       - name: Test PDF.js reale e importazione turni in Chromium
@@ -96,15 +109,52 @@ jobs:
               "La revisione deve bloccare la conferma senza presa visione esplicita.");
             await review.getByRole("checkbox").check();
             await review.getByRole("button", { name: "Segna pagina controllata" }).click();
-            const downloadPromise = page.waitForEvent("download");
+            const downloadPromise = page.waitForEvent("download", { timeout: 90000 })
+              .then(download => ({ download }), error => ({ error }));
             await review.getByRole("button", { name: "Crea copia PDF oscurata" }).click();
-            const redactedDownload = await downloadPromise;
-            assert.equal(redactedDownload.suggestedFilename(), "documento-oscurato-non-verificato.pdf");
+            await page.waitForFunction(() => {
+              const text = document.querySelector('[role="dialog"]')?.innerText || "";
+              return text.includes("Copia PDF raster creata") || text.includes("Creazione copia non riuscita");
+            }, null, { timeout: 90000 });
+            const copyStatus = await review.locator("p").last().textContent();
+            assert.match(copyStatus || "", /Copia PDF raster creata/, "Creazione copia PDF fallita: " + (copyStatus || "stato non disponibile"));
+            const downloadResult = await downloadPromise;
+            assert.ok(downloadResult.download, "Download PDF non avviato: " + (downloadResult.error?.message || "evento mancante"));
+            assert.equal(downloadResult.download.suggestedFilename(), "documento-oscurato-non-verificato.pdf");
             await review.getByRole("button", { name: "Chiudi controllo" }).click();
+            // Closing is permitted only after the local IndexedDB save succeeds.
+            // Surface storage failure immediately instead of reporting a generic timeout.
+            await page.waitForFunction(() => {
+              const dialog = document.querySelector('[role="dialog"][aria-label="Revisione privacy documento"]');
+              if (!dialog) return true;
+              const button = [...dialog.querySelectorAll("button")].find(item => item.textContent.includes("Chiudi controllo"));
+              return Boolean(button?.dataset.closeState && button.dataset.closeState !== "saving");
+            }, null, { timeout: 15000 }).catch(async error => {
+              const dialog = page.locator('[role="dialog"][aria-label="Revisione privacy documento"]');
+              const detail = await dialog.innerText().catch(() => "dialog assente");
+              const stage = await dialog.getByRole("button", { name: "Chiudi controllo" }).getAttribute("data-close-state").catch(() => "stato non impostato");
+              throw new Error("Chiusura privacy bloccata (fase " + stage + "): " + detail.slice(-1000) + " | " + error.message);
+            });
+            const closeDialog = page.locator('[role="dialog"][aria-label="Revisione privacy documento"]');
+            if (await closeDialog.count()) {
+              const closeError = await closeDialog.innerText();
+              const stage = await closeDialog.getByRole("button", { name: "Chiudi controllo" }).getAttribute("data-close-state");
+              throw new Error("Chiusura privacy non completata (fase " + stage + "): " + closeError.slice(-1200));
+            }
+            // Wait until the fixture has resumed after the first close (including PDF.js cleanup)
+            // before opening a second review against the same source File.
+            await page.waitForFunction(() => window.__privacyReviewTestFirstClosed === true, null, { timeout: 15000 });
+            await page.waitForFunction(() => window.__privacyReviewTestFile?.size > 0, null, { timeout: 5000 });
+            await page.evaluate(() => {
+              window.__privacyReviewReopenPromise = import("/src/core/privacy/privacy-review-ui.mjs").then(({ openPrivacyReview }) =>
+                openPrivacyReview({ file: window.__privacyReviewTestFile, review: window.__privacyReviewTestState })
+              );
+            });
             const reopenedReview = page.locator('[role="dialog"][aria-label="Revisione privacy documento"]');
             await reopenedReview.waitFor({ state: "visible", timeout: 30000 });
             await reopenedReview.getByRole("button", { name: "Pagina controllata ✓" }).waitFor({ state: "visible", timeout: 10000 });
             await reopenedReview.getByRole("button", { name: "Chiudi controllo" }).click();
+            await page.evaluate(() => window.__privacyReviewReopenPromise);
             await page.waitForFunction(() => /^(PASS|FAIL)/.test(document.querySelector("#status")?.textContent || ""), null, { timeout: 60000 });
             const status = await page.locator("#status").textContent();
             const details = await page.locator("#result").textContent();
@@ -139,3 +189,5 @@ jobs:
           curl -fsSI --retry 2 "https://tessdata.projectnaptha.com/4.0.0/ita.traineddata.gz" >/dev/null
       - name: Check service worker syntax
         run: node --check sw.js
+      - name: Verify PWA cache manifest and version alignment
+        run: node --test tests/service-worker-cache-manifest.test.mjs

@@ -26,6 +26,124 @@ export function validatePrivacyTargetCoverage(targetsByPage, masksByPage, thresh
   return true;
 }
 
+/**
+ * Reopens the generated PDF with PDF.js and rejects active content, attachments,
+ * document metadata, annotations, or any extractable text. This is a structural
+ * check only: it cannot prove that the rendered pixels contain no personal data.
+ */
+export async function verifyImageOnlyPdfDocument(pdfDocument, expectedPageCount) {
+  if (!pdfDocument || !Number.isInteger(expectedPageCount) || expectedPageCount < 1 ||
+      typeof pdfDocument.getMetadata !== "function" ||
+      typeof pdfDocument.getPage !== "function") {
+    throw new TypeError("Verifica strutturale PDF non disponibile.");
+  }
+  if (pdfDocument.numPages !== expectedPageCount) {
+    throw new Error("Numero di pagine diverso da quello atteso nella copia oscurata.");
+  }
+  // PDF.js 4.x non espone getAttachments/getJavaScript in tutte le build.
+  // L'output è prodotto dal nostro serializer minimale (Catalog/Pages/Page/Contents/Image);
+  // quando le API opzionali sono disponibili le usiamo comunque come controllo aggiuntivo.
+  const [metadata, attachments, javaScript] = await Promise.all([
+    pdfDocument.getMetadata(),
+    typeof pdfDocument.getAttachments === "function" ? pdfDocument.getAttachments() : null,
+    typeof pdfDocument.getJavaScript === "function" ? pdfDocument.getJavaScript() : null
+  ]);
+  if (metadata?.metadata) throw new Error("La copia PDF contiene metadati XMP.");
+  const info = metadata?.info || {};
+  const personalMetadataKeys = ["Title", "Author", "Subject", "Keywords", "Creator", "Producer", "CreationDate", "ModDate", "Trapped"];
+  if (personalMetadataKeys.some(key => info[key] !== undefined && info[key] !== null && String(info[key]).trim() !== "")) {
+    throw new Error("La copia PDF contiene campi di metadati documento.");
+  }
+  if (attachments && Object.keys(attachments).length) throw new Error("La copia PDF contiene allegati incorporati.");
+  if (javaScript && (Array.isArray(javaScript) ? javaScript.length : true)) throw new Error("La copia PDF contiene JavaScript.");
+  for (let pageNumber = 1; pageNumber <= expectedPageCount; pageNumber++) {
+    const page = await pdfDocument.getPage(pageNumber);
+    try {
+      const [textContent, annotations] = await Promise.all([
+        page.getTextContent(), page.getAnnotations({ intent: "display" })
+      ]);
+      if (textContent.items.length) throw new Error("La copia PDF contiene testo estraibile nella pagina " + pageNumber + ".");
+      if (annotations.length) throw new Error("La copia PDF contiene annotazioni nella pagina " + pageNumber + ".");
+    } finally {
+      page.cleanup?.();
+    }
+  }
+  return {
+    pageCount: expectedPageCount,
+    extractableTextItems: 0,
+    annotations: 0,
+    attachments: 0,
+    javaScript: false,
+    documentMetadata: false,
+    structuralCheck: "passed",
+    pixelPrivacyAudit: "required",
+    safeToShare: false
+  };
+}
+
+/**
+ * Re-renders every page of the serialized PDF and samples the interior of every
+ * requested mask. This proves that the opaque masks survived PDF serialization;
+ * it does not detect unlisted personal data elsewhere on the page.
+ */
+export async function verifyRedactionMaskPixels(pdfDocument, masksByPage, expectedPageCount, scale = 1.7) {
+  if (!pdfDocument || typeof pdfDocument.getPage !== "function" ||
+      !Array.isArray(masksByPage) || !Number.isInteger(expectedPageCount) ||
+      expectedPageCount < 1 || typeof document === "undefined") {
+    throw new TypeError("Verifica pixel delle maschere non disponibile.");
+  }
+  const masks = new Map();
+  for (const entry of masksByPage) {
+    const pageNumber = Number(entry?.pageNumber);
+    if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > expectedPageCount ||
+        masks.has(pageNumber) || !Array.isArray(entry?.masks)) {
+      throw new TypeError("Maschere non valide per la verifica pixel.");
+    }
+    masks.set(pageNumber, entry.masks);
+  }
+  let masksChecked = 0, pixelsChecked = 0;
+  for (let pageNumber = 1; pageNumber <= expectedPageCount; pageNumber++) {
+    const page = await pdfDocument.getPage(pageNumber);
+    const viewport = page.getViewport({ scale });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.ceil(viewport.width);
+    canvas.height = Math.ceil(viewport.height);
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) throw new Error("Canvas non disponibile per la verifica pixel.");
+    try {
+      await page.render({ canvasContext: context, viewport }).promise;
+      for (const mask of masks.get(pageNumber) || []) {
+        const values = [mask?.x0, mask?.y0, mask?.x1, mask?.y1].map(Number);
+        if (!values.every(Number.isFinite) || values[0] < 0 || values[1] < 0 ||
+            values[2] > 1 || values[3] > 1 || values[2] <= values[0] || values[3] <= values[1]) {
+          throw new Error("Maschera con coordinate non valide nella pagina " + pageNumber + ".");
+        }
+        const x0 = Math.ceil(values[0] * canvas.width), y0 = Math.ceil(values[1] * canvas.height);
+        const x1 = Math.floor(values[2] * canvas.width), y1 = Math.floor(values[3] * canvas.height);
+        if (x1 - x0 < 3 || y1 - y0 < 3) throw new Error("Maschera troppo piccola per la verifica pixel nella pagina " + pageNumber + ".");
+        // Inspect every pixel, in one scanline at a time to keep memory bounded.
+        // JPEG edge bleed is tolerated only up to the documented near-black threshold.
+        for (let y = y0; y < y1; y++) {
+          const row = context.getImageData(x0, y, x1 - x0, 1).data;
+          for (let offset = 0; offset < row.length; offset += 4) {
+            if (row[offset] > 40 || row[offset + 1] > 40 || row[offset + 2] > 40) {
+              throw new Error("Maschera non nera in un pixel del PDF finale: pagina " + pageNumber + ".");
+            }
+            pixelsChecked++;
+          }
+        }
+        masksChecked++;
+      }
+    } finally {
+      canvas.width = 0;
+      canvas.height = 0;
+      page.cleanup?.();
+    }
+  }
+  if (masksChecked < 1 || pixelsChecked < 1) throw new Error("Nessuna maschera verificata nei pixel del PDF finale.");
+  return { pagesRendered: expectedPageCount, masksChecked, pixelsChecked, pixelMaskAudit: "full-mask-pixels-passed", fullPagePrivacyAudit: "manual-review-required" };
+}
+
 const PDFJS_CDN = "https://cdn.jsdelivr.net/npm/pdfjs-dist@" + PDFJS_VERSION + "/build/";
 let pdfjsPromise;
 async function loadPdfJs() {
@@ -111,10 +229,26 @@ export async function buildReviewedImageOnlyPdf({
       });
     }
     const output = buildImageOnlyPdf(pages);
+    // PDF.js transfers its input buffer to the worker. Verify a copy so the
+    // original output bytes remain available to the caller for Blob/download.
+    const verificationBytes = output.bytes instanceof Uint8Array
+      ? output.bytes.slice()
+      : new Uint8Array(output.bytes).slice();
+    const verificationDocument = await pdfjs.getDocument({ data: verificationBytes }).promise;
+    let structuralVerification;
+    try {
+      structuralVerification = await verifyImageOnlyPdfDocument(verificationDocument, pageCount);
+      structuralVerification.pixelMaskVerification = await verifyRedactionMaskPixels(
+        verificationDocument, masksByPage, pageCount, scale
+      );
+    } finally {
+      try { await verificationDocument.destroy(); } catch {}
+    }
     return {
       bytes:output.bytes,pageCount:output.pageCount,maskCount:totalMasks,
       pagesRasterized:pages.length,allPagesReviewed:true,
-      metadataStatus:"jpeg-metadata-markers-checked",
+      metadataStatus:"jpeg-and-pdf-structure-checked",
+      structuralVerification,
       textLayer:false,safeToShare:false,shareAuthorized:false,
       reviewRequired:true
     };

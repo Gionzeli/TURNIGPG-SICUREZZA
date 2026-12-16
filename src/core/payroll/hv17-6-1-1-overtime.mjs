@@ -1,6 +1,12 @@
 import { segmentShiftTime } from "./shift-premium-engine.mjs";
 
 const DAILY_LIMIT_MINUTES = 7 * 60 + 15;
+const WORKED_TYPES = new Set(["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato"]);
+
+function isWorkedShift(shift) {
+  const type = String(shift?.type || "turno").toLowerCase();
+  return WORKED_TYPES.has(type) || (shift?.rest_worked === true && ["weekly_rest", "compensatory_rest"].includes(shift?.rest_role));
+}
 
 /**
  * Analyzes daily overtime candidates only when the HV17 6+1+1 system is
@@ -20,7 +26,7 @@ export function analyzeHv17SixPlusOnePlusOne({
   const authorized = new Set(authorizedOvertimeDates);
   const daily = new Map();
   for (const shift of shifts) {
-    if (!shift || !shift.date || !shift.start_time || !shift.end_time) continue;
+    if (!shift || !shift.date || !shift.start_time || !shift.end_time || !isWorkedShift(shift)) continue;
     const segments = segmentShiftTime(shift);
     const minutes = segments.reduce((sum, segment) => sum + segment.minutes, 0);
     daily.set(shift.date, (daily.get(shift.date) || 0) + minutes);

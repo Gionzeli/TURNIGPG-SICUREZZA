@@ -15,7 +15,7 @@
     import { readLocalDocument as readShiftDocument } from "../../shift-document-reader.js";
     import { readLocalDocument as readPayrollDocument } from "../../local-document-reader.js";
     import { buildImageOnlyPdf, renderPdfPageToMaskedJpeg } from "../../src/core/privacy/image-only-pdf.mjs";
-    import { openPrivacyReview } from "../../src/core/privacy/privacy-review-ui.mjs";
+    import { openPrivacyReview, hashPrivacyReviewDocument } from "../../src/core/privacy/privacy-review-ui.mjs";
     import { buildReviewedImageOnlyPdf } from "../../src/core/privacy/reviewed-image-only-pdf.mjs";
     const status = document.querySelector("#status");
     const result = document.querySelector("#result");
@@ -63,6 +63,8 @@
         ]);
         const file = new File([bytes], "facsimile-turni.pdf", { type: "application/pdf" });
         const parsed = await readShiftDocument(file, "s", status);
+        window.__privacyReviewTestFile = file;
+        window.__privacyReviewTestState = parsed.privacyReview;
         const shifts = parsed.shifts;
         if (!parsed.privacyReview || parsed.privacyReview.safeToShare !== false || parsed.privacyReview.completenessVerified !== false) {
           throw new Error("Revisione privacy fail-closed non collegata al lettore turni.");
@@ -75,18 +77,20 @@
           }
         };
         const visualReview = await openPrivacyReview({ file, review: parsed.privacyReview });
-        if (visualReview.manualMaskCount !== 1 || visualReview.shareAuthorized !== false ||
+        window.__privacyReviewTestFirstClosed = true;
+        if (!(visualReview.redactedPdfBlob instanceof Blob) || visualReview.redactedPdfBlob.type !== "application/pdf" ||
+            visualReview.redactedPdfBlob.size <= 0 ||
+            visualReview.redactionBuild?.safeToShare !== false || visualReview.redactionBuild?.shareAuthorized !== false ||
+            visualReview.redactionBuild?.sourceDocumentHash !== await hashPrivacyReviewDocument(file) ||
+            visualReview.redactionBuild?.redactedDocumentHash !== await hashPrivacyReviewDocument(visualReview.redactedPdfBlob) ||
+            visualReview.manualMaskCount !== 1 || visualReview.shareAuthorized !== false ||
             visualReview.confirmedPageNumbers?.[0] !== 1 ||
             visualReview.masksCoordinateSpace !== "normalized-page-fraction-0-to-1" ||
             visualReview.masksByPage?.[0]?.masks?.length !== 1) {
           throw new Error("La revisione visiva locale non ha conservato le maschere temporanee o il blocco di condivisione: "+JSON.stringify(visualReview));
         }
-        const reopenedReview = await openPrivacyReview({
-          file, review: parsed.privacyReview
-        });
-        if (reopenedReview.manualMaskCount !== 1 || reopenedReview.confirmedPageNumbers?.[0] !== 1) {
-          throw new Error("La revisione privacy non ha ripristinato maschere e conferme da IndexedDB dopo la riapertura.");
-        }
+        // The Playwright browser test reopens the review after verifying that
+        // the first dialog has closed. Avoid opening a second dialog here too.
         globalThis.BarcodeDetector = NativeBarcodeDetector;
         const byType = type => shifts.filter(item => item.type === type);
         const has = (type, date, hours) => shifts.some(item => item.type === type && item.date === date && (hours === undefined || item.hours === hours));
@@ -153,10 +157,19 @@
           file, confirmedPageNumbers: visualReview.confirmedPageNumbers,
           masksByPage: visualReview.masksByPage, privacyTargetsByPage: visualReview.privacyTargetsByPage, scale: 1.7, quality: 1
         });
-        if (reviewedOutput.safeToShare !== false || reviewedOutput.shareAuthorized !== false ||
-            reviewedOutput.maskCount !== 1 || reviewedOutput.pagesRasterized !== 1) {
+        if (!(reviewedOutput.bytes instanceof Uint8Array) || reviewedOutput.bytes.byteLength <= 0 ||
+            reviewedOutput.safeToShare !== false || reviewedOutput.shareAuthorized !== false ||
+            reviewedOutput.maskCount !== 1 || reviewedOutput.pagesRasterized !== 1 ||
+            reviewedOutput.structuralVerification?.pixelMaskVerification?.pixelMaskAudit !== "full-mask-pixels-passed" ||
+            reviewedOutput.structuralVerification?.pixelMaskVerification?.masksChecked !== 1 ||
+            !(reviewedOutput.structuralVerification?.pixelMaskVerification?.pixelsChecked > 0)) {
           throw new Error("Il PDF oscurato di prova non ha mantenuto i vincoli fail-closed: " + JSON.stringify(reviewedOutput));
         }
+        const uiGeneratedDoc = await pdfjs.getDocument({ data: new Uint8Array(await visualReview.redactedPdfBlob.arrayBuffer()) }).promise;
+        const uiGeneratedPage = await uiGeneratedDoc.getPage(1);
+        const uiGeneratedText = await uiGeneratedPage.getTextContent();
+        if (uiGeneratedText.items.length !== 0) throw new Error("La copia restituita dalla revisione UI contiene testo PDF estraibile.");
+        await uiGeneratedDoc.destroy();
         const reviewedDoc = await pdfjs.getDocument({ data: reviewedOutput.bytes }).promise;
         const reviewedPage = await reviewedDoc.getPage(1);
         const reviewedText = await reviewedPage.getTextContent();

@@ -8,7 +8,11 @@ function classify(item) {
   const code = String(item?.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   const label = normalize(item?.label);
   if (/buoni pasto|ticket restaurant|ticket pasto|contributo coasco\s*\(?fig\.?\)?/.test(label)) return "non_cash";
+  if (/cessione (del )?quinto|cessione salari|trattenuta quinto|delega(?:zione)? di pagamento|pignoramento/.test(label) || /400033/.test(code)) return "salary_assignment";
   if (/ZP9960/.test(code) || /arrotondamento mese precedente|arrotond mese pr/.test(label)) return "prior_month_rounding";
+  if (/F03326/.test(code) || /imposta sostitutiva/.test(label)) return "substitute_tax";
+  if (/Z00000/.test(code) || /contributo ivs/.test(label)) return "inps";
+  if (/Z00055|Z00071|000097/.test(code) || /contributo fis|contributo cigs|contr coasco/.test(label)) return "other_contributions";
   if (/F09110/.test(code) || /addizionale regionale/.test(label)) return "regional";
   if (/F09130|F09134|F09140/.test(code) || /addizionale comunale/.test(label)) return "municipal";
   if (/addizionale provinciale/.test(label)) return "provincial";
@@ -37,7 +41,7 @@ const cents = value => {
  */
 export function summarizePayrollWithholdings(lines = [], officialTotal = null) {
   if (!Array.isArray(lines)) throw new TypeError("lines must be an array");
-  const groups = Object.fromEntries(["inps","irpef","regional","municipal","provincial","prior_month_rounding","other"].map(key => [key, { cents: 0, count: 0, lines: [] }]));
+  const groups = Object.fromEntries(["inps","other_contributions","irpef","substitute_tax","regional","municipal","provincial","salary_assignment","prior_month_rounding","other"].map(key => [key, { cents: 0, count: 0, lines: [] }]));
   const nonDeductionAdjustments = [];
   const nonCashItems = [];
   let unreadableWithholdingLineCount = 0;
@@ -87,6 +91,6 @@ export function summarizePayrollWithholdings(lines = [], officialTotal = null) {
     : positiveWithholdingLineCount === 0 ? "detail_missing"
     : unreadableWithholdingLineCount > 0 ? "detail_incomplete"
     : Math.abs(classifiedCents - officialCents) <= 1 ? "matched" : "detail_difference";
-  result.note = "Somma delle sole trattenute positive leggibili nelle righe di dettaglio. Conguagli negativi e importi zero sono mostrati separatamente, non sommati come trattenute. Il confronto con il totale ufficiale è indicativo: righe mancanti o non riconosciute possono produrre differenze. Non calcola imposte o contributi dovuti.";
+  result.note = "Somma delle sole trattenute positive leggibili nelle righe di dettaglio. Le imposte sostitutive sono separate dall’IRPEF ordinaria. Conguagli negativi e importi zero sono mostrati separatamente, non sommati come trattenute. Il confronto con il totale ufficiale è indicativo: righe mancanti o non riconosciute possono produrre differenze. Non calcola imposte o contributi dovuti.";
   return result;
 }

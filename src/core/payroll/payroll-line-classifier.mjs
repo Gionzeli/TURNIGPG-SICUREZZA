@@ -25,6 +25,7 @@ const RULES = [
   ["prior_month_rounding_adjustment", /arrotondamento mese precedente|arrotond mese pr/],
   ["figurative_contribution", /contributo coasco\s*\(?fig\.?\)?/],
   ["seniority_step", /scatt[oi] anzianita|anzianita/],
+  ["salary_assignment", /cessione (del )?quinto|cessione salari|trattenuta quinto|delega(?:zione)? di pagamento|pignoramento/],
   ["base_pay", /paga base|minimo tabellare|minimo contrattuale/],
   ["social_contribution", /inps|contribut[oi] previdenzial|contributi sociali/],
   ["income_tax", /irpef|imposta sul reddito/],
@@ -54,6 +55,20 @@ export function analyzePayrollLines(lines = []) {
     label: line.label || "",
     competence: line.competence ?? null,
     withholding: line.withholding ?? null,
+    quantity: line.quantity ?? line.hours_days ?? line.ore_giorni ?? null,
+    unit: line.unit ?? line.unit_of_measure ?? null,
+    base: line.base ?? line.calculation_base ?? null,
+    rate: line.rate ?? line.aliquota ?? null,
+    period: line.period ?? null,
+    year_to_date: line.year_to_date ?? line.progressive ?? null,
+    accrued_quantity: line.accrued_quantity ?? line.accrued ?? line.maturato ?? null,
+    used_quantity: line.used_quantity ?? line.used ?? line.goduto ?? null,
+    opening_balance: line.opening_balance ?? line.initial_balance ?? line.residue_previous ?? null,
+    closing_balance: line.closing_balance ?? line.residual ?? line.residuo ?? line.balance ?? null,
+    balance_unit: line.balance_unit ?? line.unit ?? line.unit_of_measure ?? null,
+    source_page: line.source_page ?? line.page ?? null,
+    source_line: line.source_line ?? line.line_number ?? null,
+    original_text: line.original_text ?? line.raw_text ?? line.text ?? "",
     ...classifyPayrollLine(line)
   }));
   const counts = analyzed.reduce((result, line) => {

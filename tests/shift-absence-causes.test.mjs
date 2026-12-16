@@ -106,3 +106,24 @@ RIPOSO`;
   assert.ok(rows.some(x=>x.type==="turno" && x.start_time==="22:00" && x.end_time==="06:00" && x.hours===8));
   assert.equal(rows.filter(x=>x.type==="turno").length, 4);
 });
+
+
+test("riconosce riposo settimanale lavorato e compensativo lavorato con le rispettive causali",()=>{
+ const rows=parse(`mar 15/12/2026
+06:00-14:00
+RIPOSO LAVORATO VARCO ENNIO
+mer 16/12/2026
+14:00-22:00
+RIPOSO COMPENSATIVO LAVORATO PORTINERIA CENTRALE
+gio 17/12/2026
+—
+SMONTO`);
+ const weekly=rows.find(x=>x.date==="2026-12-15");
+ const compensatory=rows.find(x=>x.date==="2026-12-16");
+ const smonto=rows.find(x=>x.date==="2026-12-17");
+ assert.equal(weekly?.type,"riposo_lavorato");
+ assert.equal(weekly?.hours,8);
+ assert.equal(compensatory?.type,"riposo_compensativo_lavorato");
+ assert.equal(compensatory?.hours,8);
+ assert.equal(smonto?.type,"smonto");
+});

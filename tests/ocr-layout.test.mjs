@@ -336,3 +336,27 @@ test("flags repeated Securpol identity headers on every payroll page", () => {
   }
   assert.equal(review.safeToShare, false);
 });
+
+test("flags birth, identity document, vehicle and stamp labels with nearby values",()=>{
+ const review=buildPrivacyReview({
+  pageCount:1,
+  pdfTextLayoutPages:[{pageNumber:1,width:800,height:500,spans:[
+   {text:"Data di nascita:",bbox:{x0:20,y0:20,x1:120,y1:36}},
+   {text:"10/05/1985",bbox:{x0:126,y0:20,x1:205,y1:36}},
+   {text:"Luogo di nascita:",bbox:{x0:20,y0:60,x1:130,y1:76}},
+   {text:"Bari",bbox:{x0:136,y0:60,x1:175,y1:76}},
+   {text:"Documento di identita:",bbox:{x0:20,y0:100,x1:160,y1:116}},
+   {text:"AZ1234567",bbox:{x0:166,y0:100,x1:240,y1:116}},
+   {text:"Targa:",bbox:{x0:20,y0:140,x1:65,y1:156}},
+   {text:"AB123CD",bbox:{x0:71,y0:140,x1:130,y1:156}},
+   {text:"Timbro aziendale",bbox:{x0:20,y0:180,x1:150,y1:196}}
+  ]}]
+ });
+ const c=review.pages[0].candidates;
+ assert.ok(c.some(x=>x.category==="identity_value"&&x.associatedWithLabel&&x.bbox.x0===126));
+ assert.ok(c.some(x=>x.category==="identity_value"&&x.associatedWithLabel&&x.bbox.x0===136));
+ assert.ok(c.some(x=>x.category==="identity_value"&&x.associatedWithLabel&&x.bbox.x0===166));
+ assert.ok(c.some(x=>x.category==="identity_value"&&x.associatedWithLabel&&x.bbox.x0===71));
+ assert.ok(c.some(x=>x.category==="signature_label"));
+ assert.equal(review.safeToShare,false);
+});

@@ -38,6 +38,25 @@ test("daytime risk allowance is not combined with night allowance on the same se
   assert.equal(result.items.some(item => item.code === "risk_allowance_fixed_day"), false);
 });
 
+
+test("calculates daytime road and anti-robbery risk allowance only with explicit service flags", () => {
+  const road = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-09-01",
+    shifts: [{ date: "2026-09-18", type: "turno", start_time: "06:00", end_time: "14:00", is_road_transport: true }]
+  });
+  const bank = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-09-01",
+    shifts: [{ date: "2026-09-19", type: "turno", start_time: "06:00", end_time: "14:00", is_bank_anti_robbery: true }]
+  });
+  assert.equal(road.items.find(item => item.code === "risk_allowance_road_day").amountCents, 312);
+  assert.equal(bank.items.find(item => item.code === "risk_allowance_road_day").amountCents, 312);
+  const unknown = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-09-01",
+    shifts: [{ date: "2026-09-20", type: "turno", start_time: "06:00", end_time: "14:00", post: "Ronda ispettiva" }]
+  });
+  assert.equal(unknown.items.some(item => item.code === "risk_allowance_road_day"), false);
+});
+
 test("ignores unworked rest and leave days", () => {
   const result = calculateHv17GpgFixedAllowances({
     competenceDate: "2026-09-01",
@@ -129,4 +148,27 @@ test("keeps road-night and fixed-day qualifications separate on the same service
   assert.equal(result.items.some(item => item.code === "night_allowance_road"), true);
   assert.equal(result.items.some(item => item.code === "risk_allowance_fixed_day"), true);
   assert.equal(result.items.some(item => item.code === "night_allowance_fixed"), false);
+});
+
+test("excludes timed leave and non-work rest rows from fixed allowance calculations", () => {
+  const result = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-09-01",
+    shifts: [
+      { date: "2026-09-06", type: "turno", start_time: "22:00", end_time: "06:00", is_piantonato: true },
+      { date: "2026-09-07", type: "ferie", start_time: "22:00", end_time: "06:00", is_piantonato: true }
+    ]
+  });
+  assert.equal(result.items.filter(item => item.date === "2026-09-07").length, 0);
+});
+
+test("includes user-confirmed generic worked rest in fixed allowance calculations", () => {
+  const result = calculateHv17GpgFixedAllowances({
+    competenceDate: "2026-09-01",
+    shifts: [{
+      date: "2026-09-06", type: "riposo", rest_role: "weekly_rest",
+      rest_worked: true, cycle_basis: "user_confirmed",
+      start_time: "22:00", end_time: "06:00", is_piantonato: true
+    }]
+  });
+  assert.equal(result.items.some(item => item.date === "2026-09-06"), true);
 });

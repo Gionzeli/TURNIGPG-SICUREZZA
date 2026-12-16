@@ -222,7 +222,7 @@ export async function openPrivacyReview({ file, review } = {}) {
   const manualMasks = new Map();
   const pageSizes = new Map();
   const reviewedPages = new Set(Array.isArray(review?.confirmedPageNumbers) ? review.confirmedPageNumbers.map(Number) : []);
-  for (const entry of Array.isArray(review?.manualMasksByPage) ? review.manualMasksByPage : []) {
+  for (const entry of (Array.isArray(review?.masksByPage) ? review.masksByPage : Array.isArray(review?.manualMasksByPage) ? review.manualMasksByPage : [])) {
     const number=Number(entry?.pageNumber);
     if(!Number.isInteger(number)||number<1||!Array.isArray(entry?.masks))continue;
     const valid=entry.masks.filter(mask=>{
@@ -237,7 +237,7 @@ export async function openPrivacyReview({ file, review } = {}) {
     if (!candidatesByPage.has(item.pageNumber)) candidatesByPage.set(item.pageNumber,[]);
     candidatesByPage.get(item.pageNumber).push(item);
   }
-  let pdf=null, imageBitmap=null, settled=false, resolveClosed, documentHash=null, storageStatus="Salvataggio locale non ancora verificato.";
+  let pdf=null, imageBitmap=null, settled=false, resolveClosed, documentHash=null, redactedPdfBlob=null, redactionBuild=null, storageStatus="Salvataggio locale non ancora verificato.";
   const closed = new Promise(resolve => { resolveClosed = resolve; });
   const ctx=canvas.getContext("2d",{alpha:false});
   const getMasks=number=>manualMasks.get(number)||[];
@@ -264,13 +264,24 @@ export async function openPrivacyReview({ file, review } = {}) {
   };
   const closeDialog=async()=>{
     if(settled)return;
-    await persistReview();
+    close.dataset.closeState="saving";
+    status.textContent="Salvataggio revisione privacy…";
+    const saved=await persistReview();
     if(settled)return;
+    if(saved===false){
+      close.dataset.closeState="save-failed";
+      status.textContent="Impossibile salvare la revisione privacy sul dispositivo. Controlla la memoria locale e riprova: il controllo resta aperto.";
+      return;
+    }
+    close.dataset.closeState="waiting-render";
+    // Finish queued PDF.js rendering before destroying its worker. Barcode
+    // detection is bounded separately, so this wait should be short.
+    try{await Promise.race([renderQueue.catch(()=>{}),new Promise(resolve=>setTimeout(resolve,5000))])}catch{}
+    close.dataset.closeState="closing";
     settled=true;overlay.remove();
-    // Wait for PDF.js teardown before resolving close: immediate reopen must not
-    // race worker cleanup and cancel the next document's page render.
     try{await pdf?.destroy?.()}catch{}
     try{imageBitmap?.close?.()}catch{}
+    close.dataset.closeState="closed";
     resolveClosed({
       closed:true,
       manualMaskCount:[...manualMasks.values()].reduce((n,list)=>n+list.length,0),
@@ -280,7 +291,9 @@ export async function openPrivacyReview({ file, review } = {}) {
       confirmedPageNumbers:[...reviewedPages].sort((a,b)=>a-b),
       masksCoordinateSpace:"normalized-page-fraction-0-to-1",
       privacyTargetsByPage:[...privacyTargetsByPage.entries()].map(([number,targets])=>({pageNumber:number,targets:targets.map(target=>({x0:target.x0,y0:target.y0,x1:target.x1,y1:target.y1}))})),
-      shareAuthorized:false
+      shareAuthorized:false,
+      redactedPdfBlob,
+      redactionBuild
     });
   };
   close.addEventListener("click",closeDialog);
@@ -295,11 +308,13 @@ export async function openPrivacyReview({ file, review } = {}) {
         file,confirmedPageNumbers:[...reviewedPages],masksByPage,privacyTargetsByPage:[...privacyTargetsByPage.entries()].map(([number,targets])=>({pageNumber:number,targets:targets.map(target=>({x0:target.x0,y0:target.y0,x1:target.x1,y1:target.y1}))})),scale:1.7,quality:0.92
       });
       const blob=new Blob([output.bytes],{type:"application/pdf"});
+      redactedPdfBlob=blob;
+      redactionBuild={sourceDocumentHash:documentHash,redactedDocumentHash:await hashPrivacyReviewDocument(blob),pageCount:output.pageCount,maskCount:output.maskCount,pagesRasterized:output.pagesRasterized,allPagesReviewed:output.allPagesReviewed,metadataStatus:output.metadataStatus,structuralVerification:output.structuralVerification,textLayer:output.textLayer,safeToShare:false,shareAuthorized:false,reviewRequired:true,pixelPrivacyAudit:"required"};
       const url=URL.createObjectURL(blob),link=document.createElement("a");
       link.href=url;link.download="documento-oscurato-non-verificato.pdf";
       document.body.appendChild(link);link.click();link.remove();
       setTimeout(()=>URL.revokeObjectURL(url),30000);
-      status.textContent="Copia PDF raster creata sul dispositivo. Pagine: "+output.pagesRasterized+"; aree oscurate: "+output.maskCount+". È ancora NON VERIFICATA e non autorizzata per Gemini.";
+      status.textContent="Copia PDF raster creata. Verifica strutturale superata e maschere ricontrollate nei pixel del PDF finale. Pagine: "+output.pagesRasterized+"; aree oscurate: "+output.maskCount+". Il controllo visivo completo di tutti i dati personali resta obbligatorio: NON autorizzata per Gemini.";
     }catch(error){
       status.textContent="Creazione copia non riuscita: "+(error?.message||"errore locale")+". Nessun documento è stato inviato.";
     }finally{
@@ -342,7 +357,15 @@ export async function openPrivacyReview({ file, review } = {}) {
   });
   canvas.addEventListener("pointercancel",()=>{drawing=false;start=null;renderPage()});
 
-  async function renderPage() {
+  // Serialize PDF.js renders: resizing/reusing the same canvas while a prior
+  // render task is active makes PDF.js reject with RenderingCancelledException.
+  let renderQueue=Promise.resolve();
+  function renderPage(){
+    const queued=renderQueue.catch(()=>{}).then(renderPageNow);
+    renderQueue=queued;
+    return queued;
+  }
+  async function renderPageNow() {
     canvas.dataset.ready="false";
     status.textContent="Caricamento pagina "+pageNumber+"…";
     prev.disabled=pageNumber<=1; next.disabled=pageNumber>=pageCount;
@@ -362,7 +385,13 @@ export async function openPrivacyReview({ file, review } = {}) {
       ctx.drawImage(imageBitmap,0,0,canvas.width,canvas.height);
       currentPage={width:canvas.width,height:canvas.height};
     }
-    const barcodeScan=await detectBarcodesOnCanvas(canvas);
+    // BarcodeDetector is optional and may stall on some mobile/browser builds.
+    // It must never hold the PDF render queue open or prevent the user from closing
+    // the local privacy review. A timeout is treated as "manual check required".
+    const barcodeScan=await Promise.race([
+      detectBarcodesOnCanvas(canvas),
+      new Promise(resolve=>setTimeout(()=>resolve({status:"timeout",candidates:[]}),2500))
+    ]);
     const privacyTargets=[];
     for(const barcode of barcodeScan.candidates){
       privacyTargets.push({x0:barcode.bbox.x0/canvas.width,y0:barcode.bbox.y0/canvas.height,
@@ -403,6 +432,7 @@ export async function openPrivacyReview({ file, review } = {}) {
       (barcodeScan.status==="detected"?"Rilevati "+barcodeScan.candidates.length+" possibili QR/barcode: controllali e oscurali manualmente. ":
        barcodeScan.status==="unsupported"?"Rilevamento QR/barcode non supportato da questo browser: controllo visivo obbligatorio. ":
        barcodeScan.status==="error"?"Controllo automatico QR/barcode non riuscito: verifica a vista. ":
+       barcodeScan.status==="timeout"?"Rilevamento QR/barcode scaduto: verifica manuale obbligatoria. ":
        "Nessun QR/barcode rilevato automaticamente; il controllo visivo resta obbligatorio. ")+
       (reviewedPages.has(pageNumber)?" Pagina contrassegnata come controllata.":" Pagina non ancora confermata.");
     count.textContent="Pagine controllate: "+reviewedPages.size+"/"+pageCount+". Candidati ricalcolati: "+privacyTargetsByPage.size+"/"+pageCount+". Aree manuali aggiunte: "+[...manualMasks.values()].reduce((n,list)=>n+list.length,0)+". I candidati ambra non sono ancora maschere applicate.";

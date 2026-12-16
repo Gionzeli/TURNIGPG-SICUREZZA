@@ -7,6 +7,12 @@ import { summarizeShiftTime, segmentShiftTime } from "./shift-premium-engine.mjs
 import { getHv17GpgEconomicRules } from "./hv17-gpg-economic-rules.mjs";
 
 const roundCents = value => Math.round((value + Number.EPSILON) * 100);
+const WORKED_TYPES = new Set(["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato"]);
+
+function isWorkedShift(shift) {
+  const type = String(shift?.type || "turno").toLowerCase();
+  return WORKED_TYPES.has(type) || (shift?.rest_worked === true && ["weekly_rest", "compensatory_rest"].includes(shift?.rest_role));
+}
 
 export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, holidays = [] } = {}) {
   if (!Array.isArray(shifts)) throw new TypeError("shifts must be an array");
@@ -16,10 +22,10 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
   const nightRule = rule("night_allowance_fixed");
   const roadNightRule = rule("night_allowance_road");
   const riskRule = rule("risk_allowance_fixed_day");
+  const roadDayRiskRule = rule("risk_allowance_road_day");
   const competenceMonth = String(competenceDate).slice(0, 7);
   const eligible = shifts.filter(shift =>
-    shift && shift.type !== "riposo" && shift.type !== "riposo_compensativo" &&
-    shift.type !== "ferie" && shift.type !== "permesso" &&
+    shift && isWorkedShift(shift) &&
     shift.start_time && shift.end_time
   );
   const byServiceDate = new Map();
@@ -37,10 +43,12 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
     // Per-service fixed allowances belong to the service-start month.
     if (!String(date).startsWith(competenceMonth)) continue;
     const summary = summarizeShiftTime(shift, { holidays });
-    const day = byServiceDate.get(date) || { fixedNightMinutes: 0, fixedDayMinutes: 0, roadNightMinutes: 0 };
+    const day = byServiceDate.get(date) || { fixedNightMinutes: 0, fixedDayMinutes: 0, roadNightMinutes: 0, roadDayMinutes: 0 };
     const dayMinutes = summary.totalMinutes - summary.nightMinutes;
-    if (shift.is_road_transport === true) day.roadNightMinutes += summary.nightMinutes;
-    else if (shift.is_piantonato === true) {
+    if (shift.is_road_transport === true || shift.is_bank_anti_robbery === true) {
+      if (summary.nightMinutes > 0) day.roadNightMinutes += summary.nightMinutes;
+      else day.roadDayMinutes += dayMinutes;
+    } else if (shift.is_piantonato === true) {
       day.fixedNightMinutes += summary.nightMinutes;
       day.fixedDayMinutes += dayMinutes;
     } else if (summary.nightMinutes > 0) {
@@ -52,24 +60,45 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
   const items = [];
   let totalCents = 0;
   for (const [date, minutes] of sundayMinutes) {
+    if (!sundayRule) {
+      pending.push({ date, code: "sunday_allowance", minutes, status: "rule_outside_validity", evidence: "Tariffa contrattuale non disponibile per la data di competenza; nessun importo stimato." });
+      continue;
+    }
     const amountCents = roundCents((minutes / 60) * sundayRule.amount);
     items.push({ date, code: "sunday_allowance", label: sundayRule.label, minutes, rate: sundayRule.amount, amountCents, status: "calculated", ruleId: sundayRule.id, evidence: "Ore attribuite alla domenica effettiva di calendario, anche se il turno è iniziato il giorno precedente." });
     totalCents += amountCents;
   }
   for (const [date, day] of byServiceDate) {
     if (day.roadNightMinutes > 0) {
-      const amountCents = roundCents(roadNightRule.amount);
-      items.push({ date, code: "night_allowance_road", label: roadNightRule.label, minutes: day.roadNightMinutes, amountCents, status: "calculated", ruleId: roadNightRule.id, evidence: "Flag trasporto/scorta valori o zona stradale esplicitamente registrato; una quota per giornata di servizio." });
-      totalCents += amountCents;
+      if (!roadNightRule) pending.push({ date, code: "night_allowance_road", minutes: day.roadNightMinutes, status: "rule_outside_validity", evidence: "Tariffa contrattuale non disponibile per la data di competenza." });
+      else {
+        const amountCents = roundCents(roadNightRule.amount);
+        items.push({ date, code: "night_allowance_road", label: roadNightRule.label, minutes: day.roadNightMinutes, amountCents, status: "calculated", ruleId: roadNightRule.id, evidence: "Flag trasporto/scorta valori o zona stradale esplicitamente registrato; una quota per giornata di servizio." });
+        totalCents += amountCents;
+      }
+    }
+    if (day.roadDayMinutes > 0 && day.roadNightMinutes === 0) {
+      if (!roadDayRiskRule) pending.push({ date, code: "risk_allowance_road_day", minutes: day.roadDayMinutes, status: "rule_outside_validity", evidence: "Tariffa contrattuale non disponibile per la data di competenza." });
+      else {
+        const amountCents = roundCents(roadDayRiskRule.amount);
+        items.push({ date, code: "risk_allowance_road_day", label: roadDayRiskRule.label, minutes: day.roadDayMinutes, amountCents, status: "calculated", ruleId: roadDayRiskRule.id, evidence: "Flag esplicito zona stradale / trasporto e scorta valori / piantonamento bancario antirapina diurno; una quota per giornata di servizio." });
+        totalCents += amountCents;
+      }
     }
     if (day.fixedNightMinutes > 0) {
-      const amountCents = roundCents(nightRule.amount);
-      items.push({ date, code: "night_allowance_fixed", label: nightRule.label, minutes: day.fixedNightMinutes, amountCents, status: "calculated", ruleId: nightRule.id, evidence: "Flag piantonamento fisso esplicitamente registrato sul turno notturno; una quota per giornata di servizio." });
-      totalCents += amountCents;
+      if (!nightRule) pending.push({ date, code: "night_allowance_fixed", minutes: day.fixedNightMinutes, status: "rule_outside_validity", evidence: "Tariffa contrattuale non disponibile per la data di competenza." });
+      else {
+        const amountCents = roundCents(nightRule.amount);
+        items.push({ date, code: "night_allowance_fixed", label: nightRule.label, minutes: day.fixedNightMinutes, amountCents, status: "calculated", ruleId: nightRule.id, evidence: "Flag piantonamento fisso esplicitamente registrato sul turno notturno; una quota per giornata di servizio." });
+        totalCents += amountCents;
+      }
     } else if (day.fixedDayMinutes > 0) {
-      const amountCents = roundCents(riskRule.amount);
-      items.push({ date, code: "risk_allowance_fixed_day", label: riskRule.label, minutes: day.fixedDayMinutes, amountCents, status: "calculated", ruleId: riskRule.id, evidence: "Flag piantonamento fisso esplicitamente registrato sul turno diurno; servizio diurno senza fascia notturna." });
-      totalCents += amountCents;
+      if (!riskRule) pending.push({ date, code: "risk_allowance_fixed_day", minutes: day.fixedDayMinutes, status: "rule_outside_validity", evidence: "Tariffa contrattuale non disponibile per la data di competenza." });
+      else {
+        const amountCents = roundCents(riskRule.amount);
+        items.push({ date, code: "risk_allowance_fixed_day", label: riskRule.label, minutes: day.fixedDayMinutes, amountCents, status: "calculated", ruleId: riskRule.id, evidence: "Flag piantonamento fisso esplicitamente registrato sul turno diurno; servizio diurno senza fascia notturna." });
+        totalCents += amountCents;
+      }
     }
   }
   return {

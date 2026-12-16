@@ -16,13 +16,24 @@ import { getHv17SalaryComponents } from "./hv17-salary-tables.mjs";
 import { getHv17GpgEconomicRules } from "./hv17-gpg-economic-rules.mjs";
 import { calculateHv17GpgFixedAllowances } from "./hv17-gpg-fixed-allowances.mjs";
 import { classifyGpgRestDays } from "./gpg-rest-cycle.mjs";
+import { analyzeGpgSixPlusOnePlusOne } from "./gpg-six-plus-one-plus-one-cycle.mjs";
 import { calculateHv17WorkedWeeklyRest } from "./hv17-worked-weekly-rest.mjs";
 import { summarizePayrollWithholdings } from "./payroll-tax-summary.mjs";
+import { calculateInpsContributions } from "./inps-contribution-calculation.mjs";
+import { calculateIrpefGrossAnnual, calculatePugliaRegionalSurchargeAnnual, calculateMunicipalSurchargeAnnual } from "./tax-rules-2026.mjs";
 import { reconcilePayrollQuantityEvidence } from "./payroll-quantity-evidence.mjs";
 import { reconcileWorkedRestQuantityEvidence } from "./payroll-rest-quantity-evidence.mjs";
 import { analyzePayrollLines } from "./payroll-line-classifier.mjs";
 import { reconcilePayrollLinesWithShiftEvidence } from "./payroll-shift-evidence.mjs";
-import { reconcileAbsenceEvidence } from "./payroll-absence-evidence.mjs";
+import { reconcileAbsenceEvidence, reconcileLeaveBalanceProgression } from "./payroll-absence-evidence.mjs";
+
+const WORKED_SHIFT_TYPES = new Set(["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato"]);
+
+function isWorkedShift(item) {
+  const type = String(item?.type || "turno").toLowerCase();
+  return WORKED_SHIFT_TYPES.has(type) ||
+    (item?.rest_worked === true && ["weekly_rest", "compensatory_rest"].includes(item?.rest_role));
+}
 
 function money(cents) {
   return cents == null ? null : Number((cents / 100).toFixed(2));
@@ -39,6 +50,12 @@ export function buildLabourConsultantReport({
   competenceDate,
   salaryComponents = [],
   senioritySteps = null,
+  fasivContributionStatus = "unknown",
+  inpsTaxableBase = null,
+  inpsYearToDateContributionBase = null,
+  inpsContributionProfile = null,
+  annualTaxableIncome = null,
+  municipalTaxProfile = null,
   shifts = [],
   attendance = [],
   parsedPayroll = null,
@@ -47,7 +64,8 @@ export function buildLabourConsultantReport({
   authorizedOvertimeDates = [],
   holidays = [],
   workedRestRecords = [],
-  premiumAllocations = []
+  premiumAllocations = [],
+  previousReport = null
 } = {}) {
   if (!["gpg", "security", "portierato"].includes(section)) {
     throw new TypeError("section must be gpg, security or portierato");
@@ -61,7 +79,7 @@ export function buildLabourConsultantReport({
   }
 
   const catalogComponents = ccnl === "HV17"
-    ? getHv17SalaryComponents({ section, level, date: competenceDate, senioritySteps })
+    ? getHv17SalaryComponents({ section, level, date: competenceDate, senioritySteps, fasivContributionStatus })
     : [];
   const usableSuppliedComponents = salaryComponents.filter(item =>
     item && (item.status === "source_verified" || item.status === "pending_verification")
@@ -72,6 +90,7 @@ export function buildLabourConsultantReport({
   );
 
   const restCycle = section === "gpg" ? classifyGpgRestDays(shifts) : [];
+  const gpgCycleAnalysis = section === "gpg" ? analyzeGpgSixPlusOnePlusOne(restCycle) : { status: "not_applicable", cycles: [], ambiguousDates: [] };
   // The source PDF can split one calendar day into multiple postazioni.
   // Rest-cycle totals must count dates, not rows/segments.
   const datesForRole = role => [...new Set(restCycle
@@ -96,7 +115,9 @@ export function buildLabourConsultantReport({
     compensatoryRestWorkedDays: compensatoryWorkedDates.length
   };
 
-  const shiftDays = shifts.filter(item => item && item.start_time && item.end_time);
+  const classifiedShifts = section === "gpg" ? restCycle : shifts;
+  const workedShifts = classifiedShifts.filter(item => item && isWorkedShift(item));
+  const shiftDays = workedShifts.filter(item => item.start_time && item.end_time);
   const timeAnalysis = shiftDays.map(shift => ({
     date: shift.date,
     post: shift.post || "",
@@ -119,12 +140,23 @@ export function buildLabourConsultantReport({
     holiday: segment.holiday === true,
     night: segment.night === true
   })));
+  const contractRules = ccnl === "HV17" && section === "gpg"
+    ? getHv17GpgEconomicRules({ date: competenceDate })
+    : [];
+  const sundayRule = contractRules.find(rule =>
+    rule.code === "sunday_allowance" && rule.status === "source_verified" &&
+    rule.unit === "EUR_PER_HOUR" && Number.isFinite(rule.amount) && rule.amount >= 0
+  );
   const premiumAllocation = section === "gpg" && ccnl === "HV17"
-    ? allocateHv17GpgPremiumMinutes({ segments: premiumSegments, allocations: premiumAllocations })
+    ? allocateHv17GpgPremiumMinutes({
+        segments: premiumSegments,
+        allocations: premiumAllocations,
+        sundayRateCentsPerHour: sundayRule ? Math.round(sundayRule.amount * 100) : null
+      })
     : { status: "not_applicable", premiumMinutes: {}, allocatedPremiumMinutes: 0, lines: [], sunday: { minutes: 0, amountCents: 0, status: "not_applicable", cumulationStatus: "not_applicable" } };
 
   const overtime = analyzeHv17SixPlusOnePlusOne({
-    shifts,
+    shifts: workedShifts,
     scheduleSystem,
     authorizedOvertimeDates
   });
@@ -137,6 +169,19 @@ export function buildLabourConsultantReport({
     : { status: "not_provided", reconciliation: null, warnings: [] };
   const mealVouchers = calculateMealVouchersFromShifts({ section, shifts });
   const taxSummary = summarizePayrollWithholdings(payroll.lines || [], payroll.summary?.totalWithholding ?? null);
+  const annualTax = annualTaxableIncome == null ? { status: "not_provided", irpefGross: null, regionalPuglia: null, municipal: null } : {
+    status: "calculated_with_pending_items",
+    irpefGross: calculateIrpefGrossAnnual(annualTaxableIncome),
+    regionalPuglia: calculatePugliaRegionalSurchargeAnnual(annualTaxableIncome),
+    municipal: calculateMunicipalSurchargeAnnual(annualTaxableIncome, municipalTaxProfile)
+  };
+  const inps = calculateInpsContributions({
+    taxableBase: inpsTaxableBase,
+    competenceDate,
+    profile: inpsContributionProfile,
+    yearToDateContributionBase: inpsYearToDateContributionBase,
+    applyAdditionalOnePercent: true
+  });
   const payrollLineAnalysis = analyzePayrollLines(payroll.lines || []);
   const payrollShiftEvidence = reconcilePayrollLinesWithShiftEvidence({ payrollLineAnalysis, time: { totals: timeTotals }, restCycle: { totals: restSummary } });
   const payrollRestQuantityEvidence = reconcileWorkedRestQuantityEvidence({
@@ -150,21 +195,47 @@ export function buildLabourConsultantReport({
     scheduleSystem
   });
   const payrollAbsenceEvidence = reconcileAbsenceEvidence({ payrollLineAnalysis, attendance: attendanceRecords, shifts: restCycle });
-  const contractRules = ccnl === "HV17" && section === "gpg"
-    ? getHv17GpgEconomicRules({ date: competenceDate })
-    : [];
-  const inferredWorkedRestRecords = [...new Map(restCycle
-    .filter(shift => shift && shift.rest_role === "weekly_rest" && shift.rest_worked === true && shift.date)
-    .map(shift => [shift.date, shift])).values()].map(shift => ({
+  const payrollAbsenceProgression = previousReport?.generatedFor?.competenceDate && previousReport?.payrollAbsenceEvidence
+    ? reconcileLeaveBalanceProgression({
+        previousCompetenceDate: previousReport.generatedFor.competenceDate,
+        currentCompetenceDate: competenceDate,
+        previousEvidence: previousReport.payrollAbsenceEvidence,
+        currentEvidence: payrollAbsenceEvidence
+      })
+    : null;
+  const inferredRestByDate = new Map();
+  for (const shift of restCycle.filter(item => item && item.rest_role === "weekly_rest" && item.rest_worked === true && item.date)) {
+    const current = inferredRestByDate.get(shift.date) || {
       workedDate: shift.date, restRole: "weekly_rest", worked: true,
-      recoveryDate: shift.recovery_date || shift.recoveryDate || null,
-      dailyRateCents: shift.daily_rate_cents ?? shift.dailyRateCents ?? null
-    }));
+      recoveryCandidates: new Set(), rateCandidates: new Set()
+    };
+    const recovery = shift.recovery_date || shift.recoveryDate || null;
+    const rate = shift.daily_rate_cents ?? shift.dailyRateCents ?? null;
+    if (recovery) current.recoveryCandidates.add(recovery);
+    if (rate !== null) current.rateCandidates.add(rate);
+    inferredRestByDate.set(shift.date, current);
+  }
+  const inferredWorkedRestRecords = [...inferredRestByDate.values()].map(item => ({
+    workedDate: item.workedDate,
+    restRole: item.restRole,
+    worked: true,
+    recoveryDate: item.recoveryCandidates.size === 1 ? [...item.recoveryCandidates][0] : null,
+    dailyRateCents: item.rateCandidates.size === 1 ? [...item.rateCandidates][0] : null
+  }));
+  // Explicit records enrich/override inferred shift evidence by date; they do not
+  // suppress other worked weekly-rest dates found in the turn schedule.
+  const explicitRestByDate = new Map(workedRestRecords.map(record => [record.workedDate, record]));
+  const combinedWorkedRestRecords = inferredWorkedRestRecords.map(record =>
+    explicitRestByDate.has(record.workedDate) ? { ...record, ...explicitRestByDate.get(record.workedDate) } : record
+  );
+  for (const record of workedRestRecords) {
+    if (!combinedWorkedRestRecords.some(item => item.workedDate === record.workedDate)) combinedWorkedRestRecords.push(record);
+  }
   const workedWeeklyRest = ccnl === "HV17" && section === "gpg"
-    ? calculateHv17WorkedWeeklyRest({ records: workedRestRecords.length ? workedRestRecords : inferredWorkedRestRecords, competenceDate })
+    ? calculateHv17WorkedWeeklyRest({ records: combinedWorkedRestRecords, competenceDate })
     : { status: "not_applicable", lines: [], totalCents: 0, total: 0, pendingCount: 0, note: "Calcolo disponibile soltanto per GPG HV17." };
   const fixedAllowances = ccnl === "HV17" && section === "gpg"
-    ? calculateHv17GpgFixedAllowances({ shifts, competenceDate, holidays })
+    ? calculateHv17GpgFixedAllowances({ shifts: workedShifts, competenceDate, holidays })
     : { status: "not_applicable", items: [], pending: [], totalCents: 0, total: 0, note: "Indennità fisse disponibili soltanto per GPG HV17." };
   const componentLabels = { base_pay: "Paga base", seniority_step: "Scatti di anzianità", fixed_allowance: "Indennità fissa", personal_allowance: "Superminimo / assegno personale" };
   const calculatedAllowanceExpectations = [...fixedAllowances.items.reduce((map, item) => {
@@ -239,9 +310,25 @@ export function buildLabourConsultantReport({
       comparisonBasis: "Valore osservato; non usato come importo contrattuale dovuto."
     });
   }
+  const sundayAllowanceExpectation = Number.isSafeInteger(premiumAllocation.sunday?.amountCents) &&
+      premiumAllocation.sunday.amountCents >= 0 && premiumAllocation.sunday.minutes > 0
+    ? [{
+        id: "calculated-sunday-allowance-" + competenceDate,
+        code: "sunday_allowance",
+        label: "Indennità lavoro domenicale",
+        amountCents: premiumAllocation.sunday.amountCents,
+        ccnl, section, level: String(level),
+        status: "source_verified",
+        effectiveFrom: competenceDate,
+        evidence: "Calcolata sulle ore effettivamente lavorate di domenica (" +
+          premiumAllocation.sunday.minutes + " minuti) alla tariffa HV17 verificata di " +
+          money(premiumAllocation.sunday.rateCentsPerHour) + " EUR/ora. Il cumulo con maggiorazioni percentuali resta soggetto a verifica contrattuale."
+      }]
+    : [];
   const expectedItems = [
     ...calculatedAllowanceExpectations,
     ...workedRestExpectation,
+    ...sundayAllowanceExpectation,
     ...expectedPayrollItems
   ];
   const expectedVsPaid = compareExpectedPayrollItems({
@@ -252,6 +339,8 @@ export function buildLabourConsultantReport({
   });
 
   const alerts = [];
+  if (section === "gpg" && gpgCycleAnalysis.status === "review") alerts.push("Sequenza GPG 6+1+1 da verificare: controllare il settimo giorno (riposo o smonto) e l’ottavo giorno (compensativo). Nessuna causale è stata inventata.");
+  if (section === "gpg" && gpgCycleAnalysis.ambiguousDates.length) alerts.push("Giornate con causale di riposo ambigua: " + gpgCycleAnalysis.ambiguousDates.join(", ") + ". Serve verifica del turno precedente o conferma manuale.");
   if (salary.status !== "complete") alerts.push("Retribuzione di riferimento incompleta o con componenti da verificare.");
   if (salaryReconciliationItems.some(item => item.status === "amount_difference")) alerts.push("Paga base o scatti letti nel riquadro retributivo non coincidono con il riferimento HV17 per livello e decorrenza.");
   if (overtime.totalCandidateMinutes > 0) alerts.push("Straordinario candidato: verificare autorizzazione, recuperi e accordi applicabili.");
@@ -260,9 +349,14 @@ export function buildLabourConsultantReport({
   }
   if (payroll.reconciliation?.status === "attention") alerts.push("Il cedolino presenta una differenza aritmetica o di dettaglio.");
   if (payroll.reconciliation?.status === "incomplete") alerts.push("Il cedolino non contiene tutti i totali ufficiali necessari.");
+  if (inps.status !== "calculated") alerts.push("Calcolo INPS non completato: manca la base imponibile e/o il profilo contributivo aziendale UniEmens verificato.");
   if (taxSummary.reconciliationStatus === "detail_difference") alerts.push("La somma delle trattenute classificate non coincide con il totale ufficiale: verificare voci non riconosciute o dettaglio incompleto.");
+  if (["detail_incomplete", "detail_missing", "official_total_missing"].includes(taxSummary.reconciliationStatus)) {
+    alerts.push("Il controllo delle trattenute è incompleto: mancano righe leggibili o il totale ufficiale del cedolino. Nessuna trattenuta mancante viene stimata.");
+  }
   if (expectedVsPaid.status === "attention") alerts.push("Una o più voci con importo contrattuale verificato non coincidono con il cedolino o non sono presenti.");
   if (payrollAbsenceEvidence.status === "review") alerts.push("Ferie, permessi, malattia o causali di riposo richiedono un confronto tra cedolino, statino e turni: una o più evidenze non coincidono o mancano.");
+  if (payrollAbsenceProgression?.status === "review") alerts.push("Il saldo ferie/permessi non coincide con il mese precedente oppure manca un saldo esplicito: verificare i due cedolini.");
   if (payrollQuantityEvidence.status === "review") alerts.push("Le quantità di straordinario del cedolino/statino non coincidono con i candidati ricavati dai turni: verificare le giornate indicate e le regole aziendali.");
   if (["quantity_difference", "paid_quantity_unreadable", "conflicting_shift_rest_roles"].includes(payrollRestQuantityEvidence.status)) {
     alerts.push("La quantità dei riposi non goduti in cedolino richiede il collegamento alle giornate effettivamente lavorate nel ciclo 6+1+1.");
@@ -270,12 +364,54 @@ export function buildLabourConsultantReport({
   if (premiumAllocation.status === "awaiting_explicit_allocation" && timeTotals.workedMinutes > 0) {
     alerts.push("Maggiorazioni percentuali non calcolate: manca l’attribuzione esplicita degli intervalli alle causali contrattuali.");
   }
+  if (premiumAllocation.sunday?.status === "pending_verified_rate" && premiumAllocation.sunday.minutes > 0) {
+    alerts.push("Indennità domenicale non calcolata: manca una tariffa contrattuale verificata per la data di competenza.");
+  }
   if (premiumAllocation.sunday?.cumulationStatus === "pending_contractual_cumulation_review") {
     alerts.push("Indennità domenicale presente insieme a una maggiorazione percentuale: verificare il cumulo contrattuale prima di confermare l’importo complessivo.");
   }
   if (timeTotals.nightMinutes || timeTotals.sundayMinutes || timeTotals.holidayMinutes) {
     alerts.push("Le fasce notturne, domenicali e festive sono classificate in minuti; le maggiorazioni economiche restano subordinate a regole verificate.");
   }
+
+  // One consolidated audit view: keep each source result distinct and never
+  // turn a presence-only mismatch into a monetary/legal conclusion.
+  const reconciliationChecks = [
+    { id: "attendance", label: "Turni e statino", status: attendanceCheck.status },
+    { id: "payslip_arithmetic", label: "Aritmetica cedolino", status: payroll.reconciliation?.status || "not_provided" },
+    { id: "tax_detail", label: "Dettaglio trattenute", status: taxSummary.reconciliationStatus || "not_provided" },
+    { id: "verified_expected_items", label: "Voci contrattuali verificate", status: expectedVsPaid.status },
+    { id: "shift_presence", label: "Presenza maggiorazioni nei documenti", status: payrollShiftEvidence.status },
+    { id: "overtime_quantity", label: "Quantità straordinario", status: payrollQuantityEvidence.status },
+    { id: "worked_rest_quantity", label: "Riposi lavorati/non goduti", status: payrollRestQuantityEvidence.status },
+    { id: "absence_causes", label: "Ferie, permessi e assenze", status: payrollAbsenceEvidence.status },
+    { id: "leave_month_progression", label: "Progressivi ferie/permessi", status: payrollAbsenceProgression?.status || "not_compared" }
+  ];
+  const attentionStatuses = new Set([
+    "attention", "review", "review_required", "detail_difference", "amount_difference",
+    "quantity_difference", "paid_quantity_unreadable", "conflicting_shift_rest_roles",
+    "shift_evidence_without_paid_line", "paid_line_without_shift_evidence",
+    "missing_from_payslip", "ambiguous_paid_lines"
+  ]);
+  const incompleteStatuses = new Set([
+    "incomplete", "not_provided", "not_compared", "not_applicable", "detail_incomplete", "detail_missing", "official_total_missing",
+    "paid_quantity_missing", "shift_evidence_missing", "no_paid_line",
+    "no_verified_expectations", "informational"
+  ]);
+  const reconciliationOverview = {
+    schema: "turnigpg.economic-reconciliation-overview.v1",
+    status: reconciliationChecks.some(item => attentionStatuses.has(item.status)) ? "attention"
+      : reconciliationChecks.some(item => incompleteStatuses.has(item.status)) ? "incomplete"
+      : "matched",
+    checks: reconciliationChecks,
+    safeguards: {
+      monetaryDifferenceClaimedOnlyWithVerifiedExpectedAmount: true,
+      sourceEvidenceKeptSeparate: true,
+      missingDataTreatedAsZero: false,
+      duplicateQuantitiesSummedAcrossSources: false
+    },
+    note: "Quadro riepilogativo di controllo documentale. Le differenze di presenza o quantità richiedono verifica e non costituiscono da sole prova di credito o errore retributivo."
+  };
 
   return {
     schema: "turnigpg.labour-consultant-report.v1",
@@ -297,19 +433,23 @@ export function buildLabourConsultantReport({
     },
     time: { totals: timeTotals, days: timeAnalysis },
     premiumAllocation,
-    restCycle: { days: restCycle, totals: restSummary, rule: "Le causali esplicite dei PDF e le conferme manuali hanno precedenza. Solo la causale generica riposo può essere distinta usando il turno del giorno precedente: mattina = riposo settimanale, notte = smonto; turni misti o incompleti = non classificato. Il ciclo 6+1+1 da solo non crea causali." },
+    restCycle: { days: restCycle, totals: restSummary, cycleAnalysis: gpgCycleAnalysis, rule: "Le causali esplicite dei PDF e le conferme manuali hanno precedenza. Solo la causale generica riposo può essere distinta usando il turno del giorno precedente: mattina = riposo settimanale, notte = smonto; turni misti o incompleti = non classificato. Il ciclo 6+1+1 da solo non crea causali." },
     overtime,
     workedWeeklyRest,
     fixedAllowances,
     attendance: attendanceCheck,
     payroll,
     taxes: taxSummary,
+    inps,
+    annualTax,
     payrollLineAnalysis,
     payrollShiftEvidence,
     payrollQuantityEvidence,
     payrollRestQuantityEvidence,
     payrollAbsenceEvidence,
+    payrollAbsenceProgression,
     expectedVsPaid,
+    reconciliationOverview,
     contractRules,
     mealVouchers,
     alerts,
@@ -321,7 +461,8 @@ export function buildLabourConsultantReport({
       taxWithholdingCalculated: false,
       workedRestPremiumRequiresExplicitRecoveryAndDailyRate: true,
       percentagePremiumMinutesRequireExplicitNonOverlappingIntervals: true,
-      sundayPremiumCumulationRequiresContractualVerification: true
+      sundayPremiumCumulationRequiresContractualVerification: true,
+      sundayAllowanceRequiresDatedVerifiedRate: true
     }
   };
 }

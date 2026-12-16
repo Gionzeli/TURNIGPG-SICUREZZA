@@ -2,8 +2,8 @@
 
 ## Motore e percorso dati
 
-- Cedolini e turni vengono letti esclusivamente da Gemini Developer API tramite Firebase AI Logic (GoogleAIBackend).
-- Non viene caricato né eseguito alcun motore di lettura locale, modello ONNX o runtime di inferenza sul dispositivo.
+- Il percorso Gemini usa direttamente Gemini Developer API; non è una chiamata Firebase AI Logic / GoogleAIBackend.
+- Il progetto mantiene un primo contesto OCR locale e un modulo di confronto OCR/Gemini (`document-ai-reconciliation.mjs`), ma il confronto completo non è operativo finché l'invio Gemini resta bloccato.
 - Il percorso Gemini è presente nel codice, ma nel branch di sviluppo l'invio è attualmente bloccato da `prepareGeminiInput`.
 - Il gate rifiuta il documento originale prima della chiamata a Google; quindi, finché resta attivo, nessun PDF, JPG, PNG o WEBP viene passato a Gemini tramite questo flusso.
 - La pipeline di oscuramento irreversibile locale e rimozione dei metadati non è ancora implementata/verificata. Non considerare il semplice prompt che chiede a Gemini di ignorare i dati personali come una protezione.
@@ -218,3 +218,11 @@ La prima copia di prova descritta sopra NON era sufficientemente oscurata: l'isp
 È stata creata una seconda copia locale di audit aggiungendo l'oscuramento dell'intera fascia anagrafica superiore delle pagine 2 e 3. Verifica indipendente sulla seconda copia: 3 pagine; testo PDF estraibile vuoto su tutte; una sola immagine raster per pagina; metadati documentali vuoti; nessun elemento annotativo o widget; scansione OCR locale senza corrispondenze per i pattern di codice fiscale e IBAN. Le tabelle presenze e le voci economiche restano leggibili. La seconda copia è un artefatto temporaneo di audit, non generato dall'app e non autorizzato alla condivisione.
 
 Resta da replicare la maschera delle intestazioni ripetute nella finestra privacy dell'app, verificare che la revisione mostri chiaramente i candidati di tutte le pagine e produrre la copia attraverso buildReviewedImageOnlyPdf. `safeToShare=false`, `LOCAL_REDACTION_VERIFIED=false`; Gemini resta bloccato.
+
+
+## Confronto OCR locale / Gemini — versione PWA 3.493
+
+- La revisione privacy restituisce ora in memoria alla schermata chiamante la copia PDF raster generata, insieme a hash SHA-256 del PDF sorgente e della copia derivata, numero di pagine e contatori delle maschere. La copia resta marcata safeToShare=false, shareAuthorized=false e reviewRequired=true; non viene salvata nell'archivio documenti né inviata.
+- Aggiunto document-ai-reconciliation.mjs: costruisce un contesto OCR limitato a campi numerici e date/orari/postazioni consentite, escludendo testo grezzo, evidenze testuali, etichette libere e dati identificativi. Confronta le letture senza applicare automaticamente correzioni.
+- firebase-ai-reader.js può ricevere la prima lettura strutturata locale e includerla nel prompt come confronto, chiedendo a Gemini di verificare ogni dato sul PDF protetto. L'input Gemini resta però subordinato a prepareGeminiInput.
+- NESSUNA riattivazione dell'invio: LOCAL_REDACTION_VERIFIED=false resta invariato. La rilevazione dei nomi non etichettati, firme/timbri, indirizzi e dati dentro immagini non è completa; il controllo umano e l'audit indipendente dei pixel restano necessari. Questa versione prepara il flusso e prova la provenienza della copia, ma non autorizza la condivisione né certifica conformità GDPR.

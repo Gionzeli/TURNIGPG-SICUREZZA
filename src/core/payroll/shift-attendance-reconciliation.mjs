@@ -47,7 +47,8 @@ export function reconcileShiftAttendance({ shifts = [], attendance = [], toleran
   const invalidShifts = [];
   for (const shift of shifts) {
     if (!shift || !validDate(shift.date)) { invalidShifts.push(shift || null); continue; }
-    if (!["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato"].includes(String(shift.type || "").toLowerCase())) continue;
+    if (!["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato"].includes(String(shift.type || "").toLowerCase()) &&
+        !(shift.rest_worked === true && ["weekly_rest", "compensatory_rest"].includes(shift.rest_role))) continue;
     const minutes = durationMinutes(shift);
     if (minutes === null) { invalidShifts.push(shift); continue; }
     shiftDays.set(shift.date, (shiftDays.get(shift.date) || 0) + minutes);

@@ -184,3 +184,33 @@ test("includes explicitly worked compensatory rest and excludes the unworked wee
   assert.deepEqual(result.excluded.shiftDatesWithoutAttendance, []);
   assert.deepEqual(result.days.map(day => day.date), ["2026-09-11"]);
 });
+
+test("G4 November 2026 matches ordinary daily shifts and isolates overnight allocation for review", () => {
+  const result = reconcileShiftAttendance({
+    shifts: [
+      {date:"2026-11-16",type:"turno",start_time:"08:00",end_time:"16:00",post:"Ginecologia Ostetricia"},
+      {date:"2026-11-17",type:"turno",start_time:"06:00",end_time:"14:00",post:"Padiglione Oculistico"},
+      {date:"2026-11-18",type:"turno",start_time:"14:00",end_time:"22:00",post:"Psichiatria"},
+      {date:"2026-11-19",type:"turno",start_time:"22:00",end_time:"06:00",post:"Neuropsichiatria Infantile"},
+      {date:"2026-11-20",type:"turno",start_time:"22:00",end_time:"06:00",post:"PS Camera Calda"},
+      {date:"2026-11-21",type:"turno",start_time:"22:00",end_time:"06:00",post:"PS Camera Calda"},
+      {date:"2026-11-22",type:"riposo",post:""}
+    ],
+    attendance: [
+      {date:"2026-11-16",ordinary_hours:8,overtime_hours:0},
+      {date:"2026-11-17",ordinary_hours:8,overtime_hours:0},
+      {date:"2026-11-18",ordinary_hours:8,overtime_hours:0},
+      {date:"2026-11-19",ordinary_hours:8,overtime_hours:0},
+      {date:"2026-11-20",ordinary_hours:8,overtime_hours:0},
+      {date:"2026-11-21",ordinary_hours:8,overtime_hours:0}
+    ]
+  });
+  assert.equal(result.days.find(day=>day.date==="2026-11-16").status,"matched");
+  assert.equal(result.days.find(day=>day.date==="2026-11-17").status,"matched");
+  assert.equal(result.days.find(day=>day.date==="2026-11-18").status,"matched");
+  for (const date of ["2026-11-19","2026-11-20","2026-11-21"]) {
+    assert.equal(result.days.find(day=>day.date===date).status,"review_overnight_allocation");
+  }
+  assert.equal(result.differenceDayCount,0);
+  assert.equal(result.overnightReviewDayCount,3);
+});

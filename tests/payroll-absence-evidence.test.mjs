@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { analyzePayrollLines } from "../src/core/payroll/payroll-line-classifier.mjs";
-import { reconcileAbsenceEvidence } from "../src/core/payroll/payroll-absence-evidence.mjs";
+import { reconcileAbsenceEvidence, reconcileLeaveBalanceProgression } from "../src/core/payroll/payroll-absence-evidence.mjs";
 
 test("classifies vacation, paid leave and sickness as distinct payroll causes", () => {
   const result = analyzePayrollLines([
@@ -14,8 +14,8 @@ test("classifies vacation, paid leave and sickness as distinct payroll causes", 
 
 test("matches only explicit attendance causes and never treats worked hours as leave", () => {
   const payrollLineAnalysis = analyzePayrollLines([
-    { label: "Ferie godute" },
-    { label: "Permessi ROL" },
+    { label: "Ferie godute", quantity: "11", unit: "giorni", period: "mese", accrued: "24", used: "11", opening_balance: "3", closing_balance: "16" },
+    { label: "Permessi ROL", quantity: "4,5", unit: "ore", accrued: "8", used: "4,5", closing_balance: "12,5" },
     { label: "Malattia" },
     { label: "Riposo compensativo" }
   ]);
@@ -30,7 +30,14 @@ test("matches only explicit attendance causes and never treats worked hours as l
     ]
   });
   assert.equal(result.categories.find(item => item.category === "vacation").status, "present_both");
-  assert.equal(result.categories.find(item => item.category === "paid_leave").status, "present_both");
+  assert.deepEqual(result.categories.find(item => item.category === "vacation").paidQuantities,
+    [{ label: "Ferie godute", quantity: "11", unit: "giorni", period: "mese", yearToDate: null,
+      accrued: "24", used: "11", openingBalance: "3", closingBalance: "16", balanceUnit: "giorni" }]);
+  assert.deepEqual(result.categories.find(item => item.category === "paid_leave").paidQuantities,
+    [{ label: "Permessi ROL", quantity: "4,5", unit: "ore", period: null, yearToDate: null,
+      accrued: null, used: null, openingBalance: null, closingBalance: null, balanceUnit: "ore" }]);
+  assert.equal(result.leaveBalances.find(item => item.category === "vacation").hasExplicitClosingBalance, true);
+  assert.equal(result.leaveBalances.find(item => item.category === "paid_leave").hasExplicitClosingBalance, false);
   assert.equal(result.categories.find(item => item.category === "sickness").status, "present_both");
   assert.equal(result.categories.find(item => item.category === "compensatory_rest_not_worked").status, "attendance_causal_without_paid_line");
   assert.equal(result.safeguards.leaveTreatedAsWorkedTime, false);
@@ -73,4 +80,36 @@ test("matches explicit vacation and paid-leave causals from shift-order document
   assert.deepEqual(leave.shiftDates, ["2026-09-17"]);
   assert.equal(result.safeguards.leaveTreatedAsWorkedTime, false);
   assert.equal(result.safeguards.absenceHoursCalculated, false);
+});
+
+
+test("reconciles explicit leave balances across consecutive payslip months without inventing accruals", () => {
+  const previousEvidence = { leaveBalances: [{ category: "vacation", entries: [
+    { label: "Ferie", closingBalance: "16", openingBalance: "3", unit: "giorni", balanceUnit: "giorni" }
+  ] }] };
+  const currentEvidence = { leaveBalances: [{ category: "vacation", entries: [
+    { label: "Ferie", closingBalance: "18", openingBalance: "16", unit: "giorni", balanceUnit: "giorni" }
+  ] }] };
+  const matched = reconcileLeaveBalanceProgression({
+    previousCompetenceDate: "2026-09-01", currentCompetenceDate: "2026-10-01",
+    previousEvidence, currentEvidence
+  });
+  assert.equal(matched.status, "matched");
+  assert.equal(matched.comparisons[0].difference, 0);
+  assert.equal(matched.safeguards.balanceCarriedForward, false);
+  const mismatch = reconcileLeaveBalanceProgression({
+    previousCompetenceDate: "2026-09-01", currentCompetenceDate: "2026-10-01",
+    previousEvidence, currentEvidence: { leaveBalances: [{ category: "vacation", entries: [
+      { label: "Ferie", closingBalance: "18", openingBalance: "15", unit: "giorni", balanceUnit: "giorni" }
+    ] }] }
+  });
+  assert.equal(mismatch.status, "review");
+  assert.equal(mismatch.comparisons[0].status, "balance_difference");
+  const missing = reconcileLeaveBalanceProgression({
+    previousCompetenceDate: "2026-09-01", currentCompetenceDate: "2026-10-01",
+    previousEvidence, currentEvidence: { leaveBalances: [{ category: "vacation", entries: [
+      { label: "Ferie", closingBalance: null, openingBalance: null, unit: "giorni", balanceUnit: "giorni" }
+    ] }] }
+  });
+  assert.equal(missing.comparisons[0].status, "balance_not_explicit");
 });

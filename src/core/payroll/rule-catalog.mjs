@@ -126,7 +126,8 @@ export function eligibleMealVoucherDates({ section, shifts = [] } = {}) {
     "riposo_compensativo_lavorato"
   ]);
   const eligible = shifts.filter(shift => shift && validIsoDate(shift.date) &&
-    eligibleTypes.has(String(shift.type || "").toLowerCase()) &&
+    (eligibleTypes.has(String(shift.type || "").toLowerCase()) ||
+      (shift.rest_worked === true && ["weekly_rest", "compensatory_rest"].includes(shift.rest_role))) &&
     Number(shift.hours) > 0 &&
     String(shift.post || "").trim().length > 0);
   return [...new Set(eligible.map(shift => shift.date))].sort();

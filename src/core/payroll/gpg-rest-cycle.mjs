@@ -16,35 +16,49 @@ function previousDate(value) {
   d.setUTCDate(d.getUTCDate() - 1);
   return d.toISOString().slice(0, 10);
 }
-function shiftKind(shift) {
+function interval(shift) {
   const start = String(shift.start_time || "");
   const end = String(shift.end_time || "");
   if (!/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end)) return null;
   const startMinutes = Number(start.slice(0,2))*60 + Number(start.slice(3));
-  const endMinutes = Number(end.slice(0,2))*60 + Number(end.slice(3));
-  if (startMinutes > 1439 || endMinutes > 1439) return null;
-  if (endMinutes <= startMinutes || startMinutes >= 22*60 || endMinutes <= 6*60) return "night";
-  if (startMinutes >= 6*60 && endMinutes <= 22*60) return "day";
-  return null;
+  const rawEnd = Number(end.slice(0,2))*60 + Number(end.slice(3));
+  if (startMinutes > 1439 || rawEnd > 1439 || startMinutes === rawEnd) return null;
+  return { start: startMinutes, end: rawEnd <= startMinutes ? rawEnd + 1440 : rawEnd };
+}
+
+function kindsForDate(shifts) {
+  const intervals = shifts.map(interval).filter(Boolean).sort((a,b)=>a.start-b.start);
+  const blocks = [];
+  for (const item of intervals) {
+    const last = blocks[blocks.length - 1];
+    if (last && last.end === item.start) last.end = item.end;
+    else blocks.push({ ...item });
+  }
+  const kinds = new Set();
+  for (const block of blocks) {
+    const { start, end } = block;
+    if (end > 1440 || start >= 22*60 || (start < 6*60 && end <= 6*60)) kinds.add("night");
+    else if (start >= 6*60 && end <= 22*60) kinds.add("day");
+  }
+  return kinds;
 }
 
 export function classifyGpgRestDays(shifts = []) {
   if (!Array.isArray(shifts)) throw new TypeError("shifts must be an array");
-  const priorKinds = new Map();
+  const byDate = new Map();
   for (const shift of shifts) {
-    if (!shift || !validDate(shift.date) || !shift.start_time || !shift.end_time) continue;
-    const kind = shiftKind(shift);
-    if (!kind) continue;
-    const kinds = priorKinds.get(shift.date) || new Set();
-    kinds.add(kind);
-    priorKinds.set(shift.date, kinds);
+    if (!shift || !validDate(shift.date)) continue;
+    const rows = byDate.get(shift.date) || [];
+    rows.push(shift);
+    byDate.set(shift.date, rows);
   }
+  const priorKinds = new Map([...byDate].map(([date, rows]) => [date, kindsForDate(rows)]));
 
   return shifts.map(shift => {
     if (!shift || !validDate(shift.date)) return { ...shift };
     const type = String(shift.type || "").trim().toLowerCase();
     if (["explicit_pdf", "user_confirmed"].includes(shift.cycle_basis) && shift.rest_role) {
-      return { ...shift, rest_worked: Boolean(shift.rest_worked || type.endsWith("_lavorato")) };
+      return { ...shift, rest_worked: Boolean(shift.rest_worked || type === "turno_riposo" || type.endsWith("_lavorato")) };
     }
     if (type === "riposo") {
       // Generic PDF rest causals are resolved from the previous shift:
@@ -69,11 +83,11 @@ export function classifyGpgRestDays(shifts = []) {
     if (type === "smonto") {
       return { ...shift, rest_role: "smonto", rest_worked: false, cycle_basis: "explicit_pdf" };
     }
-    if (type === "riposo_lavorato") {
-      return { ...shift, rest_role: "weekly_rest", rest_worked: true, cycle_basis: "explicit_pdf" };
+    if (["riposo_lavorato", "turno_riposo"].includes(type)) {
+      return { ...shift, rest_role: "weekly_rest", rest_worked: true, cycle_basis: shift.cycle_basis || "explicit_pdf" };
     }
     if (type === "riposo_compensativo_lavorato") {
-      return { ...shift, rest_role: "compensatory_rest", rest_worked: true, cycle_basis: "explicit_pdf" };
+      return { ...shift, rest_role: "compensatory_rest", rest_worked: true, cycle_basis: shift.cycle_basis || "explicit_pdf" };
     }
     return { ...shift };
   });

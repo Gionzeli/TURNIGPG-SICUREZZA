@@ -146,3 +146,34 @@ export function calculate2026ContractRenewalIncreaseTax({
     law: TAX_RULESET_2026.contractRenewalIncreaseTax.law
   };
 }
+
+/**
+ * Municipal surcharge from the official municipality/year profile.
+ * The exemption threshold is a no-tax threshold: once exceeded, the
+ * municipality's rate/brackets apply to the full taxable income unless the
+ * official profile explicitly supplies a different method.
+ */
+export function calculateMunicipalSurchargeAnnual(taxableIncome, profile) {
+  const base = toCents(taxableIncome);
+  const reasons = [];
+  if (base === null || base < 0) reasons.push("taxable_income_missing_or_invalid");
+  if (!profile || profile.status !== "source_verified") reasons.push("municipal_rate_profile_not_verified");
+  if (profile?.taxYear !== 2026) reasons.push("municipal_rate_profile_wrong_tax_year");
+  if (!profile?.municipality || !profile?.source) reasons.push("municipality_or_official_source_missing");
+  if (!Number.isInteger(profile?.exemptionThresholdCents) || profile.exemptionThresholdCents < 0) reasons.push("municipal_exemption_threshold_missing");
+  if (!Array.isArray(profile?.brackets) || !profile.brackets.length || profile.brackets.some(b => !validMunicipalBracket(b))) reasons.push("municipal_brackets_missing_or_invalid");
+  if (reasons.length) return { status: "incomplete", municipality: profile?.municipality || null, tax: null, reasons };
+  if (base <= profile.exemptionThresholdCents) return {
+    status: "calculated", municipality: profile.municipality, taxableIncome: euros(base),
+    exemptionApplied: true, tax: 0, taxYear: 2026, source: profile.source
+  };
+  const result = progressiveTax(base, profile.brackets);
+  return { status: "calculated", municipality: profile.municipality, taxableIncome: euros(base),
+    exemptionApplied: false, tax: result.tax, breakdown: result.breakdown,
+    taxYear: 2026, source: profile.source, note: "Aliquota comunale applicata secondo il profilo ufficiale del comune e la soglia di esenzione." };
+}
+
+function validMunicipalBracket(bracket) {
+  return bracket && (bracket.upToCents === null || (Number.isInteger(bracket.upToCents) && bracket.upToCents > 0))
+    && typeof bracket.rate === "number" && Number.isFinite(bracket.rate) && bracket.rate >= 0 && bracket.rate <= 1;
+}

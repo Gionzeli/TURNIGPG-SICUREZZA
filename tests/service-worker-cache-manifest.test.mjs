@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+
+const root = new URL("../", import.meta.url);
+const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+
+function precacheAssets() {
+  const match = /const ASSETS = \[(.*?)\];/s.exec(sw);
+  assert.ok(match, "manifest ASSETS non trovato nel Service Worker");
+  return [...match[1].matchAll(/"([^"]+)"/g)].map(item => item[1]);
+}
+
+test("il manifest PWA contiene solo asset locali esistenti", () => {
+  const missing = precacheAssets()
+    .filter(asset => asset !== "./")
+    .map(asset => asset.split("?")[0].replace(/^\.\//, ""))
+    .filter(asset => !existsSync(new URL("../" + asset, import.meta.url)));
+  assert.deepEqual(missing, [], "Asset mancanti nella cache PWA");
+});
+
+test("tutti gli import locali diretti dell'app sono precaricati", () => {
+  const assets = new Set(precacheAssets().map(asset => asset.split("?")[0].replace(/^\.\//, "")));
+  const imports = [...html.matchAll(/(?:import\(\s*|from\s*)["']\.\/([^"']+)["']/g)]
+    .map(match => match[1].split("?")[0]);
+  const missing = [...new Set(imports.filter(path => !assets.has(path)))];
+  assert.deepEqual(missing, [], "Import locali non presenti nel precache");
+});
+
+test("l'installazione è fail-closed e non attiva una cache incompleta", () => {
+  assert.match(sw, /await Promise\.all\(ASSETS\.filter/);
+  assert.doesNotMatch(sw, /Promise\.allSettled/);
+  assert.match(sw, /await self\.skipWaiting\(\)/);
+});
+
+test("versione app, cache e registrazione Service Worker sono allineate", () => {
+  const appVersion = /const APP_VER="([^"]+)"/.exec(html)?.[1];
+  const cacheVersion = /const VERSION = CACHE_PREFIX \+ "([^"]+)"/.exec(sw)?.[1];
+  const registrationVersion = /register\("sw\.js\?v=turnigpg-tg-v([^"]+)"/.exec(html)?.[1];
+  assert.ok(appVersion && cacheVersion && registrationVersion, "Versione PWA non rilevata");
+  assert.equal(cacheVersion, appVersion);
+  assert.equal(registrationVersion, appVersion);
+});

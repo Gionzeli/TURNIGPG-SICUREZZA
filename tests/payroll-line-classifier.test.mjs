@@ -118,3 +118,10 @@ test("classifies COASCO figurative contribution separately from cash deductions"
   const result = classifyPayrollLine({ label: "CONTRIBUTO COASCO (FIG.)" });
   assert.equal(result.category, "figurative_contribution");
 });
+
+
+test("classifies fifth-of-salary assignments and garnishments separately", () => {
+  assert.equal(classifyPayrollLine({ label: "Cessione salari" }).category, "salary_assignment");
+  assert.equal(classifyPayrollLine({ label: "Cessione del quinto" }).category, "salary_assignment");
+  assert.equal(classifyPayrollLine({ label: "Pignoramento" }).category, "salary_assignment");
+});

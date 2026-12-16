@@ -3,6 +3,16 @@
  * No cloud upload, no silent replacement; SHA-256 deduplication is explicit.
  */
 export const PAYROLL_ARCHIVE_DB = "turnigpg-payroll-archive";
+export const PAYROLL_ARCHIVE_USER_DB_PREFIX = "turnigpg-payroll-archive-user-";
+
+/** Resolve a private database name from the authenticated Firebase UID. */
+export function payrollArchiveDatabaseName(ownerId) {
+  const id = String(ownerId || "").trim();
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) {
+    throw new TypeError("Identità account non disponibile: archivio personale bloccato.");
+  }
+  return PAYROLL_ARCHIVE_USER_DB_PREFIX + id;
+}
 export const PAYROLL_ARCHIVE_VERSION = 1;
 const DOCS = "documents";
 const EXTRACTS = "extractions";
@@ -10,6 +20,7 @@ const EXTRACTS = "extractions";
 function requireBlob(blob) {
   if (!(blob instanceof Blob) || blob.size === 0) throw new TypeError("PDF vuoto o non valido.");
 }
+const SOURCE_CHANNELS = new Set(["device_file_picker", "android_share", "email_download", "portal_export", "camera_scan", "chat_import", "unknown"]);
 export function normalizeArchiveDocumentMeta(meta = {}) {
   const type = String(meta.type || "").trim().toLowerCase();
   if (!["cedolino", "statino", "turni"].includes(type)) throw new TypeError("Tipo documento non valido.");
@@ -20,8 +31,14 @@ export function normalizeArchiveDocumentMeta(meta = {}) {
     company: String(meta.company || "non specificata").trim().slice(0,120),
     periodStart: meta.periodStart || null,
     periodEnd: meta.periodEnd || null,
-    label: String(meta.label || "").trim().slice(0,160)
+    label: String(meta.label || "").trim().slice(0,160),
+    source: normalizeArchiveSource(meta.source)
   };
+}
+export function normalizeArchiveSource(source = {}) {
+  const channel = String(source.channel || "unknown").trim().toLowerCase();
+  if (!SOURCE_CHANNELS.has(channel)) throw new TypeError("Provenienza documento non riconosciuta.");
+  return { channel, reference: String(source.reference || "").trim().slice(0,160), importedAt: String(source.importedAt || new Date().toISOString()).slice(0,40) };
 }
 async function sha256(blob) {
   if (!globalThis.crypto?.subtle) throw new Error("SHA-256 non disponibile in questo contesto sicuro.");
@@ -35,10 +52,14 @@ function request(req) {
 function transactionDone(tx) {
   return new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Transazione annullata"));});
 }
-export function openPayrollArchive({indexedDB=globalThis.indexedDB}={}) {
+export function openPayrollArchive({ownerId,indexedDB=globalThis.indexedDB}={}) {
+  let databaseName;
+  try { databaseName = payrollArchiveDatabaseName(ownerId); }
+  catch (error) { return Promise.reject(error); }
   if (!indexedDB) return Promise.reject(new Error("IndexedDB non disponibile."));
   return new Promise((resolve,reject)=>{
-    const req=indexedDB.open(PAYROLL_ARCHIVE_DB,PAYROLL_ARCHIVE_VERSION);
+    // Never open the legacy shared database: it is preserved untouched as a recovery source.
+    const req=indexedDB.open(databaseName,PAYROLL_ARCHIVE_VERSION);
     req.onupgradeneeded=()=>{
       const db=req.result;
       if(!db.objectStoreNames.contains(DOCS)){
@@ -58,7 +79,7 @@ export function openPayrollArchive({indexedDB=globalThis.indexedDB}={}) {
   });
 }
 export function createPayrollArchive(db) {
-  async function save({blob,meta,extraction=null,sourceName=""}) {
+  async function save({blob,meta,extraction=null,sourceName="",source=null}) {
     requireBlob(blob);
     const normalized=normalizeArchiveDocumentMeta(meta);
     const hash=await sha256(blob);
@@ -67,7 +88,7 @@ export function createPayrollArchive(db) {
     const docs=tx.objectStore(DOCS), existing=await request(docs.index("hash").get(hash));
     if(existing){await done;return {status:"duplicate",document:stripBlob(existing)};}
     const id=globalThis.crypto?.randomUUID?.() || hash.slice(0,32);
-    const record={id,hash, ...normalized, sourceName:String(sourceName).slice(0,200),mime:blob.type||"application/pdf",size:blob.size,blob,createdAt:new Date().toISOString(),revision:1};
+    const record={id,hash, ...normalized, source: normalizeArchiveSource(source ?? meta?.source ?? {}), sourceName:String(sourceName).slice(0,200),mime:blob.type||"application/pdf",size:blob.size,blob,createdAt:new Date().toISOString(),revision:1};
     docs.add(record);
     if(extraction!==null) tx.objectStore(EXTRACTS).put({documentId:id,month:normalized.month,version:1,updatedAt:record.createdAt,payload:structuredClone(extraction)});
     await done;

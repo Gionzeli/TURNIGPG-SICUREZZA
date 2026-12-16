@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateSkillDocument, SKILL_DOCUMENT_LIMITS } from "../src/storage/skill-document-store.mjs";
+import { validateSkillDocument, skillDocumentDatabaseName, SKILL_DOCUMENT_LIMITS } from "../src/storage/skill-document-store.mjs";
 
 test("accetta PDF e immagini comuni entro il limite", () => {
   for (const type of ["application/pdf", "image/jpeg", "image/png", "image/webp"]) {
@@ -18,6 +18,17 @@ test("rifiuta file vuoti, troppo grandi o senza nome", () => {
   assert.equal(validateSkillDocument({ name: "vuoto.pdf", type: "application/pdf", size: 0 }).reason, "size");
   assert.equal(validateSkillDocument({ name: "grande.pdf", type: "application/pdf", size: SKILL_DOCUMENT_LIMITS.maxFileBytes + 1 }).reason, "size");
   assert.equal(validateSkillDocument({ name: "", type: "application/pdf", size: 10 }).reason, "name");
+});
+
+test("usa un database distinto per ogni UID Firebase valido", () => {
+  assert.equal(skillDocumentDatabaseName("admin-uid_123"), "turnigpg-private-documents-v1-admin-uid_123");
+  assert.notEqual(skillDocumentDatabaseName("account-a"), skillDocumentDatabaseName("account-b"));
+});
+
+test("blocca identità assenti o non valide", () => {
+  for (const ownerId of [null, "", "   ", "../admin", "user/other", "uid with spaces"]) {
+    assert.throws(() => skillDocumentDatabaseName(ownerId), /Identità account non disponibile/);
+  }
 });
 
 test("espone limiti coerenti per allegato e backup", () => {
