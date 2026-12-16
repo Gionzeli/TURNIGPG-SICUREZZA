@@ -9,6 +9,8 @@ function classify(item) {
   const label = normalize(item?.label);
   if (/buoni pasto|ticket restaurant|ticket pasto|contributo coasco\s*\(?fig\.?\)?/.test(label)) return "non_cash";
   if (/ZP9960/.test(code) || /arrotondamento mese precedente|arrotond mese pr/.test(label)) return "prior_month_rounding";
+  if (/F03326/.test(code) || /imposta sostitutiva/.test(label)) return "substitute_tax";
+  if (/Z00000/.test(code) || /contributo ivs/.test(label)) return "inps";
   if (/F09110/.test(code) || /addizionale regionale/.test(label)) return "regional";
   if (/F09130|F09134|F09140/.test(code) || /addizionale comunale/.test(label)) return "municipal";
   if (/addizionale provinciale/.test(label)) return "provincial";
