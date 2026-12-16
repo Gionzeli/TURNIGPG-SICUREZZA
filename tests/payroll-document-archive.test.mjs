@@ -11,6 +11,9 @@ test("normalizes valid metadata without leaking arbitrary fields",()=>{
  assert.deepEqual({type:meta.type,month:meta.month,company:meta.company,periodStart:meta.periodStart,periodEnd:meta.periodEnd,label:meta.label},
   {type:"cedolino",month:"2026-09",company:"Securpol",periodStart:null,periodEnd:null,label:""});
  assert.equal(meta.source.channel,"unknown");
+ const sourced=normalizeArchiveDocumentMeta({type:"cedolino",month:"2026-09",source:{channel:"portal_export",reference:"portale aziendale"}});
+ assert.equal(sourced.source.channel,"portal_export");
+ assert.equal(sourced.source.reference,"portale aziendale");
  assert.equal("secret" in meta,false);
 });
 
