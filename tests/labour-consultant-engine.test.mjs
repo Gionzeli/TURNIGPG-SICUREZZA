@@ -574,3 +574,17 @@ test("consultant allocates Sunday allowance only to the Sunday portion of an ove
   assert.equal(report.premiumAllocation.sunday.amountCents, 426);
   assert.equal(report.premiumAllocation.status, "awaiting_explicit_allocation");
 });
+
+test("user-confirmed generic riposo with recorded hours is treated as worked service", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-18",
+    shifts: [{
+      date: "2026-09-18", type: "riposo", rest_role: "weekly_rest",
+      rest_worked: true, cycle_basis: "user_confirmed",
+      start_time: "06:00", end_time: "14:00", hours: 8, post: "Varco A"
+    }]
+  });
+  assert.equal(report.time.totals.workedMinutes, 480);
+  assert.equal(report.overtime.totalWorkedMinutes, 480);
+  assert.equal(report.mealVouchers.count, 1);
+});
