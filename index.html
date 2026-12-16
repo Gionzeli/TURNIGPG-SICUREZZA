@@ -1408,7 +1408,7 @@ async function refreshPayrollArchivePanel(){
   if(countNode)countNode.textContent=docs.length+" documenti";
   if(!docs.length){listNode.innerHTML='<p class="hint">Nessun PDF archiviato per questa competenza. Importa e conferma i documenti da Turni o Busta paga.</p>';return;}
   const labels={cedolino:"Cedolino",statino:"Statino presenze",turni:"Turni"};
-  listNode.innerHTML=docs.map(d=>'<article style="padding:10px 0;border-top:1px solid var(--line)"><div class="row sp"><div style="min-width:0"><b>'+esc(labels[d.type]||d.type)+' · '+esc(d.month)+'</b><small class="hint" style="display:block;overflow-wrap:anywhere">'+esc(d.company||"Azienda non indicata")+' · '+esc(d.sourceName||d.label||"PDF")+(d.periodStart&&d.periodEnd?' · '+esc(d.periodStart)+' → '+esc(d.periodEnd):'')+' · '+(d.size/1024).toFixed(0)+' KB</small></div><span class="tg ok">Locale</span></div><div class="row" style="margin-top:7px"><button type="button" data-archive-download="'+esc(d.id)+'">Scarica PDF</button><button type="button" data-archive-delete="'+esc(d.id)+'">Elimina</button></div></article>').join("");
+  listNode.innerHTML=docs.map(d=>'<article style="padding:10px 0;border-top:1px solid var(--line)"><div class="row sp"><div style="min-width:0"><b>'+esc(labels[d.type]||d.type)+' · '+esc(d.month)+'</b><small class="hint" style="display:block;overflow-wrap:anywhere">'+esc(d.company||"Azienda non indicata")+' · '+esc(d.sourceName||d.label||"PDF")+(d.source?.channel?" · provenienza: "+esc(({device_file_picker:"selezione file telefono",android_share:"condivisione Android",email_download:"download e-mail",portal_export:"esportazione portale",camera_scan:"scansione fotocamera",chat_import:"importazione chat",unknown:"non rilevata"}[d.source.channel]||"non rilevata")):"")+(d.periodStart&&d.periodEnd?' · '+esc(d.periodStart)+' → '+esc(d.periodEnd):'')+' · '+(d.size/1024).toFixed(0)+' KB</small></div><span class="tg ok">Locale</span></div><div class="row" style="margin-top:7px"><button type="button" data-archive-download="'+esc(d.id)+'">Scarica PDF</button><button type="button" data-archive-delete="'+esc(d.id)+'">Elimina</button></div></article>').join("");
  }catch(error){listNode.textContent="Archivio non disponibile: "+String(error?.message||error);}
 }
 document.addEventListener("click",async e=>{
@@ -1632,7 +1632,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.10"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.488").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.489").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
