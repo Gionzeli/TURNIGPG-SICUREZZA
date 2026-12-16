@@ -19,6 +19,7 @@ import { classifyGpgRestDays } from "./gpg-rest-cycle.mjs";
 import { calculateHv17WorkedWeeklyRest } from "./hv17-worked-weekly-rest.mjs";
 import { summarizePayrollWithholdings } from "./payroll-tax-summary.mjs";
 import { calculateInpsContributions } from "./inps-contribution-calculation.mjs";
+import { calculateIrpefGrossAnnual, calculatePugliaRegionalSurchargeAnnual, calculateMunicipalSurchargeAnnual } from "./tax-rules-2026.mjs";
 import { reconcilePayrollQuantityEvidence } from "./payroll-quantity-evidence.mjs";
 import { reconcileWorkedRestQuantityEvidence } from "./payroll-rest-quantity-evidence.mjs";
 import { analyzePayrollLines } from "./payroll-line-classifier.mjs";
@@ -52,6 +53,8 @@ export function buildLabourConsultantReport({
   inpsTaxableBase = null,
   inpsYearToDateContributionBase = null,
   inpsContributionProfile = null,
+  annualTaxableIncome = null,
+  municipalTaxProfile = null,
   shifts = [],
   attendance = [],
   parsedPayroll = null,
@@ -164,6 +167,12 @@ export function buildLabourConsultantReport({
     : { status: "not_provided", reconciliation: null, warnings: [] };
   const mealVouchers = calculateMealVouchersFromShifts({ section, shifts });
   const taxSummary = summarizePayrollWithholdings(payroll.lines || [], payroll.summary?.totalWithholding ?? null);
+  const annualTax = annualTaxableIncome == null ? { status: "not_provided", irpefGross: null, regionalPuglia: null, municipal: null } : {
+    status: "calculated_with_pending_items",
+    irpefGross: calculateIrpefGrossAnnual(annualTaxableIncome),
+    regionalPuglia: calculatePugliaRegionalSurchargeAnnual(annualTaxableIncome),
+    municipal: calculateMunicipalSurchargeAnnual(annualTaxableIncome, municipalTaxProfile)
+  };
   const inps = calculateInpsContributions({
     taxableBase: inpsTaxableBase,
     competenceDate,
@@ -428,6 +437,7 @@ export function buildLabourConsultantReport({
     payroll,
     taxes: taxSummary,
     inps,
+    annualTax,
     payrollLineAnalysis,
     payrollShiftEvidence,
     payrollQuantityEvidence,
