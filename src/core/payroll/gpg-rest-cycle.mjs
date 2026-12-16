@@ -19,7 +19,7 @@ function previousDate(value) {
 function interval(shift) {
   const start = String(shift.start_time || "");
   const end = String(shift.end_time || "");
-  if (!/^\\d{2}:\\d{2}$/.test(start) || !/^\\d{2}:\\d{2}$/.test(end)) return null;
+  if (!/^\d{2}:\d{2}$/.test(start) || !/^\d{2}:\d{2}$/.test(end)) return null;
   const startMinutes = Number(start.slice(0,2))*60 + Number(start.slice(3));
   const rawEnd = Number(end.slice(0,2))*60 + Number(end.slice(3));
   if (startMinutes > 1439 || rawEnd > 1439 || startMinutes === rawEnd) return null;
