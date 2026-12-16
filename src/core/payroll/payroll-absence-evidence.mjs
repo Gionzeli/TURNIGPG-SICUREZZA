@@ -67,10 +67,18 @@ export function reconcileAbsenceEvidence({ payrollLineAnalysis = {}, attendance 
       shiftRecordCount: shiftMatches.length, shiftDates: [...new Set(shiftMatches.map(record => record.date).filter(Boolean))].sort(), status };
   });
   const review = categories.some(item => item.status === "paid_line_without_attendance_causal" || item.status === "attendance_causal_without_paid_line");
+  const leaveBalances = categories.filter(item => item.category === "vacation" || item.category === "paid_leave")
+    .map(item => ({
+      category: item.category,
+      entries: item.paidQuantities,
+      hasExplicitClosingBalance: item.paidQuantities.some(entry => entry.closingBalance !== null && entry.closingBalance !== ""),
+      hasExplicitAccruedAndUsed: item.paidQuantities.some(entry =>
+        entry.accrued !== null && entry.accrued !== "" && entry.used !== null && entry.used !== "")
+    }));
   return {
     schema: "turnigpg.payroll-absence-evidence.v1",
     status: review ? "review" : "informational",
-    categories,
+    leaveBalances,
     safeguards: {
       absenceCountCalculated: false,
       absenceHoursCalculated: false,
