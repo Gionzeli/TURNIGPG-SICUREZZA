@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mapPrivacyBoxToViewport, scaleNormalizedPrivacyMask, collectPrivacyCandidates, normalizeBarcodeDetections } from "../src/core/privacy/privacy-review-ui.mjs";
+import { mapPrivacyBoxToViewport, scaleNormalizedPrivacyMask, collectPrivacyCandidates, normalizeBarcodeDetections, createSuggestedPrivacyMasks } from "../src/core/privacy/privacy-review-ui.mjs";
 
 test("maps privacy candidate boxes between page render scales", () => {
   assert.deepEqual(
@@ -53,4 +53,17 @@ test("normalizes local QR and barcode boxes without retaining decoded payloads",
   assert.equal(JSON.stringify(items).includes("EMPLOYEE_ID"), false);
   assert.deepEqual(normalizeBarcodeDetections([], 100, 100), []);
   assert.deepEqual(normalizeBarcodeDetections([{format:"qr_code",boundingBox:{x:1,y:1,width:5,height:5}}],0,100), []);
+});
+
+
+test("creates padded normalized masks from OCR privacy candidates without leaving page bounds", () => {
+  const masks = createSuggestedPrivacyMasks([
+    { bbox: { x0: 10, y0: 20, x1: 110, y1: 60 } },
+    { bbox: { x0: 10, y0: 20, x1: 110, y1: 60 } },
+    { bbox: { x0: 980, y0: 980, x1: 1000, y1: 1000 } }
+  ], 1000, 1000, 1000, 1000, 0.01);
+  assert.equal(masks.length, 2);
+  assert.deepEqual(masks[0], { x0: 0, y0: 0.01, x1: 0.12, y1: 0.07 });
+  assert.deepEqual(masks[1], { x0: 0.97, y0: 0.97, x1: 1, y1: 1 });
+  assert.deepEqual(createSuggestedPrivacyMasks([{x0:0,y0:0,x1:1,y1:1}], 0, 100, 100, 100), []);
 });
