@@ -66,10 +66,36 @@ export async function saveSkillDocument(ownerId, id, file) {
   return { id: record.id, name: record.name, type: record.type, size: record.size };
 }
 
+async function getLegacySkillDocument(id) {
+  if (!globalThis.indexedDB) return null;
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open("turnigpg-private-documents-v1", 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(STORE_NAME)) request.result.createObjectStore(STORE_NAME, { keyPath: "id" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Archivio storico allegati non leggibile."));
+    request.onblocked = () => reject(new Error("Archivio storico allegati occupato da un'altra scheda."));
+  });
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readonly");
+      const request = tx.objectStore(STORE_NAME).get(String(id));
+      request.onsuccess = () => resolve(request.result ? { ...request.result, legacySharedStore: true } : null);
+      request.onerror = () => reject(request.error || new Error("Lettura allegato storico non riuscita."));
+    });
+  } finally {
+    db.close();
+  }
+}
+
 export async function getSkillDocument(ownerId, id) {
   skillDocumentDatabaseName(ownerId);
   if (!id) return null;
-  return withStore(ownerId, "readonly", store => store.get(String(id)));
+  const current = await withStore(ownerId, "readonly", store => store.get(String(id)));
+  if (current) return current;
+  // Read-only compatibility: old shared attachments remain recoverable, never migrated or deleted automatically.
+  return getLegacySkillDocument(id);
 }
 
 export async function deleteSkillDocument(ownerId, id) {
