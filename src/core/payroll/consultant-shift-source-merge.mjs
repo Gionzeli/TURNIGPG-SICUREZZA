@@ -12,7 +12,7 @@ function slotKey(shift) {
   const end = String(shift?.end_time || "");
   const post = norm(shift?.post);
   if (date && start && end) return [date, start, end, post].join("|");
-  return [date, "no-time", String(shift?.type || ""), post].join("|");
+  return [date, "no-time", post].join("|");
 }
 
 function evidenceRank(shift) {
