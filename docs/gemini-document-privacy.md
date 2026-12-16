@@ -128,7 +128,7 @@ La conferma pagina nella revisione visuale è stata rafforzata: i candidati con 
 Il generatore della copia raster ora riceve anche l'inventario dei candidati privacy per pagina. Prima di renderizzare il PDF, verifica che:
 - l'inventario contenga esattamente una voce per ogni pagina del documento;
 - ogni candidato abbia coordinate normalizzate valide;
-- ogni candidato sia coperto da una maschera manuale della stessa pagina per almeno il 90% della sua area;
+- ogni candidato sia coperto da una maschera manuale della stessa pagina per il 100% della sua area;
 - inventari mancanti, pagine mancanti, coordinate fuori pagina o coperture insufficienti blocchino la creazione.
 
 Il controllo è applicato nel modulo generatore, non soltanto nel pulsante dell'interfaccia, e ha test unitari dedicati. È una difesa aggiuntiva contro l'esportazione accidentale di candidati automatici non oscurati; non prova che il rilevatore abbia trovato ogni dato personale e non rileva da solo firme grafiche, timbri, nomi non etichettati o dati incorporati nelle immagini. Il PDF resta non certificato, `safeToShare=false`, e Gemini resta bloccato.
@@ -159,3 +159,15 @@ Verifica eseguita sui due campioni già presenti nella Libreria, senza caricarli
 - Questo è un audit statico preliminare con PyMuPDF e OCR locale, non una prova end-to-end del generatore dell'app. Nessuna copia è stata dichiarata sicura o condivisibile.
 
 Esito: i campioni non sono autorizzati all'invio a Gemini. Il campione G4 non va trattato come fixture anonima certificata; il documento Securpol originale resta locale. Per la verifica end-to-end occorre produrre una copia con il generatore dell'app, quindi controllare raster, testo estraibile, metadati, allegati, annotazioni e contenuti recuperabili della copia risultante.
+
+
+## Rettifica stato implementazione privacy — 16 dicembre 2026
+
+Le sezioni precedenti descrivono anche passaggi intermedi e non devono essere lette come stato corrente quando sono superate dagli aggiornamenti seguenti.
+
+- La revisione visiva è ora collegata ai lettori ed è integrata con il generatore buildReviewedImageOnlyPdf; le maschere manuali e le conferme vengono persistite localmente in IndexedDB quando disponibile.
+- Il generatore richiede una conferma visiva esplicita per ogni pagina, un inventario fresco con una voce per ogni pagina e la copertura del 100% di ciascun candidato rilevato da parte di una maschera manuale della stessa pagina. La soglia è 100%, non 90%.
+- L'output è un PDF raster image-only: non conserva il livello testuale PDF originale e il generatore ricostruisce un PDF minimale senza oggetti di metadati documentali. I marcatori dei JPEG prodotti vengono controllati prima dell'inserimento.
+- Queste protezioni non rilevano necessariamente ogni dato personale nei pixel. Nomi non etichettati, firme, timbri e codici non rilevati automaticamente richiedono ancora ispezione visiva e oscuramento manuale.
+- Non è ancora stato eseguito il collaudo end-to-end del PDF generato dall'app usando i campioni reali autorizzati, né l'analisi di recuperabilità del contenuto raster. Il valore safeToShare resta false, LOCAL_REDACTION_VERIFIED resta false e Gemini resta bloccato.
+- L'audit statico dei campioni originali non sostituisce la verifica dell'output generato: non usare i documenti originali o il campione G4 come prova di anonimizzazione.
