@@ -26,6 +26,58 @@ export function validatePrivacyTargetCoverage(targetsByPage, masksByPage, thresh
   return true;
 }
 
+/**
+ * Reopens the generated PDF with PDF.js and rejects active content, attachments,
+ * document metadata, annotations, or any extractable text. This is a structural
+ * check only: it cannot prove that the rendered pixels contain no personal data.
+ */
+export async function verifyImageOnlyPdfDocument(pdfDocument, expectedPageCount) {
+  if (!pdfDocument || !Number.isInteger(expectedPageCount) || expectedPageCount < 1 ||
+      typeof pdfDocument.getMetadata !== "function" ||
+      typeof pdfDocument.getAttachments !== "function" ||
+      typeof pdfDocument.getJavaScript !== "function" ||
+      typeof pdfDocument.getPage !== "function") {
+    throw new TypeError("Verifica strutturale PDF non disponibile.");
+  }
+  if (pdfDocument.numPages !== expectedPageCount) {
+    throw new Error("Numero di pagine diverso da quello atteso nella copia oscurata.");
+  }
+  const [metadata, attachments, javaScript] = await Promise.all([
+    pdfDocument.getMetadata(), pdfDocument.getAttachments(), pdfDocument.getJavaScript()
+  ]);
+  if (metadata?.metadata) throw new Error("La copia PDF contiene metadati XMP.");
+  const info = metadata?.info || {};
+  const personalMetadataKeys = ["Title", "Author", "Subject", "Keywords", "Creator", "Producer", "CreationDate", "ModDate", "Trapped"];
+  if (personalMetadataKeys.some(key => info[key] !== undefined && info[key] !== null && String(info[key]).trim() !== "")) {
+    throw new Error("La copia PDF contiene campi di metadati documento.");
+  }
+  if (attachments && Object.keys(attachments).length) throw new Error("La copia PDF contiene allegati incorporati.");
+  if (javaScript && (Array.isArray(javaScript) ? javaScript.length : true)) throw new Error("La copia PDF contiene JavaScript.");
+  for (let pageNumber = 1; pageNumber <= expectedPageCount; pageNumber++) {
+    const page = await pdfDocument.getPage(pageNumber);
+    try {
+      const [textContent, annotations] = await Promise.all([
+        page.getTextContent(), page.getAnnotations({ intent: "display" })
+      ]);
+      if (textContent.items.length) throw new Error("La copia PDF contiene testo estraibile nella pagina " + pageNumber + ".");
+      if (annotations.length) throw new Error("La copia PDF contiene annotazioni nella pagina " + pageNumber + ".");
+    } finally {
+      page.cleanup?.();
+    }
+  }
+  return {
+    pageCount: expectedPageCount,
+    extractableTextItems: 0,
+    annotations: 0,
+    attachments: 0,
+    javaScript: false,
+    documentMetadata: false,
+    structuralCheck: "passed",
+    pixelPrivacyAudit: "required",
+    safeToShare: false
+  };
+}
+
 const PDFJS_CDN = "https://cdn.jsdelivr.net/npm/pdfjs-dist@" + PDFJS_VERSION + "/build/";
 let pdfjsPromise;
 async function loadPdfJs() {
@@ -111,10 +163,18 @@ export async function buildReviewedImageOnlyPdf({
       });
     }
     const output = buildImageOnlyPdf(pages);
+    const verificationDocument = await pdfjs.getDocument({ data: output.bytes }).promise;
+    let structuralVerification;
+    try {
+      structuralVerification = await verifyImageOnlyPdfDocument(verificationDocument, pageCount);
+    } finally {
+      try { await verificationDocument.destroy(); } catch {}
+    }
     return {
       bytes:output.bytes,pageCount:output.pageCount,maskCount:totalMasks,
       pagesRasterized:pages.length,allPagesReviewed:true,
-      metadataStatus:"jpeg-metadata-markers-checked",
+      metadataStatus:"jpeg-and-pdf-structure-checked",
+      structuralVerification,
       textLayer:false,safeToShare:false,shareAuthorized:false,
       reviewRequired:true
     };
