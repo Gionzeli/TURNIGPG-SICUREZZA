@@ -125,7 +125,9 @@ test("legacy turno_riposo remains worked when explicit role metadata is already 
  assert.equal(result[0].rest_worked,true);
 });
 
-\ntest("contiguous PDF segments forming a night shift classify the following rest as smonto",()=>{
+
+
+test("contiguous PDF segments forming a night shift classify the following rest as smonto",()=>{
  const result=classifyGpgRestDays([
   {date:"2026-09-10",type:"turno",start_time:"18:00",end_time:"22:00"},
   {date:"2026-09-10",type:"turno",start_time:"22:00",end_time:"06:00"},
