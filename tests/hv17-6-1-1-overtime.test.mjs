@@ -63,3 +63,15 @@ test("excludes timed leave and rest-only rows from worked overtime candidates", 
   assert.equal(report.totalWorkedMinutes, 480);
   assert.equal(report.totalCandidateMinutes, 45);
 });
+
+test("includes user-confirmed generic worked rest in overtime time totals", () => {
+  const result = analyzeHv17SixPlusOnePlusOne({
+    scheduleSystem: "6+1+1",
+    shifts: [{
+      date: "2026-09-18", type: "riposo", rest_role: "weekly_rest",
+      rest_worked: true, cycle_basis: "user_confirmed",
+      start_time: "06:00", end_time: "14:00"
+    }]
+  });
+  assert.equal(result.totalWorkedMinutes, 480);
+});
