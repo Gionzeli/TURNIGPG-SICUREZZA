@@ -16,6 +16,7 @@ import { getHv17SalaryComponents } from "./hv17-salary-tables.mjs";
 import { getHv17GpgEconomicRules } from "./hv17-gpg-economic-rules.mjs";
 import { calculateHv17GpgFixedAllowances } from "./hv17-gpg-fixed-allowances.mjs";
 import { classifyGpgRestDays } from "./gpg-rest-cycle.mjs";
+import { analyzeGpgSixPlusOnePlusOne } from "./gpg-six-plus-one-plus-one-cycle.mjs";
 import { calculateHv17WorkedWeeklyRest } from "./hv17-worked-weekly-rest.mjs";
 import { summarizePayrollWithholdings } from "./payroll-tax-summary.mjs";
 import { calculateInpsContributions } from "./inps-contribution-calculation.mjs";
@@ -89,6 +90,7 @@ export function buildLabourConsultantReport({
   );
 
   const restCycle = section === "gpg" ? classifyGpgRestDays(shifts) : [];
+  const gpgCycleAnalysis = section === "gpg" ? analyzeGpgSixPlusOnePlusOne(restCycle) : { status: "not_applicable", cycles: [], ambiguousDates: [] };
   // The source PDF can split one calendar day into multiple postazioni.
   // Rest-cycle totals must count dates, not rows/segments.
   const datesForRole = role => [...new Set(restCycle
