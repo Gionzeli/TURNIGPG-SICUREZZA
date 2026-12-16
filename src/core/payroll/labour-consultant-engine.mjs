@@ -104,7 +104,8 @@ export function buildLabourConsultantReport({
     compensatoryRestWorkedDays: compensatoryWorkedDates.length
   };
 
-  const workedShifts = shifts.filter(item => item && isWorkedShift(item));
+  const classifiedShifts = section === "gpg" ? restCycle : shifts;
+  const workedShifts = classifiedShifts.filter(item => item && isWorkedShift(item));
   const shiftDays = workedShifts.filter(item => item.start_time && item.end_time);
   const timeAnalysis = shiftDays.map(shift => ({
     date: shift.date,
