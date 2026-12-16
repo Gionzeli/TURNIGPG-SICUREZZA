@@ -54,3 +54,22 @@ test("reconciliation allowlists payroll keys and strips extra personal fields fr
  assert.equal(JSON.stringify(shifts).includes("Mario Rossi"),false);
  assert.equal(JSON.stringify(shifts).includes("IT00PRIVATE"),false);
 });
+
+test("OCR shift context preserves explicit smonto and worked-rest causals",()=>{
+ const context=createLocalOcrContext("shifts",{shifts:[
+  {date:"2026-09-10",type:"smonto",rest_role:"smonto",cycle_basis:"explicit_pdf",sourceCausale:"SMONTO"},
+  {date:"2026-09-11",type:"riposo_lavorato",rest_role:"weekly_rest",cycle_basis:"explicit_pdf",start_time:"06:00",end_time:"14:00"},
+  {date:"2026-09-12",type:"riposo_compensativo",rest_role:"compensatory_rest",cycle_basis:"explicit_pdf"}
+ ]});
+ assert.equal(context.shifts.length,3);
+ assert.deepEqual(context.shifts.map(x=>x.type),["smonto","riposo_lavorato","riposo_compensativo"]);
+ assert.deepEqual(context.shifts.map(x=>x.rest_role),["smonto","weekly_rest","compensatory_rest"]);
+ assert.equal(JSON.stringify(context).includes("sourceCausale"),false);
+});
+
+test("OCR and Gemini reconciliation detects conflicting rest roles",()=>{
+ const result=reconcileDocumentExtractions("shifts",
+  {shifts:[{date:"2026-09-10",type:"riposo",rest_role:"weekly_rest"}]},
+  {shifts:[{date:"2026-09-10",type:"riposo",rest_role:"smonto"}]});
+ assert.equal(result.entries[0].status,"mismatch");
+});
