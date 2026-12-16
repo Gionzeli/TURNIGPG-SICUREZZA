@@ -1,5 +1,5 @@
 import { prepareGeminiInput } from "./gemini-document-input.js";
-import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.496";
+import { DOCUMENT_LEARNING_ARCHIVE } from "./document-learning-archive.js?v=3.503";
 import { createLocalOcrContext } from "./src/core/privacy/document-ai-reconciliation.mjs";
 import { normalizeShifts } from "./src/core/privacy/gemini-shift-normalization.mjs";
 export { normalizeShifts };
