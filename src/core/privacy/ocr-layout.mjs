@@ -178,8 +178,8 @@ export function buildPrivacyReview({ pdfTextLayoutPages = [], ocrLayoutPages = [
           item.bbox.y0 >= box.y1 && item.bbox.y0 - box.y1 <= Math.max(32, labelHeight * 2.2) &&
           item.bbox.x1 >= box.x0 && item.bbox.x0 <= box.x1)
         .sort((a,b) => a.bbox.y0 - b.bbox.y0).slice(0, 5);
-      const isMatricola = /matricola/i.test(labelText);
-      const category = isMatricola ? "employee_id_value" :
+      const isEmployeeId = /(?:matricola|codice\\s+dipendente)/i.test(labelText);
+      const category = isEmployeeId ? "employee_id_value" :
         /(?:residenza|indirizzo|domicilio|via|viale|piazza)/i.test(labelText) ? "address_value" :
         /(?:cod(?:ice)?\s*fiscale|cod\.\s*fisc|\bcf\b)/i.test(labelText) ? "fiscal_code" :
         /iban/i.test(labelText) ? "iban" :
