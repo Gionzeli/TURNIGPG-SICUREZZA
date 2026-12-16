@@ -78,6 +78,7 @@ export function reconcileAbsenceEvidence({ payrollLineAnalysis = {}, attendance 
   return {
     schema: "turnigpg.payroll-absence-evidence.v1",
     status: review ? "review" : "informational",
+    categories,
     leaveBalances,
     safeguards: {
       absenceCountCalculated: false,
