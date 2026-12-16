@@ -14,6 +14,7 @@ export const HV17_GPG_BASE_PAY = Object.freeze([
 
 export const HV17_SECURITY_BASE_PAY = Object.freeze([
   { effectiveFrom: "2025-07-01", values: { A: 1930.09, B: 1756.33, C: 1478.29, D: 1235.00, E: 1142.14 } },
+  { effectiveFrom: "2025-12-01", values: { A: 1973.87, B: 1796.12, C: 1511.71, D: 1262.86, E: 1170.00 } },
   { effectiveFrom: "2026-04-01", values: { A: 2003.05, B: 1822.65, C: 1534.00, D: 1281.43, E: 1188.57 } },
   { effectiveFrom: "2026-12-01", values: { A: 2032.24, B: 1849.18, C: 1556.29, D: 1300.00, E: 1207.14 } }
 ]);
@@ -21,6 +22,7 @@ export const HV17_SECURITY_BASE_PAY = Object.freeze([
 // Servizi fiduciari / portierato: tabella autonoma FISASCAT, non una deduzione
 // dalla mansione. I valori sono riportati separatamente dalla sezione Sicurezza.
 export const HV17_FIDUCIARY_BASE_PAY = Object.freeze([
+  { effectiveFrom: "2025-07-01", values: { A: 1930.09, B: 1756.33, C: 1478.29, D: 1235.00, E: 1142.14 } },
   { effectiveFrom: "2025-12-01", values: { A: 1973.87, B: 1796.12, C: 1511.71, D: 1262.86, E: 1170.00 } },
   { effectiveFrom: "2026-04-01", values: { A: 2003.05, B: 1822.65, C: 1534.00, D: 1281.43, E: 1188.57 } },
   { effectiveFrom: "2026-12-01", values: { A: 2032.24, B: 1849.18, C: 1556.29, D: 1300.00, E: 1207.14 } }
