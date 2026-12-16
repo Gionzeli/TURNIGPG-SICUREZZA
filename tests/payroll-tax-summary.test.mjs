@@ -110,6 +110,21 @@ test("Securpol September keeps meal vouchers and COASCO figurative amount outsid
   assert.equal(result.prior_month_rounding.count, 1);
   assert.equal(result.nonCashItems.length, 2);
   assert.deepEqual(result.nonCashItems.map(item => item.amount), [68.77, 1468.88]);
-  assert.equal(result.other.total, 301.53);
+  assert.equal(result.substitute_tax.total, 3.39);
+  assert.equal(result.substitute_tax.count, 1);
+  assert.equal(result.other.total, 298.14);
   assert.equal(result.reconciliationStatus, "matched");
+});
+
+
+test("keeps substitute tax separate from ordinary IRPEF and other deductions", () => {
+  const result = summarizePayrollWithholdings([
+    { code: "F03020", label: "Ritenute IRPEF", withholding: "235,71" },
+    { code: "F03326", label: "Imposta sostitutiva L.199/25 c10", withholding: "3,39" },
+    { label: "Trattenuta sindacale", withholding: "14,69" }
+  ]);
+  assert.equal(result.irpef.total, 235.71);
+  assert.equal(result.substitute_tax.total, 3.39);
+  assert.equal(result.other.total, 14.69);
+  assert.equal(result.totalClassified, 253.79);
 });
