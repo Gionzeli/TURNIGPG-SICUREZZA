@@ -58,3 +58,29 @@ test("unknown levels and invalid dates never create a guessed salary", () => {
   assert.equal(getHv17SalaryComponents({ section: "gpg", level: "X", date: "2026-12-01" }).length, 0);
   assert.throws(() => getHv17SalaryComponents({ section: "gpg", level: "4", date: "2026-02-30" }), /date/);
 });
+
+test("all HV17 GPG levels switch to the 1 December 2026 minimums on the exact effective date", () => {
+  const expected = { Q: 243474, "1": 208689, "2": 194609, "3": 172331, "4": 152888, "5": 145044, "6": 135044 };
+  for (const [level, cents] of Object.entries(expected)) {
+    const november = getHv17SalaryComponents({ section: "gpg", level, date: "2026-11-30" });
+    const december = getHv17SalaryComponents({ section: "gpg", level, date: "2026-12-01" });
+    assert.equal(november.find(x => x.code === "base_pay")?.amountCents, ({
+      Q: 231903, "1": 199260, "2": 186038, "3": 165131, "4": 146888, "5": 139387, "6": 129387
+    })[level], "November historical value for GPG level " + level);
+    assert.equal(december.find(x => x.code === "base_pay")?.amountCents, cents, "December value for GPG level " + level);
+  }
+});
+
+test("all HV17 security and portierato levels switch to the 1 December 2026 minimums", () => {
+  const expected = { A: 203224, B: 184918, C: 155629, D: 130000, E: 120714 };
+  const november = { A: 200305, B: 182265, C: 153400, D: 128143, E: 118857 };
+  for (const section of ["security", "portierato"]) {
+    for (const [level, cents] of Object.entries(expected)) {
+      const before = getHv17SalaryComponents({ section, level, date: "2026-11-30" });
+      const after = getHv17SalaryComponents({ section, level, date: "2026-12-01" });
+      assert.equal(before.find(x => x.code === "base_pay")?.amountCents, november[level], section + " November level " + level);
+      assert.equal(after.find(x => x.code === "base_pay")?.amountCents, cents, section + " December level " + level);
+    }
+  }
+});
+
