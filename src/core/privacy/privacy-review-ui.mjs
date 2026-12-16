@@ -237,7 +237,7 @@ export async function openPrivacyReview({ file, review } = {}) {
     if (!candidatesByPage.has(item.pageNumber)) candidatesByPage.set(item.pageNumber,[]);
     candidatesByPage.get(item.pageNumber).push(item);
   }
-  let pdf=null, imageBitmap=null, settled=false, resolveClosed, documentHash=null, storageStatus="Salvataggio locale non ancora verificato.";
+  let pdf=null, imageBitmap=null, settled=false, resolveClosed, documentHash=null, redactedPdfBlob=null, redactionBuild=null, storageStatus="Salvataggio locale non ancora verificato.";
   const closed = new Promise(resolve => { resolveClosed = resolve; });
   const ctx=canvas.getContext("2d",{alpha:false});
   const getMasks=number=>manualMasks.get(number)||[];
@@ -280,7 +280,9 @@ export async function openPrivacyReview({ file, review } = {}) {
       confirmedPageNumbers:[...reviewedPages].sort((a,b)=>a-b),
       masksCoordinateSpace:"normalized-page-fraction-0-to-1",
       privacyTargetsByPage:[...privacyTargetsByPage.entries()].map(([number,targets])=>({pageNumber:number,targets:targets.map(target=>({x0:target.x0,y0:target.y0,x1:target.x1,y1:target.y1}))})),
-      shareAuthorized:false
+      shareAuthorized:false,
+      redactedPdfBlob,
+      redactionBuild
     });
   };
   close.addEventListener("click",closeDialog);
@@ -295,6 +297,8 @@ export async function openPrivacyReview({ file, review } = {}) {
         file,confirmedPageNumbers:[...reviewedPages],masksByPage,privacyTargetsByPage:[...privacyTargetsByPage.entries()].map(([number,targets])=>({pageNumber:number,targets:targets.map(target=>({x0:target.x0,y0:target.y0,x1:target.x1,y1:target.y1}))})),scale:1.7,quality:0.92
       });
       const blob=new Blob([output.bytes],{type:"application/pdf"});
+      redactedPdfBlob=blob;
+      redactionBuild={sourceDocumentHash:documentHash,redactedDocumentHash:await hashPrivacyReviewDocument(blob),pageCount:output.pageCount,maskCount:output.maskCount,pagesRasterized:output.pagesRasterized,allPagesReviewed:output.allPagesReviewed,metadataStatus:output.metadataStatus,textLayer:output.textLayer,safeToShare:false,shareAuthorized:false,reviewRequired:true};
       const url=URL.createObjectURL(blob),link=document.createElement("a");
       link.href=url;link.download="documento-oscurato-non-verificato.pdf";
       document.body.appendChild(link);link.click();link.remove();
