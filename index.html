@@ -937,10 +937,25 @@ async function archiveImportedDocument({file,type,month,company,extraction,perio
   if(!ADMIN||!ME)throw new Error("Archivio e consulente sono in fase di sviluppo e disponibili soltanto nell’account amministratore.");
   const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=2");
   const archive=await archiveModule.openPayrollArchive({ownerId:ME});
+  let result;
   try{
-   const result=await archive.save({blob:file,sourceName:file.name||"documento.pdf",meta:{type,month,company,periodStart,periodEnd,label:file.name||""},source:{channel:"device_file_picker",reference:"Importazione confermata dall’app Turni GPG"},extraction});
-   return result.status==="duplicate"?"PDF già presente nell'archivio": "PDF originale archiviato sul dispositivo";
+   result=await archive.save({blob:file,sourceName:file.name||"documento.pdf",meta:{type,month,company,periodStart,periodEnd,label:file.name||""},source:{channel:"device_file_picker",reference:"Importazione confermata dall’app Turni GPG"},extraction});
   }finally{archive.close();}
+  let message=result.status==="duplicate"?"PDF già presente nell'archivio":"PDF originale archiviato sul dispositivo";
+  try{
+   const requestModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=1");
+   const requests=await requestModule.openPayrollDocumentRequests({ownerId:ME});
+   try{
+    const pending=(await requests.list({status:"requested",month})).filter(item=>item.type===type);
+    if(pending.length===1){
+     await requestModule.markRequestDocumentReceived(requests,pending[0].id,{id:result.document.id,type:result.document.type,month:result.document.month});
+     message+=" · richiesta corrispondente contrassegnata come ricevuta";
+    }else if(pending.length>1){
+     message+=" · più richieste corrispondenti: abbinamento lasciato in sospeso";
+    }
+   }finally{requests.close();}
+  }catch(linkError){console.warn("Abbinamento richiesta-documento non eseguito",linkError);}
+  return message;
  }catch(error){
   console.warn("Archivio locale non aggiornato",error);
   return "Archivio non aggiornato: "+(error?.message||"errore locale");
@@ -1665,7 +1680,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.10"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.490").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.491").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
