@@ -118,3 +118,17 @@ export function missingDocumentMessage(request) {
   const note = item.note ? `\\nNota: ${item.note}` : "";
   return `Per completare il controllo del mese ${item.month} manca il seguente documento: ${names[item.type]}${employer}.\\nRecuperalo dal portale o dall'e-mail aziendale e allegalo a questa richiesta.${note}`;
 }
+
+/** Link an imported archive record to its open request; never sends a notification. */
+export async function markRequestDocumentReceived(requests, requestId, archivedDocument) {
+  if (!requests || typeof requests.update !== "function") throw new TypeError("Archivio richieste non disponibile.");
+  if (!archivedDocument?.id || !archivedDocument?.type || !archivedDocument?.month) {
+    throw new TypeError("Documento archiviato incompleto: collegamento non eseguito.");
+  }
+  const request = (await requests.list()).find(item => item.id === requestId);
+  if (!request) throw new Error("Richiesta non trovata.");
+  if (request.type !== archivedDocument.type || request.month !== archivedDocument.month) {
+    throw new Error("Il documento non corrisponde a tipo e mese richiesti.");
+  }
+  return requests.update(requestId, { status: "received", linkedDocumentId: archivedDocument.id });
+}
