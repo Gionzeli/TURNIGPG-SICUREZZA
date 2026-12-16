@@ -318,6 +318,45 @@ export function buildLabourConsultantReport({
     alerts.push("Le fasce notturne, domenicali e festive sono classificate in minuti; le maggiorazioni economiche restano subordinate a regole verificate.");
   }
 
+  // One consolidated audit view: keep each source result distinct and never
+  // turn a presence-only mismatch into a monetary/legal conclusion.
+  const reconciliationChecks = [
+    { id: "attendance", label: "Turni e statino", status: attendanceCheck.status },
+    { id: "payslip_arithmetic", label: "Aritmetica cedolino", status: payroll.reconciliation?.status || "not_provided" },
+    { id: "tax_detail", label: "Dettaglio trattenute", status: taxSummary.reconciliationStatus || "not_provided" },
+    { id: "verified_expected_items", label: "Voci contrattuali verificate", status: expectedVsPaid.status },
+    { id: "shift_presence", label: "Presenza maggiorazioni nei documenti", status: payrollShiftEvidence.status },
+    { id: "overtime_quantity", label: "Quantità straordinario", status: payrollQuantityEvidence.status },
+    { id: "worked_rest_quantity", label: "Riposi lavorati/non goduti", status: payrollRestQuantityEvidence.status },
+    { id: "absence_causes", label: "Ferie, permessi e assenze", status: payrollAbsenceEvidence.status },
+    { id: "leave_month_progression", label: "Progressivi ferie/permessi", status: payrollAbsenceProgression?.status || "not_compared" }
+  ];
+  const attentionStatuses = new Set([
+    "attention", "review", "review_required", "detail_difference", "amount_difference",
+    "quantity_difference", "paid_quantity_unreadable", "conflicting_shift_rest_roles",
+    "shift_evidence_without_paid_line", "paid_line_without_shift_evidence",
+    "missing_from_payslip", "ambiguous_paid_lines"
+  ]);
+  const incompleteStatuses = new Set([
+    "incomplete", "not_provided", "not_compared", "not_applicable",
+    "paid_quantity_missing", "shift_evidence_missing", "no_paid_line",
+    "no_verified_expectations", "informational"
+  ]);
+  const reconciliationOverview = {
+    schema: "turnigpg.economic-reconciliation-overview.v1",
+    status: reconciliationChecks.some(item => attentionStatuses.has(item.status)) ? "attention"
+      : reconciliationChecks.some(item => incompleteStatuses.has(item.status)) ? "incomplete"
+      : "matched",
+    checks: reconciliationChecks,
+    safeguards: {
+      monetaryDifferenceClaimedOnlyWithVerifiedExpectedAmount: true,
+      sourceEvidenceKeptSeparate: true,
+      missingDataTreatedAsZero: false,
+      duplicateQuantitiesSummedAcrossSources: false
+    },
+    note: "Quadro riepilogativo di controllo documentale. Le differenze di presenza o quantità richiedono verifica e non costituiscono da sole prova di credito o errore retributivo."
+  };
+
   return {
     schema: "turnigpg.labour-consultant-report.v1",
     generatedFor: { ccnl, section, level: String(level).trim(), competenceDate },
@@ -352,6 +391,7 @@ export function buildLabourConsultantReport({
     payrollAbsenceEvidence,
     payrollAbsenceProgression,
     expectedVsPaid,
+    reconciliationOverview,
     contractRules,
     mealVouchers,
     alerts,
