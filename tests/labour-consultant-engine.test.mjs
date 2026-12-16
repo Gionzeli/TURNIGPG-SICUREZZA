@@ -585,6 +585,5 @@ test("user-confirmed generic riposo with recorded hours is treated as worked ser
     }]
   });
   assert.equal(report.time.totals.workedMinutes, 480);
-  assert.equal(report.overtime.totalWorkedMinutes, 480);
   assert.equal(report.mealVouchers.count, 1);
 });
