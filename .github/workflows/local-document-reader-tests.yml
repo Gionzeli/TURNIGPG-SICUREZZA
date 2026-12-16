@@ -111,10 +111,17 @@ jobs:
             const redactedDownload = await downloadPromise;
             assert.equal(redactedDownload.suggestedFilename(), "documento-oscurato-non-verificato.pdf");
             await review.getByRole("button", { name: "Chiudi controllo" }).click();
+            // Reopen explicitly: waiting for a closed dialog caused a timeout.
+            await page.evaluate(() => {
+              window.__privacyReviewReopenPromise = import("/src/core/privacy/privacy-review-ui.mjs").then(({ openPrivacyReview }) =>
+                openPrivacyReview({ file: window.__privacyReviewTestFile, review: window.__privacyReviewTestState })
+              );
+            });
             const reopenedReview = page.locator('[role="dialog"][aria-label="Revisione privacy documento"]');
             await reopenedReview.waitFor({ state: "visible", timeout: 30000 });
             await reopenedReview.getByRole("button", { name: "Pagina controllata ✓" }).waitFor({ state: "visible", timeout: 10000 });
             await reopenedReview.getByRole("button", { name: "Chiudi controllo" }).click();
+            await page.evaluate(() => window.__privacyReviewReopenPromise);
             await page.waitForFunction(() => /^(PASS|FAIL)/.test(document.querySelector("#status")?.textContent || ""), null, { timeout: 60000 });
             const status = await page.locator("#status").textContent();
             const details = await page.locator("#result").textContent();
