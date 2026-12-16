@@ -948,7 +948,7 @@ async function archiveImportedDocument({file,type,month,company,extraction,perio
    try{
     const pending=(await requests.list({status:"requested",month})).filter(item=>item.type===type);
     if(pending.length===1){
-     await requestModule.markRequestDocumentReceived(requests,pending[0].id,{id:result.document.id,type:result.document.type,month:result.document.month});
+     await requestModule.markRequestDocumentReceived(requests,pending[0].id,{id:result.document.id,type:result.document.type,month:result.document.month,includes:type==="cedolino"&&Array.isArray(extraction?.attendance?.days)&&extraction.attendance.days.length?["statino"]:[]});
      message+=" · richiesta corrispondente contrassegnata come ricevuta";
     }else if(pending.length>1){
      message+=" · più richieste corrispondenti: abbinamento lasciato in sospeso";
@@ -1680,7 +1680,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.10"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.491").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.492").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
