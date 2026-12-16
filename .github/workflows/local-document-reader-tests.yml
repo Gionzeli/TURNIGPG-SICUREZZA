@@ -107,7 +107,8 @@ jobs:
               "La revisione deve bloccare la conferma senza presa visione esplicita.");
             await review.getByRole("checkbox").check();
             await review.getByRole("button", { name: "Segna pagina controllata" }).click();
-            const downloadPromise = page.waitForEvent("download", { timeout: 90000 });
+            const downloadPromise = page.waitForEvent("download", { timeout: 90000 })
+              .then(download => ({ download }), error => ({ error }));
             await review.getByRole("button", { name: "Crea copia PDF oscurata" }).click();
             await page.waitForFunction(() => {
               const text = document.querySelector('[role="dialog"]')?.innerText || "";
@@ -115,8 +116,9 @@ jobs:
             }, null, { timeout: 90000 });
             const copyStatus = await review.locator("p").last().textContent();
             assert.match(copyStatus || "", /Copia PDF raster creata/, "Creazione copia PDF fallita: " + (copyStatus || "stato non disponibile"));
-            const redactedDownload = await downloadPromise;
-            assert.equal(redactedDownload.suggestedFilename(), "documento-oscurato-non-verificato.pdf");
+            const downloadResult = await downloadPromise;
+            assert.ok(downloadResult.download, "Download PDF non avviato: " + (downloadResult.error?.message || "evento mancante"));
+            assert.equal(downloadResult.download.suggestedFilename(), "documento-oscurato-non-verificato.pdf");
             await review.getByRole("button", { name: "Chiudi controllo" }).click();
             // Reopen explicitly: waiting for a closed dialog caused a timeout.
             await page.evaluate(() => {
