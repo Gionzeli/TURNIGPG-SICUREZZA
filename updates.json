@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.486",
+    "d": "2026-12-16",
+    "t": "Controllo JPEG completo fino alla fine dell'immagine",
+    "b": "Il controllo della copia PDF esamina ora anche i marcatori presenti dopo l'inizio dei dati JPEG e rifiuta scansioni troncate, marcatori inattesi e byte aggiuntivi dopo la fine dell'immagine. Aggiunti test di regressione. La copia resta non verificata e Gemini rimane bloccato."
+  },
+  {
     "v": "3.485",
     "d": "2026-12-16",
     "t": "Privacy Securpol: codice dipendente e chiusura PDF",
