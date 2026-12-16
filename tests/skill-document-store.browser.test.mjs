@@ -33,11 +33,12 @@ test("gli allegati restano separati tra account, i backup sono vincolati all'UID
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
       });
+      const legacyBlob = new Blob(["legacy document"], { type: "application/pdf" });
       await new Promise((resolve, reject) => {
         const tx = legacyDb.transaction("documents", "readwrite");
         tx.objectStore("documents").put({
           id: "legacy-shared-doc", name: "vecchio-decreto.pdf", type: "application/pdf",
-          size: 20, blob: new Blob(["legacy document"], { type: "application/pdf" })
+          size: legacyBlob.size, blob: legacyBlob
         });
         tx.oncomplete = resolve;
         tx.onerror = () => reject(tx.error);
