@@ -29,52 +29,68 @@ function ascii(value) {
 }
 
 /**
- * Inspects JPEG marker segments before the image scan.
- * APP0 JFIF is allowed; APP1..APP15 and COM are rejected as metadata-bearing.
- * This is a narrow marker check, not a universal proof about arbitrary image data.
+ * Inspects JPEG markers both before and after the entropy-coded scan.
+ * APP0 JFIF and recognized ICC/Adobe color markers are allowed; EXIF/XMP/IPTC,
+ * comments, unexpected markers, multi-scan layouts, truncation and trailing
+ * bytes are rejected. This is a conservative structural check, not a privacy
+ * certificate for image pixels.
  */
 export function inspectJpegMetadata(value) {
   let bytes;
   try { bytes = bytesOf(value); }
-  catch { return { valid: false, metadataFree: false, metadataMarkers: [] }; }
+  catch { return { valid: false, reachedScan: false, metadataFree: false, metadataMarkers: [] }; }
   if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
-    return { valid: false, metadataFree: false, metadataMarkers: [] };
+    return { valid: false, reachedScan: false, metadataFree: false, metadataMarkers: [] };
   }
   const metadataMarkers = [];
-  let offset = 2, reachedScan = false;
+  let offset = 2;
   while (offset < bytes.length) {
-    if (bytes[offset] !== 0xff) return { valid: false, metadataFree: false, metadataMarkers };
+    if (bytes[offset] !== 0xff) return { valid: false, reachedScan: false, metadataFree: false, metadataMarkers };
     while (offset < bytes.length && bytes[offset] === 0xff) offset++;
-    if (offset >= bytes.length) return { valid: false, metadataFree: false, metadataMarkers };
+    if (offset >= bytes.length) return { valid: false, reachedScan: false, metadataFree: false, metadataMarkers };
     const marker = bytes[offset++];
-    if (marker === 0xd9) break;
-    if (marker === 0xda) { reachedScan = true; break; }
+    if (marker === 0xd9) return { valid: false, reachedScan: false, metadataFree: false, metadataMarkers };
+    if (marker === 0xda) {
+      if (offset + 2 > bytes.length) return { valid: false, reachedScan: false, metadataFree: false, metadataMarkers };
+      const segmentLength = (bytes[offset] << 8) | bytes[offset + 1];
+      if (segmentLength < 2 || offset + segmentLength > bytes.length) {
+        return { valid: false, reachedScan: false, metadataFree: false, metadataMarkers };
+      }
+      offset += segmentLength;
+      while (offset < bytes.length) {
+        if (bytes[offset++] !== 0xff) continue;
+        while (offset < bytes.length && bytes[offset] === 0xff) offset++;
+        if (offset >= bytes.length) return { valid: false, reachedScan: true, metadataFree: false, metadataMarkers };
+        const scanMarker = bytes[offset++];
+        if (scanMarker === 0x00 || (scanMarker >= 0xd0 && scanMarker <= 0xd7)) continue;
+        if (scanMarker === 0xd9) {
+          const exactEnd = offset === bytes.length;
+          return { valid: exactEnd, reachedScan: true,
+            metadataFree: metadataMarkers.length === 0 && exactEnd, metadataMarkers };
+        }
+        if ((scanMarker >= 0xe0 && scanMarker <= 0xef) || scanMarker === 0xfe) metadataMarkers.push(scanMarker);
+        return { valid: false, reachedScan: true, metadataFree: false, metadataMarkers };
+      }
+      return { valid: false, reachedScan: true, metadataFree: false, metadataMarkers };
+    }
     if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
-    if (offset + 2 > bytes.length) return { valid: false, metadataFree: false, metadataMarkers };
+    if (offset + 2 > bytes.length) return { valid: false, reachedScan: false, metadataFree: false, metadataMarkers };
     const segmentLength = (bytes[offset] << 8) | bytes[offset + 1];
     if (segmentLength < 2 || offset + segmentLength > bytes.length) {
-      return { valid: false, metadataFree: false, metadataMarkers };
+      return { valid: false, reachedScan: false, metadataFree: false, metadataMarkers };
     }
     const payloadStart = offset + 2;
-    const isIccColorProfile = marker === 0xe2 &&
-      segmentLength >= 14 &&
-      String.fromCharCode(...bytes.subarray(payloadStart, payloadStart + 12)) === "ICC_PROFILE\0";
-    const isAdobeColorTransform = marker === 0xee &&
-      segmentLength >= 7 &&
+    const isIccColorProfile = marker === 0xe2 && segmentLength >= 14 &&
+      String.fromCharCode(...bytes.subarray(payloadStart, payloadStart + 12)) === "ICC_PROFILE\\0";
+    const isAdobeColorTransform = marker === 0xee && segmentLength >= 7 &&
       String.fromCharCode(...bytes.subarray(payloadStart, payloadStart + 5)) === "Adobe";
     if (((marker >= 0xe1 && marker <= 0xef) && !isIccColorProfile && !isAdobeColorTransform) || marker === 0xfe) {
       metadataMarkers.push(marker);
     }
     offset += segmentLength;
   }
-  return {
-    valid: true,
-    reachedScan,
-    metadataFree: metadataMarkers.length === 0,
-    metadataMarkers
-  };
+  return { valid: false, reachedScan: false, metadataFree: false, metadataMarkers };
 }
-
 /**
  * Paints opaque black rectangles onto an already-rendered page canvas.
  * Coordinates are page-canvas pixels. This is only a drawing primitive:
