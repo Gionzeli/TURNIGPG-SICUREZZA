@@ -162,7 +162,18 @@ export function collectPrivacyCandidates(review) {
       const key = [candidate.category,box.x0,box.y0,box.x1,box.y1].join(":");
       if (seen.has(key)) continue;
       seen.add(key);
-      output.push({ pageNumber: Number(page.pageNumber), category: String(candidate.category || "dato da verificare"), bbox: { ...box } });
+      const source = String(candidate.source || "");
+      const sourceLayout = (Array.isArray(page.layouts) ? page.layouts : [])
+        .find(layout => layout.source === source && Number(layout.width) > 0 && Number(layout.height) > 0)
+        || (Array.isArray(page.layouts) ? page.layouts : []).find(layout => Number(layout.width) > 0 && Number(layout.height) > 0);
+      output.push({
+        pageNumber: Number(page.pageNumber),
+        category: String(candidate.category || "dato da verificare"),
+        source,
+        sourceWidth: Number(sourceLayout?.width || 0) || null,
+        sourceHeight: Number(sourceLayout?.height || 0) || null,
+        bbox: { ...box }
+      });
     }
   }
   return output;
@@ -332,9 +343,11 @@ export async function openPrivacyReview({ file, review } = {}) {
     const sourceCandidates=candidatesByPage.get(pageNumber)||[];
     const layout=(review?.pages||[]).find(page=>Number(page.pageNumber)===pageNumber);
     const sourceLayout=(layout?.layouts||[]).find(item=>item.width&&item.height);
-    const sourceWidth=Number(sourceLayout?.width||imageBitmap?.width||canvas.width);
-    const sourceHeight=Number(sourceLayout?.height||imageBitmap?.height||canvas.height);
-    const suggested=createSuggestedPrivacyMasks(sourceCandidates,sourceWidth,sourceHeight,canvas.width,canvas.height);
+    const fallbackWidth=Number(sourceLayout?.width||imageBitmap?.width||canvas.width);
+    const fallbackHeight=Number(sourceLayout?.height||imageBitmap?.height||canvas.height);
+    const suggested=sourceCandidates.flatMap(item=>createSuggestedPrivacyMasks(
+      [item],Number(item.sourceWidth||fallbackWidth),Number(item.sourceHeight||fallbackHeight),canvas.width,canvas.height
+    ));
     if(!suggested.length){
       status.textContent="Nessun candidato automatico con coordinate affidabili in questa pagina. Controlla a vista e usa “Aggiungi area da oscurare” per firme, timbri, coordinate bancarie o altri dati.";
       return;
@@ -456,10 +469,12 @@ export async function openPrivacyReview({ file, review } = {}) {
       ctx.strokeRect(box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);ctx.restore();
     }
     const layout=(review?.pages||[]).find(p=>Number(p.pageNumber)===pageNumber);
-    const sourceLayout=(layout?.layouts||[]).find(x=>x.width&&x.height);
-    const sourceWidth=Number(sourceLayout?.width||imageBitmap?.width||canvas.width);
-    const sourceHeight=Number(sourceLayout?.height||imageBitmap?.height||canvas.height);
+    const fallbackLayout=(layout?.layouts||[]).find(x=>x.width&&x.height);
+    const fallbackWidth=Number(fallbackLayout?.width||imageBitmap?.width||canvas.width);
+    const fallbackHeight=Number(fallbackLayout?.height||imageBitmap?.height||canvas.height);
     for(const item of sourceCandidates){
+      const sourceWidth=Number(item.sourceWidth||fallbackWidth);
+      const sourceHeight=Number(item.sourceHeight||fallbackHeight);
       const box=mapPrivacyBoxToViewport(item.bbox,sourceWidth,sourceHeight,canvas.width,canvas.height);
       if(!box)continue;
       privacyTargets.push({x0:box.x0/canvas.width,y0:box.y0/canvas.height,
