@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.518",
+    "d": "2026-12-16",
+    "t": "Corretto il menu Altro su Android",
+    "b": "Il comando Altro gestisce l’apertura del pannello in modo esplicito, intercetta correttamente il tocco sul pulsante e impedisce che il tap venga interpretato come navigazione. La selezione delle voci chiude il pannello e apre la sezione scelta. Versione app, moduli, cache e Service Worker allineati a 3.518."
+  },
+  {
     "v": "3.517",
     "d": "2026-12-16",
     "t": "Consulente: raccolta progressiva e archiviazione dei PDF turni già registrati",
