@@ -1,5 +1,5 @@
 [
-  {
+  {"v":"3.519","d":"2026-12-16","t":"Altro diventa una schermata autonoma","b":"Quando si apre Altro, la schermata precedente viene nascosta e restano visibili soltanto le quattro voci del menu. Se si richiude Altro si torna alla sezione precedente; scegliendo una voce si apre direttamente la relativa pagina. Navigazione, app e Service Worker allineati alla versione 3.519."},{
     "v": "3.518",
     "d": "2026-12-16",
     "t": "Corretto il menu Altro su Android",
