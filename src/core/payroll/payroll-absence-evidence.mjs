@@ -123,18 +123,18 @@ export function reconcileLeaveBalanceProgression({ previousCompetenceDate, curre
     (group.entries || []).map(entry => ({ category: group.category, ...entry })));
   const normalizeLabel = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
   const keys = new Set([...previousEntries, ...currentEntries].map(entry =>
-    [entry.category, normalizeLabel(entry.label), String(entry.balanceUnit || entry.unit || "").toLowerCase()].join("|")));
+    [entry.category, String(entry.balanceUnit || entry.unit || "").toLowerCase()].join("|")));
   const comparisons = [...keys].map(key => {
-    const [category, label, unit] = key.split("|");
-    const previous = previousEntries.filter(entry => entry.category === category && normalizeLabel(entry.label) === label && String(entry.balanceUnit || entry.unit || "").toLowerCase() === unit);
-    const current = currentEntries.filter(entry => entry.category === category && normalizeLabel(entry.label) === label && String(entry.balanceUnit || entry.unit || "").toLowerCase() === unit);
+    const [category, unit] = key.split("|");
+    const previous = previousEntries.filter(entry => entry.category === category && String(entry.balanceUnit || entry.unit || "").toLowerCase() === unit);
+    const current = currentEntries.filter(entry => entry.category === category && String(entry.balanceUnit || entry.unit || "").toLowerCase() === unit);
     const previousClosing = previous.length === 1 ? balanceNumber(previous[0].closingBalance) : null;
     const currentOpening = current.length === 1 ? balanceNumber(current[0].openingBalance) : null;
     const status = !consecutive ? "non_consecutive_months"
       : previous.length !== 1 || current.length !== 1 ? "missing_or_ambiguous_line"
       : previousClosing === null || currentOpening === null ? "balance_not_explicit"
       : Math.abs(previousClosing - currentOpening) <= 0.01 ? "matched" : "balance_difference";
-    return { category, label: previous[0]?.label || current[0]?.label || label, unit,
+    return { category, label: previous[0]?.label || current[0]?.label || category, unit,
       previousClosingBalance: previous[0]?.closingBalance ?? null,
       currentOpeningBalance: current[0]?.openingBalance ?? null,
       difference: previousClosing === null || currentOpening === null ? null : Number((currentOpening - previousClosing).toFixed(2)),
