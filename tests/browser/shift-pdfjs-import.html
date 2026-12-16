@@ -63,6 +63,8 @@
         ]);
         const file = new File([bytes], "facsimile-turni.pdf", { type: "application/pdf" });
         const parsed = await readShiftDocument(file, "s", status);
+        window.__privacyReviewTestFile = file;
+        window.__privacyReviewTestState = parsed.privacyReview;
         const shifts = parsed.shifts;
         if (!parsed.privacyReview || parsed.privacyReview.safeToShare !== false || parsed.privacyReview.completenessVerified !== false) {
           throw new Error("Revisione privacy fail-closed non collegata al lettore turni.");
