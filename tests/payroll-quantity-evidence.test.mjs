@@ -15,8 +15,8 @@ test("flags a 45-minute difference between Securpol shift candidates and payslip
   assert.equal(result.shiftCandidateHours, 39.75);
   assert.equal(result.payslipOvertimeHours, 40.5);
   assert.equal(result.attendanceOvertimeHours, 40.5);
-  assert.equal(result.differences.shiftVsPayslipMinutes, null);
-  assert.equal(result.differences.shiftVsAttendanceMinutes, null);
+  assert.equal(result.differences.shiftVsPayslipMinutes, -45);
+  assert.equal(result.differences.shiftVsAttendanceMinutes, -45);
   assert.equal(result.differences.payslipVsAttendanceMinutes, 0);
 });
 
@@ -84,7 +84,7 @@ test("uses imported daily attendance overtime when no totals wrapper is supplied
     scheduleSystem:"6+1+1"
   });
   assert.equal(result.attendanceOvertimeHours,7.75);
-  assert.equal(result.differences.shiftVsAttendanceMinutes,null);
+  assert.equal(result.differences.shiftVsAttendanceMinutes,1965);
   assert.equal(result.differences.payslipVsAttendanceMinutes,1965);
 });
 
