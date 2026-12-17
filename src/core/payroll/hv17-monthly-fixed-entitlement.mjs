@@ -1,0 +1,72 @@
+/**
+ * HV17 art. 113 monthly fixed-pay reconstruction.
+ * Only a verified complete daily register for the whole competence month
+ * can authorize this calculation. Missing dates are never treated as unpaid.
+ */
+function numeric(value) {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value !== "string" || !value.trim()) return null;
+  const raw = value.trim().replace(/\s/g, "");
+  const normalized = raw.includes(",") ? raw.replace(/\./g, "").replace(",", ".") : raw;
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+function monthDays(date) {
+  if (typeof date !== "string" || date.length !== 10 || date[4] !== "-" || date[7] !== "-") return null;
+  const year = Number(date.slice(0, 4)), month = Number(date.slice(5, 7));
+  if (month < 1 || month > 12) return null;
+  const parsed = new Date(date + "T00:00:00.000Z");
+  if (Number.isNaN(parsed.valueOf()) || parsed.toISOString().slice(0, 10) !== date) return null;
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+export function calculateHv17MonthlyFixedEntitlement({ monthlyFixedCents = null, competenceDate, attendance = null } = {}) {
+  const count = monthDays(competenceDate);
+  const month = String(competenceDate || "").slice(0, 7);
+  const incomplete = note => ({
+    schema: "turnigpg.hv17-monthly-fixed-entitlement.v1",
+    status: "incomplete",
+    monthlyFixed: Number.isSafeInteger(monthlyFixedCents) ? Number((monthlyFixedCents / 100).toFixed(2)) : null,
+    unpaidDeduction: null, fixedEntitlement: null, unpaidDayUnits: null, unpaidHours: null, note
+  });
+  if (!count) return incomplete("Competenza non valida.");
+  if (!Number.isSafeInteger(monthlyFixedCents) || monthlyFixedCents <= 0) return incomplete("Manca una retribuzione fissa mensile verificata.");
+  if (attendance?.coverageComplete !== true || attendance?.coveragePeriod !== month || !Array.isArray(attendance?.days)) {
+    return incomplete("Serve uno statino presenze completo e verificato per tutto il mese. I soli turni registrati non bastano.");
+  }
+  const byDate = new Map();
+  for (const day of attendance.days) {
+    const date = String(day?.date || "");
+    const parsedDate = date.length === 10 ? new Date(date + "T00:00:00.000Z") : null;
+    if (!parsedDate || Number.isNaN(parsedDate.valueOf()) || parsedDate.toISOString().slice(0, 10) !== date ||
+        date.slice(0, 7) !== month || byDate.has(date)) {
+      return incomplete("Il registro presenze contiene date mancanti, duplicate o fuori competenza.");
+    }
+    byDate.set(date, day);
+  }
+  if (byDate.size !== count) return incomplete("Il registro presenze non copre tutti i giorni del mese: non applico detrazioni né stime.");
+  let unpaidDayUnits = 0, unpaidHours = 0;
+  for (const day of byDate.values()) {
+    const days = numeric(day.unpaidDays ?? day.unpaid_days ?? 0);
+    const hours = numeric(day.unpaidHours ?? day.unpaid_hours ?? 0);
+    if (days === null || hours === null || days < 0 || days > 1 || hours < 0 || hours > 24 || (days > 0 && hours > 0)) {
+      return incomplete("Una causale non retribuita ha quantità mancanti, non valide o sovrapposte: occorre controllare lo statino.");
+    }
+    unpaidDayUnits += days;
+    unpaidHours += hours;
+  }
+  const dailyDeductionCents = Math.round(monthlyFixedCents / 26 * unpaidDayUnits);
+  const hourlyDeductionCents = Math.round(monthlyFixedCents / 173 * unpaidHours);
+  const unpaidDeductionCents = dailyDeductionCents + hourlyDeductionCents;
+  if (unpaidDeductionCents > monthlyFixedCents) return incomplete("Le detrazioni esplicite superano la retribuzione fissa mensile: verifica necessaria.");
+  return {
+    schema: "turnigpg.hv17-monthly-fixed-entitlement.v1",
+    status: "calculated",
+    monthlyFixed: Number((monthlyFixedCents / 100).toFixed(2)),
+    unpaidDeduction: Number((unpaidDeductionCents / 100).toFixed(2)),
+    fixedEntitlement: Number(((monthlyFixedCents - unpaidDeductionCents) / 100).toFixed(2)),
+    unpaidDayUnits: Number(unpaidDayUnits.toFixed(2)),
+    unpaidHours: Number(unpaidHours.toFixed(2)),
+    dailyDivisor: 26, hourlyDivisor: 173,
+    note: "Quota fissa mensile ricostruita ai sensi degli artt. 113 e 115 HV17 su registro completo del mese. Ferie, festività, riposi e altre assenze retribuite non vengono detratte. Le voci variabili e il netto restano separati."
+  };
+}

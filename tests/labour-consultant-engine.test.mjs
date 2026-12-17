@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildLabourConsultantReport } from "../src/core/payroll/labour-consultant-engine.mjs";
 import { makeSalaryComponent } from "../src/core/payroll/salary-reference.mjs";
+import { calculateHv17MonthlyFixedEntitlement } from "../src/core/payroll/hv17-monthly-fixed-entitlement.mjs";
 
 const salary = makeSalaryComponent({
   id: "HV17-GPG-L4-BASE-TEST",
@@ -859,4 +860,58 @@ test("exposes HV17 article 115 daily and hourly base-pay quotients separately fr
   assert.equal(report.salary.dailyBaseRate, 56.50);
   assert.equal(report.salary.hourlyBaseRate, 8.49);
   assert.equal(report.provisional.grossKnown, null);
+});
+
+function fullMonthRegister(year, month, dayCount, overrides = {}) {
+  const days = Array.from({ length: dayCount }, (_, index) => {
+    const date = year + "-" + String(month).padStart(2, "0") + "-" + String(index + 1).padStart(2, "0");
+    return { date, ordinary_hours: 0, codes: [], ...(overrides[date] || {}) };
+  });
+  return { coverageComplete: true, coveragePeriod: year + "-" + String(month).padStart(2, "0"), days };
+}
+
+test("HV17 art. 113 calculates fixed monthly entitlement only from complete month evidence", () => {
+  const full = calculateHv17MonthlyFixedEntitlement({
+    monthlyFixedCents: 152888, competenceDate: "2026-12-01",
+    attendance: fullMonthRegister(2026, 12, 31)
+  });
+  assert.equal(full.status, "calculated");
+  assert.equal(full.fixedEntitlement, 1528.88);
+  assert.equal(full.unpaidDeduction, 0);
+  const missing = fullMonthRegister(2026, 12, 31);
+  missing.days.pop();
+  assert.equal(calculateHv17MonthlyFixedEntitlement({
+    monthlyFixedCents: 152888, competenceDate: "2026-12-01", attendance: missing
+  }).status, "incomplete");
+});
+
+test("HV17 art. 113 deducts only explicit unpaid quantities and does not deduct paid leave", () => {
+  const attendance = fullMonthRegister(2026, 12, 31, {
+    "2026-12-03": { unpaidDays: 1 },
+    "2026-12-04": { unpaidHours: 2 },
+    "2026-12-05": { causale: "Ferie", ferie_hours: 8 }
+  });
+  const result = calculateHv17MonthlyFixedEntitlement({
+    monthlyFixedCents: 152888, competenceDate: "2026-12-01", attendance
+  });
+  const expected = Math.round(152888 / 26) + Math.round(152888 / 173 * 2);
+  assert.equal(result.status, "calculated");
+  assert.equal(result.unpaidDeduction, Number((expected / 100).toFixed(2)));
+  assert.equal(result.fixedEntitlement, Number(((152888 - expected) / 100).toFixed(2)));
+  assert.equal(result.unpaidDayUnits, 1);
+  assert.equal(result.unpaidHours, 2);
+});
+
+test("HV17 art. 113 rejects duplicate dates and overlapping unpaid day/hour evidence", () => {
+  const duplicate = fullMonthRegister(2026, 12, 31);
+  duplicate.days[1].date = duplicate.days[0].date;
+  assert.equal(calculateHv17MonthlyFixedEntitlement({
+    monthlyFixedCents: 152888, competenceDate: "2026-12-01", attendance: duplicate
+  }).status, "incomplete");
+  const overlap = fullMonthRegister(2026, 12, 31, {
+    "2026-12-03": { unpaidDays: 1, unpaidHours: 2 }
+  });
+  assert.equal(calculateHv17MonthlyFixedEntitlement({
+    monthlyFixedCents: 152888, competenceDate: "2026-12-01", attendance: overlap
+  }).status, "incomplete");
 });
