@@ -1,9 +1,9 @@
 [
   {
-    "v": "3.532",
+    "v": "3.533",
     "d": "2026-12-17",
-    "t": "Etichette privacy distinte dai valori di indirizzo",
-    "b": "Il riconoscimento non tratta più come etichetta un valore di indirizzo contenente numeri o punteggiatura, come 'Via Roma 12, Bari'. Il controllo visivo resta obbligatorio e Gemini non è autorizzato."
+    "t": "Associazione corretta dei valori indirizzo nella revisione privacy",
+    "b": "Le parole descrittive presenti nei valori (per esempio 'Via Roma 12, Bari') non vengono più scambiate per etichette: l'associazione esclude soltanto le etichette effettivamente riconosciute. Restano obbligatori controllo visivo e blocco Gemini fino a verifica completa."
   },
   {
     "v": "3.529",
