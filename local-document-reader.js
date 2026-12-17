@@ -567,9 +567,9 @@ function parsePayrollAttendanceFromText(text, authoritativePayrollMonth = "") {
       ordinary_hours: ordinary,
       overtime_hours: overtime,
       ferie_hours: ferieHours,
-      paid_leave_hours: paidLeaveHours,
-      unpaidDays,
-      unpaidHours,
+      ...(paidLeaveHours !== null ? { paid_leave_hours: paidLeaveHours } : {}),
+      ...(unpaidDays !== null ? { unpaidDays } : {}),
+      ...(unpaidHours !== null ? { unpaidHours } : {}),
       codes: [...new Set(codes)],
       status: values.length || codes.length ? "presenza o causale registrata" : "nessuna presenza o causale indicata"
     });
