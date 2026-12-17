@@ -360,3 +360,30 @@ test("flags birth, identity document, vehicle and stamp labels with nearby value
  assert.ok(c.some(x=>x.category==="signature_label"));
  assert.equal(review.safeToShare,false);
 });
+
+
+test("ricompone etichette privacy spezzate su più parole OCR", () => {
+  const review = buildPrivacyReview({
+    pageCount: 1,
+    ocrLayoutPages: [{
+      pageNumber: 1, imageWidth: 900, imageHeight: 500,
+      coordinateSpace: "rendered-image-pixels",
+      words: [
+        { text: "Codice", bbox: { x0: 20, y0: 40, x1: 75, y1: 58 } },
+        { text: "Fiscale", bbox: { x0: 78, y0: 40, x1: 140, y1: 58 } },
+        { text: "RSSMRA85T10A562S", bbox: { x0: 146, y0: 40, x1: 290, y1: 58 } },
+        { text: "Cognome", bbox: { x0: 20, y0: 90, x1: 90, y1: 108 } },
+        { text: "e", bbox: { x0: 93, y0: 90, x1: 103, y1: 108 } },
+        { text: "Nome", bbox: { x0: 106, y0: 90, x1: 150, y1: 108 } },
+        { text: "Rossi", bbox: { x0: 156, y0: 90, x1: 200, y1: 108 } }
+      ]
+    }]
+  });
+  const candidates = review.pages[0].candidates;
+  assert.ok(candidates.some(item => item.category === "fiscal_code"));
+  assert.ok(candidates.some(item => item.category === "fiscal_code" && item.associatedWithLabel &&
+    item.bbox.x0 === 146 && item.bbox.x1 === 290));
+  assert.ok(candidates.some(item => item.category === "identity_value" && item.associatedWithLabel &&
+    item.bbox.x0 === 156 && item.bbox.x1 === 200));
+  assert.equal(review.safeToShare, false);
+});
