@@ -325,10 +325,27 @@ export function buildLabourConsultantReport({
           money(premiumAllocation.sunday.rateCentsPerHour) + " EUR/ora. Il cumulo con maggiorazioni percentuali resta soggetto a verifica contrattuale."
       }]
     : [];
+  const mealVoucherExpectation = mealVouchers.count > 0 && Number.isFinite(mealVouchers.total)
+    ? [{
+        id: "calculated-meal-vouchers-" + competenceDate,
+        code: "meal_voucher",
+        label: "Buoni pasto",
+        amountCents: Math.round(mealVouchers.total * 100),
+        domain: "benefit",
+        paidField: "benefit",
+        matchLabelIncludes: ["buoni pasto", "ticket restaurant", "ticket pasto"],
+        status: "user_confirmed",
+        effectiveFrom: competenceDate,
+        evidence: "Confronto del beneficio configurato e confermato dall'utente (" +
+          mealVouchers.count + " giornate × " + money(Math.round(mealVouchers.unitAmount * 100)) +
+          " EUR) con la voce beneficio del cedolino. Non è una verifica di spettanza legale."
+      }]
+    : [];
   const expectedItems = [
     ...calculatedAllowanceExpectations,
     ...workedRestExpectation,
     ...sundayAllowanceExpectation,
+    ...mealVoucherExpectation,
     ...expectedPayrollItems
   ];
   const expectedVsPaid = compareExpectedPayrollItems({
