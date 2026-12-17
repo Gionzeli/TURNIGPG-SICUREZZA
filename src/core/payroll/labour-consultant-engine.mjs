@@ -194,7 +194,7 @@ export function buildLabourConsultantReport({
     attendance: parsedPayroll?.attendance || attendanceRecords,
     scheduleSystem
   });
-  const payrollAbsenceEvidence = reconcileAbsenceEvidence({ payrollLineAnalysis, attendance: attendanceRecords, shifts: restCycle });
+  const payrollAbsenceEvidence = reconcileAbsenceEvidence({ payrollLineAnalysis, attendance: attendanceRecords, shifts });
   const payrollAbsenceProgression = previousReport?.generatedFor?.competenceDate && previousReport?.payrollAbsenceEvidence
     ? reconcileLeaveBalanceProgression({
         previousCompetenceDate: previousReport.generatedFor.competenceDate,
