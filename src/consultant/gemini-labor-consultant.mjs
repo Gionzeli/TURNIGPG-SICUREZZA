@@ -36,9 +36,8 @@ export function buildConsultantSupportContext({report,competence,section,level}=
  });
 }
 export async function reviewLabourConsultantReport({apiKey,context,history=[],fetchImpl=globalThis.fetch,model="gemini-2.5-flash"}={}){
- const key=String(apiKey||"").trim().replace(/^["\']|["\']$/g,"");
+ const key=String(apiKey||"").replace(/[\s\u200B-\u200D\u2060\uFEFF]/gu,"").replace(/^["\'“”‘’]+|["\'“”‘’]+$/gu,"");
  if(!key)throw new Error("Inserisci la chiave API Gemini.");
- if(/\s/.test(key))throw new Error("La chiave API contiene spazi o ritorni a capo: ricopiala senza spazi.");
  if(typeof fetchImpl!=="function")throw new Error("Connessione Gemini non disponibile.");
  const safeContext=buildConsultantSupportContext(context||{});
  const turns=Array.isArray(history)?history.slice(-6).filter(x=>x&&["user","model"].includes(x.role)&&typeof x.text==="string").map(x=>({role:x.role,parts:[{text:x.text.slice(0,3000)}]})):[];
