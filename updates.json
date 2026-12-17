@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.527",
+    "d": "2026-12-17",
+    "t": "Registro degli esiti QR e barcode nella revisione privacy",
+    "b": "Per ogni pagina viene registrato se il controllo QR/barcode è riuscito, non supportato, scaduto o ha trovato codici con coordinate non utilizzabili. Si conserva soltanto lo stato e la categoria, mai il contenuto decodificato. Revisione visiva obbligatoria; Gemini resta bloccato."
+  },
+  {
     "v": "3.526",
     "d": "2026-12-17",
     "t": "Tracciamento locale del controllo QR e barcode",
