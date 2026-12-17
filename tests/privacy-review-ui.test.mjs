@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mapPrivacyBoxToViewport, scaleNormalizedPrivacyMask, collectPrivacyCandidates, normalizeBarcodeDetections, createSuggestedPrivacyMasks } from "../src/core/privacy/privacy-review-ui.mjs";
+import { mapPrivacyBoxToViewport, scaleNormalizedPrivacyMask, collectPrivacyCandidates, normalizeBarcodeDetections, normalizeBarcodeAuditRecord, createSuggestedPrivacyMasks } from "../src/core/privacy/privacy-review-ui.mjs";
 
 test("maps privacy candidate boxes between page render scales", () => {
   assert.deepEqual(
@@ -90,4 +90,26 @@ test("creates padded normalized masks from OCR privacy candidates without leavin
   assert.deepEqual(masks[0], { x0: 0, y0: 0.01, x1: 0.12, y1: 0.07 });
   assert.deepEqual(masks[1], { x0: 0.97, y0: 0.97, x1: 1, y1: 1 });
   assert.deepEqual(createSuggestedPrivacyMasks([{x0:0,y0:0,x1:1,y1:1}], 0, 100, 100, 100), []);
+});
+
+
+test("registra l'esito QR/barcode senza conservare payload o dati decodificati", () => {
+  const detected = normalizeBarcodeAuditRecord("detected", [
+    { category: "qr_code", rawValue: "CODICE_FISCALE_PERSONALE" },
+    { category: "barcode", rawValue: "MATRICOLA_PRIVATA" },
+    { category: "qr_code", rawValue: "ALTRO" }
+  ]);
+  assert.deepEqual(detected, {
+    status: "detected",
+    detectedCount: 3,
+    categories: ["qr_code", "barcode"]
+  });
+  assert.equal(JSON.stringify(detected).includes("PERSONALE"), false);
+  assert.deepEqual(normalizeBarcodeAuditRecord("unsupported"), {
+    status: "unsupported", detectedCount: 0, categories: []
+  });
+  assert.deepEqual(normalizeBarcodeAuditRecord("unmapped", [{ category: "qr_code" }]), {
+    status: "unmapped", detectedCount: 0, categories: []
+  });
+  assert.equal(normalizeBarcodeAuditRecord("unexpected").status, "error");
 });
