@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.547",
+    "d": "2026-12-17",
+    "t": "Pulsante esplicito per avviare Gemini",
+    "b": "Aggiunto il pulsante Avvia analisi Gemini. Dopo aver inserito la chiave, dato il consenso ed eseguito il controllo mensile, l’utente avvia l’analisi in modo esplicito e vede lo stato dell’operazione."
+  },
+  {
     "v": "3.546",
     "d": "2026-12-17",
     "t": "Gemini integrato come supporto automatico del Consulente",
