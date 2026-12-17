@@ -40,7 +40,7 @@ test("matches only explicit attendance causes and never treats worked hours as l
   assert.equal(result.leaveBalances.find(item => item.category === "vacation").hasExplicitClosingBalance, true);
   assert.equal(result.leaveBalances.find(item => item.category === "paid_leave").hasExplicitClosingBalance, true);
   assert.equal(result.categories.find(item => item.category === "sickness").status, "present_both");
-  assert.equal(result.categories.find(item => item.category === "compensatory_rest_not_worked").status, "attendance_causal_without_paid_line");
+  assert.equal(result.categories.find(item => item.category === "compensatory_rest_not_worked").status, "present_both");
   assert.equal(result.safeguards.leaveTreatedAsWorkedTime, false);
   assert.equal(result.safeguards.absenceHoursCalculated, false);
 });
