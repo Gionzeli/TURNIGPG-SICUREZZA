@@ -1,11 +1,22 @@
-[\n  {\n    "v": "3.551",\n    "d": "2026-12-17",\n    "t": "Corretto incolla della chiave Gemini",\n    "b": "La chiave Gemini viene normalizzata rimuovendo spazi, ritorni a capo e caratteri invisibili introdotti accidentalmente durante la copia. La chiave resta in memoria e non viene salvata."\n  },
+[
+  {
+    "v": "3.552",
+    "d": "2026-12-17",
+    "t": "Consulente semplificato",
+    "b": "Schermata del Consulente riprogettata per mostrare prima l’esito e le azioni essenziali. Dettagli tecnici, Gemini e strumenti secondari sono separati."
+  },
+  {
+    "v": "3.551",
+    "d": "2026-12-17",
+    "t": "Corretto incolla della chiave Gemini",
+    "b": "La chiave Gemini viene normalizzata rimuovendo spazi, ritorni a capo e caratteri invisibili introdotti accidentalmente durante la copia. La chiave resta in memoria e non viene salvata."
+  },
   {
     "v": "3.549",
     "d": "2026-12-17",
     "t": "Conservazione dei campi Gemini durante gli aggiornamenti",
     "b": "La chiave API e il consenso restano nei campi del Consulente anche quando l’app ricostruisce la schermata. La chiave resta soltanto in memoria e non viene salvata."
   },
-
   {
     "v": "3.548",
     "d": "2026-12-17",
