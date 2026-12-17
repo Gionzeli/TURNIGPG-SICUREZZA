@@ -33,7 +33,7 @@ jobs:
       - name: Run document reader regression tests
         run: node --experimental-default-type=module --test tests/local-document-reader.test.mjs
       - name: Run privacy redaction regression tests
-        run: node --experimental-default-type=module --test tests/privacy-review-ui.test.mjs tests/privacy-review-storage.test.mjs tests/reviewed-image-only-pdf-coverage.test.mjs tests/reviewed-image-only-pdf-verification.test.mjs
+        run: node --experimental-default-type=module --test tests/privacy-review-ui.test.mjs tests/privacy-review-storage.test.mjs tests/reviewed-image-only-pdf-coverage.test.mjs tests/reviewed-image-only-pdf-verification.test.mjs tests/ocr-layout.test.mjs
       - name: Run HV17 salary-table regression tests
         run: node --experimental-default-type=module --test tests/hv17-salary-tables.test.mjs
 
