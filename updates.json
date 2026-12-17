@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.542",
+    "d": "2026-12-17",
+    "t": "Aggiornamento automatico dei cedolini già archiviati",
+    "b": "Il Consulente rilegge localmente, una sola volta, il PDF originale già conservato nell'archivio per aggiornare i saldi ferie e permessi; non serve caricare di nuovo il documento. La copia originale resta invariata e i dati non vengono inviati all'esterno."
+  },
+  {
     "v": "3.541",
     "d": "2026-12-17",
     "t": "Confronto ferie e permessi",
