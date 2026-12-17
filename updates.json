@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.539",
+    "d": "2026-12-17",
+    "t": "Selezione automatica dell'ultima competenza con cedolino",
+    "b": "All'apertura del Consulente, se il mese selezionato non ha un cedolino archiviato, l'app individua automaticamente l'ultima competenza con cedolino, aggiorna l'archivio e avvia l'analisi su quel mese. Nessuna selezione manuale del mese necessaria nel caso ordinario."
+  },
+  {
     "v": "3.538",
     "d": "2026-12-17",
     "t": "Avvio automatico del controllo del Consulente",
