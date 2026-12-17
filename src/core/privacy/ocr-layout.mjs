@@ -158,8 +158,37 @@ export function buildPrivacyReview({ pdfTextLayoutPages = [], ocrLayoutPages = [
     const base = detectPiiCandidates(spans, pageNumber);
     const candidates = [...base.candidates];
     const labelPattern = /\b(?:cognome|nome|nominativo|intestatario|dipendente|matricola|residenza|indirizzo|domicilio|via|viale|piazza|telefono|cellulare|email|e-mail|iban|cod(?:ice)?\s*fiscale|cod\.\s*fisc\.?|cf|conto\s+corrente|numero\s+conto|coordinate\s+bancarie|data\s+di\s+nascita|luogo\s+di\s+nascita|nato\s+a|nata\s+a|documento\s+(?:di\s+)?identita|carta\s+d.identita|passaporto|patente|targa|firma|timbro)\b|\bc\/c\b/i;
-    const labelOnly = spans.filter(item => labelPattern.test(String(item?.text || "")) && item?.bbox &&
-      [item.bbox.x0,item.bbox.y0,item.bbox.x1,item.bbox.y1].every(Number.isFinite));
+    const validLabelBox = item => item?.bbox &&
+      [item.bbox.x0,item.bbox.y0,item.bbox.x1,item.bbox.y1].every(Number.isFinite) &&
+      item.bbox.x1 > item.bbox.x0 && item.bbox.y1 > item.bbox.y0;
+    const labelOnly = spans.filter(item => labelPattern.test(String(item?.text || "")) && validLabelBox(item));
+    // Alcuni PDF/OCR dividono le etichette su più parole ("Codice" + "Fiscale",
+    // "Cognome" + "e" + "Nome"). Ricomponiamo soltanto brevi sequenze sulla
+    // stessa riga e ne conserviamo il rettangolo complessivo per la revisione.
+    const positionedLabels = spans.filter(validLabelBox).slice().sort((a,b) =>
+      ((a.bbox.y0+a.bbox.y1)-(b.bbox.y0+b.bbox.y1)) || a.bbox.x0-b.bbox.x0);
+    for (let i=0;i<positionedLabels.length;i++) {
+      const run=[positionedLabels[i]];
+      for (let j=i+1;j<positionedLabels.length && run.length<5;j++) {
+        const previous=run[run.length-1], next=positionedLabels[j];
+        const height=Math.max(previous.bbox.y1-previous.bbox.y0,next.bbox.y1-next.bbox.y0);
+        const sameLine=Math.abs((next.bbox.y0+next.bbox.y1-previous.bbox.y0-previous.bbox.y1)/2)<=Math.max(3,height*0.55);
+        const gap=next.bbox.x0-previous.bbox.x1;
+        if(!sameLine || gap<0 || gap>Math.max(24,height*1.8)) break;
+        run.push(next);
+        if(run.length<2) continue;
+        const text=run.map(item=>String(item.text||"").trim()).join(" ");
+        if(!labelPattern.test(text)) continue;
+        const bbox={
+          x0:Math.min(...run.map(item=>item.bbox.x0)),
+          y0:Math.min(...run.map(item=>item.bbox.y0)),
+          x1:Math.max(...run.map(item=>item.bbox.x1)),
+          y1:Math.max(...run.map(item=>item.bbox.y1))
+        };
+        if(!labelOnly.some(item=>item.bbox.x0===bbox.x0 && item.bbox.y0===bbox.y0 &&
+          item.bbox.x1===bbox.x1 && item.bbox.y1===bbox.y1)) labelOnly.push({text,bbox,combinedLabel:true});
+      }
+    }
     for (const label of labelOnly) {
       const labelText = String(label.text || "");
       const box = label.bbox;
