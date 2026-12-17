@@ -132,6 +132,7 @@ export function reconcileLeaveBalanceProgression({ previousCompetenceDate, curre
     const currentOpening = current.length === 1 ? balanceNumber(current[0].openingBalance) : null;
     const status = !consecutive ? "non_consecutive_months"
       : previous.length !== 1 || current.length !== 1 ? "missing_or_ambiguous_line"
+      : !unit ? "balance_unit_not_explicit"
       : previousClosing === null || currentOpening === null ? "balance_not_explicit"
       : Math.abs(previousClosing - currentOpening) <= 0.01 ? "matched" : "balance_difference";
     return { category, label: previous[0]?.label || current[0]?.label || category, unit,
@@ -142,7 +143,7 @@ export function reconcileLeaveBalanceProgression({ previousCompetenceDate, curre
   });
   return {
     schema: "turnigpg.leave-balance-progression.v1",
-    previousCompetenceDate, currentCompetenceDate, status: !consecutive ? "review"
+    previousCompetenceDate, currentCompetenceDate, status: !consecutive || !comparisons.length ? "review"
       : comparisons.some(item => item.status !== "matched") ? "review" : "matched",
     comparisons,
     safeguards: { balanceCarriedForward: false, accrualCalculated: false, missingValuesInferred: false },
