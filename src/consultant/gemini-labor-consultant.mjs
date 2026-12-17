@@ -8,7 +8,7 @@ Analizza esclusivamente il riepilogo tecnico aggregato fornito dal motore locale
 Non sostituire i calcoli del motore, non ricalcolare importi, non inventare aliquote, tariffe, articoli o diritti. Distingui sempre valori verificati, osservazioni del cedolino e dati mancanti.
 Evidenzia in modo pratico: anomalie da controllare, possibili spiegazioni, dati mancanti e prossima verifica utile. Se una conclusione richiede fonte contrattuale o accordo aziendale non presente nel riepilogo, dichiaralo chiaramente.
 Rispondi in italiano, in modo sintetico e strutturato. Il tuo output è supporto e non modifica registri o calcoli dell'app.`;
-const num=v=>Number.isFinite(Number(v))?Number(v):null;
+const num=v=>v===null||v===undefined||v===""?null:Number.isFinite(Number(v))?Number(v):null;
 const status=v=>typeof v==="string"?v.slice(0,48):"not_available";
 export function buildConsultantSupportContext({report,competence,section,level}={}){
  if(!report||typeof report!=="object")throw new TypeError("Riepilogo Consulente non disponibile.");
@@ -45,7 +45,7 @@ export async function reviewLabourConsultantReport({apiKey,context,history=[],fe
  const response=await fetchImpl("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:SYSTEM_INSTRUCTION}]},contents:turns,generationConfig:{temperature:0.2,maxOutputTokens:1400},tools:[{googleSearch:{}}]})});
  const payload=await response.json().catch(()=>({}));
  if(!response.ok)throw new Error(String(payload?.error?.message||"Errore Gemini ("+response.status+").").slice(0,350));
- const answer=(payload?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("\\n").trim();
+ const answer=(payload?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("\n").trim();
  if(!answer)throw new Error("Gemini non ha restituito un'analisi.");
  const grounding=payload?.candidates?.[0]?.groundingMetadata||{};
  const sources=(grounding.groundingChunks||[]).map(x=>x?.web).filter(x=>x?.uri).map(x=>({title:String(x.title||x.uri).slice(0,160),uri:String(x.uri)})).slice(0,8);
