@@ -194,16 +194,28 @@ export function buildPrivacyReview({ pdfTextLayoutPages = [], ocrLayoutPages = [
       const box = label.bbox;
       const labelCenter = (box.y0 + box.y1) / 2;
       const labelHeight = box.y1 - box.y0;
+      // Non associare mai il valore di un campo successivo all'etichetta
+      // precedente: il limite è la prima etichetta distinta sulla stessa riga.
+      const nextLabel = labelOnly
+        .filter(other => other !== label && other?.bbox &&
+          !(other.bbox.x0 === box.x0 && other.bbox.y0 === box.y0 &&
+            other.bbox.x1 === box.x1 && other.bbox.y1 === box.y1) &&
+          other.bbox.x0 >= box.x1 &&
+          Math.abs(((other.bbox.y0 + other.bbox.y1) / 2) - labelCenter) <= Math.max(4, labelHeight * 0.65))
+        .sort((a,b) => a.bbox.x0 - b.bbox.x0)[0];
+      const rightBoundary = nextLabel ? nextLabel.bbox.x0 : Infinity;
       const rightNeighbors = spans
         .filter(item => item !== label && item?.bbox &&
           [item.bbox.x0,item.bbox.y0,item.bbox.x1,item.bbox.y1].every(Number.isFinite) &&
-          item.bbox.x0 >= box.x1 &&
+          !labelPattern.test(String(item.text || "")) &&
+          item.bbox.x0 >= box.x1 && item.bbox.x0 < rightBoundary &&
           item.bbox.x0 - box.x1 <= Math.max(240, labelHeight * 18) &&
           Math.abs(((item.bbox.y0 + item.bbox.y1) / 2) - labelCenter) <= Math.max(4, labelHeight * 0.65))
         .sort((a,b) => a.bbox.x0 - b.bbox.x0);
       const neighbors = rightNeighbors.length ? rightNeighbors.slice(0, 5) : spans
         .filter(item => item !== label && item?.bbox &&
           [item.bbox.x0,item.bbox.y0,item.bbox.x1,item.bbox.y1].every(Number.isFinite) &&
+          !labelPattern.test(String(item.text || "")) &&
           item.bbox.y0 >= box.y1 && item.bbox.y0 - box.y1 <= Math.max(32, labelHeight * 2.2) &&
           item.bbox.x1 >= box.x0 && item.bbox.x0 <= box.x1)
         .sort((a,b) => a.bbox.y0 - b.bbox.y0).slice(0, 5);

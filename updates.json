@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.530",
+    "d": "2026-12-17",
+    "t": "Associazione privacy corretta tra etichette e valori vicini",
+    "b": "La revisione privacy interrompe l'associazione dei valori alla prima etichetta successiva sulla stessa riga, evitando di confondere campi affiancati come Partita IVA e codice cliente. Aggiunti test contro le associazioni incrociate. Il controllo visivo resta obbligatorio e Gemini non è autorizzato."
+  },
     "v": "3.529",
     "d": "2026-12-17",
     "t": "Rilevamento di ulteriori dati fiscali e identificativi nella revisione privacy",

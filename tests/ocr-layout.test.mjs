@@ -408,6 +408,10 @@ test("associa Partita IVA, codice cliente e CAP ai rispettivi valori da oscurare
   const candidates = review.pages[0].candidates;
   assert.ok(candidates.some(item => item.category === "tax_identifier_value" && item.associatedWithLabel && item.bbox.x0 === 106));
   assert.ok(candidates.some(item => item.category === "identity_value" && item.associatedWithLabel && item.bbox.x0 === 346));
+  assert.ok(!candidates.some(item => item.category === "tax_identifier_value" && item.associatedWithLabel && item.bbox.x0 === 346),
+    "il valore del codice cliente non deve essere associato alla Partita IVA");
+  assert.ok(!candidates.some(item => item.category === "identity_value" && item.associatedWithLabel && item.bbox.x0 === 106),
+    "il valore della Partita IVA non deve essere associato al codice cliente");
   assert.ok(candidates.some(item => item.category === "address_value" && item.associatedWithLabel && item.bbox.x0 === 61));
   assert.equal(review.safeToShare, false);
   assert.equal(review.completenessVerified, false);
