@@ -360,8 +360,8 @@ test("G4 Zucchetti: legge i saldi ferie e permessi dalle colonne senza spostare 
   ];
   const payroll = __test.parsePayroll("G4 VIGILANZA S.P.A.\nTOTALE TRATTENUTE 268,75", [{items,rotate:0}]);
   assert.deepEqual(payroll.leave, {
-    ferie: {maturate:16.51,godute:8.56,residue:7.95},
-    permessi: {maturate:36,godute:null,residue:36}
+    ferie: {opening:null,maturate:16.51,godute:8.56,residue:7.95,unit:null},
+    permessi: {opening:null,maturate:36,godute:null,residue:36,unit:null}
   });
 });
 
@@ -376,8 +376,8 @@ test("Securpol Zucchetti: legge residuo, maturato, goduto e saldo ferie", () => 
   ];
   const payroll = __test.parsePayroll("SECURPOL SPA\nFerie 34,25000 17,25000 13,00000 38,50000", [{items,rotate:0}]);
   assert.deepEqual(payroll.leave, {
-    ferie: {maturate:17.25,godute:13,residue:38.5},
-    permessi: {maturate:null,godute:null,residue:null}
+    ferie: {opening:34.25,maturate:17.25,godute:13,residue:38.5,unit:null},
+    permessi: {opening:null,maturate:null,godute:null,residue:null,unit:null}
   });
 });
 
