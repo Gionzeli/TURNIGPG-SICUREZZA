@@ -207,7 +207,7 @@ export function buildPrivacyReview({ pdfTextLayoutPages = [], ocrLayoutPages = [
       const rightNeighbors = spans
         .filter(item => item !== label && item?.bbox &&
           [item.bbox.x0,item.bbox.y0,item.bbox.x1,item.bbox.y1].every(Number.isFinite) &&
-          !labelPattern.test(String(item.text || "")) &&
+          !labelOnly.some(candidate => candidate.bbox.x0 === item.bbox.x0 && candidate.bbox.y0 === item.bbox.y0 && candidate.bbox.x1 === item.bbox.x1 && candidate.bbox.y1 === item.bbox.y1) &&
           item.bbox.x0 >= box.x1 && item.bbox.x0 < rightBoundary &&
           item.bbox.x0 - box.x1 <= Math.max(240, labelHeight * 18) &&
           Math.abs(((item.bbox.y0 + item.bbox.y1) / 2) - labelCenter) <= Math.max(4, labelHeight * 0.65))
@@ -215,7 +215,7 @@ export function buildPrivacyReview({ pdfTextLayoutPages = [], ocrLayoutPages = [
       const neighbors = rightNeighbors.length ? rightNeighbors.slice(0, 5) : spans
         .filter(item => item !== label && item?.bbox &&
           [item.bbox.x0,item.bbox.y0,item.bbox.x1,item.bbox.y1].every(Number.isFinite) &&
-          !labelPattern.test(String(item.text || "")) &&
+          !labelOnly.some(candidate => candidate.bbox.x0 === item.bbox.x0 && candidate.bbox.y0 === item.bbox.y0 && candidate.bbox.x1 === item.bbox.x1 && candidate.bbox.y1 === item.bbox.y1) &&
           item.bbox.y0 >= box.y1 && item.bbox.y0 - box.y1 <= Math.max(32, labelHeight * 2.2) &&
           item.bbox.x1 >= box.x0 && item.bbox.x0 <= box.x1)
         .sort((a,b) => a.bbox.y0 - b.bbox.y0).slice(0, 5);
