@@ -16,7 +16,7 @@ const CATEGORY_PATTERNS = Object.freeze({
 });
 
 function explicitCausal(record) {
-  const values = [record?.causale, record?.reason, record?.type, record?.label, record?.description, record?.rest_role,
+  const values = [record?.causale, record?.reason, record?.type, record?.label, record?.description, record?.sourceCausale, record?.source_causale, record?.causaleOriginale, record?.causale_originale, record?.originalCausale, record?.original_causale, record?.rest_role,
     ...(Array.isArray(record?.codes) ? record.codes : [])];
   if (Number(record?.ferie_hours) > 0) values.push("ferie");
   return values.filter(value => value !== null && value !== undefined)
@@ -27,7 +27,9 @@ export function reconcileAbsenceEvidence({ payrollLineAnalysis = {}, attendance 
   if (!Array.isArray(attendance) || !Array.isArray(shifts)) throw new TypeError("attendance and shifts must be arrays");
   const payrollLines = Array.isArray(payrollLineAnalysis.lines) ? payrollLineAnalysis.lines : [];
   const categories = Object.entries(CATEGORY_PATTERNS).map(([category, pattern]) => {
-    const paid = payrollLines.filter(line => category === "vacation" || category === "paid_leave" ? line.leaveType === category : line.category === category);
+    const isBalanceOnly = line => String(line?.code || "").startsWith("leave_balance_");
+    const paid = payrollLines.filter(line => !isBalanceOnly(line) && (category === "vacation" || category === "paid_leave" ? line.leaveType === category : line.category === category));
+    const balanceLines = (category === "vacation" || category === "paid_leave") ? payrollLines.filter(line => isBalanceOnly(line) && line.leaveType === category) : [];
     const attendanceMatches = attendance.filter(record => pattern.test(explicitCausal(record)));
     const shiftMatches = shifts.filter(record => {
       const type = String(record?.type || "").toLowerCase();
@@ -44,7 +46,7 @@ export function reconcileAbsenceEvidence({ payrollLineAnalysis = {}, attendance 
       : paid.length ? "paid_line_without_attendance_causal"
       : hasEvidence ? "attendance_causal_without_paid_line"
       : "no_explicit_evidence";
-    const paidQuantities = paid.map(line => ({
+    const paidQuantities = [...paid, ...balanceLines].map(line => ({
       label: line.label,
       quantity: line.quantity ?? null,
       unit: line.unit ?? null,
@@ -132,6 +134,7 @@ export function reconcileLeaveBalanceProgression({ previousCompetenceDate, curre
     const currentOpening = current.length === 1 ? balanceNumber(current[0].openingBalance) : null;
     const status = !consecutive ? "non_consecutive_months"
       : previous.length !== 1 || current.length !== 1 ? "missing_or_ambiguous_line"
+      : !unit ? "balance_unit_not_explicit"
       : !unit ? "balance_unit_not_explicit"
       : previousClosing === null || currentOpening === null ? "balance_not_explicit"
       : Math.abs(previousClosing - currentOpening) <= 0.01 ? "matched" : "balance_difference";
