@@ -83,10 +83,13 @@ function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, compe
     });
   }
   if (byDate.size !== daysInMonth) return incomplete("Lo statino non contiene una riga distinta per ogni giorno del mese.");
-  const requiredHours = 173;
+  const requiredHours = Number(attendanceData?.contractedMonthlyHours ?? attendanceData?.requiredOrdinaryHours);
+  if (!Number.isFinite(requiredHours) || requiredHours <= 0) {
+    return incomplete("Manca il monte ore contrattuale effettivo previsto per questo mese. Il divisore 173 serve a calcolare la quota oraria, ma non dimostra da solo il completamento dell'orario mensile.");
+  }
   const totalCoveredHours = ordinaryHours + paidHours;
   if (totalCoveredHours + 0.01 < requiredHours) {
-    return incomplete("Le ore ordinarie e le assenze retribuite leggibili non dimostrano ancora la copertura dell'orario mensile di riferimento (173 ore).");
+    return incomplete("Le ore ordinarie e le assenze retribuite leggibili sono inferiori al monte ore contrattuale previsto per il mese.");
   }
   return {
     coverageComplete:true, coveragePeriod:month, days:[...byDate.values()],
