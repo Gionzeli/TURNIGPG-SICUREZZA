@@ -5,7 +5,8 @@
     "t": "Gemini integrato come supporto automatico del Consulente",
     "b": "Gemini interviene dopo il controllo mensile HV17 e riceve soltanto un riepilogo tecnico aggregato. Non è collegato ai lettori OCR, non riceve PDF, turni grezzi o cedolini. Chiave e consenso sono richiesti; la chiave resta in memoria e il riepilogo non contiene dati identificativi."
   },
-    "v": "3.546",
+  {
+    "v": "3.545",
     "d": "2026-12-17",
     "t": "Riconoscimento prudente del tipo di servizio GPG",
     "b": "Il Consulente riconosce dal testo esplicito dei turni piantonamento fisso, zona stradale e trasporto/scorta valori e collega la classificazione alle indennità previste. Postazioni generiche come ospedale, ronda e varco restano non classificate: nessuna indennità viene inventata. Aggiunti test automatici e cache offline allineata."
