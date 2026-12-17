@@ -240,7 +240,7 @@ export function buildLabourConsultantReport({
     ? calculateHv17GpgFixedAllowances({ shifts: workedShifts, competenceDate, holidays })
     : { status: "not_applicable", items: [], pending: [], totalCents: 0, total: 0, note: "Indennità fisse disponibili soltanto per GPG HV17." };
   const componentLabels = { base_pay: "Paga base", seniority_step: "Scatti di anzianità", fixed_allowance: "Indennità fissa", personal_allowance: "Superminimo / assegno personale" };
-  const calculatedAllowanceExpectations = [...fixedAllowances.items.reduce((map, item) => {
+  const calculatedAllowanceExpectations = [...fixedAllowances.items.filter(item => item.code !== "sunday_allowance").reduce((map, item) => {
     const current = map.get(item.code) || { code: item.code, label: item.label, amountCents: 0, dates: [], evidence: [] };
     current.amountCents += item.amountCents;
     current.dates.push(item.date);
@@ -397,8 +397,9 @@ export function buildLabourConsultantReport({
   // A deliberately partial gross estimate: fixed monthly pay plus only variable
   // items already calculated from documented shifts and dated verified rules.
   // It is not a net-pay forecast and excludes unverified overtime/premiums.
+  // fixedAllowances already includes the dated Sunday allowance. Do not add
+  // premiumAllocation.sunday again: it is a parallel evidence calculation.
   const provisionalVariableCents = fixedAllowances.totalCents +
-    (Number.isSafeInteger(premiumAllocation.sunday?.amountCents) ? premiumAllocation.sunday.amountCents : 0) +
     (Number.isSafeInteger(workedWeeklyRest.totalCents) ? workedWeeklyRest.totalCents : 0);
   // A monthly fixed salary is a full-month reference, not an amount accrued
   // through the last recorded shift. Do not publish a combined gross total

@@ -824,3 +824,24 @@ test("does not present full monthly fixed pay plus shift allowances as gross alr
   assert.equal(report.provisional.calculatedVariable, 0);
   assert.match(report.provisional.note, /non sommare questi valori/);
 });
+
+
+test("counts the Sunday allowance only once in calculated variable amounts", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-20",
+    shifts: [{
+      date: "2026-09-20",
+      type: "turno",
+      start_time: "06:00",
+      end_time: "14:00",
+      hours: 8,
+      post: "Postazione domenicale"
+    }]
+  });
+  assert.equal(report.fixedAllowances.total, 5.68);
+  assert.equal(report.premiumAllocation.sunday.amountCents, 568);
+  assert.equal(report.provisional.calculatedVariable, 5.68);
+  assert.equal(report.expectedVsPaid.items.filter(item => item.code === "sunday_allowance").length, 1);
+});
