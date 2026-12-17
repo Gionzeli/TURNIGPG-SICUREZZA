@@ -387,3 +387,28 @@ test("ricompone etichette privacy spezzate su più parole OCR", () => {
     item.bbox.x0 === 156 && item.bbox.x1 === 200));
   assert.equal(review.safeToShare, false);
 });
+
+
+test("associa Partita IVA, codice cliente e CAP ai rispettivi valori da oscurare", () => {
+  const review = buildPrivacyReview({
+    pageCount: 1,
+    pdfTextLayoutPages: [{
+      pageNumber: 1, width: 700, height: 300,
+      coordinateSpace: "pdfjs-viewport-pixels",
+      spans: [
+        { text: "Partita IVA:", bbox: { x0: 20, y0: 30, x1: 100, y1: 46 } },
+        { text: "01234567890", bbox: { x0: 106, y0: 30, x1: 190, y1: 46 } },
+        { text: "Codice cliente:", bbox: { x0: 240, y0: 30, x1: 340, y1: 46 } },
+        { text: "ABC12345", bbox: { x0: 346, y0: 30, x1: 410, y1: 46 } },
+        { text: "CAP:", bbox: { x0: 20, y0: 80, x1: 55, y1: 96 } },
+        { text: "70024", bbox: { x0: 61, y0: 80, x1: 100, y1: 96 } }
+      ]
+    }]
+  });
+  const candidates = review.pages[0].candidates;
+  assert.ok(candidates.some(item => item.category === "tax_identifier_value" && item.associatedWithLabel && item.bbox.x0 === 106));
+  assert.ok(candidates.some(item => item.category === "identity_value" && item.associatedWithLabel && item.bbox.x0 === 346));
+  assert.ok(candidates.some(item => item.category === "address_value" && item.associatedWithLabel && item.bbox.x0 === 61));
+  assert.equal(review.safeToShare, false);
+  assert.equal(review.completenessVerified, false);
+});
