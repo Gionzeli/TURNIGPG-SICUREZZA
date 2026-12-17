@@ -1919,7 +1919,6 @@ document.addEventListener("click",async e=>{
   const coverageDates=new Set([...consultantShifts,...archivedShiftRows,...attendance].map(item=>item?.date).filter(date=>typeof date==="string"&&date.startsWith(selectedMonth+"-")));
   const monthParts=selectedMonth.split("-").map(Number);
   const monthDayCount=monthParts.length===2&&monthParts.every(Number.isFinite)?new Date(Date.UTC(monthParts[0],monthParts[1],0)).getUTCDate():0;
-  const todayDate=today();
   const currentMonth=todayDate.slice(0,7);
   const coverageCutoff=selectedMonth>currentMonth?selectedMonth+"-00":selectedMonth===currentMonth?todayDate:selectedMonth+"-"+String(monthDayCount).padStart(2,"0");
   const coveredThroughDay=coverageCutoff.endsWith("-00")?0:Number(coverageCutoff.slice(-2));
