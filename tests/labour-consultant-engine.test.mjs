@@ -801,3 +801,26 @@ test("integrates confirmed meal voucher amount into due-versus-paid report", () 
   assert.equal(voucher.status, "matched");
   assert.equal(voucher.paidField, "benefit");
 });
+
+
+test("does not present full monthly fixed pay plus shift allowances as gross already accrued", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-18",
+    salaryComponents: [salary],
+    shifts: [{
+      date: "2026-09-18",
+      type: "turno",
+      start_time: "06:00",
+      end_time: "14:00",
+      hours: 8,
+      post: "Postazione test"
+    }]
+  });
+  assert.equal(report.provisional.status, "incomplete");
+  assert.equal(report.provisional.grossKnown, null);
+  assert.equal(report.provisional.fixedMonthly, 1468.88);
+  assert.equal(report.provisional.calculatedVariable, 0);
+  assert.match(report.provisional.note, /non sommare questi valori/);
+});

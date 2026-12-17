@@ -400,9 +400,10 @@ export function buildLabourConsultantReport({
   const provisionalVariableCents = fixedAllowances.totalCents +
     (Number.isSafeInteger(premiumAllocation.sunday?.amountCents) ? premiumAllocation.sunday.amountCents : 0) +
     (Number.isSafeInteger(workedWeeklyRest.totalCents) ? workedWeeklyRest.totalCents : 0);
-  const provisionalGrossCents = Number.isSafeInteger(salary.fixedMonthlyCents)
-    ? salary.fixedMonthlyCents + provisionalVariableCents
-    : null;
+  // A monthly fixed salary is a full-month reference, not an amount accrued
+  // through the last recorded shift. Do not publish a combined gross total
+  // until paid absences, premiums and the actual competence-period method
+  // can be reconciled without double counting.
 
   // One consolidated audit view: keep each source result distinct and never
   // turn a presence-only mismatch into a monetary/legal conclusion.
@@ -447,13 +448,13 @@ export function buildLabourConsultantReport({
     schema: "turnigpg.labour-consultant-report.v1",
     generatedFor: { ccnl, section, level: String(level).trim(), competenceDate },
     provisional: {
-      status: provisionalGrossCents === null ? "incomplete" : "partial",
-      grossKnown: money(provisionalGrossCents),
+      status: "incomplete",
+      grossKnown: null,
       fixedMonthly: money(salary.fixedMonthlyCents),
       calculatedVariable: money(provisionalVariableCents),
       netEstimate: null,
       excluded: ["Straordinari non ancora valorizzati", "Maggiorazioni notturne e festive non ancora valorizzate", "Trattenute fiscali e previdenziali future"],
-      note: "Lordo parziale: paga fissa mensile più sole indennità già calcolate con dati e regole verificati. Non è il netto previsto né il totale definitivo del mese."
+      note: "Il lordo complessivo maturato non è ancora determinabile in modo affidabile. La paga fissa è il riferimento dell’intero mese; le indennità verificate sono mostrate separatamente. Non sommare questi valori come se fossero già maturati."
     },
     salary: {
       status: salary.status,
