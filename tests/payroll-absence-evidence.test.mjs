@@ -9,7 +9,8 @@ test("classifies vacation, paid leave and sickness as distinct payroll causes", 
     { label: "Permessi ROL" },
     { label: "Integrazione malattia" }
   ]);
-  assert.deepEqual(result.lines.map(line => line.category), ["vacation", "paid_leave", "sickness"]);
+  assert.deepEqual(result.lines.map(line => line.category), ["leave", "leave", "sickness"]);
+  assert.deepEqual(result.lines.slice(0,2).map(line => line.leaveType), ["vacation", "paid_leave"]);
 });
 
 test("matches only explicit attendance causes and never treats worked hours as leave", () => {
@@ -35,7 +36,7 @@ test("matches only explicit attendance causes and never treats worked hours as l
       accrued: "24", used: "11", openingBalance: "3", closingBalance: "16", balanceUnit: "giorni" }]);
   assert.deepEqual(result.categories.find(item => item.category === "paid_leave").paidQuantities,
     [{ label: "Permessi ROL", quantity: "4,5", unit: "ore", period: null, yearToDate: null,
-      accrued: null, used: null, openingBalance: null, closingBalance: null, balanceUnit: "ore" }]);
+      accrued: "8", used: "4,5", openingBalance: null, closingBalance: "12,5", balanceUnit: "ore" }]);
   assert.equal(result.leaveBalances.find(item => item.category === "vacation").hasExplicitClosingBalance, true);
   assert.equal(result.leaveBalances.find(item => item.category === "paid_leave").hasExplicitClosingBalance, false);
   assert.equal(result.categories.find(item => item.category === "sickness").status, "present_both");
