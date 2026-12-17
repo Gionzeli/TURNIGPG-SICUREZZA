@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.553",
+    "d": "2026-12-17",
+    "t": "Consulente riprogettato per l’uso quotidiano",
+    "b": "Schermata semplificata: scelta della competenza, avvio verifica in un solo pulsante, esito immediato e prossime verifiche in linguaggio chiaro. Calcoli e tabelle sono raccolti nei dettagli tecnici. Gemini resta facoltativo e separato. Dati e archivio esistenti conservati."
+  },
+  {
     "v": "3.552",
     "d": "2026-12-17",
     "t": "Consulente semplificato",
