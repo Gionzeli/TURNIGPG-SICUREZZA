@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.540",
+    "d": "2026-12-17",
+    "t": "Ferie e permessi inclusi nel confronto automatico",
+    "b": "I saldi espliciti di ferie e permessi letti dal cedolino vengono trasferiti nel registro economico del Consulente e confrontati con le causali presenti nei documenti. Le unità non riconosciute restano non specificate: nessun valore viene inventato."
+  },
+  {
     "v": "3.539",
     "d": "2026-12-17",
     "t": "Selezione automatica dell'ultima competenza con cedolino",
