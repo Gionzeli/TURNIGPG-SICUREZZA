@@ -57,3 +57,34 @@ test("does not compare a rule outside its validity dates or profile", () => {
   assert.equal(result.status, "no_verified_expectations");
   assert.equal(result.comparedCount, 0);
 });
+
+
+test("compares user-confirmed meal voucher benefits with the payslip benefit column", () => {
+  const result = compareExpectedPayrollItems({
+    profile,
+    competenceDate: "2026-09-01",
+    expectedItems: [{
+      code: "meal_voucher",
+      label: "Buoni pasto",
+      amountCents: 6877,
+      domain: "benefit",
+      paidField: "benefit",
+      matchLabelIncludes: ["buoni pasto", "ticket restaurant"],
+      status: "user_confirmed",
+      effectiveFrom: "2026-09-01",
+      evidence: "Importo confermato dall'utente e riscontrato nel cedolino campione."
+    }],
+    paidLines: [{
+      code: "001226",
+      label: "Buoni pasto CIT BARI BAT",
+      competence: null,
+      withholding: null,
+      benefit: 68.77
+    }]
+  });
+  assert.equal(result.status, "matched");
+  assert.equal(result.items[0].expected, 68.77);
+  assert.equal(result.items[0].paid, 68.77);
+  assert.equal(result.items[0].paidField, "benefit");
+  assert.equal(result.items[0].basisStatus, "user_confirmed");
+});
