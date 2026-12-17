@@ -942,7 +942,7 @@ main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.568",ADMIN_WA="393923801549";
+const APP_VER="3.569",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -1798,7 +1798,7 @@ document.addEventListener("click",async e=>{
   const leavePayrollItems=makeLeaveBalanceItems(selectedLeavePayslip);
   const payrollItemsForReport=[...payrollItems,...leavePayrollItems];
   const payrollValues=payrollSource?.values||{};
-  const parsedPayroll=payrollItemsForReport.length?{profile:{cnel:archivedProfile.cnel||"HV17",level},values:{paga_base:payrollValues.paga_base??(selectedMonth===S.month?S.params?.paga_base:null)??null,scatti:payrollValues.scatti??(selectedMonth===S.month?S.params?.scatti:null)??null},payroll_items:payrollItemsForReport,attendance:attendanceData}:null;
+  const parsedPayroll=(payrollItemsForReport.length||attendanceData)?{profile:{cnel:archivedProfile.cnel||"HV17",level},values:{paga_base:payrollValues.paga_base??(selectedMonth===S.month?S.params?.paga_base:null)??null,scatti:payrollValues.scatti??(selectedMonth===S.month?S.params?.scatti:null)??null},payroll_items:payrollItemsForReport,attendance:attendanceData}:null;
   // Carica il cedolino del mese precedente, se archiviato, per verificare il riporto.
   const monthDate=new Date(Date.UTC(Number(selectedMonth.slice(0,4)),Number(selectedMonth.slice(5,7))-2,1));
   const previousMonth=monthDate.getUTCFullYear()+"-"+String(monthDate.getUTCMonth()+1).padStart(2,"0");
@@ -2382,7 +2382,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.10"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.568").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.569").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 

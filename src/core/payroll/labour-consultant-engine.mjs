@@ -29,6 +29,71 @@ import { reconcilePayrollLinesWithShiftEvidence } from "./payroll-shift-evidence
 import { reconcileAbsenceEvidence, reconcileLeaveBalanceProgression } from "./payroll-absence-evidence.mjs";
 import { calculateHv17MonthlyFixedEntitlement } from "./hv17-monthly-fixed-entitlement.mjs";
 
+const HV17_MONTH_NUMBERS = Object.freeze({
+  gennaio:1, febbraio:2, marzo:3, aprile:4, maggio:5, giugno:6,
+  luglio:7, agosto:8, settembre:9, ottobre:10, novembre:11, dicembre:12
+});
+function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, competenceDate) {
+  const month = String(competenceDate || "").slice(0, 7);
+  const [yearText, monthText] = month.split("-");
+  const monthNumber = Number(monthText);
+  const monthName = Object.keys(HV17_MONTH_NUMBERS).find(name => HV17_MONTH_NUMBERS[name] === monthNumber);
+  const daysInMonth = monthName ? new Date(Date.UTC(Number(yearText), monthNumber, 0)).getUTCDate() : 0;
+  const periodMatch = String(attendanceData?.period || "").toLowerCase().match(/(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\s+(20\d{2})/);
+  const period = periodMatch ? Number(periodMatch[2]) + "-" + String(HV17_MONTH_NUMBERS[periodMatch[1]]).padStart(2, "0") : "";
+  const rows = Array.isArray(attendanceData?.days) ? attendanceData.days : attendanceRecords;
+  const incomplete = note => ({ coverageComplete:false, coveragePeriod:month, days:[], note });
+  if (!daysInMonth || period !== month || !Array.isArray(rows) || rows.length !== daysInMonth) {
+    return incomplete("Lo statino non identifica e copre tutte le giornate della competenza. Non considero le righe mancanti come riposi.");
+  }
+  const byDate = new Map();
+  let ordinaryHours = 0, paidHours = 0;
+  for (const row of rows) {
+    const date = String(row?.date || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date.slice(0,7) !== month || byDate.has(date)) {
+      return incomplete("Lo statino contiene date duplicate, non valide o fuori competenza.");
+    }
+    const codes = (Array.isArray(row.codes) ? row.codes : []).map(value => String(value).toUpperCase());
+    const words = [row.causale,row.reason,row.type,row.label,row.description,row.status].filter(Boolean).join(" ").toUpperCase();
+    const ordinary = Number(row.ordinary_hours);
+    const overtime = Number(row.overtime_hours);
+    const ferie = Number(row.ferie_hours);
+    const paidLeave = Number(row.paid_leave_hours);
+    const unpaidDays = Number(row.unpaidDays ?? row.unpaid_days);
+    const unpaidHours = Number(row.unpaidHours ?? row.unpaid_hours);
+    const isWorked = (Number.isFinite(ordinary) && ordinary > 0) || (Number.isFinite(overtime) && overtime > 0);
+    const isFerie = codes.includes("FE") || /\bFERIE\b/.test(words) || (Number.isFinite(ferie) && ferie > 0);
+    const isPaidLeave = codes.some(code => ["PE","ROL","PERMESSO","PERMESSI"].includes(code)) || /\b(PERMESSO|PERMESSI|ROL|EX FESTIVITA)\b/.test(words);
+    const isPaidRest = /\b(RIPOSO|RIP|SMONTO|FESTIVITA|FESTIVO|CONGEDO MATRIMONIALE)\b/.test(words) ||
+      codes.some(code => ["RIPOSO","RIP","SMONTO","FESTIVITA","FESTIVO"].includes(code));
+    const isUnpaid = (Number.isFinite(unpaidDays) && unpaidDays > 0) ||
+      (Number.isFinite(unpaidHours) && unpaidHours > 0) ||
+      /\b(ANR|ASSENZA NON RETRIBUITA|ASPETTATIVA NON RETRIBUITA)\b/.test(words);
+    if (!isWorked && !isFerie && !isPaidLeave && !isPaidRest && !isUnpaid) {
+      return incomplete("Ci sono giornate senza ore né causale leggibile: non le classifico automaticamente come riposi retribuiti.");
+    }
+    if (Number.isFinite(ordinary) && ordinary > 0) ordinaryHours += ordinary;
+    if (Number.isFinite(ferie) && ferie > 0) paidHours += ferie;
+    if (Number.isFinite(paidLeave) && paidLeave > 0) paidHours += paidLeave;
+    byDate.set(date, {
+      ...row,
+      unpaidDays: Number.isFinite(unpaidDays) && unpaidDays > 0 ? unpaidDays :
+        (isUnpaid && !isWorked && !Number.isFinite(unpaidHours) ? 1 : 0),
+      unpaidHours: Number.isFinite(unpaidHours) && unpaidHours > 0 ? unpaidHours : 0
+    });
+  }
+  if (byDate.size !== daysInMonth) return incomplete("Lo statino non contiene una riga distinta per ogni giorno del mese.");
+  const requiredHours = 173;
+  const totalCoveredHours = ordinaryHours + paidHours;
+  if (totalCoveredHours + 0.01 < requiredHours) {
+    return incomplete("Le ore ordinarie e le assenze retribuite leggibili non dimostrano ancora la copertura dell'orario mensile di riferimento (173 ore).");
+  }
+  return {
+    coverageComplete:true, coveragePeriod:month, days:[...byDate.values()],
+    note:"Registro mensile completo: tutte le date hanno una presenza o una causale esplicita e le ore ordinarie/assenze retribuite raggiungono il riferimento mensile."
+  };
+}
+
 const WORKED_SHIFT_TYPES = new Set(["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato"]);
 
 function isWorkedShift(item) {
@@ -404,11 +469,17 @@ export function buildLabourConsultantReport({
     (Number.isSafeInteger(workedWeeklyRest.totalCents) ? workedWeeklyRest.totalCents : 0);
   // HV17 art. 113: a full-month fixed entitlement requires a complete,
   // verified daily register. Turn rows alone do not prove monthly coverage.
+  const verifiedAttendanceRegister = verifiedHv17AttendanceRegister(
+    parsedPayroll?.attendance || null, attendanceRecords, competenceDate
+  );
   const monthlyFixedEntitlement = calculateHv17MonthlyFixedEntitlement({
     monthlyFixedCents: salary.fixedMonthlyCents,
     competenceDate,
-    attendance: parsedPayroll?.attendance || null
+    attendance: verifiedAttendanceRegister
   });
+  if (monthlyFixedEntitlement.status !== "calculated" && verifiedAttendanceRegister.note) {
+    monthlyFixedEntitlement.note = verifiedAttendanceRegister.note;
+  }
   // This remains the fixed-pay component only; total gross and net stay unknown
   // until variable items and all other monthly elements are reconciled.
 

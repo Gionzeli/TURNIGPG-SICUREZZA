@@ -550,18 +550,27 @@ function parsePayrollAttendanceFromText(text, authoritativePayrollMonth = "") {
     if (date.getFullYear() !== year || date.getMonth() !== monthNumber - 1 || date.getDate() !== day) continue;
     const rest = row[3] || "";
     const values = [...rest.matchAll(/\b(\d{1,3},\d{2})\b/g)].map(m => toHours(m[1])).filter(v => v !== null);
+    // Keep paid leave, unpaid absence, ordinary hours and overtime as separate evidence.
     const hasFerie = /\bFE\b/i.test(rest);
     const hasOvertime = /\b(?:ST|SH)\b/i.test(rest);
-    const ordinary = hasFerie || !values.length ? null : values[0];
+    const hasPaidLeave = /\b(?:PE|ROL|PERMESSO|PERMESSI)\b/i.test(rest);
+    const hasUnpaid = /\b(?:ANR|ASSENZA NON RETRIBUITA|ASPETTATIVA NON RETRIBUITA)\b/i.test(rest);
+    const ordinary = hasFerie || hasPaidLeave || hasUnpaid || !values.length || (hasOvertime && values.length < 2) ? null : values[0];
     const overtime = hasOvertime ? (values.length >= 2 ? values[1] : (values[0] ?? null)) : null;
     const ferieHours = hasFerie ? (values[0] ?? null) : null;
-    const codes = [...rest.matchAll(/\b(FE|ST|SH|PE|PR|ROL|MAL|MALATTIA|PERM)\b/gi)].map(m => m[1].toUpperCase());
+    const paidLeaveHours = hasPaidLeave ? (values[0] ?? null) : null;
+    const unpaidHours = hasUnpaid && values.length ? values[0] : null;
+    const unpaidDays = hasUnpaid && !values.length ? 1 : null;
+    const codes = [...rest.matchAll(/\b(FE|ST|SH|PE|PR|ROL|MAL|MALATTIA|PERM|ANR|RIPOSO|RIP|SMONTO|FESTIVITA|FESTIVO)\b/gi)].map(m => m[1].toUpperCase());
     days.push({
       date: year + "-" + String(monthNumber).padStart(2, "0") + "-" + String(day).padStart(2, "0"),
       weekday: row[1].toUpperCase(),
       ordinary_hours: ordinary,
       overtime_hours: overtime,
       ferie_hours: ferieHours,
+      ...(paidLeaveHours !== null ? { paid_leave_hours: paidLeaveHours } : {}),
+      ...(unpaidDays !== null ? { unpaidDays } : {}),
+      ...(unpaidHours !== null ? { unpaidHours } : {}),
       codes: [...new Set(codes)],
       status: values.length || codes.length ? "presenza o causale registrata" : "nessuna presenza o causale indicata"
     });
