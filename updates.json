@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.545",
+    "d": "2026-12-17",
+    "t": "Riconoscimento prudente del tipo di servizio GPG",
+    "b": "Il Consulente riconosce dal testo esplicito dei turni piantonamento fisso, zona stradale e trasporto/scorta valori e collega la classificazione alle indennità previste. Postazioni generiche come ospedale, ronda e varco restano non classificate: nessuna indennità viene inventata. Aggiunti test automatici e cache offline allineata."
+  },
+  {
     "v": "3.544",
     "d": "2026-12-17",
     "t": "Confronto automatico dei buoni pasto nel Consulente",
