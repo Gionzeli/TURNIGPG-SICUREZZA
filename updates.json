@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.538",
+    "d": "2026-12-17",
+    "t": "Avvio automatico del controllo del Consulente",
+    "b": "Aprendo la schermata Consulente del lavoro, l'app avvia da sola il confronto dei documenti archiviati per la competenza selezionata. Il pulsante resta disponibile soltanto per ricalcolare dopo eventuali aggiornamenti. Versioni app, moduli e Service Worker allineati."
+  },
+  {
     "v": "3.537",
     "d": "2026-12-17",
     "t": "Corretto l'anno dello statino usando il periodo del cedolino",
