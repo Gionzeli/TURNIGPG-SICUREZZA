@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.528",
+    "d": "2026-12-17",
+    "t": "Riepilogo scansione QR e barcode nella privacy",
+    "b": "Al termine della revisione viene mostrato il riepilogo delle pagine con codici rilevati, senza rilevamenti, non supportate o con scansione incompleta. Il riepilogo non certifica l’assenza di dati personali: resta obbligatorio il controllo visivo e Gemini non è autorizzato."
+  },
+  {
     "v": "3.527",
     "d": "2026-12-17",
     "t": "Registro degli esiti QR e barcode nella revisione privacy",
