@@ -123,19 +123,23 @@ export function reconcileLeaveBalanceProgression({ previousCompetenceDate, curre
     (group.entries || []).map(entry => ({ category: group.category, ...entry })));
   const currentEntries = (currentEvidence?.leaveBalances || []).flatMap(group =>
     (group.entries || []).map(entry => ({ category: group.category, ...entry })));
-  const normalizeLabel = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  const keys = new Set([...previousEntries, ...currentEntries].map(entry =>
-    [entry.category, String(entry.balanceUnit || entry.unit || "").toLowerCase()].join("|")));
-  const comparisons = [...keys].map(key => {
-    const [category, unit] = key.split("|");
-    const previous = previousEntries.filter(entry => entry.category === category && String(entry.balanceUnit || entry.unit || "").toLowerCase() === unit);
-    const current = currentEntries.filter(entry => entry.category === category && String(entry.balanceUnit || entry.unit || "").toLowerCase() === unit);
+  const keys = new Set([...previousEntries, ...currentEntries].map(entry => entry.category));
+  const comparisons = [...keys].map(category => {
+    // Confronta solo il saldo finale e quello iniziale esplicitamente stampati;
+    // le righe delle causali godute non devono creare ambiguità.
+    const previous = previousEntries.filter(entry => entry.category === category &&
+      entry.closingBalance !== null && entry.closingBalance !== "");
+    const current = currentEntries.filter(entry => entry.category === category &&
+      entry.openingBalance !== null && entry.openingBalance !== "");
     const previousClosing = previous.length === 1 ? balanceNumber(previous[0].closingBalance) : null;
     const currentOpening = current.length === 1 ? balanceNumber(current[0].openingBalance) : null;
+    const previousUnit = previous.length === 1 ? String(previous[0].balanceUnit || previous[0].unit || "").toLowerCase() : "";
+    const currentUnit = current.length === 1 ? String(current[0].balanceUnit || current[0].unit || "").toLowerCase() : "";
+    const unit = previousUnit && previousUnit === currentUnit ? previousUnit : null;
     const status = !consecutive ? "non_consecutive_months"
-      : previous.length !== 1 || current.length !== 1 ? "missing_or_ambiguous_line"
-      : !unit ? "balance_unit_not_explicit"
-      : !unit ? "balance_unit_not_explicit"
+      : previous.length !== 1 || current.length !== 1 ? "balance_not_explicit"
+      : !previousUnit || !currentUnit ? "balance_unit_not_explicit"
+      : previousUnit !== currentUnit ? "balance_unit_mismatch"
       : previousClosing === null || currentOpening === null ? "balance_not_explicit"
       : Math.abs(previousClosing - currentOpening) <= 0.01 ? "matched" : "balance_difference";
     return { category, label: previous[0]?.label || current[0]?.label || category, unit,
@@ -146,7 +150,8 @@ export function reconcileLeaveBalanceProgression({ previousCompetenceDate, curre
   });
   return {
     schema: "turnigpg.leave-balance-progression.v1",
-    previousCompetenceDate, currentCompetenceDate, status: !consecutive || !comparisons.length ? "review"
+    previousCompetenceDate, currentCompetenceDate,
+    status: !consecutive || !comparisons.length ? "review"
       : comparisons.some(item => item.status !== "matched") ? "review" : "matched",
     comparisons,
     safeguards: { balanceCarriedForward: false, accrualCalculated: false, missingValuesInferred: false },
