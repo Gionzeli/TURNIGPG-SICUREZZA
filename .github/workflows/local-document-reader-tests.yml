@@ -47,6 +47,10 @@ on:
       - "local-document-reader.js"
       - "index.html"
       - "tests/local-document-reader.test.mjs"
+      - "src/core/payroll/payroll-absence-evidence.mjs"
+      - "src/core/payroll/labour-consultant-engine.mjs"
+      - "tests/payroll-absence-evidence.test.mjs"
+      - "tests/labour-consultant-engine.test.mjs"
       - ".github/workflows/local-document-reader-tests.yml"
 jobs:
   checks:
