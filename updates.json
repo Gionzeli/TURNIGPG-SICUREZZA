@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.525",
+    "d": "2026-12-17",
+    "t": "Riconoscimento delle etichette privacy divise su più parole",
+    "b": "Il controllo locale ricompone brevi etichette divise tra parole PDF/OCR (per esempio Codice Fiscale e Cognome e Nome) e segnala anche il valore vicino. È un miglioramento dei candidati, non una garanzia di rilevamento completo: revisione visiva obbligatoria e Gemini resta bloccato."
+  },
+  {
     "v": "3.524",
     "d": "2026-12-16",
     "t": "Corrette le coordinate delle maschere privacy",
