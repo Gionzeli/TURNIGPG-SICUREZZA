@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.534",
+    "d": "2026-12-17",
+    "t": "Allineamento cache PWA e moduli del Consulente",
+    "b": "Allineata la versione del Service Worker e dei moduli caricati dall'app. Correzione tecnica per evitare che la schermata aggiornata lavori con moduli o cache di una versione precedente."
+  },
+  {
     "v": "3.533",
     "d": "2026-12-17",
     "t": "Associazione corretta dei valori indirizzo nella revisione privacy",
