@@ -161,7 +161,7 @@ export function buildPrivacyReview({ pdfTextLayoutPages = [], ocrLayoutPages = [
     const validLabelBox = item => item?.bbox &&
       [item.bbox.x0,item.bbox.y0,item.bbox.x1,item.bbox.y1].every(Number.isFinite) &&
       item.bbox.x1 > item.bbox.x0 && item.bbox.y1 > item.bbox.y0;
-    const labelOnly = spans.filter(item => labelPattern.test(String(item?.text || "")) && validLabelBox(item));
+    const labelOnly = spans.filter(item => labelPattern.test(String(item?.text || "")) && !/[0-9,]/.test(String(item?.text || "")) && validLabelBox(item));
     // Alcuni PDF/OCR dividono le etichette su più parole ("Codice" + "Fiscale",
     // "Cognome" + "e" + "Nome"). Ricomponiamo soltanto brevi sequenze sulla
     // stessa riga e ne conserviamo il rettangolo complessivo per la revisione.

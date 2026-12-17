@@ -1,9 +1,9 @@
 [
   {
-    "v": "3.531",
+    "v": "3.532",
     "d": "2026-12-17",
-    "t": "Associazione privacy corretta per indirizzi e campi vicini",
-    "b": "La revisione privacy limita l'associazione alla prima etichetta successiva senza scartare valori validi come 'Via Roma' negli indirizzi. Corretto il test sugli indirizzi sotto etichetta. Il controllo visivo resta obbligatorio e Gemini non è autorizzato. Il controllo visivo resta obbligatorio e Gemini non è autorizzato."
+    "t": "Etichette privacy distinte dai valori di indirizzo",
+    "b": "Il riconoscimento non tratta più come etichetta un valore di indirizzo contenente numeri o punteggiatura, come 'Via Roma 12, Bari'. Il controllo visivo resta obbligatorio e Gemini non è autorizzato. Il controllo visivo resta obbligatorio e Gemini non è autorizzato."
   },
     "v": "3.529",
     "d": "2026-12-17",
