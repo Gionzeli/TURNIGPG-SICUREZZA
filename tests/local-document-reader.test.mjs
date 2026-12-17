@@ -1125,11 +1125,11 @@ test("La conferma del riposo lavorato valida la data e non sovrascrive le causal
 });
 
 test("lo statino distingue permessi e assenze non retribuite dalle ore ordinarie", () => {
-  const parsed = __test.parsePayrollAttendanceFromText(\`STATINO PRESENZE DICEMBRE 2026
+  const parsed = __test.parsePayrollAttendanceFromText(`STATINO PRESENZE DICEMBRE 2026
 MA 1 8,00
 ME 2 4,00 PE
 GI 3 ANR
-VE 4 8,00\`);
+VE 4 8,00`);
   assert.equal(parsed.days.find(day => day.date === "2026-12-01").ordinary_hours, 8);
   assert.equal(parsed.days.find(day => day.date === "2026-12-02").ordinary_hours, null);
   assert.equal(parsed.days.find(day => day.date === "2026-12-02").paid_leave_hours, 4);
@@ -1138,8 +1138,8 @@ VE 4 8,00\`);
 });
 
 test("lo statino conserva le ore ordinarie quando la riga include anche straordinario", () => {
-  const parsed = __test.parsePayrollAttendanceFromText(\`STATINO PRESENZE DICEMBRE 2026
-LU 1 8,00 2,00 ST\`);
+  const parsed = __test.parsePayrollAttendanceFromText(`STATINO PRESENZE DICEMBRE 2026
+LU 1 8,00 2,00 ST`);
   assert.equal(parsed.days[0].ordinary_hours, 8);
   assert.equal(parsed.days[0].overtime_hours, 2);
 });
