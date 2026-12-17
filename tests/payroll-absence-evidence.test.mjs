@@ -38,7 +38,7 @@ test("matches only explicit attendance causes and never treats worked hours as l
     [{ label: "Permessi ROL", quantity: "4,5", unit: "ore", period: null, yearToDate: null,
       accrued: "8", used: "4,5", openingBalance: null, closingBalance: "12,5", balanceUnit: "ore" }]);
   assert.equal(result.leaveBalances.find(item => item.category === "vacation").hasExplicitClosingBalance, true);
-  assert.equal(result.leaveBalances.find(item => item.category === "paid_leave").hasExplicitClosingBalance, false);
+  assert.equal(result.leaveBalances.find(item => item.category === "paid_leave").hasExplicitClosingBalance, true);
   assert.equal(result.categories.find(item => item.category === "sickness").status, "present_both");
   assert.equal(result.categories.find(item => item.category === "compensatory_rest_not_worked").status, "attendance_causal_without_paid_line");
   assert.equal(result.safeguards.leaveTreatedAsWorkedTime, false);
