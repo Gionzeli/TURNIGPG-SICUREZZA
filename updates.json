@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.536",
+    "d": "2026-12-17",
+    "t": "Chiarezza sui riposi non goduti",
+    "b": "Quando il cedolino riporta giorni pagati ma i documenti non permettono di attribuirli a date precise, il Consulente mostra una spiegazione chiara senza segnalare una discrepanza."
+  },
+  {
     "v": "3.535",
     "d": "2026-12-17",
     "t": "Controllo copertura giornaliera del mese",
