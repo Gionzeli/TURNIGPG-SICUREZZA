@@ -28,6 +28,7 @@ on:
       - "tests/payroll-tax-summary.test.mjs"
       - "src/core/payroll/payroll-absence-evidence.mjs"
       - "tests/payroll-absence-evidence.test.mjs"
+      - "tests/payroll-document-archive.test.mjs"
       - "tests/labour-consultant-engine.test.mjs"
       - "tests/local-document-reader.test.mjs"
       - "tests/shift-attendance-reconciliation.test.mjs"
@@ -47,8 +48,11 @@ on:
       - "local-document-reader.js"
       - "index.html"
       - "sw.js"
+      - "src/core/payroll/payroll-document-archive.mjs"
+      - "tests/payroll-document-archive.test.mjs"
       - "tests/local-document-reader.test.mjs"
       - "src/core/payroll/payroll-absence-evidence.mjs"
+      - "src/core/payroll/payroll-document-archive.mjs"
       - "src/core/payroll/labour-consultant-engine.mjs"
       - "tests/payroll-absence-evidence.test.mjs"
       - "tests/labour-consultant-engine.test.mjs"
@@ -74,7 +78,7 @@ jobs:
       - name: Test riepilogo trattenute consulente del lavoro
         run: node --test tests/payroll-tax-summary.test.mjs
       - name: Test ferie, permessi e progressivi cedolini
-        run: node --test tests/payroll-absence-evidence.test.mjs tests/labour-consultant-engine.test.mjs
+        run: node --test tests/payroll-absence-evidence.test.mjs tests/labour-consultant-engine.test.mjs tests/payroll-document-archive.test.mjs
       - name: Test PDF.js reale e importazione turni in Chromium
         run: |
           npm install --no-save playwright@1.56.1
