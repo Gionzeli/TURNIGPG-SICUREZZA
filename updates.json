@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.543",
+    "d": "2026-12-17",
+    "t": "Consulente HV17: moduli completi disponibili offline",
+    "b": "Completata la precache offline dei moduli del Consulente del lavoro: motore HV17, tabelle retributive, maggiorazioni, ciclo GPG 6+1+1, riposi lavorati, contributi e imposte. Aggiornamento tecnico senza cancellare archivio o PDF personali."
+  },
+  {
     "v": "3.542",
     "d": "2026-12-17",
     "t": "Aggiornamento automatico dei cedolini già archiviati",
