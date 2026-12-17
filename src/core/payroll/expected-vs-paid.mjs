@@ -1,7 +1,7 @@
 /**
- * Compare verified contractual expectations with amounts actually read from a payslip.
- * Only dated source_verified expectations are eligible. Observed/user-entered values
- * are never treated as legal entitlements. Missing or ambiguous matches stay visible.
+ * Compare dated verified expectations and explicitly user-confirmed benefits with payslip lines.
+ * User-confirmed benefits are reconciled as configured amounts, never represented as
+ * contractual/legal entitlements. Missing or ambiguous matches stay visible.
  */
 const euroCents = value => {
   if (typeof value === "number" && Number.isFinite(value)) return Math.round(value * 100);
@@ -18,7 +18,9 @@ const euros = cents => cents == null ? null : Number((cents / 100).toFixed(2));
 const norm = value => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 function applicable(item, { ccnl, section, level, date }) {
-  return item && item.status === "source_verified" &&
+  const eligibleStatus = item?.status === "source_verified" ||
+    (item?.status === "user_confirmed" && item?.domain === "benefit");
+  return item && eligibleStatus &&
     (!item.ccnl || item.ccnl === ccnl) &&
     (!item.section || item.section === section) &&
     (!item.level || String(item.level) === String(level)) &&
@@ -47,36 +49,44 @@ export function compareExpectedPayrollItems({
       code && norm(line.code) === code
     );
     if (!matches.length && label) matches = paidLines.map((line, i) => ({line, i})).filter(({line}) => norm(line.label) === label);
+    if (!matches.length && Array.isArray(expected.matchLabelIncludes)) {
+      const needles = expected.matchLabelIncludes.map(norm).filter(Boolean);
+      matches = paidLines.map((line, i) => ({line, i})).filter(({line}) => {
+        const candidate = norm(line.label);
+        return needles.some(needle => candidate.includes(needle));
+      });
+    }
     matches = matches.filter(({i}) => !used.has(i));
     if (matches.length > 1) return {
       id: expected.id || "expected-" + (index + 1), code: expected.code, label: expected.label,
       expected: euros(expected.amountCents), paid: null, difference: null,
-      status: "ambiguous_paid_lines", evidence: expected.evidence || "",
+      status: "ambiguous_paid_lines", basisStatus: expected.status, evidence: expected.evidence || "",
       matchedLines: matches.map(({line}) => line.label)
     };
     if (!matches.length) return {
       id: expected.id || "expected-" + (index + 1), code: expected.code, label: expected.label,
       expected: euros(expected.amountCents), paid: null, difference: null,
-      status: "missing_from_payslip", evidence: expected.evidence || "", matchedLines: []
+      status: "missing_from_payslip", basisStatus: expected.status, evidence: expected.evidence || "", matchedLines: []
     };
     const {line, i} = matches[0]; used.add(i);
-    const paidCents = euroCents(line.competence);
+    const paidField = expected.paidField || "competence";
+    const paidCents = euroCents(line[paidField]);
     if (paidCents === null) return {
       id: expected.id || "expected-" + (index + 1), code: expected.code, label: expected.label,
       expected: euros(expected.amountCents), paid: null, difference: null,
-      status: "paid_amount_unreadable", evidence: expected.evidence || "", matchedLines: [line.label]
+      status: "paid_amount_unreadable", basisStatus: expected.status, evidence: expected.evidence || "", matchedLines: [line.label]
     };
     const delta = paidCents - expected.amountCents;
     return {
       id: expected.id || "expected-" + (index + 1), code: expected.code, label: expected.label,
       expected: euros(expected.amountCents), paid: euros(paidCents), difference: euros(delta),
       status: Math.abs(delta) <= Math.max(0, Number(toleranceCents) || 0) ? "matched" : "amount_difference",
-      evidence: expected.evidence || "", matchedLines: [line.label]
+      basisStatus: expected.status, paidField, evidence: expected.evidence || "", matchedLines: [line.label]
     };
   });
   const unverifiedPaidLines = paidLines.map((line, i) => ({line, i}))
     .filter(({i}) => !used.has(i))
-    .map(({line}) => ({code: line.code || "", label: line.label || "", competence: euroCents(line.competence) == null ? null : euros(euroCents(line.competence)), withholding: euroCents(line.withholding) == null ? null : euros(euroCents(line.withholding))}));
+    .map(({line}) => ({code: line.code || "", label: line.label || "", competence: euroCents(line.competence) == null ? null : euros(euroCents(line.competence)), withholding: euroCents(line.withholding) == null ? null : euros(euroCents(line.withholding)), benefit: euroCents(line.benefit) == null ? null : euros(euroCents(line.benefit))}));
   const status = !items.length ? "no_verified_expectations"
     : items.some(item => ["amount_difference", "missing_from_payslip", "ambiguous_paid_lines", "paid_amount_unreadable"].includes(item.status)) ? "attention"
     : "matched";
@@ -87,6 +97,6 @@ export function compareExpectedPayrollItems({
     matchedCount: items.filter(item => item.status === "matched").length,
     items,
     unverifiedPaidLines,
-    note: "Sono confrontate solo competenze con importo e fonte contrattuale verificati per profilo e data. Le altre voci restano da verificare; nessun importo viene stimato."
+    note: "Le competenze sono confrontate solo con importi contrattuali verificati per profilo e data. I benefici user-confirmed sono confrontati separatamente sul campo beneficio e non costituiscono una conclusione legale. Nessun importo viene stimato."
   };
 }
