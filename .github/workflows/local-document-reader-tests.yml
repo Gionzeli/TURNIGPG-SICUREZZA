@@ -46,6 +46,7 @@ on:
     paths:
       - "local-document-reader.js"
       - "index.html"
+      - "sw.js"
       - "tests/local-document-reader.test.mjs"
       - "src/core/payroll/payroll-absence-evidence.mjs"
       - "src/core/payroll/labour-consultant-engine.mjs"
