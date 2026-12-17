@@ -942,7 +942,7 @@ main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.559",ADMIN_WA="393923801549";
+const APP_VER="3.560",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -1879,6 +1879,23 @@ document.addEventListener("click",async e=>{
    '<p class="hint"><b>Attenzione:</b> questo è un equivalente matematico delle ore lavorate rispetto alla retribuzione fissa mensile. Non è il lordo effettivamente maturato né una previsione del netto. Maggiorazioni, assenze retribuite, calendario contrattuale e conguagli devono essere calcolati separatamente.</p></section>';
 
 
+  // Importi variabili già maturati e calcolabili con regole HV17 verificate.
+  // Restano separati dall'equivalente orario della retribuzione fissa per evitare di presentarli come lordo totale.
+  const knownAccrualByDate=new Map();
+  const addKnownAccrual=(date,label,cents)=>{
+   if(!date||date>=(lastWorkedDate||"0000-00-00")||!Number.isSafeInteger(cents)||cents<=0)return;
+   const current=knownAccrualByDate.get(date)||{date,items:[],totalCents:0};
+   current.items.push({label,amountCents:cents});current.totalCents+=cents;knownAccrualByDate.set(date,current);
+  };
+  (report.fixedAllowances?.items||[]).forEach(item=>addKnownAccrual(item.date,item.label||item.code||"Indennità",item.amountCents));
+  (report.workedWeeklyRest?.lines||[]).filter(line=>line.status==="calculated").forEach(line=>addKnownAccrual(line.workedDate,"Maggiorazione riposo settimanale lavorato",line.amountCents));
+  const knownAccrualDays=[...knownAccrualByDate.values()].sort((a,b)=>a.date.localeCompare(b.date));
+  const knownAccrualCents=knownAccrualDays.reduce((sum,day)=>sum+day.totalCents,0);
+  const knownAccrualRows=knownAccrualDays.map(day=>'<div class="line"><span>'+esc(day.date.split("-").reverse().join("/"))+' · '+esc(day.items.map(item=>item.label).join(", "))+'</span><b>'+moneyProgress(day.totalCents/100)+'</b></div>').join("");
+  const knownAccrualHtml='<section class="consultant-overview"><h3>Indennità già calcolabili</h3>'+
+   (knownAccrualCents>0?'<div><small>Totale delle sole voci variabili verificate fino all’ultima giornata lavorata</small><b style="display:block;font-size:1.45rem">'+moneyProgress(knownAccrualCents/100)+'</b></div><details><summary>Dettaglio per giornata</summary>'+knownAccrualRows+'</details><p class="hint">Sono incluse soltanto indennità fisse e maggiorazioni del riposo settimanale con causale, regola e importo verificati. Non sono il lordo complessivo maturato.</p>':'<p class="hint">Nei turni registrati non risultano ancora indennità variabili con importo interamente verificabile. Le voci non confermate non vengono stimate.</p>')+
+   '</section>';
+
   const payrollDetailLines=Array.isArray(report.payroll.lines)?report.payroll.lines:[];
   const payrollTotals=report.payroll.reconciliation?.totals||{};
   const payrollArithmetic=report.payroll.reconciliation?.arithmetic||{};
@@ -1962,7 +1979,7 @@ document.addEventListener("click",async e=>{
   const contractSalaryHtml='<section class="consultant-overview"><h3>Retribuzione prevista dal contratto</h3><div class="g2"><div><small>Minimo mensile CCNL per il tuo livello</small><b style="display:block;font-size:1.35rem">'+moneyCard(report.salary.basePay)+'</b></div><div><small>Totale fisso riconosciuto</small><b style="display:block;font-size:1.35rem">'+moneyCard(report.salary.fixedMonthly)+'</b></div></div><p class="hint">Valori mensili lordi di riferimento per '+esc(section==="gpg"?"GPG":section==="security"?"Servizi di sicurezza":"Portierato / servizi fiduciari")+' · livello '+esc(String(level))+' · competenza '+esc(selectedMonth)+'. Non sono il netto e non rappresentano da soli il maturato progressivo.</p>'+(fixedSalaryPending?'<p class="hint">Da verificare: '+esc(fixedSalaryPending)+'. Non li ho aggiunti al totale finché manca la conferma.</p>':'')+'</section>';
   const simpleResult=progressiveHtml+'<section class="consultant-overview"><span class="consultant-result-kicker">CONTROLLO DEL MESE · '+esc(selectedMonth)+'</span><h3>'+esc(resultIsPartial?"Controllo parziale":issueChecks.length?"Ci sono cose da chiarire":"Non emergono anomalie nei controlli disponibili")+'</h3><p class="consultant-next-step">'+esc(resultIsPartial?"Mancano alcune informazioni: ti mostro ciò che è già possibile verificare, senza inventare dati.":issueChecks.length?"Qui sotto trovi in parole semplici cosa merita un controllo.":"Nei dati confrontabili non emergono differenze; le voci senza documenti o parametri sufficienti restano non verificate.")+'</p></section>'+
    '<section class="consultant-overview"><h3>La mia busta paga controllata</h3>'+paidSummary+'</section>'+
-   contractSalaryHtml+
+   knownAccrualHtml+\n   contractSalaryHtml+
    '<section class="consultant-overview"><h3>Il mio lavoro nel mese</h3><div class="g2"><div><small>Ore lavorate rilevate</small><b style="display:block;font-size:1.2rem">'+(t.workedMinutes/60).toLocaleString("it-IT",{maximumFractionDigits:2})+' h</b></div><div><small>Ore notturne</small><b style="display:block">'+(t.nightMinutes/60).toLocaleString("it-IT",{maximumFractionDigits:2})+' h</b></div><div><small>Domeniche</small><b style="display:block">'+(t.sundayMinutes/60).toLocaleString("it-IT",{maximumFractionDigits:2})+' h</b></div><div><small>Festivi</small><b style="display:block">'+(t.holidayMinutes/60).toLocaleString("it-IT",{maximumFractionDigits:2})+' h</b></div></div><p class="hint">Confronto turni e presenze: <b>'+esc(att.status==="matched"?"Le giornate confrontate coincidono":att.status==="not_provided"?"Statino presenze non disponibile":"Ci sono giornate da verificare")+'</b>.</p></section>'+
    '<section class="consultant-overview"><h3>Cosa devo sapere e cosa devo chiedere</h3>'+issueCards+differenceHtml+'</section>'+
    '<section class="consultant-overview"><h3>Netto e previsione di fine mese</h3><p>Il netto progressivo non viene inventato: INPS, IRPEF, addizionali e detrazioni dipendono dai dati fiscali annuali e dal conguaglio. La previsione completa sarà mostrata solo quando parametri verificati e turni futuri consentiranno un calcolo attendibile.</p></section>'+
@@ -2362,7 +2379,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.10"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.559").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.560").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
