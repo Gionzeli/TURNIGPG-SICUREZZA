@@ -13,3 +13,8 @@ test("Gemini review usa solo contesto strutturato e gestisce risposta API",async
  const result=await reviewLabourConsultantReport({apiKey:"A".repeat(32),context:{competence:"2026-11",section:"gpg",level:"4",report:{time:{totals:{workedMinutes:500}}}},fetchImpl:async(url,options)=>{request={url,body:JSON.parse(options.body)};return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:"Controllare le voci mancanti."}]}}]})}}});
  assert.match(request.url,/generateContent/);assert.match(request.body.contents[0].parts[0].text,/riepilogo aggregato/);assert.equal(result.answer,"Controllare le voci mancanti.");
 });
+test("Gemini normalizza spazi e ritorni a capo accidentali nella chiave API",async()=>{
+ let headers;
+ await reviewLabourConsultantReport({apiKey:"  ABCD 1234\\nEFGH\\tIJKL  ",context:{},fetchImpl:async(url,options)=>{headers=options.headers;return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:"Analisi completata."}]}}]})}}});
+ assert.equal(headers["x-goog-api-key"],"ABCD1234EFGHIJKL");
+});
