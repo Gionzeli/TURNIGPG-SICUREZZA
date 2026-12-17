@@ -915,3 +915,28 @@ test("HV17 art. 113 rejects duplicate dates and overlapping unpaid day/hour evid
     monthlyFixedCents: 152888, competenceDate: "2026-12-01", attendance: overlap
   }).status, "incomplete");
 });
+
+test("HV17 art. 113 uses the imported attendance register and refuses blank or incomplete dates", () => {
+  const days = Array.from({ length: 30 }, (_, index) => ({
+    date: "2026-09-" + String(index + 1).padStart(2, "0"),
+    ordinary_hours: 6, overtime_hours: 0, ferie_hours: null, paid_leave_hours: null,
+    unpaidDays: null, unpaidHours: null, codes: [], status: "presenza o causale registrata"
+  }));
+  const parsedPayroll = {
+    attendance: { period: "SETTEMBRE 2026", totals: { ordinary: 180, ferie: 0 }, days },
+    payroll_items: []
+  };
+  const full = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-01", parsedPayroll
+  });
+  assert.equal(full.provisional.fixedEntitlement.status, "calculated");
+  assert.equal(full.provisional.fixedEntitlement.fixedEntitlement, 1468.88);
+  const incompleteDays = days.map(day => ({ ...day }));
+  incompleteDays[5] = { ...incompleteDays[5], ordinary_hours: null, status: "nessuna presenza o causale indicata" };
+  const incomplete = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-01",
+    parsedPayroll: { ...parsedPayroll, attendance: { ...parsedPayroll.attendance, days: incompleteDays } }
+  });
+  assert.equal(incomplete.provisional.fixedEntitlement.status, "incomplete");
+  assert.match(incomplete.provisional.fixedEntitlement.note, /giornate senza ore né causale/);
+});
