@@ -27,6 +27,7 @@ import { reconcileWorkedRestQuantityEvidence } from "./payroll-rest-quantity-evi
 import { analyzePayrollLines } from "./payroll-line-classifier.mjs";
 import { reconcilePayrollLinesWithShiftEvidence } from "./payroll-shift-evidence.mjs";
 import { reconcileAbsenceEvidence, reconcileLeaveBalanceProgression } from "./payroll-absence-evidence.mjs";
+import { calculateHv17MonthlyFixedEntitlement } from "./hv17-monthly-fixed-entitlement.mjs";
 
 const WORKED_SHIFT_TYPES = new Set(["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato"]);
 
@@ -401,10 +402,15 @@ export function buildLabourConsultantReport({
   // premiumAllocation.sunday again: it is a parallel evidence calculation.
   const provisionalVariableCents = fixedAllowances.totalCents +
     (Number.isSafeInteger(workedWeeklyRest.totalCents) ? workedWeeklyRest.totalCents : 0);
-  // A monthly fixed salary is a full-month reference, not an amount accrued
-  // through the last recorded shift. Do not publish a combined gross total
-  // until paid absences, premiums and the actual competence-period method
-  // can be reconciled without double counting.
+  // HV17 art. 113: a full-month fixed entitlement requires a complete,
+  // verified daily register. Turn rows alone do not prove monthly coverage.
+  const monthlyFixedEntitlement = calculateHv17MonthlyFixedEntitlement({
+    monthlyFixedCents: salary.fixedMonthlyCents,
+    competenceDate,
+    attendance: parsedPayroll?.attendance || null
+  });
+  // This remains the fixed-pay component only; total gross and net stay unknown
+  // until variable items and all other monthly elements are reconciled.
 
   // One consolidated audit view: keep each source result distinct and never
   // turn a presence-only mismatch into a monetary/legal conclusion.
@@ -453,6 +459,7 @@ export function buildLabourConsultantReport({
       grossKnown: null,
       fixedMonthly: money(salary.fixedMonthlyCents),
       calculatedVariable: money(provisionalVariableCents),
+      fixedEntitlement: monthlyFixedEntitlement,
       netEstimate: null,
       excluded: ["Straordinari non ancora valorizzati", "Maggiorazioni notturne e festive non ancora valorizzate", "Trattenute fiscali e previdenziali future"],
       note: "Il lordo complessivo maturato non è ancora determinabile in modo affidabile. La paga fissa è il riferimento dell’intero mese; le indennità verificate sono mostrate separatamente. Non sommare questi valori come se fossero già maturati."
