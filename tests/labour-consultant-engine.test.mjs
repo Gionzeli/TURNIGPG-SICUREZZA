@@ -845,3 +845,18 @@ test("counts the Sunday allowance only once in calculated variable amounts", () 
   assert.equal(report.provisional.calculatedVariable, 5.68);
   assert.equal(report.expectedVsPaid.items.filter(item => item.code === "sunday_allowance").length, 1);
 });
+
+test("exposes HV17 article 115 daily and hourly base-pay quotients separately from accrued pay", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-18",
+    salaryComponents: [salary]
+  });
+  assert.equal(report.salary.basePay, 1468.88);
+  assert.equal(report.salary.dailyDivisor, 26);
+  assert.equal(report.salary.hourlyDivisor, 173);
+  assert.equal(report.salary.dailyBaseRate, 56.50);
+  assert.equal(report.salary.hourlyBaseRate, 8.49);
+  assert.equal(report.provisional.grossKnown, null);
+});

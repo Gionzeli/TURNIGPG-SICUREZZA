@@ -461,6 +461,12 @@ export function buildLabourConsultantReport({
       status: salary.status,
       fixedMonthly: money(salary.fixedMonthlyCents),
       basePay: money(salary.basePayCents),
+      // HV17 art. 115: conventional daily and hourly quotients of the verified
+      // contractual minimum. These are reference rates, not accrued gross pay.
+      dailyBaseRate: salary.basePayCents == null ? null : money(Math.round(salary.basePayCents / 26)),
+      hourlyBaseRate: salary.basePayCents == null ? null : money(Math.round(salary.basePayCents / 173)),
+      dailyDivisor: 26,
+      hourlyDivisor: 173,
       canClaimContractualMinimum: salary.canClaimContractualMinimum,
       components: salary.components,
       pendingComponents: salary.pendingComponents,
