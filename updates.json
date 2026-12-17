@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.537",
+    "d": "2026-12-17",
+    "t": "Corretto l'anno dello statino usando il periodo del cedolino",
+    "b": "Il lettore non prende più il primo anno incontrato nel PDF: usa l'anno associato al mese nello statino e, quando il mese coincide, lo allinea al periodo del cedolino letto nell'intero documento. Evita date del 2021 su cedolini 2026 senza cambiare mesi differenti."
+  },
+  {
     "v": "3.536",
     "d": "2026-12-17",
     "t": "Chiarezza sui riposi non goduti",
