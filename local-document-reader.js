@@ -499,13 +499,23 @@ function parsePayrollLeaveFromText(text) {
     permessi: { maturate: null, godute: null, residue: null }
   };
 }
-function parsePayrollAttendanceFromText(text) {
+function parsePayrollAttendanceFromText(text, authoritativePayrollMonth = "") {
   const raw = String(text || "");
   const lines = raw.split(/\r?\n/).map(cleanText).filter(Boolean);
-  const monthMatch = raw.match(/\b(GENNAIO|FEBBRAIO|MARZO|APRILE|MAGGIO|GIUGNO|LUGLIO|AGOSTO|SETTEMBRE|OTTOBRE|NOVEMBRE|DICEMBRE)\b/i);
-  const yearMatch = raw.match(/\b(20\d{2})\b/);
-  const month = monthMatch ? monthMatch[1].toLowerCase() : "";
-  const year = yearMatch ? Number(yearMatch[1]) : 0;
+  const monthYearRx = /\b(GENNAIO|FEBBRAIO|MARZO|APRILE|MAGGIO|GIUGNO|LUGLIO|AGOSTO|SETTEMBRE|OTTOBRE|NOVEMBRE|DICEMBRE)\s+(20\d{2})\b/i;
+  // Il primo anno del PDF può appartenere a una data anagrafica o a un testo OCR
+  // estraneo allo statino. Ricaviamo mese e anno dalla stessa intestazione.
+  const headerLine = lines.find(line => /STATINO|PRESENZE/i.test(line) && monthYearRx.test(line));
+  const periodMatch = (headerLine || lines.find(line => monthYearRx.test(line)) || "").match(monthYearRx);
+  let month = periodMatch ? periodMatch[1].toLowerCase() : "";
+  let year = periodMatch ? Number(periodMatch[2]) : 0;
+  // Il periodo del cedolino, letto dall'intero documento, è la fonte autorevole
+  // quando il mese coincide: corregge l'anno OCR errato nello statino.
+  const payrollMatch = String(authoritativePayrollMonth || "").match(/\b(GENNAIO|FEBBRAIO|MARZO|APRILE|MAGGIO|GIUGNO|LUGLIO|AGOSTO|SETTEMBRE|OTTOBRE|NOVEMBRE|DICEMBRE)\s+(20\d{2})\b/i);
+  if (payrollMatch && (!month || month === payrollMatch[1].toLowerCase())) {
+    month = payrollMatch[1].toLowerCase();
+    year = Number(payrollMatch[2]);
+  }
   if (!month || !year || !MONTHS[month]) return null;
   const monthNumber = MONTHS[month];
   const toHours = value => {
@@ -583,7 +593,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
   setValue("ore_mensili", /ORE\s+CCNL[\s\S]{0,220}?\b((?:1\d{2}|2[0-4]\d),\d{2})\b/i);
   const payrollItems = [];
   const leave = parsePayrollLeaveFromPdfPages(pdfPages) || parsePayrollLeaveFromText(text);
-  const attendance=parsePayrollAttendanceFromText(attendanceText);
+  const attendance=parsePayrollAttendanceFromText(attendanceText, profile.payroll_month || "");
   const moneyRx = /(?<![\w/])(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5}(?!\w)/g;
 
   const baseHeader = lines.findIndex(line => /PAGA\s+BASE/i.test(line) && /SCATTI/i.test(line));
