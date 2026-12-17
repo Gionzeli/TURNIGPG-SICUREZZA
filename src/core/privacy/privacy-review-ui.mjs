@@ -104,6 +104,19 @@ export function privacyTargetCoveredByMask(target, masks, threshold = 1.0) {
   });
 }
 
+export function normalizeBarcodeAuditRecord(status, candidates = []) {
+  const allowed = ["detected", "none", "unsupported", "error", "timeout", "unmapped"];
+  const safeStatus = allowed.includes(status) ? status : "error";
+  const safeCandidates = Array.isArray(candidates) ? candidates : [];
+  return {
+    status: safeStatus,
+    detectedCount: safeStatus === "detected" ? safeCandidates.length : 0,
+    categories: safeStatus === "detected"
+      ? [...new Set(safeCandidates.map(item => String(item?.category || "")).filter(value => value === "qr_code" || value === "barcode"))]
+      : []
+  };
+}
+
 export function normalizeBarcodeDetections(detections, width, height) {
   const w=Number(width),h=Number(height);
   if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0||!Array.isArray(detections))return [];
@@ -129,7 +142,7 @@ async function detectBarcodesOnCanvas(canvas) {
     const detector=new globalThis.BarcodeDetector({formats});
     const detections=await detector.detect(canvas);
     const candidates=normalizeBarcodeDetections(detections,canvas.width,canvas.height);
-    return {status:detections.length?"detected":"none",candidates};
+    return {status:!detections.length?"none":candidates.length?"detected":"unmapped",candidates};
   }catch{return {status:"error",candidates:[]};}
 }
 
@@ -275,6 +288,7 @@ export async function openPrivacyReview({ file, review } = {}) {
   }
   const candidatesByPage = new Map();
   const privacyTargetsByPage = new Map();
+  const barcodeAuditByPage = new Map();
   for (const item of candidates) {
     if (!candidatesByPage.has(item.pageNumber)) candidatesByPage.set(item.pageNumber,[]);
     candidatesByPage.get(item.pageNumber).push(item);
