@@ -1296,7 +1296,7 @@ async function archiveImportedDocument({file,type,month,company,extraction,perio
  try{
   if(!ADMIN)throw new Error("Archivio e consulente sono disponibili soltanto nell’account amministratore.");
   const ownerId=await verifiedAdminOwnerId();
-  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=2");
+  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.541");
   const archive=await archiveModule.openPayrollArchive({ownerId});
   let result;
   try{
@@ -1631,7 +1631,8 @@ document.addEventListener("click",async e=>{
    const entries=await Promise.all(docs.map(async doc=>({doc,extraction:await archive.getExtraction(doc.id)})));
    return entries.filter(entry=>entry.extraction?.payload);
   });
-  const archivedPayroll=archived.filter(x=>x.doc.type==="cedolino").sort((a,b)=>b.doc.createdAt.localeCompare(a.doc.createdAt))[0]?.extraction?.payload||null;
+  const archivedPayrollEntry=archived.filter(x=>x.doc.type==="cedolino").sort((a,b)=>b.doc.createdAt.localeCompare(a.doc.createdAt))[0]||null;
+  const archivedPayroll=archivedPayrollEntry?.extraction?.payload||null;
   const archivedShiftRows=archived.filter(x=>x.doc.type==="turni").flatMap(x=>Array.isArray(x.extraction.payload.shifts)?x.extraction.payload.shifts:[]);
   // Recupera anche i dati già importati prima dell'archivio PDF, ma soltanto se la competenza coincide.
   const monthFromLabel=value=>{
@@ -1651,7 +1652,23 @@ document.addEventListener("click",async e=>{
    legacyExtra:{payrollLocalTaxes:X.payrollLocalTaxes,leavePayslip:X.leavePayslip}
   });
   const selectedLocalTaxes=monthSupplements.localTaxes;
-  const selectedLeavePayslip=monthSupplements.leave;
+  let selectedLeavePayslip=monthSupplements.leave;
+  // Migra localmente una sola volta le estrazioni precedenti usando il PDF originale
+  // già conservato in IndexedDB: nessun nuovo caricamento e nessun invio esterno.
+  if(archivedPayrollEntry?.doc?.id&&archivedPayrollEntry.extraction?.payload?.leaveReaderVersion!==3){
+   try{
+    const refreshedLeave=await withPayrollArchive(async archive=>{
+     const original=await archive.get(archivedPayrollEntry.doc.id);
+     if(!original?.blob)return null;
+     const reader=await import("./local-document-reader.js?v=3.541");
+     const parsed=await reader.readLocalDocument(original.blob,"p",null);
+     const updatedPayload={...archivedPayrollEntry.extraction.payload,leave:parsed.leave||archivedPayrollEntry.extraction.payload.leave||null,leaveReaderVersion:3};
+     await archive.updateExtraction(original.id,updatedPayload);
+     return updatedPayload.leave;
+    });
+    if(refreshedLeave)selectedLeavePayslip=refreshedLeave;
+   }catch(error){console.warn("Aggiornamento locale saldi cedolino non riuscito:",error);}
+  }
   const shiftSourceMerge=await import("./src/core/payroll/consultant-shift-source-merge.mjs?v=3.541");
   const mergedShiftSources=shiftSourceMerge.mergeConsultantShiftSources(
    S.shifts.filter(s=>s.date&&s.date.startsWith(selectedMonth)),archivedShiftRows.filter(s=>s?.date&&s.date.startsWith(selectedMonth))
@@ -1688,9 +1705,22 @@ document.addEventListener("click",async e=>{
   const monthDate=new Date(Date.UTC(Number(selectedMonth.slice(0,4)),Number(selectedMonth.slice(5,7))-2,1));
   const previousMonth=monthDate.getUTCFullYear()+"-"+String(monthDate.getUTCMonth()+1).padStart(2,"0");
   const previousPayrollPayload=await withPayrollArchive(async archive=>{
-   const docs=await archive.list({month:previousMonth});
-   const entries=await Promise.all(docs.filter(doc=>doc.type==="cedolino").map(async doc=>({doc,payload:(await archive.getExtraction(doc.id))?.payload||null})));
-   return entries.filter(entry=>entry.payload).sort((a,b)=>b.doc.createdAt.localeCompare(a.doc.createdAt))[0]?.payload||null;
+   const docs=await archive.list({month:previousMonth,type:"cedolino"});
+   const entries=await Promise.all(docs.map(async doc=>({doc,payload:(await archive.getExtraction(doc.id))?.payload||null})));
+   const entry=entries.filter(item=>item.payload).sort((a,b)=>b.doc.createdAt.localeCompare(a.doc.createdAt))[0];
+   if(!entry)return null;
+   if(entry.payload.leaveReaderVersion!==3){
+    try{
+     const original=await archive.get(entry.doc.id);
+     if(original?.blob){
+      const reader=await import("./local-document-reader.js?v=3.541");
+      const parsed=await reader.readLocalDocument(original.blob,"p",null);
+      entry.payload={...entry.payload,leave:parsed.leave||entry.payload.leave||null,leaveReaderVersion:3};
+      await archive.updateExtraction(entry.doc.id,entry.payload);
+     }
+    }catch(error){console.warn("Aggiornamento locale progressivi ferie/permessi non riuscito:",error);}
+   }
+   return entry.payload;
   });
   let previousReport=null;
   if(previousPayrollPayload){
@@ -1896,7 +1926,7 @@ let payrollArchiveModule=null;
 async function withPayrollArchive(fn){
  if(!ADMIN)throw new Error("Archivio e consulente sono disponibili soltanto nell’account amministratore.");
  const ownerId=await verifiedAdminOwnerId();
- if(!payrollArchiveModule)payrollArchiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=2");
+ if(!payrollArchiveModule)payrollArchiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.541");
  const archive=await payrollArchiveModule.openPayrollArchive({ownerId});
  try{return await fn(archive)}finally{archive.close()}
 }
