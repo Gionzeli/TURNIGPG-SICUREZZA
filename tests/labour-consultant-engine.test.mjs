@@ -822,7 +822,7 @@ test("does not present full monthly fixed pay plus shift allowances as gross alr
   assert.equal(report.provisional.grossKnown, null);
   assert.equal(report.provisional.fixedMonthly, 1468.88);
   assert.equal(report.provisional.calculatedVariable, 0);
-  assert.match(report.provisional.note, /non sommare questi valori/);
+  assert.match(report.provisional.note, /Non sommare questi valori/);
 });
 
 
