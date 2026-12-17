@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.535",
+    "d": "2026-12-17",
+    "t": "Controllo copertura giornaliera del mese",
+    "b": "Il Consulente verifica tutte le date del mese confrontando turni registrati, turni da PDF e statino. Se manca una giornata o una causale documentata, la raccolta resta in corso e non viene mostrato un esito definitivo."
+  },
+  {
     "v": "3.534",
     "d": "2026-12-17",
     "t": "Allineamento cache PWA e moduli del Consulente",
