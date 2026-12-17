@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.548",
+    "d": "2026-12-17",
+    "t": "Corretto avvio e feedback del pulsante Gemini",
+    "b": "Il pulsante Gemini intercetta il tocco in fase di cattura e mostra subito lo stato di avvio, così da rendere visibili anche eventuali errori di chiave, consenso, rete o risposta API."
+  },
+  {
     "v": "3.547",
     "d": "2026-12-17",
     "t": "Pulsante esplicito per avviare Gemini",
