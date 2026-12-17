@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {buildConsultantSupportContext,reviewLabourConsultantReport} from "../src/consultant/gemini-labor-consultant.mjs";
+import {buildConsultantSupportContext,reviewLabourConsultantReport} from "../../src/consultant/gemini-labor-consultant.mjs";
 test("Gemini riceve solo un riepilogo aggregato e non dati personali o documenti",()=>{
  const context=buildConsultantSupportContext({competence:"2026-11",section:"gpg",level:"4",report:{payroll:{reconciliation:{totals:{grossCompetence:2200,netPay:1600},arithmetic:{status:"balanced"}},lines:[{}]},time:{totals:{workedMinutes:1200,nightMinutes:300}},attendance:{status:"matched",comparedDayCount:30},restCycle:{totals:{weeklyRestDays:4}},salary:{reconciliation:{items:[{code:"base_pay",status:"matched",expectedMonthly:1468,observedMonthly:1468}]}},expectedVsPaid:{items:[{code:"meal_voucher",status:"matched",expected:70,paid:70}]},alerts:["Nome Cognome CF RSS..."],shifts:[{date:"2026-11-01",post:"Ospedale"}]}});
  assert.equal(context.competence,"2026-11");assert.equal(context.payroll.grossCompetence,2200);
