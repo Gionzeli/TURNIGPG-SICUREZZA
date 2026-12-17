@@ -1277,6 +1277,7 @@ async function openLastDocumentPrivacyReview(kind){
   result.privacyReview.manualMasksByPage=outcome.masksByPage;
   result.privacyReview.manualMasksCoordinateSpace=outcome.masksCoordinateSpace;
   result.privacyReview.confirmedPageNumbers=outcome.confirmedPageNumbers;
+  result.privacyReview.barcodeAuditByPage=outcome.barcodeAuditByPage||[];
   result.privacyReview.visualReviewSessionOnly=true;
   if(status)status.textContent="Controllo visivo chiuso. Pagine controllate: "+outcome.confirmedPageNumbers.length+"/"+outcome.reviewedPageCount+". Aree manuali: "+outcome.manualMaskCount+". "+(lastPrivacyReviewOutput?"Copia raster generata e mantenuta solo in memoria per controlli successivi; NON autorizzata per Gemini.":"Nessuna copia raster generata. Nessun file inviato o modificato.");
  }catch(error){if(status)status.textContent="Revisione privacy non riuscita: "+(error?.message||"errore locale");}
