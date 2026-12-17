@@ -347,6 +347,7 @@ export async function openPrivacyReview({ file, review } = {}) {
       confirmedPageNumbers:[...reviewedPages].sort((a,b)=>a-b),
       masksCoordinateSpace:"normalized-page-fraction-0-to-1",
       privacyTargetsByPage:[...privacyTargetsByPage.entries()].map(([number,targets])=>({pageNumber:number,targets:targets.map(target=>({x0:target.x0,y0:target.y0,x1:target.x1,y1:target.y1}))})),
+       barcodeAuditByPage:[...barcodeAuditByPage.entries()].sort((a,b)=>a[0]-b[0]).map(([number,audit])=>({pageNumber:number,...audit})),
       shareAuthorized:false,
       redactedPdfBlob,
       redactionBuild
@@ -470,13 +471,15 @@ export async function openPrivacyReview({ file, review } = {}) {
       detectBarcodesOnCanvas(canvas),
       new Promise(resolve=>setTimeout(()=>resolve({status:"timeout",candidates:[]}),2500))
     ]);
+    const barcodeAudit=normalizeBarcodeAuditRecord(barcodeScan.status,barcodeScan.candidates);
+    barcodeAuditByPage.set(pageNumber,barcodeAudit);
     const privacyTargets=[];
     for(const barcode of barcodeScan.candidates){
       privacyTargets.push({x0:barcode.bbox.x0/canvas.width,y0:barcode.bbox.y0/canvas.height,
         x1:barcode.bbox.x1/canvas.width,y1:barcode.bbox.y1/canvas.height,category:barcode.category});
     }
     canvas.dataset.barcodeScanStatus=barcodeScan.status;
-    canvas.dataset.barcodeCount=String(barcodeScan.candidates.length);
+    canvas.dataset.barcodeCount=String(barcodeAudit.detectedCount);
     for(const item of barcodeScan.candidates){
       const box=item.bbox;
       ctx.save();ctx.strokeStyle="#d946ef";ctx.lineWidth=Math.max(3,canvas.width/500);ctx.setLineDash([5,3]);
@@ -513,6 +516,7 @@ export async function openPrivacyReview({ file, review } = {}) {
        barcodeScan.status==="unsupported"?"Rilevamento QR/barcode non supportato da questo browser: controllo visivo obbligatorio. ":
        barcodeScan.status==="error"?"Controllo automatico QR/barcode non riuscito: verifica a vista. ":
        barcodeScan.status==="timeout"?"Rilevamento QR/barcode scaduto: verifica manuale obbligatoria. ":
+        barcodeScan.status==="unmapped"?"QR/barcode presenti ma coordinate non utilizzabili: controllo manuale obbligatorio. ":
        "Nessun QR/barcode rilevato automaticamente; il controllo visivo resta obbligatorio. ")+
       (reviewedPages.has(pageNumber)?" Pagina contrassegnata come controllata.":" Pagina non ancora confermata.");
     count.textContent="Pagine controllate: "+reviewedPages.size+"/"+pageCount+". Candidati ricalcolati: "+privacyTargetsByPage.size+"/"+pageCount+". Aree manuali aggiunte: "+[...manualMasks.values()].reduce((n,list)=>n+list.length,0)+". I candidati ambra non sono ancora maschere applicate.";
