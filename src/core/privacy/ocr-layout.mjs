@@ -157,7 +157,7 @@ export function buildPrivacyReview({ pdfTextLayoutPages = [], ocrLayoutPages = [
     const spans = Array.isArray(page?.spans) ? page.spans : Array.isArray(page?.words) ? page.words : [];
     const base = detectPiiCandidates(spans, pageNumber);
     const candidates = [...base.candidates];
-    const labelPattern = /\b(?:cognome|nome|nominativo|intestatario|dipendente|matricola|residenza|indirizzo|domicilio|via|viale|piazza|telefono|cellulare|email|e-mail|iban|cod(?:ice)?\s*fiscale|cod\.\s*fisc\.?|cf|conto\s+corrente|numero\s+conto|coordinate\s+bancarie|data\s+di\s+nascita|luogo\s+di\s+nascita|nato\s+a|nata\s+a|documento\s+(?:di\s+)?identita|carta\s+d.identita|passaporto|patente|targa|firma|timbro)\b|\bc\/c\b/i;
+    const labelPattern = /\b(?:cognome|nome|nominativo|intestatario|dipendente|matricola|residenza|indirizzo|domicilio|via|viale|piazza|telefono|cellulare|email|e-mail|iban|cod(?:ice)?\s*fiscale|cod\.\s*fisc\.?|cf|conto\s+corrente|numero\s+conto|coordinate\s+bancarie|partita\s+iva|p\.?\s?iva|codice\s+cliente|numero\s+cliente|\bcap\b|data\s+di\s+nascita|luogo\s+di\s+nascita|nato\s+a|nata\s+a|documento\s+(?:di\s+)?identita|carta\s+d.identita|passaporto|patente|targa|firma|timbro)\b|\bc\/c\b/i;
     const validLabelBox = item => item?.bbox &&
       [item.bbox.x0,item.bbox.y0,item.bbox.x1,item.bbox.y1].every(Number.isFinite) &&
       item.bbox.x1 > item.bbox.x0 && item.bbox.y1 > item.bbox.y0;
@@ -209,9 +209,10 @@ export function buildPrivacyReview({ pdfTextLayoutPages = [], ocrLayoutPages = [
         .sort((a,b) => a.bbox.y0 - b.bbox.y0).slice(0, 5);
       const isEmployeeId = /(?:matricola|codice\s+dipendente)/i.test(labelText);
       const category = isEmployeeId ? "employee_id_value" :
-        /(?:residenza|indirizzo|domicilio|via|viale|piazza)/i.test(labelText) ? "address_value" :
+        /(?:residenza|indirizzo|domicilio|via|viale|piazza|\bcap\b)/i.test(labelText) ? "address_value" :
         /(?:cod(?:ice)?\s*fiscale|cod\.\s*fisc|\bcf\b)/i.test(labelText) ? "fiscal_code" :
         /iban/i.test(labelText) ? "iban" :
+        /(?:partita\s+iva|p\.?\s?iva)/i.test(labelText) ? "tax_identifier_value" :
         /(?:\bc\/c\b|conto\s+corrente|numero\s+conto|coordinate\s+bancarie)/i.test(labelText) ? "bank_account_value" :
         /(?:email|e-mail)/i.test(labelText) ? "email" :
          /(?:telefono|cellulare)/i.test(labelText) ? "phone" : /(?:firma|timbro)/i.test(labelText) ? "signature_label" : "identity_value";
@@ -292,13 +293,14 @@ export function detectPiiCandidates(spans, pageNumber = 1) {
       pattern.lastIndex = 0;
       return pattern.test(text) || (category === "fiscal_code" && pattern.test(text.replace(/\s+/g,"")));
     });
-    if (!alreadyContainsIdentifier && /\b(?:firma(?:\s+(?:del\s+)?dipendente)?|timbro|cognome|nome|nominativo|intestatario|dipendente|matricola|residenza|indirizzo|domicilio|via|viale|piazza|telefono|cellulare|email|e-mail|iban|cod(?:ice)?\s*fiscale|cod\.\s*fisc\.?|cf|conto\s+corrente|numero\s+conto|coordinate\s+bancarie|data\s+di\s+nascita|luogo\s+di\s+nascita|nato\s+a|nata\s+a|documento\s+(?:di\s+)?identita|carta\s+d.identita|passaporto|patente|targa)\b|\bc\/c\b/i.test(text)) {
+    if (!alreadyContainsIdentifier && /\b(?:firma(?:\s+(?:del\s+)?dipendente)?|timbro|cognome|nome|nominativo|intestatario|dipendente|matricola|residenza|indirizzo|domicilio|via|viale|piazza|telefono|cellulare|email|e-mail|iban|cod(?:ice)?\s*fiscale|cod\.\s*fisc\.?|cf|conto\s+corrente|numero\s+conto|coordinate\s+bancarie|partita\s+iva|p\.?\s?iva|codice\s+cliente|numero\s+cliente|\bcap\b|data\s+di\s+nascita|luogo\s+di\s+nascita|nato\s+a|nata\s+a|documento\s+(?:di\s+)?identita|carta\s+d.identita|passaporto|patente|targa)\b|\bc\/c\b/i.test(text)) {
       const category = /\b(?:firma(?:\s+(?:del\s+)?dipendente)?|timbro)\b/i.test(text) ? "signature_label" :
         /matricola/i.test(text) ? "employee_id_label" :
-        /(?:residenza|indirizzo|domicilio|via|viale|piazza)/i.test(text) ? "address_or_residence_label" :
+        /(?:residenza|indirizzo|domicilio|via|viale|piazza|\bcap\b)/i.test(text) ? "address_or_residence_label" :
         /(?:telefono|cellulare)/i.test(text) ? "phone_label" :
         /(?:email|e-mail)/i.test(text) ? "email_label" :
         /iban/i.test(text) ? "iban_label" :
+        /(?:partita\s+iva|p\.?\s?iva)/i.test(text) ? "tax_identifier_label" :
         /(?:\bc\/c\b|conto\s+corrente|numero\s+conto|coordinate\s+bancarie)/i.test(text) ? "bank_account_label" :
         /(?:cod(?:ice)?\s*fiscale|cod\.\s*fisc|\bcf\b)/i.test(text) ? "fiscal_code_label" :
         "identity_label";
