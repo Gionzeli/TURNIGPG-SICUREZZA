@@ -923,7 +923,7 @@ test("HV17 art. 113 uses the imported attendance register and refuses blank or i
     unpaidDays: null, unpaidHours: null, codes: [], status: "presenza o causale registrata"
   }));
   const parsedPayroll = {
-    attendance: { period: "SETTEMBRE 2026", totals: { ordinary: 180, ferie: 0 }, days },
+    attendance: { period: "SETTEMBRE 2026", contractedMonthlyHours: 180, totals: { ordinary: 180, ferie: 0 }, days },
     payroll_items: []
   };
   const full = buildLabourConsultantReport({
@@ -939,4 +939,18 @@ test("HV17 art. 113 uses the imported attendance register and refuses blank or i
   });
   assert.equal(incomplete.provisional.fixedEntitlement.status, "incomplete");
   assert.match(incomplete.provisional.fixedEntitlement.note, /giornate senza ore né causale/);
+});
+
+test("HV17 art. 113 never uses the 173 hourly divisor as proof of the monthly schedule", () => {
+  const days = Array.from({ length: 30 }, (_, index) => ({
+    date: "2026-09-" + String(index + 1).padStart(2, "0"),
+    ordinary_hours: 8, overtime_hours: 0, ferie_hours: null, paid_leave_hours: null,
+    unpaidDays: 0, unpaidHours: 0, codes: [], status: "presenza o causale registrata"
+  }));
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-01",
+    parsedPayroll: { attendance: { period: "SETTEMBRE 2026", totals: { ordinary: 240 }, days }, payroll_items: [] }
+  });
+  assert.equal(report.provisional.fixedEntitlement.status, "incomplete");
+  assert.match(report.provisional.fixedEntitlement.note, /divisore 173 serve a calcolare la quota oraria/);
 });
