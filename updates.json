@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.544",
+    "d": "2026-12-17",
+    "t": "Confronto automatico dei buoni pasto nel Consulente",
+    "b": "Il Consulente confronta il totale dei buoni pasto calcolato dalle giornate di servizio con la colonna benefici del cedolino. La tariffa confermata dall'utente resta distinta dalle spettanze contrattuali; differenze e righe mancanti vengono segnalate senza doppi conteggi."
+  },
+  {
     "v": "3.543",
     "d": "2026-12-17",
     "t": "Consulente HV17: moduli completi disponibili offline",
