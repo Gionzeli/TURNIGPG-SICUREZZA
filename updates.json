@@ -1,5 +1,12 @@
 [
   {
+    "v": "3.549",
+    "d": "2026-12-17",
+    "t": "Conservazione dei campi Gemini durante gli aggiornamenti",
+    "b": "La chiave API e il consenso restano nei campi del Consulente anche quando l’app ricostruisce la schermata. La chiave resta soltanto in memoria e non viene salvata."
+  },
+
+  {
     "v": "3.548",
     "d": "2026-12-17",
     "t": "Corretto avvio e feedback del pulsante Gemini",
