@@ -401,10 +401,11 @@ function money(value) {
 }
 function parsePayrollLeaveFromPdfPages(pdfPages) {
   const leave = {
-    ferie: { maturate: null, godute: null, residue: null },
-    permessi: { maturate: null, godute: null, residue: null }
+    ferie: { opening: null, maturate: null, godute: null, residue: null, unit: null },
+    permessi: { opening: null, maturate: null, godute: null, residue: null, unit: null }
   };
   let found = false;
+  const inferLeaveUnit = value => /\b(?:ORE|HH)\b/i.test(String(value||"")) ? "ore" : /\b(?:GG|GIORNI?)\b/i.test(String(value||"")) ? "giorni" : null;
   const amountPattern = /(?<![\w/])(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5}(?!\w)/g;
   for (const page of Array.isArray(pdfPages) ? pdfPages : []) {
     if ([90, 270].includes(((Number(page.rotate) || 0) % 360 + 360) % 360)) continue;
@@ -453,7 +454,8 @@ function parsePayrollLeaveFromPdfPages(pdfPages) {
           const groupStarts = starts[group];
           const index = groupStarts.reduce((best, x, i) =>
             Math.abs(item.x-x) < Math.abs(item.x-groupStarts[best]) ? i : best, 0);
-          const field = ({1:"maturate",2:"godute",3:"residue"})[index];
+          const field = ({0:"opening",1:"maturate",2:"godute",3:"residue"})[index];
+          leave[group].unit = leave[group].unit || inferLeaveUnit(g4Header.text + " " + dataRow.text);
           if (field) { leave[group][field] = amount; found = true; }
         }
       }
@@ -483,7 +485,8 @@ function parsePayrollLeaveFromPdfPages(pdfPages) {
             Math.abs(item.x-heading.x) < Math.abs(item.x-best.x) ? heading : best, headings[0]);
           const distance = Math.abs(item.x-nearest.x);
           if (distance > 24) continue;
-          const field = ({MATURATO:"maturate",GODUTO:"godute",SALDO:"residue"})[nearest.value.toUpperCase()];
+          const field = ({RESIDUO:"opening",MATURATO:"maturate",GODUTO:"godute",SALDO:"residue"})[nearest.value.toUpperCase()];
+          leave.ferie.unit = leave.ferie.unit || inferLeaveUnit(ferieHeader.text + " " + dataRow.text);
           if (field) { leave.ferie[field] = amount; found = true; }
         }
       }
@@ -494,9 +497,10 @@ function parsePayrollLeaveFromPdfPages(pdfPages) {
 function parsePayrollLeaveFromText(text) {
   const match = String(text || "").match(/\bFerie\s+((?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5})\s+((?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5})\s+((?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5})\s+((?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5})/i);
   if (!match) return null;
+  const unit = /\b(?:ORE|HH)\b/i.test(String(text||"")) ? "ore" : /\b(?:GG|GIORNI?)\b/i.test(String(text||"")) ? "giorni" : null;
   return {
-    ferie: { maturate: money(match[2]), godute: money(match[3]), residue: money(match[4]) },
-    permessi: { maturate: null, godute: null, residue: null }
+    ferie: { opening: money(match[1]), maturate: money(match[2]), godute: money(match[3]), residue: money(match[4]), unit },
+    permessi: { opening: null, maturate: null, godute: null, residue: null, unit }
   };
 }
 function parsePayrollAttendanceFromText(text, authoritativePayrollMonth = "") {
