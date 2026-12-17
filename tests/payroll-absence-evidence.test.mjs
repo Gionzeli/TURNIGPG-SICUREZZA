@@ -113,3 +113,32 @@ test("reconciles explicit leave balances across consecutive payslip months witho
   });
   assert.equal(missing.comparisons[0].status, "balance_not_explicit");
 });
+
+
+test("balance-only payroll rows inform leave balances without counting as paid leave causals", () => {
+  const payrollLineAnalysis = analyzePayrollLines([
+    { code: "leave_balance_vacation", label: "FERIE", accrued_quantity: "24", used_quantity: "2", opening_balance: "10", closing_balance: "32", balance_unit: "giorni" }
+  ]);
+  const result = reconcileAbsenceEvidence({
+    payrollLineAnalysis,
+    attendance: [],
+    shifts: [{ date: "2026-10-03", type: "turno", sourceCausale: "Ferie" }]
+  });
+  const vacation = result.categories.find(item => item.category === "vacation");
+  assert.equal(vacation.paidLineCount, 0);
+  assert.equal(vacation.shiftRecordCount, 1);
+  assert.equal(vacation.status, "attendance_causal_without_paid_line");
+  assert.equal(vacation.paidQuantities[0].openingBalance, "10");
+  assert.equal(vacation.paidQuantities[0].closingBalance, "32");
+});
+
+test("does not compare leave balances when the unit is not explicit", () => {
+  const result = reconcileLeaveBalanceProgression({
+    previousCompetenceDate: "2026-09-01",
+    currentCompetenceDate: "2026-10-01",
+    previousEvidence: { leaveBalances: [{ category: "vacation", entries: [{ closingBalance: "10", unit: null }] }] },
+    currentEvidence: { leaveBalances: [{ category: "vacation", entries: [{ openingBalance: "10", unit: null }] }] }
+  });
+  assert.equal(result.status, "review");
+  assert.equal(result.comparisons[0].status, "balance_unit_not_explicit");
+});
