@@ -768,3 +768,36 @@ test("integrates G4 service orders, attendance and payslip rows without hiding o
   assert.ok(report.payroll.lines.some(line=>line.code==="8019" && line.quantity==="8,00"));
   assert.equal(report.safeguards.automaticCorrection,false);
 });
+
+
+test("integrates confirmed meal voucher amount into due-versus-paid report", () => {
+  const dates = [
+    "2026-09-01","2026-09-02","2026-09-03","2026-09-04","2026-09-05",
+    "2026-09-06","2026-09-07","2026-09-08","2026-09-09","2026-09-10",
+    "2026-09-11","2026-09-12","2026-09-13"
+  ];
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-01",
+    shifts: dates.map(date => ({
+      date, type: "turno", start_time: "06:00", end_time: "14:00",
+      hours: 8, post: "Postazione di servizio"
+    })),
+    parsedPayroll: {
+      payroll_items: [{
+        code: "001226",
+        label: "Buoni pasto CIT BARI BAT",
+        benefit: 68.77
+      }]
+    }
+  });
+  assert.equal(report.mealVouchers.count, 13);
+  assert.equal(report.mealVouchers.total, 68.77);
+  const voucher = report.expectedVsPaid.items.find(item => item.code === "meal_voucher");
+  assert.ok(voucher);
+  assert.equal(voucher.expected, 68.77);
+  assert.equal(voucher.paid, 68.77);
+  assert.equal(voucher.status, "matched");
+  assert.equal(voucher.paidField, "benefit");
+});
