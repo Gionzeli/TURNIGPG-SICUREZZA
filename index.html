@@ -1783,7 +1783,7 @@ document.addEventListener("click",async e=>{
   const competenceDate=selectedMonth+"-01";
   const attendanceData=payrollSource?.attendance||null;
   const attendanceSource=attendanceData?.days||attendanceData?.rows||[];
-  const attendance=attendanceSource.map(d=>({...d,date:d.date,weekday:d.weekday,ordinary_hours:d.ordinary_hours,overtime_hours:d.overtime_hours,ferie_hours:d.ferie_hours,codes:Array.isArray(d.codes)?d.codes:[],status:d.status}));
+  const attendance=attendanceSource.map(d=>({...d,date:d.date,weekday:d.weekday,ordinary_hours:d.ordinary_hours,overtime_hours:d.overtime_hours,ferie_hours:d.ferie_hours,paid_leave_hours:d.paid_leave_hours,unpaidDays:d.unpaidDays??d.unpaid_days,unpaidHours:d.unpaidHours??d.unpaid_hours,codes:Array.isArray(d.codes)?d.codes:[],status:d.status}));
   const payrollItems=Array.isArray(payrollSource?.payrollItems)?payrollSource.payrollItems:[];
   // I saldi non sono causali godute nel mese: restano separati e alimentano solo il progressivo.
   const makeLeaveBalanceItems=leave=>["ferie","permessi"].flatMap(kind=>{
