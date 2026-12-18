@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.597",
+    "d": "2026-12-18",
+    "t": "Collegamento più robusto tra lettore e Consulente",
+    "b": "Il Consulente riconosce le etichette dei totali ufficiali anche con varianti di scrittura e acquisisce l’importo dalla colonna numerica della stessa riga. Il lettore PDF considera sia gli importi accanto alle etichette sia quelli allineati sulla riga sottostante, mantenendo il criterio di corrispondenza univoca. Nessun totale viene ricostruito sommando le voci di dettaglio."
+  },
+  {
     "v": "3.596",
     "d": "2026-12-18",
     "t": "Correzione riepilogo cedolino a colonne",
