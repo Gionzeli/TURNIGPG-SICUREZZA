@@ -738,13 +738,14 @@
       "path": "docs/official-sources/ccnl-hv17-testo-integrato-2021-studiolcm.pdf",
       "scope": "fonte-contrattuale-di-supporto-non-autonoma",
       "notes": "Raccolta PDF unica di 158 pagine. Contiene il testo integrato vigente al 01/07/2021 e riproduce i verbali 13/10/2020 e 01/07/2021; non è una copia autonoma dei singoli verbali firmati e non viene conteggiata tra gli originali autonomi.",
-      "status": "pending"
+      "status": "download-failed",
+      "error": "La fonte non ha restituito un PDF originale"
     }
   ],
   "acquisitionBatch": "2026-12-18-batch-5",
   "officialSourcesArchivedCount": 24,
-  "officialSourcesFailedCount": 0,
-  "officialSourcesLastAttemptAt": "2026-12-18T20:58:22.353366+00:00",
+  "officialSourcesFailedCount": 1,
+  "officialSourcesLastAttemptAt": "2026-12-18T20:59:41.945167+00:00",
   "signedAgreementsArchivedCount": 19,
   "documentsFailedCount": 0
 }
