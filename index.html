@@ -941,7 +941,7 @@ main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.580",ADMIN_WA="393923801549";
+const APP_VER="3.581",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -998,7 +998,23 @@ if(!g[k]){g[k]={...s,hours:s.hours||0,_n:1};out.push(g[k])}
 else{const m=g[k];m._n++;m.hours+=s.hours||0;F.forEach(f=>{m[f]=!!(m[f]||s[f])});if(s.type==="turno_riposo")m.type="turno_riposo";if(s.post&&!String(m.post).includes(s.post))m.post=m.post?m.post+" + "+s.post:s.post;if(s.start_time&&(!m.start_time||s.start_time<m.start_time))m.start_time=s.start_time}});
 return out}
 function pair12h(list){const out=new Map(),used=new Set(),pairs=[["06:00","14:00","14:00","18:00"],["18:00","22:00","22:00","06:00"]];for(const a of list){if(!WORK.includes(a.type)||used.has(a.id))continue;for(const [aStart,aEnd,bStart,bEnd] of pairs){if(a.start_time!==aStart||a.end_time!==aEnd)continue;const b=list.find(x=>x.id!==a.id&&!used.has(x.id)&&x.date===a.date&&WORK.includes(x.type)&&x.start_time===bStart&&x.end_time===bEnd);if(!b)continue;used.add(a.id);used.add(b.id);out.set(a.id,4.75);out.set(b.id,0);break}}return out}
-function dailyOvertimeMap(list){const out=new Map(),limit=Math.max(0,Number(S.params.ore_turno)||0),byMonth=new Map();list.filter(s=>WORK.includes(s.type)).forEach(s=>{const month=String(s.date||"").slice(0,7);if(!byMonth.has(month))byMonth.set(month,new Map());const days=byMonth.get(month);if(!days.has(s.date))days.set(s.date,[]);days.get(s.date).push(s)});byMonth.forEach(days=>{const premium=[];let monthlyCredit=0;days.forEach((items,date)=>{items.sort((a,b)=>(a.start_time||"").localeCompare(b.start_time||""));const restWorked=items.some(s=>s.type==="turno_riposo"||s.is_rest_not_enjoyed);if(restWorked){items.forEach(s=>out.set(s.id,0));return}let ordinaryLeft=limit,total=0;items.forEach(s=>{const worked=Math.max(0,Number(s.hours)||0),ordinary=Math.min(worked,ordinaryLeft),overtime=worked-ordinary;ordinaryLeft=Math.max(0,ordinaryLeft-ordinary);total+=worked;if(overtime>0)premium.push({id:s.id,hours:overtime,date})});if(total<limit)monthlyCredit+=limit-total});let creditLeft=monthlyCredit;premium.sort((a,b)=>a.date.localeCompare(b.date));for(const item of premium){const offset=Math.min(item.hours,creditLeft);out.set(item.id,item.hours-offset);creditLeft-=offset}});return out}
+function dailyOvertimeMap(list){
+ const out=new Map(),limit=Math.max(0,Number(S.params.ore_turno)||0),byDate=new Map();
+ list.filter(s=>WORK.includes(s.type)).forEach(s=>{if(!byDate.has(s.date))byDate.set(s.date,[]);byDate.get(s.date).push(s)});
+ byDate.forEach(items=>{
+  items.sort((a,b)=>(a.start_time||"").localeCompare(b.start_time||""));
+  // Le ore non lavorate in un giorno non cancellano le eccedenze di un altro giorno.
+  // Il lavoro nel giorno di riposo resta separato e non viene contato come straordinario ordinario.
+  if(items.some(s=>s.type==="turno_riposo"||s.is_rest_not_enjoyed)){items.forEach(s=>out.set(s.id,0));return}
+  let ordinaryLeft=limit;
+  for(const s of items){
+   const worked=Math.max(0,Number(s.hours)||0),ordinary=Math.min(worked,ordinaryLeft),overtime=worked-ordinary;
+   ordinaryLeft=Math.max(0,ordinaryLeft-ordinary);
+   out.set(s.id,overtime);
+  }
+ });
+ return out;
+}
 function mealVoucherEligible(s){const section=String(S.profile.section||"");const isGpg=section?section==="vigilanza_armata":X.role==="gpg";return isGpg&&!!s&&WORK.includes(s.type)&&Math.max(0,Number(s.hours)||0)>0&&String(s.post||"").trim().length>0}
 function civilDayPremiumHours(s,worked){
  const fallback={sundayHours:(s.is_sunday?worked:0),holidayHours:holiday(s.date)?worked:0};
@@ -1375,7 +1391,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.580":"./shift-document-reader.js?v=3.580");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.581":"./shift-document-reader.js?v=3.581");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   fase="riconoscimento locale e preparazione anteprima";
   let o;
@@ -1615,7 +1631,7 @@ return '<h3>Ferie e permessi '+yr+'</h3><p class="hint">Conteggio dal 1 gennaio 
 }
 function leavePayslipHTML(lp){const fmt=v=>v==null?"—":Number(v).toLocaleString("it-IT",{minimumFractionDigits:0,maximumFractionDigits:2});const row=(label,x,unit)=>'<div class="line"><span>'+label+'</span><b>'+fmt(x)+' '+unit+'</b></div>';const updated=lp.importedAt?new Date(lp.importedAt).toLocaleDateString("it-IT"):"";const current=lp.ferie?.residue;return '<div style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px"><b>Situazione ferie e permessi dall’ultimo cedolino</b>'+(updated?'<p class="hint">Aggiornata il '+esc(updated)+'</p>':"")+(current!==null&&current!==undefined?'<div class="row sp" style="margin:8px 0"><span><b>Ferie residue attuali</b></span><b>'+fmt(current)+' giorni</b></div>':"")+'<p class="hint">Questi sono i saldi letti dal cedolino. Le quote annuali e le giornate registrate restano separate.</p><b>Ferie · giorni</b>'+row("Maturate",lp.ferie.maturate,"gg")+row("Godute",lp.ferie.godute,"gg")+row("Residue",lp.ferie.residue,"gg")+'<b>Permessi · ore</b>'+row("Maturati",lp.permessi.maturate,"h")+row("Goduti",lp.permessi.godute,"h")+row("Residui",lp.permessi.residue,"h")+'</div>'}
 let labourConsultantEngine=null;
-const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.580").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.581").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function labourConsultantPanelHTML(){
  return '<section id="labourConsultantPanel" class="consultant-home">'+
  '<div class="consultant-heading"><div><span class="consultant-kicker">IL TUO LAVORO, I TUOI SOLDI</span><h2>Il tuo Consulente del lavoro</h2><p class="hint">Controlla i cedolini in archivio e aggiorna il guadagno in base ai turni registrati. I documenti restano sul dispositivo.</p></div></div>'+
@@ -1651,7 +1667,7 @@ document.addEventListener("click",async e=>{
   // La competenza scelta nell'archivio governa l'intera analisi, non il mese corrente della schermata Turni.
   const selectedMonth=$("archiveMonthFilter")?.value||S.month;
   if(!/^\d{4}-\d{2}$/.test(selectedMonth))throw new Error("Seleziona una competenza valida prima dell'analisi.");
-  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.580");
+  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.581");
   const archived=await withPayrollArchive(async archive=>{
    const docs=await archive.list({month:selectedMonth});
    const entries=await Promise.all(docs.map(async doc=>({doc,extraction:await archive.getExtraction(doc.id)})));
@@ -1696,7 +1712,7 @@ document.addEventListener("click",async e=>{
     const refreshedLeave=await withPayrollArchive(async archive=>{
      const original=await archive.get(archivedPayrollEntry.doc.id);
      if(!original?.blob)return null;
-     const reader=await import("./local-document-reader.js?v=3.580");
+     const reader=await import("./local-document-reader.js?v=3.581");
      const parsed=await reader.readLocalDocument(original.blob,"p",null);
      const updatedPayload={...archivedPayrollEntry.extraction.payload,leave:parsed.leave||archivedPayrollEntry.extraction.payload.leave||null,leaveReaderVersion:3};
      await archive.updateExtraction(original.id,updatedPayload);
@@ -1746,7 +1762,7 @@ document.addEventListener("click",async e=>{
     const refreshed=await withPayrollArchive(async archive=>{
      const original=await archive.get(historicalPayrollEntry.doc.id);
      if(!original?.blob)return null;
-     const reader=await import("./local-document-reader.js?v=3.580");
+     const reader=await import("./local-document-reader.js?v=3.581");
      const parsed=await reader.readLocalDocument(original.blob,"p",null);
      const updated={...previousPayrollPayload,leave:parsed.leave||previousPayrollPayload.leave||null,leaveReaderVersion:3};
      await archive.updateExtraction(original.id,updated);
@@ -1759,9 +1775,9 @@ document.addEventListener("click",async e=>{
   if(previousPayrollPayload){
    const previousItems=[...(Array.isArray(previousPayrollPayload.payrollItems)?previousPayrollPayload.payrollItems:Array.isArray(previousPayrollPayload.payroll_items)?previousPayrollPayload.payroll_items:[]),...makeLeaveBalanceItems(previousPayrollPayload.leave)];
    const [ledgerAdapter,classifier,absenceModule]=await Promise.all([
-    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.580"),
-    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.580"),
-    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.580")
+    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.581"),
+    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.581"),
+    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.581")
    ]);
    const previousLedger=ledgerAdapter.adaptParsedPayroll({payroll_items:previousItems,summary:previousPayrollPayload.summary||previousPayrollPayload.payrollSummary||null});
    const previousLineAnalysis=classifier.analyzePayrollLines(previousLedger.lines||[]);
@@ -2127,7 +2143,7 @@ return h+(X.pin?'<div class="row"><span class="tg ok">PIN attivo</span><button i
 async function hp(pin,salt,it){const en=new TextEncoder(),k=await crypto.subtle.importKey("raw",en.encode(pin),"PBKDF2",false,["deriveBits"]),b=await crypto.subtle.deriveBits({name:"PBKDF2",salt:en.encode(salt),iterations:it||150000,hash:"SHA-256"},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 function lock(force=false){if(!force&&pinUnlocked)return;if(force)pinUnlocked=false;if(X.pin&&(STANDALONE||okAccess())){$("lpin").type="password";$("lock").hidden=false;$("lkh").textContent=X.name?"Ciao "+X.name.split(" ")[0]+", inserisci il PIN":"App bloccata";$("lpin").value="";$("lmsg").textContent=""}else $("lock").hidden=true}
 function foldOf(id,title,summ,body){$(id).innerHTML='<summary><span class="ft">'+title+'</span><span class="fs">'+summ+'</span></summary>'+body}
-function extra(){const L=monthShifts(),c=calc(L),yr=S.month.slice(0,4),Y=S.shifts.filter(s=>s.date.startsWith(yr)),fe=Y.filter(s=>s.type==="ferie").length,pe=Y.filter(s=>s.type==="permesso").reduce((a,s)=>a+(s.hours||0),0),q=X.quota,mn=new Date(+yr,+S.month.slice(5)-1,1).toLocaleDateString("it-IT",{month:"long"}),nd=new Set(L.map(s=>s.date)).size,rv=X.real[S.month],strip=h=>h.replace(/^<h3[^>]*>.*?<\/h3>/,"");
+function extra(){const allMonthShifts=monthShifts(),asOfDate=today(),L=S.month===asOfDate.slice(0,7)?allMonthShifts.filter(s=>s.date<=asOfDate):allMonthShifts,c=calc(L),yr=S.month.slice(0,4),Y=S.shifts.filter(s=>s.date.startsWith(yr)),fe=Y.filter(s=>s.type==="ferie").length,pe=Y.filter(s=>s.type==="permesso").reduce((a,s)=>a+(s.hours||0),0),q=X.quota,mn=new Date(+yr,+S.month.slice(5)-1,1).toLocaleDateString("it-IT",{month:"long"}),nd=new Set(L.map(s=>s.date)).size,rv=X.real[S.month],strip=h=>h.replace(/^<h3[^>]*>.*?<\/h3>/,"");
 $("profA").innerHTML=profHTML();const importedPayrollHtml=payrollArchiveHTML(),reconciliationHtml=shiftAttendanceReconciliationHTML();$("payrollArchive").innerHTML=importedPayrollHtml+reconciliationHtml;$("payrollStatement").innerHTML=payrollStatementHTML(c,mn,importedPayrollHtml,reconciliationHtml);const archiveRoot=$("payrollArchiveManager");if(archiveRoot)archiveRoot.innerHTML=payrollArchiveManagerHTML();const consultantMount=$("labourConsultantMount");if(consultantMount){consultantMount.innerHTML=labourConsultantPanelHTML();}$("profs").textContent=(X.name?X.name+" · ":"")+(X.pin?"PIN attivo":"PIN non impostato");
 foldOf("cal","Calendario",mn+" · "+nd+" giornat"+(nd===1?"a":"e"),strip(calHTML()));$("cal").open=true;
 foldOf("resid","Ferie e permessi "+yr,"Ferie "+fe+(q.ferie?"/"+q.ferie:"")+" · Permessi "+pe.toFixed(1)+"h"+(q.perm?"/"+q.perm:""),strip(residHTML()));
@@ -2334,7 +2350,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.10"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.580").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.581").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
