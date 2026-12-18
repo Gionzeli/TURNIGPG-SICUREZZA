@@ -13,7 +13,7 @@
       "status": "archived",
       "bytes": 3606269,
       "sha256": "49a3b6b6076d2c01285bc8eda68db41ac9f1c02f0cbc56dc36eb42d42b086cab",
-      "acquiredAt": "2026-12-18T20:34:27.890741+00:00",
+      "acquiredAt": "2026-12-18T20:37:54.141337+00:00",
       "verification": "PDF signature and SHA-256 verified"
     },
     {
@@ -26,7 +26,7 @@
       "status": "archived",
       "bytes": 3603804,
       "sha256": "5f7c6a1acd5e7b68a5ae6c4f34d56f090b7a217a573e1c97493759fccdd6a9b7",
-      "acquiredAt": "2026-12-18T20:34:27.983256+00:00",
+      "acquiredAt": "2026-12-18T20:37:55.422348+00:00",
       "verification": "PDF signature and SHA-256 verified"
     },
     {
@@ -39,7 +39,7 @@
       "status": "archived",
       "bytes": 2899192,
       "sha256": "629fdc8b61bc21746e7a36e0e97242b8256aa3d7dd478bf6e06d4de8f94f7232",
-      "acquiredAt": "2026-12-18T20:34:28.064998+00:00",
+      "acquiredAt": "2026-12-18T20:37:56.556873+00:00",
       "verification": "PDF signature and SHA-256 verified"
     },
     {
@@ -52,7 +52,7 @@
       "status": "archived",
       "bytes": 1785942,
       "sha256": "eee0861e39b5cb3709d92c3586ba1b7b4033f5d94b787f087be38f13c9cb752d",
-      "acquiredAt": "2026-12-18T20:34:28.139394+00:00",
+      "acquiredAt": "2026-12-18T20:37:57.698527+00:00",
       "verification": "PDF signature and SHA-256 verified"
     },
     {
@@ -65,7 +65,7 @@
       "status": "archived",
       "bytes": 897608,
       "sha256": "0bab61d141b7d1497ebe6a3753e61972bc27ebe6aecea41bd5c995f1f0edf3fd",
-      "acquiredAt": "2026-12-18T20:34:28.207443+00:00",
+      "acquiredAt": "2026-12-18T20:37:58.612197+00:00",
       "verification": "PDF signature and SHA-256 verified"
     },
     {
@@ -78,7 +78,7 @@
       "status": "archived",
       "bytes": 1588138,
       "sha256": "467cb5a90cdd2e1eabd8d925c4fbbd3fd088497d00a15ca8e082e0e3d1298321",
-      "acquiredAt": "2026-12-18T20:34:28.293342+00:00",
+      "acquiredAt": "2026-12-18T20:37:59.747166+00:00",
       "verification": "PDF signature and SHA-256 verified"
     },
     {
@@ -91,7 +91,7 @@
       "status": "archived",
       "bytes": 938514,
       "sha256": "d98f968443033cd953e1a50f6019004eb576292532aea6a89d1c8b105e454d5b",
-      "acquiredAt": "2026-12-18T20:34:28.362174+00:00",
+      "acquiredAt": "2026-12-18T20:38:00.798812+00:00",
       "verification": "PDF signature and SHA-256 verified"
     },
     {
@@ -104,7 +104,7 @@
       "status": "archived",
       "bytes": 803577,
       "sha256": "07e58eb1af9394264d6736ee1da2e2e50f8ce7425743a77eec6bb8b6e57f6c83",
-      "acquiredAt": "2026-12-18T20:34:28.425651+00:00",
+      "acquiredAt": "2026-12-18T20:38:01.805998+00:00",
       "verification": "PDF signature and SHA-256 verified"
     },
     {
@@ -117,7 +117,7 @@
       "status": "archived",
       "bytes": 62160,
       "sha256": "4316f6d0e70a36704cef183a2ddd3bf155c28a4a6932bb6a3e7281bbd39ddc67",
-      "acquiredAt": "2026-12-18T20:34:28.484241+00:00",
+      "acquiredAt": "2026-12-18T20:38:02.425381+00:00",
       "verification": "PDF signature and SHA-256 verified"
     },
     {
@@ -130,7 +130,7 @@
       "status": "archived",
       "bytes": 3091572,
       "sha256": "823f6c9aae9f90006c234eeb2966493f4c6b70480a40443e3d62a27360de483a",
-      "acquiredAt": "2026-12-18T20:34:28.560042+00:00",
+      "acquiredAt": "2026-12-18T20:38:02.922753+00:00",
       "verification": "PDF signature and SHA-256 verified"
     },
     {
@@ -143,7 +143,7 @@
       "status": "archived",
       "bytes": 18403183,
       "sha256": "609c9d2c6597fe20ea9e63b1e6160e428a8dead9db521f4f876be7f79a405cef",
-      "acquiredAt": "2026-12-18T20:34:31.250467+00:00",
+      "acquiredAt": "2026-12-18T20:38:04.521163+00:00",
       "verification": "PDF signature and SHA-256 verified"
     },
     {
@@ -156,7 +156,7 @@
       "status": "archived",
       "bytes": 899490,
       "sha256": "a74de96ba0c0eba395b63dcd4758b266c6085a0c0727a9150d38655208d71cef",
-      "acquiredAt": "2026-12-18T20:34:34.543579+00:00",
+      "acquiredAt": "2026-12-18T20:38:06.364315+00:00",
       "verification": "PDF signature and SHA-256 verified"
     },
     {
@@ -169,7 +169,7 @@
       "status": "archived",
       "bytes": 2230551,
       "sha256": "b9ffd8b1f07a839674e08001d180b86b9c6f79553c7090755f7e006eefc68a30",
-      "acquiredAt": "2026-12-18T20:34:36.470033+00:00",
+      "acquiredAt": "2026-12-18T20:38:07.671833+00:00",
       "verification": "PDF signature and SHA-256 verified"
     },
     {
@@ -182,7 +182,7 @@
       "status": "archived",
       "bytes": 1460529,
       "sha256": "01b74185a1e0a373c0b14f47b486f78a43b4fcee3aed2faf1483ceef9eab15df",
-      "acquiredAt": "2026-12-18T20:34:40.611981+00:00",
+      "acquiredAt": "2026-12-18T20:38:08.965214+00:00",
       "verification": "PDF signature and SHA-256 verified"
     },
     {
@@ -195,7 +195,7 @@
       "status": "archived",
       "bytes": 20389656,
       "sha256": "fe18980345ee41ba6fd28e4d75ad225c6a8fa79b590e79b82a3a7ff1dbd4a474",
-      "acquiredAt": "2026-12-18T20:34:43.249822+00:00",
+      "acquiredAt": "2026-12-18T20:38:10.767485+00:00",
       "verification": "PDF signature and SHA-256 verified"
     }
   ],
@@ -237,7 +237,7 @@
       "status": "source-link-to-resolve"
     }
   ],
-  "lastAttemptAt": "2026-12-18T20:34:43.249859+00:00",
+  "lastAttemptAt": "2026-12-18T20:38:10.767516+00:00",
   "archivedCount": 15,
   "failedCount": 0,
   "officialSources": [
