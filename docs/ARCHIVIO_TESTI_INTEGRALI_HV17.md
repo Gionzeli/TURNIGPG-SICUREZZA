@@ -8,7 +8,7 @@ Aggiornato: 18 dicembre 2026.
 
 Sono conservati 19 PDF contrattuali/primari acquisiti e verificati; è stata acquisita anche una raccolta PDF integrata Studio LCM (158 pagine), verificata con firma PDF e SHA-256 e archiviata come fonte di supporto, non come accordo autonomo firmato. Tra questi è ora presente anche la copia PDF EBiNVIP del CCNL firmato l'8 gennaio 2002, con firma PDF e SHA-256 verificati. testi contrattuali, versioni sindacali, accordi autonomi, tabelle retributive e decreto ministeriale. Il conteggio indica i file, non 17 accordi diversi: alcune copie sono versioni parallele o ripubblicazioni dello stesso testo.
 
-Sono stati acquisiti anche **24 documenti ufficiali e istituzionali aggiuntivi** (snapshot HTML e PDF INPS, Agenzia delle Entrate, Normattiva, MEF, INAIL, CNEL, Filcams, EBiNVIP e altre fonti di settore). Gli snapshot HTML e i regolamenti attuativi non vengono spacciati per copie firmate degli accordi.
+Sono stati acquisiti anche **25 documenti ufficiali e istituzionali aggiuntivi** (snapshot HTML e PDF INPS, Agenzia delle Entrate, Normattiva, MEF, INAIL, CNEL, Filcams, EBiNVIP e altre fonti di settore). Gli snapshot HTML e i regolamenti attuativi non vengono spacciati per copie firmate degli accordi.
 
 Il manifest registra per ciascun file URL, stato, dimensione, data di acquisizione e hash SHA-256. I PDF della sezione documenti sono verificati. La raccolta Studio LCM del testo integrato al 01/07/2021 è stata acquisita e verificata come PDF di supporto. Contiene i testi dei verbali 13/10/2020 e 01/07/2021, ma non sostituisce le rispettive copie autonome firmate.
 
