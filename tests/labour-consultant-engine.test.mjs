@@ -1038,6 +1038,24 @@ test("Securpol: ricostruisce il monte ore da un mese completo e ore ferie verifi
   assert.equal(report.provisional.fixedEntitlement.unpaidDeduction,0);
 });
 
+test("HV17 roster reconstruction rejects a date classified as both rest and paid leave", () => {
+  const days = Array.from({ length: 30 }, (_, index) => {
+    const date = "2026-09-" + String(index + 1).padStart(2, "0");
+    return { date, ordinary_hours: 0, ferie_hours: 7.25, codes: ["FE"], status: "ferie" };
+  });
+  const shifts = Array.from({ length: 30 }, (_, index) => ({
+    date: "2026-09-" + String(index + 1).padStart(2, "0"),
+    type: index === 0 ? "riposo" : "ferie"
+  }));
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-01",
+    shifts, scheduleSystem: "6+1+1",
+    parsedPayroll: { attendance: { period: "SETTEMBRE 2026", days }, payroll_items: [] }
+  });
+  assert.equal(report.provisional.fixedEntitlement.status, "incomplete");
+  assert.match(report.provisional.fixedEntitlement.note, /monte ore contrattuale effettivo/);
+});
+
 test("Securpol settembre: una programmazione incompleta non produce un monte ore mensile stimato", () => {
   const days=Array.from({length:30},(_,index)=>({
     date:"2026-09-"+String(index+1).padStart(2,"0"),
