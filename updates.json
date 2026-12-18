@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.576",
+    "d": "2026-12-18",
+    "t": "Corretto aggiornamento della pagina Consulente",
+    "b": "Rimosso anche il vecchio ripristino dei campi Gemini durante il ridisegno della pagina: il rendering non dipende più da chiave API o consenso manuali. App e Service Worker allineati."
+  },
+  {
     "v": "3.575",
     "d": "2026-12-18",
     "t": "Semplificata la pagina Consulente",
