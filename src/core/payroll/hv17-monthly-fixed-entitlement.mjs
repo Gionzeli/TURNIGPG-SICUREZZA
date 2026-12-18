@@ -66,6 +66,8 @@ export function calculateHv17MonthlyFixedEntitlement({ monthlyFixedCents = null,
     fixedEntitlement: Number(((monthlyFixedCents - unpaidDeductionCents) / 100).toFixed(2)),
     unpaidDayUnits: Number(unpaidDayUnits.toFixed(2)),
     unpaidHours: Number(unpaidHours.toFixed(2)),
+    requiredHours: Number.isFinite(attendance.requiredHours) ? attendance.requiredHours : null,
+    requiredHoursSource: attendance.requiredHoursSource || null,
     dailyDivisor: 26, hourlyDivisor: 173,
     note: "Quota fissa mensile ricostruita ai sensi degli artt. 113 e 115 HV17 su registro completo del mese. Ferie, festività, riposi e altre assenze retribuite non vengono detratte. Le voci variabili e il netto restano separati."
   };

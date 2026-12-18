@@ -91,7 +91,7 @@ function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, compe
   const requiredHours = hasAttendanceHours ? attendanceHours : hasVerifiedPayrollHours ? payrollHours : NaN;
   const requiredHoursSource = hasAttendanceHours ? "statino/registro contrattuale" : hasVerifiedPayrollHours ? "voce ORE CCNL stampata nel cedolino" : null;
   if (!Number.isFinite(requiredHours) || requiredHours <= 0) {
-    return incomplete("Manca il monte ore contrattuale effettivo previsto per questo mese. Posso usare il valore del registro presenze oppure una voce ORE CCNL leggibile e verificata sul cedolino; il divisore 173 non dimostra da solo il completamento dell'orario mensile.");
+    return incomplete("Manca il monte ore contrattuale effettivo previsto per questo mese. Posso usare il valore del registro presenze oppure una voce ORE CCNL leggibile e verificata sul cedolino. Il divisore 173 serve a calcolare la quota oraria, ma non dimostra da solo il completamento dell'orario mensile.");
   }
   const totalCoveredHours = ordinaryHours + paidHours;
   if (totalCoveredHours + 0.01 < requiredHours) {
