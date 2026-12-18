@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.577",
+    "d": "2026-12-18",
+    "t": "Consulente e lettura PDF autonomi",
+    "b": "Il controllo dei turni e dei cedolini resta sul dispositivo e usa il motore contrattuale interno. Rimossi i collegamenti a servizi AI esterni e i passaggi non necessari alla lettura e all’analisi locale."
+  },
+  {
     "v": "3.574",
     "d": "2026-12-18",
     "t": "Corretto il progressivo delle indennità domenicali",
