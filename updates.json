@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.589",
+    "d": "2026-12-18",
+    "t": "Aggiornamento forzato del Consulente",
+    "b": "Rinnovata la versione PWA e le risorse del Consulente per distribuire correttamente la separazione tra importi superiori al riferimento e voci realmente da chiarire. Nessun dato archiviato viene modificato."
+  },
+  {
     "v": "3.588",
     "d": "2026-12-18",
     "t": "Distinte le somme superiori da quelle mancanti",
