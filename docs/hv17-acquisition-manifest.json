@@ -754,14 +754,20 @@
       "path": "docs/official-sources/ccnl-hv17-testo-integrato-2021-studiolcm.pdf",
       "scope": "fonte-contrattuale-di-supporto-non-autonoma",
       "notes": "Raccolta PDF unica di 158 pagine. Contiene il testo integrato vigente al 01/07/2021 e riproduce i verbali 13/10/2020 e 01/07/2021; non è una copia autonoma dei singoli verbali firmati e non viene conteggiata tra gli originali autonomi.",
-      "status": "download-failed",
-      "error": "La fonte non ha restituito un PDF originale"
+      "status": "archived",
+      "error": "La fonte non ha restituito un PDF originale",
+      "bytes": 760642,
+      "sha256": "853ea787ad637d3c11c0c4060f0973c8b9b0f5f2d6fbc3f4a71c7f00f70281c0",
+      "acquiredAt": "2026-12-18T21:01:25.181119+00:00",
+      "contentType": "application/pdf",
+      "finalUrl": "https://www.studiolcm.it/wp-content/uploads/Vigilanza-Privata.pdf",
+      "verification": "PDF signature verified"
     }
   ],
   "acquisitionBatch": "2026-12-18-batch-5",
-  "officialSourcesArchivedCount": 24,
-  "officialSourcesFailedCount": 1,
-  "officialSourcesLastAttemptAt": "2026-12-18T20:59:41.945167+00:00",
+  "officialSourcesArchivedCount": 25,
+  "officialSourcesFailedCount": 0,
+  "officialSourcesLastAttemptAt": "2026-12-18T21:01:25.181166+00:00",
   "signedAgreementsArchivedCount": 19,
   "documentsFailedCount": 0,
   "acquisitionResearchLog": {
