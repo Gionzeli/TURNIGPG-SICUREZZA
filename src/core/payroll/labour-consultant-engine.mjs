@@ -349,11 +349,9 @@ export function buildLabourConsultantReport({
   const daysInCompetenceMonth = new Date(Date.UTC(
     Number(competenceMonth.slice(0, 4)), Number(competenceMonth.slice(5, 7)), 0
   )).getUTCDate();
-  const timeAccrualCutoff = competenceMonth < todayMonth
+  const timeAccrualCutoff = competenceMonth < todayMonth || competenceMonth > todayMonth
     ? competenceMonth + "-" + String(daysInCompetenceMonth).padStart(2, "0")
-    : competenceMonth === todayMonth && /^\d{4}-\d{2}-\d{2}$/.test(localTodayIso)
-      ? localTodayIso
-      : null;
+    : /^\d{4}-\d{2}-\d{2}$/.test(localTodayIso) ? localTodayIso : null;
   const timeAnalysis = timeAccrualCutoff ? shiftDays
     .filter(shift => String(shift.date || "") <= timeAccrualCutoff)
     .map(shift => {
