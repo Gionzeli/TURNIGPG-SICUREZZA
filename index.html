@@ -1861,10 +1861,9 @@ document.addEventListener("click",async e=>{
   });
   const fmt=v=>v==null?"Da verificare":Number(v).toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2});
   const t=report.time.totals,att=report.attendance,pay=report.payroll.reconciliation;const rest=report.restCycle?.totals||{};
-  const recordedDays=Array.isArray(report.time.days)?report.time.days:[];
-  const todayDate=today();
-  const completedDays=recordedDays.filter(day=>day.date<=todayDate);
-  const lastWorkedDate=completedDays.filter(day=>Number(day.totalMinutes)>0).map(day=>day.date).sort().at(-1)||null;
+  // Il progressivo economico usa la data verificata dal registro presenze,
+  // non l'ultimo turno del calendario: un turno futuro non è maturato.
+  const lastWorkedDate=report.provisional?.fixedAccrualToDate?.asOfDate||null;
   const moneyProgress=value=>value==null?"Da verificare":Number(value).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
   const fixedEntitlement=report.provisional.fixedEntitlement||{};
   const fixedAccrual=report.provisional.fixedAccrualToDate||{};
