@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.599",
+    "d": "2026-12-18",
+    "t": "Consulente: pause e mensilità aggiuntive",
+    "b": "Aggiunto il controllo delle pause retribuite di 10 minuti per i turni GPG oltre sei ore consecutive, con verifica dell’eventuale recupero entro 30 giorni. Tredicesima e quattordicesima sono esposte come ratei distinti: il calcolo resta sospeso quando mancano data di assunzione/cessazione o una base retributiva verificata. Le indennità di rischio da 0,65 € restano separate dalle competenze mensili e computate solo ai fini della tredicesima quando il piantonamento fisso diurno è documentato."
+  },
+  {
     "v": "3.598",
     "d": "2026-12-18",
     "t": "Busta paga: lettura più precisa dei totali",
