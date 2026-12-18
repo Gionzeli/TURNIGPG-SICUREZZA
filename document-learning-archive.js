@@ -1,6 +1,6 @@
 // Archivio documentale HV17: solo regole di lettura generiche, mai dati personali o importi individuali.
 export const DOCUMENT_LEARNING_ARCHIVE = Object.freeze({
- id:"turnigpg-hv17-reference",version:"1.1.0",updated:"2026-12-08",
+ id:"turnigpg-hv17-reference",version:"1.1.1",updated:"2026-12-18",
  scope:{employers:["G4","Securpol"],services:["GPG","servizi di sicurezza","portierato"]},
  contract:{
   cnel:"HV17",validityThrough:"2026-12-31",
@@ -28,7 +28,6 @@ export const DOCUMENT_LEARNING_ARCHIVE = Object.freeze({
   securpol_v5:{columns:["Data","Orario","Tipologia","Cliente","Obiettivo"],rules:["Una riga senza data può ereditare la data precedente solo se il layout lo conferma.","Più intervalli nello stesso giorno restano servizi distinti.","Separare tipologia, cliente e obiettivo/postazione.","Fine precedente all'inizio significa attraversamento della mezzanotte.","Firma e intestazioni del dipendente non sono dati di turno."]},
   rules:["Non inventare postazioni, date o orari mancanti.","Non trasformare note o riepiloghi in turni.","Conservare la data di servizio stampata."]
  },
- ,
  knowledgeBase:{
   schema:"turnigpg.hv17.knowledge-base.v1",
   purpose:"Base strutturata consultabile dal Consulente. Contiene regole generali, condizioni, decorrenze, fonti e cautele; non contiene documenti o dati personali.",
@@ -110,7 +109,7 @@ export const DOCUMENT_LEARNING_ARCHIVE = Object.freeze({
    {id:"SRC-DLGS314",publisher:"Normattiva",type:"D.Lgs. 2 settembre 1997, n. 314",url:"https://www.normattiva.it/atto/caricaDettaglioAtto?atto.codiceRedazionale=097G0343&atto.dataPubblicazioneGazzetta=1997-09-19",use:"coordinamento imponibile fiscale/previdenziale"},
    {id:"SRC-L335",publisher:"Normattiva",type:"Legge 8 agosto 1995, n. 335",url:"https://www.normattiva.it/atto/caricaDettaglioAtto?atto.codiceRedazionale=095G0382&atto.dataPubblicazioneGazzetta=1995-08-16",use:"regole previdenziali e massimali"},
    {id:"SRC-L297",publisher:"Normattiva",type:"Legge 29 maggio 1982, n. 297",url:"https://www.normattiva.it/atto/caricaDettaglioAtto?atto.codiceRedazionale=082U0297&atto.dataPubblicazioneGazzetta=1982-05-31",use:"TFR e art. 2120 c.c."},
-   {id:"SRC-INAIL",publisher:"INAIL",type:"documentazione ufficiale premi assicurativi",url:"https://www.inail.it/portale/assicurazione/it/Datore-di-Lavoro/Impresa-con-dipendenti-industria-artigianato-terziario-altre-attivita/pagamento-premio-assicurativo-e-regolarita-impresa-con-dipendenti/autoliquidazione-impresa-con-dipendenti.html",use:"PAT, tariffa e premio datoriale"}
+   {id:"SRC-INAIL",publisher:"INAIL",type:"documentazione ufficiale premi assicurativi",url:"https://www.inail.it/portale/assicurazione/it/Datore-di-Lavoro/Impresa-con-dipendenti-industria-artigianato-terziario-altre-attivita/pagamento-premio-assicurativo-e-regolarita-impresa-con-dipendenti/autoliquidazione-impresa-con-dipendenti.html",use:"PAT, tariffa e premio datoriale"},
    {id:"SRC-ASSIV-CCNL",publisher:"ASSIV",type:"raccolta documenti contrattuali e tabelle",url:"https://www.assiv.it/ccnl/",use:"reperire CCNL, accordi integrativi, tabelle e documenti firmati"},
    {id:"SRC-FILCAMS-GPG",publisher:"Filcams CGIL",type:"scheda e tabelle vigilanza privata",url:"https://www.filcams.cgil.it/page/vigilanza_privata",use:"livelli, minimi, divisori e istituti della sezione GPG"},
    {id:"SRC-FISASCAT-GPG",publisher:"Fisascat CISL Roma e Lazio",type:"scheda CCNL e accordi",url:"https://www.fisascatcislromaelazio.it/contratti/vigilanza-privata",use:"validità, parti, mensilità, orari e banca ore"},
@@ -119,6 +118,13 @@ export const DOCUMENT_LEARNING_ARCHIVE = Object.freeze({
    {id:"SRC-MIN-LAVORO-DD50",publisher:"Ministero del Lavoro",type:"decreto direttoriale n.50 dell'8 agosto 2024",url:"https://www.lavoro.gov.it/temi-e-priorita-rapporti-di-lavoro-e-relazioni-industriali/focus/decreto-direttoriale-n.-50-dell8",use:"tabelle costo medio orario con decorrenze fino a dicembre 2026; non confondere costo aziendale con minimo tabellare"},
    {id:"SRC-INPS-ALIQUOTE",publisher:"INPS",type:"informazione istituzionale",url:"https://www.inps.it/it/it/inps-comunica/diritti-e-obblighi-in-materia-di-sicurezza-sociale-nell-unione-e/per-le-imprese/aliquote-contributive.html",use:"struttura delle aliquote; l'aliquota effettiva dipende da inquadramento aziendale e periodo"},
    {id:"SRC-INPS-2026",publisher:"INPS",type:"circolare 6/2026 e sintesi",url:"https://www.inps.it/it/it/inps-comunica/notizie/dettaglio-news-page.news.2026.02.lavoratori-dipendenti-limite-minimo-di-retribuzione-giornaliera-2026.html",use:"minimali e massimali contributivi 2026; non confondere soglie contributive con minimo contrattuale"},
+   {id:"SRC-HV17-CNEL-CHRONOLOGY",publisher:"CNEL / Osservatorio CCNL",type:"repertorio HV17 e cronologia depositi",url:"https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/rinnovi",use:"verificare separatamente date, firmatari e depositi delle versioni 2023, 2024 e precedenti; il testo coordinato non sostituisce gli accordi firmati"},
+   {id:"SRC-HV17-CNEL-TEXT",publisher:"CNEL / Osservatorio CCNL",type:"testo HV17 e articoli",url:"https://osservatorioccnl.it/ccnl/vigilanza-privata-e-servizi-di-sicurezza/testo",use:"consultazione degli articoli e della struttura delle sezioni; usare gli originali firmati per risolvere divergenze"},
+   {id:"SRC-HV17-ASSIV-PRIMARY",publisher:"ASSIV",type:"raccolta ufficiale documenti e tabelle CCNL",url:"https://www.assiv.it/ccnl/",use:"recuperare PDF firmati, accordi integrativi e tabelle economiche con decorrenza"},
+   {id:"SRC-HV17-FILCAMS-PRIMARY",publisher:"Filcams CGIL",type:"raccolta contrattuale vigilanza privata",url:"https://www.filcams.cgil.it/page/vigilanza_privata",use:"confrontare accordi e tabelle firmati dalla parte sindacale"},
+   {id:"SRC-INPS-CONTRIBUTION-PROFILE",publisher:"INPS",type:"aliquote contributive e profilo aziendale",url:"https://www.inps.it/it/it/inps-comunica/diritti-e-obblighi-in-materia-di-sicurezza-sociale-nell-unione-e/per-le-imprese/calcolo-dei-contributi.html",use:"l’aliquota effettiva dipende da imponibile, CSC, profilo aziendale e lavoratore, benefici e periodo; vietata aliquota universale"},
+   {id:"SRC-INPS-CONTRIBUTION-RATES",publisher:"INPS",type:"aliquote contributive",url:"https://www.inps.it/it/it/inps-comunica/diritti-e-obblighi-in-materia-di-sicurezza-sociale-nell-unione-e/per-le-imprese/aliquote-contributive.html",use:"distinguere IVS e altre assicurazioni, verificando settore, dimensioni aziendali, configurazione e qualifica"},
+   {id:"SRC-FINANZE-LOCAL-TAX",publisher:"Dipartimento delle Finanze",type:"aliquote addizionali comunali e regionali",url:"https://www1.finanze.gov.it/finanze2/dipartimentopolitichefiscali/fiscalitalocale/nuova_at/index.php",use:"ricercare l’aliquota deliberata per comune e anno; non dedurre l’aliquota dalla sola residenza regionale"}
    {id:"SRC-ADE-730-2026",publisher:"Agenzia delle Entrate",type:"istruzioni ufficiali 730/2026",url:"https://infoprecompilata.agenziaentrate.gov.it/portale/documents/d/guest/730_istruzioni_2026.pdf",use:"trattamento integrativo e detrazioni secondo periodo d'imposta; non usare il 730 come unica fonte per calcolare la busta mensile"}
   ],
   openResearch:[
