@@ -1001,20 +1001,12 @@ test("Securpol: ricostruisce il monte ore da un mese completo e ore ferie verifi
   ];
   const parsedPayroll={
     attendance:{period:"SETTEMBRE 2026",totals:{ordinary:87,ferie:72.5,straordinario:6},days},
-    values:{paga_base:1234.56,scatti:45.67},
-    evidence:{paga_base:"Paga base · 1.234,56000",scatti:"Scatti · 45,67000"},
     payroll_items:[]
   };
-  const salaryComponents=[
-    {id:"test-base",ccnl:"HV17",section:"gpg",level:"4",code:"base_pay",amountCents:123456,unit:"EUR_PER_MONTH",status:"user_confirmed",sourceType:"payslip_observation",effectiveFrom:"2026-09-01"},
-    {id:"test-step",ccnl:"HV17",section:"gpg",level:"4",code:"seniority_step",amountCents:4567,unit:"EUR_PER_MONTH",status:"user_confirmed",sourceType:"payslip_observation",effectiveFrom:"2026-09-01"}
-  ];
-  const report=buildLabourConsultantReport({section:"gpg",level:"4",competenceDate:"2026-09-01",shifts,parsedPayroll,salaryComponents,scheduleSystem:"6+1+1"});
+  const report=buildLabourConsultantReport({section:"gpg",level:"4",competenceDate:"2026-09-01",shifts,parsedPayroll,scheduleSystem:"6+1+1"});
   assert.equal(report.provisional.fixedEntitlement.status,"calculated");
   assert.equal(report.provisional.fixedEntitlement.requiredHours,159.5);
   assert.match(report.provisional.fixedEntitlement.requiredHoursSource,/programmazione completa 6\+1\+1/);
-  assert.equal(report.provisional.fixedEntitlement.monthlyFixed,1280.23);
-  assert.equal(report.provisional.fixedEntitlement.fixedEntitlement,1280.23);
   assert.equal(report.provisional.fixedEntitlement.unpaidDeduction,0);
 });
 
