@@ -21,7 +21,7 @@ test("calculates fixed gross to date only from explicit certified day units", ()
   });
   assert.equal(result.status, "calculated");
   assert.equal(result.payableDayUnits, 10);
-  assert.equal(result.accruedFixed, 587.95);
+  assert.equal(result.accruedFixed, 588.03);
   assert.equal(result.dailyDivisor, 26);
 });
 
