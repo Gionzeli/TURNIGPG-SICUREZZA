@@ -269,49 +269,65 @@
       "title": "Accordo 30/04/2013 – copia autonoma firmata",
       "date": "2013-04-30",
       "source": "Archivio CNEL e parti firmatarie",
-      "status": "signed-original-to-resolve"
+      "status": "signed-original-to-resolve",
+      "lastResearchAt": "2026-12-18",
+      "researchResult": "Il repertorio HV17 riporta il verbale e ne riproduce il testo con firmatari ASSIV, UNIV, ANIVP, Legacoop Servizi e UGL Sicurezza Civile; nessun PDF autonomo firmato reperito nelle fonti pubbliche consultate."
     },
     {
       "title": "Accordo di rinnovo biennio retributivo 08/02/2006 – copia autonoma firmata",
       "date": "2006-02-08",
       "source": "Archivio CNEL e parti firmatarie",
-      "status": "signed-original-to-resolve"
+      "status": "signed-original-to-resolve",
+      "lastResearchAt": "2026-12-18",
+      "researchResult": "Filcams pubblica il testo dell'accordo economico e i contenuti delle tranche; pagina HTML già archiviata, nessun PDF autonomo firmato reperito."
     },
     {
       "title": "Accordo entrata in vigore CCNL 06/04/2006 – copia autonoma firmata",
       "date": "2006-04-06",
       "source": "Archivio CNEL e parti firmatarie",
-      "status": "signed-original-to-resolve"
+      "status": "signed-original-to-resolve",
+      "lastResearchAt": "2026-12-18",
+      "researchResult": "Filcams pubblica il verbale con le parti e il testo; pagina HTML già archiviata, nessun PDF autonomo firmato reperito."
     },
     {
       "title": "Accordo ratifica CCNL 13/04/2006 – copia autonoma firmata",
       "date": "2006-04-13",
       "source": "Archivio CNEL e parti firmatarie",
-      "status": "signed-original-to-resolve"
+      "status": "signed-original-to-resolve",
+      "lastResearchAt": "2026-12-18",
+      "researchResult": "Filcams indica la pagina dell'accordo di ratifica, ma la pagina non espone un PDF autonomo scaricabile; nessun PDF autonomo firmato reperito."
     },
     {
       "title": "Accordo autonomo 01/07/2020 – copia firmata",
       "date": "2020-07-01",
       "source": "Repertorio HV17 IlCCNL/CNEL; recuperare originale firmato",
-      "status": "signed-original-to-resolve"
+      "status": "signed-original-to-resolve",
+      "lastResearchAt": "2026-12-18",
+      "researchResult": "Il repertorio HV17 include l'accordo e il testo coordinato ne riporta la modifica; nessuna copia PDF autonoma firmata reperita."
     },
     {
       "title": "Accordo autonomo 13/10/2020 – copia firmata (oltre al regolamento EBiNVIP)",
       "date": "2020-10-13",
       "source": "Repertorio HV17 IlCCNL/CNEL e parti firmatarie",
-      "status": "signed-original-to-resolve"
+      "status": "signed-original-to-resolve",
+      "lastResearchAt": "2026-12-18",
+      "researchResult": "Il repertorio HV17 include l'accordo; è disponibile il regolamento EBiNVIP attuativo e il testo coordinato lo riproduce, ma non è stata reperita la copia PDF autonoma firmata."
     },
     {
       "title": "Accordo autonomo 01/07/2021 – verbale firmato",
       "date": "2021-07-01",
       "source": "Parti firmatarie; pagina Confedersicurezza riepilogativa già archiviata",
-      "status": "signed-original-to-resolve"
+      "status": "signed-original-to-resolve",
+      "lastResearchAt": "2026-12-18",
+      "researchResult": "Il repertorio HV17 include l'accordo e il testo coordinato ne riproduce il verbale; nessuna copia PDF autonoma firmata reperita."
     },
     {
       "title": "Accordo integrativo 15/06/2023 – allegato PDF firmato",
       "date": "2023-06-15",
       "source": "SIA/IlCCNL; pagina allegato già archiviata",
-      "status": "signed-original-to-resolve"
+      "status": "signed-original-to-resolve",
+      "lastResearchAt": "2026-12-18",
+      "researchResult": "La pagina SIA/IlCCNL dichiara l'allegato originale, ma il collegamento al file non è esposto nell'HTML accessibile. È stato individuato un PDF secondario Pensplan che riproduce il testo nel contesto di una raccolta, ma il documento è soggetto a restrizioni di riproduzione e non costituisce copia autonoma firmata: non archiviato."
     }
   ],
   "lastAttemptAt": "2026-12-18T20:40:25.439829+00:00",
@@ -747,5 +763,17 @@
   "officialSourcesFailedCount": 1,
   "officialSourcesLastAttemptAt": "2026-12-18T20:59:41.945167+00:00",
   "signedAgreementsArchivedCount": 19,
-  "documentsFailedCount": 0
+  "documentsFailedCount": 0,
+  "acquisitionResearchLog": {
+    "lastUpdated": "2026-12-18",
+    "summary": "Nuova ricerca mirata sulle otto copie autonome mancanti. Nessun nuovo PDF autonomo firmato è stato reperito e validato; la coda resta aperta. Le pagine HTML Filcams e il testo coordinato IlCCNL sono fonti di testo, non sostituti degli originali. Il PDF Pensplan individuato per il 15/06/2023 è una raccolta secondaria soggetta a restrizioni di riproduzione, non una copia autonoma firmata, e non è stato copiato nell'archivio.",
+    "references": [
+      "https://news.ilccnl.it/2023/6/vigilanza-privata-accordo-integrativo-15062023",
+      "https://ilccnl.it/ccnl/vigilanza-privata/vigilanza-privata",
+      "https://www.filcams.cgil.it/article/vigilanza_privata_servizi_di_sicurezza/vigilanza_privata_accordo_ratifica_ccnl_13_04_2006",
+      "https://www.filcams.cgil.it/amp/article/servizi/vigilanza_privata_accordo_entrata_in_vigore_ccnl_06_04_2006",
+      "https://www.filcams.cgil.it/article/vigilanza_privata_servizi_di_sicurezza/vigilanza_privata_accordo_biennio_retributivo_08_02_2006",
+      "https://pensplan.com/wp-content/uploads/2024/06/Vigilanza_privata-1.pdf"
+    ]
+  }
 }
