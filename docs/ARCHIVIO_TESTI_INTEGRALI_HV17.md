@@ -4,9 +4,9 @@ Aggiornato: 18 dicembre 2026.
 
 ## Stato dell'archivio
 
-<badge>18 PDF primari acquisiti e verificati (più 1 nuovo PDF 2002 in acquisizione)</badge>
+<badge>19 PDF primari acquisiti e verificati</badge>
 
-Sono conservati 18 PDF di fonte primaria verificati; è stata aggiunta in coda di acquisizione una copia PDF EBiNVIP del CCNL firmato l'8 gennaio 2002: testi contrattuali, versioni sindacali, accordi autonomi, tabelle retributive e decreto ministeriale. Il conteggio indica i file, non 17 accordi diversi: alcune copie sono versioni parallele o ripubblicazioni dello stesso testo.
+Sono conservati 19 PDF di fonte primaria acquisiti e verificati. Tra questi è ora presente anche la copia PDF EBiNVIP del CCNL firmato l'8 gennaio 2002, con firma PDF e SHA-256 verificati. testi contrattuali, versioni sindacali, accordi autonomi, tabelle retributive e decreto ministeriale. Il conteggio indica i file, non 17 accordi diversi: alcune copie sono versioni parallele o ripubblicazioni dello stesso testo.
 
 Sono stati acquisiti anche **24 documenti ufficiali e istituzionali aggiuntivi** (snapshot HTML e PDF INPS, Agenzia delle Entrate, Normattiva, MEF, INAIL, CNEL, Filcams, EBiNVIP e altre fonti di settore). Gli snapshot HTML e i regolamenti attuativi non vengono spacciati per copie firmate degli accordi.
 
@@ -30,6 +30,7 @@ Il manifest registra per ciascun file URL, stato, dimensione, data di acquisizio
 | Accordo riposo giornaliero | 15/05/2014 | `Accordo_2014-05-15_riposo_giornaliero.pdf` |
 | Verbale di accordo | 28/05/2020 | `Accordo_2020-05-28_verbale.pdf` |
 | CCNL vigilanza privata 2004–2008, testo firmato che comprende il rinnovo 2006 | 06/12/2006 | `CCNL_vigilanza_privata_2004-2008_firmato_2006.pdf` |
+| CCNL vigilanza privata 2001–2004, copia PDF EBiNVIP (firmato 08/01/2002) | 08/01/2002 | `CCNL_vigilanza_privata_2002-01-08_EBiNVIP.pdf` |
 | Rinnovo 2023 – copia completa pubblicata da ASSIV | 30/05/2023 | `Accordo_rinnovo_2023_Filcams_testo_completo.pdf` |
 | Ipotesi di rinnovo 2023 – Filcams/Fisascat/UILTuCS | 30/05/2023 | `Ipotesi_rinnovo_2023_Filcams.pdf` |
 | Ipotesi di rinnovo 2023 – UGL | 30/05/2023 | `Ipotesi_rinnovo_2023_UGL.pdf` |
@@ -53,7 +54,7 @@ Restano **8 documenti/atti** nella coda dei PDF autonomi firmati; il CCNL 08/01/
 - Accordo 01/07/2021, verbale firmato (la pagina di riepilogo datoriale è già archiviata).
 - Accordo integrativo 15/06/2023, PDF allegato firmato (la pagina SIA/IlCCNL è già archiviata).
 
-La copia PDF EBiNVIP del CCNL 08/01/2002 è stata individuata e inserita nel manifest per acquisizione automatica; fino alla verifica tecnica resta non conteggiata tra i PDF acquisiti. Il verbale 28/05/2020 è già presente tra i PDF acquisiti e non è più nella coda. Il repertorio CNEL/IlCCNL riporta ulteriori atti storici nel testo coordinato. Il catalogo distingue i singoli depositi dalle copie redazionali e dalle ripubblicazioni.
+Il verbale 28/05/2020 è già presente tra i PDF acquisiti e non è più nella coda. Il repertorio CNEL/IlCCNL riporta ulteriori atti storici nel testo coordinato. Il catalogo distingue i singoli depositi dalle copie redazionali e dalle ripubblicazioni.
 
 ## Fonti ufficiali e criteri di separazione
 
