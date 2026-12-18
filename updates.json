@@ -2,8 +2,8 @@
   {
     "v": "3.598",
     "d": "2026-12-18",
-    "t": "Correzione collegamento contabile e cache",
-    "b": "Ripristinato il comportamento prudente dell’adattatore contabile per evitare di confondere competenze e trattenute quando il totale manca nella colonna prevista. Mantenuto il miglioramento del lettore PDF che associa i totali alle etichette usando la posizione e la colonna. Cache e risorse PWA allineate."
+    "t": "Busta paga: lettura più precisa dei totali",
+    "b": "Migliorata la lettura del riepilogo del cedolino: il totale lordo, le trattenute e il netto vengono associati alle rispettive etichette considerando anche la posizione degli importi nel PDF. Il Consulente mantiene un criterio prudente: non scambia una competenza per una trattenuta e non inventa un totale quando l’importo non è identificabile con certezza. Aggiornamento tecnico della cache per rendere disponibili le correzioni."
   },
   {
     "v": "3.597",
