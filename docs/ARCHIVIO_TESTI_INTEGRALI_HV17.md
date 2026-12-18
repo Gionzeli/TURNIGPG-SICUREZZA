@@ -6,6 +6,8 @@ Aggiornato: 18 dicembre 2026.
 
 <badge>15 PDF originali acquisiti e verificati</badge>
 
+**Fonti ufficiali e istituzionali aggiuntive:** 18 file acquisiti e verificati (pagine HTML, atti normativi e PDF INPS/Agenzia delle Entrate/INAIL/MEF/CNEL/parti sociali). I 18 elementi sono registrati nel manifest con SHA-256. Gli snapshot HTML e i regolamenti attuativi non vengono conteggiati come copie originali di accordi firmati.
+
 Sono stati aggiunti anche 18 fonti ufficiali/istituzionali da acquisire come PDF o snapshot HTML. Gli snapshot HTML sono fonti di consultazione, non sostituiscono accordi firmati. Il manifest separa lo stato di ciascuna acquisizione.
 
 Le copie originali sono conservate in `docs/hv17-originals/`. Il registro `docs/hv17-acquisition-manifest.json` contiene URL di origine, dimensione in byte, data di acquisizione e hash SHA-256. Tutti i 15 documenti censiti risultano `status: archived`, con firma PDF verificata e hash SHA-256 valorizzato. L'acquisizione automatica si è conclusa con successo, senza download falliti.
@@ -37,6 +39,8 @@ Le copie originali sono conservate in `docs/hv17-originals/`. Il registro `docs/
 Le versioni sindacali e le copie pubblicate da fonti differenti sono conservate separatamente: non sono state fuse né considerate automaticamente identiche. Il file del 2006 è il testo contrattuale completo 2004–2008 firmato e comprende il rinnovo del 2 maggio 2006; non viene presentato come copia autonoma del solo verbale di rinnovo.
 
 ## Documenti storici o depositi autonomi ancora da acquisire
+
+Restano **9 documenti/atti autonomi** nella coda di acquisizione. Le pagine fonte e i testi coordinati appena archiviati aiutano a identificarli, ma non li sostituiscono come originali firmati.
 
 I seguenti documenti restano nella coda di acquisizione del manifest e non sono conteggiati tra i 15 PDF archiviati:
 
