@@ -87,8 +87,11 @@ function deriveMonthlyHoursFromRoster(attendanceData, rosterRecords, month, days
     const types = new Set(group.map(item => String(item?.type || "").toLowerCase()));
     if ([...types].some(type => !allowed.has(type))) return null;
     const hasRest = ["riposo", "riposo_compensativo", "smonto"].some(type => types.has(type));
-    const hasWork = types.has("turno");
-    if (hasRest && hasWork) return null;
+    const hasScheduledActivity = ["turno", "ferie", "permesso"].some(type => types.has(type));
+    // A calendar date cannot be both a rest day and a scheduled work/paid-leave
+    // day for monthly-hours reconstruction. Partial-day cases need explicit
+    // attendance quantities; the roster alone must not resolve the conflict.
+    if (hasRest && hasScheduledActivity) return null;
   }
   const attendanceByDate = new Map(attendanceData.days.map(day => [String(day?.date || ""), day]));
   const ferieDates = [...byDate.entries()].filter(([, group]) => group.some(item => String(item?.type || "").toLowerCase() === "ferie")).map(([date]) => date);
