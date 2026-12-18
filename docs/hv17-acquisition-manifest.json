@@ -254,8 +254,14 @@
       "url": "https://www.ebinvip.it/files/documenti/contratti/contratti-nazionali/ccnl-vigilanza-privata-2001.pdf",
       "path": "docs/hv17-originals/CCNL_vigilanza_privata_2002-01-08_EBiNVIP.pdf",
       "kind": "pdf",
-      "status": "pending",
-      "notes": "Copia PDF del testo contrattuale firmato l'8 gennaio 2002; verificare firma PDF e SHA-256 prima di conteggiarlo come acquisito."
+      "status": "archived",
+      "notes": "Copia PDF del testo contrattuale firmato l'8 gennaio 2002; verificare firma PDF e SHA-256 prima di conteggiarlo come acquisito.",
+      "bytes": 638663,
+      "sha256": "626089e601a605a2206e77b0d19059b2733a91b925c4e84948955c3f2d7d8168",
+      "acquiredAt": "2026-12-18T20:57:36.854725+00:00",
+      "contentType": "application/pdf",
+      "finalUrl": "https://www.ebinvip.it/files/documenti/contratti/contratti-nazionali/ccnl-vigilanza-privata-2001.pdf",
+      "verification": "PDF signature verified"
     }
   ],
   "additionalAcquisitionQueue": [
@@ -309,7 +315,7 @@
     }
   ],
   "lastAttemptAt": "2026-12-18T20:40:25.439829+00:00",
-  "archivedCount": 18,
+  "archivedCount": 19,
   "failedCount": 0,
   "officialSources": [
     {
@@ -727,7 +733,7 @@
   "acquisitionBatch": "2026-12-18-batch-5",
   "officialSourcesArchivedCount": 24,
   "officialSourcesFailedCount": 0,
-  "officialSourcesLastAttemptAt": "2026-12-18T20:50:15.309027+00:00",
-  "signedAgreementsArchivedCount": 18,
+  "officialSourcesLastAttemptAt": "2026-12-18T20:57:36.854789+00:00",
+  "signedAgreementsArchivedCount": 19,
   "documentsFailedCount": 0
 }
