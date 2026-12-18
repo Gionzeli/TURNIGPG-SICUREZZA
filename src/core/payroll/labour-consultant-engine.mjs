@@ -27,7 +27,7 @@ import { reconcileWorkedRestQuantityEvidence } from "./payroll-rest-quantity-evi
 import { analyzePayrollLines } from "./payroll-line-classifier.mjs";
 import { reconcilePayrollLinesWithShiftEvidence } from "./payroll-shift-evidence.mjs";
 import { reconcileAbsenceEvidence, reconcileLeaveBalanceProgression } from "./payroll-absence-evidence.mjs";
-import { calculateHv17MonthlyFixedEntitlement } from "./hv17-monthly-fixed-entitlement.mjs";
+import { calculateHv17MonthlyFixedEntitlement, calculateHv17FixedAccrualToDate } from "./hv17-monthly-fixed-entitlement.mjs";
 
 const HV17_MONTH_NUMBERS = Object.freeze({
   gennaio:1, febbraio:2, marzo:3, aprile:4, maggio:5, giugno:6,
@@ -579,8 +579,33 @@ export function buildLabourConsultantReport({
   if (monthlyFixedEntitlement.status !== "calculated" && verifiedAttendanceRegister.note) {
     monthlyFixedEntitlement.note = verifiedAttendanceRegister.note;
   }
-  // This remains the fixed-pay component only; total gross and net stay unknown
-  // until variable items and all other monthly elements are reconciled.
+  // Progressivo fisso fino all'ultima giornata effettivamente lavorata e registrata.
+  // Le quote giornaliere sono utilizzabili solo se esplicitamente presenti nella fonte:
+  // il motore non le deduce da turni, riposi o semplice trascorrere dei giorni.
+  const lastVerifiedWorkedDate = verifiedAttendanceRegister.days
+    .filter(day => Number(day.ordinary_hours) > 0 || Number(day.overtime_hours) > 0)
+    .map(day => String(day.date || ""))
+    .filter(date => /^\\d{4}-\\d{2}-\\d{2}$/.test(date))
+    .sort()
+    .at(-1) || null;
+  const fixedAccrualToDate = lastVerifiedWorkedDate
+    ? calculateHv17FixedAccrualToDate({
+        monthlyFixedCents: salary.fixedMonthlyCents,
+        competenceDate,
+        asOfDate: lastVerifiedWorkedDate,
+        attendance: verifiedAttendanceRegister
+      })
+    : {
+        schema: "turnigpg.hv17-fixed-accrual-to-date.v1",
+        status: "incomplete",
+        asOfDate: null,
+        monthlyFixed: money(salary.fixedMonthlyCents),
+        accruedFixed: null,
+        payableDayUnits: null,
+        note: "Non risultano giornate effettivamente lavorate e registrate nello statino della competenza."
+      };
+  // Il lordo complessivo resta distinto: questo dato riguarda soltanto la quota fissa
+  // e non include voci variabili, trattenute o netto.
 
   // One consolidated audit view: keep each source result distinct and never
   // turn a presence-only mismatch into a monetary/legal conclusion.
@@ -629,7 +654,7 @@ export function buildLabourConsultantReport({
       grossKnown: null,
       fixedMonthly: money(salary.fixedMonthlyCents),
       calculatedVariable: money(provisionalVariableCents),
-      fixedEntitlement: monthlyFixedEntitlement,
+      fixedEntitlement: monthlyFixedEntitlement,\n      fixedAccrualToDate,
       netEstimate: null,
       excluded: ["Straordinari non ancora valorizzati", "Maggiorazioni notturne e festive non ancora valorizzate", "Trattenute fiscali e previdenziali future"],
       note: "Il lordo complessivo maturato non è ancora determinabile in modo affidabile. La paga fissa è il riferimento dell’intero mese; le indennità verificate sono mostrate separatamente. Non sommare questi valori come se fossero già maturati."
