@@ -6,11 +6,11 @@ Aggiornato: 18 dicembre 2026.
 
 <badge>19 PDF primari acquisiti e verificati</badge>
 
-Sono conservati 19 PDF contrattuali/primari acquisiti e verificati; una raccolta PDF integrata aggiuntiva è stata messa in acquisizione come fonte di supporto e sarà conteggiata solo dopo verifica. Tra questi è ora presente anche la copia PDF EBiNVIP del CCNL firmato l'8 gennaio 2002, con firma PDF e SHA-256 verificati. testi contrattuali, versioni sindacali, accordi autonomi, tabelle retributive e decreto ministeriale. Il conteggio indica i file, non 17 accordi diversi: alcune copie sono versioni parallele o ripubblicazioni dello stesso testo.
+Sono conservati 19 PDF contrattuali/primari acquisiti e verificati; è stato tentato anche il download della raccolta integrata Studio LCM (158 pagine), ma il server non ha restituito un PDF valido: il tentativo è registrato come fallito e il file non è stato archiviato né conteggiato. Tra questi è ora presente anche la copia PDF EBiNVIP del CCNL firmato l'8 gennaio 2002, con firma PDF e SHA-256 verificati. testi contrattuali, versioni sindacali, accordi autonomi, tabelle retributive e decreto ministeriale. Il conteggio indica i file, non 17 accordi diversi: alcune copie sono versioni parallele o ripubblicazioni dello stesso testo.
 
 Sono stati acquisiti anche **24 documenti ufficiali e istituzionali aggiuntivi** (snapshot HTML e PDF INPS, Agenzia delle Entrate, Normattiva, MEF, INAIL, CNEL, Filcams, EBiNVIP e altre fonti di settore). Gli snapshot HTML e i regolamenti attuativi non vengono spacciati per copie firmate degli accordi.
 
-Il manifest registra per ciascun file URL, stato, dimensione, data di acquisizione e hash SHA-256. I PDF della sezione documenti sono verificati. La raccolta Studio LCM del testo integrato al 01/07/2021 è registrata separatamente come fonte di supporto: anche se contiene i verbali 13/10/2020 e 01/07/2021, non sostituisce le rispettive copie autonome firmate. Il conteggio delle fonti aggiuntive sarà aggiornato dal workflow dopo la verifica.
+Il manifest registra per ciascun file URL, stato, dimensione, data di acquisizione e hash SHA-256. I PDF della sezione documenti sono verificati. Il download della raccolta Studio LCM del testo integrato al 01/07/2021 è fallito perché il server non ha restituito un PDF valido. Il tentativo e l'errore sono nel manifest; non è stato creato alcun file fittizio né conteggiato come acquisito.
 
 - [Cartella dei PDF originali](./hv17-originals/)
 - [Fonti ufficiali e istituzionali aggiuntive](./official-sources/)
@@ -54,7 +54,7 @@ Restano **8 documenti/atti** nella coda dei PDF autonomi firmati. Il CCNL 08/01/
 - Accordo 01/07/2021, verbale firmato (la pagina di riepilogo datoriale è già archiviata).
 - Accordo integrativo 15/06/2023, PDF allegato firmato (la pagina SIA/IlCCNL è già archiviata).
 
-Il verbale 28/05/2020 è già presente tra i PDF acquisiti e non è più nella coda. La raccolta Studio LCM del CCNL integrato al 01/07/2021 è registrata come fonte PDF di supporto, non come originale autonomo. Il repertorio CNEL/IlCCNL riporta ulteriori atti storici nel testo coordinato. Il catalogo distingue i singoli depositi dalle copie redazionali e dalle ripubblicazioni.
+Il verbale 28/05/2020 è già presente tra i PDF acquisiti e non è più nella coda. È stato tentato il recupero della raccolta Studio LCM, che contiene i testi 13/10/2020 e 01/07/2021, ma il download automatico è fallito e non ha prodotto un PDF valido. Il repertorio CNEL/IlCCNL riporta ulteriori atti storici nel testo coordinato. Il catalogo distingue i singoli depositi dalle copie redazionali e dalle ripubblicazioni.
 
 ## Fonti ufficiali e criteri di separazione
 
