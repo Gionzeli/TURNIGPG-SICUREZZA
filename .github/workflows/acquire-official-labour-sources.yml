@@ -6,7 +6,6 @@ on:
     paths:
       - "docs/hv17-acquisition-manifest.json"
       - "scripts/acquire_official_labour_sources.py"
-      - ".github/workflows/acquire-official-labour-sources.yml"
   workflow_dispatch:
 
 permissions:
@@ -15,7 +14,7 @@ permissions:
 jobs:
   acquire:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,4 +31,14 @@ jobs:
             exit 0
           fi
           git commit -m "Archive official labour law and tax sources [skip ci]"
-          git push origin HEAD:main
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            git rebase --abort || true
+            sleep 2
+          done
+          echo "Unable to push acquired sources after three attempts."
+          exit 1

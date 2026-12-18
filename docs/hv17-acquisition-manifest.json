@@ -344,10 +344,10 @@
       "title": "Dipartimento Finanze – Archivio ufficiale aliquote addizionali comunali",
       "publisher": "Dipartimento delle Finanze",
       "kind": "html",
-      "url": "https://www1.finanze.gov.it/finanze2/dipartimentopolitichefiscali/fiscalitalocale/nuova_at/index.php",
+      "url": "https://www1.finanze.gov.it/finanze2/dipartimentopolitichefiscali/fiscalitalocale/nuova_addcomirpef/download/tabella.htm",
       "path": "docs/official-sources/mef-addizionali-comunali.html",
       "scope": "fiscalita-locale",
-      "notes": "La ricerca va fatta per comune e anno d'imposta; non sostituire dati mancanti con aliquote di comuni vicini.",
+      "notes": "Archivio generale ufficiale delle aliquote comunali, consultabile per anno e comune.",
       "status": "pending-acquisition"
     },
     {
@@ -460,5 +460,6 @@
       "notes": "Pagina di riepilogo della parte datoriale; non è il PDF firmato originale.",
       "status": "pending-acquisition"
     }
-  ]
+  ],
+  "acquisitionBatch": "2026-12-18-batch-2"
 }

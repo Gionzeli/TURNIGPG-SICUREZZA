@@ -1,12 +1,6 @@
 name: Acquire original HV17 documents
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "docs/hv17-acquisition-manifest.json"
-      - "scripts/acquire_hv17_pdfs.py"
-      - ".github/workflows/acquire-hv17-documents.yml"
   workflow_dispatch:
 
 permissions:
