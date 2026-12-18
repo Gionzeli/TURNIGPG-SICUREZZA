@@ -496,12 +496,12 @@ export function buildLabourConsultantReport({
   const paidPauses = ccnl === "HV17" && section === "gpg"
     ? analyzeHv17GpgPaidPauses({ shifts: workedShifts, competenceDate })
     : { status: "not_applicable", items: [], pending: [], requiredDays: 0, pendingCount: 0, requiredMinutes: 0 };
-  const monthlySupplements = ccnl === "HV17"
+  let monthlySupplements = ccnl === "HV17"
     ? calculateHv17MonthlySupplements({
         asOfDate: analysisAsOfDate && String(analysisAsOfDate).slice(0, 7) === String(competenceDate).slice(0, 7) ? analysisAsOfDate : competenceDate,
         monthlyBaseCents: salary.status === "complete" ? salary.fixedMonthlyCents : null,
-        employmentStartDate,
-        employmentEndDate,
+        employmentStartDate: employmentStartDate || parsedPayroll?.values?.data_assunzione || parsedPayroll?.profile?.employmentStartDate || null,
+        employmentEndDate: employmentEndDate || parsedPayroll?.values?.data_cessazione || parsedPayroll?.profile?.employmentEndDate || null,
         excludedMonths: excludedSupplementMonths
       })
     : { status: "not_applicable", thirteenth: null, fourteenth: null };
@@ -746,6 +746,10 @@ export function buildLabourConsultantReport({
           /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || "")) && item.date <= lastVerifiedWorkedDate)
         .reduce((sum, item) => sum + (Number.isSafeInteger(item.amountCents) ? item.amountCents : 0), 0)
     : null;
+  if (ccnl === "HV17" && monthlySupplements.status === "calculated" && monthlySupplements.thirteenth && thirteenthRiskAccrualCents !== null) {
+    const accruedCents = monthlySupplements.thirteenth.accruedCents + thirteenthRiskAccrualCents;
+    monthlySupplements.thirteenth = { ...monthlySupplements.thirteenth, riskAllowanceCents: thirteenthRiskAccrualCents, accruedCents, accrued: money(accruedCents) };
+  }
   const accruedWorkedRestCents = lastVerifiedWorkedDate
     ? workedWeeklyRest.lines
         .filter(line => line && line.status === "calculated" &&
