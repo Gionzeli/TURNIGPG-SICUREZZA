@@ -79,3 +79,18 @@ test("does not allow more than one payable unit per calendar day or more than mo
   });
   assert.equal(overMonth.status, "incomplete");
 });
+
+test("subtracts explicitly recorded unpaid hours using the 173 hourly divisor", () => {
+  const attendance = register({ through: 10 });
+  attendance.days[4].unpaid_hours = 2;
+  const result = calculateHv17FixedAccrualToDate({
+    monthlyFixedCents: 152888,
+    competenceDate: "2026-09-30",
+    asOfDate: "2026-09-10",
+    attendance
+  });
+  assert.equal(result.status, "calculated");
+  assert.equal(result.payableDayUnits, 10);
+  assert.equal(result.unpaidHours, 2);
+  assert.equal(result.accruedFixed, 570.38);
+});
