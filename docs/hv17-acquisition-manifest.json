@@ -9,7 +9,12 @@
       "date": "2013-04-08",
       "signatories": "Filcams CGIL; Fisascat CISL; parti datoriali indicate nel testo",
       "url": "https://www.assiv.it/wp-content/uploads/2018/11/CCNL_Filcams_Fisascat_.pdf",
-      "path": "docs/hv17-originals/CCNL_2013_Filcams_Fisascat.pdf"
+      "path": "docs/hv17-originals/CCNL_2013_Filcams_Fisascat.pdf",
+      "status": "archived",
+      "bytes": 3606269,
+      "sha256": "49a3b6b6076d2c01285bc8eda68db41ac9f1c02f0cbc56dc36eb42d42b086cab",
+      "acquiredAt": "2026-12-18T20:32:30.005075+00:00",
+      "verification": "PDF signature and SHA-256 verified"
     },
     {
       "id": "ccnl-2013-ugl",
@@ -17,7 +22,12 @@
       "date": "2013-04-08",
       "signatories": "UGL Sicurezza Civile; parti datoriali indicate nel testo",
       "url": "https://www.assiv.it/wp-content/uploads/2021/07/CCNL_-UGL.pdf",
-      "path": "docs/hv17-originals/CCNL_2013_UGL.pdf"
+      "path": "docs/hv17-originals/CCNL_2013_UGL.pdf",
+      "status": "archived",
+      "bytes": 3603804,
+      "sha256": "5f7c6a1acd5e7b68a5ae6c4f34d56f090b7a217a573e1c97493759fccdd6a9b7",
+      "acquiredAt": "2026-12-18T20:32:32.179240+00:00",
+      "verification": "PDF signature and SHA-256 verified"
     },
     {
       "id": "renewal-2023-filcams-full",
@@ -25,7 +35,12 @@
       "date": "2023-05-30",
       "signatories": "Filcams CGIL; Fisascat CISL; UILTuCS; associazioni datoriali",
       "url": "https://www.assiv.it/wp-content/uploads/2025/03/Accordo-Vigilanza-Privata-e-Servizi-di-Sicurezza-30-Maggio-2023-Filcams-Fisascat-e-Uiltucs-1.pdf",
-      "path": "docs/hv17-originals/Accordo_rinnovo_2023_Filcams_testo_completo.pdf"
+      "path": "docs/hv17-originals/Accordo_rinnovo_2023_Filcams_testo_completo.pdf",
+      "status": "archived",
+      "bytes": 2899192,
+      "sha256": "629fdc8b61bc21746e7a36e0e97242b8256aa3d7dd478bf6e06d4de8f94f7232",
+      "acquiredAt": "2026-12-18T20:32:34.045758+00:00",
+      "verification": "PDF signature and SHA-256 verified"
     },
     {
       "id": "renewal-2023-filcams-hypothesis",
@@ -33,7 +48,12 @@
       "date": "2023-05-30",
       "signatories": "Filcams CGIL; Fisascat CISL; UILTuCS; associazioni datoriali",
       "url": "https://www.assiv.it/wp-content/uploads/2023/08/Accordo-Vigilanza-Privata-e-Servizi-di-Sicurezza-30-Maggio-2023-Filcams-Fisascat-e-Uiltucs.pdf",
-      "path": "docs/hv17-originals/Ipotesi_rinnovo_2023_Filcams.pdf"
+      "path": "docs/hv17-originals/Ipotesi_rinnovo_2023_Filcams.pdf",
+      "status": "archived",
+      "bytes": 1785942,
+      "sha256": "eee0861e39b5cb3709d92c3586ba1b7b4033f5d94b787f087be38f13c9cb752d",
+      "acquiredAt": "2026-12-18T20:32:35.870533+00:00",
+      "verification": "PDF signature and SHA-256 verified"
     },
     {
       "id": "renewal-2023-ugl",
@@ -41,7 +61,12 @@
       "date": "2023-05-30",
       "signatories": "UGL Sicurezza Civile; associazioni datoriali",
       "url": "https://www.assiv.it/wp-content/uploads/2023/08/Accordo-CCNL-siglato-con-UGL.pdf",
-      "path": "docs/hv17-originals/Ipotesi_rinnovo_2023_UGL.pdf"
+      "path": "docs/hv17-originals/Ipotesi_rinnovo_2023_UGL.pdf",
+      "status": "archived",
+      "bytes": 897608,
+      "sha256": "0bab61d141b7d1497ebe6a3753e61972bc27ebe6aecea41bd5c995f1f0edf3fd",
+      "acquiredAt": "2026-12-18T20:32:37.408757+00:00",
+      "verification": "PDF signature and SHA-256 verified"
     },
     {
       "id": "integrative-2024",
@@ -49,7 +74,12 @@
       "date": "2024-02-16",
       "signatories": "Filcams CGIL; Fisascat CISL; UILTuCS; associazioni datoriali",
       "url": "https://www.assiv.it/wp-content/uploads/2024/07/Accordo-Integrativo-Vigilanza-privata-e-Servizi-di-Sicurezza-Filcams-Fisascat-e-UILTuCS-.pdf",
-      "path": "docs/hv17-originals/Accordo_integrativo_2024-02-16.pdf"
+      "path": "docs/hv17-originals/Accordo_integrativo_2024-02-16.pdf",
+      "status": "archived",
+      "bytes": 1588138,
+      "sha256": "467cb5a90cdd2e1eabd8d925c4fbbd3fd088497d00a15ca8e082e0e3d1298321",
+      "acquiredAt": "2026-12-18T20:32:39.111951+00:00",
+      "verification": "PDF signature and SHA-256 verified"
     },
     {
       "id": "tables-2024",
@@ -57,7 +87,12 @@
       "date": "2024-02-16",
       "signatories": "Filcams CGIL; Fisascat CISL; UILTuCS; associazioni datoriali",
       "url": "https://www.assiv.it/wp-content/uploads/2024/07/Tabelle-Retributive-Accordo-Integrativo-16-febbraio-2024-Filcams-Fisascat-UILTuCS-.pdf",
-      "path": "docs/hv17-originals/Tabelle_retributive_2024-02-16.pdf"
+      "path": "docs/hv17-originals/Tabelle_retributive_2024-02-16.pdf",
+      "status": "archived",
+      "bytes": 938514,
+      "sha256": "d98f968443033cd953e1a50f6019004eb576292532aea6a89d1c8b105e454d5b",
+      "acquiredAt": "2026-12-18T20:32:40.777491+00:00",
+      "verification": "PDF signature and SHA-256 verified"
     },
     {
       "id": "onetime-2024-filcams",
@@ -65,7 +100,12 @@
       "date": "2024-12-02",
       "signatories": "Filcams CGIL; Fisascat CISL; UILTuCS",
       "url": "https://www.assiv.it/wp-content/uploads/2025/06/Una_tantum_2_dicembre_2024.pdf",
-      "path": "docs/hv17-originals/Una_tantum_2024-12-02_Filcams.pdf"
+      "path": "docs/hv17-originals/Una_tantum_2024-12-02_Filcams.pdf",
+      "status": "archived",
+      "bytes": 803577,
+      "sha256": "07e58eb1af9394264d6736ee1da2e2e50f8ce7425743a77eec6bb8b6e57f6c83",
+      "acquiredAt": "2026-12-18T20:32:42.457492+00:00",
+      "verification": "PDF signature and SHA-256 verified"
     },
     {
       "id": "onetime-2024-ugl",
@@ -73,7 +113,12 @@
       "date": "2024-12-03",
       "signatories": "UGL Sicurezza Civile",
       "url": "https://www.assiv.it/wp-content/uploads/2025/01/Modalita_erogazione_Una_tantum_UGL_3-dicembre-2024.pdf",
-      "path": "docs/hv17-originals/Una_tantum_2024-12-03_UGL.pdf"
+      "path": "docs/hv17-originals/Una_tantum_2024-12-03_UGL.pdf",
+      "status": "archived",
+      "bytes": 62160,
+      "sha256": "4316f6d0e70a36704cef183a2ddd3bf155c28a4a6932bb6a3e7281bbd39ddc67",
+      "acquiredAt": "2026-12-18T20:32:43.485883+00:00",
+      "verification": "PDF signature and SHA-256 verified"
     },
     {
       "id": "ministerial-cost-2024",
@@ -81,7 +126,12 @@
       "date": "2024-08-08",
       "signatories": "Ministero del Lavoro e delle Politiche Sociali",
       "url": "https://www.assiv.it/wp-content/uploads/2024/08/TABELLE-MINISTERIALI-2024.pdf",
-      "path": "docs/hv17-originals/Decreto_DD50_2024_tabelle_costo_lavoro.pdf"
+      "path": "docs/hv17-originals/Decreto_DD50_2024_tabelle_costo_lavoro.pdf",
+      "status": "archived",
+      "bytes": 3091572,
+      "sha256": "823f6c9aae9f90006c234eeb2966493f4c6b70480a40443e3d62a27360de483a",
+      "acquiredAt": "2026-12-18T20:32:45.526477+00:00",
+      "verification": "PDF signature and SHA-256 verified"
     }
   ],
   "additionalAcquisitionQueue": [
@@ -121,5 +171,8 @@
       "source": "Archivio CNEL",
       "status": "source-link-to-resolve"
     }
-  ]
+  ],
+  "lastAttemptAt": "2026-12-18T20:32:45.526512+00:00",
+  "archivedCount": 10,
+  "failedCount": 0
 }
