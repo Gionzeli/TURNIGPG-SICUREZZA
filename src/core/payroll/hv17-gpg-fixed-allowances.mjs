@@ -59,6 +59,7 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
 
   const items = [];
   let totalCents = 0;
+  let thirteenthOnlyCents = 0;
   for (const [date, minutes] of sundayMinutes) {
     if (!sundayRule) {
       pending.push({ date, code: "sunday_allowance", minutes, status: "rule_outside_validity", evidence: "Tariffa contrattuale non disponibile per la data di competenza; nessun importo stimato." });
@@ -97,7 +98,7 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
       else {
         const amountCents = roundCents(riskRule.amount);
         items.push({ date, code: "risk_allowance_fixed_day", label: riskRule.label, minutes: day.fixedDayMinutes, amountCents, status: "calculated", ruleId: riskRule.id, evidence: "Flag piantonamento fisso esplicitamente registrato sul turno diurno; servizio diurno senza fascia notturna." });
-        totalCents += amountCents;
+        thirteenthOnlyCents += amountCents;
       }
     }
   }
@@ -107,6 +108,8 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
     pending: pending.sort((a,b) => a.date.localeCompare(b.date)),
     totalCents,
     total: Number((totalCents / 100).toFixed(2)),
-    note: "Calcolo limitato alle indennità fisse GPG e alle ore domenicali. Nessuna maggiorazione percentuale o indennità di altro tipo è stata dedotta."
+    thirteenthOnlyCents,
+    thirteenthOnly: Number((thirteenthOnlyCents / 100).toFixed(2)),
+    note: "Totale mensile: sole indennità riconoscibili come competenze del mese. La quota rischio piantonamento fisso diurno è esclusa dal totale mensile ed esposta separatamente perché computabile soltanto ai fini della tredicesima. Nessuna maggiorazione percentuale o indennità non verificata è stata dedotta."
   };
 }
