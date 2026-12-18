@@ -132,42 +132,82 @@
       "sha256": "823f6c9aae9f90006c234eeb2966493f4c6b70480a40443e3d62a27360de483a",
       "acquiredAt": "2026-12-18T20:32:45.526477+00:00",
       "verification": "PDF signature and SHA-256 verified"
+    },
+    {
+      "id": "ccnl-2014-definitive",
+      "title": "Testo definitivo CCNL 28 febbraio 2014 – versione ANIVP/ASSVIGILANZA/UNIV e Filcams/Fisascat",
+      "date": "2014-02-28",
+      "signatories": "ANIVP; ASSVIGILANZA; UNIV; Filcams CGIL; Fisascat CISL",
+      "url": "https://www.anivp.it/wp-content/uploads/2019/09/CCNL-2013-2015-ANIVP-ASSVIGILANZA-UNIV.pdf",
+      "path": "docs/hv17-originals/CCNL_definitivo_2014-02-28.pdf"
+    },
+    {
+      "id": "renewal-2013-filcams",
+      "title": "Ipotesi di rinnovo 22 gennaio 2013 – versione Filcams/Fisascat e associazioni datoriali",
+      "date": "2013-01-22",
+      "signatories": "Filcams CGIL; Fisascat CISL; ASSIV; AGCI; Legacoop Servizi; Federlavoro e Servizi Confcooperative",
+      "url": "https://www.filcams.cgil.it/media/ipotesi_accordo_rinnovo_ccnl_vigilanza_privata_pdf",
+      "path": "docs/hv17-originals/Ipotesi_rinnovo_2013_Filcams_Fisascat.pdf"
+    },
+    {
+      "id": "renewal-2013-ugl",
+      "title": "Ipotesi di rinnovo 22 gennaio 2013 – versione UGL firmata",
+      "date": "2013-01-22",
+      "signatories": "UGL Sicurezza Civile; ASSIV; AGCI; Legacoop Servizi; Federlavoro e Servizi Confcooperative",
+      "url": "https://www.vigilanzaprivataonline.com/download/ccnl/22%2001%2013_ipotesi%20di%20accordi%20ccnl%20ugl%20-%20definitivo%20e%20firmato.pdf",
+      "path": "docs/hv17-originals/Ipotesi_rinnovo_2013_UGL_firmata.pdf"
+    },
+    {
+      "id": "ccnl-2006-final",
+      "title": "CCNL vigilanza privata 2004–2008 – testo firmato del 6 dicembre 2006, comprensivo del rinnovo 2 maggio 2006",
+      "date": "2006-12-06",
+      "signatories": "ASSIV; ASSVIGILANZA; UNIV; Federsicurezza; ANCST-Legacoop; Federlavoro e Servizi Confcooperative; AGCI; Filcams CGIL; Fisascat CISL; UILTuCS",
+      "url": "https://www.filcams.cgil.it/media/ccnl_vigilanza_privata_2005-2008_pdf",
+      "path": "docs/hv17-originals/CCNL_vigilanza_privata_2004-2008_firmato_2006.pdf"
+    },
+    {
+      "id": "renewal-2023-ebinvip",
+      "title": "Accordo rinnovo 30 maggio 2023 – copia completa pubblicata da EBiNVIP",
+      "date": "2023-05-30",
+      "signatories": "Parti datoriali e sindacali firmatarie Filcams/Fisascat/UILTuCS",
+      "url": "https://www.ebinvip.it/files/documenti/contratti/contratti-nazionali/accordo-ccnl-vigilanza-privata-e-servizi-di-sicurezza-30.05.2023.pdf",
+      "path": "docs/hv17-originals/Accordo_rinnovo_2023_EBiNVIP.pdf"
     }
   ],
   "additionalAcquisitionQueue": [
     {
-      "title": "Testo definitivo CCNL 28 febbraio 2014",
-      "date": "2014-02-28",
-      "source": "Archivio CNEL / Osservatorio CCNL",
-      "status": "source-link-to-resolve"
-    },
-    {
-      "title": "Accordo riposo giornaliero 15 maggio 2014",
-      "date": "2014-05-15",
-      "source": "Filcams / Archivio CNEL",
-      "status": "source-link-to-resolve"
-    },
-    {
-      "title": "Accordi 28 maggio 2020, 1 luglio 2020 e 13 ottobre 2020",
-      "date": "2020",
-      "source": "Archivio CNEL / testo consolidato",
-      "status": "source-link-to-resolve"
-    },
-    {
-      "title": "Accordo 1 luglio 2021",
-      "date": "2021-07-01",
-      "source": "Archivio CNEL",
-      "status": "source-link-to-resolve"
-    },
-    {
-      "title": "Accordo integrativo 15 giugno 2023",
+      "title": "Accordo integrativo 15 giugno 2023 – copia autonoma firmata",
       "date": "2023-06-15",
-      "source": "Archivio CNEL / testo consolidato",
+      "source": "S.I.A./IlCCNL; archivio CNEL",
       "status": "source-link-to-resolve"
     },
     {
-      "title": "Accordo di rinnovo 22 gennaio 2013 e precedenti depositi pertinenti",
-      "date": "2013-01-22",
+      "title": "Accordi del 28 maggio 2020, 1 luglio 2020 e 13 ottobre 2020 – copie autonome firmate",
+      "date": "2020",
+      "source": "Archivio CNEL / parti firmatarie",
+      "status": "source-link-to-resolve"
+    },
+    {
+      "title": "Accordo del 1 luglio 2021 – copia autonoma firmata",
+      "date": "2021-07-01",
+      "source": "Archivio CNEL / parti firmatarie",
+      "status": "source-link-to-resolve"
+    },
+    {
+      "title": "Accordo 30 aprile 2013 e accordi 5/15 maggio 2014 citati nel testo coordinato",
+      "date": "2013-2014",
+      "source": "Archivio CNEL / parti firmatarie",
+      "status": "source-link-to-resolve"
+    },
+    {
+      "title": "CCNL 8 gennaio 2002 – copia PDF originale autonoma",
+      "date": "2002-01-08",
+      "source": "Filcams CGIL / Archivio CNEL",
+      "status": "official-text-page-found-pdf-to-resolve"
+    },
+    {
+      "title": "Deposito autonomo 2 maggio 2006 e record definitivo 6 dicembre 2006 nel formato CNEL",
+      "date": "2006",
       "source": "Archivio CNEL",
       "status": "source-link-to-resolve"
     }
