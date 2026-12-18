@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.590",
+    "d": "2026-12-18",
+    "t": "Maturato variabile allineato alla data effettiva",
+    "b": "Il riepilogo delle indennità mostra le voci verificate anche quando lo statino non consente di certificare la quota fissa. I turni successivi alla data corrente sono separati e non conteggiati come importi già maturati."
+  },
+  {
     "v": "3.589",
     "d": "2026-12-18",
     "t": "Aggiornamento forzato del Consulente",
