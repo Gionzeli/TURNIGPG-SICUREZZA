@@ -941,7 +941,7 @@ main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.589",ADMIN_WA="393923801549";
+const APP_VER="3.590",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -1382,7 +1382,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.589":"./shift-document-reader.js?v=3.589");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.590":"./shift-document-reader.js?v=3.590");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   fase="riconoscimento locale e preparazione anteprima";
   let o;
@@ -1622,7 +1622,7 @@ return '<h3>Ferie e permessi '+yr+'</h3><p class="hint">Conteggio dal 1 gennaio 
 }
 function leavePayslipHTML(lp){const fmt=v=>v==null?"—":Number(v).toLocaleString("it-IT",{minimumFractionDigits:0,maximumFractionDigits:2});const row=(label,x,unit)=>'<div class="line"><span>'+label+'</span><b>'+fmt(x)+' '+unit+'</b></div>';const updated=lp.importedAt?new Date(lp.importedAt).toLocaleDateString("it-IT"):"";const current=lp.ferie?.residue;return '<div style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px"><b>Situazione ferie e permessi dall’ultimo cedolino</b>'+(updated?'<p class="hint">Aggiornata il '+esc(updated)+'</p>':"")+(current!==null&&current!==undefined?'<div class="row sp" style="margin:8px 0"><span><b>Ferie residue attuali</b></span><b>'+fmt(current)+' giorni</b></div>':"")+'<p class="hint">Questi sono i saldi letti dal cedolino. Le quote annuali e le giornate registrate restano separate.</p><b>Ferie · giorni</b>'+row("Maturate",lp.ferie.maturate,"gg")+row("Godute",lp.ferie.godute,"gg")+row("Residue",lp.ferie.residue,"gg")+'<b>Permessi · ore</b>'+row("Maturati",lp.permessi.maturate,"h")+row("Goduti",lp.permessi.godute,"h")+row("Residui",lp.permessi.residue,"h")+'</div>'}
 let labourConsultantEngine=null;
-const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.589").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.590").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function labourConsultantPanelHTML(){
  return '<section id="labourConsultantPanel" class="consultant-home">'+
  '<div class="consultant-heading"><div><span class="consultant-kicker">IL TUO LAVORO, I TUOI SOLDI</span><h2>Il tuo Consulente del lavoro</h2><p class="hint">Controlla i cedolini in archivio e aggiorna il guadagno in base ai turni registrati. I documenti restano sul dispositivo.</p></div></div>'+
@@ -1658,7 +1658,7 @@ document.addEventListener("click",async e=>{
   // La competenza scelta nell'archivio governa l'intera analisi, non il mese corrente della schermata Turni.
   const selectedMonth=$("archiveMonthFilter")?.value||S.month;
   if(!/^\d{4}-\d{2}$/.test(selectedMonth))throw new Error("Seleziona una competenza valida prima dell'analisi.");
-  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.589");
+  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.590");
   const archived=await withPayrollArchive(async archive=>{
    const docs=await archive.list({month:selectedMonth});
    const entries=await Promise.all(docs.map(async doc=>({doc,extraction:await archive.getExtraction(doc.id)})));
@@ -1703,7 +1703,7 @@ document.addEventListener("click",async e=>{
     const refreshedLeave=await withPayrollArchive(async archive=>{
      const original=await archive.get(archivedPayrollEntry.doc.id);
      if(!original?.blob)return null;
-     const reader=await import("./local-document-reader.js?v=3.589");
+     const reader=await import("./local-document-reader.js?v=3.590");
      const parsed=await reader.readLocalDocument(original.blob,"p",null);
      const updatedPayload={...archivedPayrollEntry.extraction.payload,leave:parsed.leave||archivedPayrollEntry.extraction.payload.leave||null,leaveReaderVersion:3};
      await archive.updateExtraction(original.id,updatedPayload);
@@ -1753,7 +1753,7 @@ document.addEventListener("click",async e=>{
     const refreshed=await withPayrollArchive(async archive=>{
      const original=await archive.get(historicalPayrollEntry.doc.id);
      if(!original?.blob)return null;
-     const reader=await import("./local-document-reader.js?v=3.589");
+     const reader=await import("./local-document-reader.js?v=3.590");
      const parsed=await reader.readLocalDocument(original.blob,"p",null);
      const updated={...previousPayrollPayload,leave:parsed.leave||previousPayrollPayload.leave||null,leaveReaderVersion:3};
      await archive.updateExtraction(original.id,updated);
@@ -1766,9 +1766,9 @@ document.addEventListener("click",async e=>{
   if(previousPayrollPayload){
    const previousItems=[...(Array.isArray(previousPayrollPayload.payrollItems)?previousPayrollPayload.payrollItems:Array.isArray(previousPayrollPayload.payroll_items)?previousPayrollPayload.payroll_items:[]),...makeLeaveBalanceItems(previousPayrollPayload.leave)];
    const [ledgerAdapter,classifier,absenceModule]=await Promise.all([
-    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.589"),
-    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.589"),
-    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.589")
+    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.590"),
+    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.590"),
+    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.590")
    ]);
    const previousLedger=ledgerAdapter.adaptParsedPayroll({payroll_items:previousItems,summary:previousPayrollPayload.summary||previousPayrollPayload.payrollSummary||null});
    const previousLineAnalysis=classifier.analyzePayrollLines(previousLedger.lines||[]);
@@ -1805,7 +1805,13 @@ document.addEventListener("click",async e=>{
   const t=report.time.totals,att=report.attendance,pay=report.payroll.reconciliation;const rest=report.restCycle?.totals||{};
   // Il progressivo economico usa la data verificata dal registro presenze,
   // non l'ultimo turno del calendario: un turno futuro non è maturato.
-  const lastWorkedDate=report.provisional?.fixedAccrualToDate?.asOfDate||null;
+  const todayForAccrual=today();
+  const currentMonthForAccrual=todayForAccrual.slice(0,7);
+  const accrualCutoffDate=selectedMonth===currentMonthForAccrual
+    ?todayForAccrual
+    :selectedMonth<currentMonthForAccrual
+      ?selectedMonth+"-"+String(new Date(Date.UTC(Number(selectedMonth.slice(0,4)),Number(selectedMonth.slice(5,7)),0)).getUTCDate()).padStart(2,"0")
+      :null;
   const moneyProgress=value=>value==null?"Da verificare":Number(value).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
   const fixedEntitlement=report.provisional.fixedEntitlement||{};
   const fixedAccrual=report.provisional.fixedAccrualToDate||{};
@@ -1837,7 +1843,7 @@ document.addEventListener("click",async e=>{
   // Restano separati dall'equivalente orario della retribuzione fissa per evitare di presentarli come lordo totale.
   const knownAccrualByDate=new Map();
   const addKnownAccrual=(date,label,cents)=>{
-   if(!date||date>(lastWorkedDate||"0000-00-00")||!Number.isSafeInteger(cents)||cents<=0)return;
+   if(!date||!accrualCutoffDate||date>accrualCutoffDate||!Number.isSafeInteger(cents)||cents<=0)return;
    const current=knownAccrualByDate.get(date)||{date,items:[],totalCents:0};
    current.items.push({label,amountCents:cents});current.totalCents+=cents;knownAccrualByDate.set(date,current);
   };
@@ -1847,7 +1853,7 @@ document.addEventListener("click",async e=>{
   const knownAccrualCents=knownAccrualDays.reduce((sum,day)=>sum+day.totalCents,0);
   const knownAccrualRows=knownAccrualDays.map(day=>'<div class="line"><span>'+esc(day.date.split("-").reverse().join("/"))+' · '+esc(day.items.map(item=>item.label).join(", "))+'</span><b>'+moneyProgress(day.totalCents/100)+'</b></div>').join("");
   const knownAccrualHtml='<section class="consultant-overview"><h3>Indennità già calcolabili</h3>'+
-   (knownAccrualCents>0?'<div><small>Totale delle sole voci variabili verificate fino all’ultima giornata lavorata</small><b style="display:block;font-size:1.45rem">'+moneyProgress(knownAccrualCents/100)+'</b></div><details><summary>Dettaglio per giornata</summary>'+knownAccrualRows+'</details><p class="hint">Sono incluse soltanto indennità fisse e maggiorazioni del riposo settimanale con causale, regola e importo verificati. Non sono il lordo complessivo maturato.</p>':'<p class="hint">Nei turni registrati non risultano ancora indennità variabili con importo interamente verificabile. Le voci non confermate non vengono stimate.</p>')+
+   (knownAccrualCents>0?'<div><small>Totale delle sole voci variabili verificate fino al '+esc(accrualCutoffDate?accrualCutoffDate.split("-").reverse().join("/"):"nessuna giornata maturata")+'</small><b style="display:block;font-size:1.45rem">'+moneyProgress(knownAccrualCents/100)+'</b></div><details><summary>Dettaglio per giornata</summary>'+knownAccrualRows+'</details><p class="hint">Sono incluse soltanto indennità fisse e maggiorazioni del riposo settimanale con causale, regola e importo verificati. Non sono il lordo complessivo maturato.</p>':'<p class="hint">Nei turni registrati non risultano ancora indennità variabili con importo interamente verificabile. Le voci non confermate non vengono stimate.</p>')+
    '</section>';
 
   const payrollDetailLines=Array.isArray(report.payroll.lines)?report.payroll.lines:[];
@@ -1922,7 +1928,7 @@ document.addEventListener("click",async e=>{
    (salaryRecon.items.length?'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Componente</th><th>CCNL mensile</th><th>Cedolino</th><th>Esito</th></tr></thead><tbody>'+salaryRecon.items.map(item=>'<tr><td>'+esc(item.label)+'</td><td style="text-align:right">'+fmt(item.expectedMonthly)+' €</td><td style="text-align:right">'+fmt(item.observedMonthly)+' €</td><td>'+salaryStatusLabel(item.status)+'</td></tr>').join("")+'</tbody></table></div>':'<p class="hint">La paga base è mostrata come riferimento contrattuale; gli scatti non vengono stimati se il numero non è esplicitamente disponibile.</p>')+
    '<p class="hint">'+esc(salaryRecon.note||"")+'</p>';
   const provisional=report.provisional||{};
-   const provisionalHtml='<section style="margin:10px 0;padding:14px;border:1px solid var(--line);border-radius:12px"><b>Riferimento economico del mese · non è il maturato progressivo</b><div class="g2"><div><small>Retribuzione fissa mensile lorda</small><b style="display:block;font-size:1.35rem">'+fmt(provisional.fixedMonthly)+' €</b></div><div><small>Voci variabili calcolate sui turni registrati</small><b style="display:block;font-size:1.35rem">'+fmt(provisional.calculatedVariable)+' €</b></div></div><p class="hint">Questi importi sono mostrati separati: la paga fissa è il riferimento dell’intero mese e le variabili dipendono dai turni registrati. Non vanno sommati per considerarli già maturati fino a oggi.</p>'+(provisional.fixedEntitlement?.status==="calculated"?'<div class="line"><span><b>Quota fissa ricostruita da presenze complete · art. 113 HV17</b><small class="hint" style="display:block">Detrazioni non retribuite esplicite: '+fmt(provisional.fixedEntitlement.unpaidDeduction)+' €</small></span><b>'+fmt(provisional.fixedEntitlement.fixedEntitlement)+' €</b></div>':'')+'<p class="hint">'+esc(provisional.fixedEntitlement?.note||"Per ricostruire la quota fissa dovuta serve lo statino completo del mese: i soli turni registrati non dimostrano tutte le presenze e le assenze.")+'</p><p class="hint">Il valore progressivo delle ore e le indennità verificate sono riportati separatamente nella pagina. Restano esclusi gli importi non verificabili e il netto non viene inventato.</p></section>';
+   const provisionalHtml='<section style="margin:10px 0;padding:14px;border:1px solid var(--line);border-radius:12px"><b>Riferimento economico del mese · non è il maturato progressivo</b><div class="g2"><div><small>Retribuzione fissa mensile lorda</small><b style="display:block;font-size:1.35rem">'+fmt(provisional.fixedMonthly)+' €</b></div><div><small>Voci variabili calcolate sui turni registrati</small><b style="display:block;font-size:1.35rem">'+(knownAccrualCents>0?fmt(knownAccrualCents/100)+" €":"Nessuna voce verificata")+'</b></div></div><p class="hint">Questi importi sono mostrati separati: la paga fissa è il riferimento dell’intero mese e le variabili dipendono dai turni registrati. Non vanno sommati per considerarli già maturati fino a oggi.</p>'+(provisional.fixedEntitlement?.status==="calculated"?'<div class="line"><span><b>Quota fissa ricostruita da presenze complete · art. 113 HV17</b><small class="hint" style="display:block">Detrazioni non retribuite esplicite: '+fmt(provisional.fixedEntitlement.unpaidDeduction)+' €</small></span><b>'+fmt(provisional.fixedEntitlement.fixedEntitlement)+' €</b></div>':'')+'<p class="hint">'+esc(provisional.fixedEntitlement?.note||"Per ricostruire la quota fissa dovuta serve lo statino completo del mese: i soli turni registrati non dimostrano tutte le presenze e le assenze.")+'</p><p class="hint">Il valore progressivo delle ore e le indennità verificate sono riportati separatamente nella pagina. Restano esclusi gli importi non verificabili e il netto non viene inventato.</p></section>';
   const resultIsPartial=sourceCollectionIncomplete||overview.status==="incomplete";
   const resultTitle=resultIsPartial?"Verifica non completa":issueChecks.length?"Ci sono punti da controllare":"Controlli disponibili coerenti";
   const nextStep=resultIsPartial?"Completa i documenti e le giornate mancanti, poi ripeti la verifica.":issueChecks.length?"Apri “Cosa devo controllare” qui sotto: trovi le voci da verificare e i documenti coinvolti.":"Non emergono differenze nei controlli disponibili. Conserva il cedolino e confronta anche la prossima competenza.";
@@ -1956,7 +1962,7 @@ document.addEventListener("click",async e=>{
    (report.expectedVsPaid.unverifiedPaidLines?.length?'<h4>Altre voci del cedolino da classificare</h4><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Voce / codice</th><th>Competenze</th><th>Trattenute</th></tr></thead><tbody>'+report.expectedVsPaid.unverifiedPaidLines.map(line=>'<tr><td>'+esc((line.code?line.code+" · ":"")+line.label)+'</td><td style="text-align:right">'+fmt(line.competence)+' €</td><td style="text-align:right">'+fmt(line.withholding)+' €</td></tr>').join("")+'</tbody></table></div><p class="hint">Queste righe sono state lette ma non abbinate a una spettanza contrattuale verificata. Restano osservazioni del cedolino: non sono automaticamente errori né vengono sommate di nuovo.</p>':'')+
    (report.contractRules.length?'<h4>Regole contrattuali HV17 · GPG</h4><div>'+report.contractRules.map(rule=>'<div class="line"><span><b>'+esc(rule.label)+'</b><small class="hint" style="display:block">'+esc((rule.conditions||[]).join(" · "))+'</small></span><span style="white-space:nowrap;text-align:right"><b>'+(rule.unit==="PERCENT"?"+"+fmt(rule.amount)+"%":rule.unit==="EUR_PER_HOUR"?fmt(rule.amount)+" €/h":fmt(rule.amount)+" €/giornata")+'</b></span></div>').join("")+'</div><p class="hint">Le regole sono consultabili ma vengono applicate ai calcoli solo quando sono disponibili le condizioni richieste (tipo di servizio, autorizzazione, recupero e causale).</p>':'')+
    '<h4>Indennità GPG calcolabili dai turni</h4>'+
-   (report.fixedAllowances.items.length?'<div>'+report.fixedAllowances.items.map(item=>'<div class="line"><span><b>'+esc(item.label)+'</b><small class="hint" style="display:block">'+esc(item.date.split("-").reverse().join("/"))+' · '+esc(item.evidence)+'</small></span><b>'+fmt(item.amountCents/100)+' €</b></div>').join("")+'</div><p><b>Totale indennità mensili calcolate: '+fmt(report.fixedAllowances.total)+' €</b></p>'+(report.fixedAllowances.thirteenthOnlyCents>0?'<p><b>Quota separata utile soltanto ai fini della tredicesima: '+fmt(report.fixedAllowances.thirteenthOnlyCents/100)+' €</b></p>':''):'<p class="hint">Nessuna indennità fissa calcolabile con i dati espliciti dei turni.</p>')+
+   (report.fixedAllowances.items.length?'<div>'+report.fixedAllowances.items.filter(item=>accrualCutoffDate&&item.date<=accrualCutoffDate).map(item=>'<div class="line"><span><b>'+esc(item.label)+'</b><small class="hint" style="display:block">'+esc(item.date.split("-").reverse().join("/"))+' · '+esc(item.evidence)+'</small></span><b>'+fmt(item.amountCents/100)+' €</b></div>').join("")+'</div><p><b>Totale indennità maturate fino al '+esc(accrualCutoffDate?accrualCutoffDate.split("-").reverse().join("/"):"—")+': '+fmt(report.fixedAllowances.items.filter(item=>accrualCutoffDate&&item.date<=accrualCutoffDate).reduce((sum,item)=>sum+item.amountCents,0)/100)+' €</b></p>'+(report.fixedAllowances.items.some(item=>!accrualCutoffDate||item.date>accrualCutoffDate)?'<p class="hint">Turni futuri programmati, non ancora maturati: '+report.fixedAllowances.items.filter(item=>!accrualCutoffDate||item.date>accrualCutoffDate).map(item=>item.date.split("-").reverse().join("/")).join(", ")+'.</p>':'')+(report.fixedAllowances.thirteenthOnlyCents>0?'<p><b>Quota separata utile soltanto ai fini della tredicesima: '+fmt(report.fixedAllowances.thirteenthOnlyCents/100)+' €</b></p>':''):'<p class="hint">Nessuna indennità fissa calcolabile con i dati espliciti dei turni.</p>')+
    (report.fixedAllowances.pending.length?'<p class="hint">Da verificare: '+report.fixedAllowances.pending.length+' servizio/i notturno/i senza conferma esplicita del piantonamento fisso.</p>':'')+
    '<p class="hint">'+esc(report.fixedAllowances.note)+'</p>'+
 
@@ -2350,7 +2356,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.10"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.589").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.590").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
