@@ -772,26 +772,34 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
           if (labelX === null && match.index < itemEnd && match.index + match[0].length > itemStart) labelX = item.x;
           offset = itemEnd + 1;
         }
-        if (labelX !== null) found.push({rule,labelX});
+        if (labelX !== null) found.push({rule,labelX,matchEnd:match.index+match[0].length});
       }
       if (!found.length) continue;
       found.sort((a,b)=>a.labelX-b.labelX);
       for (let i=0;i<found.length;i++) {
         const entry=found[i], rightBoundary=found[i+1]?.labelX ?? Infinity;
-        const below=rows.filter(candidate=>candidate.y<row.y-1.5 && row.y-candidate.y<=24)
-          .sort((a,b)=>Math.abs((row.y-a.y)-8)-Math.abs((row.y-b.y)-8));
-        let chosen=null;
-        for (const candidate of below) {
-          const amounts=[];
+        // First inspect the same visual row: many Zucchetti exports place
+        // the summary amount beside its label, not underneath it.
+        const sameRowTail = row.text.slice(entry.matchEnd);
+        const sameRowAmounts = [...sameRowTail.matchAll(summaryMoneyRx)]
+          .map(found => ({ value: money(found[0]), x: entry.labelX }))
+          .filter(found => found.value !== null);
+        let chosen = sameRowAmounts.length === 1 ? sameRowAmounts[0] : null;
+        // If the amount is printed on the following baseline, associate it by
+        // column and proximity. Keep the match unique: ambiguity stays missing.
+        const below = rows.filter(candidate => candidate.y < row.y - 1.5 && row.y - candidate.y <= 36)
+          .sort((a,b) => Math.abs((row.y-a.y)-8) - Math.abs((row.y-b.y)-8));
+        if (!chosen) for (const candidate of below) {
+          const amounts = [];
           for (const item of candidate.items) {
-            if (item.x < entry.labelX-8 || item.x >= rightBoundary-1) continue;
-            for (const match of item.value.matchAll(summaryMoneyRx)) {
-              const value=money(match[0]);
-              if (value!==null) amounts.push({value,x:item.x});
+            if (item.x < entry.labelX - 8 || item.x >= rightBoundary - 1) continue;
+            for (const found of item.value.matchAll(summaryMoneyRx)) {
+              const value = money(found[0]);
+              if (value !== null) amounts.push({ value, x: item.x });
             }
           }
-          if (amounts.length===1) { chosen=amounts[0]; break; }
-          if (amounts.length>1) break;
+          if (amounts.length === 1) { chosen = amounts[0]; break; }
+          if (amounts.length > 1) break;
         }
         if (!chosen) continue;
         geometricSummaries.push({
