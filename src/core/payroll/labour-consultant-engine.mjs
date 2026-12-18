@@ -585,7 +585,7 @@ export function buildLabourConsultantReport({
   const lastVerifiedWorkedDate = verifiedAttendanceRegister.days
     .filter(day => Number(day.ordinary_hours) > 0 || Number(day.overtime_hours) > 0)
     .map(day => String(day.date || ""))
-    .filter(date => /^\\d{4}-\\d{2}-\\d{2}$/.test(date))
+    .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date))
     .sort()
     .at(-1) || null;
   const fixedAccrualToDate = lastVerifiedWorkedDate
