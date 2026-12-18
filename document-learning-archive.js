@@ -142,6 +142,13 @@ export const DOCUMENT_LEARNING_ARCHIVE = Object.freeze({
    {id:"SRC-FILCAMS-ACCORDO-RIPOSO-2014",publisher:"Filcams CGIL",type:"pagina fonte accordo riposo giornaliero 15/05/2014",url:"https://www.filcams.cgil.it/article/f5965d7f-c502-4d35-9b75-ef35cd5f0a4a/vigilanza_privata_e_servizi_fiduciari_accordo_integrazione_ccnl_riposo_giornaliero_15_05_2014",use:"individuazione della fonte storica; pagina web non sostituisce il PDF firmato"},
    {id:"SRC-FILCAMS-ACCORDO-ARMONIZZAZIONE-2014",publisher:"Filcams CGIL",type:"pagina fonte accordo armonizzazione 28/02/2014",url:"https://www.filcams.cgil.it/article/f5965d7f-c502-4d35-9b75-ef35cd5f0a4a/vigilanza_privata_e_servizi_fiduciari_accordo_armonizzazione_anticipi_futuri_aumenti_28_02_2014",use:"individuazione della fonte storica; pagina web non sostituisce il PDF firmato"}
 
+
+   {id:"SRC-HV17-ILCCNL-REPERTORY",publisher:"IlCCNL/SIA",type:"repertorio e testo consolidato redazionale HV17",url:"https://ilccnl.it/ccnl/vigilanza-privata/vigilanza-privata",use:"individuare elenco storico di accordi e date; il testo consolidato è redazionale e non sostituisce originali firmati"},
+   {id:"SRC-HV17-2023-06-15",publisher:"SIA/IlCCNL",type:"pagina fonte accordo integrativo 15/06/2023",url:"https://news.ilccnl.it/2023/6/vigilanza-privata-accordo-integrativo-15062023",use:"attesta l'esistenza dell'accordo integrativo e il relativo allegato; acquisire separatamente PDF firmato"},
+   {id:"SRC-HV17-2020-05-28",publisher:"Olympus/Università di Urbino (fonte dichiarata ASSIV)",type:"copia testuale accordo protocollo aziendale 28/05/2020",url:"https://olympus.uniurb.it/index.php?Itemid=139&catid=242&id=23014%3Avigpriv2852020&option=com_content&view=article",use:"ricostruzione e reperimento del testo; non sostituisce l'originale firmato"},
+   {id:"SRC-EBINVIP-2020-10-13",publisher:"EBiNVIP",type:"regolamento attuativo contributo solidarietà accordo 13/10/2020",url:"https://www.ebinvip.it/files/documenti/contributo-solidarieta-2/regolamento.pdf",use:"documento attuativo dell'accordo 13/10/2020, non il testo autonomo firmato"},
+   {id:"SRC-HV17-2021-07-01",publisher:"Confedersicurezza",type:"pagina di riepilogo accordo 01/07/2021",url:"https://www.confedersicurezza.it/news.aspx?newId=406",use:"riepilogo della parte datoriale sulla struttura modulare del CCNL; reperire e verificare verbale firmato"}
+
   ],
   openResearch:[
    "Acquisire e versionare il testo integrale coordinato HV17 e gli accordi integrativi/armonizzazione applicabili.",

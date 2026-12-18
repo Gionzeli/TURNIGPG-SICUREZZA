@@ -201,40 +201,58 @@
   ],
   "additionalAcquisitionQueue": [
     {
-      "title": "Accordo integrativo 15 giugno 2023 – copia autonoma firmata",
+      "title": "Accordo autonomo 01/07/2020 (presente nel testo coordinato)",
+      "date": "2020-07-01",
+      "source": "Repertorio HV17 IlCCNL/CNEL; recuperare originale firmato",
+      "status": "source-link-to-resolve"
+    },
+    {
+      "title": "Accordo autonomo 13/10/2020 (oltre al regolamento EBiNVIP già reperito)",
+      "date": "2020-10-13",
+      "source": "Repertorio HV17 IlCCNL/CNEL e parti firmatarie",
+      "status": "signed-original-to-resolve"
+    },
+    {
+      "title": "Accordo integrativo 15/06/2023 – allegato PDF firmato",
       "date": "2023-06-15",
-      "source": "S.I.A./IlCCNL; archivio CNEL",
-      "status": "source-link-to-resolve"
+      "source": "SIA/IlCCNL; reperire allegato firmato",
+      "status": "signed-original-to-resolve"
     },
     {
-      "title": "Accordi del 28 maggio 2020, 1 luglio 2020 e 13 ottobre 2020 – copie autonome firmate",
-      "date": "2020",
-      "source": "Archivio CNEL / parti firmatarie",
-      "status": "source-link-to-resolve"
+      "title": "Accordo 30/04/2013",
+      "date": "2013-04-30",
+      "source": "Archivio CNEL e parti firmatarie",
+      "status": "signed-original-to-resolve"
     },
     {
-      "title": "Accordo del 1 luglio 2021 – copia autonoma firmata",
-      "date": "2021-07-01",
-      "source": "Archivio CNEL / parti firmatarie",
-      "status": "source-link-to-resolve"
+      "title": "Accordo 05/05/2014",
+      "date": "2014-05-05",
+      "source": "Archivio CNEL e parti firmatarie",
+      "status": "signed-original-to-resolve"
     },
     {
-      "title": "Accordo 30 aprile 2013 e accordi 5/15 maggio 2014 citati nel testo coordinato",
-      "date": "2013-2014",
-      "source": "Archivio CNEL / parti firmatarie",
-      "status": "source-link-to-resolve"
+      "title": "Accordo riposo giornaliero 15/05/2014 – PDF firmato",
+      "date": "2014-05-15",
+      "source": "Filcams CGIL / Collettiva; reperire allegato originale",
+      "status": "signed-original-to-resolve"
     },
     {
-      "title": "CCNL 8 gennaio 2002 – copia PDF originale autonoma",
+      "title": "Accordo 28/02/2014 – copia firmata autonoma",
+      "date": "2014-02-28",
+      "source": "Filcams CGIL / parti firmatarie",
+      "status": "signed-original-to-resolve"
+    },
+    {
+      "title": "CCNL 08/01/2002 – copia PDF autonoma",
       "date": "2002-01-08",
-      "source": "Filcams CGIL / Archivio CNEL",
-      "status": "official-text-page-found-pdf-to-resolve"
+      "source": "Archivio CNEL e parti firmatarie",
+      "status": "signed-original-to-resolve"
     },
     {
-      "title": "Deposito autonomo 2 maggio 2006 e record definitivo 6 dicembre 2006 nel formato CNEL",
+      "title": "Accordi di rinnovo del 08/02/2006, 06/04/2006 e 13/04/2006 – copie autonome",
       "date": "2006",
-      "source": "Archivio CNEL",
-      "status": "source-link-to-resolve"
+      "source": "Archivio CNEL e parti firmatarie",
+      "status": "signed-original-to-resolve"
     }
   ],
   "lastAttemptAt": "2026-12-18T20:38:10.767516+00:00",
@@ -385,6 +403,61 @@
       "path": "docs/official-sources/filcams-accordo-armonizzazione-2014-02-28.html",
       "scope": "fonte-contrattuale-storica",
       "notes": "Snapshot pagina fonte; non è una copia firmata dell'accordo.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "hv17-consolidated-index",
+      "title": "IlCCNL – repertorio HV17, testi coordinati e indice degli accordi storici",
+      "publisher": "IlCCNL/SIA",
+      "kind": "html",
+      "url": "https://ilccnl.it/ccnl/vigilanza-privata/vigilanza-privata",
+      "path": "docs/official-sources/ilccnl-hv17-repertorio.html",
+      "scope": "fonti-contrattuali-storiche",
+      "notes": "Il testo è dichiarato consolidato e redazionale; utile per censire accordi e date, non sostituisce i PDF firmati.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "hv17-integrative-2023-06-15",
+      "title": "Accordo integrativo HV17 del 15 giugno 2023 – pagina allegato",
+      "publisher": "SIA/IlCCNL",
+      "kind": "html",
+      "url": "https://news.ilccnl.it/2023/6/vigilanza-privata-accordo-integrativo-15062023",
+      "path": "docs/official-sources/accordo-integrativo-2023-06-15-source.html",
+      "scope": "fonte-contrattuale-storica",
+      "notes": "La pagina dichiara un allegato con il testo dell'accordo; snapshot pagina non è il PDF firmato.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "hv17-2020-05-28-agreement",
+      "title": "Accordo vigilanza privata 28 maggio 2020 – protocollo aziendale",
+      "publisher": "Olympus/Università di Urbino (copia documentale, fonte indicata ASSIV)",
+      "kind": "html",
+      "url": "https://olympus.uniurb.it/index.php?Itemid=139&catid=242&id=23014%3Avigpriv2852020&option=com_content&view=article",
+      "path": "docs/official-sources/accordo-vigilanza-2020-05-28-source.html",
+      "scope": "fonte-contrattuale-storica",
+      "notes": "Copia testuale secondaria con indicazione della fonte ASSIV; non trattarla come PDF firmato originale.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "hv17-2020-10-13-solidarity-regulation",
+      "title": "Regolamento attuativo accordo 13 ottobre 2020 – contributo di solidarietà",
+      "publisher": "EBiNVIP",
+      "kind": "pdf",
+      "url": "https://www.ebinvip.it/files/documenti/contributo-solidarieta-2/regolamento.pdf",
+      "path": "docs/official-sources/regolamento-ebinvip-accordo-2020-10-13.pdf",
+      "scope": "ente-bilaterale-storico",
+      "notes": "Regolamento attuativo collegato all'accordo; non è il testo autonomo firmato dell'accordo 13/10/2020.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "hv17-2021-07-01-agreement",
+      "title": "Accordo 1 luglio 2021 – riorganizzazione del CCNL modulare",
+      "publisher": "Confedersicurezza (parte datoriale)",
+      "kind": "html",
+      "url": "https://www.confedersicurezza.it/news.aspx?newId=406",
+      "path": "docs/official-sources/accordo-vigilanza-2021-07-01-source.html",
+      "scope": "fonte-contrattuale-storica",
+      "notes": "Pagina di riepilogo della parte datoriale; non è il PDF firmato originale.",
       "status": "pending-acquisition"
     }
   ]

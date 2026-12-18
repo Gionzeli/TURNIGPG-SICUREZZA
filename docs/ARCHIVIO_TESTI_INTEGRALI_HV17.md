@@ -6,6 +6,8 @@ Aggiornato: 18 dicembre 2026.
 
 <badge>15 PDF originali acquisiti e verificati</badge>
 
+Sono stati aggiunti anche 18 fonti ufficiali/istituzionali da acquisire come PDF o snapshot HTML. Gli snapshot HTML sono fonti di consultazione, non sostituiscono accordi firmati. Il manifest separa lo stato di ciascuna acquisizione.
+
 Le copie originali sono conservate in `docs/hv17-originals/`. Il registro `docs/hv17-acquisition-manifest.json` contiene URL di origine, dimensione in byte, data di acquisizione e hash SHA-256. Tutti i 15 documenti censiti risultano `status: archived`, con firma PDF verificata e hash SHA-256 valorizzato. L'acquisizione automatica si è conclusa con successo, senza download falliti.
 
 - [Cartella dei PDF originali](./hv17-originals/)

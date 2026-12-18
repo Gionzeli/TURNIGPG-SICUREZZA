@@ -12,16 +12,16 @@ for item in data.get("officialSources",[]):
     req=urllib.request.Request(item["url"],headers={"User-Agent":"TURNIGPG-Legal-Archive/1.0"})
     try:
         last=None
-        for attempt in range(3):
+        for attempt in range(1):
             try:
-                with urllib.request.urlopen(req,timeout=60) as response:
+                with urllib.request.urlopen(req,timeout=20) as response:
                     payload=response.read()
                     ctype=response.headers.get("Content-Type","").lower()
                     final_url=response.geturl()
                 break
             except Exception as exc:
                 last=exc
-                if attempt<2: time.sleep(2**attempt)
+                if attempt<0: time.sleep(1)
         else: raise last
         if item["kind"]=="pdf":
             if len(payload)<500 or not payload.startswith(b"%PDF-"):
