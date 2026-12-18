@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.583",
+    "d": "2026-12-18",
+    "t": "Riconciliazione per competenza",
+    "b": "Il riepilogo mensile mostra voci, imposte e presenze solo se appartengono alla competenza selezionata: i cedolini storici non vengono riutilizzati come se fossero di dicembre. Il netto numerico resta nascosto se sono presenti altre trattenute non riconciliate."
+  },
+  {
     "v": "3.582",
     "d": "2026-12-18",
     "t": "Simulazione più trasparente",
