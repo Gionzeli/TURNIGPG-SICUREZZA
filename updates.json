@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.575",
+    "d": "2026-12-18",
+    "t": "Semplificata la pagina Consulente",
+    "b": "Rimosso il vecchio flusso Gemini manuale e non collegato alla lettura dei PDF dalla pagina Consulente: niente richiesta di chiave API o consenso in quella schermata. Il controllo del Consulente resta basato sui documenti già acquisiti e sulle regole contrattuali disponibili. Versione app e Service Worker allineati."
+  },
+  {
     "v": "3.574",
     "d": "2026-12-18",
     "t": "Corretto il progressivo delle indennità domenicali",
