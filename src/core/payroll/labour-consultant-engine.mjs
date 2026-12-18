@@ -287,7 +287,7 @@ export function buildLabourConsultantReport({
     ? getHv17SalaryComponents({ section, level, date: competenceDate, senioritySteps, fasivContributionStatus })
     : [];
   const usableSuppliedComponents = salaryComponents.filter(item =>
-    item && (item.status === "source_verified" || item.status === "pending_verification")
+    item && (item.status === "source_verified" || item.status === "user_confirmed" || item.status === "pending_verification")
   );
   const salary = resolveSalaryReference(
     { ccnl, section, level, date: competenceDate },
