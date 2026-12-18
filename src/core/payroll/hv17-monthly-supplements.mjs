@@ -4,7 +4,7 @@
  * calendar days counts as one twelfth. Requires explicit employment dates
  * and a verified monthly remuneration base; never assumes full-year service.
  */
-const ISO=/^\\d{4}-\\d{2}-\\d{2}$/;
+const ISO=/^\d{4}-\d{2}-\d{2}$/;
 function validDate(v){if(!ISO.test(String(v||"")))return false;const d=new Date(v+"T00:00:00.000Z");return !Number.isNaN(d.valueOf())&&d.toISOString().slice(0,10)===v;}
 function addMonth(y,m,delta){const d=new Date(Date.UTC(y,m-1+delta,1));return {year:d.getUTCFullYear(),month:d.getUTCMonth()+1};}
 function monthDays(y,m){return new Date(Date.UTC(y,m,0)).getUTCDate();}
