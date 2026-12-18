@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.595",
+    "d": "2026-12-18",
+    "t": "Riconoscimento riepilogo ufficiale cedolino",
+    "b": "Il lettore usa anche le righe geometriche originali del PDF per riconoscere totali ufficiali separati o spezzati dal testo estratto. Accetta soltanto un importo univoco sulla riga del totale; non ricostruisce i totali dalle singole voci."
+  },
+  {
     "v": "3.594",
     "d": "2026-12-18",
     "t": "Totale indennità mensili senza quota tredicesima",
