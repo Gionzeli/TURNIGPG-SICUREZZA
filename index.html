@@ -941,7 +941,7 @@ main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.583",ADMIN_WA="393923801549";
+const APP_VER="3.584",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -1085,30 +1085,30 @@ const L=monthShifts(),r=calc(L);
 const now=today(),[cy,cm]=S.month.split("-").map(Number),daysInMonth=new Date(cy,cm,0).getDate(),elapsed=Math.min(daysInMonth,Math.max(0,Number(now.slice(8,10))-1)),isCurrent=S.month===now.slice(0,7);
 if(!isCurrent){$("forecast").innerHTML='<h3>Previsione dello stipendio</h3><p class="hint">Seleziona il mese corrente per visualizzare la previsione progressiva. Il riepilogo sopra continua a mostrare i turni del mese selezionato.</p>'}
 else{
- const past=L.filter(s=>s.date<now),future=L.filter(s=>s.date>=now),fixed=S.params.paga_base+S.params.scatti+S.params.altre_fisse,
+ const past=L.filter(s=>s.date<=now),future=L.filter(s=>s.date>now),fixed=S.params.paga_base+S.params.scatti+S.params.altre_fisse,
    pastCalc=calc(past),futureCalc=calc(future),pastVar=Math.max(0,pastCalc.gross-fixed),futureVar=Math.max(0,futureCalc.gross-fixed),
    plannedDays=new Set(future.filter(s=>WORK.includes(s.type)).map(s=>s.date)).size,
    remaining=Math.max(0,daysInMonth-elapsed),unplanned=Math.max(0,remaining-plannedDays),
-   pace=elapsed>0?pastVar/elapsed:0,canProject=elapsed>0&&past.some(s=>WORK.includes(s.type)),
+   pace=elapsed>0?pastVar/Math.max(1,elapsed+1):0,canProject=elapsed>=0&&past.some(s=>WORK.includes(s.type)),
    unplannedEstimate=canProject?pace*unplanned:0,
    projectedVar=pastVar+futureVar+unplannedEstimate,projectedGross=fixed+projectedVar,
    pin=projectedGross*S.params.inps_rate/100,pir=Math.max(0,projectedGross-pin)*S.params.irpef_rate/100,
    pded=pin+pir+S.params.sindacato+S.params.cessione+S.params.addizionale_regionale+S.params.addizionale_comunale+S.params.altre_trattenute,
    projectedNet=Math.max(0,projectedGross-pded),
-   complete=fixed>0&&S.params.inps_rate>0&&S.params.irpef_rate>0;
+   complete=fixed>0&&S.params.inps_rate>0&&S.params.irpef_rate>0,netSupported=complete&&Number(S.params.altre_trattenute||0)===0;
  $("forecast").innerHTML='<div class="row sp"><h3>Previsione stipendio a fine mese · stima, non cedolino effettivo</h3><span class="tg">Al '+now.split("-").reverse().join("/")+'</span></div>'+
- '<div class="kpis" style="margin:10px 0"><div class="kpi"><small>Variabile maturato</small><b>'+eur(pastVar)+'</b><small>Turni fino a ieri</small></div><div class="kpi"><small>Variabile previsto</small><b>'+eur(projectedVar)+'</b><small>Include i turni da oggi in poi già registrati</small></div><div class="kpi net"><small>Netto previsto</small><b>'+eur(projectedNet)+'</b><small>Stima a fine mese</small></div></div>'+
- '<div class="line"><span>Variabile maturato fino a ieri</span><span>'+eur(pastVar)+'</span></div>'+
+ '<div class="kpis" style="margin:10px 0"><div class="kpi"><small>Variabile maturato</small><b>'+eur(pastVar)+'</b><small>Turni fino a oggi</small></div><div class="kpi"><small>Variabile previsto</small><b>'+eur(projectedVar)+'</b><small>Include i turni da oggi in poi già registrati</small></div><div class="kpi net"><small>'+(netSupported?"Netto previsto · stima":"Netto non determinabile") +'</small><b>'+(netSupported?eur(projectedNet):"—")+'</b><small>'+(netSupported?"Stima a fine mese":"Trattenute non riconciliate") +'</small></div></div>'+
+ '<div class="line"><span>Variabile maturato fino a oggi</span><span>'+eur(pastVar)+'</span></div>'+
  '<div class="line"><span>Variabile da turni già registrati da oggi in poi</span><span>'+eur(futureVar)+'</span></div>'+
  '<div class="line"><span>Proiezione giorni senza turni registrati ('+unplanned+' gg)</span><span>'+eur(unplannedEstimate)+'</span></div>'+
  '<div class="line"><span>Fisso mensile, conteggiato una sola volta</span><span>'+eur(fixed)+'</span></div>'+
  '<div class="line t"><span>Lordo previsto a fine mese</span><span>'+eur(projectedGross)+'</span></div>'+
  '<div class="line neg"><span>Trattenute stimate</span><span>−'+eur(pded)+'</span></div>'+
- '<div class="line t"><span>NETTO PREVISTO</span><span>'+eur(projectedNet)+'</span></div>'+
+ '<div class="line t"><span>'+(netSupported?"NETTO PREVISTO · STIMA":"NETTO NON DETERMINABILE") +'</span><span>'+(netSupported?eur(projectedNet):"—")+'</span></div>'+
  '<p class="hint" style="margin-top:10px">'+(canProject?'La proiezione usa la media del variabile maturato nei giorni precedenti; i turni registrati da oggi in poi sono conteggiati a parte.':'Non ci sono ancora giornate sufficienti per calcolare un ritmo: la previsione considera il fisso e gli eventuali turni futuri già registrati.')+'</p>'+
  '<p class="hint">'+(complete?'Calcolo indicativo basato sui valori retributivi e sulle trattenute disponibili.':'La stima usa soltanto i valori effettivamente disponibili: quelli mancanti restano a zero e non vengono inventati.')+' I buoni pasto sono mostrati separatamente e non sommati al netto. Non è un cedolino né un calcolo fiscale certificato.</p>';
 }
-$("kpis").innerHTML=`<div class="kpi"><small>Ore</small><b>${r.h.toFixed(1)}h</b><small>${(r.h-r.ot).toFixed(2)}h ordinarie · ${r.ot.toFixed(2)}h straordinario</small></div><div class="kpi"><small>Lordo stimato sui turni inseriti</small><b>${eur(r.gross)}</b></div><div class="kpi"><small>Trattenute</small><b class="neg">${eur(r.ded)}</b></div><div class="kpi net"><small>Netto stimato sui turni inseriti</small><b>${eur(r.net)}</b></div>`;
+$("kpis").innerHTML=`<div class="kpi"><small>Ore</small><b>${r.h.toFixed(1)}h</b><small>${(r.h-r.ot).toFixed(2)}h ordinarie · ${r.ot.toFixed(2)}h straordinario</small></div><div class="kpi"><small>Lordo stimato sui turni inseriti</small><b>${eur(r.gross)}</b></div><div class="kpi"><small>Trattenute</small><b class="neg">${eur(r.ded)}</b></div><div class="kpi net"><small>${Number(S.params.altre_trattenute||0)>0?"Netto non determinabile":"Netto stimato sui turni inseriti"}</small><b>${Number(S.params.altre_trattenute||0)>0?"—":eur(r.net)}</b></div>`;
 const ln=(a,b,n)=>`<div class="line${n?" neg":""}"><span>${a}</span><span>${n?"−":""}${eur(b)}</span></div>`;
 $("brk").innerHTML=`<h3>Dettaglio busta paga stimata</h3>${ln("Paga base, scatti e voci fisse",r.fixed)}${ln(`Straordinario riconciliato ${r.ot.toFixed(2)}h × ${eur(r.rate)}`,r.otp)}${ln(`Riposo lavorato · ${r.restHours.toFixed(2)}h in ${r.restDays} giornate`,r.restComp)}${ln("Indennità notturne, domenicali, festive e piantonamento",r.al)}<div class="line t"><span>Totale lordo</span><span>${eur(r.gross)}</span></div>${ln(`INPS (${S.params.inps_rate}%)`,r.inps,1)}${ln(`IRPEF stimata (${S.params.irpef_rate}%)`,r.irpef,1)}${ln("Sindacato",S.params.sindacato,1)}${ln("Cessione quinto",S.params.cessione,1)}${S.params.addizionale_regionale>0?ln("Addizionale regionale",S.params.addizionale_regionale,1):""}${S.params.addizionale_comunale>0?ln("Addizionale comunale / provinciale",S.params.addizionale_comunale,1):""}${S.params.altre_trattenute>0?ln("Altre trattenute",S.params.altre_trattenute,1):""}<div class="line t"><span>NETTO STIMATO</span><span>${eur(r.net)}</span></div>`;
 renderChangeHistory();
@@ -1391,7 +1391,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.583":"./shift-document-reader.js?v=3.583");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.584":"./shift-document-reader.js?v=3.584");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   fase="riconoscimento locale e preparazione anteprima";
   let o;
@@ -1631,7 +1631,7 @@ return '<h3>Ferie e permessi '+yr+'</h3><p class="hint">Conteggio dal 1 gennaio 
 }
 function leavePayslipHTML(lp){const fmt=v=>v==null?"—":Number(v).toLocaleString("it-IT",{minimumFractionDigits:0,maximumFractionDigits:2});const row=(label,x,unit)=>'<div class="line"><span>'+label+'</span><b>'+fmt(x)+' '+unit+'</b></div>';const updated=lp.importedAt?new Date(lp.importedAt).toLocaleDateString("it-IT"):"";const current=lp.ferie?.residue;return '<div style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px"><b>Situazione ferie e permessi dall’ultimo cedolino</b>'+(updated?'<p class="hint">Aggiornata il '+esc(updated)+'</p>':"")+(current!==null&&current!==undefined?'<div class="row sp" style="margin:8px 0"><span><b>Ferie residue attuali</b></span><b>'+fmt(current)+' giorni</b></div>':"")+'<p class="hint">Questi sono i saldi letti dal cedolino. Le quote annuali e le giornate registrate restano separate.</p><b>Ferie · giorni</b>'+row("Maturate",lp.ferie.maturate,"gg")+row("Godute",lp.ferie.godute,"gg")+row("Residue",lp.ferie.residue,"gg")+'<b>Permessi · ore</b>'+row("Maturati",lp.permessi.maturate,"h")+row("Goduti",lp.permessi.godute,"h")+row("Residui",lp.permessi.residue,"h")+'</div>'}
 let labourConsultantEngine=null;
-const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.583").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.584").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function labourConsultantPanelHTML(){
  return '<section id="labourConsultantPanel" class="consultant-home">'+
  '<div class="consultant-heading"><div><span class="consultant-kicker">IL TUO LAVORO, I TUOI SOLDI</span><h2>Il tuo Consulente del lavoro</h2><p class="hint">Controlla i cedolini in archivio e aggiorna il guadagno in base ai turni registrati. I documenti restano sul dispositivo.</p></div></div>'+
@@ -1667,7 +1667,7 @@ document.addEventListener("click",async e=>{
   // La competenza scelta nell'archivio governa l'intera analisi, non il mese corrente della schermata Turni.
   const selectedMonth=$("archiveMonthFilter")?.value||S.month;
   if(!/^\d{4}-\d{2}$/.test(selectedMonth))throw new Error("Seleziona una competenza valida prima dell'analisi.");
-  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.583");
+  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.584");
   const archived=await withPayrollArchive(async archive=>{
    const docs=await archive.list({month:selectedMonth});
    const entries=await Promise.all(docs.map(async doc=>({doc,extraction:await archive.getExtraction(doc.id)})));
@@ -1712,7 +1712,7 @@ document.addEventListener("click",async e=>{
     const refreshedLeave=await withPayrollArchive(async archive=>{
      const original=await archive.get(archivedPayrollEntry.doc.id);
      if(!original?.blob)return null;
-     const reader=await import("./local-document-reader.js?v=3.583");
+     const reader=await import("./local-document-reader.js?v=3.584");
      const parsed=await reader.readLocalDocument(original.blob,"p",null);
      const updatedPayload={...archivedPayrollEntry.extraction.payload,leave:parsed.leave||archivedPayrollEntry.extraction.payload.leave||null,leaveReaderVersion:3};
      await archive.updateExtraction(original.id,updatedPayload);
@@ -1762,7 +1762,7 @@ document.addEventListener("click",async e=>{
     const refreshed=await withPayrollArchive(async archive=>{
      const original=await archive.get(historicalPayrollEntry.doc.id);
      if(!original?.blob)return null;
-     const reader=await import("./local-document-reader.js?v=3.583");
+     const reader=await import("./local-document-reader.js?v=3.584");
      const parsed=await reader.readLocalDocument(original.blob,"p",null);
      const updated={...previousPayrollPayload,leave:parsed.leave||previousPayrollPayload.leave||null,leaveReaderVersion:3};
      await archive.updateExtraction(original.id,updated);
@@ -1775,9 +1775,9 @@ document.addEventListener("click",async e=>{
   if(previousPayrollPayload){
    const previousItems=[...(Array.isArray(previousPayrollPayload.payrollItems)?previousPayrollPayload.payrollItems:Array.isArray(previousPayrollPayload.payroll_items)?previousPayrollPayload.payroll_items:[]),...makeLeaveBalanceItems(previousPayrollPayload.leave)];
    const [ledgerAdapter,classifier,absenceModule]=await Promise.all([
-    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.583"),
-    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.583"),
-    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.583")
+    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.584"),
+    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.584"),
+    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.584")
    ]);
    const previousLedger=ledgerAdapter.adaptParsedPayroll({payroll_items:previousItems,summary:previousPayrollPayload.summary||previousPayrollPayload.payrollSummary||null});
    const previousLineAnalysis=classifier.analyzePayrollLines(previousLedger.lines||[]);
@@ -2358,7 +2358,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.10"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.583").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.584").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
