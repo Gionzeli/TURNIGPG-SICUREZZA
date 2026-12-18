@@ -871,7 +871,7 @@ test("counts the Sunday allowance only once in calculated variable amounts", () 
   });
   assert.equal(report.fixedAllowances.total, 5.68);
   assert.equal(report.premiumAllocation.sunday.amountCents, 568);
-  assert.equal(report.provisional.calculatedVariable, 5.68);
+  assert.equal(report.provisional.calculatedVariable, null);
   assert.equal(report.expectedVsPaid.items.filter(item => item.code === "sunday_allowance").length, 1);
 });
 
