@@ -1232,3 +1232,27 @@ test("explains that registered shifts exist when the attendance register is miss
   assert.match(report.provisional.fixedAccrualToDate.note, /2 giornate e 16 ore/);
   assert.match(report.provisional.fixedAccrualToDate.note, /statino/);
 });
+
+
+test("uses a user-confirmed payslip observation as a reference when no published section table exists", () => {
+  const observed = makeSalaryComponent({
+    id: "payslip-portierato-level-4-history",
+    ccnl: "HV17",
+    section: "portierato",
+    level: "4",
+    code: "base_pay",
+    amount: "1296,43",
+    status: "user_confirmed",
+    sourceType: "payslip_observation",
+    effectiveFrom: "2026-09-01",
+    evidence: "Valore osservato nel cedolino storico archiviato"
+  }).component;
+  const report = buildLabourConsultantReport({
+    section: "portierato",
+    level: "4",
+    competenceDate: "2026-12-01",
+    salaryComponents: [observed]
+  });
+  assert.equal(report.salary.basePay, 1296.43);
+  assert.equal(report.salary.canClaimContractualMinimum, false);
+});
