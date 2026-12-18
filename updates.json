@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.607",
+    "d": "2026-12-18",
+    "t": "Corretto errore che interrompeva l’analisi del Consulente",
+    "b": "Corretta la variabile che raccoglie le fonti del controllo: l’archivio HV17 viene aggiunto senza generare l’errore JavaScript “Assignment to constant variable”. Allineate versione PWA, moduli e cache Service Worker. Lettori Turni e Busta paga invariati."
+  },
+  {
     "v": "3.606",
     "d": "2026-12-18",
     "t": "Consulente collegato al catalogo documentale HV17 completo",
