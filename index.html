@@ -1757,13 +1757,13 @@ document.addEventListener("click",async e=>{
   }
   let previousReport=null;
   if(previousPayrollPayload){
-   const previousItems=[...(Array.isArray(previousPayrollPayload.payrollItems)?previousPayrollPayload.payrollItems:[]),...makeLeaveBalanceItems(previousPayrollPayload.leave)];
+   const previousItems=[...(Array.isArray(previousPayrollPayload.payrollItems)?previousPayrollPayload.payrollItems:Array.isArray(previousPayrollPayload.payroll_items)?previousPayrollPayload.payroll_items:[]),...makeLeaveBalanceItems(previousPayrollPayload.leave)];
    const [ledgerAdapter,classifier,absenceModule]=await Promise.all([
-    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.554"),
-    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.554"),
-    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.554")
+    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.580"),
+    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.580"),
+    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.580")
    ]);
-   const previousLedger=ledgerAdapter.adaptParsedPayroll({payroll_items:previousItems});
+   const previousLedger=ledgerAdapter.adaptParsedPayroll({payroll_items:previousItems,summary:previousPayrollPayload.summary||previousPayrollPayload.payrollSummary||null});
    const previousLineAnalysis=classifier.analyzePayrollLines(previousLedger.lines||[]);
    previousReport={competenceDate:previousMonth+"-01",payroll:previousLedger,
     payrollAbsenceEvidence:absenceModule.reconcileAbsenceEvidence({payrollLineAnalysis:previousLineAnalysis,attendance:[],shifts:[]})};
