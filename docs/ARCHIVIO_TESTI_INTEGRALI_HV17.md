@@ -4,7 +4,7 @@ Aggiornato: 18 dicembre 2026.
 
 ## Stato reale dell'archivio
 
-<badge>15 PDF originali acquisiti e verificati</badge>
+<badge>17 PDF originali in acquisizione/archivio: 15 già verificati e 2 nuove copie originali in acquisizione</badge>
 
 **Fonti ufficiali e istituzionali aggiuntive:** 18 file acquisiti e verificati (pagine HTML, atti normativi e PDF INPS/Agenzia delle Entrate/INAIL/MEF/CNEL/parti sociali). I 18 elementi sono registrati nel manifest con SHA-256. Gli snapshot HTML e i regolamenti attuativi non vengono conteggiati come copie originali di accordi firmati.
 

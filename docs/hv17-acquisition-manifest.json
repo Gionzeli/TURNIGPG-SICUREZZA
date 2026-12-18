@@ -197,6 +197,24 @@
       "sha256": "fe18980345ee41ba6fd28e4d75ad225c6a8fa79b590e79b82a3a7ff1dbd4a474",
       "acquiredAt": "2026-12-18T20:40:25.439797+00:00",
       "verification": "PDF signature and SHA-256 verified"
+    },
+    {
+      "id": "hv17-agreement-2014-05-15",
+      "title": "Accordo vigilanza privata e servizi fiduciari 15 maggio 2014 – riposo giornaliero",
+      "date": "2014-05-15",
+      "signatories": "ANIVP; ASSIV; ASSVIGILANZA; UNIV; AGCI; Legacoop Servizi; Federlavoro e Servizi Confcooperative; Filcams CGIL; Fisascat CISL",
+      "url": "https://www.filcams.cgil.it/media/vigilanza_privata_-_verb_accordo_15-05-2014_pdf",
+      "path": "docs/hv17-originals/Accordo_2014-05-15_riposo_giornaliero.pdf",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "hv17-agreement-2014-02-28",
+      "title": "Accordo armonizzazione anticipi futuri aumenti 28 febbraio 2014",
+      "date": "2014-02-28",
+      "signatories": "ANIVP; ASSVIGILANZA; UNIV; Filcams CGIL; Fisascat CISL",
+      "url": "https://www.filcams.cgil.it/media/vigilanza_privata-accarmonizzazione28-02-2014_pdf",
+      "path": "docs/hv17-originals/Accordo_2014-02-28_armonizzazione.pdf",
+      "status": "pending-acquisition"
     }
   ],
   "additionalAcquisitionQueue": [
@@ -222,24 +240,6 @@
       "title": "Accordo 30/04/2013",
       "date": "2013-04-30",
       "source": "Archivio CNEL e parti firmatarie",
-      "status": "signed-original-to-resolve"
-    },
-    {
-      "title": "Accordo 05/05/2014",
-      "date": "2014-05-05",
-      "source": "Archivio CNEL e parti firmatarie",
-      "status": "signed-original-to-resolve"
-    },
-    {
-      "title": "Accordo riposo giornaliero 15/05/2014 – PDF firmato",
-      "date": "2014-05-15",
-      "source": "Filcams CGIL / Collettiva; reperire allegato originale",
-      "status": "signed-original-to-resolve"
-    },
-    {
-      "title": "Accordo 28/02/2014 – copia firmata autonoma",
-      "date": "2014-02-28",
-      "source": "Filcams CGIL / parti firmatarie",
       "status": "signed-original-to-resolve"
     },
     {
@@ -569,7 +569,7 @@
       "verification": "HTML snapshot captured"
     }
   ],
-  "acquisitionBatch": "2026-12-18-batch-2",
+  "acquisitionBatch": "2026-12-18-batch-3",
   "officialSourcesArchivedCount": 18,
   "officialSourcesFailedCount": 0,
   "officialSourcesLastAttemptAt": "2026-12-18T20:42:14.256143+00:00"

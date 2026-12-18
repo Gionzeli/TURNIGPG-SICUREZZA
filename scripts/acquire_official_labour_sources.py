@@ -5,7 +5,7 @@ ROOT=pathlib.Path(__file__).resolve().parents[1]
 MANIFEST=ROOT/"docs/hv17-acquisition-manifest.json"
 data=json.loads(MANIFEST.read_text(encoding="utf-8"))
 failed=[]
-for item in data.get("officialSources",[]):
+for item in (data.get("documents",[]) + data.get("officialSources",[])):
     if item.get("status")=="archived" and item.get("sha256"):
         continue
     dest=ROOT/item["path"]; dest.parent.mkdir(parents=True,exist_ok=True)
@@ -40,6 +40,7 @@ for item in data.get("officialSources",[]):
     except Exception as exc:
         item.update({"status":"download-failed","error":str(exc)})
         failed.append(item["id"]); print("FAILED",item["id"],str(exc))
+data["archivedCount"]=sum(1 for x in data.get("documents",[]) if x.get("status")=="archived")
 data["officialSourcesArchivedCount"]=sum(1 for x in data.get("officialSources",[]) if x.get("status")=="archived")
 data["officialSourcesFailedCount"]=len(failed)
 data["officialSourcesLastAttemptAt"]=datetime.datetime.now(datetime.timezone.utc).isoformat()

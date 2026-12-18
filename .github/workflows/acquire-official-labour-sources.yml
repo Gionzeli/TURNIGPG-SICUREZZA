@@ -25,7 +25,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/official-sources docs/hv17-acquisition-manifest.json
+          git add docs/official-sources docs/hv17-originals docs/hv17-acquisition-manifest.json
           if git diff --cached --quiet; then
             echo "No archive changes."
             exit 0
