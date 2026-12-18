@@ -127,7 +127,7 @@ function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, compe
   const rows = Array.isArray(sourceRows) ? mergeRosterIntoAttendanceRows(sourceRows, rosterRecords) : sourceRows;
   const incomplete = note => ({ coverageComplete:false, coveragePeriod:month, days:[], note });
   if (!daysInMonth || period !== month || !Array.isArray(rows) || rows.length === 0) {
-    return incomplete("Lo statino non identifica la competenza o non contiene giornate leggibili. Non considero le righe mancanti come riposi.");
+    return incomplete("Lo statino non identifica e copre tutte le giornate della competenza. Non considero le righe mancanti come riposi.");
   }
   const byDate = new Map();
   let ordinaryHours = 0, paidHours = 0;
@@ -187,15 +187,18 @@ function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, compe
   const coverageComplete = hasFullDateCoverage && hasVerifiedMonthlyHours &&
     totalCoveredHours + 0.01 >= requiredHours &&
     [...byDate.values()].every(day => day.fixedPayDayUnits !== null);
+  const hasUnclassifiedDays = [...byDate.values()].some(day => day.fixedPayDayUnits === null);
   const note = coverageComplete
     ? "Registro mensile completo: tutte le date hanno una presenza o una causale esplicita e le ore ordinarie/assenze retribuite raggiungono il riferimento mensile (" + requiredHoursSource + ")."
-    : !hasFullDateCoverage
-      ? "Registro parziale: le giornate mancanti restano non classificate. Il progressivo può arrivare soltanto fino alla prima data mancante o priva di causale esplicita."
-      : !hasVerifiedMonthlyHours
-        ? "Manca il monte ore contrattuale effettivo: il totale mensile non è certificabile, ma le quote giornaliere esplicite restano utilizzabili per un progressivo prudenziale."
-        : totalCoveredHours + 0.01 < requiredHours
-          ? "Le ore ordinarie e le assenze retribuite leggibili sono inferiori al monte ore contrattuale previsto: il totale mensile resta da verificare."
-          : "Una o più giornate non hanno una causale retributiva esplicita.";
+    : hasUnclassifiedDays
+      ? "Ci sono giornate senza ore né causale leggibile: non le classifico automaticamente come riposi retribuiti. Il progressivo si ferma prima della prima giornata ambigua."
+      : !hasFullDateCoverage
+        ? "Lo statino non identifica e copre tutte le giornate della competenza. Le giornate mancanti restano non classificate e il progressivo si ferma alla prima data mancante."
+        : !hasVerifiedMonthlyHours
+          ? "Manca il monte ore contrattuale effettivo previsto per questo mese. Posso usare il valore del registro, la voce ORE CCNL del cedolino oppure ricostruirlo da una programmazione mensile completa con ore giornaliere di ferie verificate. Il divisore 173 non dimostra da solo il completamento dell'orario mensile. Le quote giornaliere esplicite restano utilizzabili per il progressivo prudenziale."
+          : totalCoveredHours + 0.01 < requiredHours
+            ? "Le ore ordinarie e le assenze retribuite leggibili sono inferiori al monte ore contrattuale previsto: il totale mensile resta da verificare."
+            : "Una o più giornate non hanno una causale retributiva esplicita.";
   return {
     coverageComplete, coveragePeriod:month, days:[...byDate.values()].sort((a,b) => a.date.localeCompare(b.date)),
     requiredHours: hasVerifiedMonthlyHours ? requiredHours : null,
