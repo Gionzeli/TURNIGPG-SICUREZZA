@@ -650,7 +650,8 @@ export function buildLabourConsultantReport({
   for (let dayNumber = 1; dayNumber <= daysInAccrualMonth; dayNumber++) {
     const date = monthPrefix + "-" + String(dayNumber).padStart(2, "0");
     const row = attendanceByDateForAccrual.get(date);
-    if (!row || !Number.isFinite(Number(row.fixedPayDayUnits)) || Number(row.fixedPayDayUnits) < 0 || Number(row.fixedPayDayUnits) > 1) break;
+    if (!row || row.fixedPayDayUnits === null || row.fixedPayDayUnits === undefined ||
+        !Number.isFinite(Number(row.fixedPayDayUnits)) || Number(row.fixedPayDayUnits) < 0 || Number(row.fixedPayDayUnits) > 1) break;
     contiguousThroughDay = dayNumber;
   }
   const lastVerifiedWorkedDate = contiguousThroughDay
