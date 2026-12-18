@@ -941,7 +941,7 @@ main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.578",ADMIN_WA="393923801549";
+const APP_VER="3.579",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -1375,7 +1375,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.578":"./shift-document-reader.js?v=3.578");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.579":"./shift-document-reader.js?v=3.579");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   fase="riconoscimento locale e preparazione anteprima";
   let o;
@@ -1615,7 +1615,7 @@ return '<h3>Ferie e permessi '+yr+'</h3><p class="hint">Conteggio dal 1 gennaio 
 }
 function leavePayslipHTML(lp){const fmt=v=>v==null?"—":Number(v).toLocaleString("it-IT",{minimumFractionDigits:0,maximumFractionDigits:2});const row=(label,x,unit)=>'<div class="line"><span>'+label+'</span><b>'+fmt(x)+' '+unit+'</b></div>';const updated=lp.importedAt?new Date(lp.importedAt).toLocaleDateString("it-IT"):"";const current=lp.ferie?.residue;return '<div style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px"><b>Situazione ferie e permessi dall’ultimo cedolino</b>'+(updated?'<p class="hint">Aggiornata il '+esc(updated)+'</p>':"")+(current!==null&&current!==undefined?'<div class="row sp" style="margin:8px 0"><span><b>Ferie residue attuali</b></span><b>'+fmt(current)+' giorni</b></div>':"")+'<p class="hint">Questi sono i saldi letti dal cedolino. Le quote annuali e le giornate registrate restano separate.</p><b>Ferie · giorni</b>'+row("Maturate",lp.ferie.maturate,"gg")+row("Godute",lp.ferie.godute,"gg")+row("Residue",lp.ferie.residue,"gg")+'<b>Permessi · ore</b>'+row("Maturati",lp.permessi.maturate,"h")+row("Goduti",lp.permessi.godute,"h")+row("Residui",lp.permessi.residue,"h")+'</div>'}
 let labourConsultantEngine=null;
-const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.578").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.579").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function labourConsultantPanelHTML(){
  return '<section id="labourConsultantPanel" class="consultant-home">'+
  '<div class="consultant-heading"><div><span class="consultant-kicker">IL TUO LAVORO, I TUOI SOLDI</span><h2>Il tuo Consulente del lavoro</h2><p class="hint">Controlla i cedolini in archivio e aggiorna il guadagno in base ai turni registrati. I documenti restano sul dispositivo.</p></div></div>'+
@@ -1651,7 +1651,7 @@ document.addEventListener("click",async e=>{
   // La competenza scelta nell'archivio governa l'intera analisi, non il mese corrente della schermata Turni.
   const selectedMonth=$("archiveMonthFilter")?.value||S.month;
   if(!/^\d{4}-\d{2}$/.test(selectedMonth))throw new Error("Seleziona una competenza valida prima dell'analisi.");
-  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.578");
+  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.579");
   const archived=await withPayrollArchive(async archive=>{
    const docs=await archive.list({month:selectedMonth});
    const entries=await Promise.all(docs.map(async doc=>({doc,extraction:await archive.getExtraction(doc.id)})));
@@ -1686,7 +1686,7 @@ document.addEventListener("click",async e=>{
     const refreshedLeave=await withPayrollArchive(async archive=>{
      const original=await archive.get(archivedPayrollEntry.doc.id);
      if(!original?.blob)return null;
-     const reader=await import("./local-document-reader.js?v=3.578");
+     const reader=await import("./local-document-reader.js?v=3.579");
      const parsed=await reader.readLocalDocument(original.blob,"p",null);
      const updatedPayload={...archivedPayrollEntry.extraction.payload,leave:parsed.leave||archivedPayrollEntry.extraction.payload.leave||null,leaveReaderVersion:3};
      await archive.updateExtraction(original.id,updatedPayload);
@@ -1712,7 +1712,7 @@ document.addEventListener("click",async e=>{
   const attendanceData=payrollSource?.attendance||null;
   const attendanceSource=attendanceData?.days||attendanceData?.rows||[];
   const attendance=attendanceSource.map(d=>({...d,date:d.date,weekday:d.weekday,ordinary_hours:d.ordinary_hours,overtime_hours:d.overtime_hours,ferie_hours:d.ferie_hours,paid_leave_hours:d.paid_leave_hours,unpaidDays:d.unpaidDays??d.unpaid_days,unpaidHours:d.unpaidHours??d.unpaid_hours,codes:Array.isArray(d.codes)?d.codes:[],status:d.status}));
-  const payrollItems=Array.isArray(payrollSource?.payrollItems)?payrollSource.payrollItems:[];
+  const payrollItems=Array.isArray(payrollSource?.payrollItems)?payrollSource.payrollItems:Array.isArray(payrollSource?.payroll_items)?payrollSource.payroll_items:[];
   // I saldi non sono causali godute nel mese: restano separati e alimentano solo il progressivo.
   const makeLeaveBalanceItems=leave=>["ferie","permessi"].flatMap(kind=>{
    const balance=leave?.[kind];if(!balance||typeof balance!=="object")return [];
@@ -1726,7 +1726,7 @@ document.addEventListener("click",async e=>{
   const leavePayrollItems=makeLeaveBalanceItems(selectedLeavePayslip);
   const payrollItemsForReport=[...payrollItems,...leavePayrollItems];
   const payrollValues=payrollSource?.values||{};
-  const parsedPayroll=(payrollItemsForReport.length||attendanceData)?{profile:{cnel:archivedProfile.cnel||"HV17",level},values:{paga_base:payrollValues.paga_base??(selectedMonth===S.month?S.params?.paga_base:null)??null,scatti:payrollValues.scatti??(selectedMonth===S.month?S.params?.scatti:null)??null},payroll_items:payrollItemsForReport,attendance:attendanceData}:null;
+  const parsedPayroll=(payrollItemsForReport.length||attendanceData)?{profile:{cnel:archivedProfile.cnel||"HV17",level},values:{paga_base:payrollValues.paga_base??(selectedMonth===S.month?S.params?.paga_base:null)??null,scatti:payrollValues.scatti??(selectedMonth===S.month?S.params?.scatti:null)??null},payroll_items:payrollItemsForReport,summary:payrollSource?.summary||payrollSource?.payrollSummary||null,attendance:attendanceData}:null;
   // Carica il cedolino del mese precedente, se archiviato, per verificare il riporto.
   const monthDate=new Date(Date.UTC(Number(selectedMonth.slice(0,4)),Number(selectedMonth.slice(5,7))-2,1));
   const previousMonth=monthDate.getUTCFullYear()+"-"+String(monthDate.getUTCMonth()+1).padStart(2,"0");
@@ -1739,7 +1739,7 @@ document.addEventListener("click",async e=>{
     try{
      const original=await archive.get(entry.doc.id);
      if(original?.blob){
-      const reader=await import("./local-document-reader.js?v=3.578");
+      const reader=await import("./local-document-reader.js?v=3.579");
       const parsed=await reader.readLocalDocument(original.blob,"p",null);
       entry.payload={...entry.payload,leave:parsed.leave||entry.payload.leave||null,leaveReaderVersion:3};
       await archive.updateExtraction(entry.doc.id,entry.payload);
@@ -2327,7 +2327,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.10"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.578").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.579").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
