@@ -1830,7 +1830,7 @@ document.addEventListener("click",async e=>{
    ]);
    const previousLedger=ledgerAdapter.adaptParsedPayroll({payroll_items:previousItems});
    const previousLineAnalysis=classifier.analyzePayrollLines(previousLedger.lines||[]);
-   previousReport={generatedFor:{competenceDate:previousMonth+"-01"},
+   previousReport={competenceDate:previousMonth+"-01",payroll:previousLedger,
     payrollAbsenceEvidence:absenceModule.reconcileAbsenceEvidence({payrollLineAnalysis:previousLineAnalysis,attendance:[],shifts:[]})};
   }
   // Il cedolino importato e confermato fornisce una base osservata per il confronto:
