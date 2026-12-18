@@ -984,9 +984,9 @@ test("HV17 art. 113: ORE CCNL G4 without the daily attendance register does not 
 });
 
 test("Securpol: ricostruisce il monte ore da un mese completo e ore ferie verificate", () => {
-  const workDays=["03","04","07","08","11","12","15","16","19","20","23","24"];
-  const ferieDays=["01","05","06","09","10","13","14","17","18","21"];
-  const restDays=new Map([["02","riposo"],["22","riposo_compensativo"],["25","riposo_compensativo"],["26","riposo"],["27","riposo_compensativo"],["28","riposo_compensativo"],["29","riposo"],["30","riposo"]]);
+  const workDays=["03","04","07","08","11","12","15","16","19","20","23","24","27"];
+  const ferieDays=["01","05","06","09","10","13","14","17","18","21","22"];
+  const restDays=new Map([["02","riposo"],["25","riposo_compensativo"],["26","riposo"],["28","riposo_compensativo"],["29","riposo"],["30","riposo_compensativo"]]);
   const workSet=new Set(workDays), ferieSet=new Set(ferieDays);
   const days=Array.from({length:30},(_,index)=>{
     const day=String(index+1).padStart(2,"0"),date="2026-09-"+day;
@@ -1000,12 +1000,12 @@ test("Securpol: ricostruisce il monte ore da un mese completo e ore ferie verifi
     ...[...restDays].map(([day,type])=>({date:"2026-09-"+day,type,post:""}))
   ];
   const parsedPayroll={
-    attendance:{period:"SETTEMBRE 2026",totals:{ordinary:87,ferie:72.5,straordinario:6},days},
+    attendance:{period:"SETTEMBRE 2026",totals:{ordinary:94.25,ferie:79.75,straordinario:6.5},days},
     payroll_items:[]
   };
   const report=buildLabourConsultantReport({section:"gpg",level:"4",competenceDate:"2026-09-01",shifts,parsedPayroll,scheduleSystem:"6+1+1"});
   assert.equal(report.provisional.fixedEntitlement.status,"calculated");
-  assert.equal(report.provisional.fixedEntitlement.requiredHours,159.5);
+  assert.equal(report.provisional.fixedEntitlement.requiredHours,174);
   assert.match(report.provisional.fixedEntitlement.requiredHoursSource,/programmazione completa 6\+1\+1/);
   assert.equal(report.provisional.fixedEntitlement.unpaidDeduction,0);
 });

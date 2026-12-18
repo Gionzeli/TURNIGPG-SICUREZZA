@@ -290,10 +290,10 @@ test("Securpol: ricompone un mese completo distinguendo turni, ferie e riposi", 
   const restDates = [...new Set(shifts.filter(item => ["riposo","riposo_compensativo"].includes(item.type)).map(item => item.date))];
   const shiftHours = Math.round(shifts.filter(item => item.type === "turno").reduce((sum,item) => sum + item.hours,0)*100)/100;
   assert.equal(dates.length, 30);
-  assert.equal(workDates.length, 12);
-  assert.equal(leaveDates.length, 10);
-  assert.equal(restDates.length, 8);
-  assert.equal(shiftHours, 96);
+  assert.equal(workDates.length, 13);
+  assert.equal(leaveDates.length, 11);
+  assert.equal(restDates.length, 6);
+  assert.equal(shiftHours, 104);
 });
 
 test("Securpol: legge lo statino presenze della prima pagina senza trasformare le giornate vuote in riposi", () => {
