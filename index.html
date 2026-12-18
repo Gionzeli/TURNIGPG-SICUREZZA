@@ -1874,7 +1874,8 @@ document.addEventListener("click",async e=>{
     ?moneyProgress(fixedAccrual.accruedFixed)
     :"Non certificabile con le evidenze attuali";
   const variableAccrued=report.provisional?.calculatedVariable;
-  const verifiedPartialGross=fixedAccrual.status==="calculated"&&Number.isFinite(Number(variableAccrued))
+  const hasVerifiedVariableAccrual=variableAccrued!==null&&variableAccrued!==undefined&&Number.isFinite(Number(variableAccrued));
+  const verifiedPartialGross=fixedAccrual.status==="calculated"&&hasVerifiedVariableAccrual
     ?Number((Math.round(Number(fixedAccrual.accruedFixed)*100)+Math.round(Number(variableAccrued)*100))/100).toFixed(2)
     :null;
   const progressiveHtml='<section class="consultant-overview"><h3>Retribuzione e maturato fino a oggi</h3>'+
