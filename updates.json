@@ -3,7 +3,7 @@
     "v": "3.572",
     "d": "2026-12-18",
     "t": "Verifica automatica del monte ore mensile",
-    "b": "Il Consulente ricostruisce il riferimento mensile quando la programmazione GPG copre tutte le giornate e lo statino riporta le ore giornaliere di ferie. Le 173 ore restano il divisore orario, non la soglia mensile. Corretto il riconoscimento di paga base e scatti e allineata la cache offline dei moduli."
+    "b": "Il Consulente ricostruisce il riferimento mensile quando la programmazione GPG copre tutte le giornate e lo statino riporta le ore giornaliere di ferie. Le 173 ore restano il divisore orario, non la soglia mensile. Nel dettaglio cedolino sono visibili anche quantità, unità, basi di calcolo e aliquote quando stampate; migliorata la lettura delle quantità G4. Verifiche aggiunte su statino Securpol mensile anonimizzato."
   },
   {
     "v": "3.554",
