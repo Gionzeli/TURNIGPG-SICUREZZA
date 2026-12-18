@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.578",
+    "d": "2026-12-18",
+    "t": "Corretto avvio dell’analisi Consulente",
+    "b": "Definita la data odierna usata per calcolare il periodo di copertura delle giornate. Allineata la versione dell’app e la cache del Service Worker."
+  },
+  {
     "v": "3.577",
     "d": "2026-12-18",
     "t": "Consulente e lettura PDF autonomi",
