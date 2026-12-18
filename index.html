@@ -1805,7 +1805,13 @@ document.addEventListener("click",async e=>{
   const t=report.time.totals,att=report.attendance,pay=report.payroll.reconciliation;const rest=report.restCycle?.totals||{};
   // Il progressivo economico usa la data verificata dal registro presenze,
   // non l'ultimo turno del calendario: un turno futuro non è maturato.
-  const lastWorkedDate=report.provisional?.fixedAccrualToDate?.asOfDate||null;
+  const todayForAccrual=today();
+  const currentMonthForAccrual=todayForAccrual.slice(0,7);
+  const accrualCutoffDate=selectedMonth===currentMonthForAccrual
+    ?todayForAccrual
+    :selectedMonth<currentMonthForAccrual
+      ?selectedMonth+"-"+String(new Date(Date.UTC(Number(selectedMonth.slice(0,4)),Number(selectedMonth.slice(5,7)),0)).getUTCDate()).padStart(2,"0")
+      :null;
   const moneyProgress=value=>value==null?"Da verificare":Number(value).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
   const fixedEntitlement=report.provisional.fixedEntitlement||{};
   const fixedAccrual=report.provisional.fixedAccrualToDate||{};
@@ -1837,7 +1843,7 @@ document.addEventListener("click",async e=>{
   // Restano separati dall'equivalente orario della retribuzione fissa per evitare di presentarli come lordo totale.
   const knownAccrualByDate=new Map();
   const addKnownAccrual=(date,label,cents)=>{
-   if(!date||date>(lastWorkedDate||"0000-00-00")||!Number.isSafeInteger(cents)||cents<=0)return;
+   if(!date||!accrualCutoffDate||date>accrualCutoffDate||!Number.isSafeInteger(cents)||cents<=0)return;
    const current=knownAccrualByDate.get(date)||{date,items:[],totalCents:0};
    current.items.push({label,amountCents:cents});current.totalCents+=cents;knownAccrualByDate.set(date,current);
   };
@@ -1847,7 +1853,7 @@ document.addEventListener("click",async e=>{
   const knownAccrualCents=knownAccrualDays.reduce((sum,day)=>sum+day.totalCents,0);
   const knownAccrualRows=knownAccrualDays.map(day=>'<div class="line"><span>'+esc(day.date.split("-").reverse().join("/"))+' · '+esc(day.items.map(item=>item.label).join(", "))+'</span><b>'+moneyProgress(day.totalCents/100)+'</b></div>').join("");
   const knownAccrualHtml='<section class="consultant-overview"><h3>Indennità già calcolabili</h3>'+
-   (knownAccrualCents>0?'<div><small>Totale delle sole voci variabili verificate fino all’ultima giornata lavorata</small><b style="display:block;font-size:1.45rem">'+moneyProgress(knownAccrualCents/100)+'</b></div><details><summary>Dettaglio per giornata</summary>'+knownAccrualRows+'</details><p class="hint">Sono incluse soltanto indennità fisse e maggiorazioni del riposo settimanale con causale, regola e importo verificati. Non sono il lordo complessivo maturato.</p>':'<p class="hint">Nei turni registrati non risultano ancora indennità variabili con importo interamente verificabile. Le voci non confermate non vengono stimate.</p>')+
+   (knownAccrualCents>0?'<div><small>Totale delle sole voci variabili verificate fino al '+esc(accrualCutoffDate?accrualCutoffDate.split("-").reverse().join("/"):"nessuna giornata maturata")+'</small><b style="display:block;font-size:1.45rem">'+moneyProgress(knownAccrualCents/100)+'</b></div><details><summary>Dettaglio per giornata</summary>'+knownAccrualRows+'</details><p class="hint">Sono incluse soltanto indennità fisse e maggiorazioni del riposo settimanale con causale, regola e importo verificati. Non sono il lordo complessivo maturato.</p>':'<p class="hint">Nei turni registrati non risultano ancora indennità variabili con importo interamente verificabile. Le voci non confermate non vengono stimate.</p>')+
    '</section>';
 
   const payrollDetailLines=Array.isArray(report.payroll.lines)?report.payroll.lines:[];
@@ -1956,7 +1962,7 @@ document.addEventListener("click",async e=>{
    (report.expectedVsPaid.unverifiedPaidLines?.length?'<h4>Altre voci del cedolino da classificare</h4><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Voce / codice</th><th>Competenze</th><th>Trattenute</th></tr></thead><tbody>'+report.expectedVsPaid.unverifiedPaidLines.map(line=>'<tr><td>'+esc((line.code?line.code+" · ":"")+line.label)+'</td><td style="text-align:right">'+fmt(line.competence)+' €</td><td style="text-align:right">'+fmt(line.withholding)+' €</td></tr>').join("")+'</tbody></table></div><p class="hint">Queste righe sono state lette ma non abbinate a una spettanza contrattuale verificata. Restano osservazioni del cedolino: non sono automaticamente errori né vengono sommate di nuovo.</p>':'')+
    (report.contractRules.length?'<h4>Regole contrattuali HV17 · GPG</h4><div>'+report.contractRules.map(rule=>'<div class="line"><span><b>'+esc(rule.label)+'</b><small class="hint" style="display:block">'+esc((rule.conditions||[]).join(" · "))+'</small></span><span style="white-space:nowrap;text-align:right"><b>'+(rule.unit==="PERCENT"?"+"+fmt(rule.amount)+"%":rule.unit==="EUR_PER_HOUR"?fmt(rule.amount)+" €/h":fmt(rule.amount)+" €/giornata")+'</b></span></div>').join("")+'</div><p class="hint">Le regole sono consultabili ma vengono applicate ai calcoli solo quando sono disponibili le condizioni richieste (tipo di servizio, autorizzazione, recupero e causale).</p>':'')+
    '<h4>Indennità GPG calcolabili dai turni</h4>'+
-   (report.fixedAllowances.items.length?'<div>'+report.fixedAllowances.items.map(item=>'<div class="line"><span><b>'+esc(item.label)+'</b><small class="hint" style="display:block">'+esc(item.date.split("-").reverse().join("/"))+' · '+esc(item.evidence)+'</small></span><b>'+fmt(item.amountCents/100)+' €</b></div>').join("")+'</div><p><b>Totale indennità mensili calcolate: '+fmt(report.fixedAllowances.total)+' €</b></p>'+(report.fixedAllowances.thirteenthOnlyCents>0?'<p><b>Quota separata utile soltanto ai fini della tredicesima: '+fmt(report.fixedAllowances.thirteenthOnlyCents/100)+' €</b></p>':''):'<p class="hint">Nessuna indennità fissa calcolabile con i dati espliciti dei turni.</p>')+
+   (report.fixedAllowances.items.length?'<div>'+report.fixedAllowances.items.filter(item=>accrualCutoffDate&&item.date<=accrualCutoffDate).map(item=>'<div class="line"><span><b>'+esc(item.label)+'</b><small class="hint" style="display:block">'+esc(item.date.split("-").reverse().join("/"))+' · '+esc(item.evidence)+'</small></span><b>'+fmt(item.amountCents/100)+' €</b></div>').join("")+'</div><p><b>Totale indennità maturate fino al '+esc(accrualCutoffDate?accrualCutoffDate.split("-").reverse().join("/"):"—")+': '+fmt(report.fixedAllowances.items.filter(item=>accrualCutoffDate&&item.date<=accrualCutoffDate).reduce((sum,item)=>sum+item.amountCents,0)/100)+' €</b></p>'+(report.fixedAllowances.items.some(item=>!accrualCutoffDate||item.date>accrualCutoffDate)?'<p class="hint">Turni futuri programmati, non ancora maturati: '+report.fixedAllowances.items.filter(item=>!accrualCutoffDate||item.date>accrualCutoffDate).map(item=>item.date.split("-").reverse().join("/")).join(", ")+'.</p>':'')'+(report.fixedAllowances.thirteenthOnlyCents>0?'<p><b>Quota separata utile soltanto ai fini della tredicesima: '+fmt(report.fixedAllowances.thirteenthOnlyCents/100)+' €</b></p>':''):'<p class="hint">Nessuna indennità fissa calcolabile con i dati espliciti dei turni.</p>')+
    (report.fixedAllowances.pending.length?'<p class="hint">Da verificare: '+report.fixedAllowances.pending.length+' servizio/i notturno/i senza conferma esplicita del piantonamento fisso.</p>':'')+
    '<p class="hint">'+esc(report.fixedAllowances.note)+'</p>'+
 
