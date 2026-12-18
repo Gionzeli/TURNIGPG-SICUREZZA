@@ -1256,3 +1256,37 @@ test("uses a user-confirmed payslip observation as a reference when no published
   assert.equal(report.salary.basePay, 1296.43);
   assert.equal(report.salary.canClaimContractualMinimum, false);
 });
+
+
+test("calculates fixed accrual from a contiguous partial attendance register without inventing missing dates", () => {
+  const days = Array.from({ length: 7 }, (_, index) => ({
+    date: `2026-12-${String(index + 1).padStart(2, "0")}`,
+    ordinary_hours: 8
+  }));
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-12-18",
+    parsedPayroll: { attendance: { period: "dicembre 2026", days } }
+  });
+  assert.equal(report.provisional.fixedAccrualToDate.status, "calculated");
+  assert.equal(report.provisional.fixedAccrualToDate.asOfDate, "2026-12-07");
+  assert.equal(report.provisional.fixedAccrualToDate.payableDayUnits, 7);
+  assert.equal(report.provisional.fixedEntitlement.status, "incomplete");
+});
+
+test("stops fixed accrual before the first missing attendance date", () => {
+  const days = [1, 2, 3, 5, 6, 7].map(day => ({
+    date: `2026-12-${String(day).padStart(2, "0")}`,
+    ordinary_hours: 8
+  }));
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-12-18",
+    parsedPayroll: { attendance: { period: "dicembre 2026", days } }
+  });
+  assert.equal(report.provisional.fixedAccrualToDate.status, "calculated");
+  assert.equal(report.provisional.fixedAccrualToDate.asOfDate, "2026-12-03");
+  assert.equal(report.provisional.fixedAccrualToDate.payableDayUnits, 3);
+});
