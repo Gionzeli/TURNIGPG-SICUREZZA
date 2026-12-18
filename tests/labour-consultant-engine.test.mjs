@@ -1146,6 +1146,7 @@ test("compares official gross, deductions and net with the archived previous pay
   assert.equal(report.monthComparison.status, "compared");
   assert.deepEqual(report.monthComparison.items.map(item => item.difference), [100, 20, 80]);
   assert.deepEqual(report.monthComparison.items.map(item => item.previous), [1500, 280, 1220]);
+  assert.equal(report.monthComparison.previousCompetence, "2026-09-01");
 });
 
 test("does not turn missing previous-month payroll totals into zero in the comparison", () => {
