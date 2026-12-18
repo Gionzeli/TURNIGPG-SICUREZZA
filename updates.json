@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.586",
+    "d": "2026-12-18",
+    "t": "Consulente: separata la quota utile alla tredicesima",
+    "b": "La quota di rischio del piantonamento fisso diurno (0,65 €) è mostrata separatamente e non entra nelle indennità mensili né nel progressivo. La cache PWA è aggiornata per distribuire la correzione."
+  },
+  {
     "v": "3.585",
     "d": "2026-12-18",
     "t": "Straordinario non attribuito da soglia generica",
