@@ -1231,3 +1231,54 @@ HV17
   assert.equal(item.base, "58,92864");
   assert.equal(item.competence, 1296.43);
 });
+
+
+test("Securpol Zucchetti: ricostruisce tutte le 30 righe dello statino mensile senza inventare i riposi", () => {
+  const statino = `PERIODO DI RIFERIMENTO Settembre 2026
+MA 1 FE 7,15
+ME 2
+GI 3
+VE 4 FE 7,15
+SA 5 FE 7,15
+DO 6 FE 7,15
+LU 7 FE 7,15
+MA 8 FE 7,15
+ME 9 FE 7,15
+GI 10
+VE 11
+SA 12 FE 7,15
+DO 13 FE 7,15
+LU 14 FE 7,15
+MA 15 FE 7,15
+ME 16 7,15 0,45 ST 0,45
+GI 17 7,15 4,45 ST 4,45
+VE 18 7,15 1,30 ST 1,30
+SA 19
+DO 20 7,15 0,45 ST 0,45
+LU 21 7,15 4,45 ST 4,45
+MA 22 7,15 0,45 ST 0,45
+ME 23 7,15 0,45 ST 0,45
+GI 24 7,15 4,45 ST 4,45
+VE 25 7,15 4,45 ST 4,45
+SA 26 7,15 2,45 ST 2,45
+DO 27
+LU 28 7,15 4,45 ST 4,45
+MA 29 7,15 4,45 ST 4,45
+ME 30 7,15 4,45 ST 4,45
+Ore ordinarie 94,15hm FE FERIE 79,45hm ST STRAORDINARIO 40,30hm`;
+  const attendance = __test.parsePayrollAttendanceFromText(statino);
+  assert.equal(attendance.period, "SETTEMBRE 2026");
+  assert.equal(attendance.days.length, 30);
+  assert.deepEqual(attendance.totals, {
+    ordinary: 94.25, ferie: 79.75, straordinario: 40.5,
+    straordinario_feriale: 40.5, straordinario_festivo: null
+  });
+  assert.equal(attendance.days.find(day => day.date === "2026-09-16").ordinary_hours, 7.25);
+  assert.equal(attendance.days.find(day => day.date === "2026-09-16").overtime_hours, 0.75);
+  for (const date of ["2026-09-02", "2026-09-03", "2026-09-10", "2026-09-11", "2026-09-19", "2026-09-27"]) {
+    const row = attendance.days.find(day => day.date === date);
+    assert.ok(row);
+    assert.equal(row.status, "nessuna presenza o causale indicata");
+    assert.deepEqual(row.codes, []);
+  }
+});
