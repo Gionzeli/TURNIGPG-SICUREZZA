@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.602",
+    "d": "2026-12-18",
+    "t": "Consulente: regole archiviate applicate per sezione e decorrenza",
+    "b": "Il motore seleziona le regole HV17 dell’archivio in base a sezione, livello e data; i divisori dell’art. 115 e i parametri della pausa ex art. 74 sono letti dalla documentazione versionata. Distinte le regole GPG da quelle dei servizi fiduciari."
+  },
+  {
     "v": "3.601",
     "d": "2026-12-18",
     "t": "Consulente collegato all’archivio documentale HV17",
