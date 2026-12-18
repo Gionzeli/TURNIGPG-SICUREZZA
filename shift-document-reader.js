@@ -1,5 +1,5 @@
 import { classifyGpgRestDays } from "./src/core/payroll/gpg-rest-cycle.mjs";
-import { normalizePdfTextItems, normalizeOcrWords, addNormalizedOcrCoordinates, buildPrivacyReview } from "./src/core/privacy/ocr-layout.mjs";
+import { normalizePdfTextItems, normalizeOcrWords, addNormalizedOcrCoordinates } from "./src/core/privacy/ocr-layout.mjs";
 // Lettore documentale locale per Turni GPG: PDF.js + Tesseract.js, senza API o upload dei documenti.
 const PDFJS_VERSION = "4.10.38";
 const TESS_VERSION = "5.1.1";
@@ -370,7 +370,19 @@ function parseShifts(text) {
       if (hours <= 0 || hours > 24) continue;
       const workedRestType = /(?:RIPOSO\s+COMPENSATIVO(?:\s+LAVORATO)?|COMPENSATIVO\s+LAVORATO)/i.test(rest) ? "riposo_compensativo_lavorato" : /(?:TURNO\s+(?:DI\s+)?RIPOSO|RIPOSO\s+LAVORATO)/i.test(rest) ? "riposo_lavorato" : "turno";
       const sourceCausaleMatch = rest.match(/(?:RIPOSO\s+COMPENSATIVO(?:\s+LAVORATO)?|COMPENSATIVO\s+LAVORATO|TURNO\s+(?:DI\s+)?RIPOSO|RIPOSO\s+LAVORATO)/i);
-      result.push({ date: targetDate, type: workedRestType, sourceCausale: sourceCausaleMatch?.[0] || "", post: post.slice(0,120), start_time: start, end_time: end, hours });
+      // Preserve only explicit service qualifications from the source PDF.
+      // "Vigilanza fissa" paired with ronda/pattuglia is not treated as a fixed post.
+      const fixedPostMatch = rest.match(/\b(?:VIGILANZA\s+FISSA|PIANTONAMENTO\s+FISSO|SALA\s+CONTA|CENTRALE\s+OPERATIVA)\b/i);
+      const fixedPostExplicit = !!fixedPostMatch && !/\b(?:RONDA|PATTUGLIA|ISPETTIVA)\b/i.test(rest);
+      const roadServiceMatch = rest.match(/\b(?:ZONA\s+STRADALE|TRASPORTO(?:\s+E)?\s+SCORTA\s+VALORI|TRASPORTO\s+VALORI)\b/i);
+      const bankAntiRobberyMatch = rest.match(/\bPIANTONAMENTO\s+BANCARIO\s+ANTIRAPINA\b/i);
+      result.push({
+        date: targetDate, type: workedRestType, sourceCausale: sourceCausaleMatch?.[0] || "",
+        post: post.slice(0,120), start_time: start, end_time: end, hours,
+        ...(fixedPostExplicit ? { is_piantonato: true, service_type_evidence: fixedPostMatch[0] } : {}),
+        ...(roadServiceMatch ? { is_road_transport: true, service_type_evidence: roadServiceMatch[0] } : {}),
+        ...(bankAntiRobberyMatch ? { is_bank_anti_robbery: true, service_type_evidence: bankAntiRobberyMatch[0] } : {})
+      });
     }
   }
   const seen = new Set();
@@ -481,22 +493,12 @@ export async function readLocalDocument(file, kind, status) {
   if (kind === "s") {
     const shifts = classifyGpgRestDays(parseShiftCandidates(extracted.text, extracted.rawText || ""));
     if (!shifts.length) throw new Error("Non ho riconosciuto turni completi con data, orario e postazione. Nessun dato è stato modificato.");
-    const privacyReview = buildPrivacyReview({
-      ocrLayoutPages: extracted.ocrLayoutPages || [],
-      pdfTextLayoutPages: extracted.pdfTextLayoutPages || [],
-      pageCount: extracted.pages
-    });
-    return { shifts, warnings: [], source: extracted.source, pageCount: extracted.pages, privacyReview, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
+    return { shifts, warnings: [], source: extracted.source, pageCount: extracted.pages, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
   }
   const payroll = parsePayroll(extracted.text);
   if (!payroll.payroll_items.length && !Object.keys(payroll.values).length) {
     throw new Error("Non ho riconosciuto voci retributive nel cedolino. Nessun dato è stato modificato.");
   }
-  const privacyReview = buildPrivacyReview({
-    ocrLayoutPages: extracted.ocrLayoutPages || [],
-    pdfTextLayoutPages: extracted.pdfTextLayoutPages || [],
-    pageCount: extracted.pages
-  });
-  return { ...payroll, source: extracted.source, pageCount: extracted.pages, privacyReview, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
+  return { ...payroll, source: extracted.source, pageCount: extracted.pages, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
 }
 export const __test = { textItemsToLines, findPeriod, parseShifts, parseShiftCandidates, parsePayroll, normalizeTime, classifyGpgRestDays };

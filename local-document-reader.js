@@ -1,5 +1,5 @@
 // Lettore documentale locale per Turni GPG: PDF.js + Tesseract.js, senza API o upload dei documenti.
-import { normalizeOcrWords, addNormalizedOcrCoordinates, normalizePdfTextItems, buildPrivacyReview } from "./src/core/privacy/ocr-layout.mjs";
+import { normalizeOcrWords, addNormalizedOcrCoordinates, normalizePdfTextItems } from "./src/core/privacy/ocr-layout.mjs";
 const PDFJS_VERSION = "4.10.38";
 const TESS_VERSION = "5.1.1";
 const PDFJS_CDN = "https://cdn.jsdelivr.net/npm/pdfjs-dist@" + PDFJS_VERSION + "/build/";
@@ -610,7 +610,10 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
   const moneyRx = /(?<![\w/])(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5}(?!\w)/g;
 
   const baseHeader = lines.findIndex(line => /PAGA\s+BASE/i.test(line) && /SCATTI/i.test(line));
-  if (baseHeader >= 0) {
+  // The flat-text recognizers above are more precise when both labels and values
+  // are on the same row. Do not let the multi-row fallback overwrite them with
+  // amounts from the following payroll-item rows (e.g. the overtime unit rate).
+  if (baseHeader >= 0 && values.paga_base === undefined && values.scatti === undefined) {
     const nearby = lines.slice(baseHeader + 1, baseHeader + 5).join(" ");
     const baseAmounts = [...nearby.matchAll(moneyRx)].map(x => x[0]);
     if (baseAmounts.length >= 2) {
@@ -674,7 +677,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     };
     // Keep source precision and the printed column order: Securpol Zucchetti
     // prints base/quantity/unit/amount; G4 prints quantity/base/amount.
-    const printedUnit = row.text.match(/\b(ORE|GG|MESE)\b/i)?.[1]?.toUpperCase() || null;
+    const printedUnit = row.text.match(/\b(ORE|ORE\s+LAVORATE|GG|GIORNI?|MESE|HH)\b/i)?.[1]?.toUpperCase() || null;
     const printedRate = row.text.match(/(\d{1,3}(?:\.\d{3})*,\d{2,5})\s*%/);
     if (printedRate && amounts.length >= 3) {
       item.base = amounts[0].raw;
@@ -682,6 +685,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     } else if (/^G4\s+VIGILANZA/i.test(profile.company || "") && amounts.length >= 3) {
       item.quantity = amounts[0].raw;
       item.base = amounts[1].raw;
+      if (printedUnit) item.unit = printedUnit;
     } else if (printedUnit && amounts.length >= 3) {
       item.base = amounts[0].raw;
       item.quantity = amounts[1].raw;
@@ -766,22 +770,12 @@ export async function readLocalDocument(file, kind, status) {
     }
     shifts = classifyGpgRestDays(shifts);
     if (!shifts.length) throw new Error("Non ho riconosciuto turni completi con data, orario e postazione. Nessun dato è stato modificato.");
-    const privacyReview = buildPrivacyReview({
-      ocrLayoutPages: extracted.ocrLayoutPages || [],
-      pdfTextLayoutPages: extracted.pdfTextLayoutPages || [],
-      pageCount: extracted.pages
-    });
-    return { shifts, warnings: [], source: extracted.source + " · " + extractionMode, pageCount: extracted.pages, privacyReview, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
+    return { shifts, warnings: [], source: extracted.source + " · " + extractionMode, pageCount: extracted.pages, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
   }
   const payroll = parsePayroll(extracted.text, extracted.pdfPages || [], extracted.pageTexts?.[0] || "");
   if (!payroll.payroll_items.length && !Object.keys(payroll.values).length) {
     throw new Error("Non ho riconosciuto voci retributive nel cedolino. Nessun dato è stato modificato.");
   }
-  const privacyReview = buildPrivacyReview({
-    ocrLayoutPages: extracted.ocrLayoutPages || [],
-    pdfTextLayoutPages: extracted.pdfTextLayoutPages || [],
-    pageCount: extracted.pages
-  });
-  return { ...payroll, source: extracted.source, pageCount: extracted.pages, privacyReview, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
+  return { ...payroll, source: extracted.source, pageCount: extracted.pages, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
 }
 export const __test = { createOcrLayoutPage, hasUsablePdfText, textItemsToLines, findPeriod, parseShifts, parsePayroll, normalizeTime, parsePayrollLeaveFromPdfPages, parsePayrollAttendanceFromText };

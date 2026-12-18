@@ -27,13 +27,95 @@ import { reconcileWorkedRestQuantityEvidence } from "./payroll-rest-quantity-evi
 import { analyzePayrollLines } from "./payroll-line-classifier.mjs";
 import { reconcilePayrollLinesWithShiftEvidence } from "./payroll-shift-evidence.mjs";
 import { reconcileAbsenceEvidence, reconcileLeaveBalanceProgression } from "./payroll-absence-evidence.mjs";
-import { calculateHv17MonthlyFixedEntitlement } from "./hv17-monthly-fixed-entitlement.mjs";
+import { calculateHv17MonthlyFixedEntitlement, calculateHv17FixedAccrualToDate } from "./hv17-monthly-fixed-entitlement.mjs";
 
 const HV17_MONTH_NUMBERS = Object.freeze({
   gennaio:1, febbraio:2, marzo:3, aprile:4, maggio:5, giugno:6,
   luglio:7, agosto:8, settembre:9, ottobre:10, novembre:11, dicembre:12
 });
-function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, competenceDate, payrollMonthlyHoursEvidence = null) {
+function mergeRosterIntoAttendanceRows(rows, rosterRecords) {
+  const byDate = new Map();
+  for (const item of Array.isArray(rosterRecords) ? rosterRecords : []) {
+    const date = String(item?.date || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    const group = byDate.get(date) || [];
+    group.push(item);
+    byDate.set(date, group);
+  }
+  return rows.map(row => {
+    const date = String(row?.date || "");
+    const status = String(row?.status || "").toLowerCase();
+    const hasSourceEvidence =
+      (Number.isFinite(Number(row?.ordinary_hours)) && Number(row.ordinary_hours) > 0) ||
+      (Number.isFinite(Number(row?.overtime_hours)) && Number(row.overtime_hours) > 0) ||
+      (Number.isFinite(Number(row?.ferie_hours)) && Number(row.ferie_hours) > 0) ||
+      (Number.isFinite(Number(row?.paid_leave_hours)) && Number(row.paid_leave_hours) > 0) ||
+      (Array.isArray(row?.codes) && row.codes.length > 0) ||
+      (status && !/^(?:nessuna presenza(?: o causale)?(?: indicata)?|presenza o causale registrata)$/.test(status));
+    if (hasSourceEvidence) return row;
+    const roster = byDate.get(date) || [];
+    const types = new Set(roster.map(item => String(item?.type || "").toLowerCase()));
+    if (types.has("riposo") || types.has("riposo_compensativo") || types.has("smonto")) {
+      return { ...row, codes: [...(Array.isArray(row.codes) ? row.codes : []), "RIPOSO"], status: "RIPOSO PROGRAMMATO NEL FOGLIO TURNI" };
+    }
+    if (types.has("ferie")) {
+      return { ...row, codes: [...(Array.isArray(row.codes) ? row.codes : []), "FE"], status: "FERIE PROGRAMMATE NEL FOGLIO TURNI" };
+    }
+    if (types.has("permesso")) {
+      return { ...row, codes: [...(Array.isArray(row.codes) ? row.codes : []), "PE"], status: "PERMESSO PROGRAMMATO NEL FOGLIO TURNI" };
+    }
+    if (types.has("turno")) {
+      return { ...row, status: "TURNO PROGRAMMATO NEL FOGLIO TURNI" };
+    }
+    return row;
+  });
+}
+
+function deriveMonthlyHoursFromRoster(attendanceData, rosterRecords, month, daysInMonth, scheduleSystem) {
+  if (scheduleSystem !== "6+1+1" || !Array.isArray(rosterRecords) || !Array.isArray(attendanceData?.days)) return null;
+  const byDate = new Map();
+  for (const item of rosterRecords) {
+    const date = String(item?.date || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date.slice(0, 7) !== month) return null;
+    const group = byDate.get(date) || [];
+    group.push(item);
+    byDate.set(date, group);
+  }
+  if (byDate.size !== daysInMonth) return null;
+  const allowed = new Set(["turno", "ferie", "permesso", "riposo", "riposo_compensativo", "smonto"]);
+  for (const group of byDate.values()) {
+    const types = new Set(group.map(item => String(item?.type || "").toLowerCase()));
+    if ([...types].some(type => !allowed.has(type))) return null;
+    const hasRest = ["riposo", "riposo_compensativo", "smonto"].some(type => types.has(type));
+    const hasScheduledActivity = ["turno", "ferie", "permesso"].some(type => types.has(type));
+    // A calendar date cannot be both a rest day and a scheduled work/paid-leave
+    // day for monthly-hours reconstruction. Partial-day cases need explicit
+    // attendance quantities; the roster alone must not resolve the conflict.
+    if (hasRest && hasScheduledActivity) return null;
+  }
+  const attendanceByDate = new Map(attendanceData.days.map(day => [String(day?.date || ""), day]));
+  const ferieDates = [...byDate.entries()].filter(([, group]) => group.some(item => String(item?.type || "").toLowerCase() === "ferie")).map(([date]) => date);
+  if (!ferieDates.length) return null;
+  const dailyFerieHours = ferieDates.map(date => Number(attendanceByDate.get(date)?.ferie_hours));
+  if (dailyFerieHours.some(value => !Number.isFinite(value) || value <= 0)) return null;
+  const standardDayHours = dailyFerieHours[0];
+  if (dailyFerieHours.some(value => Math.abs(value - standardDayHours) > 0.01)) return null;
+  const scheduledWorkDates = [...byDate.entries()].filter(([date, group]) => {
+    const types = new Set(group.map(item => String(item?.type || "").toLowerCase()));
+    if (types.has("turno") || types.has("ferie")) return true;
+    return types.has("permesso") && Number(attendanceByDate.get(date)?.paid_leave_hours) > 0;
+  }).map(([date]) => date);
+  if (!scheduledWorkDates.length) return null;
+  const value = Number((scheduledWorkDates.length * standardDayHours).toFixed(2));
+  return {
+    value,
+    source: "programmazione completa 6+1+1 e ore giornaliere di ferie verificate nello statino",
+    scheduledWorkDays: scheduledWorkDates.length,
+    standardDayHours
+  };
+}
+
+function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, competenceDate, payrollMonthlyHoursEvidence = null, rosterRecords = [], scheduleSystem = null) {
   const month = String(competenceDate || "").slice(0, 7);
   const [yearText, monthText] = month.split("-");
   const monthNumber = Number(monthText);
@@ -41,7 +123,8 @@ function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, compe
   const daysInMonth = monthName ? new Date(Date.UTC(Number(yearText), monthNumber, 0)).getUTCDate() : 0;
   const periodMatch = String(attendanceData?.period || "").toLowerCase().match(/(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\s+(20\d{2})/);
   const period = periodMatch ? Number(periodMatch[2]) + "-" + String(HV17_MONTH_NUMBERS[periodMatch[1]]).padStart(2, "0") : "";
-  const rows = Array.isArray(attendanceData?.days) ? attendanceData.days : attendanceRecords;
+  const sourceRows = Array.isArray(attendanceData?.days) ? attendanceData.days : attendanceRecords;
+  const rows = Array.isArray(sourceRows) ? mergeRosterIntoAttendanceRows(sourceRows, rosterRecords) : sourceRows;
   const incomplete = note => ({ coverageComplete:false, coveragePeriod:month, days:[], note });
   if (!daysInMonth || period !== month || !Array.isArray(rows) || rows.length !== daysInMonth) {
     return incomplete("Lo statino non identifica e copre tutte le giornate della competenza. Non considero le righe mancanti come riposi.");
@@ -66,9 +149,12 @@ function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, compe
     const isPaidLeave = codes.some(code => ["PE","ROL","PERMESSO","PERMESSI"].includes(code)) || /\b(PERMESSO|PERMESSI|ROL|EX FESTIVITA)\b/.test(words);
     const isPaidRest = /\b(RIPOSO|RIP|SMONTO|FESTIVITA|FESTIVO|CONGEDO MATRIMONIALE)\b/.test(words) ||
       codes.some(code => ["RIPOSO","RIP","SMONTO","FESTIVITA","FESTIVO"].includes(code));
-    const isUnpaid = (Number.isFinite(unpaidDays) && unpaidDays > 0) ||
-      (Number.isFinite(unpaidHours) && unpaidHours > 0) ||
+    const hasUnpaidDay = (Number.isFinite(unpaidDays) && unpaidDays > 0) ||
       /\b(ANR|ASSENZA NON RETRIBUITA|ASPETTATIVA NON RETRIBUITA)\b/.test(words);
+    const isUnpaid = hasUnpaidDay || (Number.isFinite(unpaidHours) && unpaidHours > 0);
+    if (hasUnpaidDay && (isWorked || isFerie || isPaidLeave || isPaidRest)) {
+      return incomplete("La stessa giornata risulta contemporaneamente retribuita e di assenza non retribuita: controllo manuale necessario.");
+    }
     if (!isWorked && !isFerie && !isPaidLeave && !isPaidRest && !isUnpaid) {
       return incomplete("Ci sono giornate senza ore né causale leggibile: non le classifico automaticamente come riposi retribuiti.");
     }
@@ -79,7 +165,8 @@ function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, compe
       ...row,
       unpaidDays: Number.isFinite(unpaidDays) && unpaidDays > 0 ? unpaidDays :
         (isUnpaid && !isWorked && !Number.isFinite(unpaidHours) ? 1 : 0),
-      unpaidHours: Number.isFinite(unpaidHours) && unpaidHours > 0 ? unpaidHours : 0
+      unpaidHours: Number.isFinite(unpaidHours) && unpaidHours > 0 ? unpaidHours : 0,
+      fixedPayDayUnits: (isWorked || isFerie || isPaidLeave || isPaidRest) ? 1 : (hasUnpaidDay ? 0 : null)
     });
   }
   if (byDate.size !== daysInMonth) return incomplete("Lo statino non contiene una riga distinta per ogni giorno del mese.");
@@ -88,10 +175,13 @@ function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, compe
   const hasAttendanceHours = Number.isFinite(attendanceHours) && attendanceHours > 0;
   const hasVerifiedPayrollHours = payrollMonthlyHoursEvidence?.verified === true &&
     Number.isFinite(payrollHours) && payrollHours > 0;
-  const requiredHours = hasAttendanceHours ? attendanceHours : hasVerifiedPayrollHours ? payrollHours : NaN;
-  const requiredHoursSource = hasAttendanceHours ? "statino/registro contrattuale" : hasVerifiedPayrollHours ? "voce ORE CCNL stampata nel cedolino" : null;
+  const rosterDerivedHours = deriveMonthlyHoursFromRoster(attendanceData, rosterRecords, month, daysInMonth, scheduleSystem);
+  const requiredHours = hasAttendanceHours ? attendanceHours : hasVerifiedPayrollHours ? payrollHours : rosterDerivedHours?.value ?? NaN;
+  const requiredHoursSource = hasAttendanceHours ? "statino/registro contrattuale" :
+    hasVerifiedPayrollHours ? "voce ORE CCNL stampata nel cedolino" :
+    rosterDerivedHours?.source || null;
   if (!Number.isFinite(requiredHours) || requiredHours <= 0) {
-    return incomplete("Manca il monte ore contrattuale effettivo previsto per questo mese. Posso usare il valore del registro presenze oppure una voce ORE CCNL leggibile e verificata sul cedolino. Il divisore 173 serve a calcolare la quota oraria, ma non dimostra da solo il completamento dell'orario mensile.");
+    return incomplete("Manca il monte ore contrattuale effettivo previsto per questo mese. Posso usare il valore del registro, la voce ORE CCNL del cedolino oppure ricostruirlo da una programmazione mensile completa con ore giornaliere di ferie verificate. Il divisore 173 non dimostra da solo il completamento dell'orario mensile.");
   }
   const totalCoveredHours = ordinaryHours + paidHours;
   if (totalCoveredHours + 0.01 < requiredHours) {
@@ -114,6 +204,44 @@ function isWorkedShift(item) {
 
 function money(cents) {
   return cents == null ? null : Number((cents / 100).toFixed(2));
+}
+
+function euroAmountToCents(value) {
+  if (typeof value === "number") return Number.isFinite(value) ? Math.round(value * 100) : null;
+  if (typeof value !== "string" || !value.trim()) return null;
+  let raw = value.trim().replace(/[€\s\u00a0]/g, "");
+  if (/^-?\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(raw)) raw = raw.replace(/\./g, "").replace(",", ".");
+  else if (/^-?\d+,\d{1,2}$/.test(raw)) raw = raw.replace(",", ".");
+  else if (!/^-?\d+(?:\.\d{1,2})?$/.test(raw)) return null;
+  const amount = Number(raw);
+  return Number.isFinite(amount) ? Math.round(amount * 100) : null;
+}
+
+function compareOfficialPayrollMonths(currentPayroll, previousPayroll, competenceDate) {
+  if (!previousPayroll?.summary) return { status: "previous_month_not_available", previousCompetence: null, items: [] };
+  const labels = [
+    ["grossCompetence", "Totale competenze"],
+    ["totalWithholding", "Totale trattenute"],
+    ["netPay", "Netto del mese"]
+  ];
+  const items = labels.map(([key, label]) => {
+    const currentCents = euroAmountToCents(currentPayroll?.summary?.[key]);
+    const previousCents = euroAmountToCents(previousPayroll?.summary?.[key]);
+    return {
+      key, label,
+      current: currentCents === null ? null : money(currentCents),
+      previous: previousCents === null ? null : money(previousCents),
+      difference: currentCents === null || previousCents === null ? null : money(currentCents - previousCents),
+      status: currentCents === null || previousCents === null ? "missing_official_total" : "compared"
+    };
+  });
+  return {
+    status: items.some(item => item.status === "compared") ? (items.some(item => item.status !== "compared") ? "partially_compared" : "compared") : "incomplete",
+    previousCompetence: previousPayroll.competenceDate || null,
+    currentCompetence: competenceDate,
+    items,
+    note: "Confronto dei totali ufficiali letti dai due cedolini archiviati. Le variazioni descrivono differenze tra mesi e non dimostrano da sole errori o importi dovuti."
+  };
 }
 
 /**
@@ -247,6 +375,10 @@ export function buildLabourConsultantReport({
     : { status: "not_provided", reconciliation: null, warnings: [] };
   const mealVouchers = calculateMealVouchersFromShifts({ section, shifts });
   const taxSummary = summarizePayrollWithholdings(payroll.lines || [], payroll.summary?.totalWithholding ?? null);
+  const previousPayrollForComparison = previousReport?.payroll
+    ? { ...previousReport.payroll, competenceDate: previousReport.competenceDate || previousReport.generatedFor?.competenceDate || previousReport.payroll.competenceDate || null }
+    : null;
+  const monthComparison = compareOfficialPayrollMonths(payroll, previousPayrollForComparison, competenceDate);
   const annualTax = annualTaxableIncome == null ? { status: "not_provided", irpefGross: null, regionalPuglia: null, municipal: null } : {
     status: "calculated_with_pending_items",
     irpefGross: calculateIrpefGrossAnnual(annualTaxableIncome),
@@ -316,7 +448,7 @@ export function buildLabourConsultantReport({
     ? calculateHv17GpgFixedAllowances({ shifts: workedShifts, competenceDate, holidays })
     : { status: "not_applicable", items: [], pending: [], totalCents: 0, total: 0, note: "Indennità fisse disponibili soltanto per GPG HV17." };
   const componentLabels = { base_pay: "Paga base", seniority_step: "Scatti di anzianità", fixed_allowance: "Indennità fissa", personal_allowance: "Superminimo / assegno personale" };
-  const calculatedAllowanceExpectations = [...fixedAllowances.items.filter(item => item.code !== "sunday_allowance").reduce((map, item) => {
+  const calculatedAllowanceExpectations = [...fixedAllowances.items.filter(item => !["sunday_allowance", "risk_allowance_fixed_day"].includes(item.code)).reduce((map, item) => {
     const current = map.get(item.code) || { code: item.code, label: item.label, amountCents: 0, dates: [], evidence: [] };
     current.amountCents += item.amountCents;
     current.dates.push(item.date);
@@ -470,13 +602,11 @@ export function buildLabourConsultantReport({
     alerts.push("Le fasce notturne, domenicali e festive sono classificate in minuti; le maggiorazioni economiche restano subordinate a regole verificate.");
   }
 
-  // A deliberately partial gross estimate: fixed monthly pay plus only variable
-  // items already calculated from documented shifts and dated verified rules.
-  // It is not a net-pay forecast and excludes unverified overtime/premiums.
-  // fixedAllowances already includes the dated Sunday allowance. Do not add
-  // premiumAllocation.sunday again: it is a parallel evidence calculation.
-  const provisionalVariableCents = fixedAllowances.totalCents +
-    (Number.isSafeInteger(workedWeeklyRest.totalCents) ? workedWeeklyRest.totalCents : 0);
+  // Progressivo variabile: considera soltanto voci già maturate entro
+  // l'ultima giornata effettivamente lavorata e verificata nello statino.
+  // Le date future presenti nel calendario turni non sono retribuzione maturata.
+  // fixedAllowances include già l'indennità domenicale: non sommare di nuovo
+  // premiumAllocation.sunday, che è una verifica parallela.
   // HV17 art. 113: a full-month fixed entitlement requires a complete,
   // verified daily register. Turn rows alone do not prove monthly coverage.
   const payrollMonthlyHoursValue = Number(parsedPayroll?.values?.ore_mensili);
@@ -486,7 +616,7 @@ export function buildLabourConsultantReport({
       ? { value: payrollMonthlyHoursValue, verified: true }
       : null;
   const verifiedAttendanceRegister = verifiedHv17AttendanceRegister(
-    parsedPayroll?.attendance || null, attendanceRecords, competenceDate, payrollMonthlyHoursEvidence
+    parsedPayroll?.attendance || null, attendanceRecords, competenceDate, payrollMonthlyHoursEvidence, restCycle, scheduleSystem
   );
   const monthlyFixedEntitlement = calculateHv17MonthlyFixedEntitlement({
     monthlyFixedCents: salary.fixedMonthlyCents,
@@ -496,8 +626,58 @@ export function buildLabourConsultantReport({
   if (monthlyFixedEntitlement.status !== "calculated" && verifiedAttendanceRegister.note) {
     monthlyFixedEntitlement.note = verifiedAttendanceRegister.note;
   }
-  // This remains the fixed-pay component only; total gross and net stay unknown
-  // until variable items and all other monthly elements are reconciled.
+  // Progressivo fisso fino all'ultima giornata effettivamente lavorata e registrata.
+  // Le quote giornaliere sono utilizzabili solo se esplicitamente presenti nella fonte:
+  // il motore non le deduce da turni, riposi o semplice trascorrere dei giorni.
+  const lastVerifiedWorkedDate = verifiedAttendanceRegister.days
+    .filter(day => Number(day.ordinary_hours) > 0 || Number(day.overtime_hours) > 0)
+    .map(day => String(day.date || ""))
+    .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date))
+    .sort()
+    .at(-1) || null;
+  const fixedAccrualToDate = lastVerifiedWorkedDate
+    ? calculateHv17FixedAccrualToDate({
+        monthlyFixedCents: salary.fixedMonthlyCents,
+        competenceDate,
+        asOfDate: lastVerifiedWorkedDate,
+        attendance: verifiedAttendanceRegister
+      })
+    : {
+        schema: "turnigpg.hv17-fixed-accrual-to-date.v1",
+        status: "incomplete",
+        asOfDate: null,
+        monthlyFixed: money(salary.fixedMonthlyCents),
+        accruedFixed: null,
+        payableDayUnits: null,
+        note: "Non risultano giornate effettivamente lavorate e registrate nello statino della competenza."
+      };
+  const accruedAllowanceCents = lastVerifiedWorkedDate
+    ? fixedAllowances.items
+        .filter(item => item && item.code !== "risk_allowance_fixed_day" &&
+          /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || "")) && item.date <= lastVerifiedWorkedDate)
+        .reduce((sum, item) => sum + (Number.isSafeInteger(item.amountCents) ? item.amountCents : 0), 0)
+    : 0;
+  // La quota giornaliera di rischio del piantonamento fisso diurno è utile
+  // esclusivamente per la tredicesima: non va conteggiata come competenza
+  // mensile ordinaria né nel progressivo variabile del mese.
+  const thirteenthRiskAccrualCents = lastVerifiedWorkedDate
+    ? fixedAllowances.items
+        .filter(item => item?.code === "risk_allowance_fixed_day" &&
+          /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || "")) && item.date <= lastVerifiedWorkedDate)
+        .reduce((sum, item) => sum + (Number.isSafeInteger(item.amountCents) ? item.amountCents : 0), 0)
+    : null;
+  const accruedWorkedRestCents = lastVerifiedWorkedDate
+    ? workedWeeklyRest.lines
+        .filter(line => line && line.status === "calculated" &&
+          /^\d{4}-\d{2}-\d{2}$/.test(String(line.workedDate || "")) &&
+          line.workedDate <= lastVerifiedWorkedDate)
+        .reduce((sum, line) => sum + (Number.isSafeInteger(line.amountCents) ? line.amountCents : 0), 0)
+    : 0;
+  const provisionalVariableCents = lastVerifiedWorkedDate
+    ? accruedAllowanceCents + accruedWorkedRestCents
+    : null;
+  // Il lordo complessivo resta distinto: questo dato riguarda soltanto la quota fissa
+  // e non include voci variabili, trattenute o netto.
 
   // One consolidated audit view: keep each source result distinct and never
   // turn a presence-only mismatch into a monetary/legal conclusion.
@@ -546,7 +726,9 @@ export function buildLabourConsultantReport({
       grossKnown: null,
       fixedMonthly: money(salary.fixedMonthlyCents),
       calculatedVariable: money(provisionalVariableCents),
+      thirteenthRiskAccrual: thirteenthRiskAccrualCents === null ? null : money(thirteenthRiskAccrualCents),
       fixedEntitlement: monthlyFixedEntitlement,
+      fixedAccrualToDate,
       netEstimate: null,
       excluded: ["Straordinari non ancora valorizzati", "Maggiorazioni notturne e festive non ancora valorizzate", "Trattenute fiscali e previdenziali future"],
       note: "Il lordo complessivo maturato non è ancora determinabile in modo affidabile. La paga fissa è il riferimento dell’intero mese; le indennità verificate sono mostrate separatamente. Non sommare questi valori come se fossero già maturati."
@@ -580,6 +762,7 @@ export function buildLabourConsultantReport({
     fixedAllowances,
     attendance: attendanceCheck,
     payroll,
+    monthComparison,
     taxes: taxSummary,
     inps,
     annualTax,

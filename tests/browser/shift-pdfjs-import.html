@@ -3,20 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Test PDF.js e importazione turni</title>
+  <title>Test lettori PDF locali</title>
 </head>
 <body>
-  <h1>Test sintetico PDF.js → lettore turni</h1>
-  <p>Documento PDF creato in memoria con dati inventati. Nessun archivio o servizio remoto riceve il documento.</p>
+  <h1>Test PDF.js → lettori locali</h1>
+  <p>PDF sintetici con dati inventati. Nessun servizio esterno riceve i documenti.</p>
   <button id="run" type="button">Esegui test PDF</button>
   <p id="status" role="status">In attesa</p>
   <pre id="result"></pre>
   <script type="module">
     import { readLocalDocument as readShiftDocument } from "../../shift-document-reader.js";
     import { readLocalDocument as readPayrollDocument } from "../../local-document-reader.js";
-    import { buildImageOnlyPdf, renderPdfPageToMaskedJpeg } from "../../src/core/privacy/image-only-pdf.mjs";
-    import { openPrivacyReview, hashPrivacyReviewDocument } from "../../src/core/privacy/privacy-review-ui.mjs";
-    import { buildReviewedImageOnlyPdf } from "../../src/core/privacy/reviewed-image-only-pdf.mjs";
     const status = document.querySelector("#status");
     const result = document.querySelector("#result");
     function makePdf(lines) {
@@ -63,43 +60,14 @@
         ]);
         const file = new File([bytes], "facsimile-turni.pdf", { type: "application/pdf" });
         const parsed = await readShiftDocument(file, "s", status);
-        window.__privacyReviewTestFile = file;
-        window.__privacyReviewTestState = parsed.privacyReview;
         const shifts = parsed.shifts;
-        if (!parsed.privacyReview || parsed.privacyReview.safeToShare !== false || parsed.privacyReview.completenessVerified !== false) {
-          throw new Error("Revisione privacy fail-closed non collegata al lettore turni.");
-        }
-        const NativeBarcodeDetector = globalThis.BarcodeDetector;
-        globalThis.BarcodeDetector = class {
-          static async getSupportedFormats() { return ["qr_code", "code_128"]; }
-          async detect() {
-            return [{ format: "qr_code", rawValue: "PRIVATE_TEST_QR_PAYLOAD", boundingBox: { x: 10, y: 15, width: 40, height: 35 } }];
-          }
-        };
-        const visualReview = await openPrivacyReview({ file, review: parsed.privacyReview });
-        window.__privacyReviewTestFirstClosed = true;
-        if (!(visualReview.redactedPdfBlob instanceof Blob) || visualReview.redactedPdfBlob.type !== "application/pdf" ||
-            visualReview.redactedPdfBlob.size <= 0 ||
-            visualReview.redactionBuild?.safeToShare !== false || visualReview.redactionBuild?.shareAuthorized !== false ||
-            visualReview.redactionBuild?.sourceDocumentHash !== await hashPrivacyReviewDocument(file) ||
-            visualReview.redactionBuild?.redactedDocumentHash !== await hashPrivacyReviewDocument(visualReview.redactedPdfBlob) ||
-            visualReview.manualMaskCount !== 1 || visualReview.shareAuthorized !== false ||
-            visualReview.confirmedPageNumbers?.[0] !== 1 ||
-            visualReview.masksCoordinateSpace !== "normalized-page-fraction-0-to-1" ||
-            visualReview.masksByPage?.[0]?.masks?.length !== 1) {
-          throw new Error("La revisione visiva locale non ha conservato le maschere temporanee o il blocco di condivisione: "+JSON.stringify(visualReview));
-        }
-        // The Playwright browser test reopens the review after verifying that
-        // the first dialog has closed. Avoid opening a second dialog here too.
-        globalThis.BarcodeDetector = NativeBarcodeDetector;
-        const byType = type => shifts.filter(item => item.type === type);
         const has = (type, date, hours) => shifts.some(item => item.type === type && item.date === date && (hours === undefined || item.hours === hours));
         if (parsed.source !== "PDF testuale" || parsed.pageCount !== 1) throw new Error("PDF.js non ha restituito una pagina testuale: " + JSON.stringify({source:parsed.source,pages:parsed.pageCount}));
         if (!has("turno", "2026-12-01") || !has("turno", "2026-12-02")) throw new Error("Turni ordinari non riconosciuti: " + JSON.stringify(shifts));
         if (!has("permesso_104", "2026-12-03") || !has("permesso_104", "2026-12-04", 4)) throw new Error("Permessi 104 non riconosciuti correttamente: " + JSON.stringify(shifts));
         if (!has("congedo_parentale", "2026-12-05")) throw new Error("Congedo parentale non riconosciuto: " + JSON.stringify(shifts));
         if (!has("riposo", "2026-12-07")) throw new Error("Riposo non riconosciuto: " + JSON.stringify(shifts));
-        if (byType("turno").length !== 3 || shifts.length !== 7) throw new Error("Numero di record inatteso: " + JSON.stringify(shifts));
+        if (shifts.filter(item => item.type === "turno").length !== 3 || shifts.length !== 7) throw new Error("Numero di record inatteso: " + JSON.stringify(shifts));
         const payrollBytes = makePdf([
           "SECURPOL SPA",
           "PERIODO DI RIFERIMENTO SETTEMBRE 2026",
@@ -110,95 +78,15 @@
         ]);
         const payrollFile = new File([payrollBytes], "facsimile-cedolino.pdf", { type: "application/pdf" });
         const payroll = await readPayrollDocument(payrollFile, "p", status);
-        if (!payroll.privacyReview || payroll.privacyReview.safeToShare !== false || payroll.privacyReview.completenessVerified !== false) {
-          throw new Error("Revisione privacy fail-closed non collegata al lettore cedolini.");
-        }
         const spans = payroll.pdfTextLayoutPages?.[0]?.spans || [];
         const baseSpan = spans.find(span => /PAGA BASE/i.test(span.text));
         if (!baseSpan) throw new Error("Geometria PDF digitale del cedolino non restituita: " + JSON.stringify(payroll.pdfTextLayoutPages));
         if (payroll.pdfTextLayoutPages[0].coordinateSpace !== "pdfjs-viewport-pixels") throw new Error("Sistema coordinate PDF digitale inatteso.");
         if (!(baseSpan.bbox.x1 > baseSpan.bbox.x0 && baseSpan.bbox.y1 > baseSpan.bbox.y0)) throw new Error("Riquadro testo PDF digitale non valido: " + JSON.stringify(baseSpan));
-
-        // Prova sintetica: PDF con testo reale -> raster canvas -> maschera -> PDF image-only.
-        const pdfjs = await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
-        pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
-        const sourceDoc = await pdfjs.getDocument({ data: bytes }).promise;
-        const sourcePage = await sourceDoc.getPage(1);
-        const sourceText = await sourcePage.getTextContent();
-        if (!sourceText.items.some(item => /PERIODO/.test(item.str))) throw new Error("Il PDF sorgente di prova non contiene il testo previsto.");
-        const maskedPage = await renderPdfPageToMaskedJpeg(sourcePage, [
-          { x0: 60, y0: 110, x1: 500, y1: 170 }
-        ], { scale: 1.7, quality: 1 });
-        const imageOnly = buildImageOnlyPdf([{
-          jpegBytes: maskedPage.jpegBytes, width: maskedPage.width, height: maskedPage.height
-        }]);
-        let missingConfirmationBlocked = false;
-        try {
-          await buildReviewedImageOnlyPdf({ file, confirmedPageNumbers: [], masksByPage: visualReview.masksByPage });
-        } catch (error) {
-          missingConfirmationBlocked = /Conferma visiva mancante/.test(error?.message || "");
-        }
-        if (!missingConfirmationBlocked) throw new Error("Il generatore non blocca le pagine non confermate.");
-        let missingPrivacyInventoryBlocked = false;
-        try {
-          await buildReviewedImageOnlyPdf({ file, confirmedPageNumbers: [1], masksByPage: visualReview.masksByPage });
-        } catch (error) {
-          missingPrivacyInventoryBlocked = /Copertura privacy insufficiente/.test(error?.message || "");
-        }
-        if (!missingPrivacyInventoryBlocked) throw new Error("Il generatore accetta un inventario privacy mancante.");
-        let emptyMasksBlocked = false;
-        try {
-          await buildReviewedImageOnlyPdf({ file, confirmedPageNumbers: [1], masksByPage: [] });
-        } catch (error) {
-          emptyMasksBlocked = /almeno un'area da oscurare/i.test(error?.message || "");
-        }
-        if (!emptyMasksBlocked) throw new Error("Il generatore consente una copia senza alcuna maschera manuale.");
-        const reviewedOutput = await buildReviewedImageOnlyPdf({
-          file, confirmedPageNumbers: visualReview.confirmedPageNumbers,
-          masksByPage: visualReview.masksByPage, privacyTargetsByPage: visualReview.privacyTargetsByPage, scale: 1.7, quality: 1
-        });
-        if (!(reviewedOutput.bytes instanceof Uint8Array) || reviewedOutput.bytes.byteLength <= 0 ||
-            reviewedOutput.safeToShare !== false || reviewedOutput.shareAuthorized !== false ||
-            reviewedOutput.maskCount !== 1 || reviewedOutput.pagesRasterized !== 1 ||
-            reviewedOutput.structuralVerification?.pixelMaskVerification?.pixelMaskAudit !== "full-mask-pixels-passed" ||
-            reviewedOutput.structuralVerification?.pixelMaskVerification?.masksChecked !== 1 ||
-            !(reviewedOutput.structuralVerification?.pixelMaskVerification?.pixelsChecked > 0)) {
-          throw new Error("Il PDF oscurato di prova non ha mantenuto i vincoli fail-closed: " + JSON.stringify(reviewedOutput));
-        }
-        const uiGeneratedDoc = await pdfjs.getDocument({ data: new Uint8Array(await visualReview.redactedPdfBlob.arrayBuffer()) }).promise;
-        const uiGeneratedPage = await uiGeneratedDoc.getPage(1);
-        const uiGeneratedText = await uiGeneratedPage.getTextContent();
-        if (uiGeneratedText.items.length !== 0) throw new Error("La copia restituita dalla revisione UI contiene testo PDF estraibile.");
-        await uiGeneratedDoc.destroy();
-        const reviewedDoc = await pdfjs.getDocument({ data: reviewedOutput.bytes }).promise;
-        const reviewedPage = await reviewedDoc.getPage(1);
-        const reviewedText = await reviewedPage.getTextContent();
-        if (reviewedText.items.length !== 0) throw new Error("Il PDF oscurato contiene testo estraibile.");
-        const reviewedViewport = reviewedPage.getViewport({ scale: 4 / 3 });
-        const reviewedCanvas = document.createElement("canvas");
-        reviewedCanvas.width = Math.ceil(reviewedViewport.width);
-        reviewedCanvas.height = Math.ceil(reviewedViewport.height);
-        await reviewedPage.render({ canvasContext: reviewedCanvas.getContext("2d"), viewport: reviewedViewport }).promise;
-        const reviewedPixel = reviewedCanvas.getContext("2d", { willReadFrequently: true }).getImageData(70, 70, 1, 1).data;
-        if (reviewedPixel[0] > 45 || reviewedPixel[1] > 45 || reviewedPixel[2] > 45) throw new Error("La maschera manuale non è stata applicata al PDF finale.");
-        if (maskedPage.metadataStatus !== "jpeg-metadata-markers-checked") throw new Error("I metadati JPEG non sono stati verificati.");
-        if (imageOnly.safeToShare !== false || maskedPage.safeToShare !== false) throw new Error("Il prototipo non ha mantenuto il blocco fail-closed.");
-        const imageOnlyDoc = await pdfjs.getDocument({ data: imageOnly.bytes }).promise;
-        const imageOnlyPage = await imageOnlyDoc.getPage(1);
-        const textContent = await imageOnlyPage.getTextContent();
-        if (textContent.items.length !== 0) throw new Error("Il PDF image-only contiene ancora testo estraibile.");
-        const imageViewport = imageOnlyPage.getViewport({ scale: 4 / 3 });
-        const verifyCanvas = document.createElement("canvas");
-        verifyCanvas.width = Math.ceil(imageViewport.width);
-        verifyCanvas.height = Math.ceil(imageViewport.height);
-        await imageOnlyPage.render({ canvasContext: verifyCanvas.getContext("2d"), viewport: imageViewport }).promise;
-        const renderedPixel = verifyCanvas.getContext("2d", { willReadFrequently: true }).getImageData(100, 140, 1, 1).data;
-        if (renderedPixel[0] > 45 || renderedPixel[1] > 45 || renderedPixel[2] > 45) throw new Error("La maschera nera non è rimasta nel PDF raster.");
-        status.textContent = "PASS — PDF.js, turni, geometria cedolino e rasterizzazione PDF con maschera";
+        status.textContent = "PASS — PDF.js, turni e geometria cedolino";
         result.textContent = JSON.stringify({
           shifts: { source: parsed.source, pages: parsed.pageCount, records: shifts.length },
-          payroll: { source: payroll.source, pages: payroll.pageCount, spans: spans.length, baseSpan },
-          imageOnlyPdf: { pages: imageOnly.pageCount, sourceTextItems: sourceText.items.length, extractableTextItems: textContent.items.length, maskedPixel: Array.from(renderedPixel), safeToShare: imageOnly.safeToShare, metadataStatus: maskedPage.metadataStatus, maskCount: maskedPage.maskCount, dimensions: [maskedPage.width, maskedPage.height], reviewedPdf: { pages: reviewedOutput.pageCount, maskCount: reviewedOutput.maskCount, textItems: reviewedText.items.length, maskedPixel: Array.from(reviewedPixel), safeToShare: reviewedOutput.safeToShare } }
+          payroll: { source: payroll.source, pages: payroll.pageCount, spans: spans.length, baseSpan }
         }, null, 2);
       } catch (error) {
         status.textContent = "FAIL — " + (error?.message || String(error));

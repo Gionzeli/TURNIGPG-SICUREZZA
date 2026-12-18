@@ -259,6 +259,16 @@ test("consultant report preserves explicit compensatory-rest provenance from imp
 });
 
 
+test("fixed daytime risk allowance is reserved for thirteenth salary, not monthly expected pay", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-01",
+    shifts: [{ date: "2026-09-18", type: "turno", start_time: "08:00", end_time: "16:00", is_piantonato: true }]
+  });
+  assert.equal(report.fixedAllowances.items.some(item => item.code === "risk_allowance_fixed_day"), true);
+  assert.equal(report.expectedVsPaid.items.some(item => item.code === "risk_allowance_fixed_day"), false);
+  assert.equal(report.fixedAllowances.items.find(item => item.code === "risk_allowance_fixed_day").amountCents, 65);
+});
+
 test("consultant report carries explicit road-transport night allowance into due-versus-paid", () => {
   const report = buildLabourConsultantReport({
     section: "gpg", level: "4", competenceDate: "2026-09-01",
@@ -822,10 +832,40 @@ test("does not present full monthly fixed pay plus shift allowances as gross alr
   assert.equal(report.provisional.status, "incomplete");
   assert.equal(report.provisional.grossKnown, null);
   assert.equal(report.provisional.fixedMonthly, 1468.88);
-  assert.equal(report.provisional.calculatedVariable, 0);
+  assert.equal(report.provisional.calculatedVariable, null);
   assert.match(report.provisional.note, /Non sommare questi valori/);
 });
 
+
+test("progressive variable pay excludes shifts scheduled after the last verified worked day", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-30",
+    shifts: [
+      { date: "2026-09-06", type: "turno", start_time: "06:00", end_time: "14:00", hours: 8, post: "Domenica già lavorata" },
+      { date: "2026-09-20", type: "turno", start_time: "06:00", end_time: "14:00", hours: 8, post: "Domenica futura in calendario" }
+    ],
+    parsedPayroll: {
+      attendance: {
+        period: "SETTEMBRE 2026",
+        contractedMonthlyHours: 8,
+        days: Array.from({ length: 30 }, (_, index) => {
+          const date = "2026-09-" + String(index + 1).padStart(2, "0");
+          return date === "2026-09-06"
+            ? { date, ordinary_hours: 8, overtime_hours: 0, codes: [], status: "presenza registrata" }
+            : { date, ordinary_hours: 0, overtime_hours: 0, codes: ["RIPOSO"], status: "riposo registrato" };
+        })
+      },
+      payroll_items: []
+    }
+  });
+  assert.equal(report.provisional.fixedAccrualToDate.asOfDate, "2026-09-06");
+  assert.equal(report.provisional.fixedAccrualToDate.status, "calculated");
+  assert.equal(report.provisional.fixedAccrualToDate.accruedFixed, 338.97);
+  assert.equal(report.provisional.calculatedVariable, 5.68);
+  assert.equal(report.provisional.grossKnown, null);
+});
 
 test("counts the Sunday allowance only once in calculated variable amounts", () => {
   const report = buildLabourConsultantReport({
@@ -843,7 +883,7 @@ test("counts the Sunday allowance only once in calculated variable amounts", () 
   });
   assert.equal(report.fixedAllowances.total, 5.68);
   assert.equal(report.premiumAllocation.sunday.amountCents, 568);
-  assert.equal(report.provisional.calculatedVariable, 5.68);
+  assert.equal(report.provisional.calculatedVariable, null);
   assert.equal(report.expectedVsPaid.items.filter(item => item.code === "sunday_allowance").length, 1);
 });
 
@@ -966,7 +1006,90 @@ test("HV17 art. 113 accepts monthly hours only from an explicitly labelled ORE C
     parsedPayroll: { ...base.parsedPayroll, evidence: { ore_mensili: "ORE MENSILI 180,00" } }
   });
   assert.equal(unlabelled.provisional.fixedEntitlement.status, "incomplete");
-  assert.match(unlabelled.provisional.fixedEntitlement.note, /ORE CCNL leggibile.*divisore 173 serve a calcolare/);
+  assert.match(unlabelled.provisional.fixedEntitlement.note, /voce ORE CCNL.*programmazione mensile completa.*divisore 173 non dimostra/);
+});
+
+test("HV17 art. 113: ORE CCNL G4 without the daily attendance register does not prove full-month coverage", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-01",
+    parsedPayroll: {
+      attendance: null,
+      values: { ore_mensili: 173 },
+      evidence: { ore_mensili: "ORE CCNL · 173,00" },
+      payroll_items: []
+    }
+  });
+  assert.equal(report.provisional.fixedEntitlement.status, "incomplete");
+  assert.match(report.provisional.fixedEntitlement.note, /statino non identifica e copre tutte le giornate/);
+});
+
+test("Securpol: ricostruisce il monte ore da un mese completo e ore ferie verificate", () => {
+  const workDays=["03","04","07","08","11","12","15","16","19","20","23","24","27"];
+  const ferieDays=["01","05","06","09","10","13","14","17","18","21","22"];
+  const restDays=new Map([["02","riposo"],["25","riposo_compensativo"],["26","riposo"],["28","riposo_compensativo"],["29","riposo"],["30","riposo_compensativo"]]);
+  const workSet=new Set(workDays), ferieSet=new Set(ferieDays);
+  const days=Array.from({length:30},(_,index)=>{
+    const day=String(index+1).padStart(2,"0"),date="2026-09-"+day;
+    if(ferieSet.has(day)) return {date,ordinary_hours:null,overtime_hours:null,ferie_hours:7.25,paid_leave_hours:null,unpaidDays:0,unpaidHours:0,codes:["FE"],status:"presenza o causale registrata"};
+    if(workSet.has(day)) return {date,ordinary_hours:7.25,overtime_hours:0.5,ferie_hours:null,paid_leave_hours:null,unpaidDays:0,unpaidHours:0,codes:[],status:"presenza o causale registrata"};
+    return {date,ordinary_hours:null,overtime_hours:null,ferie_hours:null,paid_leave_hours:null,unpaidDays:0,unpaidHours:0,codes:[],status:"presenza o causale registrata"};
+  });
+  const shifts=[
+    ...workDays.map(day=>({date:"2026-09-"+day,type:"turno",start_time:"06:00",end_time:"14:00",post:"POSTAZIONE TEST"})),
+    ...ferieDays.map(day=>({date:"2026-09-"+day,type:"ferie",post:""})),
+    ...[...restDays].map(([day,type])=>({date:"2026-09-"+day,type,post:""}))
+  ];
+  const parsedPayroll={
+    attendance:{period:"SETTEMBRE 2026",totals:{ordinary:94.25,ferie:79.75,straordinario:6.5},days},
+    payroll_items:[]
+  };
+  const report=buildLabourConsultantReport({section:"gpg",level:"4",competenceDate:"2026-09-01",shifts,parsedPayroll,scheduleSystem:"6+1+1"});
+  assert.equal(report.provisional.fixedEntitlement.status,"calculated");
+  assert.equal(report.provisional.fixedEntitlement.requiredHours,174);
+  assert.match(report.provisional.fixedEntitlement.requiredHoursSource,/programmazione completa 6\+1\+1/);
+  assert.equal(report.provisional.fixedEntitlement.unpaidDeduction,0);
+});
+
+test("HV17 roster reconstruction rejects a date classified as both rest and paid leave", () => {
+  const days = Array.from({ length: 30 }, (_, index) => {
+    const date = "2026-09-" + String(index + 1).padStart(2, "0");
+    return index === 0
+      ? { date, ordinary_hours: 0, ferie_hours: null, paid_leave_hours: null, codes: [], status: "nessuna presenza o causale indicata" }
+      : { date, ordinary_hours: 0, ferie_hours: 7.25, codes: ["FE"], status: "ferie" };
+  });
+  const shifts = [
+    { date: "2026-09-01", type: "riposo" },
+    { date: "2026-09-01", type: "ferie" },
+    ...Array.from({ length: 29 }, (_, index) => ({
+      date: "2026-09-" + String(index + 2).padStart(2, "0"),
+      type: "ferie"
+    }))
+  ];
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-01",
+    shifts, scheduleSystem: "6+1+1",
+    parsedPayroll: { attendance: { period: "SETTEMBRE 2026", days }, payroll_items: [] }
+  });
+  assert.notEqual(report.provisional.fixedEntitlement.requiredHours, 217.5);
+  assert.doesNotMatch(report.provisional.fixedEntitlement.requiredHoursSource || "", /programmazione completa 6\+1\+1/);
+});
+
+test("Securpol settembre: una programmazione incompleta non produce un monte ore mensile stimato", () => {
+  const days=Array.from({length:30},(_,index)=>({
+    date:"2026-09-"+String(index+1).padStart(2,"0"),
+    ordinary_hours:0,overtime_hours:0,ferie_hours:null,paid_leave_hours:null,
+    unpaidDays:0,unpaidHours:0,codes:[],status:"nessuna presenza o causale indicata"
+  }));
+  const shifts=Array.from({length:29},(_,index)=>({
+    date:"2026-09-"+String(index+1).padStart(2,"0"),
+    type:index%3===0?"riposo": "turno",start_time:index%3===0?"":"06:00",end_time:index%3===0?"":"14:00"
+  }));
+  const report=buildLabourConsultantReport({
+    section:"gpg",level:"4",competenceDate:"2026-09-01",shifts,scheduleSystem:"6+1+1",
+    parsedPayroll:{attendance:{period:"SETTEMBRE 2026",days},values:{},evidence:{},payroll_items:[]}
+  });
+  assert.equal(report.provisional.fixedEntitlement.status,"incomplete");
+  assert.equal(report.provisional.fixedEntitlement.requiredHours ?? null,null);
 });
 
 test("HV17 art. 113 never uses the 173 hourly divisor as proof of the monthly schedule", () => {
@@ -980,5 +1103,117 @@ test("HV17 art. 113 never uses the 173 hourly divisor as proof of the monthly sc
     parsedPayroll: { attendance: { period: "SETTEMBRE 2026", totals: { ordinary: 240 }, days }, payroll_items: [] }
   });
   assert.equal(report.provisional.fixedEntitlement.status, "incomplete");
-  assert.match(report.provisional.fixedEntitlement.note, /divisore 173 serve a calcolare la quota oraria/);
+  assert.match(report.provisional.fixedEntitlement.note, /divisore 173 non dimostra da solo/);
+});
+
+
+test("Securpol settembre: le sei giornate vuote dello statino non vengono trasformate automaticamente in riposi", () => {
+  const ferie = new Set(["01","04","05","06","07","08","09","12","13","14","15"]);
+  const lavorate = new Set(["16","17","18","20","21","22","23","24","25","26","28","29","30"]);
+  const straordinario = new Map([
+    ["16",0.75],["17",4.75],["18",1.5],["20",0.75],["21",4.75],["22",0.75],
+    ["23",0.75],["24",4.75],["25",4.75],["26",2.75],["28",4.75],["29",4.75],["30",4.75]
+  ]);
+  const days = Array.from({length:30},(_,index)=>{
+    const day=String(index+1).padStart(2,"0");
+    const date="2026-09-"+day;
+    if(ferie.has(day)) return {date,ordinary_hours:null,overtime_hours:null,ferie_hours:7.25,codes:["FE"],status:"presenza o causale registrata"};
+    if(lavorate.has(day)) return {date,ordinary_hours:7.25,overtime_hours:straordinario.get(day),ferie_hours:null,codes:[],status:"presenza o causale registrata"};
+    return {date,ordinary_hours:null,overtime_hours:null,ferie_hours:null,codes:[],status:"nessuna presenza o causale indicata"};
+  });
+  const report=buildLabourConsultantReport({
+    section:"gpg",level:"4",competenceDate:"2026-09-01",
+    parsedPayroll:{attendance:{period:"SETTEMBRE 2026",totals:{ordinary:94.25,ferie:79.75,straordinario:40.5},days},payroll_items:[]}
+  });
+  assert.equal(report.provisional.fixedEntitlement.status,"incomplete");
+  assert.match(report.provisional.fixedEntitlement.note,/giornate senza ore né causale/);
+});
+
+
+test("compares official gross, deductions and net with the archived previous payslip", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-10-01",
+    parsedPayroll: {
+      payroll_items: [
+        { label: "TOTALE COMPETENZE", competence: "1.600,00" },
+        { label: "TOTALE TRATTENUTE", withholding: "300,00" },
+        { label: "NETTO DEL MESE", competence: "1.300,00" }
+      ]
+    },
+    previousReport: {
+      competenceDate: "2026-09-01",
+      payroll: {
+        summary: {
+          grossCompetence: "1.500,00",
+          totalWithholding: "280,00",
+          netPay: "1.220,00"
+        }
+      }
+    }
+  });
+  assert.equal(report.monthComparison.status, "compared");
+  assert.deepEqual(report.monthComparison.items.map(item => item.difference), [100, 20, 80]);
+  assert.deepEqual(report.monthComparison.items.map(item => item.previous), [1500, 280, 1220]);
+  assert.equal(report.monthComparison.previousCompetence, "2026-09-01");
+});
+
+test("does not turn missing previous-month payroll totals into zero in the comparison", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-10-01",
+    parsedPayroll: {
+      payroll_items: [
+        { label: "TOTALE COMPETENZE", competence: "1.600,00" },
+        { label: "TOTALE TRATTENUTE", withholding: "300,00" },
+        { label: "NETTO DEL MESE", competence: "1.300,00" }
+      ]
+    },
+    previousReport: {
+      competenceDate: "2026-09-01",
+      payroll: { summary: { grossCompetence: null, totalWithholding: null, netPay: null } }
+    }
+  });
+  assert.equal(report.monthComparison.status, "incomplete");
+  assert.deepEqual(report.monthComparison.items.map(item => item.difference), [null, null, null]);
+});
+
+test("recognizes explicit vigilanza fissa wording from imported shift description and calculates fixed night allowance", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-01",
+    shifts: [{
+      date: "2026-09-18",
+      type: "turno",
+      start_time: "22:00",
+      end_time: "06:00",
+      description: "VIGILANZA FISSA NOTTURNA",
+      post: "Ingresso principale"
+    }]
+  });
+  const allowance = report.fixedAllowances.items.find(item => item.code === "night_allowance_fixed");
+  assert.ok(allowance);
+  assert.equal(allowance.amountCents, 418);
+  assert.equal(report.fixedAllowances.pending.some(item => item.status === "post_type_not_confirmed"), false);
+});
+
+test("recognizes vigilanza fissa notturna when the imported PDF stores the wording in postazione", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-01",
+    shifts: [{
+      date: "2026-09-19",
+      type: "turno",
+      start_time: "22:00",
+      end_time: "06:00",
+      postazione: "VIGILANZA FISSA NOTTURNA"
+    }]
+  });
+  const allowance = report.fixedAllowances.items.find(item => item.code === "night_allowance_fixed");
+  assert.ok(allowance, "la dicitura presente in postazione deve attivare il riconoscimento del servizio fisso");
+  assert.equal(allowance.amountCents, 418);
 });

@@ -111,6 +111,8 @@ NETTO DEL MESE 1.643,00`;
   assert.match(payroll.profile.role, /GUARDIA PART/);
   assert.equal(payroll.values.paga_base, 1468.88);
   assert.equal(payroll.values.scatti, 84.52);
+  assert.match(payroll.evidence.paga_base, /PAGA BASE.*1\.468,88000/i);
+  assert.match(payroll.evidence.scatti, /SCATTI.*84,52000/i);
   const items = payroll.payroll_items;
   const find = label => items.find(x => x.label === label);
   assert.equal(find("Retribuzione")?.competence, 896.19);
@@ -223,6 +225,77 @@ test("classifica separatamente le addizionali regionali e comunali e l'IRPEF", (
   ]);
 });
 
+test("Securpol layout: conserva paga base e scatti quando seguono voci straordinario", () => {
+  const payrollText = `SECURPOL SPA
+PERIODO DI RIFERIMENTO Settembre 2026
+Livello 4 CNEL HV17
+Ore ordinarie 87,00
+Ore straordinarie 6,00
+Paga base 1.234,56000 Scatti 45,67000
+Z40030 Straordinario 30% 10,12345 6,00000 ORE 60,74
+001367 RIPOSI NON GODUTI 40% 70,00000 1,00000 GG 70,00`;
+  const statinoText = `Settembre 2026
+LU 1 FE 7,15
+MA 2
+ME 3 7,15 0,30 ST 0,30
+Ore ordinarie 87,00hm FE FERIE 72,30hm ST STRAORDINARIO 6,00hm`;
+  const payroll = __test.parsePayroll(payrollText, [], statinoText);
+  assert.equal(payroll.profile.company, "SECURPOL");
+  assert.equal(payroll.profile.cnel, "HV17");
+  assert.equal(payroll.profile.level, "4");
+  assert.equal(payroll.values.paga_base, 1234.56);
+  assert.equal(payroll.values.scatti, 45.67);
+  assert.match(payroll.evidence.paga_base, /PAGA BASE.*1\.234,56000/i);
+  assert.match(payroll.evidence.scatti, /SCATTI.*45,67000/i);
+  assert.equal(payroll.values.ore_mensili, undefined);
+  assert.equal(payroll.evidence.ore_mensili, undefined);
+});
+
+test("Securpol: ricompone un mese completo distinguendo turni, ferie e riposi", () => {
+  const roster = `PERIODO: 01/09/2026 - 30/09/2026
+01/09/26 MAR FERIE - DA PIANO FERIE AZ
+02/09/26 MER TURNO DI RIPOSO
+03/09/26 GIO 06,00 14,00 VIGILANZA FISSA POSTAZIONE TEST
+04/09/26 VEN 06,00 14,00 VIGILANZA FISSA POSTAZIONE TEST
+05/09/26 SAB FERIE - DA PIANO FERIE AZ
+06/09/26 DOM FERIE - DA PIANO FERIE AZ
+07/09/26 LUN 06,00 14,00 VIGILANZA FISSA POSTAZIONE TEST
+08/09/26 MAR 06,00 14,00 VIGILANZA FISSA POSTAZIONE TEST
+09/09/26 MER FERIE - DA PIANO FERIE AZ
+10/09/26 GIO FERIE - DA PIANO FERIE AZ
+11/09/26 VEN 06,00 14,00 VIGILANZA FISSA POSTAZIONE TEST
+12/09/26 SAB 06,00 14,00 VIGILANZA FISSA POSTAZIONE TEST
+13/09/26 DOM FERIE - DA PIANO FERIE AZ
+14/09/26 LUN FERIE - DA PIANO FERIE AZ
+15/09/26 MAR 06,00 14,00 VIGILANZA FISSA POSTAZIONE TEST
+16/09/26 MER 06,00 14,00 VIGILANZA FISSA POSTAZIONE TEST
+17/09/26 GIO FERIE - DA PIANO FERIE AZ
+18/09/26 VEN FERIE - DA PIANO FERIE AZ
+19/09/26 SAB 06,00 14,00 VIGILANZA FISSA POSTAZIONE TEST
+20/09/26 DOM 06,00 14,00 VIGILANZA FISSA POSTAZIONE TEST
+21/09/26 LUN FERIE - DA PIANO FERIE AZ
+22/09/26 MAR RIPOSO COMPENSATIVO (6+1+1)
+23/09/26 MER 06,00 14,00 VIGILANZA FISSA POSTAZIONE TEST
+24/09/26 GIO 06,00 14,00 VIGILANZA FISSA POSTAZIONE TEST
+25/09/26 VEN RIPOSO COMPENSATIVO (6+1+1)
+26/09/26 SAB TURNO DI RIPOSO
+27/09/26 DOM RIPOSO COMPENSATIVO (6+1+1)
+28/09/26 LUN RIPOSO COMPENSATIVO (6+1+1)
+29/09/26 MAR TURNO DI RIPOSO
+30/09/26 MER TURNO DI RIPOSO`;
+  const shifts = __test.parseShifts(roster);
+  const dates = [...new Set(shifts.map(item => item.date))].sort();
+  const workDates = [...new Set(shifts.filter(item => item.type === "turno").map(item => item.date))];
+  const leaveDates = [...new Set(shifts.filter(item => item.type === "ferie").map(item => item.date))];
+  const restDates = [...new Set(shifts.filter(item => ["riposo","riposo_compensativo"].includes(item.type)).map(item => item.date))];
+  const shiftHours = Math.round(shifts.filter(item => item.type === "turno").reduce((sum,item) => sum + item.hours,0)*100)/100;
+  assert.equal(dates.length, 30);
+  assert.equal(workDates.length, 12);
+  assert.equal(leaveDates.length, 10);
+  assert.equal(restDates.length, 8);
+  assert.equal(shiftHours, 96);
+});
+
 test("Securpol: legge lo statino presenze della prima pagina senza trasformare le giornate vuote in riposi", () => {
   const statino = `Settembre 2026
 MA 1 FE 7,15
@@ -317,6 +390,7 @@ FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES.
   assert.equal(payroll.profile.role, "PORTIERE PRIVATO");
   assert.equal(payroll.profile.level, "4");
   assert.equal(payroll.values.ore_mensili, 173);
+  assert.match(payroll.evidence.ore_mensili, /ORE CCNL.*173,00/i);
   assert.equal(payroll.values.paga_base, 1281.43);
   assert.equal(payroll.values.scatti, 15);
   const items = payroll.payroll_items;
@@ -1142,4 +1216,137 @@ test("lo statino conserva le ore ordinarie quando la riga include anche straordi
 LU 1 8,00 2,00 ST`);
   assert.equal(parsed.days[0].ordinary_hours, 8);
   assert.equal(parsed.days[0].overtime_hours, 2);
+});
+
+
+test("G4: conserva quantità e unità in giorni nella riga del lavoro ordinario", () => {
+  const text = `G4 VIGILANZA S.P.A.
+PERIODO DI RIFERIMENTO SETTEMBRE 2026
+HV17
+000001 LAVORO ORDINARIO (giorni) 22,00 58,92864 1.296,43`;
+  const item = __test.parsePayroll(text).payroll_items.find(row => /LAVORO ORDINARIO/i.test(row.label));
+  assert.ok(item, "riga ordinaria G4 non riconosciuta");
+  assert.equal(item.quantity, "22,00");
+  assert.equal(item.unit, "GIORNI");
+  assert.equal(item.base, "58,92864");
+  assert.equal(item.competence, 1296.43);
+});
+
+
+test("Securpol Zucchetti: ricostruisce tutte le 30 righe dello statino mensile senza inventare i riposi", () => {
+  const statino = `PERIODO DI RIFERIMENTO Settembre 2026
+MA 1 FE 7,15
+ME 2
+GI 3
+VE 4 FE 7,15
+SA 5 FE 7,15
+DO 6 FE 7,15
+LU 7 FE 7,15
+MA 8 FE 7,15
+ME 9 FE 7,15
+GI 10
+VE 11
+SA 12 FE 7,15
+DO 13 FE 7,15
+LU 14 FE 7,15
+MA 15 FE 7,15
+ME 16 7,15 0,45 ST 0,45
+GI 17 7,15 4,45 ST 4,45
+VE 18 7,15 1,30 ST 1,30
+SA 19
+DO 20 7,15 0,45 ST 0,45
+LU 21 7,15 4,45 ST 4,45
+MA 22 7,15 0,45 ST 0,45
+ME 23 7,15 0,45 ST 0,45
+GI 24 7,15 4,45 ST 4,45
+VE 25 7,15 4,45 ST 4,45
+SA 26 7,15 2,45 ST 2,45
+DO 27
+LU 28 7,15 4,45 ST 4,45
+MA 29 7,15 4,45 ST 4,45
+ME 30 7,15 4,45 ST 4,45
+Ore ordinarie 94,15hm FE FERIE 79,45hm ST STRAORDINARIO 40,30hm`;
+  const attendance = __test.parsePayrollAttendanceFromText(statino);
+  assert.equal(attendance.period, "SETTEMBRE 2026");
+  assert.equal(attendance.days.length, 30);
+  assert.deepEqual(attendance.totals, {
+    ordinary: 94.25, ferie: 79.75, straordinario: 40.5,
+    straordinario_feriale: 40.5, straordinario_festivo: null
+  });
+  assert.equal(attendance.days.find(day => day.date === "2026-09-16").ordinary_hours, 7.25);
+  assert.equal(attendance.days.find(day => day.date === "2026-09-16").overtime_hours, 0.75);
+  for (const date of ["2026-09-02", "2026-09-03", "2026-09-10", "2026-09-11", "2026-09-19", "2026-09-27"]) {
+    const row = attendance.days.find(day => day.date === date);
+    assert.ok(row);
+    assert.equal(row.status, "nessuna presenza o causale indicata");
+    assert.deepEqual(row.codes, []);
+  }
+});
+
+
+test("Securpol: legge le righe giornaliere dello statino settembre e lascia vuote le date senza causale", () => {
+  const statino = `STATINO PRESENZE SETTEMBRE 2026
+MA 1 FE 7,15
+ME 2
+GI 3
+VE 4 FE 7,15
+SA 5 FE 7,15
+DO 6 FE 7,15
+LU 7 FE 7,15
+MA 8 FE 7,15
+ME 9 FE 7,15
+GI 10
+VE 11
+SA 12 FE 7,15
+DO 13 FE 7,15
+LU 14 FE 7,15
+MA 15 FE 7,15
+ME 16 7,15 0,45 ST 0,45
+GI 17 7,15 4,45 ST 4,45
+VE 18 7,15 1,30 ST 1,30
+SA 19
+DO 20 7,15 0,45 ST 0,45
+LU 21 7,15 4,45 ST 4,45
+MA 22 7,15 0,45 ST 0,45
+ME 23 7,15 0,45 ST 0,45
+GI 24 7,15 4,45 ST 4,45
+VE 25 7,15 4,45 ST 4,45
+SA 26 7,15 2,45 ST 2,45
+DO 27
+LU 28 7,15 4,45 ST 4,45
+MA 29 7,15 4,45 ST 4,45
+ME 30 7,15 4,45 ST 4,45
+ORE ORDINARIE 94,15hm FE FERIE 79,45hm ST STRAORDINARIO 40,30hm`;
+  const parsed = __test.parsePayrollAttendanceFromText(statino, "SETTEMBRE 2026");
+  assert.equal(parsed.period, "SETTEMBRE 2026");
+  assert.equal(parsed.days.length, 30);
+  assert.equal(parsed.totals.ordinary, 94.25);
+  assert.equal(parsed.totals.ferie, 79.75);
+  assert.equal(parsed.totals.straordinario, 40.5);
+  assert.equal(parsed.days.find(day => day.date === "2026-09-16").ordinary_hours, 7.25);
+  assert.equal(parsed.days.find(day => day.date === "2026-09-16").overtime_hours, 0.75);
+  for (const date of ["2026-09-02", "2026-09-03", "2026-09-10", "2026-09-11", "2026-09-19", "2026-09-27"]) {
+    const row = parsed.days.find(day => day.date === date);
+    assert.ok(row);
+    assert.equal(row.status, "nessuna presenza o causale indicata");
+    assert.deepEqual(row.codes, []);
+  }
+});
+
+
+test("il lettore conserva le qualifiche di servizio esplicite per le indennità GPG", () => {
+  const raw = ["PERIODO: 11/12/2026 - 14/12/2026",
+    "11/12/26 VEN 22,00 6,00 VIGILANZA FISSA POSTAZIONE A",
+    "12/12/26 SAB 22,00 6,00 VIGILANZA FISSA RONDA ISPETTIVA POSTAZIONE B",
+    "13/12/26 DOM 06,00 14,00 TRASPORTO VALORI POSTAZIONE C",
+    "14/12/26 LUN 06,00 14,00 PIANTONAMENTO BANCARIO ANTIRAPINA POSTAZIONE D"].join("\n");
+  const shifts = shift444.parseShifts(raw);
+  assert.equal(shifts.length, 4);
+  assert.equal(shifts[0].is_piantonato, true);
+  assert.equal(shifts[0].service_type_evidence, "VIGILANZA FISSA");
+  assert.equal(shifts[1].is_piantonato, undefined, "una ronda non deve diventare piantonamento fisso");
+  assert.equal(shifts[2].is_road_transport, true);
+  assert.equal(shifts[2].service_type_evidence, "TRASPORTO VALORI");
+  assert.equal(shifts[3].is_bank_anti_robbery, true);
+  assert.equal(shifts[3].service_type_evidence, "PIANTONAMENTO BANCARIO ANTIRAPINA");
 });

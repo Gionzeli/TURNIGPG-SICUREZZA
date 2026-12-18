@@ -28,6 +28,18 @@ test("tutti gli import locali diretti dell'app sono precaricati", () => {
   assert.deepEqual(missing, [], "Import locali non presenti nel precache");
 });
 
+test("i moduli caricati dal Consulente e dal lettore hanno tutte le dipendenze statiche precaricate", () => {
+  const assets = new Set(precacheAssets().map(asset => asset.split("?")[0].replace(/^\.\//, "")));
+  const engine = readFileSync(new URL("../src/core/payroll/labour-consultant-engine.mjs", import.meta.url), "utf8");
+  const reader = readFileSync(new URL("../local-document-reader.js", import.meta.url), "utf8");
+  const engineImports = [...engine.matchAll(/from\s*["']\.\/([^"']+)["']/g)]
+    .map(match => "src/core/payroll/" + match[1].split("?")[0]);
+  const readerImports = [...reader.matchAll(/from\s*["']\.\/([^"']+)["']/g)]
+    .map(match => match[1].split("?")[0]);
+  const missing = [...new Set([...engineImports, ...readerImports].filter(path => !assets.has(path)))];
+  assert.deepEqual(missing, [], "Dipendenze statiche del Consulente/lettore non precaricate");
+});
+
 test("l'installazione è fail-closed e non attiva una cache incompleta", () => {
   assert.match(sw, /await Promise\.all\(ASSETS\.filter/);
   assert.doesNotMatch(sw, /Promise\.allSettled/);
@@ -41,4 +53,7 @@ test("versione app, cache e registrazione Service Worker sono allineate", () => 
   assert.ok(appVersion && cacheVersion && registrationVersion, "Versione PWA non rilevata");
   assert.equal(cacheVersion, appVersion);
   assert.equal(registrationVersion, appVersion);
+  for (const moduleName of ["local-document-reader.js", "labour-consultant-engine.mjs"]) {
+    assert.ok(html.includes(moduleName + "?v=" + appVersion), "Cache query non allineata per " + moduleName);
+  }
 });
