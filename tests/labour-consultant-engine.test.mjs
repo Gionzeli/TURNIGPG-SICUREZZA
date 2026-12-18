@@ -1290,3 +1290,20 @@ test("stops fixed accrual before the first missing attendance date", () => {
   assert.equal(report.provisional.fixedAccrualToDate.asOfDate, "2026-12-03");
   assert.equal(report.provisional.fixedAccrualToDate.payableDayUnits, 3);
 });
+
+
+test("excludes future scheduled Sundays from hours and premiums already accrued", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-12-01",
+    analysisAsOfDate: "2026-12-18",
+    shifts: [
+      { date: "2026-12-13", type: "turno", start_time: "06:00", end_time: "14:00", post: "Postazione" },
+      { date: "2026-12-20", type: "turno", start_time: "06:00", end_time: "22:00", post: "Postazione" }
+    ]
+  });
+  assert.equal(report.time.totals.sundayMinutes, 480);
+  assert.equal(report.premiumAllocation.sunday.minutes, 480);
+  assert.equal(report.time.days.some(day => day.date === "2026-12-20"), false);
+});
