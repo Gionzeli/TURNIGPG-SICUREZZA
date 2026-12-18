@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.580",
+    "d": "2026-12-18",
+    "t": "Consulente: storico cedolini per i mesi successivi",
+    "b": "Il Consulente riutilizza gli ultimi tre cedolini già presenti nell’archivio locale come storico e riferimento per i mesi senza cedolino corrente. Il confronto usa l’ultimo cedolino precedente disponibile, anche quando manca la competenza immediatamente precedente. I valori osservati nei cedolini restano distinti dai minimi CCNL verificati. Nessun archivio nuovo e nessuna reimportazione."
+  },
+  {
     "v": "3.579",
     "d": "2026-12-18",
     "t": "Collegamento corretto dei cedolini archiviati",
