@@ -33,7 +33,86 @@ const HV17_MONTH_NUMBERS = Object.freeze({
   gennaio:1, febbraio:2, marzo:3, aprile:4, maggio:5, giugno:6,
   luglio:7, agosto:8, settembre:9, ottobre:10, novembre:11, dicembre:12
 });
-function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, competenceDate, payrollMonthlyHoursEvidence = null) {
+function mergeRosterIntoAttendanceRows(rows, rosterRecords) {
+  const byDate = new Map();
+  for (const item of Array.isArray(rosterRecords) ? rosterRecords : []) {
+    const date = String(item?.date || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    const group = byDate.get(date) || [];
+    group.push(item);
+    byDate.set(date, group);
+  }
+  return rows.map(row => {
+    const date = String(row?.date || "");
+    const status = String(row?.status || "").toLowerCase();
+    const hasSourceEvidence =
+      (Number.isFinite(Number(row?.ordinary_hours)) && Number(row.ordinary_hours) > 0) ||
+      (Number.isFinite(Number(row?.overtime_hours)) && Number(row.overtime_hours) > 0) ||
+      (Number.isFinite(Number(row?.ferie_hours)) && Number(row.ferie_hours) > 0) ||
+      (Number.isFinite(Number(row?.paid_leave_hours)) && Number(row.paid_leave_hours) > 0) ||
+      (Array.isArray(row?.codes) && row.codes.length > 0) ||
+      (status && !status.includes("nessuna presenza"));
+    if (hasSourceEvidence) return row;
+    const roster = byDate.get(date) || [];
+    const types = new Set(roster.map(item => String(item?.type || "").toLowerCase()));
+    if (types.has("riposo") || types.has("riposo_compensativo") || types.has("smonto")) {
+      return { ...row, codes: [...(Array.isArray(row.codes) ? row.codes : []), "RIPOSO"], status: "RIPOSO PROGRAMMATO NEL FOGLIO TURNI" };
+    }
+    if (types.has("ferie")) {
+      return { ...row, codes: [...(Array.isArray(row.codes) ? row.codes : []), "FE"], status: "FERIE PROGRAMMATE NEL FOGLIO TURNI" };
+    }
+    if (types.has("permesso")) {
+      return { ...row, codes: [...(Array.isArray(row.codes) ? row.codes : []), "PE"], status: "PERMESSO PROGRAMMATO NEL FOGLIO TURNI" };
+    }
+    if (types.has("turno")) {
+      return { ...row, status: "TURNO PROGRAMMATO NEL FOGLIO TURNI" };
+    }
+    return row;
+  });
+}
+
+function deriveMonthlyHoursFromRoster(attendanceData, rosterRecords, month, daysInMonth, scheduleSystem) {
+  if (scheduleSystem !== "6+1+1" || !Array.isArray(rosterRecords) || !Array.isArray(attendanceData?.days)) return null;
+  const byDate = new Map();
+  for (const item of rosterRecords) {
+    const date = String(item?.date || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date.slice(0, 7) !== month) return null;
+    const group = byDate.get(date) || [];
+    group.push(item);
+    byDate.set(date, group);
+  }
+  if (byDate.size !== daysInMonth) return null;
+  const allowed = new Set(["turno", "ferie", "permesso", "riposo", "riposo_compensativo", "smonto"]);
+  for (const group of byDate.values()) {
+    const types = new Set(group.map(item => String(item?.type || "").toLowerCase()));
+    if ([...types].some(type => !allowed.has(type))) return null;
+    const hasRest = ["riposo", "riposo_compensativo", "smonto"].some(type => types.has(type));
+    const hasWork = types.has("turno");
+    if (hasRest && hasWork) return null;
+  }
+  const attendanceByDate = new Map(attendanceData.days.map(day => [String(day?.date || ""), day]));
+  const ferieDates = [...byDate.entries()].filter(([, group]) => group.some(item => String(item?.type || "").toLowerCase() === "ferie")).map(([date]) => date);
+  if (!ferieDates.length) return null;
+  const dailyFerieHours = ferieDates.map(date => Number(attendanceByDate.get(date)?.ferie_hours));
+  if (dailyFerieHours.some(value => !Number.isFinite(value) || value <= 0)) return null;
+  const standardDayHours = dailyFerieHours[0];
+  if (dailyFerieHours.some(value => Math.abs(value - standardDayHours) > 0.01)) return null;
+  const scheduledWorkDates = [...byDate.entries()].filter(([date, group]) => {
+    const types = new Set(group.map(item => String(item?.type || "").toLowerCase()));
+    if (types.has("turno") || types.has("ferie")) return true;
+    return types.has("permesso") && Number(attendanceByDate.get(date)?.paid_leave_hours) > 0;
+  }).map(([date]) => date);
+  if (!scheduledWorkDates.length) return null;
+  const value = Number((scheduledWorkDates.length * standardDayHours).toFixed(2));
+  return {
+    value,
+    source: "programmazione completa 6+1+1 e ore giornaliere di ferie verificate nello statino",
+    scheduledWorkDays: scheduledWorkDates.length,
+    standardDayHours
+  };
+}
+
+function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, competenceDate, payrollMonthlyHoursEvidence = null, rosterRecords = [], scheduleSystem = null) {
   const month = String(competenceDate || "").slice(0, 7);
   const [yearText, monthText] = month.split("-");
   const monthNumber = Number(monthText);
@@ -41,7 +120,8 @@ function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, compe
   const daysInMonth = monthName ? new Date(Date.UTC(Number(yearText), monthNumber, 0)).getUTCDate() : 0;
   const periodMatch = String(attendanceData?.period || "").toLowerCase().match(/(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\s+(20\d{2})/);
   const period = periodMatch ? Number(periodMatch[2]) + "-" + String(HV17_MONTH_NUMBERS[periodMatch[1]]).padStart(2, "0") : "";
-  const rows = Array.isArray(attendanceData?.days) ? attendanceData.days : attendanceRecords;
+  const sourceRows = Array.isArray(attendanceData?.days) ? attendanceData.days : attendanceRecords;
+  const rows = Array.isArray(sourceRows) ? mergeRosterIntoAttendanceRows(sourceRows, rosterRecords) : sourceRows;
   const incomplete = note => ({ coverageComplete:false, coveragePeriod:month, days:[], note });
   if (!daysInMonth || period !== month || !Array.isArray(rows) || rows.length !== daysInMonth) {
     return incomplete("Lo statino non identifica e copre tutte le giornate della competenza. Non considero le righe mancanti come riposi.");
@@ -88,10 +168,13 @@ function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, compe
   const hasAttendanceHours = Number.isFinite(attendanceHours) && attendanceHours > 0;
   const hasVerifiedPayrollHours = payrollMonthlyHoursEvidence?.verified === true &&
     Number.isFinite(payrollHours) && payrollHours > 0;
-  const requiredHours = hasAttendanceHours ? attendanceHours : hasVerifiedPayrollHours ? payrollHours : NaN;
-  const requiredHoursSource = hasAttendanceHours ? "statino/registro contrattuale" : hasVerifiedPayrollHours ? "voce ORE CCNL stampata nel cedolino" : null;
+  const rosterDerivedHours = deriveMonthlyHoursFromRoster(attendanceData, rosterRecords, month, daysInMonth, scheduleSystem);
+  const requiredHours = hasAttendanceHours ? attendanceHours : hasVerifiedPayrollHours ? payrollHours : rosterDerivedHours?.value ?? NaN;
+  const requiredHoursSource = hasAttendanceHours ? "statino/registro contrattuale" :
+    hasVerifiedPayrollHours ? "voce ORE CCNL stampata nel cedolino" :
+    rosterDerivedHours?.source || null;
   if (!Number.isFinite(requiredHours) || requiredHours <= 0) {
-    return incomplete("Manca il monte ore contrattuale effettivo previsto per questo mese. Posso usare il valore del registro presenze oppure una voce ORE CCNL leggibile e verificata sul cedolino. Il divisore 173 serve a calcolare la quota oraria, ma non dimostra da solo il completamento dell'orario mensile.");
+    return incomplete("Manca il monte ore contrattuale effettivo previsto per questo mese. Posso usare il valore del registro, la voce ORE CCNL del cedolino oppure ricostruirlo da una programmazione mensile completa con ore giornaliere di ferie verificate. Il divisore 173 non dimostra da solo il completamento dell'orario mensile.");
   }
   const totalCoveredHours = ordinaryHours + paidHours;
   if (totalCoveredHours + 0.01 < requiredHours) {
@@ -486,7 +569,7 @@ export function buildLabourConsultantReport({
       ? { value: payrollMonthlyHoursValue, verified: true }
       : null;
   const verifiedAttendanceRegister = verifiedHv17AttendanceRegister(
-    parsedPayroll?.attendance || null, attendanceRecords, competenceDate, payrollMonthlyHoursEvidence
+    parsedPayroll?.attendance || null, attendanceRecords, competenceDate, payrollMonthlyHoursEvidence, restCycle, scheduleSystem
   );
   const monthlyFixedEntitlement = calculateHv17MonthlyFixedEntitlement({
     monthlyFixedCents: salary.fixedMonthlyCents,

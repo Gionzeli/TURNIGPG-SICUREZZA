@@ -966,7 +966,74 @@ test("HV17 art. 113 accepts monthly hours only from an explicitly labelled ORE C
     parsedPayroll: { ...base.parsedPayroll, evidence: { ore_mensili: "ORE MENSILI 180,00" } }
   });
   assert.equal(unlabelled.provisional.fixedEntitlement.status, "incomplete");
-  assert.match(unlabelled.provisional.fixedEntitlement.note, /ORE CCNL leggibile.*divisore 173 serve a calcolare/);
+  assert.match(unlabelled.provisional.fixedEntitlement.note, /voce ORE CCNL.*programmazione mensile completa.*divisore 173 non dimostra/);
+});
+
+test("HV17 art. 113: ORE CCNL G4 without the daily attendance register does not prove full-month coverage", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-01",
+    parsedPayroll: {
+      attendance: null,
+      values: { ore_mensili: 173 },
+      evidence: { ore_mensili: "ORE CCNL · 173,00" },
+      payroll_items: []
+    }
+  });
+  assert.equal(report.provisional.fixedEntitlement.status, "incomplete");
+  assert.match(report.provisional.fixedEntitlement.note, /statino non identifica e copre tutte le giornate/);
+});
+
+test("Securpol: ricostruisce il monte ore da un mese completo e ore ferie verificate", () => {
+  const workDays=["03","04","07","08","11","12","15","16","19","20","23","24"];
+  const ferieDays=["01","05","06","09","10","13","14","17","18","21"];
+  const restDays=new Map([["02","riposo"],["22","riposo_compensativo"],["25","riposo_compensativo"],["26","riposo"],["27","riposo_compensativo"],["28","riposo_compensativo"],["29","riposo"],["30","riposo"]]);
+  const workSet=new Set(workDays), ferieSet=new Set(ferieDays);
+  const days=Array.from({length:30},(_,index)=>{
+    const day=String(index+1).padStart(2,"0"),date="2026-09-"+day;
+    if(ferieSet.has(day)) return {date,ordinary_hours:null,overtime_hours:null,ferie_hours:7.25,paid_leave_hours:null,unpaidDays:0,unpaidHours:0,codes:["FE"],status:"presenza o causale registrata"};
+    if(workSet.has(day)) return {date,ordinary_hours:7.25,overtime_hours:0.5,ferie_hours:null,paid_leave_hours:null,unpaidDays:0,unpaidHours:0,codes:[],status:"presenza o causale registrata"};
+    return {date,ordinary_hours:null,overtime_hours:null,ferie_hours:null,paid_leave_hours:null,unpaidDays:0,unpaidHours:0,codes:[],status:"nessuna presenza o causale indicata"};
+  });
+  const shifts=[
+    ...workDays.map(day=>({date:"2026-09-"+day,type:"turno",start_time:"06:00",end_time:"14:00",post:"POSTAZIONE TEST"})),
+    ...ferieDays.map(day=>({date:"2026-09-"+day,type:"ferie",post:""})),
+    ...[...restDays].map(([day,type])=>({date:"2026-09-"+day,type,post:""}))
+  ];
+  const parsedPayroll={
+    attendance:{period:"SETTEMBRE 2026",totals:{ordinary:87,ferie:72.5,straordinario:6},days},
+    values:{paga_base:1234.56,scatti:45.67},
+    evidence:{paga_base:"Paga base · 1.234,56000",scatti:"Scatti · 45,67000"},
+    payroll_items:[]
+  };
+  const salaryComponents=[
+    {id:"test-base",ccnl:"HV17",section:"gpg",level:"4",code:"base_pay",amountCents:123456,unit:"EUR_PER_MONTH",status:"user_confirmed",sourceType:"payslip_observation",effectiveFrom:"2026-09-01"},
+    {id:"test-step",ccnl:"HV17",section:"gpg",level:"4",code:"seniority_step",amountCents:4567,unit:"EUR_PER_MONTH",status:"user_confirmed",sourceType:"payslip_observation",effectiveFrom:"2026-09-01"}
+  ];
+  const report=buildLabourConsultantReport({section:"gpg",level:"4",competenceDate:"2026-09-01",shifts,parsedPayroll,salaryComponents,scheduleSystem:"6+1+1"});
+  assert.equal(report.provisional.fixedEntitlement.status,"calculated");
+  assert.equal(report.provisional.fixedEntitlement.requiredHours,159.5);
+  assert.match(report.provisional.fixedEntitlement.requiredHoursSource,/programmazione completa 6\+1\+1/);
+  assert.equal(report.provisional.fixedEntitlement.monthlyFixed,1280.23);
+  assert.equal(report.provisional.fixedEntitlement.fixedEntitlement,1280.23);
+  assert.equal(report.provisional.fixedEntitlement.unpaidDeduction,0);
+});
+
+test("Securpol settembre: una programmazione incompleta non produce un monte ore mensile stimato", () => {
+  const days=Array.from({length:30},(_,index)=>({
+    date:"2026-09-"+String(index+1).padStart(2,"0"),
+    ordinary_hours:0,overtime_hours:0,ferie_hours:null,paid_leave_hours:null,
+    unpaidDays:0,unpaidHours:0,codes:[],status:"nessuna presenza o causale indicata"
+  }));
+  const shifts=Array.from({length:29},(_,index)=>({
+    date:"2026-09-"+String(index+1).padStart(2,"0"),
+    type:index%3===0?"riposo": "turno",start_time:index%3===0?"":"06:00",end_time:index%3===0?"":"14:00"
+  }));
+  const report=buildLabourConsultantReport({
+    section:"gpg",level:"4",competenceDate:"2026-09-01",shifts,scheduleSystem:"6+1+1",
+    parsedPayroll:{attendance:{period:"SETTEMBRE 2026",days},values:{},evidence:{},payroll_items:[]}
+  });
+  assert.equal(report.provisional.fixedEntitlement.status,"incomplete");
+  assert.equal(report.provisional.fixedEntitlement.requiredHours ?? null,null);
 });
 
 test("HV17 art. 113 never uses the 173 hourly divisor as proof of the monthly schedule", () => {
@@ -980,5 +1047,5 @@ test("HV17 art. 113 never uses the 173 hourly divisor as proof of the monthly sc
     parsedPayroll: { attendance: { period: "SETTEMBRE 2026", totals: { ordinary: 240 }, days }, payroll_items: [] }
   });
   assert.equal(report.provisional.fixedEntitlement.status, "incomplete");
-  assert.match(report.provisional.fixedEntitlement.note, /divisore 173 serve a calcolare la quota oraria/);
+  assert.match(report.provisional.fixedEntitlement.note, /divisore 173 non dimostra da solo/);
 });

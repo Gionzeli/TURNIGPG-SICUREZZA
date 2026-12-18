@@ -610,7 +610,10 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
   const moneyRx = /(?<![\w/])(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5}(?!\w)/g;
 
   const baseHeader = lines.findIndex(line => /PAGA\s+BASE/i.test(line) && /SCATTI/i.test(line));
-  if (baseHeader >= 0) {
+  // The flat-text recognizers above are more precise when both labels and values
+  // are on the same row. Do not let the multi-row fallback overwrite them with
+  // amounts from the following payroll-item rows (e.g. the overtime unit rate).
+  if (baseHeader >= 0 && values.paga_base === undefined && values.scatti === undefined) {
     const nearby = lines.slice(baseHeader + 1, baseHeader + 5).join(" ");
     const baseAmounts = [...nearby.matchAll(moneyRx)].map(x => x[0]);
     if (baseAmounts.length >= 2) {
