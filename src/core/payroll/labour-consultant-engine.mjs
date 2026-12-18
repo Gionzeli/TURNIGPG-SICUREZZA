@@ -28,6 +28,8 @@ import { analyzePayrollLines } from "./payroll-line-classifier.mjs";
 import { reconcilePayrollLinesWithShiftEvidence } from "./payroll-shift-evidence.mjs";
 import { reconcileAbsenceEvidence, reconcileLeaveBalanceProgression } from "./payroll-absence-evidence.mjs";
 import { calculateHv17MonthlyFixedEntitlement, calculateHv17FixedAccrualToDate } from "./hv17-monthly-fixed-entitlement.mjs";
+import { analyzeHv17GpgPaidPauses } from "./hv17-gpg-paid-pauses.mjs";
+import { calculateHv17MonthlySupplements } from "./hv17-monthly-supplements.mjs";
 
 const HV17_MONTH_NUMBERS = Object.freeze({
   gennaio:1, febbraio:2, marzo:3, aprile:4, maggio:5, giugno:6,
@@ -284,7 +286,10 @@ export function buildLabourConsultantReport({
   holidays = [],
   workedRestRecords = [],
   premiumAllocations = [],
-  previousReport = null
+  previousReport = null,
+  employmentStartDate = null,
+  employmentEndDate = null,
+  excludedSupplementMonths = []
 } = {}) {
   if (!["gpg", "security", "portierato"].includes(section)) {
     throw new TypeError("section must be gpg, security or portierato");
@@ -488,6 +493,18 @@ export function buildLabourConsultantReport({
   const fixedAllowances = ccnl === "HV17" && section === "gpg"
     ? calculateHv17GpgFixedAllowances({ shifts: workedShifts, competenceDate, holidays })
     : { status: "not_applicable", items: [], pending: [], totalCents: 0, total: 0, note: "Indennità fisse disponibili soltanto per GPG HV17." };
+  const paidPauses = ccnl === "HV17" && section === "gpg"
+    ? analyzeHv17GpgPaidPauses({ shifts: workedShifts, competenceDate })
+    : { status: "not_applicable", items: [], pending: [], requiredDays: 0, pendingCount: 0, requiredMinutes: 0 };
+  const monthlySupplements = ccnl === "HV17"
+    ? calculateHv17MonthlySupplements({
+        asOfDate: analysisAsOfDate && String(analysisAsOfDate).slice(0, 7) === String(competenceDate).slice(0, 7) ? analysisAsOfDate : competenceDate,
+        monthlyBaseCents: salary.status === "complete" ? salary.fixedMonthlyCents : null,
+        employmentStartDate,
+        employmentEndDate,
+        excludedMonths: excludedSupplementMonths
+      })
+    : { status: "not_applicable", thirteenth: null, fourteenth: null };
   const componentLabels = { base_pay: "Paga base", seniority_step: "Scatti di anzianità", fixed_allowance: "Indennità fissa", personal_allowance: "Superminimo / assegno personale" };
   const calculatedAllowanceExpectations = [...fixedAllowances.items.filter(item => !["sunday_allowance", "risk_allowance_fixed_day"].includes(item.code)).reduce((map, item) => {
     const current = map.get(item.code) || { code: item.code, label: item.label, amountCents: 0, dates: [], evidence: [] };
@@ -612,6 +629,9 @@ export function buildLabourConsultantReport({
   if (section === "gpg" && gpgCycleAnalysis.status === "review") alerts.push("Sequenza GPG 6+1+1 da verificare: controllare il settimo giorno (riposo o smonto) e l’ottavo giorno (compensativo). Nessuna causale è stata inventata.");
   if (section === "gpg" && gpgCycleAnalysis.ambiguousDates.length) alerts.push("Giornate con causale di riposo ambigua: " + gpgCycleAnalysis.ambiguousDates.join(", ") + ". Serve verifica del turno precedente o conferma manuale.");
   if (salary.status !== "complete") alerts.push("Retribuzione di riferimento incompleta o con componenti da verificare.");
+  if (paidPauses.pendingCount > 0) alerts.push("Pause retribuite HV17: risultano turni oltre sei ore consecutive senza evidenza completa della pausa o del recupero entro 30 giorni. Verificare le date indicate.");
+  if (monthlySupplements.status === "pending_employment_dates") alerts.push("Ratei di tredicesima e quattordicesima non calcolati: nell’archivio non risultano data di assunzione e data di cessazione, se presente.");
+  if (monthlySupplements.status === "pending_base") alerts.push("Ratei di tredicesima e quattordicesima in attesa di una base mensile contrattuale verificata.");
   if (salaryReconciliationItems.some(item => item.status === "amount_difference")) alerts.push("Paga base o scatti letti nel riquadro retributivo non coincidono con il riferimento HV17 per livello e decorrenza.");
   if (overtime.status === "awaiting_verified_daily_parameters") alerts.push("Straordinario non quantificato dai turni: è stato disattivato il vecchio limite fisso di 7 ore e 15 minuti. Serve un parametro orario contrattuale/aziendale verificato e il controllo del ciclo effettivo.");
   if (overtime.status === "analysis_only" && overtime.totalCandidateMinutes > 0) alerts.push("Straordinario candidato: verificare autorizzazione, recuperi e accordi applicabili.");
@@ -820,6 +840,8 @@ export function buildLabourConsultantReport({
     overtime,
     workedWeeklyRest,
     fixedAllowances,
+    paidPauses,
+    monthlySupplements,
     attendance: attendanceCheck,
     payroll,
     monthComparison,
@@ -846,7 +868,9 @@ export function buildLabourConsultantReport({
       workedRestPremiumRequiresExplicitRecoveryAndDailyRate: true,
       percentagePremiumMinutesRequireExplicitNonOverlappingIntervals: true,
       sundayPremiumCumulationRequiresContractualVerification: true,
-      sundayAllowanceRequiresDatedVerifiedRate: true
+      sundayAllowanceRequiresDatedVerifiedRate: true,
+      paidPauseRequiresDocumentedPauseOrRecovery: true,
+      monthlySupplementsRequireEmploymentDatesAndVerifiedBase: true
     }
   };
 }
