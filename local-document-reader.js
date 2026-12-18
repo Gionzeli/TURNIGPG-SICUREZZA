@@ -736,6 +736,56 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     const value = rule.pick === "first" ? amounts[0] : amounts[amounts.length - 1];
     if (value !== undefined) payrollItems.push({ code: "", label: rule.label, withholding: rule.kind === "withholding" ? value : null, competence: rule.kind === "competence" ? value : null, adjustment: rule.kind === "adjustment" ? value : null, evidence: (m[0] + " " + tail).slice(0,180) });
   }
+  // Preferisce i totali ufficiali ricavati dalla stessa riga PDF (coordinate PDF.js)
+  // quando il testo appiattito separa etichetta e importo o li concatena ad altre voci.
+  const geometricSummaryLabels = [
+    { label: "TOTALE LORDO", pattern: /\\bTOTALE\\s+LORDO\\b/i, kind: "competence" },
+    { label: "TOTALE COMPETENZE", pattern: /\\bTOTALE\\s+COMPETENZE\\b/i, kind: "competence" },
+    { label: "TOTALE CONTRIBUTI SOCIALI", pattern: /\\bTOTALE\\s+CONTRIBUTI\\s+SOCIALI\\b/i, kind: "withholding" },
+    { label: "TOTALE TRATTENUTE", pattern: /\\bTOTALE\\s+TRATTENUTE\\b(?!\\s+IRPEF)/i, kind: "withholding" },
+    { label: "NETTO BUSTA", pattern: /\\bNETTO\\s+BUSTA(?:\\s+ATTUALE)?\\b/i, kind: "competence" },
+    { label: "NETTO DEL MESE", pattern: /\\bNETTO\\s+DEL\\s+MESE\\b/i, kind: "competence" }
+  ];
+  const geometricSummaries = [];
+  for (const page of Array.isArray(pdfPages) ? pdfPages : []) {
+    if ([90, 270].includes(((Number(page.rotate) || 0) % 360 + 360) % 360)) continue;
+    const rows = [];
+    for (const item of (page.items || [])) {
+      const value = cleanText(item?.str);
+      if (!value) continue;
+      const x = Number(item.transform?.[4] || 0), y = Number(item.transform?.[5] || 0);
+      let row = rows.find(candidate => Math.abs(candidate.y - y) < 2.8);
+      if (!row) { row = { y, items: [] }; rows.push(row); }
+      row.items.push({ x, value });
+    }
+    for (const row of rows) {
+      row.items.sort((a,b)=>a.x-b.x);
+      row.text = row.items.map(item=>item.value).join(" ").replace(/\\s+/g," ").trim();
+      for (const rule of geometricSummaryLabels) {
+        const match = rule.pattern.exec(row.text);
+        if (!match) continue;
+        const tail = row.text.slice(match.index + match[0].length);
+        const amounts = [...tail.matchAll(/(?<![\\w/])(?:\\d{1,3}(?:\\.\\d{3})*|\\d+),\\d{2,5}(?!\\w)/g)]
+          .map(found=>money(found[0])).filter(value=>value!==null);
+        // Un totale deve avere un importo univoco sulla propria riga: niente somme o ipotesi.
+        if (amounts.length !== 1) continue;
+        geometricSummaries.push({
+          code: "", label: rule.label,
+          withholding: rule.kind === "withholding" ? amounts[0] : null,
+          competence: rule.kind === "competence" ? amounts[0] : null,
+          evidence: row.text.slice(0,240)
+        });
+      }
+    }
+  }
+  if (geometricSummaries.length) {
+    const geometricLabels = new Set(geometricSummaries.map(item=>item.label));
+    for (let i=payrollItems.length-1;i>=0;i--) if (geometricLabels.has(payrollItems[i].label)) payrollItems.splice(i,1);
+    for (const item of geometricSummaries) {
+      const previous = geometricSummaries.findIndex(candidate=>candidate.label===item.label);
+      if (previous === geometricSummaries.indexOf(item)) payrollItems.push(item);
+    }
+  }
   const seen = new Set();
   const unique = payrollItems.filter(item=>{const key=[item.code,item.label,item.withholding,item.competence].join("|");if(seen.has(key))return false;seen.add(key);return true;});
   const localTaxes = unique
