@@ -15,7 +15,12 @@ export function classifyHv17GpgService(shift = {}) {
     ["postType", shift.postType],
     ["post", shift.post],
     ["description", shift.description],
-    ["causale", shift.causale]
+    ["causale", shift.causale],
+    ["postazione", shift.postazione],
+    ["service", shift.service],
+    ["servizio", shift.servizio],
+    ["tipo_servizio", shift.tipo_servizio],
+    ["activity", shift.activity]
   ].filter(([, value]) => typeof value === "string" && value.trim());
 
   const explicit = {
@@ -36,7 +41,7 @@ export function classifyHv17GpgService(shift = {}) {
         serviceClassification: "road_or_values_service", serviceClassificationSource: field
       };
     }
-    if (/\b(piantonamento fisso|piantonamento fisso diurno|piantonamento fisso notturno)\b/.test(value)) {
+    if (/\b(piantonamento fisso|piantonamento fisso diurno|piantonamento fisso notturno|vigilanza fissa|vigilanza fissa diurna|vigilanza fissa notturna)\b/.test(value)) {
       return {
         ...shift, is_piantonato: true, is_road_transport: false,
         is_bank_anti_robbery: false,
