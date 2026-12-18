@@ -1,6 +1,6 @@
 # Continuità progetto Turni GPG
 
-Ultimo aggiornamento: 14 dicembre 2026
+Ultimo aggiornamento: 18 dicembre 2026
 
 Questo documento è il punto di ripartenza del progetto se la conversazione ChatGPT viene cambiata o azzerata. Va letto prima di qualsiasi modifica al codice.
 
@@ -8,7 +8,7 @@ Questo documento è il punto di ripartenza del progetto se la conversazione Chat
 
 - Repository: https://github.com/Gionzeli/TURNIGPG-SICUREZZA
 - Applicazione pubblicata: https://gionzeli.github.io/TURNIGPG-SICUREZZA/
-- Versione di riferimento: **3.472**
+- Versione di riferimento verificata nel repository: **3.600** (18 dicembre 2026).
 - Commit di riferimento su `main`: `c4519e0626c6492e4b778cbf0e03c29b10d01e83`
 - PR #53: riconoscimento delle causali 104 e congedi.
 - PR #54: correzione cache/anteprima lettore turni, versione 3.471.
@@ -131,3 +131,16 @@ Prima di intervenire:
 2. Fare una ricognizione del lettore turni e del lettore cedolini senza modificarli.
 3. Preparare la struttura separata della fase 2 e il modello delle regole contrattuali versionate.
 4. Procedere per piccoli passaggi verificabili, senza regressioni sui lettori esistenti.
+
+
+## 10. Aggiornamento continuità e archivio di conoscenza — 18 dicembre 2026
+
+- Versione presente su `main`: **3.600**. Le stringhe di versione/cache-buster in `index.html` e `sw.js` sono state allineate a 3.600; `updates.json` riporta 3.600 come voce più recente.
+- Il deploy PWA della 3.600 è stato completato con successo. Il workflow separato dei controlli lettore ha avuto un errore di rete durante il checkout: i test successivi sono stati saltati, quindi non va descritto come un fallimento dei test di logica.
+- Il lettore PDF locale resta il lettore primario. Gemini non deve essere introdotto come motore di lettura né richiesto ai collaboratori.
+- Il file `document-learning-archive.js` è stato esteso con `knowledgeBase`, schema `turnigpg.hv17.knowledge-base.v1`, registro fonti, regole con decorrenze/condizioni/cautele e lista delle verifiche ancora aperte.
+- La knowledge base iniziale registra: pausa retribuita art. 74 e recupero entro 30 giorni; divisori art. 115 (26 e 173); sistema 6+1+1 applicabile solo se effettivamente adottato; minimi distinti GPG e servizi fiduciari dal 1 dicembre 2026; mensilità aggiuntive; distinzione tra diritto contrattuale al buono pasto e relativa esenzione fiscale.
+- Fonti catalogate: ASSIV, Filcams CGIL, Fisascat CISL, archivio articoli HV17, Ministero del Lavoro, INPS e Agenzia delle Entrate. Le regole fiscali ancora da verificare su fonte primaria sono marcate come tali e non devono essere trasformate in calcoli automatici definitivi.
+- Il Learning Archive contiene esclusivamente regole generali e riferimenti: non deve contenere nomi, codici fiscali, matricole, IBAN, dati personali o importi individuali dei cedolini.
+- Le modifiche future devono integrare questo archivio senza ricreare l'archivio documentale locale e senza modificare i lettori Turni/Busta paga protetti.
+- Lavoro ancora necessario: acquisire il testo coordinato integrale HV17 e gli accordi aziendali applicabili; verificare puntualmente maggiorazioni, straordinari, riposi, ferie/permessi, retribuzione utile dei ratei, aliquote contributive e calcolo fiscale mensile prima di codificarli.
