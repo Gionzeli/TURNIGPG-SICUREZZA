@@ -654,7 +654,8 @@ export function buildLabourConsultantReport({
       grossKnown: null,
       fixedMonthly: money(salary.fixedMonthlyCents),
       calculatedVariable: money(provisionalVariableCents),
-      fixedEntitlement: monthlyFixedEntitlement,\n      fixedAccrualToDate,
+      fixedEntitlement: monthlyFixedEntitlement,
+      fixedAccrualToDate,
       netEstimate: null,
       excluded: ["Straordinari non ancora valorizzati", "Maggiorazioni notturne e festive non ancora valorizzate", "Trattenute fiscali e previdenziali future"],
       note: "Il lordo complessivo maturato non è ancora determinabile in modo affidabile. La paga fissa è il riferimento dell’intero mese; le indennità verificate sono mostrate separatamente. Non sommare questi valori come se fossero già maturati."
