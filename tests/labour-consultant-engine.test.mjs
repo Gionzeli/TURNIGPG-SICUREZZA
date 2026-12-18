@@ -259,6 +259,16 @@ test("consultant report preserves explicit compensatory-rest provenance from imp
 });
 
 
+test("fixed daytime risk allowance is reserved for thirteenth salary, not monthly expected pay", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-01",
+    shifts: [{ date: "2026-09-18", type: "turno", start_time: "08:00", end_time: "16:00", is_piantonato: true }]
+  });
+  assert.equal(report.fixedAllowances.items.some(item => item.code === "risk_allowance_fixed_day"), true);
+  assert.equal(report.expectedVsPaid.items.some(item => item.code === "risk_allowance_fixed_day"), false);
+  assert.equal(report.fixedAllowances.items.find(item => item.code === "risk_allowance_fixed_day").amountCents, 65);
+});
+
 test("consultant report carries explicit road-transport night allowance into due-versus-paid", () => {
   const report = buildLabourConsultantReport({
     section: "gpg", level: "4", competenceDate: "2026-09-01",
