@@ -836,10 +836,19 @@ test("progressive variable pay excludes shifts scheduled after the last verified
       { date: "2026-09-06", type: "turno", start_time: "06:00", end_time: "14:00", hours: 8, post: "Domenica già lavorata" },
       { date: "2026-09-20", type: "turno", start_time: "06:00", end_time: "14:00", hours: 8, post: "Domenica futura in calendario" }
     ],
-    attendance: [
-      { date: "2026-09-06", ordinary_hours: 8, overtime_hours: 0 },
-      { date: "2026-09-20", ordinary_hours: 0, overtime_hours: 0, status: "turno programmato" }
-    ]
+    parsedPayroll: {
+      attendance: {
+        period: "SETTEMBRE 2026",
+        contractedMonthlyHours: 8,
+        days: Array.from({ length: 30 }, (_, index) => {
+          const date = "2026-09-" + String(index + 1).padStart(2, "0");
+          return date === "2026-09-06"
+            ? { date, ordinary_hours: 8, overtime_hours: 0, codes: [], status: "presenza registrata" }
+            : { date, ordinary_hours: 0, overtime_hours: 0, codes: ["RIPOSO"], status: "riposo registrato" };
+        })
+      },
+      payroll_items: []
+    }
   });
   assert.equal(report.provisional.fixedAccrualToDate.asOfDate, "2026-09-06");
   assert.equal(report.provisional.calculatedVariable, 5.68);
