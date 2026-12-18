@@ -851,6 +851,8 @@ test("progressive variable pay excludes shifts scheduled after the last verified
     }
   });
   assert.equal(report.provisional.fixedAccrualToDate.asOfDate, "2026-09-06");
+  assert.equal(report.provisional.fixedAccrualToDate.status, "calculated");
+  assert.equal(report.provisional.fixedAccrualToDate.accruedFixed, 56.5);
   assert.equal(report.provisional.calculatedVariable, 5.68);
   assert.equal(report.provisional.grossKnown, null);
 });
