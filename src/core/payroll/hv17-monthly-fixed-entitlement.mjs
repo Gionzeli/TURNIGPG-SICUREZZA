@@ -117,6 +117,7 @@ export function calculateHv17FixedAccrualToDate({
     byDate.set(date, day);
   }
   let payableDayUnits = 0;
+  let unpaidHours = 0;
   for (let dayNumber = 1; dayNumber <= Number(endDate.slice(8, 10)); dayNumber++) {
     const date = month + "-" + String(dayNumber).padStart(2, "0");
     const row = byDate.get(date);
@@ -126,10 +127,18 @@ export function calculateHv17FixedAccrualToDate({
       return incomplete("Manca la quota giornaliera retribuibile esplicita per una o più date. Non la deduco dai soli turni.");
     }
     payableDayUnits += units;
+    const dayUnpaidHours = numeric(row.unpaidHours ?? row.unpaid_hours ?? 0);
+    if (dayUnpaidHours === null || dayUnpaidHours < 0 || dayUnpaidHours > 24 ||
+        (dayUnpaidHours > 0 && units === 0)) {
+      return incomplete("Le ore di assenza non retribuita non sono coerenti con le quote giornaliere: verifica lo statino.");
+    }
+    unpaidHours += dayUnpaidHours;
   }
-  const accruedCents = Math.round(monthlyFixedCents / 26 * payableDayUnits);
-  if (accruedCents > monthlyFixedCents) {
-    return incomplete("Le quote giornaliere superano la retribuzione fissa mensile: verifica necessaria.");
+  const dailyAccrualCents = Math.round(monthlyFixedCents / 26 * payableDayUnits);
+  const hourlyUnpaidDeductionCents = Math.round(monthlyFixedCents / 173 * unpaidHours);
+  const accruedCents = dailyAccrualCents - hourlyUnpaidDeductionCents;
+  if (accruedCents < 0 || accruedCents > monthlyFixedCents) {
+    return incomplete("Le quote giornaliere o le detrazioni superano la retribuzione fissa mensile: verifica necessaria.");
   }
   return {
     schema: "turnigpg.hv17-fixed-accrual-to-date.v1",
@@ -138,7 +147,8 @@ export function calculateHv17FixedAccrualToDate({
     monthlyFixed: Number((monthlyFixedCents / 100).toFixed(2)),
     accruedFixed: Number((accruedCents / 100).toFixed(2)),
     payableDayUnits: Number(payableDayUnits.toFixed(2)),
-    dailyDivisor: 26,
-    note: "Quota fissa lorda maturata fino alla data indicata, calcolata solo sulle quote giornaliere esplicitamente certificate nello statino. Non include voci variabili, trattenute o netto."
+    unpaidHours: Number(unpaidHours.toFixed(2)),
+    dailyDivisor: 26, hourlyDivisor: 173,
+    note: "Quota fissa lorda maturata fino alla data indicata, calcolata sulle quote giornaliere certificate e al netto delle sole ore non retribuite esplicitamente registrate. Non include voci variabili, trattenute o netto."
   };
 }
