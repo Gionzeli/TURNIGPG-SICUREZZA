@@ -274,12 +274,12 @@ test("Securpol: ricompone un mese completo distinguendo turni, ferie e riposi", 
 19/09/26 SAB 06,00 14,00 VIGILANZA FISSA POSTAZIONE TEST
 20/09/26 DOM 06,00 14,00 VIGILANZA FISSA POSTAZIONE TEST
 21/09/26 LUN FERIE - DA PIANO FERIE AZ
-22/09/26 MAR FERIE - DA PIANO FERIE AZ
+22/09/26 MAR RIPOSO COMPENSATIVO (6+1+1)
 23/09/26 MER 06,00 14,00 VIGILANZA FISSA POSTAZIONE TEST
 24/09/26 GIO 06,00 14,00 VIGILANZA FISSA POSTAZIONE TEST
 25/09/26 VEN RIPOSO COMPENSATIVO (6+1+1)
 26/09/26 SAB TURNO DI RIPOSO
-27/09/26 DOM 06,00 14,00 VIGILANZA FISSA POSTAZIONE TEST
+27/09/26 DOM RIPOSO COMPENSATIVO (6+1+1)
 28/09/26 LUN RIPOSO COMPENSATIVO (6+1+1)
 29/09/26 MAR TURNO DI RIPOSO
 30/09/26 MER TURNO DI RIPOSO`;
@@ -290,10 +290,10 @@ test("Securpol: ricompone un mese completo distinguendo turni, ferie e riposi", 
   const restDates = [...new Set(shifts.filter(item => ["riposo","riposo_compensativo"].includes(item.type)).map(item => item.date))];
   const shiftHours = Math.round(shifts.filter(item => item.type === "turno").reduce((sum,item) => sum + item.hours,0)*100)/100;
   assert.equal(dates.length, 30);
-  assert.equal(workDates.length, 13);
-  assert.equal(leaveDates.length, 11);
-  assert.equal(restDates.length, 6);
-  assert.equal(shiftHours, 104);
+  assert.equal(workDates.length, 12);
+  assert.equal(leaveDates.length, 10);
+  assert.equal(restDates.length, 8);
+  assert.equal(shiftHours, 96);
 });
 
 test("Securpol: legge lo statino presenze della prima pagina senza trasformare le giornate vuote in riposi", () => {
