@@ -604,13 +604,13 @@ export function buildLabourConsultantReport({
       };
   const accruedAllowanceCents = lastVerifiedWorkedDate
     ? fixedAllowances.items
-        .filter(item => item && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.date || "")) && item.date <= lastVerifiedWorkedDate)
+        .filter(item => item && /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || "")) && item.date <= lastVerifiedWorkedDate)
         .reduce((sum, item) => sum + (Number.isSafeInteger(item.amountCents) ? item.amountCents : 0), 0)
     : 0;
   const accruedWorkedRestCents = lastVerifiedWorkedDate
     ? workedWeeklyRest.lines
         .filter(line => line && line.status === "calculated" &&
-          /^\\d{4}-\\d{2}-\\d{2}$/.test(String(line.workedDate || "")) &&
+          /^\d{4}-\d{2}-\d{2}$/.test(String(line.workedDate || "")) &&
           line.workedDate <= lastVerifiedWorkedDate)
         .reduce((sum, line) => sum + (Number.isSafeInteger(line.amountCents) ? line.amountCents : 0), 0)
     : 0;
