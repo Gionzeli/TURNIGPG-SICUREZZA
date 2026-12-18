@@ -88,3 +88,34 @@ test("compares user-confirmed meal voucher benefits with the payslip benefit col
   assert.equal(result.items[0].paidField, "benefit");
   assert.equal(result.items[0].basisStatus, "user_confirmed");
 });
+
+
+test("matches the HV17 Sunday allowance to the printed G4 payslip code 000293", () => {
+  const result = compareExpectedPayrollItems({
+    profile,
+    competenceDate: "2026-12-01",
+    expectedItems: [{
+      code: "sunday_allowance",
+      matchCodes: ["000293"],
+      label: "Indennità lavoro domenicale",
+      matchLabelIncludes: ["ind lav domenic"],
+      amountCents: 2556,
+      status: "source_verified",
+      ccnl: "HV17",
+      section: "gpg",
+      level: "4",
+      effectiveFrom: "2026-01-01"
+    }],
+    paidLines: [{
+      code: "000293",
+      label: "IND.LAV.DOMENICA",
+      competence: 35.50
+    }]
+  });
+  assert.equal(result.status, "attention");
+  assert.equal(result.items[0].status, "amount_difference");
+  assert.equal(result.items[0].expected, 25.56);
+  assert.equal(result.items[0].paid, 35.50);
+  assert.equal(result.items[0].difference, 9.94);
+  assert.deepEqual(result.items[0].matchedLines, ["IND.LAV.DOMENICA"]);
+});
