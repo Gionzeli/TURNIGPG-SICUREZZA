@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.591",
+    "d": "2026-12-18",
+    "t": "Ripristino Consulente e progressivo indennità",
+    "b": "Corretto il riferimento alla data dell'ultima giornata lavorata nel riepilogo progressivo. Nessuna modifica agli archivi o ai documenti."
+  },
+  {
     "v": "3.590",
     "d": "2026-12-18",
     "t": "Maturato variabile allineato alla data effettiva",
