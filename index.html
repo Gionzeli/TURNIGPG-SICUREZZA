@@ -1316,34 +1316,7 @@ function aiErr(x){
 const cleanPost=p=>String(p||"").replace(/\bVIGILANZA\s+FISSA\b/gi,"").replace(/A\.?O\.?U\.?C\.?\s*POLICLINICO(\s+DI)?\s+BARI/gi,"").replace(/P(?:iazza|\.?zza|\.)?\s*Giulio\s+Cesare,?\s*(?:n\.?\s*)?11(?:\s*[-–,]?\s*(?:70124\s*)?Bari)?/gi,"").replace(/\s*[-–]\s*[-–]\s*/g," - ").replace(/^[\s\-–,\/]+|[\s\-–,\/]+$/g,"").trim();
 let aiKind="p";
 $("aip").onclick=()=>{aiKind="p";$("aif").click()};$("ait").onclick=()=>{aiKind="s";$("aif").click()};
-let lastLocalDocumentResult=null,lastLocalDocumentFile=null,lastPrivacyReviewOutput=null;
-async function openLastDocumentPrivacyReview(kind){
- const result=lastLocalDocumentResult,file=lastLocalDocumentFile;
- const status=$(kind==="p"?"aist":"aistHome");
- if(!result||!file||!result.privacyReview){if(status)status.textContent="Prima leggi un documento: la revisione privacy non è disponibile.";return}
- try{
-  if(status)status.textContent="Apertura revisione privacy locale…";
-  const module=await import("./src/core/privacy/privacy-review-ui.mjs");
-  const outcome=await module.openPrivacyReview({file,review:result.privacyReview});
-  lastPrivacyReviewOutput=outcome.redactedPdfBlob instanceof Blob?{blob:outcome.redactedPdfBlob,provenance:outcome.redactionBuild}:null;
-  result.privacyReview.manualMasksByPage=outcome.masksByPage;
-  result.privacyReview.manualMasksCoordinateSpace=outcome.masksCoordinateSpace;
-  result.privacyReview.confirmedPageNumbers=outcome.confirmedPageNumbers;
-  result.privacyReview.barcodeAuditByPage=outcome.barcodeAuditByPage||[];
-  result.privacyReview.visualReviewSessionOnly=true;
-  const barcodeAudit=result.privacyReview.barcodeAuditByPage;
-  const barcodeCounts={
-   detected:barcodeAudit.filter(item=>item.status==="detected").length,
-   none:barcodeAudit.filter(item=>item.status==="none").length,
-   unsupported:barcodeAudit.filter(item=>item.status==="unsupported").length,
-   incomplete:barcodeAudit.filter(item=>["error","timeout","unmapped"].includes(item.status)).length
-  };
-  const barcodeSummary="QR/barcode: "+barcodeAudit.length+"/"+outcome.reviewedPageCount+" pagine controllate; "+barcodeCounts.detected+" con codici, "+barcodeCounts.none+" senza rilevamenti, "+barcodeCounts.unsupported+" non supportate, "+barcodeCounts.incomplete+" con scansione incompleta. Controllo visivo comunque obbligatorio.";
-  if(status)status.textContent="Controllo visivo chiuso. Pagine controllate: "+outcome.confirmedPageNumbers.length+"/"+outcome.reviewedPageCount+". Aree manuali: "+outcome.manualMaskCount+". "+barcodeSummary+" "+(lastPrivacyReviewOutput?"Copia raster generata e mantenuta solo in memoria per controlli successivi; NON autorizzata per Gemini.":"Nessuna copia raster generata. Nessun file inviato o modificato.");
- }catch(error){if(status)status.textContent="Revisione privacy non riuscita: "+(error?.message||"errore locale");}
-}
-$("privacyReviewTurni").onclick=()=>openLastDocumentPrivacyReview("s");
-$("privacyReviewPayroll").onclick=()=>openLastDocumentPrivacyReview("p");
+let lastLocalDocumentResult=null;
 async function archiveImportedDocument({file,type,month,company,extraction,periodStart=null,periodEnd=null}){
  try{
   if(!ADMIN)throw new Error("Archivio e consulente sono disponibili soltanto nell’account amministratore.");
