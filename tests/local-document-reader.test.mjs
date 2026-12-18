@@ -1332,3 +1332,21 @@ ORE ORDINARIE 94,15hm FE FERIE 79,45hm ST STRAORDINARIO 40,30hm`;
     assert.deepEqual(row.codes, []);
   }
 });
+
+
+test("il lettore conserva le qualifiche di servizio esplicite per le indennità GPG", () => {
+  const raw = ["PERIODO: 11/12/2026 - 14/12/2026",
+    "11/12/26 VEN 22,00 6,00 VIGILANZA FISSA POSTAZIONE A",
+    "12/12/26 SAB 22,00 6,00 VIGILANZA FISSA RONDA ISPETTIVA POSTAZIONE B",
+    "13/12/26 DOM 06,00 14,00 TRASPORTO VALORI POSTAZIONE C",
+    "14/12/26 LUN 06,00 14,00 PIANTONAMENTO BANCARIO ANTIRAPINA POSTAZIONE D"].join("\n");
+  const shifts = shift444.parseShifts(raw);
+  assert.equal(shifts.length, 4);
+  assert.equal(shifts[0].is_piantonato, true);
+  assert.equal(shifts[0].service_type_evidence, "VIGILANZA FISSA");
+  assert.equal(shifts[1].is_piantonato, undefined, "una ronda non deve diventare piantonamento fisso");
+  assert.equal(shifts[2].is_road_transport, true);
+  assert.equal(shifts[2].service_type_evidence, "TRASPORTO VALORI");
+  assert.equal(shifts[3].is_bank_anti_robbery, true);
+  assert.equal(shifts[3].service_type_evidence, "PIANTONAMENTO BANCARIO ANTIRAPINA");
+});
