@@ -72,3 +72,73 @@ export function calculateHv17MonthlyFixedEntitlement({ monthlyFixedCents = null,
     note: "Quota fissa mensile ricostruita ai sensi degli artt. 113 e 115 HV17 su registro completo del mese. Ferie, festività, riposi e altre assenze retribuite non vengono detratte. Le voci variabili e il netto restano separati."
   };
 }
+
+
+/**
+ * Calculate fixed gross accrued up to a date only when each elapsed date has
+ * an explicit payroll day-unit supplied by a verified attendance source.
+ * Never infer paid day-units from a shift, a rest label, or elapsed calendar days.
+ */
+export function calculateHv17FixedAccrualToDate({
+  monthlyFixedCents = null,
+  competenceDate,
+  asOfDate,
+  attendance = null
+} = {}) {
+  const count = monthDays(competenceDate);
+  const month = String(competenceDate || "").slice(0, 7);
+  const incomplete = note => ({
+    schema: "turnigpg.hv17-fixed-accrual-to-date.v1",
+    status: "incomplete",
+    asOfDate: asOfDate || null,
+    monthlyFixed: Number.isSafeInteger(monthlyFixedCents) ? Number((monthlyFixedCents / 100).toFixed(2)) : null,
+    accruedFixed: null,
+    payableDayUnits: null,
+    note
+  });
+  if (!count || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(asOfDate || "")) ||
+      asOfDate.slice(0, 7) !== month || !monthDays(asOfDate)) {
+    return incomplete("Data di riferimento non valida o fuori dalla competenza.");
+  }
+  if (!Number.isSafeInteger(monthlyFixedCents) || monthlyFixedCents <= 0) {
+    return incomplete("Manca una retribuzione fissa mensile verificata.");
+  }
+  if (attendance?.coveragePeriod !== month || !Array.isArray(attendance?.days)) {
+    return incomplete("Manca il registro presenze della competenza.");
+  }
+  const endDate = asOfDate;
+  const byDate = new Map();
+  for (const day of attendance.days) {
+    const date = String(day?.date || "");
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || date.slice(0, 7) !== month ||
+        !monthDays(date) || byDate.has(date)) {
+      return incomplete("Il registro contiene date non valide, duplicate o fuori competenza.");
+    }
+    byDate.set(date, day);
+  }
+  let payableDayUnits = 0;
+  for (let dayNumber = 1; dayNumber <= Number(endDate.slice(8, 10)); dayNumber++) {
+    const date = month + "-" + String(dayNumber).padStart(2, "0");
+    const row = byDate.get(date);
+    if (!row) return incomplete("Manca almeno una giornata fino alla data di riferimento.");
+    const units = numeric(row.fixedPayDayUnits ?? row.fixed_pay_day_units);
+    if (units === null || units < 0 || units > 1) {
+      return incomplete("Manca la quota giornaliera retribuibile esplicita per una o più date. Non la deduco dai soli turni.");
+    }
+    payableDayUnits += units;
+  }
+  const accruedCents = Math.round(monthlyFixedCents / 26 * payableDayUnits);
+  if (accruedCents > monthlyFixedCents) {
+    return incomplete("Le quote giornaliere superano la retribuzione fissa mensile: verifica necessaria.");
+  }
+  return {
+    schema: "turnigpg.hv17-fixed-accrual-to-date.v1",
+    status: "calculated",
+    asOfDate: endDate,
+    monthlyFixed: Number((monthlyFixedCents / 100).toFixed(2)),
+    accruedFixed: Number((accruedCents / 100).toFixed(2)),
+    payableDayUnits: Number(payableDayUnits.toFixed(2)),
+    dailyDivisor: 26,
+    note: "Quota fissa lorda maturata fino alla data indicata, calcolata solo sulle quote giornaliere esplicitamente certificate nello statino. Non include voci variabili, trattenute o netto."
+  };
+}
