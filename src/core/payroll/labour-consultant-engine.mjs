@@ -126,7 +126,7 @@ function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, compe
   const sourceRows = Array.isArray(attendanceData?.days) ? attendanceData.days : attendanceRecords;
   const rows = Array.isArray(sourceRows) ? mergeRosterIntoAttendanceRows(sourceRows, rosterRecords) : sourceRows;
   const incomplete = note => ({ coverageComplete:false, coveragePeriod:month, days:[], note });
-  if (!daysInMonth || period !== month || !Array.isArray(rows) || rows.length !== daysInMonth) {
+  if (!daysInMonth || period !== month || !Array.isArray(rows) || rows.length === 0) {
     return incomplete("Lo statino non identifica e copre tutte le giornate della competenza. Non considero le righe mancanti come riposi.");
   }
   const byDate = new Map();
@@ -155,9 +155,7 @@ function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, compe
     if (hasUnpaidDay && (isWorked || isFerie || isPaidLeave || isPaidRest)) {
       return incomplete("La stessa giornata risulta contemporaneamente retribuita e di assenza non retribuita: controllo manuale necessario.");
     }
-    if (!isWorked && !isFerie && !isPaidLeave && !isPaidRest && !isUnpaid) {
-      return incomplete("Ci sono giornate senza ore né causale leggibile: non le classifico automaticamente come riposi retribuiti.");
-    }
+    const hasExplicitPayCause = isWorked || isFerie || isPaidLeave || isPaidRest || isUnpaid;
     if (Number.isFinite(ordinary) && ordinary > 0) ordinaryHours += ordinary;
     if (Number.isFinite(ferie) && ferie > 0) paidHours += ferie;
     if (Number.isFinite(paidLeave) && paidLeave > 0) paidHours += paidLeave;
@@ -166,10 +164,14 @@ function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, compe
       unpaidDays: Number.isFinite(unpaidDays) && unpaidDays > 0 ? unpaidDays :
         (isUnpaid && !isWorked && !Number.isFinite(unpaidHours) ? 1 : 0),
       unpaidHours: Number.isFinite(unpaidHours) && unpaidHours > 0 ? unpaidHours : 0,
-      fixedPayDayUnits: (isWorked || isFerie || isPaidLeave || isPaidRest) ? 1 : (hasUnpaidDay ? 0 : null)
+      fixedPayDayUnits: hasExplicitPayCause
+        ? ((isWorked || isFerie || isPaidLeave || isPaidRest) ? 1 : (hasUnpaidDay ? 0 : null))
+        : null
     });
   }
-  if (byDate.size !== daysInMonth) return incomplete("Lo statino non contiene una riga distinta per ogni giorno del mese.");
+  const hasFullDateCoverage = byDate.size === daysInMonth &&
+    Array.from({ length: daysInMonth }, (_, index) => month + "-" + String(index + 1).padStart(2, "0"))
+      .every(date => byDate.has(date));
   const attendanceHours = Number(attendanceData?.contractedMonthlyHours ?? attendanceData?.requiredOrdinaryHours);
   const payrollHours = Number(payrollMonthlyHoursEvidence?.value);
   const hasAttendanceHours = Number.isFinite(attendanceHours) && attendanceHours > 0;
@@ -180,17 +182,28 @@ function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, compe
   const requiredHoursSource = hasAttendanceHours ? "statino/registro contrattuale" :
     hasVerifiedPayrollHours ? "voce ORE CCNL stampata nel cedolino" :
     rosterDerivedHours?.source || null;
-  if (!Number.isFinite(requiredHours) || requiredHours <= 0) {
-    return incomplete("Manca il monte ore contrattuale effettivo previsto per questo mese. Posso usare il valore del registro, la voce ORE CCNL del cedolino oppure ricostruirlo da una programmazione mensile completa con ore giornaliere di ferie verificate. Il divisore 173 non dimostra da solo il completamento dell'orario mensile.");
-  }
   const totalCoveredHours = ordinaryHours + paidHours;
-  if (totalCoveredHours + 0.01 < requiredHours) {
-    return incomplete("Le ore ordinarie e le assenze retribuite leggibili sono inferiori al monte ore contrattuale previsto per il mese.");
-  }
+  const hasVerifiedMonthlyHours = Number.isFinite(requiredHours) && requiredHours > 0;
+  const coverageComplete = hasFullDateCoverage && hasVerifiedMonthlyHours &&
+    totalCoveredHours + 0.01 >= requiredHours &&
+    [...byDate.values()].every(day => day.fixedPayDayUnits !== null);
+  const hasUnclassifiedDays = [...byDate.values()].some(day => day.fixedPayDayUnits === null);
+  const note = coverageComplete
+    ? "Registro mensile completo: tutte le date hanno una presenza o una causale esplicita e le ore ordinarie/assenze retribuite raggiungono il riferimento mensile (" + requiredHoursSource + ")."
+    : hasUnclassifiedDays
+      ? "Ci sono giornate senza ore né causale leggibile: non le classifico automaticamente come riposi retribuiti. Il progressivo si ferma prima della prima giornata ambigua."
+      : !hasFullDateCoverage
+        ? "Lo statino non identifica e copre tutte le giornate della competenza. Le giornate mancanti restano non classificate e il progressivo si ferma alla prima data mancante."
+        : !hasVerifiedMonthlyHours
+          ? "Manca il monte ore contrattuale effettivo previsto per questo mese. Posso usare il valore del registro, la voce ORE CCNL del cedolino oppure ricostruirlo da una programmazione mensile completa con ore giornaliere di ferie verificate. Il divisore 173 non dimostra da solo il completamento dell'orario mensile. Le quote giornaliere esplicite restano utilizzabili per il progressivo prudenziale."
+          : totalCoveredHours + 0.01 < requiredHours
+            ? "Le ore ordinarie e le assenze retribuite leggibili sono inferiori al monte ore contrattuale previsto: il totale mensile resta da verificare."
+            : "Una o più giornate non hanno una causale retributiva esplicita.";
   return {
-    coverageComplete:true, coveragePeriod:month, days:[...byDate.values()],
-    requiredHours, requiredHoursSource,
-    note:"Registro mensile completo: tutte le date hanno una presenza o una causale esplicita e le ore ordinarie/assenze retribuite raggiungono il riferimento mensile (" + requiredHoursSource + ")."
+    coverageComplete, coveragePeriod:month, days:[...byDate.values()].sort((a,b) => a.date.localeCompare(b.date)),
+    requiredHours: hasVerifiedMonthlyHours ? requiredHours : null,
+    requiredHoursSource: hasVerifiedMonthlyHours ? requiredHoursSource : null,
+    note
   };
 }
 
@@ -631,12 +644,27 @@ export function buildLabourConsultantReport({
   // Progressivo fisso fino all'ultima giornata effettivamente lavorata e registrata.
   // Le quote giornaliere sono utilizzabili solo se esplicitamente presenti nella fonte:
   // il motore non le deduce da turni, riposi o semplice trascorrere dei giorni.
-  const lastVerifiedWorkedDate = verifiedAttendanceRegister.days
-    .filter(day => Number(day.ordinary_hours) > 0 || Number(day.overtime_hours) > 0)
-    .map(day => String(day.date || ""))
-    .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date))
-    .sort()
-    .at(-1) || null;
+  // Use only the contiguous, explicitly classified attendance prefix from day 1.
+  // A missing/ambiguous date stops the progressive calculation; later rows cannot bridge it.
+  const attendanceByDateForAccrual = new Map(verifiedAttendanceRegister.days.map(day => [String(day.date || ""), day]));
+  let contiguousThroughDay = 0;
+  const monthPrefix = String(competenceDate).slice(0, 7);
+  const daysInAccrualMonth = new Date(Date.UTC(Number(monthPrefix.slice(0,4)), Number(monthPrefix.slice(5,7)), 0)).getUTCDate();
+  for (let dayNumber = 1; dayNumber <= daysInAccrualMonth; dayNumber++) {
+    const date = monthPrefix + "-" + String(dayNumber).padStart(2, "0");
+    const row = attendanceByDateForAccrual.get(date);
+    if (!row || row.fixedPayDayUnits === null || row.fixedPayDayUnits === undefined ||
+        !Number.isFinite(Number(row.fixedPayDayUnits)) || Number(row.fixedPayDayUnits) < 0 || Number(row.fixedPayDayUnits) > 1) break;
+    contiguousThroughDay = dayNumber;
+  }
+  const lastVerifiedWorkedDate = contiguousThroughDay
+    ? verifiedAttendanceRegister.days
+        .filter(day => Number(String(day.date || "").slice(8,10)) <= contiguousThroughDay &&
+          (Number(day.ordinary_hours) > 0 || Number(day.overtime_hours) > 0))
+        .map(day => String(day.date || ""))
+        .sort()
+        .at(-1) || null
+    : null;
   const fixedAccrualToDate = lastVerifiedWorkedDate
     ? calculateHv17FixedAccrualToDate({
         monthlyFixedCents: salary.fixedMonthlyCents,
