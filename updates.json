@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.601",
+    "d": "2026-12-18",
+    "t": "Consulente collegato all’archivio documentale HV17",
+    "b": "Collegata al motore del Consulente la base documentale HV17 con fonti, ambiti, decorrenze e cautele. Corrette due anomalie sintattiche che impedivano il caricamento dell’archivio. Aggiunti riferimenti CNEL, ASSIV, Filcams e INPS; lettori Turni e Busta paga invariati."
+  },
+  {
     "v": "3.600",
     "d": "2026-12-18",
     "t": "Consulente: correzione dei controlli HV17",
