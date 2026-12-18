@@ -5,7 +5,8 @@
     "t": "Progressivo fisso prudenziale da presenze parziali",
     "b": "Il maturato fisso può essere calcolato soltanto sulle giornate con causale esplicita e in sequenza continua dall'inizio del mese. La prima data mancante o ambigua interrompe il calcolo; il totale mensile resta non certificato se il registro non è completo."
   },
-"v": "3.591",
+  {
+    "v": "3.591",
     "d": "2026-12-18",
     "t": "Ripristino Consulente e progressivo indennità",
     "b": "Corretto il riferimento alla data dell'ultima giornata lavorata nel riepilogo progressivo. Nessuna modifica agli archivi o ai documenti."
