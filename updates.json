@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.600",
+    "d": "2026-12-18",
+    "t": "Consulente: correzione dei controlli HV17",
+    "b": "Corretta la validazione delle date e degli orari nei nuovi controlli. Il Consulente ora può valutare le pause retribuite sui turni GPG e mantenere distinti i ratei di tredicesima e quattordicesima; i ratei restano da verificare quando mancano data di assunzione/cessazione o base retributiva documentata."
+  },
+  {
     "v": "3.599",
     "d": "2026-12-18",
     "t": "Consulente: pause e mensilità aggiuntive",
