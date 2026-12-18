@@ -1217,3 +1217,17 @@ LU 1 8,00 2,00 ST`);
   assert.equal(parsed.days[0].ordinary_hours, 8);
   assert.equal(parsed.days[0].overtime_hours, 2);
 });
+
+
+test("G4: conserva quantità e unità in giorni nella riga del lavoro ordinario", () => {
+  const text = `G4 VIGILANZA S.P.A.
+PERIODO DI RIFERIMENTO SETTEMBRE 2026
+HV17
+000001 LAVORO ORDINARIO (giorni) 22,00 58,92864 1.296,43`;
+  const item = __test.parsePayroll(text).payroll_items.find(row => /LAVORO ORDINARIO/i.test(row.label));
+  assert.ok(item, "riga ordinaria G4 non riconosciuta");
+  assert.equal(item.quantity, "22,00");
+  assert.equal(item.unit, "GIORNI");
+  assert.equal(item.base, "58,92864");
+  assert.equal(item.competence, 1296.43);
+});
