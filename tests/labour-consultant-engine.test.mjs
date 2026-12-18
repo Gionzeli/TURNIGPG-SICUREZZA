@@ -1041,3 +1041,26 @@ test("HV17 art. 113 never uses the 173 hourly divisor as proof of the monthly sc
   assert.equal(report.provisional.fixedEntitlement.status, "incomplete");
   assert.match(report.provisional.fixedEntitlement.note, /divisore 173 non dimostra da solo/);
 });
+
+
+test("Securpol settembre: le sei giornate vuote dello statino non vengono trasformate automaticamente in riposi", () => {
+  const ferie = new Set(["01","04","05","06","07","08","09","12","13","14","15"]);
+  const lavorate = new Set(["16","17","18","20","21","22","23","24","25","26","28","29","30"]);
+  const straordinario = new Map([
+    ["16",0.75],["17",4.75],["18",1.5],["20",0.75],["21",4.75],["22",0.75],
+    ["23",0.75],["24",4.75],["25",4.75],["26",2.75],["28",4.75],["29",4.75],["30",4.75]
+  ]);
+  const days = Array.from({length:30},(_,index)=>{
+    const day=String(index+1).padStart(2,"0");
+    const date="2026-09-"+day;
+    if(ferie.has(day)) return {date,ordinary_hours:null,overtime_hours:null,ferie_hours:7.25,codes:["FE"],status:"presenza o causale registrata"};
+    if(lavorate.has(day)) return {date,ordinary_hours:7.25,overtime_hours:straordinario.get(day),ferie_hours:null,codes:[],status:"presenza o causale registrata"};
+    return {date,ordinary_hours:null,overtime_hours:null,ferie_hours:null,codes:[],status:"nessuna presenza o causale indicata"};
+  });
+  const report=buildLabourConsultantReport({
+    section:"gpg",level:"4",competenceDate:"2026-09-01",
+    parsedPayroll:{attendance:{period:"SETTEMBRE 2026",totals:{ordinary:94.25,ferie:79.75,straordinario:40.5},days},payroll_items:[]}
+  });
+  assert.equal(report.provisional.fixedEntitlement.status,"incomplete");
+  assert.match(report.provisional.fixedEntitlement.note,/giornate senza ore né causale/);
+});
