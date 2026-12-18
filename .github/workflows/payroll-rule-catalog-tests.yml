@@ -20,6 +20,7 @@ on:
       - "src/core/payroll/**"
       - "tests/payroll-tax-summary.test.mjs"
       - "tests/hv17-fixed-accrual-to-date.test.mjs"
+      - ".github/workflows/payroll-rule-catalog-tests.yml"
       - "src/core/payroll/hv17-monthly-fixed-entitlement.mjs"
       - "index.html"
       - "firebase-ai-reader.js"
