@@ -4,7 +4,7 @@ Aggiornato: 18 dicembre 2026.
 
 ## Stato dell'archivio
 
-<badge>17 PDF primari acquisiti e verificati</badge>
+<badge>18 PDF primari acquisiti e verificati (in attesa di completare il nuovo download del verbale 28/05/2020)</badge>
 
 Sono conservati 17 PDF di fonte primaria: testi contrattuali, versioni sindacali, accordi autonomi, tabelle retributive e decreto ministeriale. Il conteggio indica i file, non 17 accordi diversi: alcune copie sono versioni parallele o ripubblicazioni dello stesso testo.
 

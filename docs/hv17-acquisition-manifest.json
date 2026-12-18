@@ -229,6 +229,16 @@
       "contentType": "application/pdf",
       "finalUrl": "https://www.filcams.cgil.it/media/vigilanza_privata-accarmonizzazione28-02-2014_pdf",
       "verification": "PDF signature verified"
+    },
+    {
+      "id": "hv17-agreement-2020-05-28",
+      "title": "Verbale di accordo vigilanza privata 28 maggio 2020",
+      "date": "2020-05-28",
+      "signatories": "ASSIV; UNIV; ANIVP; Legacoop Produzione e Servizi; Confcooperative; AGCI; Filcams CGIL; Fisascat CISL; UILTuCS",
+      "url": "https://olympus.uniurb.it/images/stories/contrattazione/2020/2-Verbale-di-accordo.pdf",
+      "path": "docs/hv17-originals/Accordo_2020-05-28_verbale.pdf",
+      "kind": "pdf",
+      "status": "pending-acquisition"
     }
   ],
   "additionalAcquisitionQueue": [
@@ -266,12 +276,6 @@
       "title": "Accordi di rinnovo del 08/02/2006, 06/04/2006 e 13/04/2006 – copie autonome",
       "date": "2006",
       "source": "Archivio CNEL e parti firmatarie",
-      "status": "signed-original-to-resolve"
-    },
-    {
-      "title": "Accordo autonomo 28/05/2020 – protocollo aziendale, copia firmata",
-      "date": "2020-05-28",
-      "source": "ASSIV e parti firmatarie; la pagina Olympus archiviata è solo copia testuale",
       "status": "signed-original-to-resolve"
     },
     {
@@ -593,9 +597,75 @@
       "contentType": "text/html; charset=utf-8",
       "finalUrl": "https://www.confedersicurezza.it/news.aspx?newId=406",
       "verification": "HTML snapshot captured"
+    },
+    {
+      "id": "filcams-ccnl-2002-fulltext",
+      "title": "Filcams – CCNL vigilanza privata 01/05/2001–30/04/2004, testo ufficiale (stipula 08/01/2002)",
+      "publisher": "Filcams CGIL",
+      "kind": "html",
+      "url": "https://www.filcams.cgil.it/article/servizi/vigilanza_privata_ccnl_01_05_2001_-_30_04_2004_testo_ufficiale_",
+      "path": "docs/official-sources/filcams-ccnl-vigilanza-2002-testo-ufficiale.html",
+      "scope": "testo-contrattuale-storico",
+      "notes": "Pagina contiene il testo ufficiale del CCNL; snapshot HTML, non PDF autonomo.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "filcams-ccnl-2006-hypothesis",
+      "title": "Filcams – Ipotesi CCNL vigilanza privata 02/05/2006",
+      "publisher": "Filcams CGIL",
+      "kind": "html",
+      "url": "https://www.filcams.cgil.it/article/vigilanza_privata_servizi_di_sicurezza/vigilanza_privata_ipotesi_ccnl_02_05_2006",
+      "path": "docs/official-sources/filcams-ipotesi-ccnl-2006-02-05.html",
+      "scope": "testo-contrattuale-storico",
+      "notes": "Testo integrale HTML dell'ipotesi; non sostituisce il verbale finale firmato.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "filcams-2006-ratification",
+      "title": "Filcams – Verbale ministeriale di ratifica CCNL 06/12/2006",
+      "publisher": "Filcams CGIL",
+      "kind": "html",
+      "url": "https://www.filcams.cgil.it/article/vigilanza_privata_servizi_di_sicurezza/vigilanza_privata_verbale_ministeriale_ratifica_ccnl_06_12_2006",
+      "path": "docs/official-sources/filcams-ratifica-ministeriale-2006-12-06.html",
+      "scope": "fonte-contrattuale-storica",
+      "notes": "Pagina fonte; l'iframe incorporato non è il verbale PDF.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "filcams-2006-ratification-13-04",
+      "title": "Filcams – Accordo ratifica CCNL 13/04/2006",
+      "publisher": "Filcams CGIL",
+      "kind": "html",
+      "url": "https://www.filcams.cgil.it/article/vigilanza_privata_servizi_di_sicurezza/vigilanza_privata_accordo_ratifica_ccnl_13_04_2006",
+      "path": "docs/official-sources/filcams-accordo-ratifica-2006-04-13.html",
+      "scope": "fonte-contrattuale-storica",
+      "notes": "Pagina fonte dell'accordo; acquisire separatamente il PDF firmato se reperibile.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "filcams-2006-entry-into-force-06-04",
+      "title": "Filcams – Accordo entrata in vigore CCNL 06/04/2006",
+      "publisher": "Filcams CGIL",
+      "kind": "html",
+      "url": "https://www.filcams.cgil.it/article/vigilanza_privata_servizi_di_sicurezza/vigilanza_privata_accordo_entrata_in_vigore_ccnl_06_04_2006",
+      "path": "docs/official-sources/filcams-accordo-entrata-vigore-2006-04-06.html",
+      "scope": "fonte-contrattuale-storica",
+      "notes": "Pagina fonte dell'accordo; acquisire separatamente il PDF firmato se reperibile.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "filcams-2006-wage-agreement-08-02",
+      "title": "Filcams – Accordo biennio retributivo 08/02/2006",
+      "publisher": "Filcams CGIL",
+      "kind": "html",
+      "url": "https://www.filcams.cgil.it/article/vigilanza_privata_servizi_di_sicurezza/vigilanza_privata_accordo_biennio_retributivo_08_02_2006",
+      "path": "docs/official-sources/filcams-accordo-biennio-2006-02-08.html",
+      "scope": "fonte-contrattuale-storica",
+      "notes": "Pagina fonte dell'accordo; acquisire separatamente il PDF firmato se reperibile.",
+      "status": "pending-acquisition"
     }
   ],
-  "acquisitionBatch": "2026-12-18-batch-3",
+  "acquisitionBatch": "2026-12-18-batch-4",
   "officialSourcesArchivedCount": 18,
   "officialSourcesFailedCount": 0,
   "officialSourcesLastAttemptAt": "2026-12-18T20:47:38.933279+00:00",
