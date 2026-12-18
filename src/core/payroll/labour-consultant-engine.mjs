@@ -498,7 +498,7 @@ export function buildLabourConsultantReport({
     : { status: "not_applicable", items: [], pending: [], requiredDays: 0, pendingCount: 0, requiredMinutes: 0 };
   let monthlySupplements = ccnl === "HV17"
     ? calculateHv17MonthlySupplements({
-        asOfDate: analysisAsOfDate && String(analysisAsOfDate).slice(0, 7) === String(competenceDate).slice(0, 7) ? analysisAsOfDate : competenceDate,
+        asOfDate: timeAccrualCutoff || competenceDate,
         monthlyBaseCents: salary.status === "complete" ? salary.fixedMonthlyCents : null,
         employmentStartDate: employmentStartDate || parsedPayroll?.values?.data_assunzione || parsedPayroll?.profile?.employmentStartDate || null,
         employmentEndDate: employmentEndDate || parsedPayroll?.values?.data_cessazione || parsedPayroll?.profile?.employmentEndDate || null,
