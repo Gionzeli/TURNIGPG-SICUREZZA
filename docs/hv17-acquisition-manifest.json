@@ -205,8 +205,14 @@
       "signatories": "ANIVP; ASSIV; ASSVIGILANZA; UNIV; AGCI; Legacoop Servizi; Federlavoro e Servizi Confcooperative; Filcams CGIL; Fisascat CISL",
       "url": "https://www.filcams.cgil.it/media/vigilanza_privata_-_verb_accordo_15-05-2014_pdf",
       "path": "docs/hv17-originals/Accordo_2014-05-15_riposo_giornaliero.pdf",
-      "status": "pending-acquisition",
-      "kind": "pdf"
+      "status": "archived",
+      "kind": "pdf",
+      "bytes": 196644,
+      "sha256": "7c0a4e0086fd427757ca1d497f30f0091d8890a8125553cbb5e8624ba89ccf6c",
+      "acquiredAt": "2026-12-18T20:46:38.726995+00:00",
+      "contentType": "application/pdf",
+      "finalUrl": "https://www.filcams.cgil.it/media/vigilanza_privata_-_verb_accordo_15-05-2014_pdf",
+      "verification": "PDF signature verified"
     },
     {
       "id": "hv17-agreement-2014-02-28",
@@ -215,8 +221,14 @@
       "signatories": "ANIVP; ASSVIGILANZA; UNIV; Filcams CGIL; Fisascat CISL",
       "url": "https://www.filcams.cgil.it/media/vigilanza_privata-accarmonizzazione28-02-2014_pdf",
       "path": "docs/hv17-originals/Accordo_2014-02-28_armonizzazione.pdf",
-      "status": "pending-acquisition",
-      "kind": "pdf"
+      "status": "archived",
+      "kind": "pdf",
+      "bytes": 290301,
+      "sha256": "b584307e2802c463054907ac5d542f4a608efab7d5b118814e2f51af740dcbfb",
+      "acquiredAt": "2026-12-18T20:46:41.089508+00:00",
+      "contentType": "application/pdf",
+      "finalUrl": "https://www.filcams.cgil.it/media/vigilanza_privata-accarmonizzazione28-02-2014_pdf",
+      "verification": "PDF signature verified"
     }
   ],
   "additionalAcquisitionQueue": [
@@ -258,7 +270,7 @@
     }
   ],
   "lastAttemptAt": "2026-12-18T20:40:25.439829+00:00",
-  "archivedCount": 15,
+  "archivedCount": 17,
   "failedCount": 0,
   "officialSources": [
     {
@@ -573,6 +585,8 @@
   ],
   "acquisitionBatch": "2026-12-18-batch-3",
   "officialSourcesArchivedCount": 18,
-  "officialSourcesFailedCount": 2,
-  "officialSourcesLastAttemptAt": "2026-12-18T20:45:27.984188+00:00"
+  "officialSourcesFailedCount": 0,
+  "officialSourcesLastAttemptAt": "2026-12-18T20:46:41.089563+00:00",
+  "signedAgreementsArchivedCount": 17,
+  "documentsFailedCount": 0
 }
