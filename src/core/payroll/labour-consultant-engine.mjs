@@ -553,13 +553,11 @@ export function buildLabourConsultantReport({
     alerts.push("Le fasce notturne, domenicali e festive sono classificate in minuti; le maggiorazioni economiche restano subordinate a regole verificate.");
   }
 
-  // A deliberately partial gross estimate: fixed monthly pay plus only variable
-  // items already calculated from documented shifts and dated verified rules.
-  // It is not a net-pay forecast and excludes unverified overtime/premiums.
-  // fixedAllowances already includes the dated Sunday allowance. Do not add
-  // premiumAllocation.sunday again: it is a parallel evidence calculation.
-  const provisionalVariableCents = fixedAllowances.totalCents +
-    (Number.isSafeInteger(workedWeeklyRest.totalCents) ? workedWeeklyRest.totalCents : 0);
+  // Progressivo variabile: considera soltanto voci già maturate entro
+  // l'ultima giornata effettivamente lavorata e verificata nello statino.
+  // Le date future presenti nel calendario turni non sono retribuzione maturata.
+  // fixedAllowances include già l'indennità domenicale: non sommare di nuovo
+  // premiumAllocation.sunday, che è una verifica parallela.
   // HV17 art. 113: a full-month fixed entitlement requires a complete,
   // verified daily register. Turn rows alone do not prove monthly coverage.
   const payrollMonthlyHoursValue = Number(parsedPayroll?.values?.ore_mensili);
@@ -604,6 +602,19 @@ export function buildLabourConsultantReport({
         payableDayUnits: null,
         note: "Non risultano giornate effettivamente lavorate e registrate nello statino della competenza."
       };
+  const accruedAllowanceCents = lastVerifiedWorkedDate
+    ? fixedAllowances.items
+        .filter(item => item && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(item.date || "")) && item.date <= lastVerifiedWorkedDate)
+        .reduce((sum, item) => sum + (Number.isSafeInteger(item.amountCents) ? item.amountCents : 0), 0)
+    : 0;
+  const accruedWorkedRestCents = lastVerifiedWorkedDate
+    ? workedWeeklyRest.lines
+        .filter(line => line && line.status === "calculated" &&
+          /^\\d{4}-\\d{2}-\\d{2}$/.test(String(line.workedDate || "")) &&
+          line.workedDate <= lastVerifiedWorkedDate)
+        .reduce((sum, line) => sum + (Number.isSafeInteger(line.amountCents) ? line.amountCents : 0), 0)
+    : 0;
+  const provisionalVariableCents = accruedAllowanceCents + accruedWorkedRestCents;
   // Il lordo complessivo resta distinto: questo dato riguarda soltanto la quota fissa
   // e non include voci variabili, trattenute o netto.
 
