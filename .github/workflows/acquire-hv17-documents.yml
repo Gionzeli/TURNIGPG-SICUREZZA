@@ -1,0 +1,36 @@
+name: Acquire original HV17 documents
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/hv17-acquisition-manifest.json"
+      - "scripts/acquire_hv17_pdfs.py"
+      - ".github/workflows/acquire-hv17-documents.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Acquire original PDFs and calculate SHA-256
+        run: python3 scripts/acquire_hv17_pdfs.py
+      - name: Commit verified originals and acquisition report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/hv17-originals docs/hv17-acquisition-manifest.json
+          if git diff --cached --quiet; then
+            echo "No archive changes."
+            exit 0
+          fi
+          git commit -m "Archive original HV17 signed documents [skip ci]"
+          git push origin HEAD:main

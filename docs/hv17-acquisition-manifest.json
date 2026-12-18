@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "contract": "HV17",
+  "purpose": "Acquisizione automatica delle copie PDF originali da fonti pubbliche delle parti contrattuali/istituzionali. I file sono considerati acquisiti solo quando status=archived e sha256 è valorizzato.",
+  "documents": [
+    {
+      "id": "ccnl-2013-filcams-fisascat",
+      "title": "CCNL base 8 aprile 2013 – Filcams/Fisascat",
+      "date": "2013-04-08",
+      "signatories": "Filcams CGIL; Fisascat CISL; parti datoriali indicate nel testo",
+      "url": "https://www.assiv.it/wp-content/uploads/2018/11/CCNL_Filcams_Fisascat_.pdf",
+      "path": "docs/hv17-originals/CCNL_2013_Filcams_Fisascat.pdf"
+    },
+    {
+      "id": "ccnl-2013-ugl",
+      "title": "CCNL base 8 aprile 2013 – versione UGL",
+      "date": "2013-04-08",
+      "signatories": "UGL Sicurezza Civile; parti datoriali indicate nel testo",
+      "url": "https://www.assiv.it/wp-content/uploads/2021/07/CCNL_-UGL.pdf",
+      "path": "docs/hv17-originals/CCNL_2013_UGL.pdf"
+    },
+    {
+      "id": "renewal-2023-filcams-full",
+      "title": "Accordo di rinnovo 30 maggio 2023 – testo completo pubblicato da ASSIV",
+      "date": "2023-05-30",
+      "signatories": "Filcams CGIL; Fisascat CISL; UILTuCS; associazioni datoriali",
+      "url": "https://www.assiv.it/wp-content/uploads/2025/03/Accordo-Vigilanza-Privata-e-Servizi-di-Sicurezza-30-Maggio-2023-Filcams-Fisascat-e-Uiltucs-1.pdf",
+      "path": "docs/hv17-originals/Accordo_rinnovo_2023_Filcams_testo_completo.pdf"
+    },
+    {
+      "id": "renewal-2023-filcams-hypothesis",
+      "title": "Ipotesi di accordo di rinnovo 30 maggio 2023 – Filcams/Fisascat/UILTuCS",
+      "date": "2023-05-30",
+      "signatories": "Filcams CGIL; Fisascat CISL; UILTuCS; associazioni datoriali",
+      "url": "https://www.assiv.it/wp-content/uploads/2023/08/Accordo-Vigilanza-Privata-e-Servizi-di-Sicurezza-30-Maggio-2023-Filcams-Fisascat-e-Uiltucs.pdf",
+      "path": "docs/hv17-originals/Ipotesi_rinnovo_2023_Filcams.pdf"
+    },
+    {
+      "id": "renewal-2023-ugl",
+      "title": "Ipotesi di accordo di rinnovo 30 maggio 2023 – UGL",
+      "date": "2023-05-30",
+      "signatories": "UGL Sicurezza Civile; associazioni datoriali",
+      "url": "https://www.assiv.it/wp-content/uploads/2023/08/Accordo-CCNL-siglato-con-UGL.pdf",
+      "path": "docs/hv17-originals/Ipotesi_rinnovo_2023_UGL.pdf"
+    },
+    {
+      "id": "integrative-2024",
+      "title": "Accordo integrativo 16 febbraio 2024",
+      "date": "2024-02-16",
+      "signatories": "Filcams CGIL; Fisascat CISL; UILTuCS; associazioni datoriali",
+      "url": "https://www.assiv.it/wp-content/uploads/2024/07/Accordo-Integrativo-Vigilanza-privata-e-Servizi-di-Sicurezza-Filcams-Fisascat-e-UILTuCS-.pdf",
+      "path": "docs/hv17-originals/Accordo_integrativo_2024-02-16.pdf"
+    },
+    {
+      "id": "tables-2024",
+      "title": "Tabelle retributive allegate all'accordo 16 febbraio 2024",
+      "date": "2024-02-16",
+      "signatories": "Filcams CGIL; Fisascat CISL; UILTuCS; associazioni datoriali",
+      "url": "https://www.assiv.it/wp-content/uploads/2024/07/Tabelle-Retributive-Accordo-Integrativo-16-febbraio-2024-Filcams-Fisascat-UILTuCS-.pdf",
+      "path": "docs/hv17-originals/Tabelle_retributive_2024-02-16.pdf"
+    },
+    {
+      "id": "onetime-2024-filcams",
+      "title": "Accordo/modalità erogazione una tantum 2 dicembre 2024",
+      "date": "2024-12-02",
+      "signatories": "Filcams CGIL; Fisascat CISL; UILTuCS",
+      "url": "https://www.assiv.it/wp-content/uploads/2025/06/Una_tantum_2_dicembre_2024.pdf",
+      "path": "docs/hv17-originals/Una_tantum_2024-12-02_Filcams.pdf"
+    },
+    {
+      "id": "onetime-2024-ugl",
+      "title": "Modalità erogazione una tantum 3 dicembre 2024",
+      "date": "2024-12-03",
+      "signatories": "UGL Sicurezza Civile",
+      "url": "https://www.assiv.it/wp-content/uploads/2025/01/Modalita_erogazione_Una_tantum_UGL_3-dicembre-2024.pdf",
+      "path": "docs/hv17-originals/Una_tantum_2024-12-03_UGL.pdf"
+    },
+    {
+      "id": "ministerial-cost-2024",
+      "title": "Decreto Direttoriale Ministero del Lavoro n. 50/2024 e tabelle costo medio del lavoro",
+      "date": "2024-08-08",
+      "signatories": "Ministero del Lavoro e delle Politiche Sociali",
+      "url": "https://www.assiv.it/wp-content/uploads/2024/08/TABELLE-MINISTERIALI-2024.pdf",
+      "path": "docs/hv17-originals/Decreto_DD50_2024_tabelle_costo_lavoro.pdf"
+    }
+  ],
+  "additionalAcquisitionQueue": [
+    {
+      "title": "Testo definitivo CCNL 28 febbraio 2014",
+      "date": "2014-02-28",
+      "source": "Archivio CNEL / Osservatorio CCNL",
+      "status": "source-link-to-resolve"
+    },
+    {
+      "title": "Accordo riposo giornaliero 15 maggio 2014",
+      "date": "2014-05-15",
+      "source": "Filcams / Archivio CNEL",
+      "status": "source-link-to-resolve"
+    },
+    {
+      "title": "Accordi 28 maggio 2020, 1 luglio 2020 e 13 ottobre 2020",
+      "date": "2020",
+      "source": "Archivio CNEL / testo consolidato",
+      "status": "source-link-to-resolve"
+    },
+    {
+      "title": "Accordo 1 luglio 2021",
+      "date": "2021-07-01",
+      "source": "Archivio CNEL",
+      "status": "source-link-to-resolve"
+    },
+    {
+      "title": "Accordo integrativo 15 giugno 2023",
+      "date": "2023-06-15",
+      "source": "Archivio CNEL / testo consolidato",
+      "status": "source-link-to-resolve"
+    },
+    {
+      "title": "Accordo di rinnovo 22 gennaio 2013 e precedenti depositi pertinenti",
+      "date": "2013-01-22",
+      "source": "Archivio CNEL",
+      "status": "source-link-to-resolve"
+    }
+  ]
+}
