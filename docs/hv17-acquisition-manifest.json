@@ -245,6 +245,17 @@
       "contentType": "application/pdf",
       "finalUrl": "https://olympus.uniurb.it/images/stories/contrattazione/2020/2-Verbale-di-accordo.pdf",
       "verification": "PDF signature verified"
+    },
+    {
+      "id": "ccnl-2002-ebinvip",
+      "title": "CCNL vigilanza privata 8 gennaio 2002 – copia PDF pubblicata da EBiNVIP",
+      "date": "2002-01-08",
+      "signatories": "ANIVP; ASSVIGILANZA; FEDERVIGILANZA; UNIV; ANCST-Legacoop; Federlavoro e Servizi; Confcooperative; Ancosel-AGCI; Filcams CGIL; Fisascat CISL; UILTuCS",
+      "url": "https://www.ebinvip.it/files/documenti/contratti/contratti-nazionali/ccnl-vigilanza-privata-2001.pdf",
+      "path": "docs/hv17-originals/CCNL_vigilanza_privata_2002-01-08_EBiNVIP.pdf",
+      "kind": "pdf",
+      "status": "pending",
+      "notes": "Copia PDF del testo contrattuale firmato l'8 gennaio 2002; verificare firma PDF e SHA-256 prima di conteggiarlo come acquisito."
     }
   ],
   "additionalAcquisitionQueue": [
@@ -252,12 +263,6 @@
       "title": "Accordo 30/04/2013 – copia autonoma firmata",
       "date": "2013-04-30",
       "source": "Archivio CNEL e parti firmatarie",
-      "status": "signed-original-to-resolve"
-    },
-    {
-      "title": "CCNL 08/01/2002 – copia PDF autonoma",
-      "date": "2002-01-08",
-      "source": "Archivio CNEL e parti firmatarie; testo integrale HTML già archiviato",
       "status": "signed-original-to-resolve"
     },
     {
