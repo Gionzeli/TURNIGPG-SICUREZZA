@@ -1873,11 +1873,16 @@ document.addEventListener("click",async e=>{
   const fixedAccrualLabel=fixedAccrual.status==="calculated"
     ?moneyProgress(fixedAccrual.accruedFixed)
     :"Non certificabile con le evidenze attuali";
+  const variableAccrued=report.provisional?.calculatedVariable;
+  const verifiedPartialGross=fixedAccrual.status==="calculated"&&Number.isFinite(Number(variableAccrued))
+    ?Number((Math.round(Number(fixedAccrual.accruedFixed)*100)+Math.round(Number(variableAccrued)*100))/100).toFixed(2)
+    :null;
   const progressiveHtml='<section class="consultant-overview"><h3>Retribuzione e maturato fino a oggi</h3>'+
    '<div class="g2"><div><small>Retribuzione fissa mensile di riferimento</small><b style="display:block;font-size:1.45rem">'+moneyProgress(report.salary.fixedMonthly)+'</b></div>'+
    '<div><small>Quota fissa del mese verificata</small><b style="display:block;font-size:1.15rem">'+fixedEntitlementLabel+'</b></div>'+
    '<div><small>Quota fissa progressiva fino all’ultima giornata lavorata</small><b style="display:block;font-size:1.15rem">'+fixedAccrualLabel+'</b></div></div>'+
-   '<p><b>Lordo complessivo progressivo: non certificabile finché le voci variabili non sono riconciliate.</b></p>'+
+   (verifiedPartialGross!==null?'<div class="line t"><span>Lordo parziale già verificato · fisso + variabili calcolabili</span><b>'+moneyProgress(Number(verifiedPartialGross))+'</b></div><p class="hint">È un parziale documentato, non il lordo totale: straordinari, maggiorazioni non ancora calcolate e altre voci non verificate restano esclusi.</p>':'<p><b>Lordo complessivo progressivo non ancora determinabile: manca una delle componenti necessarie.</b></p>')+
+   (fixedAccrual.status==="calculated"?'<p class="hint">Registro fino alla data: '+fmt(fixedAccrual.payableDayUnits)+' quote giornaliere retribuibili; '+fmt(fixedAccrual.unpaidHours||0)+' ore non retribuite detratte con divisore 173.</p>':'')+
    '<p class="hint">'+(lastWorkedDate?'Ultima giornata lavorata registrata: '+esc(lastWorkedDate.split("-").reverse().join("/"))+'. ':'')+
    'La quota progressiva viene calcolata soltanto se lo statino fornisce quote giornaliere retribuibili esplicite. Non le deduco dai soli turni, dai riposi o dal divisore 173.</p>'+
    (fixedAccrual.note?'<p class="hint">'+esc(fixedAccrual.note)+'</p>':'')+
