@@ -375,7 +375,10 @@ export function buildLabourConsultantReport({
     : { status: "not_provided", reconciliation: null, warnings: [] };
   const mealVouchers = calculateMealVouchersFromShifts({ section, shifts });
   const taxSummary = summarizePayrollWithholdings(payroll.lines || [], payroll.summary?.totalWithholding ?? null);
-  const monthComparison = compareOfficialPayrollMonths(payroll, previousReport?.payroll || null, competenceDate);
+  const previousPayrollForComparison = previousReport?.payroll
+    ? { ...previousReport.payroll, competenceDate: previousReport.competenceDate || previousReport.generatedFor?.competenceDate || previousReport.payroll.competenceDate || null }
+    : null;
+  const monthComparison = compareOfficialPayrollMonths(payroll, previousPayrollForComparison, competenceDate);
   const annualTax = annualTaxableIncome == null ? { status: "not_provided", irpefGross: null, regionalPuglia: null, municipal: null } : {
     status: "calculated_with_pending_items",
     irpefGross: calculateIrpefGrossAnnual(annualTaxableIncome),
