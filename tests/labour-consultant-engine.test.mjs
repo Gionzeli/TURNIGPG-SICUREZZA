@@ -1020,7 +1020,7 @@ test("Securpol: ricostruisce il monte ore da un mese completo e ore ferie verifi
     const day=String(index+1).padStart(2,"0"),date="2026-09-"+day;
     if(ferieSet.has(day)) return {date,ordinary_hours:null,overtime_hours:null,ferie_hours:7.25,paid_leave_hours:null,unpaidDays:0,unpaidHours:0,codes:["FE"],status:"presenza o causale registrata"};
     if(workSet.has(day)) return {date,ordinary_hours:7.25,overtime_hours:0.5,ferie_hours:null,paid_leave_hours:null,unpaidDays:0,unpaidHours:0,codes:[],status:"presenza o causale registrata"};
-    return {date,ordinary_hours:null,overtime_hours:null,ferie_hours:null,paid_leave_hours:null,unpaidDays:0,unpaidHours:0,codes:[],status:"nessuna presenza o causale indicata"};
+    return {date,ordinary_hours:null,overtime_hours:null,ferie_hours:null,paid_leave_hours:null,unpaidDays:0,unpaidHours:0,codes:[],status:"presenza o causale registrata"};
   });
   const shifts=[
     ...workDays.map(day=>({date:"2026-09-"+day,type:"turno",start_time:"06:00",end_time:"14:00",post:"POSTAZIONE TEST"})),
