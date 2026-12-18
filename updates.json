@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.593",
+    "d": "2026-12-18",
+    "t": "Ore maturate separate dai turni futuri",
+    "b": "Le ore lavorate e le maggiorazioni già maturate escludono i turni programmati dopo la data di analisi. I turni futuri restano nel calendario ma non aumentano le ore o gli importi già maturati."
+  },
+  {
     "v": "3.592",
     "d": "2026-12-18",
     "t": "Progressivo fisso prudenziale da presenze parziali",
