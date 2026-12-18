@@ -269,7 +269,13 @@
       "scope": "previdenza-contributiva",
       "effectiveFrom": "2026-01-01",
       "notes": "Pagina ufficiale INPS di sintesi della circolare 6/2026; registrare il PDF integrale solo se il portale espone il file ufficiale.",
-      "status": "pending-acquisition"
+      "status": "archived",
+      "bytes": 658480,
+      "sha256": "97c0e239e542ab5db1ea71cacae0f5ca73ce306074595c9aae161ca46ef4f91c",
+      "acquiredAt": "2026-12-18T20:41:56.476792+00:00",
+      "contentType": "text/html;charset=utf-8",
+      "finalUrl": "https://www.inps.it/it/it/inps-comunica/notizie/dettaglio-news-page.news.2026.02.lavoratori-dipendenti-limite-minimo-di-retribuzione-giornaliera-2026.html",
+      "verification": "HTML snapshot captured"
     },
     {
       "id": "inps-contribution-method",
@@ -280,7 +286,13 @@
       "path": "docs/official-sources/inps-calcolo-contributi.html",
       "scope": "previdenza-contributiva",
       "notes": "Aliquote dipendono da profilo aziendale, CSC, qualifica, imponibile e benefici; non definire una percentuale universale.",
-      "status": "pending-acquisition"
+      "status": "archived",
+      "bytes": 846493,
+      "sha256": "e4e1729799ee14b3665575315f7385515db709ab18c0d8dfe3e114830a30fce2",
+      "acquiredAt": "2026-12-18T20:41:56.702405+00:00",
+      "contentType": "text/html;charset=utf-8",
+      "finalUrl": "https://www.inps.it/it/it/inps-comunica/diritti-e-obblighi-in-materia-di-sicurezza-sociale-nell-unione-e/per-le-imprese/calcolo-dei-contributi.html",
+      "verification": "HTML snapshot captured"
     },
     {
       "id": "tuir-normattiva-2026",
@@ -291,7 +303,13 @@
       "path": "docs/official-sources/tuir-dpr-917-1986-vigente.html",
       "scope": "fiscalita",
       "notes": "Snapshot del testo vigente alla data di acquisizione; leggere insieme alle modifiche della legge di bilancio 2026.",
-      "status": "pending-acquisition"
+      "status": "archived",
+      "bytes": 169681,
+      "sha256": "3774a43335e16b4a245c8418ffd1987138494bef36ddd20224d82ab2756f637c",
+      "acquiredAt": "2026-12-18T20:41:59.229874+00:00",
+      "contentType": "text/html;charset=utf-8",
+      "finalUrl": "https://www.normattiva.it/atto/caricaDettaglioAtto?atto.codiceRedazionale=086U0917&atto.dataPubblicazioneGazzetta=1986-12-31&bloccoAggiornamentoBreadCrumb=true&classica=true&tipoDettaglio=vigente",
+      "verification": "HTML snapshot captured"
     },
     {
       "id": "budget-law-2026",
@@ -303,7 +321,13 @@
       "scope": "fiscalita-e-contributi",
       "effectiveFrom": "2026-01-01",
       "notes": "Fonte primaria delle disposizioni della legge di bilancio 2026; selezionare solo commi pertinenti al lavoro dipendente.",
-      "status": "pending-acquisition"
+      "status": "archived",
+      "bytes": 265039,
+      "sha256": "a4a59d09359b3f858ff237ffe3ee335a1dcca29685bf31b5df531e1f9cca219e",
+      "acquiredAt": "2026-12-18T20:42:00.495448+00:00",
+      "contentType": "text/html;charset=utf-8",
+      "finalUrl": "https://www.normattiva.it/eli/stato/LEGGE/2025/12/30/199/CONSOLIDATED",
+      "verification": "HTML snapshot captured"
     },
     {
       "id": "ade-730-2026-instructions",
@@ -314,7 +338,13 @@
       "path": "docs/official-sources/agenzia-entrate-730-2026-istruzioni.pdf",
       "scope": "conguaglio-fiscale-anno-2025",
       "notes": "Riguarda la dichiarazione presentata nel 2026 per i redditi 2025; non usarla come unica base delle ritenute mensili 2026.",
-      "status": "pending-acquisition"
+      "status": "archived",
+      "bytes": 3233429,
+      "sha256": "7a7a86c4a4eddfa2878a5e0aaa9f54a1c47aacdf1faff613db6443d555ec5a5d",
+      "acquiredAt": "2026-12-18T20:42:01.589038+00:00",
+      "contentType": "application/pdf",
+      "finalUrl": "https://infoprecompilata.agenziaentrate.gov.it/portale/documents/d/guest/730_istruzioni_2026.pdf",
+      "verification": "PDF signature verified"
     },
     {
       "id": "ade-lavoro-dipendente-guide",
@@ -325,7 +355,13 @@
       "path": "docs/official-sources/agenzia-entrate-lavoro-dipendente.html",
       "scope": "fiscalita-lavoro-dipendente",
       "notes": "Usare con la normativa del periodo d'imposta e distinguere conguaglio dichiarativo e ritenute mensili.",
-      "status": "pending-acquisition"
+      "status": "archived",
+      "bytes": 173703,
+      "sha256": "64cb04427d58b005cb6f2f74fa088d97013511da5ef78f11858252999cf3f529",
+      "acquiredAt": "2026-12-18T20:42:02.817081+00:00",
+      "contentType": "text/html;charset=utf-8",
+      "finalUrl": "https://infoprecompilata.agenziaentrate.gov.it/portale/semplificata-mod-lavoro-dipendente-e-pensioni",
+      "verification": "HTML snapshot captured"
     },
     {
       "id": "mef-puglia-addizionale-regionale-2026",
@@ -337,7 +373,13 @@
       "scope": "fiscalita-locale",
       "effectiveFrom": "2026-01-01",
       "notes": "Aliquote regionali Puglia per fasce reddituali; applicare solo alla regione di residenza fiscale.",
-      "status": "pending-acquisition"
+      "status": "archived",
+      "bytes": 142678,
+      "sha256": "d1aa0d7033819f8226d5245d16bd4a5e6773083727121e15b2e137650a45274f",
+      "acquiredAt": "2026-12-18T20:42:03.933723+00:00",
+      "contentType": "text/html; charset=utf-8",
+      "finalUrl": "https://www1.finanze.gov.it/finanze2/dipartimentopolitichefiscali/fiscalitalocale/addregirpef/addregirpef.php?anno=2026&delibera=2&reg=14",
+      "verification": "HTML snapshot captured"
     },
     {
       "id": "mef-addizionali-comunali",
@@ -348,7 +390,13 @@
       "path": "docs/official-sources/mef-addizionali-comunali.html",
       "scope": "fiscalita-locale",
       "notes": "Archivio generale ufficiale delle aliquote comunali, consultabile per anno e comune.",
-      "status": "pending-acquisition"
+      "status": "archived",
+      "bytes": 146580,
+      "sha256": "d589bb6ad6df455d31683afc9c9d0600cffd4eba97081c71e71ba26f179a5703",
+      "acquiredAt": "2026-12-18T20:42:04.717751+00:00",
+      "contentType": "text/html; charset=utf-8",
+      "finalUrl": "https://www1.finanze.gov.it/finanze2/dipartimentopolitichefiscali/fiscalitalocale/nuova_addcomirpef/download/tabella.htm",
+      "verification": "HTML snapshot captured"
     },
     {
       "id": "inail-autoliquidazione-2025-2026",
@@ -359,7 +407,13 @@
       "path": "docs/official-sources/inail-autoliquidazione-2025-2026.pdf",
       "scope": "assicurazione-datore-di-lavoro",
       "notes": "Premio assicurativo a carico del datore; non è una trattenuta ordinaria del lavoratore.",
-      "status": "pending-acquisition"
+      "status": "archived",
+      "bytes": 285417,
+      "sha256": "b3355be5fcfe2551ca529971c2ddefc9aca0a4fa0fefe7f9d397b88dbd63cff7",
+      "acquiredAt": "2026-12-18T20:42:06.322101+00:00",
+      "contentType": "application/pdf",
+      "finalUrl": "https://www.inail.it/content/dam/inail-hub-site/documenti/istruzioni-operative/2025/12/Autoliquidazione%202025-2026%20Istruzioni.pdf",
+      "verification": "PDF signature verified"
     },
     {
       "id": "cnel-official-archive",
@@ -370,7 +424,13 @@
       "path": "docs/official-sources/cnel-archivio-contratti.html",
       "scope": "fonti-contrattuali",
       "notes": "Fonte istituzionale dei testi autentici depositati dalle organizzazioni firmatarie.",
-      "status": "pending-acquisition"
+      "status": "archived",
+      "bytes": 262568,
+      "sha256": "4363b33d28d03970d43342f8d1d9fee546a761bed4f8d618523323147b6ead92",
+      "acquiredAt": "2026-12-18T20:42:06.573029+00:00",
+      "contentType": "text/html; charset=utf-8",
+      "finalUrl": "https://www.cnel.it/archivio-contratti/entra-nell-archivio",
+      "verification": "HTML snapshot captured"
     },
     {
       "id": "filcams-hv17-contract-index",
@@ -381,7 +441,13 @@
       "path": "docs/official-sources/filcams-indice-hv17.html",
       "scope": "fonti-contrattuali",
       "notes": "Indice sindacale di contratti e accordi. La pagina non sostituisce la copia firmata del singolo accordo.",
-      "status": "pending-acquisition"
+      "status": "archived",
+      "bytes": 68901,
+      "sha256": "92d0cc0d425f4189c5763a3a8ad68f95b8f262100cfdebf70f325e78bfac2fda",
+      "acquiredAt": "2026-12-18T20:42:10.004610+00:00",
+      "contentType": "text/html; charset=utf-8",
+      "finalUrl": "https://www.filcams.cgil.it/page/vigilanza_privata",
+      "verification": "HTML snapshot captured"
     },
     {
       "id": "filcams-agreement-2014-05-15-page",
@@ -392,7 +458,13 @@
       "path": "docs/official-sources/filcams-accordo-riposo-2014-05-15.html",
       "scope": "fonte-contrattuale-storica",
       "notes": "La pagina espone un contenuto incorporato; archiviare lo snapshot non equivale ad aver acquisito il PDF originale firmato.",
-      "status": "pending-acquisition"
+      "status": "archived",
+      "bytes": 30760,
+      "sha256": "b4ae75c18ba4f1c184b730c7653f3fa9279c970ceb4e4263e412201899217ed0",
+      "acquiredAt": "2026-12-18T20:42:10.686283+00:00",
+      "contentType": "text/html; charset=utf-8",
+      "finalUrl": "https://www.filcams.cgil.it/article/f5965d7f-c502-4d35-9b75-ef35cd5f0a4a/vigilanza_privata_e_servizi_fiduciari_accordo_integrazione_ccnl_riposo_giornaliero_15_05_2014",
+      "verification": "HTML snapshot captured"
     },
     {
       "id": "filcams-agreement-2014-02-28-page",
@@ -403,7 +475,13 @@
       "path": "docs/official-sources/filcams-accordo-armonizzazione-2014-02-28.html",
       "scope": "fonte-contrattuale-storica",
       "notes": "Snapshot pagina fonte; non è una copia firmata dell'accordo.",
-      "status": "pending-acquisition"
+      "status": "archived",
+      "bytes": 30810,
+      "sha256": "cc3a11bbaf29e7337fa321ba029d9eccdaac5ba22b9a2bfe476e1f868a12e83a",
+      "acquiredAt": "2026-12-18T20:42:11.311068+00:00",
+      "contentType": "text/html; charset=utf-8",
+      "finalUrl": "https://www.filcams.cgil.it/article/f5965d7f-c502-4d35-9b75-ef35cd5f0a4a/vigilanza_privata_e_servizi_fiduciari_accordo_armonizzazione_anticipi_futuri_aumenti_28_02_2014",
+      "verification": "HTML snapshot captured"
     },
     {
       "id": "hv17-consolidated-index",
@@ -414,7 +492,13 @@
       "path": "docs/official-sources/ilccnl-hv17-repertorio.html",
       "scope": "fonti-contrattuali-storiche",
       "notes": "Il testo è dichiarato consolidato e redazionale; utile per censire accordi e date, non sostituisce i PDF firmati.",
-      "status": "pending-acquisition"
+      "status": "archived",
+      "bytes": 251663,
+      "sha256": "8660217be07858ac54efb291869edf6fc637533a2938a4cb67c1a8672e5549e7",
+      "acquiredAt": "2026-12-18T20:42:11.561658+00:00",
+      "contentType": "text/html; charset=utf-8",
+      "finalUrl": "https://ilccnl.it/ccnl/vigilanza-privata/vigilanza-privata",
+      "verification": "HTML snapshot captured"
     },
     {
       "id": "hv17-integrative-2023-06-15",
@@ -425,7 +509,13 @@
       "path": "docs/official-sources/accordo-integrativo-2023-06-15-source.html",
       "scope": "fonte-contrattuale-storica",
       "notes": "La pagina dichiara un allegato con il testo dell'accordo; snapshot pagina non è il PDF firmato.",
-      "status": "pending-acquisition"
+      "status": "archived",
+      "bytes": 51268,
+      "sha256": "1ed5fd2501d5c72ac31558ed5337045264176679d3ad44dc858b91fc46f899dc",
+      "acquiredAt": "2026-12-18T20:42:11.824504+00:00",
+      "contentType": "text/html; charset=utf-8",
+      "finalUrl": "https://news.ilccnl.it/2023/6/vigilanza-privata-accordo-integrativo-15062023",
+      "verification": "HTML snapshot captured"
     },
     {
       "id": "hv17-2020-05-28-agreement",
@@ -436,7 +526,13 @@
       "path": "docs/official-sources/accordo-vigilanza-2020-05-28-source.html",
       "scope": "fonte-contrattuale-storica",
       "notes": "Copia testuale secondaria con indicazione della fonte ASSIV; non trattarla come PDF firmato originale.",
-      "status": "pending-acquisition"
+      "status": "archived",
+      "bytes": 53347,
+      "sha256": "86883aa5271d7ad754b6bae0c5a980a56abd9ef34eac47333a6f0e9f63651dc0",
+      "acquiredAt": "2026-12-18T20:42:12.591652+00:00",
+      "contentType": "text/html; charset=utf-8",
+      "finalUrl": "https://olympus.uniurb.it/index.php?Itemid=139&catid=242&id=23014%3Avigpriv2852020&option=com_content&view=article",
+      "verification": "HTML snapshot captured"
     },
     {
       "id": "hv17-2020-10-13-solidarity-regulation",
@@ -447,7 +543,13 @@
       "path": "docs/official-sources/regolamento-ebinvip-accordo-2020-10-13.pdf",
       "scope": "ente-bilaterale-storico",
       "notes": "Regolamento attuativo collegato all'accordo; non è il testo autonomo firmato dell'accordo 13/10/2020.",
-      "status": "pending-acquisition"
+      "status": "archived",
+      "bytes": 107564,
+      "sha256": "1cb12de8d9ea7e941e0057f7f9ffae01b5e6c0d4460c69ef0d9b60ed54899225",
+      "acquiredAt": "2026-12-18T20:42:13.491604+00:00",
+      "contentType": "application/pdf",
+      "finalUrl": "https://www.ebinvip.it/files/documenti/contributo-solidarieta-2/regolamento.pdf",
+      "verification": "PDF signature verified"
     },
     {
       "id": "hv17-2021-07-01-agreement",
@@ -458,8 +560,17 @@
       "path": "docs/official-sources/accordo-vigilanza-2021-07-01-source.html",
       "scope": "fonte-contrattuale-storica",
       "notes": "Pagina di riepilogo della parte datoriale; non è il PDF firmato originale.",
-      "status": "pending-acquisition"
+      "status": "archived",
+      "bytes": 40612,
+      "sha256": "c2cfae9c9940f5b586d63ba2f09c9cf6f8e1e8c5e849a356742699550ea48612",
+      "acquiredAt": "2026-12-18T20:42:14.256099+00:00",
+      "contentType": "text/html; charset=utf-8",
+      "finalUrl": "https://www.confedersicurezza.it/news.aspx?newId=406",
+      "verification": "HTML snapshot captured"
     }
   ],
-  "acquisitionBatch": "2026-12-18-batch-2"
+  "acquisitionBatch": "2026-12-18-batch-2",
+  "officialSourcesArchivedCount": 18,
+  "officialSourcesFailedCount": 0,
+  "officialSourcesLastAttemptAt": "2026-12-18T20:42:14.256143+00:00"
 }
