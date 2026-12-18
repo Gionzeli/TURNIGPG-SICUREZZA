@@ -448,7 +448,7 @@ export function buildLabourConsultantReport({
     ? calculateHv17GpgFixedAllowances({ shifts: workedShifts, competenceDate, holidays })
     : { status: "not_applicable", items: [], pending: [], totalCents: 0, total: 0, note: "Indennità fisse disponibili soltanto per GPG HV17." };
   const componentLabels = { base_pay: "Paga base", seniority_step: "Scatti di anzianità", fixed_allowance: "Indennità fissa", personal_allowance: "Superminimo / assegno personale" };
-  const calculatedAllowanceExpectations = [...fixedAllowances.items.filter(item => item.code !== "sunday_allowance").reduce((map, item) => {
+  const calculatedAllowanceExpectations = [...fixedAllowances.items.filter(item => !["sunday_allowance", "risk_allowance_fixed_day"].includes(item.code)).reduce((map, item) => {
     const current = map.get(item.code) || { code: item.code, label: item.label, amountCents: 0, dates: [], evidence: [] };
     current.amountCents += item.amountCents;
     current.dates.push(item.date);
@@ -653,9 +653,19 @@ export function buildLabourConsultantReport({
       };
   const accruedAllowanceCents = lastVerifiedWorkedDate
     ? fixedAllowances.items
-        .filter(item => item && /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || "")) && item.date <= lastVerifiedWorkedDate)
+        .filter(item => item && item.code !== "risk_allowance_fixed_day" &&
+          /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || "")) && item.date <= lastVerifiedWorkedDate)
         .reduce((sum, item) => sum + (Number.isSafeInteger(item.amountCents) ? item.amountCents : 0), 0)
     : 0;
+  // La quota giornaliera di rischio del piantonamento fisso diurno è utile
+  // esclusivamente per la tredicesima: non va conteggiata come competenza
+  // mensile ordinaria né nel progressivo variabile del mese.
+  const thirteenthRiskAccrualCents = lastVerifiedWorkedDate
+    ? fixedAllowances.items
+        .filter(item => item?.code === "risk_allowance_fixed_day" &&
+          /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || "")) && item.date <= lastVerifiedWorkedDate)
+        .reduce((sum, item) => sum + (Number.isSafeInteger(item.amountCents) ? item.amountCents : 0), 0)
+    : null;
   const accruedWorkedRestCents = lastVerifiedWorkedDate
     ? workedWeeklyRest.lines
         .filter(line => line && line.status === "calculated" &&
@@ -716,6 +726,7 @@ export function buildLabourConsultantReport({
       grossKnown: null,
       fixedMonthly: money(salary.fixedMonthlyCents),
       calculatedVariable: money(provisionalVariableCents),
+      thirteenthRiskAccrual: thirteenthRiskAccrualCents === null ? null : money(thirteenthRiskAccrualCents),
       fixedEntitlement: monthlyFixedEntitlement,
       fixedAccrualToDate,
       netEstimate: null,
