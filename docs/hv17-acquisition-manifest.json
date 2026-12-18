@@ -249,25 +249,7 @@
   ],
   "additionalAcquisitionQueue": [
     {
-      "title": "Accordo autonomo 01/07/2020 (presente nel testo coordinato)",
-      "date": "2020-07-01",
-      "source": "Repertorio HV17 IlCCNL/CNEL; recuperare originale firmato",
-      "status": "source-link-to-resolve"
-    },
-    {
-      "title": "Accordo autonomo 13/10/2020 (oltre al regolamento EBiNVIP già reperito)",
-      "date": "2020-10-13",
-      "source": "Repertorio HV17 IlCCNL/CNEL e parti firmatarie",
-      "status": "signed-original-to-resolve"
-    },
-    {
-      "title": "Accordo integrativo 15/06/2023 – allegato PDF firmato",
-      "date": "2023-06-15",
-      "source": "SIA/IlCCNL; reperire allegato firmato",
-      "status": "signed-original-to-resolve"
-    },
-    {
-      "title": "Accordo 30/04/2013",
+      "title": "Accordo 30/04/2013 – copia autonoma firmata",
       "date": "2013-04-30",
       "source": "Archivio CNEL e parti firmatarie",
       "status": "signed-original-to-resolve"
@@ -275,19 +257,49 @@
     {
       "title": "CCNL 08/01/2002 – copia PDF autonoma",
       "date": "2002-01-08",
+      "source": "Archivio CNEL e parti firmatarie; testo integrale HTML già archiviato",
+      "status": "signed-original-to-resolve"
+    },
+    {
+      "title": "Accordo di rinnovo biennio retributivo 08/02/2006 – copia autonoma firmata",
+      "date": "2006-02-08",
       "source": "Archivio CNEL e parti firmatarie",
       "status": "signed-original-to-resolve"
     },
     {
-      "title": "Accordi di rinnovo del 08/02/2006, 06/04/2006 e 13/04/2006 – copie autonome",
-      "date": "2006",
+      "title": "Accordo entrata in vigore CCNL 06/04/2006 – copia autonoma firmata",
+      "date": "2006-04-06",
       "source": "Archivio CNEL e parti firmatarie",
+      "status": "signed-original-to-resolve"
+    },
+    {
+      "title": "Accordo ratifica CCNL 13/04/2006 – copia autonoma firmata",
+      "date": "2006-04-13",
+      "source": "Archivio CNEL e parti firmatarie",
+      "status": "signed-original-to-resolve"
+    },
+    {
+      "title": "Accordo autonomo 01/07/2020 – copia firmata",
+      "date": "2020-07-01",
+      "source": "Repertorio HV17 IlCCNL/CNEL; recuperare originale firmato",
+      "status": "signed-original-to-resolve"
+    },
+    {
+      "title": "Accordo autonomo 13/10/2020 – copia firmata (oltre al regolamento EBiNVIP)",
+      "date": "2020-10-13",
+      "source": "Repertorio HV17 IlCCNL/CNEL e parti firmatarie",
       "status": "signed-original-to-resolve"
     },
     {
       "title": "Accordo autonomo 01/07/2021 – verbale firmato",
       "date": "2021-07-01",
-      "source": "Parti firmatarie; la pagina Confedersicurezza archiviata è solo riepilogo",
+      "source": "Parti firmatarie; pagina Confedersicurezza riepilogativa già archiviata",
+      "status": "signed-original-to-resolve"
+    },
+    {
+      "title": "Accordo integrativo 15/06/2023 – allegato PDF firmato",
+      "date": "2023-06-15",
+      "source": "SIA/IlCCNL; pagina allegato già archiviata",
       "status": "signed-original-to-resolve"
     }
   ],
@@ -707,7 +719,7 @@
       "verification": "HTML snapshot captured"
     }
   ],
-  "acquisitionBatch": "2026-12-18-batch-4",
+  "acquisitionBatch": "2026-12-18-batch-5",
   "officialSourcesArchivedCount": 24,
   "officialSourcesFailedCount": 0,
   "officialSourcesLastAttemptAt": "2026-12-18T20:48:46.110308+00:00",

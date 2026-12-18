@@ -4,13 +4,13 @@ Aggiornato: 18 dicembre 2026.
 
 ## Stato dell'archivio
 
-<badge>18 PDF primari acquisiti e verificati (in attesa di completare il nuovo download del verbale 28/05/2020)</badge>
+<badge>18 PDF primari acquisiti e verificati</badge>
 
-Sono conservati 17 PDF di fonte primaria: testi contrattuali, versioni sindacali, accordi autonomi, tabelle retributive e decreto ministeriale. Il conteggio indica i file, non 17 accordi diversi: alcune copie sono versioni parallele o ripubblicazioni dello stesso testo.
+Sono conservati 18 PDF di fonte primaria: testi contrattuali, versioni sindacali, accordi autonomi, tabelle retributive e decreto ministeriale. Il conteggio indica i file, non 17 accordi diversi: alcune copie sono versioni parallele o ripubblicazioni dello stesso testo.
 
-Sono stati acquisiti anche **18 documenti ufficiali e istituzionali aggiuntivi** (snapshot HTML e PDF INPS, Agenzia delle Entrate, Normattiva, MEF, INAIL, CNEL, Filcams, EBiNVIP e altre fonti di settore). Gli snapshot HTML e i regolamenti attuativi non vengono spacciati per copie firmate degli accordi.
+Sono stati acquisiti anche **24 documenti ufficiali e istituzionali aggiuntivi** (snapshot HTML e PDF INPS, Agenzia delle Entrate, Normattiva, MEF, INAIL, CNEL, Filcams, EBiNVIP e altre fonti di settore). Gli snapshot HTML e i regolamenti attuativi non vengono spacciati per copie firmate degli accordi.
 
-Il manifest registra per ciascun file URL, stato, dimensione, data di acquisizione e hash SHA-256. I 17 PDF nella sezione documenti risultano verificati; i 18 elementi aggiuntivi risultano acquisiti, senza download falliti.
+Il manifest registra per ciascun file URL, stato, dimensione, data di acquisizione e hash SHA-256. Tutti i 18 PDF nella sezione documenti risultano verificati; tutti i 24 elementi aggiuntivi risultano acquisiti, senza download falliti.
 
 - [Cartella dei PDF originali](./hv17-originals/)
 - [Fonti ufficiali e istituzionali aggiuntive](./official-sources/)
@@ -28,6 +28,7 @@ Il manifest registra per ciascun file URL, stato, dimensione, data di acquisizio
 | Testo definitivo CCNL – versione ANIVP/ASSVIGILANZA/UNIV | 28/02/2014 | `CCNL_definitivo_2014-02-28.pdf` |
 | Accordo armonizzazione anticipi futuri aumenti | 28/02/2014 | `Accordo_2014-02-28_armonizzazione.pdf` |
 | Accordo riposo giornaliero | 15/05/2014 | `Accordo_2014-05-15_riposo_giornaliero.pdf` |
+| Verbale di accordo | 28/05/2020 | `Accordo_2020-05-28_verbale.pdf` |
 | CCNL vigilanza privata 2004–2008, testo firmato che comprende il rinnovo 2006 | 06/12/2006 | `CCNL_vigilanza_privata_2004-2008_firmato_2006.pdf` |
 | Rinnovo 2023 – copia completa pubblicata da ASSIV | 30/05/2023 | `Accordo_rinnovo_2023_Filcams_testo_completo.pdf` |
 | Ipotesi di rinnovo 2023 – Filcams/Fisascat/UILTuCS | 30/05/2023 | `Ipotesi_rinnovo_2023_Filcams.pdf` |
@@ -43,11 +44,11 @@ Le versioni sindacali e le copie ripubblicate da fonti differenti sono conservat
 
 ## Accordi storici ancora da acquisire come originali autonomi
 
-Restano **8 documenti/atti** nella coda. Per alcuni sono già presenti pagine fonte, testi coordinati o regolamenti attuativi, ma questi non sostituiscono il PDF firmato autonomo.
+Restano **9 documenti/atti** nella coda. Per alcuni sono già presenti pagine fonte, testi coordinati o regolamenti attuativi, ma questi non sostituiscono il PDF firmato autonomo.
 
 - Accordo 30/04/2013.
 - CCNL 08/01/2002.
-- Accordi di rinnovo 08/02/2006, 06/04/2006 e 13/04/2006, copie autonome.
+- Accordo di rinnovo biennio retributivo 08/02/2006, copia autonoma.\n- Accordo entrata in vigore CCNL 06/04/2006, copia autonoma.\n- Accordo ratifica CCNL 13/04/2006, copia autonoma.
 - Accordo 28/05/2020, copia firmata (la pagina testuale è già archiviata).
 - Accordo 01/07/2020, copia firmata.
 - Accordo 13/10/2020, copia firmata (il regolamento EBiNVIP attuativo è già archiviato, ma non è l'accordo).
@@ -82,4 +83,4 @@ Il repertorio CNEL/IlCCNL riporta ulteriori atti storici nel testo coordinato. I
 2. Registrare fonte, firmatari, data, deposito CNEL, dimensione e SHA-256.
 3. Distinguere ipotesi, accordo ratificato, testo definitivo, allegati economici e testo coordinato redazionale.
 4. Non usare le tabelle ministeriali del costo medio aziendale come minimi retributivi del singolo lavoratore.
-5. Non dichiarare completo l'archivio finché gli otto atti ancora in coda non sono stati acquisiti e verificati.
+5. Non dichiarare completo l'archivio finché i nove atti ancora in coda non sono stati acquisiti e verificati.
