@@ -5,9 +5,9 @@
  * if impossible, equal compensatory rest is due within 30 days.
  * This module flags evidence only: it never assumes a break was missed.
  */
-const ISO=/^\\d{4}-\\d{2}-\\d{2}$/;
+const ISO=/^\d{4}-\d{2}-\d{2}$/;
 function validDate(v){if(!ISO.test(String(v||"")))return false;const d=new Date(v+"T00:00:00.000Z");return !Number.isNaN(d.valueOf())&&d.toISOString().slice(0,10)===v;}
-function clock(v){const m=String(v||"").match(/^(\\d{1,2}):(\\d{2})$/);if(!m||+m[1]>23||+m[2]>59)return null;return +m[1]*60 + +m[2];}
+function clock(v){const m=String(v||"").match(/^(\d{1,2}):(\d{2})$/);if(!m||+m[1]>23||+m[2]>59)return null;return +m[1]*60 + +m[2];}
 function dayDiff(a,b){return Math.round((Date.parse(b+"T00:00:00Z")-Date.parse(a+"T00:00:00Z"))/86400000);}
 function durationMinutes(shift){
  const start=clock(shift.start_time),end=clock(shift.end_time);
