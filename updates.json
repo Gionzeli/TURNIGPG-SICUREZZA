@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.585",
+    "d": "2026-12-18",
+    "t": "Straordinario non attribuito da soglia generica",
+    "b": "La simulazione non converte più la soglia generica ore_turno in straordinario. Le ore restano da riconciliare con lo statino; il netto non viene mostrato se le altre trattenute non sono riconosciute."
+  },
+  {
     "v": "3.584",
     "d": "2026-12-18",
     "t": "Progressivo fino a oggi e netto prudenziale",
