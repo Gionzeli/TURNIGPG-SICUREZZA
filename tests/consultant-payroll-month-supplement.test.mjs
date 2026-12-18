@@ -30,3 +30,10 @@ test("uses legacy supplements only when the legacy payroll month matches", () =>
   assert.equal(result.localTaxes[0].label, "September");
   assert.equal(result.leave.ferie.residue, 12);
 });
+
+test("reads archived local taxes using the PDF reader snake_case field", () => {
+  const result = selectConsultantPayrollMonthSupplements({
+    archivedPayroll: { local_taxes: [{ label: "Addizionale Puglia", amount: 67.49 }] }
+  });
+  assert.equal(result.localTaxes[0].amount, 67.49);
+});
