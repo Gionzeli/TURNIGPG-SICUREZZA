@@ -209,10 +209,10 @@ function money(cents) {
 function euroAmountToCents(value) {
   if (typeof value === "number") return Number.isFinite(value) ? Math.round(value * 100) : null;
   if (typeof value !== "string" || !value.trim()) return null;
-  let raw = value.trim().replace(/[€\\s\\u00a0]/g, "");
-  if (/^-?\\d{1,3}(?:\\.\\d{3})+,\\d{1,2}$/.test(raw)) raw = raw.replace(/\\./g, "").replace(",", ".");
-  else if (/^-?\\d+,\\d{1,2}$/.test(raw)) raw = raw.replace(",", ".");
-  else if (!/^-?\\d+(?:\\.\\d{1,2})?$/.test(raw)) return null;
+  let raw = value.trim().replace(/[€\s\u00a0]/g, "");
+  if (/^-?\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(raw)) raw = raw.replace(/\./g, "").replace(",", ".");
+  else if (/^-?\d+,\d{1,2}$/.test(raw)) raw = raw.replace(",", ".");
+  else if (!/^-?\d+(?:\.\d{1,2})?$/.test(raw)) return null;
   const amount = Number(raw);
   return Number.isFinite(amount) ? Math.round(amount * 100) : null;
 }
