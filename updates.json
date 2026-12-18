@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.579",
+    "d": "2026-12-18",
+    "t": "Collegamento corretto dei cedolini archiviati",
+    "b": "Il Consulente legge anche i campi payroll_items e local_taxes prodotti dal lettore PDF. Le ore dei turni restano visibili quando manca lo statino, senza presentarle come presenze certificate."
+  },
+  {
     "v": "3.578",
     "d": "2026-12-18",
     "t": "Corretto avvio dell’analisi Consulente",
