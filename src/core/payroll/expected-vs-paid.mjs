@@ -82,7 +82,7 @@ export function compareExpectedPayrollItems({
     return {
       id: expected.id || "expected-" + (index + 1), code: expected.code, label: expected.label,
       expected: euros(expected.amountCents), paid: euros(paidCents), difference: euros(delta),
-      status: Math.abs(delta) <= Math.max(0, Number(toleranceCents) || 0) ? "matched" : "amount_difference",
+      status: Math.abs(delta) <= Math.max(0, Number(toleranceCents) || 0) ? "matched" : delta > 0 ? "paid_more_than_expected" : "amount_difference",
       basisStatus: expected.status, paidField, evidence: expected.evidence || "", matchedLines: [line.label]
     };
   });
@@ -91,6 +91,7 @@ export function compareExpectedPayrollItems({
     .map(({line}) => ({code: line.code || "", label: line.label || "", competence: euroCents(line.competence) == null ? null : euros(euroCents(line.competence)), withholding: euroCents(line.withholding) == null ? null : euros(euroCents(line.withholding)), benefit: euroCents(line.benefit) == null ? null : euros(euroCents(line.benefit))}));
   const status = !items.length ? "no_verified_expectations"
     : items.some(item => ["amount_difference", "missing_from_payslip", "ambiguous_paid_lines", "paid_amount_unreadable"].includes(item.status)) ? "attention"
+    : items.some(item => item.status === "paid_more_than_expected") ? "informational"
     : "matched";
   return {
     schema: "turnigpg.expected-vs-paid.v1",
