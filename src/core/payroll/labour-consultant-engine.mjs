@@ -41,7 +41,7 @@ function applicableHv17KnowledgeRules({ section, level, date }) {
     if (rule.effectiveTo && date > rule.effectiveTo) return false;
     if (rule.id === "HV17-MINIMI-GPG-2026-12") return section === "gpg" && ["4", "IV"].includes(normalizedLevel);
     if (rule.id === "HV17-MINIMI-FIDUCIARI-2026-12") return section === "security" || section === "portierato";
-    if (["HV17-ART74-PAUSA", "HV17-ART68-6-1-1"].includes(rule.id)) return section === "gpg";
+    if (["HV17-ART74-PAUSA", "HV17-ART68-6-1-1", "HV17-ART73-RIPOSO-SETTIMANALE", "HV17-ART75-CICLO-CONTINUO"].includes(rule.id)) return section === "gpg";
     return true;
   });
 }
@@ -325,6 +325,11 @@ export function buildLabourConsultantReport({
   const hourlyDivisor = Number(archivedDivisorRule?.divisors?.hourly);
   const validDailyDivisor = Number.isFinite(dailyDivisor) && dailyDivisor > 0 ? dailyDivisor : null;
   const validHourlyDivisor = Number.isFinite(hourlyDivisor) && hourlyDivisor > 0 ? hourlyDivisor : null;
+  const archivedWeeklyRestRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-ART73-RIPOSO-SETTIMANALE");
+  const archivedWeeklyRestRules = archivedWeeklyRestRule?.formula ? [
+    { id: archivedWeeklyRestRule.id + "-ENTRO-7", code: "worked_rest_recovery_by_day7", amount: archivedWeeklyRestRule.formula.recoveryWithinSevenDaysPercent, unit: "PERCENT", status: "source_verified", effectiveFrom: archivedWeeklyRestRule.effectiveFrom, effectiveTo: archivedWeeklyRestRule.effectiveTo, source: archivedWeeklyRestRule.source },
+    { id: archivedWeeklyRestRule.id + "-OLTRE-7", code: "worked_rest_recovery_after_day7", amount: archivedWeeklyRestRule.formula.recoveryAfterSevenConsecutiveWorkDaysPercent, unit: "PERCENT", status: "source_verified", effectiveFrom: archivedWeeklyRestRule.effectiveFrom, effectiveTo: archivedWeeklyRestRule.effectiveTo, source: archivedWeeklyRestRule.source }
+  ] : null;
   const catalogComponents = ccnl === "HV17"
     ? getHv17SalaryComponents({ section, level, date: competenceDate, senioritySteps, fasivContributionStatus })
     : [];
@@ -511,7 +516,7 @@ export function buildLabourConsultantReport({
     if (!combinedWorkedRestRecords.some(item => item.workedDate === record.workedDate)) combinedWorkedRestRecords.push(record);
   }
   const workedWeeklyRest = ccnl === "HV17" && section === "gpg"
-    ? calculateHv17WorkedWeeklyRest({ records: combinedWorkedRestRecords, competenceDate })
+    ? calculateHv17WorkedWeeklyRest({ records: combinedWorkedRestRecords, competenceDate, rules: archivedWeeklyRestRules })
     : { status: "not_applicable", lines: [], totalCents: 0, total: 0, pendingCount: 0, note: "Calcolo disponibile soltanto per GPG HV17." };
   const fixedAllowances = ccnl === "HV17" && section === "gpg"
     ? calculateHv17GpgFixedAllowances({ shifts: workedShifts, competenceDate, holidays })

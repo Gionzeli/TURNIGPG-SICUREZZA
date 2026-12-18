@@ -234,6 +234,8 @@ test("includes a fully verified worked weekly-rest premium in due-versus-paid co
     }
   });
   assert.equal(report.workedWeeklyRest.total, 18);
+  assert.equal(report.workedWeeklyRest.lines[0].ratePercent, 30);
+  assert.match(report.workedWeeklyRest.lines[0].ruleId, /^HV17-ART73-RIPOSO-SETTIMANALE/);
   const comparison = report.expectedVsPaid.items.find(item => item.code === "worked_weekly_rest_premium");
   assert.equal(comparison.expected, 18);
   assert.equal(comparison.paid, 18);
@@ -1321,4 +1323,16 @@ test("selects archived HV17 rules by section and uses archived art. 115 divisors
   const fiduciaryIds = fiduciary.referenceLibrary.applicableRules.map(rule => rule.id);
   assert.ok(fiduciaryIds.includes("HV17-MINIMI-FIDUCIARI-2026-12"));
   assert.ok(!fiduciaryIds.includes("HV17-MINIMI-GPG-2026-12"));
+});
+
+
+test("includes archived art. 73 and art. 75 rules only in the GPG knowledge context", () => {
+  const gpg = buildLabourConsultantReport({ section: "gpg", level: "4", competenceDate: "2026-12-01" });
+  const ids = gpg.referenceLibrary.applicableRules.map(rule => rule.id);
+  assert.ok(ids.includes("HV17-ART73-RIPOSO-SETTIMANALE"));
+  assert.ok(ids.includes("HV17-ART75-CICLO-CONTINUO"));
+  const security = buildLabourConsultantReport({ section: "security", level: "D", competenceDate: "2026-12-01" });
+  const securityIds = security.referenceLibrary.applicableRules.map(rule => rule.id);
+  assert.ok(!securityIds.includes("HV17-ART73-RIPOSO-SETTIMANALE"));
+  assert.ok(!securityIds.includes("HV17-ART75-CICLO-CONTINUO"));
 });

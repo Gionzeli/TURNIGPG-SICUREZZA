@@ -15,10 +15,10 @@ function dayDifference(from, to) {
   return Math.round((Date.parse(to + "T00:00:00.000Z") - Date.parse(from + "T00:00:00.000Z")) / 86400000);
 }
 
-export function calculateHv17WorkedWeeklyRest({ records = [], competenceDate } = {}) {
+export function calculateHv17WorkedWeeklyRest({ records = [], competenceDate, rules: verifiedRules = null } = {}) {
   if (!Array.isArray(records)) throw new TypeError("records must be an array");
   if (!validDate(competenceDate)) throw new TypeError("competenceDate must be a real YYYY-MM-DD date");
-  const rules = getHv17GpgEconomicRules({ date: competenceDate });
+  const rules = Array.isArray(verifiedRules) ? verifiedRules.filter(rule => rule.effectiveFrom <= competenceDate && rule.effectiveTo >= competenceDate) : getHv17GpgEconomicRules({ date: competenceDate });
   const lines = records.map((record, index) => {
     if (!record || !validDate(record.workedDate)) throw new TypeError("record.workedDate must be a real ISO date");
     if (record.restRole !== "weekly_rest") {

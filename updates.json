@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.603",
+    "d": "2026-12-18",
+    "t": "Consulente: riposo settimanale e ciclo continuo HV17",
+    "b": "Aggiunte all’archivio le regole degli artt. 73 e 75 HV17. Il calcolo del riposo settimanale lavorato usa ora le percentuali e le condizioni archiviate (30% con recupero entro il settimo giorno; 40% dopo sette giorni consecutivi di effettivo lavoro). Il rapporto evidenzia la cautela sul lavoro domenicale/notturno ordinario nel ciclo continuo. Test automatici aggiornati."
+  },
+  {
     "v": "3.602",
     "d": "2026-12-18",
     "t": "Consulente: regole archiviate applicate per sezione e decorrenza",
