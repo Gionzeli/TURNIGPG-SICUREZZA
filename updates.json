@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.574",
+    "d": "2026-12-18",
+    "t": "Corretto il progressivo delle indennità domenicali",
+    "b": "Eliminato il doppio conteggio dell’indennità domenicale nel riepilogo progressivo: la voce viene presa una sola volta dal calcolo delle indennità GPG già verificato, con tariffa applicata esclusivamente alle date coperte dalla regola contrattuale. Allineati versione dell’app e Service Worker."
+  },
+  {
     "v": "3.573",
     "d": "2026-12-18",
     "t": "Lettura delle qualifiche di servizio GPG",
