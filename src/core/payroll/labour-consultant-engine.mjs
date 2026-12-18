@@ -30,6 +30,7 @@ import { reconcileAbsenceEvidence, reconcileLeaveBalanceProgression } from "./pa
 import { calculateHv17MonthlyFixedEntitlement, calculateHv17FixedAccrualToDate } from "./hv17-monthly-fixed-entitlement.mjs";
 import { analyzeHv17GpgPaidPauses } from "./hv17-gpg-paid-pauses.mjs";
 import { calculateHv17MonthlySupplements } from "./hv17-monthly-supplements.mjs";
+import { DOCUMENT_LEARNING_ARCHIVE } from "../../../document-learning-archive.js";
 
 const HV17_MONTH_NUMBERS = Object.freeze({
   gennaio:1, febbraio:2, marzo:3, aprile:4, maggio:5, giugno:6,
@@ -805,6 +806,17 @@ export function buildLabourConsultantReport({
   return {
     schema: "turnigpg.labour-consultant-report.v1",
     generatedFor: { ccnl, section, level: String(level).trim(), competenceDate },
+    referenceLibrary: {
+      schema: DOCUMENT_LEARNING_ARCHIVE.knowledgeBase.schema,
+      id: DOCUMENT_LEARNING_ARCHIVE.id,
+      version: DOCUMENT_LEARNING_ARCHIVE.version,
+      updated: DOCUMENT_LEARNING_ARCHIVE.updated,
+      scope: DOCUMENT_LEARNING_ARCHIVE.scope,
+      contract: DOCUMENT_LEARNING_ARCHIVE.contract,
+      knowledgeBase: DOCUMENT_LEARNING_ARCHIVE.knowledgeBase,
+      sourceRegister: DOCUMENT_LEARNING_ARCHIVE.knowledgeBase.sourceRegister,
+      openResearch: DOCUMENT_LEARNING_ARCHIVE.knowledgeBase.openResearch
+    },
     provisional: {
       status: "incomplete",
       grossKnown: null,
