@@ -747,6 +747,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     { label: "NETTO DEL MESE", pattern: /\bNETTO\s+DEL\s+MESE\b/i, kind: "competence" }
   ];
   const geometricSummaries = [];
+  const summaryMoneyRx = /(?<![\w/])(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5}(?!\w)/g;
   for (const page of Array.isArray(pdfPages) ? pdfPages : []) {
     if ([90, 270].includes(((Number(page.rotate) || 0) % 360 + 360) % 360)) continue;
     const rows = [];
@@ -761,30 +762,53 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     for (const row of rows) {
       row.items.sort((a,b)=>a.x-b.x);
       row.text = row.items.map(item=>item.value).join(" ").replace(/\s+/g," ").trim();
+      const found = [];
       for (const rule of geometricSummaryLabels) {
         const match = rule.pattern.exec(row.text);
         if (!match) continue;
-        const tail = row.text.slice(match.index + match[0].length);
-        const amounts = [...tail.matchAll(/(?<![\w/])(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5}(?!\w)/g)]
-          .map(found=>money(found[0])).filter(value=>value!==null);
-        // Un totale deve avere un importo univoco sulla propria riga: niente somme o ipotesi.
-        if (amounts.length !== 1) continue;
+        let offset = 0, labelX = null;
+        for (const item of row.items) {
+          const itemStart = offset, itemEnd = offset + item.value.length;
+          if (labelX === null && match.index < itemEnd && match.index + match[0].length > itemStart) labelX = item.x;
+          offset = itemEnd + 1;
+        }
+        if (labelX !== null) found.push({rule,labelX});
+      }
+      if (!found.length) continue;
+      found.sort((a,b)=>a.labelX-b.labelX);
+      for (let i=0;i<found.length;i++) {
+        const entry=found[i], rightBoundary=found[i+1]?.labelX ?? Infinity;
+        const below=rows.filter(candidate=>candidate.y<row.y-1.5 && row.y-candidate.y<=24)
+          .sort((a,b)=>Math.abs((row.y-a.y)-8)-Math.abs((row.y-b.y)-8));
+        let chosen=null;
+        for (const candidate of below) {
+          const amounts=[];
+          for (const item of candidate.items) {
+            if (item.x < entry.labelX-8 || item.x >= rightBoundary-1) continue;
+            for (const match of item.value.matchAll(summaryMoneyRx)) {
+              const value=money(match[0]);
+              if (value!==null) amounts.push({value,x:item.x});
+            }
+          }
+          if (amounts.length===1) { chosen=amounts[0]; break; }
+          if (amounts.length>1) break;
+        }
+        if (!chosen) continue;
         geometricSummaries.push({
-          code: "", label: rule.label,
-          withholding: rule.kind === "withholding" ? amounts[0] : null,
-          competence: rule.kind === "competence" ? amounts[0] : null,
-          evidence: row.text.slice(0,240)
+          code:"",label:entry.rule.label,
+          withholding:entry.rule.kind==="withholding"?chosen.value:null,
+          competence:entry.rule.kind==="competence"?chosen.value:null,
+          evidence:row.text+" → "+chosen.value.toFixed(2)
         });
       }
     }
   }
   if (geometricSummaries.length) {
-    const geometricLabels = new Set(geometricSummaries.map(item=>item.label));
+    const byLabel=new Map();
+    for (const item of geometricSummaries) if (!byLabel.has(item.label)) byLabel.set(item.label,item);
+    const geometricLabels=new Set(byLabel.keys());
     for (let i=payrollItems.length-1;i>=0;i--) if (geometricLabels.has(payrollItems[i].label)) payrollItems.splice(i,1);
-    for (const item of geometricSummaries) {
-      const previous = geometricSummaries.findIndex(candidate=>candidate.label===item.label);
-      if (previous === geometricSummaries.indexOf(item)) payrollItems.push(item);
-    }
+    payrollItems.push(...byLabel.values());
   }
   const seen = new Set();
   const unique = payrollItems.filter(item=>{const key=[item.code,item.label,item.withholding,item.competence].join("|");if(seen.has(key))return false;seen.add(key);return true;});

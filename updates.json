@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.596",
+    "d": "2026-12-18",
+    "t": "Correzione riepilogo cedolino a colonne",
+    "b": "Il lettore associa le etichette del riepilogo agli importi nella riga sottostante, usando l’allineamento delle colonne del PDF. I totali sono acquisiti solo quando la corrispondenza è univoca."
+  },
+  {
     "v": "3.595",
     "d": "2026-12-18",
     "t": "Riconoscimento riepilogo ufficiale cedolino",
