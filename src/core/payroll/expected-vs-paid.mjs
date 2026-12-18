@@ -45,14 +45,16 @@ export function compareExpectedPayrollItems({
   const items = eligible.map((expected, index) => {
     const code = norm(expected.code);
     const label = norm(expected.label);
+    const acceptedCodes = [expected.code, ...(Array.isArray(expected.matchCodes) ? expected.matchCodes : [])]
+      .map(norm).filter(Boolean);
     let matches = paidLines.map((line, i) => ({ line, i })).filter(({line}) =>
-      code && norm(line.code) === code
+      acceptedCodes.includes(norm(line.code))
     );
     if (!matches.length && label) matches = paidLines.map((line, i) => ({line, i})).filter(({line}) => norm(line.label) === label);
     if (!matches.length && Array.isArray(expected.matchLabelIncludes)) {
       const needles = expected.matchLabelIncludes.map(norm).filter(Boolean);
       matches = paidLines.map((line, i) => ({line, i})).filter(({line}) => {
-        const candidate = norm(line.label);
+        const candidate = norm([line.label, line.original_text].filter(Boolean).join(" "));
         return needles.some(needle => candidate.includes(needle));
       });
     }
