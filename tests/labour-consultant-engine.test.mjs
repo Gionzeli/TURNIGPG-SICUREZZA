@@ -1045,10 +1045,14 @@ test("HV17 roster reconstruction rejects a date classified as both rest and paid
       ? { date, ordinary_hours: 0, ferie_hours: null, paid_leave_hours: null, codes: [], status: "nessuna presenza o causale indicata" }
       : { date, ordinary_hours: 0, ferie_hours: 7.25, codes: ["FE"], status: "ferie" };
   });
-  const shifts = Array.from({ length: 30 }, (_, index) => ({
-    date: "2026-09-" + String(index + 1).padStart(2, "0"),
-    type: index === 0 ? "riposo" : "ferie"
-  }));
+  const shifts = [
+    { date: "2026-09-01", type: "riposo" },
+    { date: "2026-09-01", type: "ferie" },
+    ...Array.from({ length: 29 }, (_, index) => ({
+      date: "2026-09-" + String(index + 2).padStart(2, "0"),
+      type: "ferie"
+    }))
+  ];
   const report = buildLabourConsultantReport({
     section: "gpg", level: "4", competenceDate: "2026-09-01",
     shifts, scheduleSystem: "6+1+1",
