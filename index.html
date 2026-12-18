@@ -1900,6 +1900,23 @@ document.addEventListener("click",async e=>{
    current.items.push({label,amountCents:cents});current.totalCents+=cents;knownAccrualByDate.set(date,current);
   };
   (report.fixedAllowances?.items||[]).forEach(item=>addKnownAccrual(item.date,item.label||item.code||"Indennità",item.amountCents));
+  // Indennità domenicale HV17: valorizza solo i minuti di domenica già trascorsi,
+  // con tariffa contrattuale datata e verificata. I minuti notturni/festivi
+  // restano separati finché non è verificato il cumulo delle maggiorazioni.
+  const sundayRateRule=(report.contractRules||[]).find(rule=>rule.code==="sunday_allowance"&&rule.status==="source_verified"&&rule.unit==="EUR_PER_HOUR"&&Number.isFinite(rule.amount)&&rule.amount>=0);
+  if(sundayRateRule){
+   const sundayMinutesByDate=new Map();
+   (report.time?.days||[]).forEach(day=>(day.segments||[]).forEach(segment=>{
+    const date=segment.calendarDate||day.serviceDate;
+    if(segment.sunday===true&&date&&date<=(lastWorkedDate||"0000-00-00")){
+     sundayMinutesByDate.set(date,(sundayMinutesByDate.get(date)||0)+Number(segment.minutes||0));
+    }
+   }));
+   sundayMinutesByDate.forEach((minutes,date)=>{
+    const cents=Math.round(minutes/60*sundayRateRule.amount*100);
+    addKnownAccrual(date,"Indennità lavoro domenicale · "+(minutes/60).toLocaleString("it-IT",{maximumFractionDigits:2})+" h",cents);
+   });
+  }
   (report.workedWeeklyRest?.lines||[]).filter(line=>line.status==="calculated").forEach(line=>addKnownAccrual(line.workedDate,"Maggiorazione riposo settimanale lavorato",line.amountCents));
   const knownAccrualDays=[...knownAccrualByDate.values()].sort((a,b)=>a.date.localeCompare(b.date));
   const knownAccrualCents=knownAccrualDays.reduce((sum,day)=>sum+day.totalCents,0);
