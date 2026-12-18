@@ -1348,8 +1348,7 @@ async function archiveImportedDocument({file,type,month,company,extraction,perio
  }
 }
 async function aiImport(kind,f,st){
- lastLocalDocumentResult=null;lastLocalDocumentFile=null;lastPrivacyReviewOutput=null;
- $("privacyReviewTurni").hidden=true;$("privacyReviewPayroll").hidden=true;
+ lastLocalDocumentResult=null;
  st.textContent="Lettura locale in preparazione…";let fase="apertura del documento";
  const aiBadge=$(kind==="p"?"aistat":"aistatHome");
  const showDiag=(txt)=>{let d=$("aidiag");if(!d){d=document.createElement("pre");d.id="aidiag";d.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;line-height:1.45;padding:10px;border:1px solid var(--line);border-radius:10px;margin:8px 0 0;background:var(--card)";st.after(d)}d.textContent=txt;};
@@ -1378,8 +1377,6 @@ async function aiImport(kind,f,st){
   if($("aidiag"))$("aidiag").remove();
   const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.577":"./shift-document-reader.js?v=3.577");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
-  lastLocalDocumentFile=f;
-  $(kind==="p"?"privacyReviewPayroll":"privacyReviewTurni").hidden=!lastLocalDocumentResult?.privacyReview;
   fase="riconoscimento locale e preparazione anteprima";
   let o;
   if(kind==="p"){
