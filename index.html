@@ -1861,25 +1861,23 @@ document.addEventListener("click",async e=>{
   });
   const fmt=v=>v==null?"Da verificare":Number(v).toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2});
   const t=report.time.totals,att=report.attendance,pay=report.payroll.reconciliation;const rest=report.restCycle?.totals||{};
-  const progressiveModule=await import("./src/core/payroll/progressive-base-accrual.mjs?v=3.558");
   const recordedDays=Array.isArray(report.time.days)?report.time.days:[];
   const todayDate=today();
   const completedDays=recordedDays.filter(day=>day.date<=todayDate);
   const lastWorkedDate=completedDays.filter(day=>Number(day.totalMinutes)>0).map(day=>day.date).sort().at(-1)||null;
-  const workedToDate=lastWorkedDate?recordedDays.filter(day=>day.date<=lastWorkedDate):[];
-  const configuredMonthlyHours=Number(S.params?.ore_mensili);
-  // CCNL HV17 art. 115: the conventional hourly divisor is 173.
-  // The user's recorded monthly worked hours are not a substitute for this divisor.
-  const monthlyHours=173;
-  const usingStandardDivisor=true;
-  const invalidMonthlyHoursSetting=configuredMonthlyHours>173;
-  const progressive=progressiveModule.calculateProgressiveBaseAccrual({days:workedToDate,monthlyBase:report.salary.fixedMonthly,monthlyHours});
   const moneyProgress=value=>value==null?"Da verificare":Number(value).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
-  const progressivePercent=progressive.status==="calculated"&&progressive.monthlyBase>0?Math.min(100,progressive.accrued/progressive.monthlyBase*100):null;
-  const progressRows=progressive.days.map(day=>'<div class="line"><span>'+esc(day.date.split("-").reverse().join("/"))+' · '+day.dailyHours.toLocaleString("it-IT",{maximumFractionDigits:2})+' h</span><b>'+moneyProgress(day.accrued)+'</b></div>').join("");
-  const progressiveHtml='<section class="consultant-overview"><h3>Equivalente orario delle ore lavorate registrate</h3>'+
-   (progressive.status==="calculated"?'<div class="g2"><div><small>Valore equivalente delle ore registrate</small><b style="display:block;font-size:1.55rem">'+moneyProgress(progressive.accrued)+'</b></div><div><small>Retribuzione fissa mensile di riferimento</small><b style="display:block;font-size:1.35rem">'+moneyProgress(progressive.monthlyBase)+'</b></div><div><small>Ore lavorate registrate</small><b style="display:block">'+progressive.workedHours.toLocaleString("it-IT",{maximumFractionDigits:2})+' h</b></div><div><small>Percentuale equivalente del riferimento</small><b style="display:block">'+progressivePercent.toLocaleString("it-IT",{maximumFractionDigits:1})+'%</b></div></div><p class="hint">Ultima giornata lavorata registrata: '+esc(lastWorkedDate.split("-").reverse().join("/"))+'. Il valore cresce con le ore registrate.</p><p class="hint">'+"Per il CCNL HV17 si applica il divisore contrattuale di 173. Le ore effettivamente lavorate sono conteggiate dai turni, non dal campo Ore mensili."+(invalidMonthlyHoursSetting?" Il valore salvato in Ore mensili supera 173 e non viene usato come divisore della retribuzione.":"")+'</p><details><summary>Progressione giorno per giorno</summary>'+progressRows+'</details><p class="hint">'+esc(progressive.note)+'</p>':'<p>Non posso ancora calcolare il valore equivalente: manca la retribuzione fissa riconosciuta o il divisore orario impostato.</p>')+
-   '<p class="hint"><b>Attenzione:</b> questo è un equivalente matematico delle ore lavorate rispetto alla retribuzione fissa mensile. Non è il lordo effettivamente maturato né una previsione del netto. Maggiorazioni, assenze retribuite, calendario contrattuale e conguagli devono essere calcolati separatamente.</p></section>';
+  const fixedEntitlement=report.provisional.fixedEntitlement||{};
+  const fixedEntitlementLabel=fixedEntitlement.status==="calculated"
+    ?moneyProgress(fixedEntitlement.fixedEntitlement)
+    :"Non determinabile con i dati disponibili";
+  const progressiveHtml='<section class="consultant-overview"><h3>Retribuzione e maturato fino a oggi</h3>'+
+   '<div class="g2"><div><small>Retribuzione fissa mensile di riferimento</small><b style="display:block;font-size:1.45rem">'+moneyProgress(report.salary.fixedMonthly)+'</b></div>'+
+   '<div><small>Quota fissa del mese verificata</small><b style="display:block;font-size:1.15rem">'+fixedEntitlementLabel+'</b></div></div>'+
+   '<p><b>Lordo progressivo fino all’ultima giornata lavorata: non ancora certificabile.</b></p>'+
+   '<p class="hint">'+(lastWorkedDate?'Ultima giornata lavorata registrata: '+esc(lastWorkedDate.split("-").reverse().join("/"))+'. ':'')+
+   'Non trasformo le ore lavorate in una quota di stipendio usando automaticamente il divisore 173: quel divisore serve al valore orario contrattuale, non dimostra da solo il lordo maturato giorno per giorno. La quota fissa mensile resta distinta dalle indennità.</p>'+
+   (fixedEntitlement.note?'<p class="hint">'+esc(fixedEntitlement.note)+'</p>':'')+
+   '</section>';
 
 
   // Importi variabili già maturati e calcolabili con regole HV17 verificate.
