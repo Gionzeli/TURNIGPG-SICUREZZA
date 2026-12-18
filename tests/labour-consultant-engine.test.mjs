@@ -1179,3 +1179,24 @@ test("does not turn missing previous-month payroll totals into zero in the compa
   assert.equal(report.monthComparison.status, "incomplete");
   assert.deepEqual(report.monthComparison.items.map(item => item.difference), [null, null, null]);
 });
+
+test("recognizes explicit vigilanza fissa wording from imported shift description and calculates fixed night allowance", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-01",
+    shifts: [{
+      date: "2026-09-18",
+      type: "turno",
+      start_time: "22:00",
+      end_time: "06:00",
+      description: "VIGILANZA FISSA NOTTURNA",
+      post: "Ingresso principale"
+    }]
+  });
+  const allowance = report.fixedAllowances.items.find(item => item.code === "night_allowance_fixed");
+  assert.ok(allowance);
+  assert.equal(allowance.amountCents, 418);
+  assert.equal(report.fixedAllowances.pending.some(item => item.status === "post_type_not_confirmed"), false);
+});
+
