@@ -4,9 +4,9 @@ Aggiornato: 18 dicembre 2026.
 
 ## Stato dell'archivio
 
-<badge>18 PDF primari acquisiti e verificati</badge>
+<badge>18 PDF primari acquisiti e verificati (più 1 nuovo PDF 2002 in acquisizione)</badge>
 
-Sono conservati 18 PDF di fonte primaria: testi contrattuali, versioni sindacali, accordi autonomi, tabelle retributive e decreto ministeriale. Il conteggio indica i file, non 17 accordi diversi: alcune copie sono versioni parallele o ripubblicazioni dello stesso testo.
+Sono conservati 18 PDF di fonte primaria verificati; è stata aggiunta in coda di acquisizione una copia PDF EBiNVIP del CCNL firmato l'8 gennaio 2002: testi contrattuali, versioni sindacali, accordi autonomi, tabelle retributive e decreto ministeriale. Il conteggio indica i file, non 17 accordi diversi: alcune copie sono versioni parallele o ripubblicazioni dello stesso testo.
 
 Sono stati acquisiti anche **24 documenti ufficiali e istituzionali aggiuntivi** (snapshot HTML e PDF INPS, Agenzia delle Entrate, Normattiva, MEF, INAIL, CNEL, Filcams, EBiNVIP e altre fonti di settore). Gli snapshot HTML e i regolamenti attuativi non vengono spacciati per copie firmate degli accordi.
 
@@ -44,18 +44,16 @@ Le versioni sindacali e le copie ripubblicate da fonti differenti sono conservat
 
 ## Accordi storici ancora da acquisire come originali autonomi
 
-Restano **9 documenti/atti** nella coda. Per alcuni sono già presenti pagine fonte, testi coordinati o regolamenti attuativi, ma questi non sostituiscono il PDF firmato autonomo.
+Restano **8 documenti/atti** nella coda dei PDF autonomi firmati; il CCNL 08/01/2002 è stato spostato nella coda tecnica di acquisizione e sarà conteggiato solo dopo verifica SHA-256 e firma PDF. Per alcuni sono già presenti pagine fonte, testi coordinati o regolamenti attuativi, ma questi non sostituiscono il PDF firmato autonomo.
 
 - Accordo 30/04/2013.
-- CCNL 08/01/2002.
 - Accordo di rinnovo biennio retributivo 08/02/2006, copia autonoma.\n- Accordo entrata in vigore CCNL 06/04/2006, copia autonoma.\n- Accordo ratifica CCNL 13/04/2006, copia autonoma.
-- Accordo 28/05/2020, copia firmata (la pagina testuale è già archiviata).
 - Accordo 01/07/2020, copia firmata.
 - Accordo 13/10/2020, copia firmata (il regolamento EBiNVIP attuativo è già archiviato, ma non è l'accordo).
 - Accordo 01/07/2021, verbale firmato (la pagina di riepilogo datoriale è già archiviata).
 - Accordo integrativo 15/06/2023, PDF allegato firmato (la pagina SIA/IlCCNL è già archiviata).
 
-Il repertorio CNEL/IlCCNL riporta ulteriori atti storici nel testo coordinato. Il catalogo distingue i singoli depositi dalle copie redazionali e dalle ripubblicazioni.
+La copia PDF EBiNVIP del CCNL 08/01/2002 è stata individuata e inserita nel manifest per acquisizione automatica; fino alla verifica tecnica resta non conteggiata tra i PDF acquisiti. Il verbale 28/05/2020 è già presente tra i PDF acquisiti e non è più nella coda. Il repertorio CNEL/IlCCNL riporta ulteriori atti storici nel testo coordinato. Il catalogo distingue i singoli depositi dalle copie redazionali e dalle ripubblicazioni.
 
 ## Fonti ufficiali e criteri di separazione
 
