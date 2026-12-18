@@ -15,7 +15,10 @@ function durationMinutes(shift){
  let duration=end-start;if(duration<=0)duration+=1440;
  return duration;
 }
-export function analyzeHv17GpgPaidPauses({shifts=[], competenceDate}={}){
+export function analyzeHv17GpgPaidPauses({shifts=[], competenceDate, rule=null}={}){
+ const thresholdMinutes = Number.isSafeInteger(rule?.triggerAfterMinutes) && rule.triggerAfterMinutes > 0 ? rule.triggerAfterMinutes : 360;
+ const required = Number.isSafeInteger(rule?.pauseMinutes) && rule.pauseMinutes > 0 ? rule.pauseMinutes : 10;
+ const recoveryWithinDays = Number.isSafeInteger(rule?.recoveryWithinDays) && rule.recoveryWithinDays >= 0 ? rule.recoveryWithinDays : 30;
  if(!Array.isArray(shifts))throw new TypeError("shifts must be an array");
  if(!validDate(competenceDate))throw new TypeError("competenceDate must be a real YYYY-MM-DD date");
  const month=competenceDate.slice(0,7),items=[],pending=[];
@@ -44,18 +47,17 @@ export function analyzeHv17GpgPaidPauses({shifts=[], competenceDate}={}){
   const merged=[];
   for(const item of intervals){const prev=merged[merged.length-1];if(prev&&item.start<=prev.end)prev.end=Math.max(prev.end,item.end);else merged.push({...item});}
   const longest=Math.max(0,...merged.map(x=>x.end-x.start));
-  if(longest<=360)continue;
-  const required=10;
+  if(longest<=thresholdMinutes)continue;
   if(row.pauseMinutes>=required){
    items.push({date:row.date,status:"documented",requiredMinutes:required,documentedMinutes:row.pauseMinutes,evidence:"Pausa retribuita documentata nei dati del turno."});
    continue;
   }
-  const recovery=row.recoveryDates.filter(validDate).find(date=>dayDiff(row.date,date)>=0&&dayDiff(row.date,date)<=30);
+  const recovery=row.recoveryDates.filter(validDate).find(date=>dayDiff(row.date,date)>=0&&dayDiff(row.date,date)<=recoveryWithinDays);
   if(recovery){
    items.push({date:row.date,status:"compensated",requiredMinutes:required,documentedMinutes:row.pauseMinutes,recoveryDate:recovery,evidence:"Riposo compensativo della pausa indicato entro 30 giorni."});
    continue;
   }
   pending.push({date:row.date,status:row.hasPauseEvidence?"pause_incomplete":"pause_not_documented",requiredMinutes:required,documentedMinutes:row.pauseMinutes,evidence:row.hasPauseEvidence?"La pausa risulta inferiore a 10 minuti; verificare interruzione e recupero entro 30 giorni.":"Turno superiore a sei ore consecutive: manca l'evidenza della pausa o del recupero compensativo. Non viene presunto il mancato godimento."});
  }
- return {status:pending.length?(items.length?"partial":"review"):items.length?"documented":"not_applicable",items,pending,requiredDays:items.length+pending.length,pendingCount:pending.length,requiredMinutes:(items.length+pending.length)*10,note:"Art. 74 HV17: 10 minuti di pausa retribuita sul posto per orario giornaliero oltre sei ore consecutive; se non fruibile per esigenze di servizio, recupero di pari durata entro 30 giorni. Segnalazione documentale, non automatica richiesta economica."};
+ return {status:pending.length?(items.length?"partial":"review"):items.length?"documented":"not_applicable",items,pending,requiredDays:items.length+pending.length,pendingCount:pending.length,requiredMinutes:(items.length+pending.length)*10,note:"Art. 74 HV17: 10 minuti di pausa retribuita sul posto per orario giornaliero oltre la soglia prevista; se non fruibile per esigenze di servizio, recupero di pari durata entro il termine previsto. Segnalazione documentale, non automatica richiesta economica."};
 }
