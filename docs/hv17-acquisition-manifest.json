@@ -728,6 +728,17 @@
       "contentType": "text/html; charset=utf-8",
       "finalUrl": "https://www.filcams.cgil.it/article/vigilanza_privata_servizi_di_sicurezza/vigilanza_privata_accordo_biennio_retributivo_08_02_2006",
       "verification": "HTML snapshot captured"
+    },
+    {
+      "id": "hv17-consolidated-studiolcm-2021",
+      "title": "Studio LCM – raccolta PDF del CCNL HV17 con testi integrati 2021 e verbali 2020/2021",
+      "publisher": "Studio LCM",
+      "kind": "pdf",
+      "url": "https://www.studiolcm.it/wp-content/uploads/Vigilanza-Privata.pdf",
+      "path": "docs/official-sources/ccnl-hv17-testo-integrato-2021-studiolcm.pdf",
+      "scope": "fonte-contrattuale-di-supporto-non-autonoma",
+      "notes": "Raccolta PDF unica di 158 pagine. Contiene il testo integrato vigente al 01/07/2021 e riproduce i verbali 13/10/2020 e 01/07/2021; non è una copia autonoma dei singoli verbali firmati e non viene conteggiata tra gli originali autonomi.",
+      "status": "pending"
     }
   ],
   "acquisitionBatch": "2026-12-18-batch-5",
