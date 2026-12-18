@@ -966,7 +966,7 @@ test("HV17 art. 113 accepts monthly hours only from an explicitly labelled ORE C
     parsedPayroll: { ...base.parsedPayroll, evidence: { ore_mensili: "ORE MENSILI 180,00" } }
   });
   assert.equal(unlabelled.provisional.fixedEntitlement.status, "incomplete");
-  assert.match(unlabelled.provisional.fixedEntitlement.note, /divisore 173 non dimostra/);
+  assert.match(unlabelled.provisional.fixedEntitlement.note, /ORE CCNL leggibile.*divisore 173 serve a calcolare/);
 });
 
 test("HV17 art. 113 never uses the 173 hourly divisor as proof of the monthly schedule", () => {
