@@ -206,6 +206,44 @@ function money(cents) {
   return cents == null ? null : Number((cents / 100).toFixed(2));
 }
 
+function euroAmountToCents(value) {
+  if (typeof value === "number") return Number.isFinite(value) ? Math.round(value * 100) : null;
+  if (typeof value !== "string" || !value.trim()) return null;
+  let raw = value.trim().replace(/[€\\s\\u00a0]/g, "");
+  if (/^-?\\d{1,3}(?:\\.\\d{3})+,\\d{1,2}$/.test(raw)) raw = raw.replace(/\\./g, "").replace(",", ".");
+  else if (/^-?\\d+,\\d{1,2}$/.test(raw)) raw = raw.replace(",", ".");
+  else if (!/^-?\\d+(?:\\.\\d{1,2})?$/.test(raw)) return null;
+  const amount = Number(raw);
+  return Number.isFinite(amount) ? Math.round(amount * 100) : null;
+}
+
+function compareOfficialPayrollMonths(currentPayroll, previousPayroll, competenceDate) {
+  if (!previousPayroll?.summary) return { status: "previous_month_not_available", previousCompetence: null, items: [] };
+  const labels = [
+    ["grossCompetence", "Totale competenze"],
+    ["totalWithholding", "Totale trattenute"],
+    ["netPay", "Netto del mese"]
+  ];
+  const items = labels.map(([key, label]) => {
+    const currentCents = euroAmountToCents(currentPayroll?.summary?.[key]);
+    const previousCents = euroAmountToCents(previousPayroll?.summary?.[key]);
+    return {
+      key, label,
+      current: currentCents === null ? null : money(currentCents),
+      previous: previousCents === null ? null : money(previousCents),
+      difference: currentCents === null || previousCents === null ? null : money(currentCents - previousCents),
+      status: currentCents === null || previousCents === null ? "missing_official_total" : "compared"
+    };
+  });
+  return {
+    status: items.some(item => item.status === "compared") ? (items.some(item => item.status !== "compared") ? "partially_compared" : "compared") : "incomplete",
+    previousCompetence: previousPayroll.competenceDate || null,
+    currentCompetence: competenceDate,
+    items,
+    note: "Confronto dei totali ufficiali letti dai due cedolini archiviati. Le variazioni descrivono differenze tra mesi e non dimostrano da sole errori o importi dovuti."
+  };
+}
+
 /**
  * Build a unified employment/payroll review.
  * Required: section, level, competenceDate. Sources are passed in explicitly.
@@ -337,6 +375,7 @@ export function buildLabourConsultantReport({
     : { status: "not_provided", reconciliation: null, warnings: [] };
   const mealVouchers = calculateMealVouchersFromShifts({ section, shifts });
   const taxSummary = summarizePayrollWithholdings(payroll.lines || [], payroll.summary?.totalWithholding ?? null);
+  const monthComparison = compareOfficialPayrollMonths(payroll, previousReport?.payroll || null, competenceDate);
   const annualTax = annualTaxableIncome == null ? { status: "not_provided", irpefGross: null, regionalPuglia: null, municipal: null } : {
     status: "calculated_with_pending_items",
     irpefGross: calculateIrpefGrossAnnual(annualTaxableIncome),
@@ -709,6 +748,7 @@ export function buildLabourConsultantReport({
     fixedAllowances,
     attendance: attendanceCheck,
     payroll,
+    monthComparison,
     taxes: taxSummary,
     inps,
     annualTax,
