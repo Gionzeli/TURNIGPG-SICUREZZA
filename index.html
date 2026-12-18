@@ -1867,15 +1867,21 @@ document.addEventListener("click",async e=>{
   const lastWorkedDate=completedDays.filter(day=>Number(day.totalMinutes)>0).map(day=>day.date).sort().at(-1)||null;
   const moneyProgress=value=>value==null?"Da verificare":Number(value).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
   const fixedEntitlement=report.provisional.fixedEntitlement||{};
+  const fixedAccrual=report.provisional.fixedAccrualToDate||{};
   const fixedEntitlementLabel=fixedEntitlement.status==="calculated"
     ?moneyProgress(fixedEntitlement.fixedEntitlement)
     :"Non determinabile con i dati disponibili";
+  const fixedAccrualLabel=fixedAccrual.status==="calculated"
+    ?moneyProgress(fixedAccrual.accruedFixed)
+    :"Non certificabile con le evidenze attuali";
   const progressiveHtml='<section class="consultant-overview"><h3>Retribuzione e maturato fino a oggi</h3>'+
    '<div class="g2"><div><small>Retribuzione fissa mensile di riferimento</small><b style="display:block;font-size:1.45rem">'+moneyProgress(report.salary.fixedMonthly)+'</b></div>'+
-   '<div><small>Quota fissa del mese verificata</small><b style="display:block;font-size:1.15rem">'+fixedEntitlementLabel+'</b></div></div>'+
-   '<p><b>Lordo progressivo fino all’ultima giornata lavorata: non ancora certificabile.</b></p>'+
+   '<div><small>Quota fissa del mese verificata</small><b style="display:block;font-size:1.15rem">'+fixedEntitlementLabel+'</b></div>'+
+   '<div><small>Quota fissa progressiva fino all’ultima giornata lavorata</small><b style="display:block;font-size:1.15rem">'+fixedAccrualLabel+'</b></div></div>'+
+   '<p><b>Lordo complessivo progressivo: non certificabile finché le voci variabili non sono riconciliate.</b></p>'+
    '<p class="hint">'+(lastWorkedDate?'Ultima giornata lavorata registrata: '+esc(lastWorkedDate.split("-").reverse().join("/"))+'. ':'')+
-   'Non trasformo le ore lavorate in una quota di stipendio usando automaticamente il divisore 173: quel divisore serve al valore orario contrattuale, non dimostra da solo il lordo maturato giorno per giorno. La quota fissa mensile resta distinta dalle indennità.</p>'+
+   'La quota progressiva viene calcolata soltanto se lo statino fornisce quote giornaliere retribuibili esplicite. Non le deduco dai soli turni, dai riposi o dal divisore 173.</p>'+
+   (fixedAccrual.note?'<p class="hint">'+esc(fixedAccrual.note)+'</p>':'')+
    (fixedEntitlement.note?'<p class="hint">'+esc(fixedEntitlement.note)+'</p>':'')+
    '</section>';
 
