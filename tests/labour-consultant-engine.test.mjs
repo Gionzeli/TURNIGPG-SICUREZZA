@@ -1118,3 +1118,53 @@ test("Securpol settembre: le sei giornate vuote dello statino non vengono trasfo
   assert.equal(report.provisional.fixedEntitlement.status,"incomplete");
   assert.match(report.provisional.fixedEntitlement.note,/giornate senza ore né causale/);
 });
+
+
+test("compares official gross, deductions and net with the archived previous payslip", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-10-01",
+    parsedPayroll: {
+      payroll_items: [
+        { label: "TOTALE COMPETENZE", competence: "1.600,00" },
+        { label: "TOTALE TRATTENUTE", withholding: "300,00" },
+        { label: "NETTO DEL MESE", competence: "1.300,00" }
+      ]
+    },
+    previousReport: {
+      competenceDate: "2026-09-01",
+      payroll: {
+        summary: {
+          grossCompetence: "1.500,00",
+          totalWithholding: "280,00",
+          netPay: "1.220,00"
+        }
+      }
+    }
+  });
+  assert.equal(report.monthComparison.status, "compared");
+  assert.deepEqual(report.monthComparison.items.map(item => item.difference), [100, 20, 80]);
+  assert.deepEqual(report.monthComparison.items.map(item => item.previous), [1500, 280, 1220]);
+});
+
+test("does not turn missing previous-month payroll totals into zero in the comparison", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-10-01",
+    parsedPayroll: {
+      payroll_items: [
+        { label: "TOTALE COMPETENZE", competence: "1.600,00" },
+        { label: "TOTALE TRATTENUTE", withholding: "300,00" },
+        { label: "NETTO DEL MESE", competence: "1.300,00" }
+      ]
+    },
+    previousReport: {
+      competenceDate: "2026-09-01",
+      payroll: { summary: { grossCompetence: null, totalWithholding: null, netPay: null } }
+    }
+  });
+  assert.equal(report.monthComparison.status, "incomplete");
+  assert.deepEqual(report.monthComparison.items.map(item => item.difference), [null, null, null]);
+});
