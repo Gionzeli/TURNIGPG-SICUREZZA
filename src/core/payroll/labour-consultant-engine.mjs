@@ -149,9 +149,12 @@ function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, compe
     const isPaidLeave = codes.some(code => ["PE","ROL","PERMESSO","PERMESSI"].includes(code)) || /\b(PERMESSO|PERMESSI|ROL|EX FESTIVITA)\b/.test(words);
     const isPaidRest = /\b(RIPOSO|RIP|SMONTO|FESTIVITA|FESTIVO|CONGEDO MATRIMONIALE)\b/.test(words) ||
       codes.some(code => ["RIPOSO","RIP","SMONTO","FESTIVITA","FESTIVO"].includes(code));
-    const isUnpaid = (Number.isFinite(unpaidDays) && unpaidDays > 0) ||
-      (Number.isFinite(unpaidHours) && unpaidHours > 0) ||
+    const hasUnpaidDay = (Number.isFinite(unpaidDays) && unpaidDays > 0) ||
       /\b(ANR|ASSENZA NON RETRIBUITA|ASPETTATIVA NON RETRIBUITA)\b/.test(words);
+    const isUnpaid = hasUnpaidDay || (Number.isFinite(unpaidHours) && unpaidHours > 0);
+    if (hasUnpaidDay && (isWorked || isFerie || isPaidLeave || isPaidRest)) {
+      return incomplete("La stessa giornata risulta contemporaneamente retribuita e di assenza non retribuita: controllo manuale necessario.");
+    }
     if (!isWorked && !isFerie && !isPaidLeave && !isPaidRest && !isUnpaid) {
       return incomplete("Ci sono giornate senza ore né causale leggibile: non le classifico automaticamente come riposi retribuiti.");
     }
@@ -162,7 +165,8 @@ function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, compe
       ...row,
       unpaidDays: Number.isFinite(unpaidDays) && unpaidDays > 0 ? unpaidDays :
         (isUnpaid && !isWorked && !Number.isFinite(unpaidHours) ? 1 : 0),
-      unpaidHours: Number.isFinite(unpaidHours) && unpaidHours > 0 ? unpaidHours : 0
+      unpaidHours: Number.isFinite(unpaidHours) && unpaidHours > 0 ? unpaidHours : 0,
+      fixedPayDayUnits: (isWorked || isFerie || isPaidLeave || isPaidRest) ? 1 : (hasUnpaidDay ? 0 : null)
     });
   }
   if (byDate.size !== daysInMonth) return incomplete("Lo statino non contiene una riga distinta per ogni giorno del mese.");
