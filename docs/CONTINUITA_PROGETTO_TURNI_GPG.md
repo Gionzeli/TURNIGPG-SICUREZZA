@@ -144,3 +144,23 @@ Prima di intervenire:
 - Il Learning Archive contiene esclusivamente regole generali e riferimenti: non deve contenere nomi, codici fiscali, matricole, IBAN, dati personali o importi individuali dei cedolini.
 - Le modifiche future devono integrare questo archivio senza ricreare l'archivio documentale locale e senza modificare i lettori Turni/Busta paga protetti.
 - Lavoro ancora necessario: acquisire il testo coordinato integrale HV17 e gli accordi aziendali applicabili; verificare puntualmente maggiorazioni, straordinari, riposi, ferie/permessi, retribuzione utile dei ratei, aliquote contributive e calcolo fiscale mensile prima di codificarli.
+
+
+## 11. Quadro normativo generale per il Consulente — aggiornamento 18 dicembre 2026
+
+Il Learning Archive `document-learning-archive.js` è stato ampliato con `legalFramework` e `payrollConstruction`.
+
+Contenuti registrati:
+- **CNEL / codice HV17:** ruolo dell'Archivio nazionale dei contratti collettivi e identificazione del CCNL applicato.
+- **TULPS:** R.D. 773/1931, in particolare artt. 133-141; regolamento R.D. 635/1940; D.M. Interno 269/2010 e relativi allegati; ulteriori atti collegati. È esplicitato che queste fonti regolano autorizzazioni e requisiti professionali/organizzativi della vigilanza, non le maggiorazioni retributive.
+- **Prospetto paga:** Legge 4/1953 e obbligo di indicare gli elementi retributivi e le trattenute, oltre al CCNL con codice alfanumerico unico secondo il testo aggiornato.
+- **Orario e rapporto:** D.Lgs. 66/2003, D.Lgs. 81/2015 e Statuto dei lavoratori.
+- **Previdenza e fiscalità:** D.Lgs. 314/1997, Legge 335/1995, nuovo Testo unico delle imposte sui redditi D.Lgs. 117/2026, Legge di Bilancio 2026 e Circolare INPS 6/2026.
+- **TFR e INAIL:** Legge 297/1982/art. 2120 c.c.; D.P.R. 1124/1965 e fonti INAIL. È indicato che il premio INAIL è un onere datoriale, non una trattenuta ordinaria del lavoratore.
+- **Schema completo della busta paga:** identificazione rapporto, retribuzione fissa, presenze e variabili, ratei, previdenza, fisco, totali/netto e quadratura finale; elencati dati necessari e divieti di inferenza.
+
+Avvertenze:
+- Il quadro è un indice strutturato con sintesi operative e collegamenti alle fonti, non la copia integrale di tutti gli atti o contratti. Per la consultazione normativa fa fede il testo vigente su Normattiva/Gazzetta Ufficiale e per il CCNL il testo depositato/accordi firmati.
+- Le aliquote INPS effettive e le tariffe INAIL dipendono dai dati del datore e dalla posizione assicurativa; non sono codificate come valori universali.
+- Il TULPS non va usato per calcolare retribuzione; serve a identificare il contesto regolamentare della vigilanza.
+- Per le regole non ancora validate su fonte primaria, il Consulente deve mostrare “da verificare” e non effettuare calcoli automatici definitivi.
