@@ -266,6 +266,7 @@ export function buildLabourConsultantReport({
   section,
   level,
   competenceDate,
+  analysisAsOfDate = null,
   salaryComponents = [],
   senioritySteps = null,
   fasivContributionStatus = "unknown",
@@ -337,12 +338,41 @@ export function buildLabourConsultantReport({
   const classifiedShifts = section === "gpg" ? restCycle : shifts;
   const workedShifts = classifiedShifts.filter(item => item && isWorkedShift(item));
   const shiftDays = workedShifts.filter(item => item.start_time && item.end_time);
-  const timeAnalysis = shiftDays.map(shift => ({
-    date: shift.date,
-    post: shift.post || "",
-    type: shift.type || "turno",
-    ...summarizeShiftTime(shift, { holidays })
-  }));
+  const localToday = new Date();
+  const localTodayIso = String(analysisAsOfDate || [
+    localToday.getFullYear(),
+    String(localToday.getMonth() + 1).padStart(2, "0"),
+    String(localToday.getDate()).padStart(2, "0")
+  ].join("-"));
+  const competenceMonth = String(competenceDate).slice(0, 7);
+  const todayMonth = localTodayIso.slice(0, 7);
+  const daysInCompetenceMonth = new Date(Date.UTC(
+    Number(competenceMonth.slice(0, 4)), Number(competenceMonth.slice(5, 7)), 0
+  )).getUTCDate();
+  const timeAccrualCutoff = competenceMonth < todayMonth
+    ? competenceMonth + "-" + String(daysInCompetenceMonth).padStart(2, "0")
+    : competenceMonth === todayMonth && /^\d{4}-\d{2}-\d{2}$/.test(localTodayIso)
+      ? localTodayIso
+      : null;
+  const timeAnalysis = timeAccrualCutoff ? shiftDays
+    .filter(shift => String(shift.date || "") <= timeAccrualCutoff)
+    .map(shift => {
+      const summary = summarizeShiftTime(shift, { holidays });
+      const segments = summary.segments.filter(segment =>
+        segment.calendarDate.startsWith(competenceMonth) && segment.calendarDate <= timeAccrualCutoff
+      );
+      return {
+        date: shift.date,
+        post: shift.post || "",
+        type: shift.type || "turno",
+        ...summary,
+        segments,
+        totalMinutes: segments.reduce((sum, segment) => sum + segment.minutes, 0),
+        nightMinutes: segments.filter(segment => segment.night).reduce((sum, segment) => sum + segment.minutes, 0),
+        sundayMinutes: segments.filter(segment => segment.sunday).reduce((sum, segment) => sum + segment.minutes, 0),
+        holidayMinutes: segments.filter(segment => segment.holiday).reduce((sum, segment) => sum + segment.minutes, 0)
+      };
+    }).filter(day => day.totalMinutes > 0) : [];
   const timeTotals = timeAnalysis.reduce((totals, day) => {
     totals.workedMinutes += day.totalMinutes;
     totals.nightMinutes += day.nightMinutes;
