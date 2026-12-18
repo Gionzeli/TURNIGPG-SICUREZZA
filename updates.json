@@ -1,23 +1,5 @@
 [
   {
-    "v": "3.577",
-    "d": "2026-12-18",
-    "t": "Consulente autonomo: rimosso Gemini",
-    "b": "Rimossi Gemini, la sua integrazione e i passaggi di revisione/oscuramento PDF dedicati al suo invio. La lettura di turni e cedolini e il controllo del Consulente restano locali sul dispositivo. Versione app e Service Worker allineati."
-  },
-  {
-    "v": "3.576",
-    "d": "2026-12-18",
-    "t": "Corretto aggiornamento della pagina Consulente",
-    "b": "Rimosso anche il vecchio ripristino dei campi Gemini durante il ridisegno della pagina: il rendering non dipende più da chiave API o consenso manuali. App e Service Worker allineati."
-  },
-  {
-    "v": "3.575",
-    "d": "2026-12-18",
-    "t": "Semplificata la pagina Consulente",
-    "b": "Rimosso il vecchio flusso Gemini manuale e non collegato alla lettura dei PDF dalla pagina Consulente: niente richiesta di chiave API o consenso in quella schermata. Il controllo del Consulente resta basato sui documenti già acquisiti e sulle regole contrattuali disponibili. Versione app e Service Worker allineati."
-  },
-  {
     "v": "3.574",
     "d": "2026-12-18",
     "t": "Corretto il progressivo delle indennità domenicali",
@@ -28,54 +10,6 @@
     "d": "2026-12-18",
     "t": "Lettura delle qualifiche di servizio GPG",
     "b": "Il lettore dei turni conserva le qualifiche di servizio esplicitamente stampate nel PDF (piantonamento fisso, trasporto valori e piantonamento bancario antirapina) anche quando ripulisce la descrizione della postazione. Non attribuisce il piantonamento fisso alle righe che indicano ronda, pattuglia o servizio ispettivo. Queste evidenze alimentano le indennità GPG soltanto quando la dicitura è esplicita. Restano attive le verifiche del monte ore mensile, del progressivo retributivo, delle trattenute e del confronto con il cedolino precedente."
-  },
-  {
-    "v": "3.554",
-    "d": "2026-12-17",
-    "t": "Consulente del lavoro in linguaggio semplice",
-    "b": "La schermata mette in primo piano lordo, trattenute, netto, ore lavorate e differenze da chiarire. I dettagli tecnici restano separati; i controlli locali non richiedono Gemini."
-  },
-  {
-    "v": "3.553",
-    "d": "2026-12-17",
-    "t": "Consulente riprogettato per l’uso quotidiano",
-    "b": "Schermata semplificata: scelta della competenza, avvio verifica in un solo pulsante, esito immediato e prossime verifiche in linguaggio chiaro. Calcoli e tabelle sono raccolti nei dettagli tecnici. Gemini resta facoltativo e separato. Dati e archivio esistenti conservati."
-  },
-  {
-    "v": "3.552",
-    "d": "2026-12-17",
-    "t": "Consulente semplificato",
-    "b": "Schermata del Consulente riprogettata per mostrare prima l’esito e le azioni essenziali. Dettagli tecnici, Gemini e strumenti secondari sono separati."
-  },
-  {
-    "v": "3.551",
-    "d": "2026-12-17",
-    "t": "Corretto incolla della chiave Gemini",
-    "b": "La chiave Gemini viene normalizzata rimuovendo spazi, ritorni a capo e caratteri invisibili introdotti accidentalmente durante la copia. La chiave resta in memoria e non viene salvata."
-  },
-  {
-    "v": "3.549",
-    "d": "2026-12-17",
-    "t": "Conservazione dei campi Gemini durante gli aggiornamenti",
-    "b": "La chiave API e il consenso restano nei campi del Consulente anche quando l’app ricostruisce la schermata. La chiave resta soltanto in memoria e non viene salvata."
-  },
-  {
-    "v": "3.548",
-    "d": "2026-12-17",
-    "t": "Corretto avvio e feedback del pulsante Gemini",
-    "b": "Il pulsante Gemini intercetta il tocco in fase di cattura e mostra subito lo stato di avvio, così da rendere visibili anche eventuali errori di chiave, consenso, rete o risposta API."
-  },
-  {
-    "v": "3.547",
-    "d": "2026-12-17",
-    "t": "Pulsante esplicito per avviare Gemini",
-    "b": "Aggiunto il pulsante Avvia analisi Gemini. Dopo aver inserito la chiave, dato il consenso ed eseguito il controllo mensile, l’utente avvia l’analisi in modo esplicito e vede lo stato dell’operazione."
-  },
-  {
-    "v": "3.546",
-    "d": "2026-12-17",
-    "t": "Gemini integrato come supporto automatico del Consulente",
-    "b": "Gemini interviene dopo il controllo mensile HV17 e riceve soltanto un riepilogo tecnico aggregato. Non è collegato ai lettori OCR, non riceve PDF, turni grezzi o cedolini. Chiave e consenso sono richiesti; la chiave resta in memoria e il riepilogo non contiene dati identificativi."
   },
   {
     "v": "3.545",
@@ -150,60 +84,6 @@
     "b": "Allineata la versione del Service Worker e dei moduli caricati dall'app. Correzione tecnica per evitare che la schermata aggiornata lavori con moduli o cache di una versione precedente."
   },
   {
-    "v": "3.533",
-    "d": "2026-12-17",
-    "t": "Associazione corretta dei valori indirizzo nella revisione privacy",
-    "b": "Le parole descrittive presenti nei valori (per esempio 'Via Roma 12, Bari') non vengono più scambiate per etichette: l'associazione esclude soltanto le etichette effettivamente riconosciute. Restano obbligatori controllo visivo e blocco Gemini fino a verifica completa."
-  },
-  {
-    "v": "3.529",
-    "d": "2026-12-17",
-    "t": "Rilevamento di ulteriori dati fiscali e identificativi nella revisione privacy",
-    "b": "La revisione locale segnala anche Partita IVA, codici cliente e CAP quando sono associati alle rispettive etichette. I candidati richiedono comunque oscuramento e controllo visivo: non costituiscono una certificazione di completezza e Gemini resta bloccato."
-  },
-  {
-    "v": "3.528",
-    "d": "2026-12-17",
-    "t": "Riepilogo scansione QR e barcode nella privacy",
-    "b": "Al termine della revisione viene mostrato il riepilogo delle pagine con codici rilevati, senza rilevamenti, non supportate o con scansione incompleta. Il riepilogo non certifica l’assenza di dati personali: resta obbligatorio il controllo visivo e Gemini non è autorizzato."
-  },
-  {
-    "v": "3.527",
-    "d": "2026-12-17",
-    "t": "Registro degli esiti QR e barcode nella revisione privacy",
-    "b": "Per ogni pagina viene registrato se il controllo QR/barcode è riuscito, non supportato, scaduto o ha trovato codici con coordinate non utilizzabili. Si conserva soltanto lo stato e la categoria, mai il contenuto decodificato. Revisione visiva obbligatoria; Gemini resta bloccato."
-  },
-  {
-    "v": "3.526",
-    "d": "2026-12-17",
-    "t": "Tracciamento locale del controllo QR e barcode",
-    "b": "La revisione privacy registra per ogni pagina se il controllo QR/barcode è riuscito, non supportato, scaduto o ha trovato codici con coordinate non utilizzabili. Viene conservato soltanto lo stato e il tipo, mai il contenuto decodificato. La verifica visiva resta obbligatoria e Gemini non è autorizzato."
-  },
-  {
-    "v": "3.525",
-    "d": "2026-12-17",
-    "t": "Riconoscimento delle etichette privacy divise su più parole",
-    "b": "Il controllo locale ricompone brevi etichette divise tra parole PDF/OCR (per esempio Codice Fiscale e Cognome e Nome) e segnala anche il valore vicino. È un miglioramento dei candidati, non una garanzia di rilevamento completo: revisione visiva obbligatoria e Gemini resta bloccato."
-  },
-  {
-    "v": "3.524",
-    "d": "2026-12-16",
-    "t": "Corrette le coordinate delle maschere privacy",
-    "b": "Quando una pagina contiene sia testo PDF sia OCR, ogni candidato conserva le dimensioni della propria sorgente: evidenziazione e maschere suggerite vengono proiettate con le coordinate corrette. Il controllo visivo resta obbligatorio e Gemini rimane bloccato."
-  },
-  {
-    "v": "3.523",
-    "d": "2026-12-16",
-    "t": "Stabilizzazione delle maschere privacy",
-    "b": "Normalizzati i decimali delle maschere suggerite per rendere riproducibili salvataggio e verifiche automatiche. La revisione visiva pagina per pagina resta obbligatoria e Gemini resta bloccato finché la verifica completa della copia protetta non autorizza la condivisione."
-  },
-  {
-    "v": "3.522",
-    "d": "2026-12-16",
-    "t": "Privacy documenti: maschere automatiche suggerite",
-    "b": "Nella revisione privacy è disponibile il comando Oscura candidati rilevati: applica maschere nere locali ai candidati PII con geometria OCR/PDF, mantenendo leggibili il resto della pagina, turni, presenze e importi. Il controllo visivo pagina per pagina resta obbligatorio; firme, timbri, dati nelle immagini e candidati non rilevati richiedono verifica e maschere manuali. Copia raster non autorizzata per Gemini."
-  },
-  {
     "v": "3.521",
     "d": "2026-12-16",
     "t": "Corretto il falso conteggio dello straordinario",
@@ -228,18 +108,6 @@
     "b": "Il comando Altro gestisce l’apertura del pannello in modo esplicito, intercetta correttamente il tocco sul pulsante e impedisce che il tap venga interpretato come navigazione. La selezione delle voci chiude il pannello e apre la sezione scelta. Versione app, moduli, cache e Service Worker allineati a 3.518."
   },
   {
-    "v": "3.517",
-    "d": "2026-12-16",
-    "t": "Consulente: raccolta progressiva e archiviazione dei PDF turni già registrati",
-    "b": "Il PDF dei turni viene archiviato anche quando tutte le giornate risultano già presenti nell’app: nessun duplicato viene creato e l’estrazione viene conservata. Nel Consulente compare la copertura documentale del mese e l’esito resta parziale finché mancano cedolino, turni o dettaglio giornaliero necessari. Lettore PDF/OCR invariato; Gemini resta un supporto separato e non partecipa all’importazione."
-  },
-  {
-    "v": "3.516",
-    "d": "2026-12-16",
-    "t": "Consulente: avvio diretto dopo l’importazione del cedolino",
-    "b": "Dopo aver letto e confermato il cedolino, compare un comando che apre il Consulente del lavoro, seleziona la competenza appena importata e avvia il confronto con turni e statino già archiviati sul dispositivo. L’analisi resta in sola lettura. Gemini resta bloccato finché la copia PDF oscurata non supera tutti i controlli privacy."
-  },
-  {
     "v": "3.515",
     "d": "2026-12-16",
     "t": "Cedolino: ferie e buoni pasto integrati nella scheda",
@@ -258,52 +126,10 @@
     "b": "Riunita la schermata Busta paga in un solo cedolino leggibile: i dati riconosciuti dal PDF restano distinti dalla simulazione basata sui turni. Eliminati dalla vista principale i riepiloghi duplicati; archivio, backup, ferie e permessi restano disponibili negli strumenti secondari. Versione app, lettori e cache PWA allineati a 3.513."
   },
   {
-    "v": "3.486",
-    "d": "2026-12-16",
-    "t": "Controllo JPEG completo fino alla fine dell'immagine",
-    "b": "Il controllo della copia PDF esamina ora anche i marcatori presenti dopo l'inizio dei dati JPEG e rifiuta scansioni troncate, marcatori inattesi e byte aggiuntivi dopo la fine dell'immagine. Aggiunti test di regressione. La copia resta non verificata e Gemini rimane bloccato."
-  },
-  {
-    "v": "3.485",
-    "d": "2026-12-16",
-    "t": "Privacy Securpol: codice dipendente e chiusura PDF",
-    "b": "Il controllo privacy riconosce 'Codice dipendente' come identificativo da oscurare. La chiusura della revisione attende il completamento del teardown PDF.js prima di una riapertura, evitando corse nel rendering. Test automatici sul codice aggiornato superati; Gemini resta bloccato."
-  },
-  {
     "v": "3.484",
     "d": "2026-12-16",
     "t": "Stabilità revisione privacy PDF",
     "b": "La chiusura del controllo privacy attende ora il completamento della chiusura del documento PDF.js prima di consentire una riapertura, evitando corse tra worker e rendering. Versioni app e Service Worker allineate. Verifiche automatiche in corso."
-  },
-  {
-    "v": "3.483",
-    "d": "2026-12-16",
-    "t": "Privacy cedolino Securpol: riconoscimento codice dipendente",
-    "b": "Il controllo privacy riconosce ora anche la dicitura 'Codice dipendente' come identificativo da oscurare, oltre a 'Matricola'. Aggiunto un test sintetico del layout Securpol. I controlli automatici devono completarsi prima della pubblicazione; Gemini resta bloccato."
-  },
-  {
-    "v": "3.482",
-    "d": "2026-12-16",
-    "t": "Protezione privacy: blocco JPEG con metadati",
-    "b": "Il generatore PDF rifiuta ora anche in fase di assemblaggio immagini JPEG con marcatori EXIF, XMP, IPTC o commenti, oltre a controllare la struttura del file. I test automatici sono superati. La copia resta non verificata e Gemini continua a essere bloccato in attesa del collaudo indipendente con documenti reali."
-  },
-  {
-    "v": "3.481",
-    "d": "2026-12-16",
-    "t": "Avviso privacy: chiarita la conservazione locale",
-    "b": "La revisione spiega che maschere e conferme sono salvate sul dispositivo tramite IndexedDB quando disponibile; in caso contrario restano solo nella sessione e viene mostrato un avviso. Il PDF originale non viene copiato nell’archivio privacy. Nessuna modifica al blocco Gemini: la copia resta non verificata."
-  },
-  {
-    "v": "3.480",
-    "d": "2026-12-16",
-    "t": "Controllo privacy: conferma visiva obbligatoria per ogni pagina",
-    "b": "Prima di contrassegnare una pagina come controllata, l’app richiede una conferma esplicita di aver esaminato l’intera pagina, incluse firme, timbri, QR/barcode e dati personali incorporati nelle immagini. La conferma è salvata insieme alla revisione locale e viene azzerata se si modifica una maschera. I candidati automatici devono comunque essere coperti al 100%. La copia resta non certificata e Gemini continua a essere bloccato."
-  },
-  {
-    "v": "3.479",
-    "d": "2026-12-16",
-    "t": "Revisione privacy: maschere salvate sul dispositivo",
-    "b": "La revisione delle pagine PDF conserva localmente maschere nere e conferme in IndexedDB, associate all’hash SHA-256 del documento. Riaprendo lo stesso file, le aree vengono ripristinate; se il PDF cambia, la revisione precedente non viene riutilizzata. Il salvataggio contiene solo coordinate e conferme, non una copia del PDF. Prima di esportare una nuova copia, l’app ricalcola i candidati su tutte le pagine e richiede copertura completa di ogni candidato: anche una porzione scoperta blocca la copia. La redazione resta non certificata e Gemini rimane bloccato."
   },
   {
     "v": "3.470",
@@ -564,81 +390,9 @@
     "b": "Amplia la lettura locale delle voci abbreviate G4 e Securpol: indennità notturne, straordinari, maggiorazioni, ferie, permessi, quattordicesima e trattenute. Aggiornamento del lettore senza chiavi API."
   },
   {
-    "v": "3.417",
-    "d": "2026-12-10",
-    "t": "Nuovo lettore PDF locale per turni e cedolini",
-    "b": "Sostituito il percorso che richiedeva una chiave Gemini con lettura PDF.js e OCR italiano Tesseract.js sul dispositivo. Nessun documento viene inviato a servizi AI esterni; anteprima prima dell'importazione."
-  },
-  {
     "v": "3.416",
     "d": "2026-12-10",
     "t": "Allineamento versione e aggiornamento PWA",
     "b": "Allineata la versione mostrata nell’app, nel registro aggiornamenti e nel Service Worker. Resa più robusta l’installazione della nuova cache: un file secondario non disponibile non blocca l’attivazione dell’aggiornamento."
-  },
-  {
-    "v": "3.415",
-    "d": "2026-12-10",
-    "t": "Memorizzazione locale facoltativa della chiave Gemini",
-    "b": "Aggiunta l'opzione per ricordare la chiave Gemini su questo dispositivo, senza inviarla a GitHub o Firebase. L'utente può disattivare la memorizzazione e rimuovere la chiave dal browser."
-  },
-  {
-    "v": "3.414",
-    "d": "2026-12-10",
-    "t": "Correzione chiave Gemini e codifica header",
-    "b": "Ripuliti spazi e caratteri invisibili incollati nel campo chiave Gemini e aggiunto un controllo preventivo per evitare errori del browser negli header HTTP. La chiave resta solo in memoria della pagina."
-  },
-  {
-    "v": "3.413",
-    "d": "2026-12-10",
-    "t": "Retry automatico errori temporanei Gemini",
-    "b": "Il lettore riprova automaticamente fino a 3 tentativi in caso di sovraccarico Google (503), limite temporaneo (429), errori server o rete. Nessuna importazione viene eseguita finché la lettura non termina correttamente."
-  },
-  {
-    "v": "3.412",
-    "d": "2026-12-10",
-    "t": "Lettura turni Gemini integrata nel calendario",
-    "b": "Collegato il pulsante di lettura PDF turni al lettore Gemini, con anteprima, esclusione dei duplicati e importazione nel calendario. Rimane necessaria una copia già anonimizzata finché l’oscuramento locale automatico non è disponibile."
-  },
-  {
-    "v": "3.411",
-    "d": "2026-12-10",
-    "t": "Aggiornamento Gemini e timeout",
-    "b": "Aggiornato il modello API a Gemini 3.8 Flash e aggiunto un timeout effettivo di 90 secondi con messaggio chiaro. Ramo di prova non pubblicato."
-  },
-  {
-    "v": "3.410",
-    "d": "2026-12-10",
-    "t": "Lettore Gemini diretto – test",
-    "b": "Aggiunta chiave Gemini temporanea in memoria e chiamata diretta Gemini Developer API. Test non pubblicato; usare solo documenti già anonimizzati."
-  },
-  {
-    "v": "3.409",
-    "d": "2026-12-10",
-    "t": "Ripristinata lettura PDF turni con Gemini",
-    "b": "Ripristinato il percorso Gemini per i PDF turni e mantenuta la lettura cedolini. Nessun motore PaddleOCR o Qwen viene caricato. Timeout massimo richiesta: 90 secondi."
-  },
-  {
-    "v": "3.408",
-    "d": "2026-12-10",
-    "t": "Rimossa la lettura automatica dei turni",
-    "b": "Eliminati il comando e il percorso di importazione automatica dei turni con Gemini. Restano invariati turni già registrati, calendario e lettore cedolini."
-  },
-  {
-    "v": "3.407",
-    "d": "2026-12-10",
-    "t": "Ripristinata la logica del lettore turni originale",
-    "b": "Il lettore turni usa la logica del progetto precedente per riconoscere postazioni, più servizi nello stesso giorno, riposi, riposi compensativi, ferie, permessi e malattie. Rimane attiva la Gemini già configurata tramite Firebase; nessuna chiave Emergent o nuovo motore."
-  },
-  {
-    "v": "3.406",
-    "d": "2026-12-10",
-    "t": "Verifica App Check prima della lettura Gemini",
-    "b": "Aggiunta verifica esplicita del token Firebase App Check prima dell'invio a Gemini. In caso di errore mostra il codice reale; misura separatamente il tempo App Check e la richiesta Gemini senza registrare token o contenuti dei documenti."
-  },
-  {
-    "v": "3.405",
-    "d": "2026-12-10",
-    "t": "Diagnostica Gemini più precisa",
-    "b": "Rimosso il timeout parallelo che nascondeva l'errore originale di Firebase AI Logic. La lettura usa il timeout nativo dell'SDK e mostra codice e stato reali dell'errore; nessun dato viene salvato se Gemini non risponde."
   }
 ]
