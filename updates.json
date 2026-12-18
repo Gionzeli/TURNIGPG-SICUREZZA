@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.588",
+    "d": "2026-12-18",
+    "t": "Distinte le somme superiori da quelle mancanti",
+    "b": "Il confronto dovuto/pagato non segnala più come sotto-pagamento una voce riconosciuta in misura superiore al riferimento. Le differenze positive sono mostrate come informative, separate dalle anomalie da chiarire."
+  },
+  {
     "v": "3.587",
     "d": "2026-12-18",
     "t": "Consulente: separata la quota utile alla tredicesima",
