@@ -1307,3 +1307,18 @@ test("excludes future scheduled Sundays from hours and premiums already accrued"
   assert.equal(report.premiumAllocation.sunday.minutes, 480);
   assert.equal(report.time.days.some(day => day.date === "2026-12-20"), false);
 });
+
+
+test("selects archived HV17 rules by section and uses archived art. 115 divisors", () => {
+  const gpg = buildLabourConsultantReport({ section: "gpg", level: "4", competenceDate: "2026-12-01" });
+  const gpgIds = gpg.referenceLibrary.applicableRules.map(rule => rule.id);
+  assert.ok(gpgIds.includes("HV17-ART74-PAUSA"));
+  assert.ok(gpgIds.includes("HV17-MINIMI-GPG-2026-12"));
+  assert.ok(!gpgIds.includes("HV17-MINIMI-FIDUCIARI-2026-12"));
+  assert.equal(gpg.salary.dailyDivisor, 26);
+  assert.equal(gpg.salary.hourlyDivisor, 173);
+  const fiduciary = buildLabourConsultantReport({ section: "security", level: "D", competenceDate: "2026-12-01" });
+  const fiduciaryIds = fiduciary.referenceLibrary.applicableRules.map(rule => rule.id);
+  assert.ok(fiduciaryIds.includes("HV17-MINIMI-FIDUCIARI-2026-12"));
+  assert.ok(!fiduciaryIds.includes("HV17-MINIMI-GPG-2026-12"));
+});
