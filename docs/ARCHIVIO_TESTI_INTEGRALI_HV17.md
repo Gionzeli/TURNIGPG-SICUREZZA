@@ -4,13 +4,13 @@ Aggiornato: 18 dicembre 2026.
 
 ## Stato reale dell'archivio
 
-<badge>10 PDF originali acquisiti e verificati</badge>
+<badge>15 PDF originali acquisiti e verificati</badge>
 
-Le copie originali sono conservate in `docs/hv17-originals/`. Il registro `docs/hv17-acquisition-manifest.json` contiene, per ciascun file, URL di origine, dimensione in byte, data di acquisizione e hash SHA-256. Tutti i dieci documenti elencati nel manifest hanno `status: archived` e hash valorizzato; nessun PDF è stato ricostruito da OCR o da estratti web.
+Le copie originali sono conservate in `docs/hv17-originals/`. Il registro `docs/hv17-acquisition-manifest.json` contiene URL di origine, dimensione in byte, data di acquisizione e hash SHA-256. Tutti i 15 documenti censiti risultano `status: archived`, con firma PDF verificata e hash SHA-256 valorizzato. L'acquisizione automatica si è conclusa con successo, senza download falliti.
 
-- [Apri la cartella dei PDF originali](./hv17-originals/)
-- [Apri il manifest con hash e provenienza](./hv17-acquisition-manifest.json)
-- [Procedura automatica di acquisizione](../scripts/acquire_hv17_pdfs.py)
+- [Cartella dei PDF originali](./hv17-originals/)
+- [Manifest con provenienza, dimensioni e hash SHA-256](./hv17-acquisition-manifest.json)
+- [Procedura automatica di acquisizione e verifica](../scripts/acquire_hv17_pdfs.py)
 
 ## Copie PDF presenti nel repository
 
@@ -18,29 +18,35 @@ Le copie originali sono conservate in `docs/hv17-originals/`. Il registro `docs/
 |---|---:|---|
 | CCNL base – Filcams/Fisascat | 08/04/2013 | `CCNL_2013_Filcams_Fisascat.pdf` |
 | CCNL base – versione UGL | 08/04/2013 | `CCNL_2013_UGL.pdf` |
-| Rinnovo – testo completo pubblicato da ASSIV | 30/05/2023 | `Accordo_rinnovo_2023_Filcams_testo_completo.pdf` |
-| Ipotesi di rinnovo – Filcams/Fisascat/UILTuCS | 30/05/2023 | `Ipotesi_rinnovo_2023_Filcams.pdf` |
-| Ipotesi di rinnovo – UGL | 30/05/2023 | `Ipotesi_rinnovo_2023_UGL.pdf` |
+| Ipotesi di rinnovo – Filcams/Fisascat | 22/01/2013 | `Ipotesi_rinnovo_2013_Filcams_Fisascat.pdf` |
+| Ipotesi di rinnovo – UGL firmata | 22/01/2013 | `Ipotesi_rinnovo_2013_UGL_firmata.pdf` |
+| Testo definitivo CCNL – versione ANIVP/ASSVIGILANZA/UNIV | 28/02/2014 | `CCNL_definitivo_2014-02-28.pdf` |
+| CCNL vigilanza privata 2004–2008, testo firmato che comprende il rinnovo del 2006 | 06/12/2006 | `CCNL_vigilanza_privata_2004-2008_firmato_2006.pdf` |
+| Ipotesi di rinnovo 2023 – versione Filcams/Fisascat/UILTuCS, copia completa ASSIV | 30/05/2023 | `Accordo_rinnovo_2023_Filcams_testo_completo.pdf` |
+| Ipotesi di rinnovo 2023 – versione Filcams/Fisascat/UILTuCS | 30/05/2023 | `Ipotesi_rinnovo_2023_Filcams.pdf` |
+| Ipotesi di rinnovo 2023 – versione UGL | 30/05/2023 | `Ipotesi_rinnovo_2023_UGL.pdf` |
+| Accordo rinnovo 2023 – copia completa pubblicata da EBiNVIP | 30/05/2023 | `Accordo_rinnovo_2023_EBiNVIP.pdf` |
 | Accordo integrativo | 16/02/2024 | `Accordo_integrativo_2024-02-16.pdf` |
 | Tabelle retributive allegate | 16/02/2024 | `Tabelle_retributive_2024-02-16.pdf` |
 | Una tantum – Filcams/Fisascat/UILTuCS | 02/12/2024 | `Una_tantum_2024-12-02_Filcams.pdf` |
 | Una tantum – UGL | 03/12/2024 | `Una_tantum_2024-12-03_UGL.pdf` |
-| Decreto Direttoriale n. 50/2024 e tabelle costo del lavoro | 08/08/2024 | `Decreto_DD50_2024_tabelle_costo_lavoro.pdf` |
+| Decreto Direttoriale Ministero del Lavoro n. 50/2024 e tabelle costo del lavoro | 08/08/2024 | `Decreto_DD50_2024_tabelle_costo_lavoro.pdf` |
 
-I documenti Filcams/Fisascat/UILTuCS e UGL sono conservati separatamente. Le ipotesi di accordo, il testo completo pubblicato successivamente, le tabelle economiche e gli accordi una tantum sono documenti distinti e non vanno confusi tra loro.
+Le versioni sindacali e le copie pubblicate da fonti differenti sono conservate separatamente: non sono state fuse né considerate automaticamente identiche. Il file del 2006 è il testo contrattuale completo 2004–2008 firmato e comprende il rinnovo del 2 maggio 2006; non viene presentato come copia autonoma del solo verbale di rinnovo.
 
-## Documenti storici ancora da acquisire singolarmente
+## Documenti storici o depositi autonomi ancora da acquisire
 
-La cronologia del repertorio HV17 indica ulteriori depositi. I seguenti documenti restano nella coda di acquisizione: non sono presenti come copie originali nella cartella PDF.
+I seguenti documenti restano nella coda di acquisizione del manifest e non sono conteggiati tra i 15 PDF archiviati:
 
-- Testo definitivo del 28/02/2014 e accordo sul riposo giornaliero del 15/05/2014.
-- Accordi del 28/05/2020, 01/07/2020 e 13/10/2020.
-- Accordo del 01/07/2021.
-- Accordo integrativo del 15/06/2023.
-- Accordo di rinnovo del 22/01/2013 e ulteriori depositi storici pertinenti.
-- Eventuali allegati o tabelle autonomi associati ai depositi, se presenti nel repertorio CNEL.
+- Accordo integrativo del 15/06/2023, copia autonoma firmata.
+- Accordi del 28/05/2020, 01/07/2020 e 13/10/2020, copie autonome firmate.
+- Accordo del 01/07/2021, copia autonoma firmata.
+- Accordo del 30/04/2013 e accordi del 05/05/2014 e 15/05/2014, copie autonome se distinte dai testi già acquisiti.
+- CCNL dell'08/01/2002, copia PDF originale autonoma.
+- Deposito autonomo del 02/05/2006 e record definitivo del 06/12/2006 nel formato esatto depositato al CNEL.
+- Copia depositata al CNEL dell'accordo del 16/02/2024 da confrontare con la copia ASSIV già conservata, che ha impaginazione differente.
 
-Il testo coordinato del 2013/2021 e le sintesi contrattuali sono utili per orientarsi, ma non sostituiscono i singoli accordi firmati. Il repertorio CNEL deve essere usato per confermare il numero esatto dei depositi, i firmatari, i protocolli e le date.
+La cronologia CNEL riporta 12 depositi/accordi per la serie HV17 più recente; il testo coordinato del 2013 include anche ulteriori accordi modificativi del 2013, 2014, 2020, 2021 e 2023. Il repertorio deve essere usato per distinguere il numero dei depositi dai singoli atti richiamati nel testo coordinato.
 
 ## Fonti di riferimento
 
@@ -50,6 +56,7 @@ Il testo coordinato del 2013/2021 e le sintesi contrattuali sono utili per orien
 - ASSIV – raccolta documenti HV17: https://www.assiv.it/ccnl-2/
 - ASSIV – pagina CCNL e tabelle: https://www.assiv.it/ccnl/
 - Filcams CGIL – archivio vigilanza privata: https://www.filcams.cgil.it/page/vigilanza_privata
+- EBiNVIP – raccolta contratti nazionali: https://www.ebinvip.it/
 
 ## Regole di conservazione e verifica
 
