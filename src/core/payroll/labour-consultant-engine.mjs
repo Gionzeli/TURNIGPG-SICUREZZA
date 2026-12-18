@@ -32,6 +32,20 @@ import { analyzeHv17GpgPaidPauses } from "./hv17-gpg-paid-pauses.mjs";
 import { calculateHv17MonthlySupplements } from "./hv17-monthly-supplements.mjs";
 import { DOCUMENT_LEARNING_ARCHIVE } from "../../../document-learning-archive.js";
 
+
+function applicableHv17KnowledgeRules({ section, level, date }) {
+  const rules = DOCUMENT_LEARNING_ARCHIVE.knowledgeBase?.rules || [];
+  const normalizedLevel = String(level || "").trim().toUpperCase();
+  return rules.filter(rule => {
+    if (rule.effectiveFrom && date < rule.effectiveFrom) return false;
+    if (rule.effectiveTo && date > rule.effectiveTo) return false;
+    if (rule.id === "HV17-MINIMI-GPG-2026-12") return section === "gpg" && ["4", "IV"].includes(normalizedLevel);
+    if (rule.id === "HV17-MINIMI-FIDUCIARI-2026-12") return section === "security" || section === "portierato";
+    if (["HV17-ART74-PAUSA", "HV17-ART68-6-1-1"].includes(rule.id)) return section === "gpg";
+    return true;
+  });
+}
+
 const HV17_MONTH_NUMBERS = Object.freeze({
   gennaio:1, febbraio:2, marzo:3, aprile:4, maggio:5, giugno:6,
   luglio:7, agosto:8, settembre:9, ottobre:10, novembre:11, dicembre:12
@@ -303,6 +317,14 @@ export function buildLabourConsultantReport({
     throw new TypeError("shifts, attendance and salaryComponents must be arrays");
   }
 
+  const applicableKnowledgeRules = ccnl === "HV17"
+    ? applicableHv17KnowledgeRules({ section, level, date: competenceDate })
+    : [];
+  const archivedDivisorRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-ART115-DIVISORI");
+  const dailyDivisor = Number(archivedDivisorRule?.divisors?.daily);
+  const hourlyDivisor = Number(archivedDivisorRule?.divisors?.hourly);
+  const validDailyDivisor = Number.isFinite(dailyDivisor) && dailyDivisor > 0 ? dailyDivisor : null;
+  const validHourlyDivisor = Number.isFinite(hourlyDivisor) && hourlyDivisor > 0 ? hourlyDivisor : null;
   const catalogComponents = ccnl === "HV17"
     ? getHv17SalaryComponents({ section, level, date: competenceDate, senioritySteps, fasivContributionStatus })
     : [];
@@ -494,8 +516,9 @@ export function buildLabourConsultantReport({
   const fixedAllowances = ccnl === "HV17" && section === "gpg"
     ? calculateHv17GpgFixedAllowances({ shifts: workedShifts, competenceDate, holidays })
     : { status: "not_applicable", items: [], pending: [], totalCents: 0, total: 0, note: "Indennità fisse disponibili soltanto per GPG HV17." };
+  const archivedPauseRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-ART74-PAUSA");
   const paidPauses = ccnl === "HV17" && section === "gpg"
-    ? analyzeHv17GpgPaidPauses({ shifts: workedShifts, competenceDate })
+    ? analyzeHv17GpgPaidPauses({ shifts: workedShifts, competenceDate, rule: archivedPauseRule })
     : { status: "not_applicable", items: [], pending: [], requiredDays: 0, pendingCount: 0, requiredMinutes: 0 };
   let monthlySupplements = ccnl === "HV17"
     ? calculateHv17MonthlySupplements({
@@ -815,7 +838,11 @@ export function buildLabourConsultantReport({
       contract: DOCUMENT_LEARNING_ARCHIVE.contract,
       knowledgeBase: DOCUMENT_LEARNING_ARCHIVE.knowledgeBase,
       sourceRegister: DOCUMENT_LEARNING_ARCHIVE.knowledgeBase.sourceRegister,
-      openResearch: DOCUMENT_LEARNING_ARCHIVE.knowledgeBase.openResearch
+      openResearch: DOCUMENT_LEARNING_ARCHIVE.knowledgeBase.openResearch,
+      applicableRules: applicableKnowledgeRules,
+      legalFramework: DOCUMENT_LEARNING_ARCHIVE.knowledgeBase.legalFramework,
+      payrollGuidance: DOCUMENT_LEARNING_ARCHIVE.payroll,
+      shiftGuidance: DOCUMENT_LEARNING_ARCHIVE.shifts
     },
     provisional: {
       status: "incomplete",
@@ -835,10 +862,10 @@ export function buildLabourConsultantReport({
       basePay: money(salary.basePayCents),
       // HV17 art. 115: conventional daily and hourly quotients of the verified
       // contractual minimum. These are reference rates, not accrued gross pay.
-      dailyBaseRate: salary.basePayCents == null ? null : money(Math.round(salary.basePayCents / 26)),
-      hourlyBaseRate: salary.basePayCents == null ? null : money(Math.round(salary.basePayCents / 173)),
-      dailyDivisor: 26,
-      hourlyDivisor: 173,
+      dailyBaseRate: salary.basePayCents == null || validDailyDivisor === null ? null : money(Math.round(salary.basePayCents / validDailyDivisor)),
+      hourlyBaseRate: salary.basePayCents == null || validHourlyDivisor === null ? null : money(Math.round(salary.basePayCents / validHourlyDivisor)),
+      dailyDivisor: validDailyDivisor,
+      hourlyDivisor: validHourlyDivisor,
       canClaimContractualMinimum: salary.canClaimContractualMinimum,
       components: salary.components,
       pendingComponents: salary.pendingComponents,
