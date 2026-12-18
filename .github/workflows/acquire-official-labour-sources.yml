@@ -1,0 +1,35 @@
+name: Acquire official labour-law and tax sources
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/hv17-acquisition-manifest.json"
+      - "scripts/acquire_official_labour_sources.py"
+      - ".github/workflows/acquire-official-labour-sources.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Acquire official sources and verify file types and hashes
+        run: python3 scripts/acquire_official_labour_sources.py
+      - name: Commit acquired sources and report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/official-sources docs/hv17-acquisition-manifest.json
+          if git diff --cached --quiet; then
+            echo "No archive changes."
+            exit 0
+          fi
+          git commit -m "Archive official labour law and tax sources [skip ci]"
+          git push origin HEAD:main

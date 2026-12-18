@@ -239,5 +239,153 @@
   ],
   "lastAttemptAt": "2026-12-18T20:34:43.249859+00:00",
   "archivedCount": 15,
-  "failedCount": 0
+  "failedCount": 0,
+  "officialSources": [
+    {
+      "id": "inps-circ-6-2026-summary",
+      "title": "INPS – Circolare 6/2026: minimali e massimali contributivi",
+      "publisher": "INPS",
+      "kind": "html",
+      "url": "https://www.inps.it/it/it/inps-comunica/notizie/dettaglio-news-page.news.2026.02.lavoratori-dipendenti-limite-minimo-di-retribuzione-giornaliera-2026.html",
+      "path": "docs/official-sources/inps-circolare-6-2026.html",
+      "scope": "previdenza-contributiva",
+      "effectiveFrom": "2026-01-01",
+      "notes": "Pagina ufficiale INPS di sintesi della circolare 6/2026; registrare il PDF integrale solo se il portale espone il file ufficiale.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "inps-contribution-method",
+      "title": "INPS – Calcolo dei contributi e aliquote effettive",
+      "publisher": "INPS",
+      "kind": "html",
+      "url": "https://www.inps.it/it/it/inps-comunica/diritti-e-obblighi-in-materia-di-sicurezza-sociale-nell-unione-e/per-le-imprese/calcolo-dei-contributi.html",
+      "path": "docs/official-sources/inps-calcolo-contributi.html",
+      "scope": "previdenza-contributiva",
+      "notes": "Aliquote dipendono da profilo aziendale, CSC, qualifica, imponibile e benefici; non definire una percentuale universale.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "tuir-normattiva-2026",
+      "title": "DPR 917/1986 – TUIR, testo vigente su Normattiva",
+      "publisher": "Normattiva",
+      "kind": "html",
+      "url": "https://www.normattiva.it/atto/caricaDettaglioAtto?atto.codiceRedazionale=086U0917&atto.dataPubblicazioneGazzetta=1986-12-31&bloccoAggiornamentoBreadCrumb=true&classica=true&tipoDettaglio=vigente",
+      "path": "docs/official-sources/tuir-dpr-917-1986-vigente.html",
+      "scope": "fiscalita",
+      "notes": "Snapshot del testo vigente alla data di acquisizione; leggere insieme alle modifiche della legge di bilancio 2026.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "budget-law-2026",
+      "title": "Legge 30 dicembre 2025, n. 199 – Bilancio 2026",
+      "publisher": "Normattiva",
+      "kind": "html",
+      "url": "https://www.normattiva.it/eli/stato/LEGGE/2025/12/30/199/CONSOLIDATED",
+      "path": "docs/official-sources/legge-199-2025-bilancio-2026.html",
+      "scope": "fiscalita-e-contributi",
+      "effectiveFrom": "2026-01-01",
+      "notes": "Fonte primaria delle disposizioni della legge di bilancio 2026; selezionare solo commi pertinenti al lavoro dipendente.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "ade-730-2026-instructions",
+      "title": "Agenzia delle Entrate – Istruzioni 730/2026",
+      "publisher": "Agenzia delle Entrate",
+      "kind": "pdf",
+      "url": "https://infoprecompilata.agenziaentrate.gov.it/portale/documents/d/guest/730_istruzioni_2026.pdf",
+      "path": "docs/official-sources/agenzia-entrate-730-2026-istruzioni.pdf",
+      "scope": "conguaglio-fiscale-anno-2025",
+      "notes": "Riguarda la dichiarazione presentata nel 2026 per i redditi 2025; non usarla come unica base delle ritenute mensili 2026.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "ade-lavoro-dipendente-guide",
+      "title": "Agenzia delle Entrate – Lavoro dipendente e pensioni, guida ufficiale",
+      "publisher": "Agenzia delle Entrate",
+      "kind": "html",
+      "url": "https://infoprecompilata.agenziaentrate.gov.it/portale/semplificata-mod-lavoro-dipendente-e-pensioni",
+      "path": "docs/official-sources/agenzia-entrate-lavoro-dipendente.html",
+      "scope": "fiscalita-lavoro-dipendente",
+      "notes": "Usare con la normativa del periodo d'imposta e distinguere conguaglio dichiarativo e ritenute mensili.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "mef-puglia-addizionale-regionale-2026",
+      "title": "Dipartimento Finanze – Addizionale regionale IRPEF Puglia 2026",
+      "publisher": "Dipartimento delle Finanze",
+      "kind": "html",
+      "url": "https://www1.finanze.gov.it/finanze2/dipartimentopolitichefiscali/fiscalitalocale/addregirpef/addregirpef.php?anno=2026&delibera=2&reg=14",
+      "path": "docs/official-sources/mef-addizionale-regionale-puglia-2026.html",
+      "scope": "fiscalita-locale",
+      "effectiveFrom": "2026-01-01",
+      "notes": "Aliquote regionali Puglia per fasce reddituali; applicare solo alla regione di residenza fiscale.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "mef-addizionali-comunali",
+      "title": "Dipartimento Finanze – Archivio ufficiale aliquote addizionali comunali",
+      "publisher": "Dipartimento delle Finanze",
+      "kind": "html",
+      "url": "https://www1.finanze.gov.it/finanze2/dipartimentopolitichefiscali/fiscalitalocale/nuova_at/index.php",
+      "path": "docs/official-sources/mef-addizionali-comunali.html",
+      "scope": "fiscalita-locale",
+      "notes": "La ricerca va fatta per comune e anno d'imposta; non sostituire dati mancanti con aliquote di comuni vicini.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "inail-autoliquidazione-2025-2026",
+      "title": "INAIL – Istruzioni operative autoliquidazione 2025/2026",
+      "publisher": "INAIL",
+      "kind": "pdf",
+      "url": "https://www.inail.it/content/dam/inail-hub-site/documenti/istruzioni-operative/2025/12/Autoliquidazione%202025-2026%20Istruzioni.pdf",
+      "path": "docs/official-sources/inail-autoliquidazione-2025-2026.pdf",
+      "scope": "assicurazione-datore-di-lavoro",
+      "notes": "Premio assicurativo a carico del datore; non è una trattenuta ordinaria del lavoratore.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "cnel-official-archive",
+      "title": "CNEL – Archivio nazionale contratti collettivi",
+      "publisher": "CNEL",
+      "kind": "html",
+      "url": "https://www.cnel.it/archivio-contratti/entra-nell-archivio",
+      "path": "docs/official-sources/cnel-archivio-contratti.html",
+      "scope": "fonti-contrattuali",
+      "notes": "Fonte istituzionale dei testi autentici depositati dalle organizzazioni firmatarie.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "filcams-hv17-contract-index",
+      "title": "Filcams – indice contratti Vigilanza Privata e Servizi di Sicurezza",
+      "publisher": "Filcams CGIL",
+      "kind": "html",
+      "url": "https://www.filcams.cgil.it/page/vigilanza_privata",
+      "path": "docs/official-sources/filcams-indice-hv17.html",
+      "scope": "fonti-contrattuali",
+      "notes": "Indice sindacale di contratti e accordi. La pagina non sostituisce la copia firmata del singolo accordo.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "filcams-agreement-2014-05-15-page",
+      "title": "Filcams – Accordo integrazione riposo giornaliero 15/05/2014 (pagina fonte)",
+      "publisher": "Filcams CGIL",
+      "kind": "html",
+      "url": "https://www.filcams.cgil.it/article/f5965d7f-c502-4d35-9b75-ef35cd5f0a4a/vigilanza_privata_e_servizi_fiduciari_accordo_integrazione_ccnl_riposo_giornaliero_15_05_2014",
+      "path": "docs/official-sources/filcams-accordo-riposo-2014-05-15.html",
+      "scope": "fonte-contrattuale-storica",
+      "notes": "La pagina espone un contenuto incorporato; archiviare lo snapshot non equivale ad aver acquisito il PDF originale firmato.",
+      "status": "pending-acquisition"
+    },
+    {
+      "id": "filcams-agreement-2014-02-28-page",
+      "title": "Filcams – Accordo armonizzazione anticipi aumenti 28/02/2014 (pagina fonte)",
+      "publisher": "Filcams CGIL",
+      "kind": "html",
+      "url": "https://www.filcams.cgil.it/article/f5965d7f-c502-4d35-9b75-ef35cd5f0a4a/vigilanza_privata_e_servizi_fiduciari_accordo_armonizzazione_anticipi_futuri_aumenti_28_02_2014",
+      "path": "docs/official-sources/filcams-accordo-armonizzazione-2014-02-28.html",
+      "scope": "fonte-contrattuale-storica",
+      "notes": "Snapshot pagina fonte; non è una copia firmata dell'accordo.",
+      "status": "pending-acquisition"
+    }
+  ]
 }

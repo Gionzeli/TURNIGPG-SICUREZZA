@@ -130,6 +130,19 @@ export const DOCUMENT_LEARNING_ARCHIVE = Object.freeze({
    {id:"SRC-INPS-CONTRIBUTION-RATES",publisher:"INPS",type:"aliquote contributive",url:"https://www.inps.it/it/it/inps-comunica/diritti-e-obblighi-in-materia-di-sicurezza-sociale-nell-unione-e/per-le-imprese/aliquote-contributive.html",use:"distinguere IVS e altre assicurazioni, verificando settore, dimensioni aziendali, configurazione e qualifica"},
    {id:"SRC-FINANZE-LOCAL-TAX",publisher:"Dipartimento delle Finanze",type:"aliquote addizionali comunali e regionali",url:"https://www1.finanze.gov.it/finanze2/dipartimentopolitichefiscali/fiscalitalocale/nuova_at/index.php",use:"ricercare l’aliquota deliberata per comune e anno; non dedurre l’aliquota dalla sola residenza regionale"},
    {id:"SRC-ADE-730-2026",publisher:"Agenzia delle Entrate",type:"istruzioni ufficiali 730/2026",url:"https://infoprecompilata.agenziaentrate.gov.it/portale/documents/d/guest/730_istruzioni_2026.pdf",use:"trattamento integrativo e detrazioni secondo periodo d'imposta; non usare il 730 come unica fonte per calcolare la busta mensile"}
+
+   {id:"SRC-INPS-CIRC-6-2026-OFFICIAL",publisher:"INPS",type:"pagina istituzionale – circolare 6/2026",url:"https://www.inps.it/it/it/inps-comunica/notizie/dettaglio-news-page.news.2026.02.lavoratori-dipendenti-limite-minimo-di-retribuzione-giornaliera-2026.html",use:"minimali e massimali 2026; distinguere limiti legali contributivi dai minimi contrattuali"},
+   {id:"SRC-INPS-CALCOLO-CONTRIBUTI",publisher:"INPS",type:"guida istituzionale calcolo contributi",url:"https://www.inps.it/it/it/inps-comunica/diritti-e-obblighi-in-materia-di-sicurezza-sociale-nell-unione-e/per-le-imprese/calcolo-dei-contributi.html",use:"aliquote effettive legate al profilo aziendale e del lavoratore; nessuna aliquota universale"},
+   {id:"SRC-TUIR-NORMATTIVA-VIGENTE",publisher:"Normattiva",type:"DPR 22 dicembre 1986 n.917 – TUIR, testo vigente",url:"https://www.normattiva.it/atto/caricaDettaglioAtto?atto.codiceRedazionale=086U0917&atto.dataPubblicazioneGazzetta=1986-12-31&bloccoAggiornamentoBreadCrumb=true&classica=true&tipoDettaglio=vigente",use:"testo vigente del TUIR; leggere con modifiche della legge di bilancio del periodo"},
+   {id:"SRC-BILANCIO-2026",publisher:"Normattiva",type:"Legge 30 dicembre 2025 n.199 – Bilancio 2026",url:"https://www.normattiva.it/eli/stato/LEGGE/2025/12/30/199/CONSOLIDATED",use:"disposizioni fiscali e contributive applicabili dal 2026; estrarre i commi pertinenti"},
+   {id:"SRC-ADE-730-2026",publisher:"Agenzia delle Entrate",type:"istruzioni 730/2026",url:"https://infoprecompilata.agenziaentrate.gov.it/portale/documents/d/guest/730_istruzioni_2026.pdf",use:"conguaglio e dichiarazione redditi 2025; non usarle come base esclusiva delle ritenute mensili 2026"},
+   {id:"SRC-ADE-LAVORO-DIPENDENTE",publisher:"Agenzia delle Entrate",type:"guida lavoro dipendente e pensioni",url:"https://infoprecompilata.agenziaentrate.gov.it/portale/semplificata-mod-lavoro-dipendente-e-pensioni",use:"detrazioni, somme esenti e trattamento integrativo secondo anno fiscale"},
+   {id:"SRC-MEF-PUGLIA-2026",publisher:"Dipartimento delle Finanze",type:"addizionale regionale IRPEF Puglia 2026",url:"https://www1.finanze.gov.it/finanze2/dipartimentopolitichefiscali/fiscalitalocale/addregirpef/addregirpef.php?anno=2026&delibera=2&reg=14",use:"aliquote regionali per fasce di reddito; applicare solo se regione di residenza fiscale è Puglia"},
+   {id:"SRC-MEF-ADDIZIONALI-COMUNALI",publisher:"Dipartimento delle Finanze",type:"archivio aliquote addizionali comunali",url:"https://www1.finanze.gov.it/finanze2/dipartimentopolitichefiscali/fiscalitalocale/nuova_at/index.php",use:"consultare comune e anno specifici; non sostituire dati mancanti con aliquote di altri comuni"},
+   {id:"SRC-INAIL-AUTOLIQUIDAZIONE-2025-2026",publisher:"INAIL",type:"istruzioni operative autoliquidazione 2025/2026",url:"https://www.inail.it/content/dam/inail-hub-site/documenti/istruzioni-operative/2025/12/Autoliquidazione%202025-2026%20Istruzioni.pdf",use:"premio assicurativo datoriale; non classificare come trattenuta ordinaria del lavoratore"},
+   {id:"SRC-FILCAMS-ACCORDO-RIPOSO-2014",publisher:"Filcams CGIL",type:"pagina fonte accordo riposo giornaliero 15/05/2014",url:"https://www.filcams.cgil.it/article/f5965d7f-c502-4d35-9b75-ef35cd5f0a4a/vigilanza_privata_e_servizi_fiduciari_accordo_integrazione_ccnl_riposo_giornaliero_15_05_2014",use:"individuazione della fonte storica; pagina web non sostituisce il PDF firmato"},
+   {id:"SRC-FILCAMS-ACCORDO-ARMONIZZAZIONE-2014",publisher:"Filcams CGIL",type:"pagina fonte accordo armonizzazione 28/02/2014",url:"https://www.filcams.cgil.it/article/f5965d7f-c502-4d35-9b75-ef35cd5f0a4a/vigilanza_privata_e_servizi_fiduciari_accordo_armonizzazione_anticipi_futuri_aumenti_28_02_2014",use:"individuazione della fonte storica; pagina web non sostituisce il PDF firmato"}
+
   ],
   openResearch:[
    "Acquisire e versionare il testo integrale coordinato HV17 e gli accordi integrativi/armonizzazione applicabili.",
@@ -141,6 +154,21 @@ export const DOCUMENT_LEARNING_ARCHIVE = Object.freeze({
    "Acquisire eventuali accordi aziendali di secondo livello e regole interne di turnazione, senza presumere che siano uguali per tutti."
   ]
  },
+
+
+  authoritySeparation:{
+   version:"1.0.0",updated:"2026-12-18",
+   rule:"Le fonti contrattuali e le fonti legislative/amministrative sono registri distinti. Non trasferire una regola da un registro all'altro.",
+   domains:{
+    collectiveAgreement:{authority:"CCNL HV17 e accordi firmati applicabili",covers:["classificazione e livelli","minimi tabellari e decorrenze","maggiorazioni e indennità contrattuali","ferie, permessi, mensilità aggiuntive e altri istituti contrattuali"],guardrail:"verificare sezione GPG o servizi fiduciari, firmatari, accordo applicabile e data di efficacia"},
+    inps:{authority:"INPS e normativa previdenziale",covers:["imponibile previdenziale","minimali e massimali","aliquote e contributi","contribuzione aggiuntiva e figurativa"],guardrail:"non usare aliquote universali; occorrono CSC, codici autorizzazione, profilo del datore, qualifica, imponibile e periodo"},
+    tax:{authority:"Normattiva, legge di bilancio e Agenzia delle Entrate",covers:["imponibile fiscale","IRPEF e scaglioni","detrazioni e trattamento integrativo","conguagli e ritenute","addizionali regionali e comunali"],guardrail:"usare il periodo d'imposta corretto, reddito annuo presunto/effettivo e residenza fiscale; il 730/2026 è per i redditi 2025"},
+    inail:{authority:"INAIL",covers:["PAT e voce tariffa","premio assicurativo e autoliquidazione"],guardrail:"il premio INAIL è normalmente a carico datoriale e non è una trattenuta ordinaria del lavoratore"},
+    labourMinistry:{authority:"Ministero del Lavoro",covers:["tabelle costo medio orario aziendale"],guardrail:"non confondere il costo medio aziendale con il minimo tabellare del singolo dipendente"}
+   },
+   calculationOrder:["riconoscere rapporto, datore, sezione CCNL, livello, orario e periodo","calcolare competenze contrattuali usando soltanto CCNL e accordi applicabili","determinare imponibile previdenziale e contributi usando il profilo INPS corretto","determinare imponibile fiscale e ritenute con norme del periodo d'imposta","calcolare addizionali per comune e regione di residenza fiscale e relative decorrenze","separare premi INAIL datoriali, fondi e trattenute individuali","riconciliare totali ufficiali del cedolino e spiegare ogni differenza"],
+   neverInfer:["aliquota INPS dal solo livello GPG","aliquota INAIL come trattenuta dipendente","aliquota comunale dalla sola regione","diritto al buono pasto dalla sola soglia di esenzione fiscale","minimo contrattuale da una tabella ministeriale del costo del lavoro","regole di una sezione contrattuale applicandole all'altra"]
+  },
 
  learning:{
   authority:"Lettura primaria locale tramite lettore PDF esistente; il Consulente attinge ai dati estratti e alla knowledgeBase. Nessuna dipendenza da Gemini.",
