@@ -112,10 +112,27 @@ test("matches the HV17 Sunday allowance to the printed G4 payslip code 000293", 
       competence: 35.50
     }]
   });
-  assert.equal(result.status, "attention");
-  assert.equal(result.items[0].status, "amount_difference");
+  assert.equal(result.status, "informational");
+  assert.equal(result.items[0].status, "paid_more_than_expected");
   assert.equal(result.items[0].expected, 25.56);
   assert.equal(result.items[0].paid, 35.50);
   assert.equal(result.items[0].difference, 9.94);
   assert.deepEqual(result.items[0].matchedLines, ["IND.LAV.DOMENICA"]);
+});
+
+
+test("does not flag a paid amount above a verified expectation as an underpayment", () => {
+  const result = compareExpectedPayrollItems({
+    profile,
+    competenceDate: "2026-12-01",
+    expectedItems: [{
+      code: "meal_voucher", label: "Buoni pasto", amountCents: 11109,
+      domain: "benefit", paidField: "benefit", matchLabelIncludes: ["buoni pasto"],
+      status: "user_confirmed", effectiveFrom: "2026-12-01"
+    }],
+    paidLines: [{ code: "001226", label: "Buoni pasto CIT BARI BAT", benefit: 126.96 }]
+  });
+  assert.equal(result.status, "informational");
+  assert.equal(result.items[0].status, "paid_more_than_expected");
+  assert.equal(result.items[0].difference, 15.87);
 });
