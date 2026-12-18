@@ -1217,3 +1217,18 @@ test("recognizes vigilanza fissa notturna when the imported PDF stores the wordi
   assert.ok(allowance, "la dicitura presente in postazione deve attivare il riconoscimento del servizio fisso");
   assert.equal(allowance.amountCents, 418);
 });
+
+test("explains that registered shifts exist when the attendance register is missing", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-12-01",
+    shifts: [
+      { date: "2026-12-02", type: "turno", start_time: "06:00", end_time: "14:00", hours: 8, post: "Postazione A" },
+      { date: "2026-12-03", type: "turno", start_time: "14:00", end_time: "22:00", hours: 8, post: "Postazione B" }
+    ]
+  });
+  assert.equal(report.time.totals.workedMinutes, 960);
+  assert.match(report.provisional.fixedAccrualToDate.note, /2 giornate e 16 ore/);
+  assert.match(report.provisional.fixedAccrualToDate.note, /statino/);
+});
