@@ -530,7 +530,8 @@ export function buildLabourConsultantReport({
         ccnl, section, level: String(level),
         status: "source_verified",
         effectiveFrom: competenceDate,
-        matchLabelIncludes: ["ind lav domenica", "indennita lavoro domenicale", "lavoro domenicale"],
+        matchCodes: ["000293"],
+        matchLabelIncludes: ["ind lav domenic", "indennita lavoro domenicale", "lavoro domenicale"],
         evidence: "Calcolata sulle ore effettivamente lavorate di domenica (" +
           premiumAllocation.sunday.minutes + " minuti) alla tariffa HV17 verificata di " +
           money(premiumAllocation.sunday.rateCentsPerHour) + " EUR/ora. Il cumulo con maggiorazioni percentuali resta soggetto a verifica contrattuale."
