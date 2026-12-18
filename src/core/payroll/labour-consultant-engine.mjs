@@ -842,6 +842,7 @@ export function buildLabourConsultantReport({
       scope: DOCUMENT_LEARNING_ARCHIVE.scope,
       contract: DOCUMENT_LEARNING_ARCHIVE.contract,
       knowledgeBase: DOCUMENT_LEARNING_ARCHIVE.knowledgeBase,
+      authoritySeparation: DOCUMENT_LEARNING_ARCHIVE.authoritySeparation,
       sourceRegister: DOCUMENT_LEARNING_ARCHIVE.knowledgeBase.sourceRegister,
       openResearch: DOCUMENT_LEARNING_ARCHIVE.knowledgeBase.openResearch,
       applicableRules: applicableKnowledgeRules,
