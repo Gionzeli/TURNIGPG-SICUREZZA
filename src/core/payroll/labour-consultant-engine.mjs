@@ -51,7 +51,7 @@ function mergeRosterIntoAttendanceRows(rows, rosterRecords) {
       (Number.isFinite(Number(row?.ferie_hours)) && Number(row.ferie_hours) > 0) ||
       (Number.isFinite(Number(row?.paid_leave_hours)) && Number(row.paid_leave_hours) > 0) ||
       (Array.isArray(row?.codes) && row.codes.length > 0) ||
-      (status && !status.includes("nessuna presenza"));
+      (status && !/^(?:nessuna presenza(?: o causale)?(?: indicata)?|presenza o causale registrata)$/.test(status));
     if (hasSourceEvidence) return row;
     const roster = byDate.get(date) || [];
     const types = new Set(roster.map(item => String(item?.type || "").toLowerCase()));
