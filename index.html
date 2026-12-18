@@ -823,7 +823,7 @@ main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
   <section class="card noprint" id="homeTurniReader">
     <h3>Leggi i turni</h3>
     <p class="hint">Carica il PDF dei turni. La lettura avviene sul dispositivo e i dati vengono mostrati in anteprima prima del salvataggio.</p>
-    <div class="row"><button class="pri" id="ait" type="button">Leggi turni</button><button id="privacyReviewTurni" type="button" hidden>Controlla privacy</button><span class="tg w" id="aistatHome">Lettore locale pronto</span></div>
+    <div class="row"><button class="pri" id="ait" type="button">Leggi turni</button><span class="tg w" id="aistatHome">Lettore locale pronto</span></div>
     <p class="hint" id="aistHome" aria-live="polite"></p>
   </section>
   <details class="card fold" id="legacyCompatibility">
@@ -867,8 +867,7 @@ main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
   <section class="page-intro"><h1>Busta paga</h1><p class="hint">Leggi il PDF, controlla il cedolino e confrontalo con i turni.</p></section>
   <section class="card noprint reader-card" id="aibox" hidden aria-labelledby="payrollReaderTitle">
     <div class="reader-heading"><div><span class="reader-kicker">PRIMO PASSAGGIO</span><h2 id="payrollReaderTitle">Lettore busta paga</h2><p class="hint">Carica il PDF per estrarre le voci e preparare il cedolino mensile.</p></div><span class="reader-chip">PDF · OCR</span></div>
-    <p class="hint reader-privacy"><b>Privacy:</b> la lettura locale resta disponibile dove supportata. L’invio a Gemini è temporaneamente bloccato: prima verrà creata e verificata una copia PDF con oscuramento irreversibile dei dati personali. Il PDF originale non deve essere inviato a Gemini.</p>
-    <div class="reader-action"><div class="reader-engine"><b>Lettore locale PDF + OCR italiano</b><span class="tg w" id="aistat">Lettore locale pronto</span></div><button id="aip" class="pri">Leggi busta paga</button><button id="privacyReviewPayroll" type="button" hidden>Controlla privacy</button></div>
+    <div class="reader-action"><div class="reader-engine"><b>Lettore locale PDF + OCR italiano</b><span class="tg w" id="aistat">Lettore locale pronto</span></div><button id="aip" class="pri">Leggi busta paga</button></div>
     <p class="hint" id="aist" aria-live="polite"></p>
   </section>
   <section id="payrollStatement" class="payslip-stage" aria-label="Cedolino mensile"></section>
@@ -942,7 +941,7 @@ main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.576",ADMIN_WA="393923801549";
+const APP_VER="3.577",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -1404,7 +1403,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.576":"./shift-document-reader.js?v=3.576");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.577":"./shift-document-reader.js?v=3.577");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   lastLocalDocumentFile=f;
   $(kind==="p"?"privacyReviewPayroll":"privacyReviewTurni").hidden=!lastLocalDocumentResult?.privacyReview;
@@ -1646,7 +1645,7 @@ return '<h3>Ferie e permessi '+yr+'</h3><p class="hint">Conteggio dal 1 gennaio 
 }
 function leavePayslipHTML(lp){const fmt=v=>v==null?"—":Number(v).toLocaleString("it-IT",{minimumFractionDigits:0,maximumFractionDigits:2});const row=(label,x,unit)=>'<div class="line"><span>'+label+'</span><b>'+fmt(x)+' '+unit+'</b></div>';const updated=lp.importedAt?new Date(lp.importedAt).toLocaleDateString("it-IT"):"";const current=lp.ferie?.residue;return '<div style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px"><b>Situazione ferie e permessi dall’ultimo cedolino</b>'+(updated?'<p class="hint">Aggiornata il '+esc(updated)+'</p>':"")+(current!==null&&current!==undefined?'<div class="row sp" style="margin:8px 0"><span><b>Ferie residue attuali</b></span><b>'+fmt(current)+' giorni</b></div>':"")+'<p class="hint">Questi sono i saldi letti dal cedolino. Le quote annuali e le giornate registrate restano separate.</p><b>Ferie · giorni</b>'+row("Maturate",lp.ferie.maturate,"gg")+row("Godute",lp.ferie.godute,"gg")+row("Residue",lp.ferie.residue,"gg")+'<b>Permessi · ore</b>'+row("Maturati",lp.permessi.maturate,"h")+row("Goduti",lp.permessi.godute,"h")+row("Residui",lp.permessi.residue,"h")+'</div>'}
 let labourConsultantEngine=null;
-const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.576").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.577").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function labourConsultantPanelHTML(){
  return '<section id="labourConsultantPanel" class="consultant-home">'+
  '<div class="consultant-heading"><div><span class="consultant-kicker">IL TUO LAVORO, I TUOI SOLDI</span><h2>Il tuo Consulente del lavoro</h2><p class="hint">Controlla i cedolini in archivio e aggiorna il guadagno in base ai turni registrati. I documenti restano sul dispositivo.</p></div></div>'+
@@ -1682,7 +1681,7 @@ document.addEventListener("click",async e=>{
   // La competenza scelta nell'archivio governa l'intera analisi, non il mese corrente della schermata Turni.
   const selectedMonth=$("archiveMonthFilter")?.value||S.month;
   if(!/^\d{4}-\d{2}$/.test(selectedMonth))throw new Error("Seleziona una competenza valida prima dell'analisi.");
-  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.576");
+  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.577");
   const archived=await withPayrollArchive(async archive=>{
    const docs=await archive.list({month:selectedMonth});
    const entries=await Promise.all(docs.map(async doc=>({doc,extraction:await archive.getExtraction(doc.id)})));
@@ -1717,7 +1716,7 @@ document.addEventListener("click",async e=>{
     const refreshedLeave=await withPayrollArchive(async archive=>{
      const original=await archive.get(archivedPayrollEntry.doc.id);
      if(!original?.blob)return null;
-     const reader=await import("./local-document-reader.js?v=3.576");
+     const reader=await import("./local-document-reader.js?v=3.577");
      const parsed=await reader.readLocalDocument(original.blob,"p",null);
      const updatedPayload={...archivedPayrollEntry.extraction.payload,leave:parsed.leave||archivedPayrollEntry.extraction.payload.leave||null,leaveReaderVersion:3};
      await archive.updateExtraction(original.id,updatedPayload);
@@ -1770,7 +1769,7 @@ document.addEventListener("click",async e=>{
     try{
      const original=await archive.get(entry.doc.id);
      if(original?.blob){
-      const reader=await import("./local-document-reader.js?v=3.576");
+      const reader=await import("./local-document-reader.js?v=3.577");
       const parsed=await reader.readLocalDocument(original.blob,"p",null);
       entry.payload={...entry.payload,leave:parsed.leave||entry.payload.leave||null,leaveReaderVersion:3};
       await archive.updateExtraction(entry.doc.id,entry.payload);
@@ -1961,7 +1960,7 @@ document.addEventListener("click",async e=>{
    '<section class="consultant-overview"><h3>Il mio lavoro nel mese</h3><div class="g2"><div><small>Ore lavorate rilevate</small><b style="display:block;font-size:1.2rem">'+(t.workedMinutes/60).toLocaleString("it-IT",{maximumFractionDigits:2})+' h</b></div><div><small>Ore notturne</small><b style="display:block">'+(t.nightMinutes/60).toLocaleString("it-IT",{maximumFractionDigits:2})+' h</b></div><div><small>Domeniche</small><b style="display:block">'+(t.sundayMinutes/60).toLocaleString("it-IT",{maximumFractionDigits:2})+' h</b></div><div><small>Festivi</small><b style="display:block">'+(t.holidayMinutes/60).toLocaleString("it-IT",{maximumFractionDigits:2})+' h</b></div></div><p class="hint">Confronto turni e presenze: <b>'+esc(att.status==="matched"?"Le giornate confrontate coincidono":att.status==="not_provided"?"Statino presenze non disponibile":"Ci sono giornate da verificare")+'</b>.</p></section>'+
    '<section class="consultant-overview"><h3>Cosa devo sapere e cosa devo chiedere</h3>'+issueCards+differenceHtml+'</section>'+
    '<section class="consultant-overview"><h3>Netto e previsione di fine mese</h3><p>Il netto progressivo non viene inventato: INPS, IRPEF, addizionali e detrazioni dipendono dai dati fiscali annuali e dal conguaglio. La previsione completa sarà mostrata solo quando parametri verificati e turni futuri consentiranno un calcolo attendibile.</p></section>'+
-   '<p class="hint">I dati provengono dai documenti archiviati su questo dispositivo. Nessun PDF viene inviato a Gemini per questo controllo.</p>';
+   '<p class="hint">I dati provengono dai documenti archiviati su questo dispositivo. Il controllo viene eseguito localmente dall’app.</p>';
   const technicalDetailsHtml=(  '<details class="fold consultant-report-details"><summary>Dettagli tecnici e calcoli</summary><div style="margin-top:12px">'+sourceCoverageHtml+overviewHtml+absenceComparisonHtml+progressionHtml+provisionalHtml+'<div class="g2" style="margin:10px 0"><div><small>Paga base mensile CCNL</small><b style="display:block">'+fmt(report.salary.basePay)+' €</b></div><div><small>Ore lavorate rilevate</small><b style="display:block">'+(t.workedMinutes/60).toLocaleString("it-IT",{maximumFractionDigits:2})+' h</b></div><div><small>Notturno</small><b style="display:block">'+(t.nightMinutes/60).toLocaleString("it-IT",{maximumFractionDigits:2})+' h</b></div><div><small>Buoni pasto</small><b style="display:block">'+report.mealVouchers.count+' · '+fmt(report.mealVouchers.total)+' €</b></div><div><small>Confronto presenze</small><b style="display:block">'+(att.status==="not_provided"?"Statino assente":att.status)+'</b></div><div><small>Quadratura cedolino</small><b style="display:block">'+(pay?.arithmetic?.status||"Cedolino assente")+'</b></div></div>'+
    salaryReferenceHtml+payrollSummaryHtml+monthComparisonHtml+taxSummaryHtml+payrollDetailHtml+'<h4>Riposi e ciclo 6+1+1</h4><div class="g2"><div><small>Riposi settimanali</small><b style="display:block">'+(rest.weeklyRestDays||0)+'</b></div><div><small>Smonti dopo notte</small><b style="display:block">'+(rest.smontoDays||0)+'</b></div><div><small>Riposi compensativi</small><b style="display:block">'+(rest.compensatoryRestDays||0)+'</b></div><div><small>Riposi lavorati</small><b style="display:block">'+((rest.weeklyRestWorkedDays||0)+(rest.compensatoryRestWorkedDays||0))+'</b></div></div><p class="hint">Le causali presenti nei PDF restano distinte e non vengono dedotte dal turno precedente o dal ciclo 6+1+1. Una conferma manuale del riposo lavorato resta separata dal turno originale.</p>'+restEvidenceHtml+sourceCausaleHtml+
    '<h4>Riposo settimanale lavorato · maggiorazione</h4><p><b>'+(report.workedWeeklyRest?.pendingCount>0?"Totale parziale calcolato: ":"Totale calcolabile: ")+fmt(report.workedWeeklyRest?.total)+' €</b></p>'+(report.workedWeeklyRest?.lines?.length?'<div>'+report.workedWeeklyRest.lines.map(line=>'<div class="line"><span>'+esc(line.workedDate.split("-").reverse().join("/"))+' · '+esc(line.status==='calculated'?(line.ratePercent+"% · recupero in "+line.recoveryDays+" giorni"):(line.reason||line.status))+'</span><b>'+(line.amountCents==null?"Da verificare":fmt(line.amountCents/100)+" €")+'</b></div>').join("")+'</div>':'<p class="hint">Nessun riposo settimanale lavorato con recupero e paga giornaliera verificati. Non vengono conteggiati smonto o compensativi.</p>')+'<p class="hint">'+esc(report.workedWeeklyRest?.note||"")+'</p>' +
@@ -2312,7 +2311,7 @@ $("dnbtn").onclick=()=>{dnOn=true;dnR()};$("dnhide").onclick=()=>{dnOn=false;dnR
 const SL=[["LOGO","Benvenuto","Turni Gpg e sicurezza ti aiuta a tenere in ordine i turni e a stimare la tua busta paga. Va bene per GPG, addetti ai servizi di sicurezza e servizi fiduciari. In un minuto ti mostro come si usa.","#1A73E8"],
 ["🗓️","Registra i turni","Aggiungi ogni giornata dal modulo: turno, riposo, riposo compensativo, ferie, permesso o malattia. Il riposo lavorato è quando lavori in un giorno di riposo. L’app riconosce da sola notturno, domenica e festivi. Su ogni turno tocca il cerchio con la i per leggerne tutte le informazioni.","#5E35B1"],
 ["💶","Stima la busta paga","Vedi in automatico ore, straordinario, indennità, lordo, trattenute e netto. Un turno 6/18 o 18/6 conta come uno solo, anche se diviso in più postazioni, e il buono pasto vale uno al giorno. È una stima: il cedolino ufficiale può differire.","#1E8E3E"],
-["🤖","Lettura automatica","Carica busta paga o turni. La lettura locale è disponibile dove supportata. Gemini resta bloccato finché non sarà verificato l’oscuramento irreversibile dei dati personali. I dati riconosciuti vengono mostrati in anteprima prima del salvataggio.","#E8710A"],
+["📄","Lettura automatica","Carica busta paga o turni. La lettura avviene sul dispositivo; i dati riconosciuti vengono mostrati in anteprima prima del salvataggio.","#E8710A"],
 ["🔒","I tuoi dati sono tuoi",STANDALONE?"Turni e busta paga restano sul tuo dispositivo. Puoi proteggere l’app con un PIN e salvare un backup cifrato.":"I tuoi turni e parametri sono conservati localmente su questo dispositivo. La sincronizzazione cloud è disattivata. Il profilo e il PIN restano sul dispositivo. Puoi esportare un backup cifrato.","#D81B60"]];
 let ob={i:0,voice:false,tok:0,hl:null},obOpen=false,VOICE=null;
 const pickVoice=()=>{try{const vs=speechSynthesis.getVoices().filter(v=>/^it/i.test(v.lang));if(!vs.length)return null;const sc=v=>(/natural|neural|online|enhanced|premium/i.test(v.name)?60:0)+(/google/i.test(v.name)?35:0)+(/elsa|isabella|federica|alice|paola|luca|diego|emma|cosimo|giorgio/i.test(v.name)?20:0)+(v.localService?0:10)+(v.lang==="it-IT"?5:0);return vs.sort((a,b)=>sc(b)-sc(a))[0]}catch(e){return null}};
@@ -2357,7 +2356,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.10"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.576").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.577").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
