@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.577",
+    "d": "2026-12-18",
+    "t": "Consulente autonomo: rimosso Gemini",
+    "b": "Rimossi Gemini, la sua integrazione e i passaggi di revisione/oscuramento PDF dedicati al suo invio. La lettura di turni e cedolini e il controllo del Consulente restano locali sul dispositivo. Versione app e Service Worker allineati."
+  },
+  {
     "v": "3.576",
     "d": "2026-12-18",
     "t": "Corretto aggiornamento della pagina Consulente",
