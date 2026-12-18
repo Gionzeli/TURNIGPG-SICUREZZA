@@ -831,7 +831,7 @@ test("progressive variable pay excludes shifts scheduled after the last verified
   const report = buildLabourConsultantReport({
     section: "gpg",
     level: "4",
-    competenceDate: "2026-09-10",
+    competenceDate: "2026-09-30",
     shifts: [
       { date: "2026-09-06", type: "turno", start_time: "06:00", end_time: "14:00", hours: 8, post: "Domenica già lavorata" },
       { date: "2026-09-20", type: "turno", start_time: "06:00", end_time: "14:00", hours: 8, post: "Domenica futura in calendario" }
