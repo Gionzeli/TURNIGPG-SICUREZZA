@@ -7,14 +7,26 @@ import { reconcilePayslip } from "./payroll-ledger.mjs";
 
 const moneyOrNull = value => value === null || value === undefined || value === "" ? null : value;
 
+function normalizeSummaryLabel(value) {
+  return String(value || "")
+    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
+    .toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim().replace(/\\s+/g, " ");
+}
+
 function findSummary(items, labelPattern, field) {
-  const item = items.find(row => labelPattern.test(String(row.label || "")));
-  return item ? moneyOrNull(item[field]) : null;
+  const item = items.find(row => labelPattern.test(normalizeSummaryLabel(row.label)));
+  if (!item) return null;
+  const direct = moneyOrNull(item[field]);
+  if (direct !== null) return direct;
+  // Accept the alternate numeric column only on the same explicitly labelled
+  // summary row. Never rebuild official totals from detail lines.
+  const alternate = field === "competence" ? "withholding" : "competence";
+  return moneyOrNull(item[alternate]);
 }
 
 export function adaptParsedPayroll(parsed = {}) {
   const sourceItems = Array.isArray(parsed.payroll_items) ? parsed.payroll_items : [];
-  const summaryLine = item => /^(?:TOTALE COMPETENZE|TOTALE LORDO|TOTALE CONTRIBUTI SOCIALI|TOTALE TRATTENUTE(?:\s+IRPEF(?:\s+T\.?\s*S\.?)?)?|NETTO DEL MESE|NETTO BUSTA(?: ATTUALE)?|ARROTONDAMENTO(?:\s+(?:DEL\s+)?MESE(?:\s+CORRENTE)?)?)$/i.test(String(item?.label || "").trim());
+  const summaryLine = item => /^(?:TOTALE COMPETENZE|TOTALE LORDO|TOTALE CONTRIBUTI SOCIALI|TOTALE TRATTENUTE(?: IRPEF(?: T S)?)?|TOTALE RITENUTE|TOTALE DEDUZIONI|NETTO DEL MESE|NETTO BUSTA(?: ATTUALE)?|NETTO A PAGARE|TOTALE NETTO|ARROTONDAMENTO(?: (?:DEL )?MESE(?: CORRENTE)?)?)$/.test(normalizeSummaryLabel(item?.label));
   const detailSourceItems = sourceItems.filter(item => !summaryLine(item));
   const warnings = [];
   const lines = detailSourceItems.map((item, index) => ({
@@ -50,10 +62,9 @@ export function adaptParsedPayroll(parsed = {}) {
 
   if (lines.length !== detailSourceItems.length) warnings.push("Una o più righe di dettaglio del parser senza etichetta sono state escluse dal registro e richiedono revisione.");
 
-  const gross = findSummary(sourceItems, /^TOTALE COMPETENZE$/i, "competence")
-    ?? findSummary(sourceItems, /^TOTALE LORDO$/i, "competence");
-  const withholding = findSummary(sourceItems, /^TOTALE TRATTENUTE$/i, "withholding");
-  const net = findSummary(sourceItems, /^NETTO DEL MESE$|^NETTO BUSTA(?: ATTUALE)?$/i, "competence");
+  const gross = findSummary(sourceItems, /^(?:TOTALE COMPETENZE|TOTALE LORDO)$/, "competence");
+  const withholding = findSummary(sourceItems, /^(?:TOTALE TRATTENUTE|TOTALE RITENUTE|TOTALE DEDUZIONI)$/, "withholding");
+  const net = findSummary(sourceItems, /^(?:NETTO DEL MESE|NETTO BUSTA(?: ATTUALE)?|NETTO A PAGARE|TOTALE NETTO)$/, "competence");
   const rounding = sourceItems.find(item => /^ARROTONDAMENTO(?:\s+(?:DEL\s+)?MESE(?:\s+CORRENTE)?)?$/i.test(String(item.label || "").trim()));
   const summary = {
     grossCompetence: gross,
