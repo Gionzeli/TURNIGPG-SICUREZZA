@@ -739,12 +739,12 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
   // Preferisce i totali ufficiali ricavati dalla stessa riga PDF (coordinate PDF.js)
   // quando il testo appiattito separa etichetta e importo o li concatena ad altre voci.
   const geometricSummaryLabels = [
-    { label: "TOTALE LORDO", pattern: /\\bTOTALE\\s+LORDO\\b/i, kind: "competence" },
-    { label: "TOTALE COMPETENZE", pattern: /\\bTOTALE\\s+COMPETENZE\\b/i, kind: "competence" },
-    { label: "TOTALE CONTRIBUTI SOCIALI", pattern: /\\bTOTALE\\s+CONTRIBUTI\\s+SOCIALI\\b/i, kind: "withholding" },
-    { label: "TOTALE TRATTENUTE", pattern: /\\bTOTALE\\s+TRATTENUTE\\b(?!\\s+IRPEF)/i, kind: "withholding" },
-    { label: "NETTO BUSTA", pattern: /\\bNETTO\\s+BUSTA(?:\\s+ATTUALE)?\\b/i, kind: "competence" },
-    { label: "NETTO DEL MESE", pattern: /\\bNETTO\\s+DEL\\s+MESE\\b/i, kind: "competence" }
+    { label: "TOTALE LORDO", pattern: /\bTOTALE\s+LORDO\b/i, kind: "competence" },
+    { label: "TOTALE COMPETENZE", pattern: /\bTOTALE\s+COMPETENZE\b/i, kind: "competence" },
+    { label: "TOTALE CONTRIBUTI SOCIALI", pattern: /\bTOTALE\s+CONTRIBUTI\s+SOCIALI\b/i, kind: "withholding" },
+    { label: "TOTALE TRATTENUTE", pattern: /\bTOTALE\s+TRATTENUTE\b(?!\s+IRPEF)/i, kind: "withholding" },
+    { label: "NETTO BUSTA", pattern: /\bNETTO\s+BUSTA(?:\s+ATTUALE)?\b/i, kind: "competence" },
+    { label: "NETTO DEL MESE", pattern: /\bNETTO\s+DEL\s+MESE\b/i, kind: "competence" }
   ];
   const geometricSummaries = [];
   for (const page of Array.isArray(pdfPages) ? pdfPages : []) {
@@ -760,12 +760,12 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     }
     for (const row of rows) {
       row.items.sort((a,b)=>a.x-b.x);
-      row.text = row.items.map(item=>item.value).join(" ").replace(/\\s+/g," ").trim();
+      row.text = row.items.map(item=>item.value).join(" ").replace(/\s+/g," ").trim();
       for (const rule of geometricSummaryLabels) {
         const match = rule.pattern.exec(row.text);
         if (!match) continue;
         const tail = row.text.slice(match.index + match[0].length);
-        const amounts = [...tail.matchAll(/(?<![\\w/])(?:\\d{1,3}(?:\\.\\d{3})*|\\d+),\\d{2,5}(?!\\w)/g)]
+        const amounts = [...tail.matchAll(/(?<![\w/])(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5}(?!\w)/g)]
           .map(found=>money(found[0])).filter(value=>value!==null);
         // Un totale deve avere un importo univoco sulla propria riga: niente somme o ipotesi.
         if (amounts.length !== 1) continue;
