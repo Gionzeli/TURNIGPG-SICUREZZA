@@ -33,7 +33,7 @@ const HV17_MONTH_NUMBERS = Object.freeze({
   gennaio:1, febbraio:2, marzo:3, aprile:4, maggio:5, giugno:6,
   luglio:7, agosto:8, settembre:9, ottobre:10, novembre:11, dicembre:12
 });
-function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, competenceDate) {
+function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, competenceDate, payrollMonthlyHoursEvidence = null) {
   const month = String(competenceDate || "").slice(0, 7);
   const [yearText, monthText] = month.split("-");
   const monthNumber = Number(monthText);
@@ -83,9 +83,15 @@ function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, compe
     });
   }
   if (byDate.size !== daysInMonth) return incomplete("Lo statino non contiene una riga distinta per ogni giorno del mese.");
-  const requiredHours = Number(attendanceData?.contractedMonthlyHours ?? attendanceData?.requiredOrdinaryHours);
+  const attendanceHours = Number(attendanceData?.contractedMonthlyHours ?? attendanceData?.requiredOrdinaryHours);
+  const payrollHours = Number(payrollMonthlyHoursEvidence?.value);
+  const hasAttendanceHours = Number.isFinite(attendanceHours) && attendanceHours > 0;
+  const hasVerifiedPayrollHours = payrollMonthlyHoursEvidence?.verified === true &&
+    Number.isFinite(payrollHours) && payrollHours > 0;
+  const requiredHours = hasAttendanceHours ? attendanceHours : hasVerifiedPayrollHours ? payrollHours : NaN;
+  const requiredHoursSource = hasAttendanceHours ? "statino/registro contrattuale" : hasVerifiedPayrollHours ? "voce ORE CCNL stampata nel cedolino" : null;
   if (!Number.isFinite(requiredHours) || requiredHours <= 0) {
-    return incomplete("Manca il monte ore contrattuale effettivo previsto per questo mese. Il divisore 173 serve a calcolare la quota oraria, ma non dimostra da solo il completamento dell'orario mensile.");
+    return incomplete("Manca il monte ore contrattuale effettivo previsto per questo mese. Posso usare il valore del registro presenze oppure una voce ORE CCNL leggibile e verificata sul cedolino; il divisore 173 non dimostra da solo il completamento dell'orario mensile.");
   }
   const totalCoveredHours = ordinaryHours + paidHours;
   if (totalCoveredHours + 0.01 < requiredHours) {
@@ -93,7 +99,8 @@ function verifiedHv17AttendanceRegister(attendanceData, attendanceRecords, compe
   }
   return {
     coverageComplete:true, coveragePeriod:month, days:[...byDate.values()],
-    note:"Registro mensile completo: tutte le date hanno una presenza o una causale esplicita e le ore ordinarie/assenze retribuite raggiungono il riferimento mensile."
+    requiredHours, requiredHoursSource,
+    note:"Registro mensile completo: tutte le date hanno una presenza o una causale esplicita e le ore ordinarie/assenze retribuite raggiungono il riferimento mensile (" + requiredHoursSource + ")."
   };
 }
 
@@ -472,8 +479,14 @@ export function buildLabourConsultantReport({
     (Number.isSafeInteger(workedWeeklyRest.totalCents) ? workedWeeklyRest.totalCents : 0);
   // HV17 art. 113: a full-month fixed entitlement requires a complete,
   // verified daily register. Turn rows alone do not prove monthly coverage.
+  const payrollMonthlyHoursValue = Number(parsedPayroll?.values?.ore_mensili);
+  const payrollMonthlyHoursLabel = String(parsedPayroll?.evidence?.ore_mensili || "");
+  const payrollMonthlyHoursEvidence = /ORE\s+CCNL/i.test(payrollMonthlyHoursLabel) &&
+    Number.isFinite(payrollMonthlyHoursValue) && payrollMonthlyHoursValue > 0
+      ? { value: payrollMonthlyHoursValue, verified: true }
+      : null;
   const verifiedAttendanceRegister = verifiedHv17AttendanceRegister(
-    parsedPayroll?.attendance || null, attendanceRecords, competenceDate
+    parsedPayroll?.attendance || null, attendanceRecords, competenceDate, payrollMonthlyHoursEvidence
   );
   const monthlyFixedEntitlement = calculateHv17MonthlyFixedEntitlement({
     monthlyFixedCents: salary.fixedMonthlyCents,

@@ -941,6 +941,34 @@ test("HV17 art. 113 uses the imported attendance register and refuses blank or i
   assert.match(incomplete.provisional.fixedEntitlement.note, /giornate senza ore né causale/);
 });
 
+test("HV17 art. 113 accepts monthly hours only from an explicitly labelled ORE CCNL payslip field", () => {
+  const days = Array.from({ length: 30 }, (_, index) => ({
+    date: "2026-09-" + String(index + 1).padStart(2, "0"),
+    ordinary_hours: 6, overtime_hours: 0, ferie_hours: null, paid_leave_hours: null,
+    unpaidDays: 0, unpaidHours: 0, codes: [], status: "presenza o causale registrata"
+  }));
+  const base = {
+    section: "gpg", level: "4", competenceDate: "2026-09-01",
+    parsedPayroll: {
+      attendance: { period: "SETTEMBRE 2026", totals: { ordinary: 180 }, days },
+      values: { ore_mensili: 180 },
+      evidence: { ore_mensili: "ORE CCNL 180,00" },
+      payroll_items: []
+    }
+  };
+  const verified = buildLabourConsultantReport(base);
+  assert.equal(verified.provisional.fixedEntitlement.status, "calculated");
+  assert.equal(verified.provisional.fixedEntitlement.requiredHours, 180);
+  assert.equal(verified.provisional.fixedEntitlement.requiredHoursSource, "voce ORE CCNL stampata nel cedolino");
+
+  const unlabelled = buildLabourConsultantReport({
+    ...base,
+    parsedPayroll: { ...base.parsedPayroll, evidence: { ore_mensili: "ORE MENSILI 180,00" } }
+  });
+  assert.equal(unlabelled.provisional.fixedEntitlement.status, "incomplete");
+  assert.match(unlabelled.provisional.fixedEntitlement.note, /divisore 173 non dimostra/);
+});
+
 test("HV17 art. 113 never uses the 173 hourly divisor as proof of the monthly schedule", () => {
   const days = Array.from({ length: 30 }, (_, index) => ({
     date: "2026-09-" + String(index + 1).padStart(2, "0"),
