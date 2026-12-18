@@ -96,7 +96,7 @@ export function calculateHv17FixedAccrualToDate({
     payableDayUnits: null,
     note
   });
-  if (!count || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(asOfDate || "")) ||
+  if (!count || !/^\d{4}-\d{2}-\d{2}$/.test(String(asOfDate || "")) ||
       asOfDate.slice(0, 7) !== month || !monthDays(asOfDate)) {
     return incomplete("Data di riferimento non valida o fuori dalla competenza.");
   }
@@ -110,7 +110,7 @@ export function calculateHv17FixedAccrualToDate({
   const byDate = new Map();
   for (const day of attendance.days) {
     const date = String(day?.date || "");
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || date.slice(0, 7) !== month ||
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date.slice(0, 7) !== month ||
         !monthDays(date) || byDate.has(date)) {
       return incomplete("Il registro contiene date non valide, duplicate o fuori competenza.");
     }
