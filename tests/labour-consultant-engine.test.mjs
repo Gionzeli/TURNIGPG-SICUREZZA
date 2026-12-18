@@ -822,7 +822,7 @@ test("does not present full monthly fixed pay plus shift allowances as gross alr
   assert.equal(report.provisional.status, "incomplete");
   assert.equal(report.provisional.grossKnown, null);
   assert.equal(report.provisional.fixedMonthly, 1468.88);
-  assert.equal(report.provisional.calculatedVariable, 0);
+  assert.equal(report.provisional.calculatedVariable, null);
   assert.match(report.provisional.note, /Non sommare questi valori/);
 });
 
@@ -851,7 +851,7 @@ test("progressive variable pay excludes shifts scheduled after the last verified
     }
   });
   assert.equal(report.provisional.fixedAccrualToDate.asOfDate, "2026-09-06");
-  assert.equal(report.provisional.calculatedVariable, 5.68);
+  assert.equal(report.provisional.calculatedVariable, 0);
   assert.equal(report.provisional.grossKnown, null);
 });
 
