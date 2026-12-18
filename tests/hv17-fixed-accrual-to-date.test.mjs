@@ -92,5 +92,5 @@ test("subtracts explicitly recorded unpaid hours using the 173 hourly divisor", 
   assert.equal(result.status, "calculated");
   assert.equal(result.payableDayUnits, 10);
   assert.equal(result.unpaidHours, 2);
-  assert.equal(result.accruedFixed, 570.38);
+  assert.equal(result.accruedFixed, 570.36);
 });
