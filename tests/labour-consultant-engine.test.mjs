@@ -827,6 +827,25 @@ test("does not present full monthly fixed pay plus shift allowances as gross alr
 });
 
 
+test("progressive variable pay excludes shifts scheduled after the last verified worked day", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-09-10",
+    shifts: [
+      { date: "2026-09-06", type: "turno", start_time: "06:00", end_time: "14:00", hours: 8, post: "Domenica già lavorata" },
+      { date: "2026-09-20", type: "turno", start_time: "06:00", end_time: "14:00", hours: 8, post: "Domenica futura in calendario" }
+    ],
+    attendance: [
+      { date: "2026-09-06", ordinary_hours: 8, overtime_hours: 0 },
+      { date: "2026-09-20", ordinary_hours: 0, overtime_hours: 0, status: "turno programmato" }
+    ]
+  });
+  assert.equal(report.provisional.fixedAccrualToDate.asOfDate, "2026-09-06");
+  assert.equal(report.provisional.calculatedVariable, 5.68);
+  assert.equal(report.provisional.grossKnown, null);
+});
+
 test("counts the Sunday allowance only once in calculated variable amounts", () => {
   const report = buildLabourConsultantReport({
     section: "gpg",
