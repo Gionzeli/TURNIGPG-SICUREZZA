@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.582",
+    "d": "2026-12-18",
+    "t": "Simulazione più trasparente",
+    "b": "Il netto non viene mostrato come importo numerico quando manca il cedolino della competenza o le trattenute non sono riconciliate. Le altre trattenute salvate sono esplicitamente indicate come parametro non verificato. Lo zero straordinario viene spiegato come mancata classificazione automatica, non come prova di assenza di straordinario. Le ore del mese corrente sono indicate fino alla data."
+  },
+  {
     "v": "3.581",
     "d": "2026-12-18",
     "t": "Correzione ore progressive e straordinario",
