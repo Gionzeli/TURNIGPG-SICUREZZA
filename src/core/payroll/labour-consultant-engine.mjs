@@ -614,7 +614,9 @@ export function buildLabourConsultantReport({
           line.workedDate <= lastVerifiedWorkedDate)
         .reduce((sum, line) => sum + (Number.isSafeInteger(line.amountCents) ? line.amountCents : 0), 0)
     : 0;
-  const provisionalVariableCents = accruedAllowanceCents + accruedWorkedRestCents;
+  const provisionalVariableCents = lastVerifiedWorkedDate
+    ? accruedAllowanceCents + accruedWorkedRestCents
+    : null;
   // Il lordo complessivo resta distinto: questo dato riguarda soltanto la quota fissa
   // e non include voci variabili, trattenute o netto.
 
