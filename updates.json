@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.598",
+    "d": "2026-12-18",
+    "t": "Correzione collegamento contabile e cache",
+    "b": "Ripristinato il comportamento prudente dell’adattatore contabile per evitare di confondere competenze e trattenute quando il totale manca nella colonna prevista. Mantenuto il miglioramento del lettore PDF che associa i totali alle etichette usando la posizione e la colonna. Cache e risorse PWA allineate."
+  },
+  {
     "v": "3.597",
     "d": "2026-12-18",
     "t": "Collegamento più robusto tra lettore e Consulente",
