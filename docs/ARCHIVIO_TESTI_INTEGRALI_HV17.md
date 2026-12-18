@@ -83,3 +83,21 @@ Il verbale 28/05/2020 è già presente tra i PDF acquisiti e non è più nella c
 3. Distinguere ipotesi, accordo ratificato, testo definitivo, allegati economici e testo coordinato redazionale.
 4. Non usare le tabelle ministeriali del costo medio aziendale come minimi retributivi del singolo lavoratore.
 5. Non dichiarare completo l'archivio finché i nove atti ancora in coda non sono stati acquisiti e verificati.
+
+
+## Esito della ricerca mirata sugli otto originali ancora mancanti – 18/12/2026
+
+È stata eseguita una nuova ricerca sulle fonti delle parti firmatarie e sul repertorio HV17. **Non è stato reperito un nuovo PDF autonomo firmato verificabile** per gli otto atti seguenti; la coda resta quindi aperta e non viene dichiarata conclusa.
+
+| Atto | Esito della ricerca |
+|---|---|
+| 30/04/2013 | Il repertorio HV17 riporta il verbale e il testo con firmatari ASSIV, UNIV, ANIVP, Legacoop Servizi e UGL Sicurezza Civile; nessun PDF autonomo firmato reperito. |
+| 08/02/2006 | Filcams pubblica il testo dell'accordo economico in HTML; nessun PDF autonomo firmato reperito. |
+| 06/04/2006 | Filcams pubblica il verbale e il testo in HTML; nessun PDF autonomo firmato reperito. |
+| 13/04/2006 | Filcams indica la pagina dell'accordo di ratifica, ma non espone un PDF autonomo scaricabile. |
+| 01/07/2020 | L'accordo compare nel repertorio HV17 e nel testo coordinato; nessun PDF autonomo firmato reperito. |
+| 13/10/2020 | Sono disponibili il regolamento EBiNVIP attuativo e il testo nel consolidato; nessuno dei due sostituisce la copia autonoma firmata. |
+| 01/07/2021 | Il repertorio e il testo coordinato riportano il verbale; nessun PDF autonomo firmato reperito. |
+| 15/06/2023 | La pagina SIA/IlCCNL dichiara un allegato originale, ma il collegamento al file non è esposto nell'HTML accessibile. È stato individuato un PDF secondario Pensplan che riproduce il testo in una raccolta, ma è soggetto a restrizioni di riproduzione e non costituisce copia autonoma firmata: non è stato copiato nell'archivio. |
+
+Le fonti HTML già acquisite restano utili per la consultazione dei testi. Il repertorio IlCCNL dichiara esplicitamente che il testo coordinato è frutto di elaborazione redazionale: non viene usato come sostituto degli originali. Il manifest conserva l'esito della ricerca per ogni singolo atto, le fonti consultate e lo stato ancora da risolvere.
