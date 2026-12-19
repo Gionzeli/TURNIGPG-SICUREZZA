@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.622",
+    "d": "2026-12-19",
+    "t": "Collegamento dei totali ufficiali al Consulente",
+    "b": "Il lettore locale trasferisce al registro del Consulente il riepilogo ufficiale di competenze, trattenute e netto; recupera il profilo contrattuale estratto dal cedolino e ripete localmente l’estrazione degli archivi precedenti. Nessuna modifica ai lettori Turni e Busta paga."
+  },
+  {
     "v": "3.621",
     "d": "2026-12-19",
     "t": "Consulente: recupero totali ufficiali e dati contrattuali",
