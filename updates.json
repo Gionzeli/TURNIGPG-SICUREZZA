@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.608",
+    "d": "2026-12-19",
+    "t": "Consulente: pause limitate alle giornate già trascorse",
+    "b": "Il controllo delle pause art. 74 considera soltanto i turni fino alla data di analisi, evitando segnalazioni anticipate su giornate future. Restano invariati i lettori Turni e Busta paga."
+  },
+  {
     "v": "3.607",
     "d": "2026-12-18",
     "t": "Corretto errore che interrompeva l’analisi del Consulente",
