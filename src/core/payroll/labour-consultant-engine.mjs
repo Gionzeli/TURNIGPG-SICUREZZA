@@ -777,7 +777,7 @@ export function buildLabourConsultantReport({
           /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || "")) && item.date <= lastVerifiedWorkedDate)
         .reduce((sum, item) => sum + (Number.isSafeInteger(item.amountCents) ? item.amountCents : 0), 0)
     : null;
-  if (ccnl === "HV17" && monthlySupplements.status === "calculated" && monthlySupplements.thirteenth && thirteenthRiskAccrualCents !== null) {
+  if (ccnl === "HV17" && ["calculated", "calculated_with_pending_components"].includes(monthlySupplements.status) && monthlySupplements.thirteenth && thirteenthRiskAccrualCents !== null) {
     const accruedCents = monthlySupplements.thirteenth.accruedCents + thirteenthRiskAccrualCents;
     monthlySupplements.thirteenth = { ...monthlySupplements.thirteenth, riskAllowanceCents: thirteenthRiskAccrualCents, accruedCents, accrued: money(accruedCents) };
   }
