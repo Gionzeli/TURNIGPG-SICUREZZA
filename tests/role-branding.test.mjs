@@ -41,7 +41,7 @@ test("il calendario gestisce tipologie turno legacy non riconosciute", () => {
 
 
 test("Consulente e Documenti sono disponibili anche ai collaboratori autorizzati", () => {
-  assert.ok(html.includes("// Consulente e Documenti sono disponibili a tutti i collaboratori autorizzati: stessa app dell’amministratore."));
+  assert.ok(html.includes("/* Consulente e Documenti sono disponibili a tutti i collaboratori autorizzati: stessa app dell’amministratore. */"));
   assert.ok(html.includes('if(b.dataset.p==="consulente"||b.dataset.p==="skill")b.hidden=false;'));
   assert.ok(!html.includes('if((p==="consulente"||p==="skill")&&!ADMIN&&!STANDALONE)p="gate";'));
 });
