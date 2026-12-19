@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.637"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.637'));
+  assert.ok(html.includes('const APP_VER="3.638"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.638'));
 });
 
 
@@ -88,4 +88,11 @@ test("Aggiornamenti mostra i tre URL completi copiabili delle pagine installazio
     "https://gionzeli.github.io/TURNIGPG-SICUREZZA/install-sicurezza.html",
     "https://gionzeli.github.io/TURNIGPG-SICUREZZA/install-portierato.html",
   ]) assert.ok(html.includes(url), `URL installazione mancante: ${url}`);
+});
+
+
+test("le pagine installer non vengono intercettate dal fallback navigazione della PWA", () => {
+  const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+  assert.ok(sw.includes('/\\\\/install-(gpg|sicurezza|portierato)\\\\.html$/'));
+  assert.ok(sw.includes('if (request.mode === "navigate" && /\\\\/install-(gpg|sicurezza|portierato)\\\\.html$/.test(url.pathname)) return;'));
 });
