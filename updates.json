@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.609",
+    "d": "2026-12-19",
+    "t": "Consulente: ore mostrate in ore e minuti",
+    "b": "Le durate lavorate, notturne, domenicali e festive sono mostrate in ore e minuti reali, non come ore decimali ambigue. Mantiene il filtro delle pause fino alla data di analisi. Lettori Turni e Busta paga invariati."
+  },
+  {
     "v": "3.608",
     "d": "2026-12-19",
     "t": "Consulente: pause limitate alle giornate già trascorse",
