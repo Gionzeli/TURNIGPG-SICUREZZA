@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.620",
+    "d": "2026-12-19",
+    "t": "Consulente: usa lo storico per completare i dati contrattuali",
+    "b": "Il recupero delle date di assunzione/cessazione cerca prima nel cedolino del mese e poi nei cedolini storici già archiviati, anche se la competenza più recente non riporta il dato. La migrazione locale aggiorna le estrazioni una sola volta e non richiede nuovi caricamenti. Lettori Turni e Busta paga invariati."
+  },
+  {
     "v": "3.619",
     "d": "2026-12-19",
     "t": "Consulente: recupero automatico dei dati di assunzione dall’archivio",
