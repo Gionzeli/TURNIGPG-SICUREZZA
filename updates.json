@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.638",
+    "d": "2026-12-19",
+    "t": "Corretto il caricamento diretto delle pagine di installazione",
+    "b": "Le tre pagine dedicate all’installazione non vengono più intercettate dal fallback di navigazione del Service Worker che poteva mostrare la schermata principale al posto della pagina richiesta. Le pagine installer vengono richieste direttamente a GitHub Pages. Nessuna modifica o cancellazione dei dati locali; logiche Turni e Busta paga invariate."
+  },
+  {
     "v": "3.637",
     "d": "2026-12-19",
     "t": "Link completi di installazione visibili negli Aggiornamenti",
