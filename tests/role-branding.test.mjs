@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.633"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.633'));
+  assert.ok(html.includes('const APP_VER="3.634"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.634'));
 });
 
 
@@ -65,4 +65,11 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
   assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest"'));
   assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest"'));
+});
+
+test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
+  assert.ok(html.includes('id="roleInstallUpdate"'));
+  assert.ok(html.includes('roleInstallLink.href="install-"+installRole+".html"'));
+  assert.ok(html.includes('roleInstallLink.textContent="Installa "+roleNames[installRole]'));
+  assert.ok(html.includes('const roleInstallLink=$("roleInstallLink"),roleInstallHelp=$("roleInstallHelp")'));
 });
