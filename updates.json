@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.616",
+    "d": "2026-12-19",
+    "t": "Consulente istruito con manuale operativo e controlli obbligatori",
+    "b": "Aggiunto un manuale operativo eseguibile: identifica contratto/sezione/livello, consulta le regole HV17 archiviate, riconcilia turno e statino giorno per giorno, legge competenze e trattenute del cedolino, applica solo maggiorazioni documentate, confronta i mesi e distingue verificato, attenzione e dati insufficienti. Il report espone controlli e prossime azioni. Lettori Turni e Busta paga invariati."
+  },
+  {
     "v": "3.615",
     "d": "2026-12-19",
     "t": "Consulente: prima i documenti individuali, poi l’archivio HV17",
