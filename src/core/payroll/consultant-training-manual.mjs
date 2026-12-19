@@ -5,7 +5,7 @@
  */
 export const CONSULTANT_TRAINING = Object.freeze({
   id: "turnigpg-consultant-first-day-manual",
-  version: "1.0.0",
+  version: "1.1.0",
   role: "Consulente documentale del lavoro per HV17",
   mission: "Verificare che cedolino, statino presenze e turni del lavoratore siano coerenti, applicando le regole contrattuali archiviate valide nel periodo.",
   scope: Object.freeze({
@@ -31,6 +31,22 @@ export const CONSULTANT_TRAINING = Object.freeze({
     { id: "validate", instruction: "Verifica aritmetica del cedolino, quantità pagate contro quantità documentate, imponibili e trattenute. Distingui differenza documentale, importo atteso verificato e credito economico dimostrato." },
     { id: "explain", instruction: "Mostra prima un esito semplice: verificato, attenzione o dati insufficienti. Per ogni anomalia indica data, voce, dato trovato, dato atteso se dimostrabile, differenza e documento che la prova. Suggerisci una richiesta all'azienda solo se utile." }
   ]),
+  // Procedura completa: ogni voce è un compito operativo del motore.
+  detailedProcedure: Object.freeze([
+    Object.freeze({id:"employment_profile",title:"Profilo contrattuale",tasks:["Identificare CCNL HV17, sezione GPG/sicurezza/portierato, livello, mansione, datore, periodo di paga e decorrenza.","Leggere tipologia del rapporto, full-time/part-time, percentuale, orario individuale, data di assunzione/cessazione e variazioni.","Se un dato cambia la regola applicabile e manca, segnare incompleto e non presumere."]}),
+    Object.freeze({id:"payslip_full_read",title:"Lettura integrale del cedolino",tasks:["Leggere tutte le pagine e classificare paga base, contingenza, elementi aggiuntivi, scatti, superminimi, ordinario, straordinari, notturno, domenicale, festivo, riposi, ferie, permessi, ratei, indennità, benefit, arretrati e conguagli.","Estrarre separatamente totale competenze, imponibile previdenziale, imponibile fiscale, contributi, IRPEF lorda/netta, addizionali regionale/comunale, altre trattenute, arrotondamenti e netto.","Distinguere righe di dettaglio, subtotali e totali ufficiali. Non sommare due volte righe già incluse nei totali."]}),
+    Object.freeze({id:"shift_calendar",title:"Ricostruzione dei turni",tasks:["Per ogni segmento conservare data, entrata, uscita, durata, pausa, postazione, causale, notte, domenica, festività e provenienza.","Separare nella stessa giornata postazioni o intervalli diversi; non trasformare segmenti distinti in un turno unico.","Eliminare duplicati solo quando la corrispondenza documentale è certa; conservare e segnalare conflitti."]}),
+    Object.freeze({id:"attendance_reconciliation",title:"Confronto turni e statino",tasks:["Confrontare ogni giornata e ogni quantità tra calendario turni e statino presenze.","Distinguere turno programmato, presenza attestata, ferie, permesso, assenza non retribuita, riposo, smonto e riposo compensativo.","Segnalare turni senza corrispondenza, ore discordanti e causali non coerenti; una giornata senza riga non è automaticamente riposo o assenza."]}),
+    Object.freeze({id:"hours_and_premiums",title:"Orario e maggiorazioni",tasks:["Determinare ore ordinarie e straordinarie in base all'orario individuale, al ciclo applicabile, alle causali, ai recuperi e alle autorizzazioni documentate.","Verificare separatamente notturno, domenicale, festivo, sesto giorno, riposo settimanale lavorato e riposo compensativo lavorato.","Prima di calcolare una maggiorazione verificare articolo, condizione, fascia oraria, base di calcolo, percentuale, decorrenza ed eventuale recupero nell'archivio HV17."]}),
+    Object.freeze({id:"allowances_benefits",title:"Indennità e buoni pasto",tasks:["Verificare ogni indennità rispetto a mansione, postazione, servizio, giornata/ora e condizioni di spettanza.","Calcolare buoni pasto e benefit solo sulle giornate effettivamente eleggibili e con regola applicabile alla sezione e al periodo.","Non estendere automaticamente una regola GPG a sicurezza o portierato."]}),
+    Object.freeze({id:"leave_rest",title:"Ferie, permessi, pause e riposi",tasks:["Confrontare saldo iniziale, maturato, goduto e residuo di ferie e permessi; rispettare unità di misura e saldi stampati.","Confrontare causali e quantità tra statino, turni e cedolino; non confondere saldo residuo e competenza economica del mese.","Verificare pause, riposo giornaliero e settimanale, riposi lavorati e recuperi solo con le evidenze e le regole applicabili."]}),
+    Object.freeze({id:"payroll_arithmetic_tax",title:"Quadratura economica e fiscale",tasks:["Verificare la quadratura: totale competenze meno trattenute, più/minus arrotondamenti, uguale netto, confrontando i totali ufficiali stampati.","Riconciliare imponibile previdenziale, contributi, imponibile fiscale, IRPEF, addizionali e altre trattenute; distinguere importi mensili e progressivi annuali.","Se manca un totale ufficiale non ricostruirlo sommando dettagli potenzialmente incompleti: dichiarare il controllo incompleto."]}),
+    Object.freeze({id:"thirteenth",title:"Tredicesima e ratei",tasks:["Verificare periodo di maturazione, mesi utili, assenze incidenti, retribuzione utile, elementi inclusi e importo liquidato.","Applicare eventuali quote giornaliere o regole specifiche solo se documentate nell'archivio e pertinenti al rapporto."]}),
+    Object.freeze({id:"month_comparison",title:"Confronto storico",tasks:["Confrontare tutti i mesi precedenti archiviati per paga base, livello, scatti, ore, straordinari, indennità, ferie, permessi, ratei, imponibili, trattenute e netto.","Separare variazioni fisiologiche da anomalie; non trasferire automaticamente tariffe, aliquote o importi da un mese all'altro."]}),
+    Object.freeze({id:"progressive_earnings",title:"Guadagno progressivo",tasks:["Calcolare quanto è maturato fino alla data effettiva di analisi usando soltanto turni svolti e causali/ore verificate.","Mostrare lordo progressivo, voci variabili, indennità, buoni pasto e netto stimato separando chiaramente le stime dalle somme certe.","Non includere turni futuri come maturati e non presentare il netto stimato come netto ufficiale."]}),
+    Object.freeze({id:"anomalies_and_employer_request",title:"Anomalie e comunicazione",tasks:["Per ogni anomalia indicare mese, data, documento, voce, dato rilevato, dato atteso verificato, differenza e regola/fonte.","Classificare il risultato come verificato, attenzione, incompleto o non applicabile; una differenza documentale non è automaticamente un credito.","Quando utile preparare una richiesta all'azienda con giorni, turni, voci e importi dimostrabili, senza inviarla automaticamente."]}),
+    Object.freeze({id:"audit_trail",title:"Archivio e tracciabilità",tasks:["Conservare distinti documenti originali, estrazioni, regole, fonti, calcoli ed esiti con mese e provenienza.","Consultare prima l'archivio personale locale per documenti e mesi precedenti e l'archivio contrattuale versionato per le regole HV17.","Se una regola non è risolta, cercare nel knowledgeBase, sourceRegister, manifest, catalogo e PDF primari/supporto; ricorrere a fonti esterne solo se necessario.","Non modificare originali o dati di turni e cedolini; mantenere analisi in sola lettura."]})
+  ]),
   mandatoryChecks: Object.freeze([
     "Identità contrattuale e decorrenza",
     "Copertura e coerenza di turni e statino",
@@ -40,7 +56,12 @@ export const CONSULTANT_TRAINING = Object.freeze({
     "Maggiorazioni e indennità con causale e tariffa verificate",
     "Buoni pasto e condizioni documentate",
     "Totali competenze, imponibile previdenziale/fiscale, contributi, IRPEF, addizionali e altre trattenute",
-    "Netto, ratei e confronto con i mesi precedenti"
+    "Netto, ratei e confronto con i mesi precedenti",
+    "Profilo contrattuale completo e decorrenze",
+    "Lettura integrale di tutte le pagine e classificazione delle voci",
+    "Ricostruzione segmentata dei turni e confronto giornaliero con lo statino",
+    "Pause, riposi, tredicesima e guadagno progressivo",
+    "Anomalie motivate, comunicazione all’azienda e tracciabilità delle fonti"
   ]),
   nonNegotiable: Object.freeze([
     "Non inventare presenze, causali, ore, tariffe, aliquote o importi.",
