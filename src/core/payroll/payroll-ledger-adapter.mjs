@@ -65,11 +65,18 @@ export function adaptParsedPayroll(parsed = {}) {
   const withholding = findSummary(sourceItems, /^TOTALE TRATTENUTE$/i, "withholding");
   const net = findSummary(sourceItems, /^NETTO DEL MESE$|^NETTO BUSTA(?: ATTUALE)?$/i, "competence");
   const rounding = sourceItems.find(item => /^ARROTONDAMENTO(?:\s+(?:DEL\s+)?MESE(?:\s+CORRENTE)?)?$/i.test(String(item.label || "").trim()));
+  // The local reader may store official totals in a dedicated summary object
+  // instead of synthetic payroll_items rows. Prefer explicit summary values,
+  // then fall back to the printed summary rows above.
+  const explicitSummary = parsed.summary || parsed.payrollSummary || {};
   const summary = {
-    grossCompetence: gross,
-    totalWithholding: withholding,
-    netPay: net,
-    rounding: rounding ? moneyOrNull(rounding.adjustment) : null
+    grossCompetence: moneyOrNull(explicitSummary.grossCompetence ?? explicitSummary.gross ?? gross),
+    totalWithholding: moneyOrNull(explicitSummary.totalWithholding ?? explicitSummary.withholding ?? withholding),
+    netPay: moneyOrNull(explicitSummary.netPay ?? explicitSummary.net ?? net),
+    rounding: moneyOrNull(explicitSummary.rounding ?? (rounding ? rounding.adjustment : null)),
+    socialContributions: moneyOrNull(explicitSummary.socialContributions ?? explicitSummary.social_contributions),
+    irpefWithholding: moneyOrNull(explicitSummary.irpefWithholding ?? explicitSummary.irpef_withholding),
+    substituteTaxWithholding: moneyOrNull(explicitSummary.substituteTaxWithholding ?? explicitSummary.substitute_tax_withholding)
   };
 
   const missingOfficial = ["grossCompetence", "totalWithholding", "netPay"].filter(key => summary[key] === null);
