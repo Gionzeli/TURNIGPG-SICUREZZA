@@ -945,7 +945,7 @@ main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.631",ADMIN_WA="393923801549";
+const APP_VER="3.632",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -1236,7 +1236,7 @@ $("imp").onclick=()=>$("file").click();
 $("file").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const r=new FileReader();r.onload=async()=>{try{let o=JSON.parse(r.result);
 if(o&&o.enc){if(!$("bpw").value){snack("File cifrato: scrivi la password nel campo sopra");return}o=await decB(o,$("bpw").value)}
 if(!o||!Array.isArray(o.shifts))throw 0;
-const restoredSkillDocuments=Array.isArray(o.extra?.skillDocuments)&&o.extra.skillDocuments.length?await(await skillDocStore()).restoreSkillDocuments(await verifiedAdminOwnerId(),o.extra.skillDocuments):[];
+const restoredSkillDocuments=Array.isArray(o.extra?.skillDocuments)&&o.extra.skillDocuments.length?await(await skillDocStore()).restoreSkillDocuments(await verifiedLocalOwnerId(),o.extra.skillDocuments):[];
 const prev={p:cloneData(S.params),profile:cloneData(S.profile),s:cloneData(S.shifts),x:cloneData(X)};
 S.params={...DEF,...(o.params||{})};S.profile={...S.profile,...(o.profile||{})};S.shifts=o.shifts.filter(s=>s&&s.date&&s.type).map(s=>({hours:0,post:"",start_time:"",end_time:"",...s,id:s.id||uid()}));
 if(o.extra&&typeof o.extra==="object"){X={...X,...cleanX(o.extra)};const byId=new Map(restoredSkillDocuments.map(d=>[d.id,d]));if(X.skills.some(skill=>skill.documentId&&!byId.has(skill.documentId)))throw new Error("Il backup non contiene tutte le scansioni collegate alle skill.");X.skills=X.skills.map(skill=>{const d=byId.get(skill.documentId);return d?{...skill,documentName:d.name,documentType:d.type,documentSize:d.size}:skill})}
@@ -1245,8 +1245,8 @@ fillParams();fillProfile();resetForm();
 let U=null,DB=null,ME=null,ADMIN=false,MEM=null,MYREQ=null,REQ=[],REQD={},MEMS=[],UPD=[],CUR="home",PRE_MORE="turni",ready=false,knownPendingActivationIds=null;
 const STANDALONE=false,LINK=STANDALONE?location.href.split("#")[0].split("?")[0]:"https://gionzeli.github.io/TURNIGPG-SICUREZZA/",fd=d=>d?d.split("-").reverse().join("/"):"";
 const okAccess=()=>{if(ADMIN||STANDALONE)return true;const t=today();return !!(MEM&&MEM.active&&(!MEM.start||t>=MEM.start)&&(!MEM.end||t<=MEM.end))};
-function show(p){if(p==="home")p="turni";if(p==="more"){if(CUR!=="more")PRE_MORE=CUR;CUR="more";["home","turni","paga","consulente","skill","dsm","gate","agg","support","adm"].forEach(x=>$("pg_"+x).hidden=true);$("navMorePanel").hidden=false;$("navMoreToggle").classList.add("active");$("navMoreToggle").setAttribute("aria-expanded","true");$("mbar").hidden=true;return}if((p==="consulente"||p==="skill")&&!ADMIN&&!STANDALONE)p="gate";if((p==="home"||p==="turni"||p==="paga"||p==="consulente"||p==="skill"||p==="dsm"||p==="adm")&&!okAccess())p="gate";CUR=p;if(p==="consulente"){void (async()=>{try{await refreshPayrollRequestPanel();const archiveDocs=await withPayrollArchive(a=>a.list());const monthInput=$("archiveMonthFilter");if(monthInput){const selected=monthInput.value;const hasSelectedPayroll=archiveDocs.some(doc=>doc.type==="cedolino"&&doc.month===selected);if(!hasSelectedPayroll){const latestPayroll=archiveDocs.filter(doc=>doc.type==="cedolino").sort((a,b)=>b.month.localeCompare(a.month)||b.createdAt.localeCompare(a.createdAt))[0];if(latestPayroll)monthInput.value=latestPayroll.month;}}await refreshPayrollArchivePanel();const runButton=$("runLabourConsultant");if(runButton&&!runButton.disabled)runButton.click();}catch(error){const status=$("labourConsultantResult");if(status)status.textContent="Archivio documenti non disponibile: "+String(error?.message||error);}})();}["home","turni","paga","consulente","skill","dsm","gate","agg","support","adm"].forEach(x=>$("pg_"+x).hidden=x!==p);
-const adm=ADMIN&&!STANDALONE;document.querySelectorAll("#nav button").forEach(b=>{b.className=b.dataset.p===p?"pri":"";if(b.dataset.p==="consulente"||b.dataset.p==="skill")b.hidden=!ADMIN&&!STANDALONE;else if(b.dataset.p==="home"||b.dataset.p==="turni"||b.dataset.p==="paga"||b.dataset.p==="dsm"||b.dataset.p==="adm")b.hidden=!okAccess()});if(window.TURNI_FIREBASE_CONFIG?.enabled){$("nav_adm").hidden=!ADMIN;const gb=document.querySelector('#nav button[data-p="gate"]');if(gb)gb.textContent=ADMIN?"Account / richieste":"Accesso";}const navMorePanel=$("navMorePanel"),navMoreToggle=$("navMoreToggle");if(navMorePanel)navMorePanel.hidden=true;if(navMoreToggle){navMoreToggle.classList.toggle("active",["agg","support","adm","gate"].includes(p));navMoreToggle.setAttribute("aria-expanded","false");}
+function show(p){if(p==="home")p="turni";if(p==="more"){if(CUR!=="more")PRE_MORE=CUR;CUR="more";["home","turni","paga","consulente","skill","dsm","gate","agg","support","adm"].forEach(x=>$("pg_"+x).hidden=true);$("navMorePanel").hidden=false;$("navMoreToggle").classList.add("active");$("navMoreToggle").setAttribute("aria-expanded","true");$("mbar").hidden=true;return}/* Consulente e Documenti sono disponibili a tutti i collaboratori autorizzati: stessa app dell’amministratore. */if((p==="home"||p==="turni"||p==="paga"||p==="consulente"||p==="skill"||p==="dsm"||p==="adm")&&!okAccess())p="gate";CUR=p;if(p==="consulente"){void (async()=>{try{await refreshPayrollRequestPanel();const archiveDocs=await withPayrollArchive(a=>a.list());const monthInput=$("archiveMonthFilter");if(monthInput){const selected=monthInput.value;const hasSelectedPayroll=archiveDocs.some(doc=>doc.type==="cedolino"&&doc.month===selected);if(!hasSelectedPayroll){const latestPayroll=archiveDocs.filter(doc=>doc.type==="cedolino").sort((a,b)=>b.month.localeCompare(a.month)||b.createdAt.localeCompare(a.createdAt))[0];if(latestPayroll)monthInput.value=latestPayroll.month;}}await refreshPayrollArchivePanel();const runButton=$("runLabourConsultant");if(runButton&&!runButton.disabled)runButton.click();}catch(error){const status=$("labourConsultantResult");if(status)status.textContent="Archivio documenti non disponibile: "+String(error?.message||error);}})();}["home","turni","paga","consulente","skill","dsm","gate","agg","support","adm"].forEach(x=>$("pg_"+x).hidden=x!==p);
+const adm=ADMIN&&!STANDALONE;document.querySelectorAll("#nav button").forEach(b=>{b.className=b.dataset.p===p?"pri":"";if(b.dataset.p==="consulente"||b.dataset.p==="skill")b.hidden=false;else if(b.dataset.p==="home"||b.dataset.p==="turni"||b.dataset.p==="paga"||b.dataset.p==="dsm"||b.dataset.p==="adm")b.hidden=!okAccess()});if(window.TURNI_FIREBASE_CONFIG?.enabled){$("nav_adm").hidden=!ADMIN;const gb=document.querySelector('#nav button[data-p="gate"]');if(gb)gb.textContent=ADMIN?"Account / richieste":"Accesso";}const navMorePanel=$("navMorePanel"),navMoreToggle=$("navMoreToggle");if(navMorePanel)navMorePanel.hidden=true;if(navMoreToggle){navMoreToggle.classList.toggle("active",["agg","support","adm","gate"].includes(p));navMoreToggle.setAttribute("aria-expanded","false");}
 $("nav_adm").textContent="Condividi";$("admh").textContent=adm?"Condividi e gestisci collaboratori":"Condividi e supporto";$("invselw").hidden=!adm;
 $("aibox").hidden=!okAccess();$("mbar").hidden=p!=="turni";
 if(ready&&okAccess()&&STANDALONE){if((!X.name||!X.pin)&&!regOpen)showReg();else if(!X.onb&&!obOpen&&!regOpen)startOnb()}
@@ -1332,9 +1332,8 @@ $("aip").onclick=()=>{aiKind="p";$("aif").click()};$("ait").onclick=()=>{aiKind=
 let lastLocalDocumentResult=null;
 async function archiveImportedDocument({file,type,month,company,extraction,periodStart=null,periodEnd=null}){
  try{
-  if(!ADMIN)throw new Error("Archivio e consulente sono disponibili soltanto nell’account amministratore.");
-  const ownerId=await verifiedAdminOwnerId();
-  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.631");
+  const ownerId=await verifiedLocalOwnerId();
+  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.632");
   const archive=await archiveModule.openPayrollArchive({ownerId});
   let result;
   try{
@@ -1342,7 +1341,7 @@ async function archiveImportedDocument({file,type,month,company,extraction,perio
   }finally{archive.close();}
   let message=result.status==="duplicate"?"PDF già presente nell'archivio":"PDF originale archiviato sul dispositivo";
   try{
-   const requestModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.631");
+   const requestModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.632");
    const requests=await requestModule.openPayrollDocumentRequests({ownerId});
    try{
     const pending=(await requests.list({status:"requested",month})).filter(item=>item.type===type);
@@ -1388,7 +1387,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.631":"./shift-document-reader.js?v=3.631");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.632":"./shift-document-reader.js?v=3.632");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   fase="riconoscimento locale e preparazione anteprima";
   let o;
@@ -1584,7 +1583,7 @@ else{
   st.textContent=aiErr(x)+" (fase: "+fase+")";
     }
 }
- let skillDocStorePromise=null;const skillDocStore=()=>skillDocStorePromise||(skillDocStorePromise=import("./src/storage/skill-document-store.mjs"));async function verifiedAdminOwnerId(){const expected=String(ME||"").trim();if(!expected)throw new Error("Accedi con l’account Firebase per aprire l’archivio allegati.");const client=await import("./firebase-client.js"),user=client.auth?.currentUser;if(!user||user.uid!==expected||user.emailVerified!==true||!client.adminEmail||String(user.email||"").toLowerCase()!==client.adminEmail)throw new Error("Sessione Firebase amministratore non verificata o cambiata: archivio allegati bloccato.");return user.uid}async function downloadSkillDocument(id){try{const ownerId=await verifiedAdminOwnerId(),store=await skillDocStore(),record=await store.getSkillDocument(ownerId,id);if(!record||!(record.blob instanceof Blob)){snack("Scansione non trovata in questo account e dispositivo: ripristina il backup cifrato.");return}const url=URL.createObjectURL(record.blob),a=document.createElement("a");a.href=url;a.download=record.name||"documento-gpg";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}catch(error){snack(error?.message||"Apertura documento non riuscita")}}async function exportSkillDocumentPayload(){const ids=(X.skills||[]).map(x=>x.documentId).filter(Boolean);if(!ids.length)return[];const ownerId=await verifiedAdminOwnerId();return(await skillDocStore()).exportSkillDocuments(ownerId,ids)}
+ let skillDocStorePromise=null;const skillDocStore=()=>skillDocStorePromise||(skillDocStorePromise=import("./src/storage/skill-document-store.mjs"));async function verifiedLocalOwnerId(){const expected=String(ME||"").trim();if(!expected)throw new Error("Accedi con il tuo account per aprire l’archivio personale.");const client=await import("./firebase-client.js"),user=client.auth?.currentUser;if(!user||user.uid!==expected||user.emailVerified!==true)throw new Error("Sessione personale non verificata o cambiata: archivio locale bloccato.");if(!ADMIN&&!okAccess())throw new Error("Accesso collaboratore non attivo: archivio personale bloccato.");return user.uid}async function downloadSkillDocument(id){try{const ownerId=await verifiedLocalOwnerId(),store=await skillDocStore(),record=await store.getSkillDocument(ownerId,id);if(!record||!(record.blob instanceof Blob)){snack("Scansione non trovata in questo account e dispositivo: ripristina il backup cifrato.");return}const url=URL.createObjectURL(record.blob),a=document.createElement("a");a.href=url;a.download=record.name||"documento-gpg";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}catch(error){snack(error?.message||"Apertura documento non riuscita")}}async function exportSkillDocumentPayload(){const ids=(X.skills||[]).map(x=>x.documentId).filter(Boolean);if(!ids.length)return[];const ownerId=await verifiedLocalOwnerId();return(await skillDocStore()).exportSkillDocuments(ownerId,ids)}
  function renderSkills(){const a=Array.isArray(X.skills)?X.skills:[],t=today(),days=d=>Math.ceil((new Date(d+"T00:00:00")-new Date(t+"T00:00:00"))/86400000),fmt=d=>d?new Date(d+"T12:00:00").toLocaleDateString("it-IT"):"Non indicata";$("skillCount").textContent=a.length+" registrat"+(a.length===1?"a":"e");const sorted=a.slice().sort((x,y)=>(x.expiry||"9999").localeCompare(y.expiry||"9999"));$("skillList").innerHTML=sorted.length?sorted.map(x=>{const n=x.expiry?days(x.expiry):null,st=n===null?"Scadenza non indicata":n<0?"Scaduta":n===0?"Scade oggi":n<=30?"Scade tra "+n+" giorni":"Valida",cl=n!==null&&n<0?"b":n!==null&&n<=30?"w":"ok";return '<div class="line" style="align-items:flex-start"><span style="flex:1"><b>'+esc(x.title)+'</b><small style="display:block">'+esc(x.type||"Altro")+(x.issuer?" · "+esc(x.issuer):"")+'</small><small style="display:block">Rilascio: '+fmt(x.date)+' · Scadenza: '+fmt(x.expiry)+(x.hours!=null?" · "+esc(x.hours)+" ore":"")+'</small>'+(x.notes?'<small style="display:block">'+esc(x.notes)+'</small>':'')+(x.documentId?'<small style="display:block">📎 Documento: '+esc(x.documentName||"scansione allegata")+'</small>':'')+'<span class="tg '+cl+'">'+st+'</span></span><span class="row">'+(x.documentId?'<button type="button" data-skill-doc="'+esc(x.documentId)+'">Scarica scansione</button>':'')+'<button type="button" data-skill-edit="'+esc(x.id)+'">Modifica</button><button type="button" class="ic" data-skill-del="'+esc(x.id)+'">×</button></span></div>'}).join(""):'<p class="hint">Nessun documento o attestato registrato.</p>';const due=sorted.filter(x=>x.expiry&&days(x.expiry)<=30);$("skillDeadlines").innerHTML=due.length?due.map(x=>'<div class="line"><b>'+esc(x.title)+'</b><span class="tg '+(days(x.expiry)<0?"b":"w")+'">'+(days(x.expiry)<0?"Scaduta":days(x.expiry)===0?"Oggi":"Tra "+days(x.expiry)+" giorni")+' · '+fmt(x.expiry)+'</span></div>').join(""):'<p class="hint">Nessuna scadenza entro 30 giorni.</p>'}
  function skillReminderStage(n){return n<0?"scaduta":n===0?"oggi":n<=7?"7giorni":n<=30?"30giorni":""}
  async function checkSkillReminders(){if(!("Notification"in window)||Notification.permission!=="granted")return;const now=today(),days=d=>Math.ceil((new Date(d+"T00:00:00")-new Date(now+"T00:00:00"))/86400000),fmt=d=>new Date(d+"T12:00:00").toLocaleDateString("it-IT");const due=(X.skills||[]).filter(x=>x.expiry).map(x=>({x,n:days(x.expiry)})).filter(z=>z.n<=30);if(!due.length)return;let reg=null;try{reg=await navigator.serviceWorker.ready}catch(e){}for(const z of due){const stage=skillReminderStage(z.n);if(!stage)continue;const key="tg_skill_notice_"+z.x.id+"_"+z.x.expiry+"_"+stage;if(localStorage.getItem(key))continue;const title="Scadenza documento: "+z.x.title,msg=z.n<0?"Attestato scaduto il "+fmt(z.x.expiry):z.n===0?"L’attestato scade oggi": "L’attestato scade tra "+z.n+" giorni ("+fmt(z.x.expiry)+")";try{if(reg&&reg.showNotification)await reg.showNotification(title,{body:msg,tag:key,icon:"icon-192.png",badge:"favicon-32.png"});else new Notification(title,{body:msg,tag:key});localStorage.setItem(key,"1")}catch(e){}}}
@@ -1592,8 +1591,8 @@ else{
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkSkillReminders()});
 
  let skillEditId=null;function resetSkillForm(){skillEditId=null;$("skillForm").reset();$("skillFormTitle").textContent="Aggiungi un documento";$("skillSave").textContent="Salva documento";$("skillCancel").hidden=true;$("skillStatus").textContent="";$("skillDocumentCurrent").textContent="";$("skillDocumentRemoveWrap").hidden=true}
- $("skillForm").onsubmit=async e=>{e.preventDefault();const title=$("skillTitle").value.trim(),date=$("skillDate").value,expiry=$("skillExpiry").value,raw=$("skillHours").value.trim(),hrs=raw?Number(raw.replace(",",".")):null;if(!title)return $("skillStatus").textContent="Inserisci il titolo.";if(date&&expiry&&expiry<date)return $("skillStatus").textContent="La scadenza non può precedere il rilascio.";if(raw&&(!Number.isFinite(hrs)||hrs<0))return $("skillStatus").textContent="Durata non valida.";const previous=X.skills.find(x=>x.id===skillEditId),file=$("skillDocument").files?.[0],remove=$("skillDocumentRemove").checked;let doc={documentId:previous?.documentId||"",documentName:previous?.documentName||"",documentType:previous?.documentType||"",documentSize:previous?.documentSize||0},ownerId;try{ownerId=await verifiedAdminOwnerId();if(file){const id="gpgdoc-"+uid(),saved=await(await skillDocStore()).saveSkillDocument(ownerId,id,file);doc={documentId:saved.id,documentName:saved.name,documentType:saved.type,documentSize:saved.size}}else if(remove)doc={documentId:"",documentName:"",documentType:"",documentSize:0}}catch(error){$("skillStatus").textContent=error?.message||"Allegato non salvato";return}const rec={id:skillEditId||uid(),type:$("skillType").value,title,issuer:$("skillIssuer").value.trim(),date,expiry,hours:hrs,notes:$("skillNotes").value.trim(),...doc,added:previous?.added||new Date().toISOString()};const before=cloneData(X);if(skillEditId)X.skills=X.skills.map(x=>x.id===skillEditId?rec:x);else X.skills.push(rec);X.skills=X.skills.slice(-200);if(!xsave()){X=before;if(file&&doc.documentId!==previous?.documentId)await(await skillDocStore()).deleteSkillDocument(ownerId,doc.documentId);renderSkills();;return}if(previous?.documentId&&previous.documentId!==doc.documentId)await(await skillDocStore()).deleteSkillDocument(ownerId,previous.documentId);resetSkillForm();renderSkills();;snack("Documento salvato su questo dispositivo")};
- $("skillCancel").onclick=resetSkillForm;$("skillList").onclick=async e=>{const d=e.target.closest("[data-skill-del]"),b=e.target.closest("[data-skill-edit]"),doc=e.target.closest("[data-skill-doc]");if(doc){await downloadSkillDocument(doc.dataset.skillDoc);return}if(d){if(!confirm("Eliminare questo documento?"))return;const before=cloneData(X),old=before.skills.find(x=>x.id===d.dataset.skillDel);X.skills=X.skills.filter(x=>x.id!==d.dataset.skillDel);if(!xsave()){X=before;renderSkills();;return}if(old?.documentId)await(await skillDocStore()).deleteSkillDocument(await verifiedAdminOwnerId(),old.documentId);renderSkills();}else if(b){const x=X.skills.find(z=>z.id===b.dataset.skillEdit);if(!x)return;skillEditId=x.id;$("skillType").value=x.type||"Altro";$("skillTitle").value=x.title||"";$("skillIssuer").value=x.issuer||"";$("skillDate").value=x.date||"";$("skillExpiry").value=x.expiry||"";$("skillHours").value=x.hours??"";$("skillNotes").value=x.notes||"";$("skillDocument").value="";$("skillDocumentCurrent").textContent=x.documentId?"Allegato salvato: "+(x.documentName||"scansione")+" · "+Math.ceil((x.documentSize||0)/1024)+" KB": "Nessuna scansione allegata."; $("skillDocumentRemoveWrap").hidden=!x.documentId;$("skillDocumentRemove").checked=false;$("skillFormTitle").textContent="Modifica documento";$("skillSave").textContent="Salva modifiche";$("skillCancel").hidden=false;$("skillForm").scrollIntoView({behavior:"smooth",block:"start"})}};
+ $("skillForm").onsubmit=async e=>{e.preventDefault();const title=$("skillTitle").value.trim(),date=$("skillDate").value,expiry=$("skillExpiry").value,raw=$("skillHours").value.trim(),hrs=raw?Number(raw.replace(",",".")):null;if(!title)return $("skillStatus").textContent="Inserisci il titolo.";if(date&&expiry&&expiry<date)return $("skillStatus").textContent="La scadenza non può precedere il rilascio.";if(raw&&(!Number.isFinite(hrs)||hrs<0))return $("skillStatus").textContent="Durata non valida.";const previous=X.skills.find(x=>x.id===skillEditId),file=$("skillDocument").files?.[0],remove=$("skillDocumentRemove").checked;let doc={documentId:previous?.documentId||"",documentName:previous?.documentName||"",documentType:previous?.documentType||"",documentSize:previous?.documentSize||0},ownerId;try{ownerId=await verifiedLocalOwnerId();if(file){const id="gpgdoc-"+uid(),saved=await(await skillDocStore()).saveSkillDocument(ownerId,id,file);doc={documentId:saved.id,documentName:saved.name,documentType:saved.type,documentSize:saved.size}}else if(remove)doc={documentId:"",documentName:"",documentType:"",documentSize:0}}catch(error){$("skillStatus").textContent=error?.message||"Allegato non salvato";return}const rec={id:skillEditId||uid(),type:$("skillType").value,title,issuer:$("skillIssuer").value.trim(),date,expiry,hours:hrs,notes:$("skillNotes").value.trim(),...doc,added:previous?.added||new Date().toISOString()};const before=cloneData(X);if(skillEditId)X.skills=X.skills.map(x=>x.id===skillEditId?rec:x);else X.skills.push(rec);X.skills=X.skills.slice(-200);if(!xsave()){X=before;if(file&&doc.documentId!==previous?.documentId)await(await skillDocStore()).deleteSkillDocument(ownerId,doc.documentId);renderSkills();;return}if(previous?.documentId&&previous.documentId!==doc.documentId)await(await skillDocStore()).deleteSkillDocument(ownerId,previous.documentId);resetSkillForm();renderSkills();;snack("Documento salvato su questo dispositivo")};
+ $("skillCancel").onclick=resetSkillForm;$("skillList").onclick=async e=>{const d=e.target.closest("[data-skill-del]"),b=e.target.closest("[data-skill-edit]"),doc=e.target.closest("[data-skill-doc]");if(doc){await downloadSkillDocument(doc.dataset.skillDoc);return}if(d){if(!confirm("Eliminare questo documento?"))return;const before=cloneData(X),old=before.skills.find(x=>x.id===d.dataset.skillDel);X.skills=X.skills.filter(x=>x.id!==d.dataset.skillDel);if(!xsave()){X=before;renderSkills();;return}if(old?.documentId)await(await skillDocStore()).deleteSkillDocument(await verifiedLocalOwnerId(),old.documentId);renderSkills();}else if(b){const x=X.skills.find(z=>z.id===b.dataset.skillEdit);if(!x)return;skillEditId=x.id;$("skillType").value=x.type||"Altro";$("skillTitle").value=x.title||"";$("skillIssuer").value=x.issuer||"";$("skillDate").value=x.date||"";$("skillExpiry").value=x.expiry||"";$("skillHours").value=x.hours??"";$("skillNotes").value=x.notes||"";$("skillDocument").value="";$("skillDocumentCurrent").textContent=x.documentId?"Allegato salvato: "+(x.documentName||"scansione")+" · "+Math.ceil((x.documentSize||0)/1024)+" KB": "Nessuna scansione allegata."; $("skillDocumentRemoveWrap").hidden=!x.documentId;$("skillDocumentRemove").checked=false;$("skillFormTitle").textContent="Modifica documento";$("skillSave").textContent="Salva modifiche";$("skillCancel").hidden=false;$("skillForm").scrollIntoView({behavior:"smooth",block:"start"})}};
 $("aif").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)aiImport(aiKind,f,$(aiKind==="p"?"aist":"aistHome"))};
 
 {const before=cloneData(S.shifts);let ch=0;S.shifts.forEach(s=>{const n=cleanPost(s.post);if(n!==s.post){s.post=n;ch++}});if(ch&&!save()){S.shifts=before}else if(ch){snack("Ripulite "+ch+" postazioni")}}
@@ -1629,7 +1628,7 @@ return '<h3>Ferie e permessi '+yr+'</h3><p class="hint">Conteggio dal 1 gennaio 
 }
 function leavePayslipHTML(lp){const fmt=v=>v==null?"—":Number(v).toLocaleString("it-IT",{minimumFractionDigits:0,maximumFractionDigits:2});const row=(label,x,unit)=>'<div class="line"><span>'+label+'</span><b>'+fmt(x)+' '+unit+'</b></div>';const updated=lp.importedAt?new Date(lp.importedAt).toLocaleDateString("it-IT"):"";const current=lp.ferie?.residue;return '<div style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px"><b>Situazione ferie e permessi dall’ultimo cedolino</b>'+(updated?'<p class="hint">Aggiornata il '+esc(updated)+'</p>':"")+(current!==null&&current!==undefined?'<div class="row sp" style="margin:8px 0"><span><b>Ferie residue attuali</b></span><b>'+fmt(current)+' giorni</b></div>':"")+'<p class="hint">Questi sono i saldi letti dal cedolino. Le quote annuali e le giornate registrate restano separate.</p><b>Ferie · giorni</b>'+row("Maturate",lp.ferie.maturate,"gg")+row("Godute",lp.ferie.godute,"gg")+row("Residue",lp.ferie.residue,"gg")+'<b>Permessi · ore</b>'+row("Maturati",lp.permessi.maturate,"h")+row("Goduti",lp.permessi.godute,"h")+row("Residui",lp.permessi.residue,"h")+'</div>'}
 let labourConsultantEngine=null;
-const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.631").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.632").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function labourConsultantPanelHTML(){
  return '<section id="labourConsultantPanel" class="consultant-home">'+
  '<div class="consultant-heading"><div><span class="consultant-kicker">IL TUO LAVORO, I TUOI SOLDI</span><h2>Il tuo Consulente del lavoro</h2><p class="hint">Controlla i cedolini in archivio e aggiorna il guadagno in base ai turni registrati. I documenti restano sul dispositivo.</p></div></div>'+
@@ -1665,7 +1664,7 @@ document.addEventListener("click",async e=>{
   // La competenza scelta nell'archivio governa l'intera analisi, non il mese corrente della schermata Turni.
   const selectedMonth=$("archiveMonthFilter")?.value||S.month;
   if(!/^\d{4}-\d{2}$/.test(selectedMonth))throw new Error("Seleziona una competenza valida prima dell'analisi.");
-  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.631");
+  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.632");
   const archived=await withPayrollArchive(async archive=>{
    const docs=await archive.list({month:selectedMonth});
    const entries=await Promise.all(docs.map(async doc=>({doc,extraction:await archive.getExtraction(doc.id)})));
@@ -1696,7 +1695,7 @@ document.addEventListener("click",async e=>{
   const legacyPayrollMatches=monthFromLabel(X.payrollItemsMeta?.month||X.payrollItemsMeta?.payroll_month)===selectedMonth;
   const legacyPayroll=legacyPayrollMatches?{profile:{cnel:X.payrollItemsMeta?.cnel||"HV17",level:X.payrollItemsMeta?.level||S.profile?.level||""},values:{paga_base:S.params?.paga_base??null,scatti:S.params?.scatti??null},attendance:X.payrollAttendance||null,payrollItems:Array.isArray(X.payrollItems)?X.payrollItems:[]}:null;
   let payrollSource=archivedPayroll||legacyPayroll;
-  const monthSupplementModule=await import("./src/core/payroll/consultant-payroll-month-supplement.mjs?v=3.631");
+  const monthSupplementModule=await import("./src/core/payroll/consultant-payroll-month-supplement.mjs?v=3.632");
   const monthSupplements=monthSupplementModule.selectConsultantPayrollMonthSupplements({
    archivedPayroll,legacyMatches:legacyPayrollMatches,
    legacyExtra:{payrollLocalTaxes:X.payrollLocalTaxes,leavePayslip:X.leavePayslip}
@@ -1710,7 +1709,7 @@ document.addEventListener("click",async e=>{
     const refreshedPayroll=await withPayrollArchive(async archive=>{
      const original=await archive.get(archivedPayrollEntry.doc.id);
      if(!original?.blob)return null;
-     const reader=await import("./local-document-reader.js?v=3.631");
+     const reader=await import("./local-document-reader.js?v=3.632");
      const parsed=await reader.readLocalDocument(original.blob,"p",null);
      const previous=archivedPayrollEntry.extraction.payload||{};
      const items=Array.isArray(parsed.payroll_items)&&parsed.payroll_items.length?parsed.payroll_items:(previous.payrollItems||previous.payroll_items||[]);
@@ -1737,7 +1736,7 @@ document.addEventListener("click",async e=>{
     }
    }catch(error){console.warn("Aggiornamento completo locale del cedolino archiviato non riuscito:",error);}
   }
-  const shiftSourceMerge=await import("./src/core/payroll/consultant-shift-source-merge.mjs?v=3.631");
+  const shiftSourceMerge=await import("./src/core/payroll/consultant-shift-source-merge.mjs?v=3.632");
   const mergedShiftSources=shiftSourceMerge.mergeConsultantShiftSources(
    S.shifts.filter(s=>s.date&&s.date.startsWith(selectedMonth)),archivedShiftRows.filter(s=>s?.date&&s.date.startsWith(selectedMonth))
   );
@@ -1778,7 +1777,7 @@ document.addEventListener("click",async e=>{
     const refreshed=await withPayrollArchive(async archive=>{
      const original=await archive.get(historicalPayrollEntry.doc.id);
      if(!original?.blob)return null;
-     const reader=await import("./local-document-reader.js?v=3.631");
+     const reader=await import("./local-document-reader.js?v=3.632");
      const parsed=await reader.readLocalDocument(original.blob,"p",null);
      const previous=previousPayrollPayload||{};
      const items=Array.isArray(parsed.payroll_items)&&parsed.payroll_items.length?parsed.payroll_items:(previous.payrollItems||previous.payroll_items||[]);
@@ -1803,9 +1802,9 @@ document.addEventListener("click",async e=>{
   if(previousPayrollPayload){
    const previousItems=[...(Array.isArray(previousPayrollPayload.payrollItems)?previousPayrollPayload.payrollItems:Array.isArray(previousPayrollPayload.payroll_items)?previousPayrollPayload.payroll_items:[]),...makeLeaveBalanceItems(previousPayrollPayload.leave)];
    const [ledgerAdapter,classifier,absenceModule]=await Promise.all([
-    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.631"),
-    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.631"),
-    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.631")
+    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.632"),
+    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.632"),
+    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.632")
    ]);
    const previousLedger=ledgerAdapter.adaptParsedPayroll({payroll_items:previousItems,summary:previousPayrollPayload.summary||previousPayrollPayload.payrollSummary||null});
    const previousLineAnalysis=classifier.analyzePayrollLines(previousLedger.lines||[]);
@@ -2042,7 +2041,7 @@ document.addEventListener("click",async e=>{
  finally{button.disabled=false;}
 });
 let shiftAttendanceReconciliationModule=null;
-const shiftAttendanceReconciliationReady=import("./src/core/payroll/shift-attendance-reconciliation.mjs?v=3.631").then(m=>{shiftAttendanceReconciliationModule=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const shiftAttendanceReconciliationReady=import("./src/core/payroll/shift-attendance-reconciliation.mjs?v=3.632").then(m=>{shiftAttendanceReconciliationModule=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function shiftAttendanceReconciliationHTML(){
  if(!shiftAttendanceReconciliationModule||!X.payrollAttendance||!Array.isArray(X.payrollAttendance.days)||!X.payrollAttendance.days.length)return "";
  const monthPrefix=String(S.month||"");
@@ -2129,17 +2128,15 @@ function payrollStatementHTML(c,monthLabel,documentHtml,reconciliationHtml){
 
 let payrollArchiveModule=null;
 async function withPayrollArchive(fn){
- if(!ADMIN)throw new Error("Archivio e consulente sono disponibili soltanto nell’account amministratore.");
- const ownerId=await verifiedAdminOwnerId();
- if(!payrollArchiveModule)payrollArchiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.631");
+ const ownerId=await verifiedLocalOwnerId();
+ if(!payrollArchiveModule)payrollArchiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.632");
  const archive=await payrollArchiveModule.openPayrollArchive({ownerId});
  try{return await fn(archive)}finally{archive.close()}
 }
 let payrollRequestsModule=null;
 async function withPayrollRequests(fn){
- if(!ADMIN)throw new Error("Richieste documenti disponibili soltanto nell’account amministratore.");
- const ownerId=await verifiedAdminOwnerId();
- if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.631");
+ const ownerId=await verifiedLocalOwnerId();
+ if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.632");
  const requests=await payrollRequestsModule.openPayrollDocumentRequests({ownerId});
  try{return await fn(requests)}finally{requests.close()}
 }
@@ -2195,7 +2192,7 @@ document.addEventListener("submit",async e=>{
 });
 document.addEventListener("click",async e=>{
  const copy=e.target.closest&&e.target.closest("[data-request-copy]");
- if(copy){copy.disabled=true;try{if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.631");const rows=await withPayrollRequests(r=>r.list()),item=rows.find(x=>x.id===copy.dataset.requestCopy);if(!item)throw new Error("Richiesta non trovata.");const message=payrollRequestsModule.missingDocumentMessage(item);try{await navigator.clipboard.writeText(message);snack("Testo della richiesta copiato.");}catch(_){window.prompt("Copia il testo della richiesta:",message);}}catch(error){snack(error?.message||"Impossibile preparare il testo.");}finally{copy.disabled=false;}return;}
+ if(copy){copy.disabled=true;try{if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.632");const rows=await withPayrollRequests(r=>r.list()),item=rows.find(x=>x.id===copy.dataset.requestCopy);if(!item)throw new Error("Richiesta non trovata.");const message=payrollRequestsModule.missingDocumentMessage(item);try{await navigator.clipboard.writeText(message);snack("Testo della richiesta copiato.");}catch(_){window.prompt("Copia il testo della richiesta:",message);}}catch(error){snack(error?.message||"Impossibile preparare il testo.");}finally{copy.disabled=false;}return;}
  const close=e.target.closest&&e.target.closest("[data-request-close]");
  if(close){close.disabled=true;try{await withPayrollRequests(r=>r.update(close.dataset.requestClose,{status:"closed"}));await refreshPayrollRequestPanel();snack("Richiesta chiusa nell’archivio locale.");}catch(error){snack(error?.message||"Chiusura non riuscita.");}finally{close.disabled=false;}return;}
 });
@@ -2394,7 +2391,7 @@ try{speechSynthesis.speak(u)}catch(e){return}
 setTimeout(()=>{if(tok!==ob.tok||gotB)return;const ws=[...document.querySelectorAll("#onbc .w")].map(el=>+el.dataset.s);let k=0;ob.hl=setInterval(()=>{if(tok!==ob.tok||k>=ws.length){clearInterval(ob.hl);ob.hl=null;return}mark(ws[k++])},400)},900)}
 function startOnb(){obOpen=true;ob.i=0;ob.voice=false;$("onb").hidden=false;obRender(false)}
 function obRender(sp){const n=SL.length,i=ob.i,c=$("onbc");
-if(i<n){const[ic,t,tx,col]=SL[i];c.innerHTML=`<div class="ill" style="--h:${col}">${ic==="LOGO"?'<svg class="lgbig" role="img" aria-label="Logo"><use href="#lg"/></svg>':ic}</div><h2>${wspans(t,0)}</h2><p>${wspans(tx,t.length+2)}</p><div class="dots">${SL.map((_,k)=>`<i class="${k===i?"on":""}"></i>`).join("")}</div><div class="row" style="justify-content:center"><button data-ob="back"${i?"":" disabled"}>Indietro</button><button class="pri" data-ob="next">${i===n-1?"Continua":"Avanti"}</button></div><div class="row" style="justify-content:center">${window.speechSynthesis?`<button class="ic" data-ob="${ob.voice?"mute":"say"}">${ob.voice?"⏹ Ferma la voce":"🔊 Ascolta"}</button>`:""}<button class="ic" data-ob="skip">Salta la guida</button></div>`;if(sp&&ob.voice)speakSlide()}
+if(i<n){const[ic,t,tx,col]=SL[i];c.innerHTML=`<div class="ill" style="--h:${col}">${ic==="LOGO"?`<svg class="lgbig" role="img" aria-label="Logo"><use href="${X.role==="sicurezza"?"#lg-security":X.role==="portierato"?"#lg-portierato":"#lg"}"/></svg>`:ic}</div><h2>${wspans(t,0)}</h2><p>${wspans(tx,t.length+2)}</p><div class="dots">${SL.map((_,k)=>`<i class="${k===i?"on":""}"></i>`).join("")}</div><div class="row" style="justify-content:center"><button data-ob="back"${i?"":" disabled"}>Indietro</button><button class="pri" data-ob="next">${i===n-1?"Continua":"Avanti"}</button></div><div class="row" style="justify-content:center">${window.speechSynthesis?`<button class="ic" data-ob="${ob.voice?"mute":"say"}">${ob.voice?"⏹ Ferma la voce":"🔊 Ascolta"}</button>`:""}<button class="ic" data-ob="skip">Salta la guida</button></div>`;if(sp&&ob.voice)speakSlide()}
 else c.innerHTML=`<div class="ill" style="--h:#E8710A">📄</div><h2>Carica i tuoi documenti</h2><p>L’app si personalizza leggendo la tua busta paga e il file dei turni (PDF, foto, Excel, CSV, Word). Puoi farlo anche più tardi.</p>${STANDALONE?'<div class="upc"><b>Riconoscimento sul dispositivo</b><span class="hint" id="ob_s0">Il PDF viene letto sul dispositivo. Il documento non viene inviato a servizi AI esterni. Per l’OCR serve una connessione internet per scaricare librerie e modello italiano.</span></div>':""}<div class="upc"><b>1. Busta paga</b><button data-ob="f1">Scegli il file</button><span class="hint" id="ob_s1"></span></div><div class="upc"><b>2. Turni</b><button data-ob="f2">Scegli il file</button><span class="hint" id="ob_s2"></span></div><button class="pri" data-ob="done">Fine, entra nell’app</button>`}
 $("onb").onclick=e=>{const b=e.target.closest&&e.target.closest("[data-ob]");if(!b)return;const a=b.dataset.ob,n=SL.length;
 if(a==="next"){ob.i++;obRender(true)}else if(a==="back"){ob.i=Math.max(0,ob.i-1);obRender(true)}
@@ -2422,7 +2419,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.11"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.631").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.632").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 

@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.632",
+    "d": "2026-12-19",
+    "t": "Stesse schermate per amministratore e collaboratori",
+    "b": "Consulente del lavoro e Documenti sono ora visibili anche ai collaboratori autorizzati: la navigazione è uniforme per tutti. Il logo della guida iniziale segue correttamente la mansione GPG, Sicurezza o Portierato. Restano attivi i controlli di autorizzazione; logiche Turni e Busta paga invariate."
+  },{
     "v": "3.631",
     "d": "2026-12-19",
     "t": "Avvio protetto con turni salvati in formato precedente",
