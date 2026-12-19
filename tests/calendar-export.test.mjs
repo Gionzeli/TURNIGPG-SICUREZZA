@@ -47,7 +47,7 @@ test("night shift ends on the following local date", () => {
     start_time: "22:00",
     end_time: "06:00"
   }), { uid: "turnigpg-night-shift", now: new Date("2026-12-01T10:00:00Z") });
-  assert.match(ics, /DTEND;TZID=Europe\/Rome:20261204T060000/);
+  assert.match(ics, /DTEND:20261204T050000Z/);
 });
 
 test("calendar event exports when optional service address is missing", () => {
