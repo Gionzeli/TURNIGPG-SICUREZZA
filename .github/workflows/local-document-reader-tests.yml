@@ -48,6 +48,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: Generate Android PNG icons for PWA asset checks
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          for role in gpg sicurezza portierato; do
+            convert -background none "icon-${role}.svg" -resize 192x192 "icon-${role}-192.png"
+            convert -background none "icon-${role}.svg" -resize 512x512 "icon-${role}-512.png"
+          done
       - name: Check reader module syntax
         run: |
           cp local-document-reader.js local-document-reader.mjs
