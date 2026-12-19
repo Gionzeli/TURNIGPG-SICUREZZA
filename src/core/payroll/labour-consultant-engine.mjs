@@ -771,10 +771,10 @@ export function buildLabourConsultantReport({
   // La quota giornaliera di rischio del piantonamento fisso diurno è utile
   // esclusivamente per la tredicesima: non va conteggiata come competenza
   // mensile ordinaria né nel progressivo variabile del mese.
-  const thirteenthRiskAccrualCents = lastVerifiedWorkedDate
+  const thirteenthRiskAccrualCents = timeAccrualCutoff
     ? fixedAllowances.items
         .filter(item => item?.code === "risk_allowance_fixed_day" &&
-          /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || "")) && item.date <= lastVerifiedWorkedDate)
+          /^\d{4}-\d{2}-\d{2}$/.test(String(item.date || "")) && item.date <= timeAccrualCutoff)
         .reduce((sum, item) => sum + (Number.isSafeInteger(item.amountCents) ? item.amountCents : 0), 0)
     : null;
   if (ccnl === "HV17" && ["calculated", "calculated_with_pending_components"].includes(monthlySupplements.status) && monthlySupplements.thirteenth && thirteenthRiskAccrualCents !== null) {
