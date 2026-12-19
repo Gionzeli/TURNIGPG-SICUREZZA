@@ -2,6 +2,11 @@ name: Calendar export tests
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/ui/shift-calendar-export.js'
+      - 'tests/calendar-export.test.mjs'
+      - '.github/workflows/calendar-export-tests.yml'
 
 permissions:
   contents: read
