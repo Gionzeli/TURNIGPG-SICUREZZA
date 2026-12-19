@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.613",
+    "d": "2026-12-19",
+    "t": "Consulente: rateo 13ª include le giornate di piantonamento già svolte",
+    "b": "La quota di €0,65 per piantonamento fisso diurno viene conteggiata nella tredicesima sulle sole giornate esplicitamente classificate e già trascorse, anche se il registro presenze non consente ancora di certificare il progressivo fisso mensile. I turni futuri restano esclusi."
+  },
+  {
     "v": "3.612",
     "d": "2026-12-19",
     "t": "Consulente: include l’indennità di piantonamento nel rateo provvisorio",
