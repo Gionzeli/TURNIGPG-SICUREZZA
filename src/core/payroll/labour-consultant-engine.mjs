@@ -63,18 +63,30 @@ function mergeRosterIntoAttendanceRows(rows, rosterRecords) {
   return rows.map(row => {
     const date = String(row?.date || "");
     const status = String(row?.status || "").toLowerCase();
+    // Le diciture generate dal parser per una giornata vuota sono segnaposto,
+    // non una causale dello statino: non devono impedire l'integrazione del PDF turni.
+    const genericStatus = /^(?:nessuna presenza(?: o causale)?(?: indicata| registrata| rilevata| disponibile)?|presenza o causale registrata)$/.test(status);
     const hasSourceEvidence =
       (Number.isFinite(Number(row?.ordinary_hours)) && Number(row.ordinary_hours) > 0) ||
       (Number.isFinite(Number(row?.overtime_hours)) && Number(row.overtime_hours) > 0) ||
       (Number.isFinite(Number(row?.ferie_hours)) && Number(row.ferie_hours) > 0) ||
       (Number.isFinite(Number(row?.paid_leave_hours)) && Number(row.paid_leave_hours) > 0) ||
       (Array.isArray(row?.codes) && row.codes.length > 0) ||
-      (status && !/^(?:nessuna presenza(?: o causale)?(?: indicata)?|presenza o causale registrata)$/.test(status));
+      (status && !genericStatus);
     if (hasSourceEvidence) return row;
     const roster = byDate.get(date) || [];
     const types = new Set(roster.map(item => String(item?.type || "").toLowerCase()));
-    if (types.has("riposo") || types.has("riposo_compensativo") || types.has("smonto")) {
-      return { ...row, codes: [...(Array.isArray(row.codes) ? row.codes : []), "RIPOSO"], status: "RIPOSO PROGRAMMATO NEL FOGLIO TURNI" };
+    const restRole = roster.map(item => String(item?.rest_role || "").toLowerCase());
+    const compensatoryRest = types.has("riposo_compensativo") || restRole.includes("compensatory_rest");
+    const weeklyRest = types.has("riposo") || restRole.includes("weekly_rest");
+    if (compensatoryRest) {
+      return { ...row, codes: [...(Array.isArray(row.codes) ? row.codes : []), "RIPOSO_COMPENSATIVO"], status: "RIPOSO COMPENSATIVO PROGRAMMATO NEL FOGLIO TURNI" };
+    }
+    if (weeklyRest) {
+      return { ...row, codes: [...(Array.isArray(row.codes) ? row.codes : []), "RIPOSO"], status: "RIPOSO SETTIMANALE PROGRAMMATO NEL FOGLIO TURNI" };
+    }
+    if (types.has("smonto")) {
+      return { ...row, codes: [...(Array.isArray(row.codes) ? row.codes : []), "SMONTO"], status: "SMONTO PROGRAMMATO NEL FOGLIO TURNI" };
     }
     if (types.has("ferie")) {
       return { ...row, codes: [...(Array.isArray(row.codes) ? row.codes : []), "FE"], status: "FERIE PROGRAMMATE NEL FOGLIO TURNI" };
