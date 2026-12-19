@@ -15,16 +15,27 @@
 <img class="mark" src="icon-sicurezza.svg" alt="">
 <h1>Turni Sicurezza</h1>
 <p>Installa l’app con l’icona Turni Sicurezza.</p>
-<button id="install" hidden>Installa app</button>
+<button id="install">Installa app</button>
 <p id="status" class="hint">Se il browser non mostra il pulsante, apri il menu e scegli “Installa app” o “Aggiungi a schermata Home”. Su iPhone/iPad usa Condividi → Aggiungi a Home.</p>
 <a href="./?pwaRole=sicurezza">Apri Turni Sicurezza</a>
 </main>
 <script>
 let promptEvent=null;
 const button=document.getElementById("install"),status=document.getElementById("status");
-window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();promptEvent=event;button.hidden=false;status.textContent="Il browser può installare questa versione con l’icona Turni Sicurezza."});
-button.addEventListener("click",async()=>{if(!promptEvent)return;button.disabled=true;await promptEvent.prompt();const choice=await promptEvent.userChoice;status.textContent=choice.outcome==="accepted"?"Installazione avviata. Apri l’app dall’icona appena creata.":"Installazione non completata. Puoi riprovare dal menu del browser.";promptEvent=null;button.hidden=true});
-window.addEventListener("appinstalled",()=>{status.textContent="App installata. Aprila dalla nuova icona."});
+const manualText="Installazione automatica non disponibile in questa schermata. In Chrome su Android: tocca il menu ⋮ in alto a destra e scegli “Installa app” oppure “Aggiungi a schermata Home”. Se non trovi la voce, apri prima il link “Apri Turni” e riprova dal menu del browser.";
+window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();promptEvent=event;button.textContent="Installa app";status.textContent="Pronta per l’installazione. Tocca il pulsante."});
+button.addEventListener("click",async()=>{
+ if(!promptEvent){status.textContent=manualText;return;}
+ button.disabled=true;
+ try{
+  const event=promptEvent;promptEvent=null;
+  await event.prompt();
+  const choice=await event.userChoice;
+  status.textContent=choice&&choice.outcome==="accepted"?"Richiesta di installazione accettata. Attendi la conferma di Android e poi apri la nuova icona.":"Installazione non completata. Puoi riprovare dal menu ⋮ del browser: “Installa app” o “Aggiungi a schermata Home”.";
+ }catch(error){status.textContent=manualText+" Se il problema continua, aggiorna la pagina e riprova.";}
+ finally{button.disabled=false;}
+});
+window.addEventListener("appinstalled",()=>{status.textContent="App installata. Aprila dalla nuova icona; non eliminare la vecchia app finché non hai verificato i tuoi dati."});
 </script>
 </body>
 </html>

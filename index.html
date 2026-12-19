@@ -946,7 +946,7 @@ main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.634",ADMIN_WA="393923801549";
+const APP_VER="3.635",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -2334,9 +2334,10 @@ let DEFI=null;
 const isIn=()=>{try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}},isIos=()=>/iphone|ipad|ipod/i.test(navigator.userAgent||"");
 function insBar(){const b=$("insbar");let off=false;try{off=localStorage.getItem("tg_ins_off")==="1"}catch(e){}const sh=STANDALONE&&!off&&!isIn();b.hidden=!sh;if(!sh)return;
 $("insmsg").textContent=DEFI?"Aggiungila alla schermata Home: si apre a schermo intero e funziona anche offline.":isIos()?"Su iPhone: tocca Condividi e poi “Aggiungi a Home”.":"Dal menu del browser scegli “Installa app” o “Aggiungi a Home”.";$("insgo").hidden=false}
-$("insgo").onclick=()=>{const role=["gpg","sicurezza","portierato"].includes(X.role)?X.role:"gpg";location.href="install-"+role+".html"};$("insno").onclick=()=>{try{localStorage.setItem("tg_ins_off","1")}catch(e){}insBar()};
+async function startRoleInstall(){const role=["gpg","sicurezza","portierato"].includes(X.role)?X.role:"gpg";if(DEFI){const event=DEFI;DEFI=null;try{await event.prompt();const choice=await event.userChoice;insBar();snack(choice&&choice.outcome==="accepted"?"Richiesta di installazione accettata. Attendi la conferma di Android.":"Installazione non completata. Puoi usare la pagina guidata.");return}catch(error){snack("Installazione automatica non disponibile: apro le istruzioni.");}}location.href="install-"+role+".html"}
+$("insgo").onclick=startRoleInstall;$("insno").onclick=()=>{try{localStorage.setItem("tg_ins_off","1")}catch(e){}insBar()};
 try{window.addEventListener&&window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();DEFI=e;extra();insBar()});window.addEventListener&&window.addEventListener("appinstalled",()=>{DEFI=null;insBar()})}catch(e){}
-document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-install]")){const role=["gpg","sicurezza","portierato"].includes(X.role)?X.role:"gpg";location.href="install-"+role+".html"}});
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-install]")){e.preventDefault();startRoleInstall()}});
 function mergeUpdates(items){const all=[...STATIC_UPD,...(Array.isArray(items)?items:[]).filter(u=>!String(u.id||"").startsWith("s"))],seen=new Set(),ver=u=>String(u.v||"0").split(".").map(n=>parseInt(n,10)||0);UPD=all.filter(u=>{const k=String(u.v||"")+"|"+String(u.t||"");if(seen.has(k))return false;seen.add(k);return true}).sort((x,y)=>{const a=ver(x),b=ver(y);for(let i=0;i<Math.max(a.length,b.length);i++){const d=(b[i]||0)-(a[i]||0);if(d)return d}return(y.d||0)-(x.d||0)}).slice(0,1);renderUpd()}
 async function loadUpd(){try{const r=await fetch("updates.json?rev=20261219-3630",{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);const a=await r.json();if(!Array.isArray(a))throw new Error("Elenco aggiornamenti non valido");STATIC_UPD=a.map((u,i)=>({id:"s"+i,...u}));mergeUpdates(UPD)}catch(e){console.warn("Aggiornamenti locali non caricati",e);mergeUpdates(UPD)}}
 const ROLES={gpg:"guardia particolare giurata (GPG)",sicurezza:"addetto alla sicurezza",portierato:"addetto al portierato"};
@@ -2359,6 +2360,7 @@ function applyRole(){
  document.title=identity.label;
  const theme=$("app-theme-color");if(theme)theme.content=identity.theme;
  const manifest=$("app-manifest");if(manifest&&manifest.getAttribute("href")!==identity.manifest)manifest.setAttribute("href",identity.manifest);
+ const roleInstallLink=$("roleInstallLink");if(roleInstallLink){roleInstallLink.href="install-"+role+".html";roleInstallLink.hidden=false;roleInstallLink.textContent="Installa Turni "+(role==="gpg"?"GPG":role==="sicurezza"?"Sicurezza":"Portierato");}
  const favicon=$("app-favicon");if(favicon)favicon.setAttribute("href",identity.icon);
  const appleIcon=$("app-apple-icon");if(appleIcon)appleIcon.setAttribute("href",identity.icon);
  const apple=$("app-short-title");if(apple)apple.content=identity.label;
@@ -2434,7 +2436,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.11"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.634").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.635").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 

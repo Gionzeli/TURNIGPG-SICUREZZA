@@ -1,20 +1,29 @@
 [
   {
+    "v": "3.635",
+    "d": "2026-12-19",
+    "t": "Installazione app corretta e collegamento visibile",
+    "b": "Reso sempre visibile il pulsante nelle pagine di installazione, con istruzioni alternative quando Android non espone la finestra automatica. Gestiti errori e nuovi tentativi. Corretto anche il collegamento nella sezione Aggiornamenti in base alla mansione. Nessuna modifica o cancellazione dei dati locali; logiche Turni e Busta paga invariate."
+  },
+  {
     "v": "3.634",
     "d": "2026-12-19",
     "t": "Installazione guidata della nuova icona per chi usa già l’app",
     "b": "Nella sezione Aggiornamenti compare il collegamento automatico alla pagina di installazione corrispondente alla mansione già salvata (GPG, Sicurezza o Portierato). La nuova icona viene aggiunta come app distinta: i dati locali restano sullo stesso dispositivo e non vanno cancellati. Verificare la nuova icona prima di rimuovere quella precedente."
-  },  {
+  },
+  {
     "v": "3.633",
     "d": "2026-12-19",
     "t": "Icone e nomi Home distinti per mansione",
     "b": "Corrette le identità installabili Android: Turni GPG blu, Turni Sicurezza verde e Turni Portierato azzurro. Aggiornati manifest, icone e pagine di installazione dedicate; nessuna modifica alle logiche Turni, Busta paga o Consulente."
-  },{
+  },
+  {
     "v": "3.632",
     "d": "2026-12-19",
     "t": "Stesse schermate per amministratore e collaboratori",
     "b": "Consulente del lavoro e Documenti sono ora visibili anche ai collaboratori autorizzati: la navigazione è uniforme per tutti. Il logo della guida iniziale segue correttamente la mansione GPG, Sicurezza o Portierato. Restano attivi i controlli di autorizzazione; logiche Turni e Busta paga invariate."
-  },{
+  },
+  {
     "v": "3.631",
     "d": "2026-12-19",
     "t": "Avvio protetto con turni salvati in formato precedente",
