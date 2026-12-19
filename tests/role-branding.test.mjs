@@ -29,12 +29,23 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.631"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.631'));
+  assert.ok(html.includes('const APP_VER="3.632"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.632'));
 });
 
 
 test("il calendario gestisce tipologie turno legacy non riconosciute", () => {
   assert.ok(html.includes('(CI[s.type]||CI.turno)[0]'));
   assert.ok(html.includes('(CI[L[0].type]||CI.turno)[1]'));
+});
+
+
+test("Consulente e Documenti sono disponibili anche ai collaboratori autorizzati", () => {
+  assert.ok(html.includes("// Consulente e Documenti sono disponibili a tutti i collaboratori autorizzati: stessa app dell’amministratore."));
+  assert.ok(html.includes('if(b.dataset.p==="consulente"||b.dataset.p==="skill")b.hidden=false;'));
+  assert.ok(!html.includes('if((p==="consulente"||p==="skill")&&!ADMIN&&!STANDALONE)p="gate";'));
+});
+
+test("il logo della guida iniziale segue la mansione del profilo", () => {
+  assert.ok(html.includes('X.role==="sicurezza"?"#lg-security":X.role==="portierato"?"#lg-portierato":"#lg"'));
 });
