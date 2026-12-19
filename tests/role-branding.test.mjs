@@ -60,3 +60,12 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
   assert.ok(!html.includes("Archivio e consulente sono disponibili soltanto nell’account amministratore"));
   assert.ok(!html.includes("Richieste documenti disponibili soltanto nell’account amministratore"));
 });
+
+
+test("la barra principale contiene le cinque sezioni comuni", () => {
+  for (const page of ["turni", "paga", "consulente", "skill"]) {
+    assert.ok(html.includes(`data-p="${page}"`), `sezione mancante: ${page}`);
+  }
+  assert.ok(html.includes('id="navMoreToggle"'));
+  assert.ok(html.includes('id="navMorePanel"'));
+});
