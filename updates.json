@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.639",
+    "d": "2026-12-19",
+    "t": "Aggiornamento forzato delle icone GPG, Sicurezza e Portierato",
+    "b": "Rinnovati gli indirizzi delle tre icone e dei manifest con versione dedicata, così Chrome non riutilizza le risorse grafiche precedenti dalla cache. Ogni mansione mantiene il proprio colore, nome e simbolo. Nessuna modifica ai dati locali, ai turni o alle buste paga."
+  },
+  {
     "v": "3.638",
     "d": "2026-12-19",
     "t": "Corretto il caricamento diretto delle pagine di installazione",
