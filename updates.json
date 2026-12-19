@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.621",
+    "d": "2026-12-19",
+    "t": "Consulente: recupero totali ufficiali e dati contrattuali",
+    "b": "Il Consulente usa anche i totali ufficiali già archiviati separatamente dalle righe del cedolino, recupera le date di assunzione/cessazione anche dai campi estratti e normalizza i formati data italiani. Le causali future non vengono mostrate nel controllo aggiornato a oggi. Lettori Turni e Busta paga invariati."
+  },
+  {
     "v": "3.620",
     "d": "2026-12-19",
     "t": "Consulente: usa lo storico per completare i dati contrattuali",
