@@ -31,6 +31,7 @@ import { calculateHv17MonthlyFixedEntitlement, calculateHv17FixedAccrualToDate }
 import { analyzeHv17GpgPaidPauses } from "./hv17-gpg-paid-pauses.mjs";
 import { calculateHv17MonthlySupplements } from "./hv17-monthly-supplements.mjs";
 import { DOCUMENT_LEARNING_ARCHIVE } from "../../../document-learning-archive.js";
+import { CONSULTANT_TRAINING, buildConsultantTrainingStatus } from "./consultant-training-manual.mjs";
 
 
 function applicableHv17KnowledgeRules({ section, level, date }) {
@@ -833,9 +834,24 @@ export function buildLabourConsultantReport({
     note: "Quadro riepilogativo di controllo documentale. Le differenze di presenza o quantità richiedono verifica e non costituiscono da sole prova di credito o errore retributivo."
   };
 
+  const consultantTraining = buildConsultantTrainingStatus({
+    ccnl, section, level, competenceDate,
+    applicableRules: applicableKnowledgeRules,
+    attendance: attendanceCheck,
+    payroll,
+    taxes: taxSummary,
+    expectedVsPaid,
+    shiftEvidence: payrollShiftEvidence,
+    overtimeEvidence: payrollQuantityEvidence,
+    workedRestEvidence: payrollRestQuantityEvidence,
+    absenceEvidence: payrollAbsenceEvidence,
+    absenceProgression: payrollAbsenceProgression
+  });
+
   return {
     schema: "turnigpg.labour-consultant-report.v1",
     generatedFor: { ccnl, section, level: String(level).trim(), competenceDate },
+    training: { manual: CONSULTANT_TRAINING, status: consultantTraining },
     referenceLibrary: {
       schema: DOCUMENT_LEARNING_ARCHIVE.knowledgeBase.schema,
       id: DOCUMENT_LEARNING_ARCHIVE.id,
