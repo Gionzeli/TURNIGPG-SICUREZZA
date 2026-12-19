@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.618",
+    "d": "2026-12-19",
+    "t": "Consulente: correzione verifica automatica e rilascio integrato",
+    "b": "Consolidata la correzione del riepilogo del cedolino e dei subtotali fiscali/previdenziali, semplificata la visualizzazione delle pause e chiarita la distinzione tra giornate con turno lavorato e giornate complessivamente presenti nelle fonti. Verifica automatica allineata al testo aggiornato. Lettori Turni e Busta paga invariati."
+  },
+  {
     "v": "3.617",
     "d": "2026-12-19",
     "t": "Consulente: riepilogo cedolino e verifiche più chiari",
