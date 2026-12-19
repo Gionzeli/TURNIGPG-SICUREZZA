@@ -32,3 +32,9 @@ test("versione visualizzata e registrazione service worker sono allineate", () =
   assert.ok(html.includes('const APP_VER="3.631"'));
   assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.631'));
 });
+
+
+test("il calendario gestisce tipologie turno legacy non riconosciute", () => {
+  assert.ok(html.includes('(CI[s.type]||CI.turno)[0]'));
+  assert.ok(html.includes('(CI[L[0].type]||CI.turno)[1]'));
+});
