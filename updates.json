@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.610",
+    "d": "2026-12-19",
+    "t": "Consulente: lettura completa dello statino archiviato e ratei HV17",
+    "b": "Il Consulente rilegge una sola volta, in locale, il PDF cedolino già conservato e aggiorna l'estrazione completa, includendo lo statino presenze su tutte le pagine e i totali ufficiali. Riconosce le date di assunzione/cessazione stampate nel cedolino. I ratei 13ª/14ª vengono calcolati anche sulla base fissa già verificata, con avviso se restano componenti condizionate. Archivio HV17 aggiornato con artt. 64 e 113 e distinzione dell'indennità di €0,65 per il solo piantonamento fisso diurno utile alla tredicesima. Lettore turni invariato; il lettore cedolino mantiene le stesse regole economiche e migliora solo l'aggancio dello statino multipagina."
+  },
+  {
     "v": "3.609",
     "d": "2026-12-19",
     "t": "Consulente: ore mostrate in ore e minuti",
