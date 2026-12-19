@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.636"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.636'));
+  assert.ok(html.includes('const APP_VER="3.637"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.637'));
 });
 
 
@@ -80,4 +80,12 @@ test("installazione da Aggiornamenti apre Chrome su Android", () => {
   assert.ok(html.includes("package=com.android.chrome"));
   assert.ok(html.includes('roleInstallLink.href=roleInstallTarget(installRole)'));
   assert.ok(html.includes('location.href=roleInstallTarget(role)'));
+});
+
+test("Aggiornamenti mostra i tre URL completi copiabili delle pagine installazione", () => {
+  for (const url of [
+    "https://gionzeli.github.io/TURNIGPG-SICUREZZA/install-gpg.html",
+    "https://gionzeli.github.io/TURNIGPG-SICUREZZA/install-sicurezza.html",
+    "https://gionzeli.github.io/TURNIGPG-SICUREZZA/install-portierato.html",
+  ]) assert.ok(html.includes(url), `URL installazione mancante: ${url}`);
 });
