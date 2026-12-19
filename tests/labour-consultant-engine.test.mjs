@@ -4,6 +4,8 @@ import { buildLabourConsultantReport } from "../src/core/payroll/labour-consulta
 import { makeSalaryComponent } from "../src/core/payroll/salary-reference.mjs";
 import { calculateHv17MonthlyFixedEntitlement } from "../src/core/payroll/hv17-monthly-fixed-entitlement.mjs";
 
+const archivedMonthlyFixedRule = { id: "HV17-ART113-RETRIBUZIONE-MENSILE", source: "Archivio HV17" };
+
 const salary = makeSalaryComponent({
   id: "HV17-GPG-L4-BASE-TEST",
   ccnl: "HV17",
@@ -915,7 +917,7 @@ function fullMonthRegister(year, month, dayCount, overrides = {}) {
 test("HV17 art. 113 calculates fixed monthly entitlement only from complete month evidence", () => {
   const full = calculateHv17MonthlyFixedEntitlement({
     monthlyFixedCents: 152888, competenceDate: "2026-12-01",
-    attendance: fullMonthRegister(2026, 12, 31)
+    attendance: fullMonthRegister(2026, 12, 31), archivedRule: archivedMonthlyFixedRule
   });
   assert.equal(full.status, "calculated");
   assert.equal(full.fixedEntitlement, 1528.88);
@@ -923,7 +925,7 @@ test("HV17 art. 113 calculates fixed monthly entitlement only from complete mont
   const missing = fullMonthRegister(2026, 12, 31);
   missing.days.pop();
   assert.equal(calculateHv17MonthlyFixedEntitlement({
-    monthlyFixedCents: 152888, competenceDate: "2026-12-01", attendance: missing
+    monthlyFixedCents: 152888, competenceDate: "2026-12-01", attendance: missing, archivedRule: archivedMonthlyFixedRule
   }).status, "incomplete");
 });
 
@@ -934,7 +936,7 @@ test("HV17 art. 113 deducts only explicit unpaid quantities and does not deduct 
     "2026-12-05": { causale: "Ferie", ferie_hours: 8 }
   });
   const result = calculateHv17MonthlyFixedEntitlement({
-    monthlyFixedCents: 152888, competenceDate: "2026-12-01", attendance
+    monthlyFixedCents: 152888, competenceDate: "2026-12-01", attendance, archivedRule: archivedMonthlyFixedRule
   });
   const expected = Math.round(152888 / 26) + Math.round(152888 / 173 * 2);
   assert.equal(result.status, "calculated");
