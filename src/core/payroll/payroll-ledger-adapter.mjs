@@ -62,7 +62,7 @@ export function adaptParsedPayroll(parsed = {}) {
     rounding: rounding ? moneyOrNull(rounding.adjustment) : null
   };
 
-  const missingOfficial = Object.entries(summary).filter(([key, value]) => value === null && key !== "rounding").map(([key]) => key);
+  const missingOfficial = ["grossCompetence", "totalWithholding", "netPay"].filter(key => summary[key] === null);
   if (missingOfficial.length) warnings.push("Riepilogo ufficiale incompleto: " + missingOfficial.join(", ") + ". Il controllo netto rimane incompleto; non vengono ricostruiti totali dai dettagli.");
   const reconciliation = reconcilePayslip({ summary, lines, lineItemsAreDetailOnly: false });
 
