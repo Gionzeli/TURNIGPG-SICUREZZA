@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.631",
+    "d": "2026-12-19",
+    "t": "Avvio protetto con turni salvati in formato precedente",
+    "b": "Il calendario gestisce in sicurezza tipologie di turno non riconosciute nei dati locali più vecchi, evitando che un valore mancante blocchi l’apertura. Nessun turno viene cancellato o modificato; logiche Turni e Busta paga invariate."
+  },
+  {
     "v": "3.630",
     "d": "2026-12-19",
     "t": "Logo coerente con la mansione selezionata",
