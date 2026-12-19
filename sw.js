@@ -32,7 +32,8 @@ self.addEventListener("fetch", event => {
   };
   // Le pagine installer devono essere servite direttamente da GitHub Pages:
   // non consentire al fallback offline della PWA di sostituirle con index.html.
-  if (request.mode === "navigate" && /\\/install-(gpg|sicurezza|portierato)\\.html$/.test(url.pathname)) return;
+  const isRoleInstaller = ["/install-gpg.html", "/install-sicurezza.html", "/install-portierato.html"].some(path => url.pathname.endsWith(path));
+  if (request.mode === "navigate" && isRoleInstaller) return;
   if (request.mode === "navigate") {
     event.respondWith(fetch(request, { cache: "no-store" }).then(save)
       .catch(() => caches.open(VERSION).then(cache => cache.match(request)
