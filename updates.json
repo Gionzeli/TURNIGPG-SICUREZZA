@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.619",
+    "d": "2026-12-19",
+    "t": "Consulente: recupero automatico dei dati di assunzione dall’archivio",
+    "b": "Il Consulente recupera data di assunzione e cessazione dai cedolini già archiviati, inclusi quelli dei mesi precedenti, e li passa al calcolo dei ratei di tredicesima/quattordicesima. Aggiornata la migrazione locale delle estrazioni storiche per acquisire i campi mancanti senza chiedere nuovamente i documenti. Lettori Turni e Busta paga invariati."
+  },
+  {
     "v": "3.618",
     "d": "2026-12-19",
     "t": "Consulente: correzione verifica automatica e rilascio integrato",
