@@ -30,6 +30,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Run role branding regression tests
+        run: node --experimental-default-type=module --test tests/role-branding.test.mjs
+
       - name: Run document reader regression tests
         run: node --experimental-default-type=module --test tests/local-document-reader.test.mjs
       - name: Run privacy redaction regression tests
