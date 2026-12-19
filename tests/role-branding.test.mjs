@@ -4,16 +4,23 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
-test("ogni mansione ha un logo piccolo e grande dedicato", () => {
+function symbolMarkup(id) {
+  const start = html.indexOf(`<symbol id="${id}"`);
+  assert.notEqual(start, -1, `simbolo mancante: ${id}`);
+  const end = html.indexOf("</symbol>", start);
+  assert.notEqual(end, -1, `simbolo non chiuso: ${id}`);
+  return html.slice(start, end);
+}
+
+test("ogni mansione ha loghi piccoli e grandi con il proprio colore", () => {
   for (const [role, color, small, large] of [
-    ["gpg", "#155EEF", "#lgm", "#lg"],
-    ["sicurezza", "#087A50", "#lgm-security", "#lg-security"],
-    ["portierato", "#087FA5", "#lgm-portierato", "#lg-portierato"],
+    ["gpg", "#155EEF", "lgm", "lg"],
+    ["sicurezza", "#087A50", "lgm-security", "lg-security"],
+    ["portierato", "#087FA5", "lgm-portierato", "lg-portierato"],
   ]) {
-    assert.ok(html.includes(`<symbol id="${small.slice(1)}"`), `logo piccolo mancante: ${role}`);
-    assert.ok(html.includes(`<symbol id="${large.slice(1)}"`), `logo grande mancante: ${role}`);
-    assert.ok(html.includes(`fill="${color}"`), `colore non presente: ${role}`);
-    assert.ok(html.includes(`symbol:"${small}",bigSymbol:"${large}"`), `associazione logo errata: ${role}`);
+    assert.ok(symbolMarkup(small).includes(`fill="${color}"`), `colore logo piccolo errato: ${role}`);
+    assert.ok(symbolMarkup(large).includes(`fill="${color}"`), `colore logo grande errato: ${role}`);
+    assert.ok(html.includes(`symbol:"#${small}",bigSymbol:"#${large}"`), `associazione logo errata: ${role}`);
   }
 });
 
