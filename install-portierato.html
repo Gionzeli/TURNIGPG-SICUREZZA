@@ -36,6 +36,14 @@ button.addEventListener("click",async()=>{
  finally{button.disabled=false;}
 });
 window.addEventListener("appinstalled",()=>{status.textContent="App installata. Aprila dalla nuova icona; non eliminare la vecchia app finché non hai verificato i tuoi dati."});
+
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js?v=turnigpg-tg-v3.640", { scope: "./" })
+      .then(registration => registration.update().catch(() => {}))
+      .catch(() => { status.textContent = manualText + " Se necessario, apri prima la pagina principale dell'app e poi torna qui."; });
+  });
+}
 </script>
 </body>
 </html>
