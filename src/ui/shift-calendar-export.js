@@ -24,8 +24,24 @@ function isValidCalendarDate(value) {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
-function localDateTime(dateValue, timeValue) {
-  return dateValue.replace(/-/g, "") + "T" + timeValue.replace(":", "") + "00";
+function localDateTimeUtc(dateValue, timeValue) {
+  const [year, month, day] = dateValue.split("-").map(Number);
+  const [hour, minute] = timeValue.split(":").map(Number);
+  const desired = Date.UTC(year, month - 1, day, hour, minute);
+  let instant = desired;
+  const formatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+  });
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const parts = Object.fromEntries(formatter.formatToParts(new Date(instant))
+      .filter(part => part.type !== "literal").map(part => [part.type, Number(part.value)]));
+    const represented = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
+    const correction = desired - represented;
+    if (!correction) break;
+    instant += correction;
+  }
+  return new Date(instant).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
 }
 
 function foldLine(line) {
@@ -78,30 +94,12 @@ export function buildShiftCalendarEvent(shift, { now = new Date(), uid = globalT
     "PRODID:-//Turni GPG//Promemoria turni//IT",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    "BEGIN:VTIMEZONE",
-    "TZID:" + TIME_ZONE,
-    "X-LIC-LOCATION:" + TIME_ZONE,
-    "BEGIN:DAYLIGHT",
-    "TZOFFSETFROM:+0100",
-    "TZOFFSETTO:+0200",
-    "TZNAME:CEST",
-    "DTSTART:19700329T020000",
-    "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU",
-    "END:DAYLIGHT",
-    "BEGIN:STANDARD",
-    "TZOFFSETFROM:+0200",
-    "TZOFFSETTO:+0100",
-    "TZNAME:CET",
-    "DTSTART:19701025T030000",
-    "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU",
-    "END:STANDARD",
-    "END:VTIMEZONE",
     "BEGIN:VEVENT",
     "UID:" + safeUid + "@turnigpg",
     "DTSTAMP:" + stamp,
     "SEQUENCE:" + Math.max(0, Number(sequence) || 0),
-    "DTSTART;TZID=" + TIME_ZONE + ":" + localDateTime(shift.date, shift.start_time),
-    "DTEND;TZID=" + TIME_ZONE + ":" + localDateTime(endDate, shift.end_time),
+    "DTSTART:" + localDateTimeUtc(shift.date, shift.start_time),
+    "DTEND:" + localDateTimeUtc(endDate, shift.end_time),
     "SUMMARY:" + summary,
     "LOCATION:" + location,
     "DESCRIPTION:" + description,
@@ -151,6 +149,34 @@ async function deliverCalendarFile(calendar, filename) {
   return { method: "download" };
 }
 
+export function buildGoogleCalendarEventUrl(shift) {
+  if (!shift || typeof shift !== "object" || !isValidCalendarDate(shift.date)) {
+    throw new TypeError("Data del turno non valida.");
+  }
+  const timePattern = /^(?:[01]\\d|2[0-3]):[0-5]\\d$/;
+  if (!timePattern.test(shift.start_time ?? "") || !timePattern.test(shift.end_time ?? "")) {
+    throw new TypeError("Per creare l’evento servono ora di inizio e fine.");
+  }
+  const post = typeof shift.post === "string" ? shift.post.trim() : "";
+  if (!post) throw new TypeError("Inserisci la postazione del servizio prima di creare l’evento.");
+  const [sh, sm] = shift.start_time.split(":").map(Number);
+  const [eh, em] = shift.end_time.split(":").map(Number);
+  const endDate = eh * 60 + em <= sh * 60 + sm ? addOneDay(shift.date) : shift.date;
+  const datePart = value => value.replace(/-/g, "");
+  const timePart = value => value.replace(":", "") + "00";
+  const dates = datePart(shift.date) + "T" + timePart(shift.start_time) + "/" +
+    datePart(endDate) + "T" + timePart(shift.end_time);
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: "Turno - " + post,
+    dates,
+    ctz: TIME_ZONE,
+    details: "Servizio: " + post + (shift.address ? "\\nIndirizzo: " + shift.address : ""),
+    location: shift.address ? post + ", " + shift.address : post
+  });
+  return "https://calendar.google.com/calendar/render?" + params.toString();
+}
+
 export function downloadShiftCalendarEvent(shift) {
   const calendar = buildShiftCalendarEvent(shift);
   return deliverCalendarFile(calendar, "turno-" + shift.date + "-" + (shift.start_time || "").replace(":", "") + ".ics");
@@ -179,16 +205,14 @@ export function buildShiftCalendarBatch(entries, { now = new Date() } = {}) {
     const stableUid = typeof shift.id === "string" ? "turnigpg-" + shift.id.replace(/[^A-Za-z0-9_-]/g, "") : undefined;
     return buildShiftCalendarEvent(shift, { now, sequence, uid: stableUid });
   });
-  const timezone = extractCalendarComponent(calendars[0], "VTIMEZONE");
   const events = calendars.map(calendar => extractCalendarComponent(calendar, "VEVENT"));
-  if (!timezone || events.some(event => !event)) throw new Error("Non è stato possibile preparare tutti gli eventi.");
+  if (events.some(event => !event)) throw new Error("Non è stato possibile preparare tutti gli eventi.");
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//Turni GPG//Promemoria turni//IT",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    timezone,
     ...events,
     "END:VCALENDAR",
     ""
