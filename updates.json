@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.615",
+    "d": "2026-12-19",
+    "t": "Consulente: prima i documenti individuali, poi l’archivio HV17",
+    "b": "Resa esplicita nel motore la gerarchia di lavoro: i fatti e le quantità vengono dai documenti individuali archiviati; le regole vengono cercate prima nella knowledge base, nel registro fonti, nel manifest e nei PDF HV17 già distribuiti. I PDF aiutano a interpretare e verificare, ma non provano presenze o importi del singolo lavoratore. Se l’archivio non risolve il dubbio, il risultato resta da verificare e viene indicata la fonte da approfondire. Confermata la presenza nell’archivio dell’accordo integrativo 2024, delle tabelle, del DD Ministeriale 50/2024 e delle istruzioni 730/2026. Lettori Turni e Busta paga invariati."
+  },
+  {
     "v": "3.614",
     "d": "2026-12-19",
     "t": "Consulente: corregge riepilogo ore e copertura delle fonti",
