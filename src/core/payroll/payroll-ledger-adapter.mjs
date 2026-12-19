@@ -5,7 +5,17 @@
  */
 import { reconcilePayslip } from "./payroll-ledger.mjs";
 
-const moneyOrNull = value => value === null || value === undefined || value === "" ? null : value;
+const moneyOrNull = value => {
+  if (value === null || value === undefined || value === "") return null;
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value !== "string") return value;
+  let raw = value.trim().replace(/[€\s\u00a0]/g, "");
+  if (!raw) return null;
+  if (/^-?\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(raw)) raw = raw.replace(/\./g, "").replace(",", ".");
+  else if (/^-?\d+,\d{1,2}$/.test(raw)) raw = raw.replace(",", ".");
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) ? parsed : value;
+};
 
 function findSummary(items, labelPattern, field) {
   const item = items.find(row => labelPattern.test(String(row.label || "")));
