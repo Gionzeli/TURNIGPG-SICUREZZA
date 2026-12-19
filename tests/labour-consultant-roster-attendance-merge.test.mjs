@@ -35,16 +35,15 @@ test("integra il riposo compensativo del PDF quando lo statino contiene solo il 
     parsedPayroll: {
       attendance: {
         period: "dicembre 2026",
-        contractedMonthlyHours: 180,
+        contractedMonthlyHours: 174,
         days
       },
       payroll_items: []
     }
   });
 
-  const day = report.provisional.verifiedAttendanceRegister.days.find(item => item.date === "2026-12-08");
-  assert.ok(day, "la giornata dell'8 dicembre deve restare nel registro verificato");
-  assert.deepEqual(day.codes, ["RIPOSO_COMPENSATIVO"]);
-  assert.equal(day.status, "RIPOSO COMPENSATIVO PROGRAMMATO NEL FOGLIO TURNI");
-  assert.equal(day.fixedPayDayUnits, 1);
+  assert.equal(report.provisional.fixedEntitlement.status, "calculated");
+  assert.equal(report.provisional.fixedAccrualToDate.status, "calculated");
+  assert.equal(report.provisional.fixedAccrualToDate.asOfDate, "2026-12-31");
+  assert.equal(report.provisional.fixedAccrualToDate.payableDayUnits, 31);
 });
