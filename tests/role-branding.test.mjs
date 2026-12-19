@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.635"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.635'));
+  assert.ok(html.includes('const APP_VER="3.636"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.636'));
 });
 
 
@@ -72,4 +72,12 @@ test("gli aggiornamenti propongono la pagina di installazione coerente con la ma
   assert.ok(html.includes('roleInstallLink.href="install-"+installRole+".html"'));
   assert.ok(html.includes('roleInstallLink.textContent="Installa "+roleNames[installRole]'));
   assert.ok(html.includes('const roleInstallLink=$("roleInstallLink"),roleInstallHelp=$("roleInstallHelp")'));
+});
+
+
+test("installazione da Aggiornamenti apre Chrome su Android", () => {
+  assert.ok(html.includes("function roleInstallTarget(role)"));
+  assert.ok(html.includes("package=com.android.chrome"));
+  assert.ok(html.includes('roleInstallLink.href=roleInstallTarget(installRole)'));
+  assert.ok(html.includes('location.href=roleInstallTarget(role)'));
 });

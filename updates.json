@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.636",
+    "d": "2026-12-19",
+    "t": "Apertura dell’installazione in Chrome dagli Aggiornamenti",
+    "b": "Il collegamento per la nuova icona apre direttamente Chrome su Android, così la procedura di installazione non resta intrappolata nella schermata PWA senza barra del browser. Se il prompt automatico non è disponibile, Chrome resta aperto per completare l’aggiunta dal suo menu. Nessuna modifica o cancellazione dei dati locali; logiche Turni e Busta paga invariate."
+  },
+  {
     "v": "3.635",
     "d": "2026-12-19",
     "t": "Installazione app corretta e collegamento visibile",
