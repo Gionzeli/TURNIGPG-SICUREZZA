@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.623",
+    "d": "2026-12-19",
+    "t": "Riconoscimento robusto dei totali del cedolino",
+    "b": "Migliorato il recupero dei totali ufficiali quando etichetta e importo sono separati su righe adiacenti; riconosciute ulteriori diciture del netto e corretto il riconoscimento delle date contrattuali. Rilettura locale degli archivi alla versione 7. Lettori Turni e Busta paga invariati."
+  },
+  {
     "v": "3.622",
     "d": "2026-12-19",
     "t": "Collegamento dei totali ufficiali al Consulente",
