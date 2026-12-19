@@ -35,6 +35,27 @@ test("does not invent totals when parser omitted official summary", () => {
   assert.ok(result.warnings.some(w => /Riepilogo ufficiale incompleto/.test(w)));
 });
 
+test("uses explicit archived summary fields when totals are not repeated as payroll rows", () => {
+  const result = adaptParsedPayroll({
+    summary: {
+      grossCompetence: "2.234,43",
+      totalWithholding: "592,00",
+      netPay: "1.643,00",
+      socialContributions: "279,56",
+      irpefWithholding: "463,58",
+      substituteTaxWithholding: "11,01"
+    },
+    payroll_items: [{ code: "A1", label: "Retribuzione", competence: 900 }]
+  });
+  assert.equal(result.summary.grossCompetence, 2234.43);
+  assert.equal(result.summary.totalWithholding, 592);
+  assert.equal(result.summary.netPay, 1643);
+  assert.equal(result.summary.socialContributions, 279.56);
+  assert.equal(result.summary.irpefWithholding, 463.58);
+  assert.equal(result.summary.substituteTaxWithholding, 11.01);
+  assert.equal(result.reconciliation.arithmetic.status, "balanced");
+});
+
 test("keeps all parser rows and never silently deduplicates possible repeats", () => {
   const result = adaptParsedPayroll({
     payroll_items: [
