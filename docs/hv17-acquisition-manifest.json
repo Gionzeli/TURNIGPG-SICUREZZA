@@ -131,7 +131,10 @@
       "bytes": 3091572,
       "sha256": "823f6c9aae9f90006c234eeb2966493f4c6b70480a40443e3d62a27360de483a",
       "acquiredAt": "2026-12-18T20:40:17.024525+00:00",
-      "verification": "PDF signature and SHA-256 verified"
+      "verification": "PDF signature and SHA-256 verified",
+      "alternateOfficialPdfUrl": "https://www.lavoro.gov.it/media/88042",
+      "alternateOfficialPdfTitle": "Ministero del Lavoro – copia PDF ufficiale DD n.50/2024",
+      "alternateOfficialPdfUse": "Riscontro ufficiale del medesimo decreto già archiviato in PDF da fonte ASSIV; non creare un duplicato."
     },
     {
       "id": "ccnl-2014-definitive",
@@ -770,15 +773,19 @@
   "signedAgreementsArchivedCount": 19,
   "documentsFailedCount": 0,
   "acquisitionResearchLog": {
-    "lastUpdated": "2026-12-18",
-    "summary": "Nuova ricerca mirata sulle otto copie autonome mancanti. Nessun nuovo PDF autonomo firmato è stato reperito e validato; la coda resta aperta. Le pagine HTML Filcams e il testo coordinato IlCCNL sono fonti di testo, non sostituti degli originali. Il PDF Pensplan individuato per il 15/06/2023 è una raccolta secondaria soggetta a restrizioni di riproduzione, non una copia autonoma firmata, e non è stato copiato nell'archivio.",
+    "lastUpdated": "2026-12-19",
+    "summary": "Ricerca ulteriore: confermati come già archiviati l’accordo integrativo HV17 del 16/02/2024, le tabelle retributive allegate, il DD Ministeriale 50/2024 e le istruzioni 730/2026. Reperita la pubblicazione PDF diretta del DD 50/2024 sul sito ministeriale come fonte ufficiale alternativa dello stesso decreto. Nessun duplicato aggiunto; il motore deve consultare l’archivio prima di dichiarare una regola sconosciuta.",
     "references": [
       "https://news.ilccnl.it/2023/6/vigilanza-privata-accordo-integrativo-15062023",
       "https://ilccnl.it/ccnl/vigilanza-privata/vigilanza-privata",
       "https://www.filcams.cgil.it/article/vigilanza_privata_servizi_di_sicurezza/vigilanza_privata_accordo_ratifica_ccnl_13_04_2006",
       "https://www.filcams.cgil.it/amp/article/servizi/vigilanza_privata_accordo_entrata_in_vigore_ccnl_06_04_2006",
       "https://www.filcams.cgil.it/article/vigilanza_privata_servizi_di_sicurezza/vigilanza_privata_accordo_biennio_retributivo_08_02_2006",
-      "https://pensplan.com/wp-content/uploads/2024/06/Vigilanza_privata-1.pdf"
+      "https://pensplan.com/wp-content/uploads/2024/06/Vigilanza_privata-1.pdf",
+      "https://www.lavoro.gov.it/media/88042",
+      "https://www.assiv.it/ccnl/",
+      "https://www.cnel.it/archivio-contratti/entra-nell-archivio"
     ]
-  }
+  },
+  "lastResearchAt": "2026-12-19"
 }
