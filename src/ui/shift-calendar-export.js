@@ -153,7 +153,7 @@ export function buildGoogleCalendarEventUrl(shift) {
   if (!shift || typeof shift !== "object" || !isValidCalendarDate(shift.date)) {
     throw new TypeError("Data del turno non valida.");
   }
-  const timePattern = /^(?:[01]\\d|2[0-3]):[0-5]\\d$/;
+  const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
   if (!timePattern.test(shift.start_time ?? "") || !timePattern.test(shift.end_time ?? "")) {
     throw new TypeError("Per creare l’evento servono ora di inizio e fine.");
   }
@@ -171,7 +171,7 @@ export function buildGoogleCalendarEventUrl(shift) {
     text: "Turno - " + post,
     dates,
     ctz: TIME_ZONE,
-    details: "Servizio: " + post + (shift.address ? "\\nIndirizzo: " + shift.address : ""),
+    details: "Servizio: " + post + (shift.address ? "\nIndirizzo: " + shift.address : ""),
     location: shift.address ? post + ", " + shift.address : post
   });
   return "https://calendar.google.com/calendar/render?" + params.toString();
