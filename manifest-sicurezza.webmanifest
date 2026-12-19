@@ -1,6 +1,6 @@
 {
-  "name": "Sicurezza Turni",
-  "short_name": "Sicurezza Turni",
+  "name": "Turni Sicurezza",
+  "short_name": "Turni Sicurezza",
   "description": "Registra i tuoi turni e stima la busta paga.",
   "lang": "it",
   "start_url": "./?pwaRole=sicurezza",
