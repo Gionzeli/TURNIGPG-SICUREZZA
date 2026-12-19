@@ -14,14 +14,19 @@ function isWorkedShift(shift) {
   return WORKED_TYPES.has(type) || (shift?.rest_worked === true && ["weekly_rest", "compensatory_rest"].includes(shift?.rest_role));
 }
 
-export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, holidays = [] } = {}) {
+export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, holidays = [], archivedDayRiskRule = null } = {}) {
   if (!Array.isArray(shifts)) throw new TypeError("shifts must be an array");
   const rules = getHv17GpgEconomicRules({ date: competenceDate });
   const rule = code => rules.find(item => item.code === code);
   const sundayRule = rule("sunday_allowance");
   const nightRule = rule("night_allowance_fixed");
   const roadNightRule = rule("night_allowance_road");
-  const riskRule = rule("risk_allowance_fixed_day");
+  const riskRule = archivedDayRiskRule?.id === "HV17-INDENNITA-PIANTONAMENTO-FISSO-DIURNO-065" &&
+    Number.isFinite(Number(archivedDayRiskRule?.amount?.perServiceDay))
+      ? { id: archivedDayRiskRule.id, code: "risk_allowance_fixed_day", label: archivedDayRiskRule.topic,
+          amount: Number(archivedDayRiskRule.amount.perServiceDay), unit: "EUR_PER_SERVICE_DATE",
+          status: "source_verified", source: archivedDayRiskRule.source }
+      : null;
   const roadDayRiskRule = rule("risk_allowance_road_day");
   const competenceMonth = String(competenceDate).slice(0, 7);
   const eligible = shifts.filter(shift =>
@@ -97,7 +102,7 @@ export function calculateHv17GpgFixedAllowances({ shifts = [], competenceDate, h
       if (!riskRule) pending.push({ date, code: "risk_allowance_fixed_day", minutes: day.fixedDayMinutes, status: "rule_outside_validity", evidence: "Tariffa contrattuale non disponibile per la data di competenza." });
       else {
         const amountCents = roundCents(riskRule.amount);
-        items.push({ date, code: "risk_allowance_fixed_day", label: "Quota rischio piantonamento fisso diurno · solo tredicesima", minutes: day.fixedDayMinutes, amountCents, status: "calculated", ruleId: riskRule.id, evidence: "Flag piantonamento fisso esplicitamente registrato sul turno diurno; servizio diurno senza fascia notturna. Importo computabile soltanto ai fini della tredicesima: escluso dalle competenze mensili." });
+        items.push({ date, code: "risk_allowance_fixed_day", label: "Quota rischio piantonamento fisso diurno · solo tredicesima", minutes: day.fixedDayMinutes, amountCents, status: "calculated", ruleId: riskRule.id, source: riskRule.source || null, evidence: "Flag piantonamento fisso esplicitamente registrato sul turno diurno; servizio diurno senza fascia notturna. Importo computabile soltanto ai fini della tredicesima: escluso dalle competenze mensili." });
         thirteenthOnlyCents += amountCents;
       }
     }

@@ -42,6 +42,7 @@ function applicableHv17KnowledgeRules({ section, level, date }) {
     if (rule.effectiveTo && date > rule.effectiveTo) return false;
     if (rule.id === "HV17-MINIMI-GPG-2026-12") return section === "gpg" && ["4", "IV"].includes(normalizedLevel);
     if (rule.id === "HV17-MINIMI-FIDUCIARI-2026-12") return section === "security" || section === "portierato";
+    if (rule.id === "HV17-ART113-RETRIBUZIONE-MENSILE" || rule.id === "HV17-INDENNITA-PIANTONAMENTO-FISSO-DIURNO-065") return section === "gpg";
     if (["HV17-ART74-PAUSA", "HV17-ART68-6-1-1", "HV17-ART73-RIPOSO-SETTIMANALE", "HV17-ART75-CICLO-CONTINUO"].includes(rule.id)) return section === "gpg";
     return true;
   });
@@ -63,18 +64,30 @@ function mergeRosterIntoAttendanceRows(rows, rosterRecords) {
   return rows.map(row => {
     const date = String(row?.date || "");
     const status = String(row?.status || "").toLowerCase();
+    // Le diciture generate dal parser per una giornata vuota sono segnaposto,
+    // non una causale dello statino: non devono impedire l'integrazione del PDF turni.
+    const genericStatus = /^(?:nessuna presenza(?: o causale)?(?: indicata| registrata| rilevata| disponibile)?|presenza o causale registrata)$/.test(status);
     const hasSourceEvidence =
       (Number.isFinite(Number(row?.ordinary_hours)) && Number(row.ordinary_hours) > 0) ||
       (Number.isFinite(Number(row?.overtime_hours)) && Number(row.overtime_hours) > 0) ||
       (Number.isFinite(Number(row?.ferie_hours)) && Number(row.ferie_hours) > 0) ||
       (Number.isFinite(Number(row?.paid_leave_hours)) && Number(row.paid_leave_hours) > 0) ||
       (Array.isArray(row?.codes) && row.codes.length > 0) ||
-      (status && !/^(?:nessuna presenza(?: o causale)?(?: indicata)?|presenza o causale registrata)$/.test(status));
+      (status && !genericStatus);
     if (hasSourceEvidence) return row;
     const roster = byDate.get(date) || [];
     const types = new Set(roster.map(item => String(item?.type || "").toLowerCase()));
-    if (types.has("riposo") || types.has("riposo_compensativo") || types.has("smonto")) {
-      return { ...row, codes: [...(Array.isArray(row.codes) ? row.codes : []), "RIPOSO"], status: "RIPOSO PROGRAMMATO NEL FOGLIO TURNI" };
+    const restRole = roster.map(item => String(item?.rest_role || "").toLowerCase());
+    const compensatoryRest = types.has("riposo_compensativo") || restRole.includes("compensatory_rest");
+    const weeklyRest = types.has("riposo") || restRole.includes("weekly_rest");
+    if (compensatoryRest) {
+      return { ...row, codes: [...(Array.isArray(row.codes) ? row.codes : []), "RIPOSO_COMPENSATIVO"], status: "RIPOSO COMPENSATIVO PROGRAMMATO NEL FOGLIO TURNI" };
+    }
+    if (weeklyRest) {
+      return { ...row, codes: [...(Array.isArray(row.codes) ? row.codes : []), "RIPOSO"], status: "RIPOSO SETTIMANALE PROGRAMMATO NEL FOGLIO TURNI" };
+    }
+    if (types.has("smonto")) {
+      return { ...row, codes: [...(Array.isArray(row.codes) ? row.codes : []), "SMONTO"], status: "SMONTO PROGRAMMATO NEL FOGLIO TURNI" };
     }
     if (types.has("ferie")) {
       return { ...row, codes: [...(Array.isArray(row.codes) ? row.codes : []), "FE"], status: "FERIE PROGRAMMATE NEL FOGLIO TURNI" };
@@ -331,6 +344,12 @@ export function buildLabourConsultantReport({
     ? applicableHv17KnowledgeRules({ section, level, date: competenceDate })
     : [];
   const archivedDivisorRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-ART115-DIVISORI");
+  // Le regole contrattuali vengono lette dall'archivio versionato: i motori
+  // specialistici non devono sostituirle con soglie o formule autonome.
+  const archivedMonthlyFixedRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-ART113-RETRIBUZIONE-MENSILE");
+  const archivedThirteenthRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-ART64-MENSILITA-AGGIUNTIVE");
+  const archivedMaturityRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-MENSILITA-AGGIUNTIVE");
+  const archivedDayRiskRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-INDENNITA-PIANTONAMENTO-FISSO-DIURNO-065");
   const dailyDivisor = Number(archivedDivisorRule?.divisors?.daily);
   const hourlyDivisor = Number(archivedDivisorRule?.divisors?.hourly);
   const validDailyDivisor = Number.isFinite(dailyDivisor) && dailyDivisor > 0 ? dailyDivisor : null;
@@ -529,7 +548,7 @@ export function buildLabourConsultantReport({
     ? calculateHv17WorkedWeeklyRest({ records: combinedWorkedRestRecords, competenceDate, rules: archivedWeeklyRestRules })
     : { status: "not_applicable", lines: [], totalCents: 0, total: 0, pendingCount: 0, note: "Calcolo disponibile soltanto per GPG HV17." };
   const fixedAllowances = ccnl === "HV17" && section === "gpg"
-    ? calculateHv17GpgFixedAllowances({ shifts: workedShifts, competenceDate, holidays })
+    ? calculateHv17GpgFixedAllowances({ shifts: workedShifts, competenceDate, holidays, archivedDayRiskRule })
     : { status: "not_applicable", items: [], pending: [], totalCents: 0, total: 0, note: "Indennità fisse disponibili soltanto per GPG HV17." };
   const archivedPauseRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-ART74-PAUSA");
   const paidPauses = ccnl === "HV17" && section === "gpg"
@@ -543,7 +562,9 @@ export function buildLabourConsultantReport({
         pendingSalaryComponents: (salary.pendingComponents || []).map(item => item.code),
         employmentStartDate: normalizeEmploymentDate(employmentStartDate || parsedPayroll?.values?.data_assunzione || parsedPayroll?.profile?.employmentStartDate),
         employmentEndDate: normalizeEmploymentDate(employmentEndDate || parsedPayroll?.values?.data_cessazione || parsedPayroll?.profile?.employmentEndDate),
-        excludedMonths: excludedSupplementMonths
+        excludedMonths: excludedSupplementMonths,
+        archivedRule: archivedThirteenthRule,
+        archivedMaturityRule
       })
     : { status: "not_applicable", thirteenth: null, fourteenth: null };
   const componentLabels = { base_pay: "Paga base", seniority_step: "Scatti di anzianità", fixed_allowance: "Indennità fissa", personal_allowance: "Superminimo / assegno personale" };
@@ -725,7 +746,8 @@ export function buildLabourConsultantReport({
   const monthlyFixedEntitlement = calculateHv17MonthlyFixedEntitlement({
     monthlyFixedCents: salary.fixedMonthlyCents,
     competenceDate,
-    attendance: verifiedAttendanceRegister
+    attendance: verifiedAttendanceRegister,
+    archivedRule: archivedMonthlyFixedRule
   });
   if (monthlyFixedEntitlement.status !== "calculated" && verifiedAttendanceRegister.note) {
     monthlyFixedEntitlement.note = verifiedAttendanceRegister.note;
@@ -759,7 +781,8 @@ export function buildLabourConsultantReport({
         monthlyFixedCents: salary.fixedMonthlyCents,
         competenceDate,
         asOfDate: lastVerifiedWorkedDate,
-        attendance: verifiedAttendanceRegister
+        attendance: verifiedAttendanceRegister,
+        archivedRule: archivedMonthlyFixedRule
       })
     : {
         schema: "turnigpg.hv17-fixed-accrual-to-date.v1",

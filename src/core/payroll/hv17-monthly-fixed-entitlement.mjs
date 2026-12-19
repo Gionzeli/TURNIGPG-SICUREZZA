@@ -19,7 +19,7 @@ function monthDays(date) {
   if (Number.isNaN(parsed.valueOf()) || parsed.toISOString().slice(0, 10) !== date) return null;
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
-export function calculateHv17MonthlyFixedEntitlement({ monthlyFixedCents = null, competenceDate, attendance = null } = {}) {
+export function calculateHv17MonthlyFixedEntitlement({ monthlyFixedCents = null, competenceDate, attendance = null, archivedRule = null } = {}) {
   const count = monthDays(competenceDate);
   const month = String(competenceDate || "").slice(0, 7);
   const incomplete = note => ({
@@ -30,6 +30,9 @@ export function calculateHv17MonthlyFixedEntitlement({ monthlyFixedCents = null,
   });
   if (!count) return incomplete("Competenza non valida.");
   if (!Number.isSafeInteger(monthlyFixedCents) || monthlyFixedCents <= 0) return incomplete("Manca una retribuzione fissa mensile verificata.");
+  if (archivedRule?.id !== "HV17-ART113-RETRIBUZIONE-MENSILE") {
+    return incomplete("La regola HV17 art. 113 non è stata caricata dall'archivio applicabile: non calcolo quote fisse.");
+  }
   if (attendance?.coverageComplete !== true || attendance?.coveragePeriod !== month || !Array.isArray(attendance?.days)) {
     return incomplete("Serve uno statino presenze completo e verificato per tutto il mese. I soli turni registrati non bastano.");
   }
@@ -61,6 +64,8 @@ export function calculateHv17MonthlyFixedEntitlement({ monthlyFixedCents = null,
   return {
     schema: "turnigpg.hv17-monthly-fixed-entitlement.v1",
     status: "calculated",
+    ruleId: archivedRule.id,
+    ruleSource: archivedRule.source || null,
     monthlyFixed: Number((monthlyFixedCents / 100).toFixed(2)),
     unpaidDeduction: Number((unpaidDeductionCents / 100).toFixed(2)),
     fixedEntitlement: Number(((monthlyFixedCents - unpaidDeductionCents) / 100).toFixed(2)),
@@ -83,7 +88,8 @@ export function calculateHv17FixedAccrualToDate({
   monthlyFixedCents = null,
   competenceDate,
   asOfDate,
-  attendance = null
+  attendance = null,
+  archivedRule = null
 } = {}) {
   const count = monthDays(competenceDate);
   const month = String(competenceDate || "").slice(0, 7);
@@ -102,6 +108,9 @@ export function calculateHv17FixedAccrualToDate({
   }
   if (!Number.isSafeInteger(monthlyFixedCents) || monthlyFixedCents <= 0) {
     return incomplete("Manca una retribuzione fissa mensile verificata.");
+  }
+  if (archivedRule?.id !== "HV17-ART113-RETRIBUZIONE-MENSILE") {
+    return incomplete("La regola HV17 art. 113 non è stata caricata dall'archivio applicabile: non calcolo quote fisse progressive.");
   }
   if (attendance?.coveragePeriod !== month || !Array.isArray(attendance?.days)) {
     return incomplete("Manca il registro presenze della competenza.");
@@ -143,6 +152,8 @@ export function calculateHv17FixedAccrualToDate({
   return {
     schema: "turnigpg.hv17-fixed-accrual-to-date.v1",
     status: "calculated",
+    ruleId: archivedRule.id,
+    ruleSource: archivedRule.source || null,
     asOfDate: endDate,
     monthlyFixed: Number((monthlyFixedCents / 100).toFixed(2)),
     accruedFixed: Number((accruedCents / 100).toFixed(2)),
