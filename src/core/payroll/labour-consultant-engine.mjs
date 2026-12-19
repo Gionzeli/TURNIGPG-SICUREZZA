@@ -350,7 +350,6 @@ export function buildLabourConsultantReport({
   const archivedThirteenthRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-ART64-MENSILITA-AGGIUNTIVE");
   const archivedMaturityRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-MENSILITA-AGGIUNTIVE");
   const archivedDayRiskRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-INDENNITA-PIANTONAMENTO-FISSO-DIURNO-065");
-  const archivedMealVoucherRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-BUONI-PASTO-2026");
   const dailyDivisor = Number(archivedDivisorRule?.divisors?.daily);
   const hourlyDivisor = Number(archivedDivisorRule?.divisors?.hourly);
   const validDailyDivisor = Number.isFinite(dailyDivisor) && dailyDivisor > 0 ? dailyDivisor : null;
