@@ -842,10 +842,37 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
       period: /\bA\.?P\.?\b/i.test(item.label) ? "anno precedente" : /acconto/i.test(item.label) ? "acconto" : /saldo/i.test(item.label) ? "saldo" : "non specificato",
       evidence: item.evidence || ""
     }));
+  // Completa i totali quando il PDF separa etichetta e importo su righe adiacenti.
+  // Accetta solo una cifra monetaria non ambigua sulla stessa riga o nelle due righe successive.
+  const summaryLabelRules = [
+    { key: "grossCompetence", pattern: /\\b(?:TOTALE\\s+COMPETENZE(?:\\s+DEL\\s+MESE)?|TOTALE\\s+LORDO(?:\\s+DEL\\s+MESE)?)\\b/i, field: "competence", label: "TOTALE COMPETENZE" },
+    { key: "totalWithholding", pattern: /\\bTOTALE\\s+TRATTENUTE\\b(?!\\s*(?:IRPEF|FISCALI|PREVIDENZIALI))/i, field: "withholding", label: "TOTALE TRATTENUTE" },
+    { key: "netPay", pattern: /\\b(?:NETTO\\s+(?:DEL\\s+MESE|BUSTA(?:\\s+ATTUALE)?|A\\s+PAGARE)|TOTALE\\s+NETTO)\\b/i, field: "competence", label: "NETTO DEL MESE" }
+  ];
+  const amountFromSummaryRows = (startIndex, matchEnd) => {
+    for (let offset = 0; offset <= 2; offset++) {
+      const rowText = String(lines[startIndex + offset] || "");
+      const candidateText = offset === 0 ? rowText.slice(matchEnd) : rowText;
+      const amounts = [...candidateText.matchAll(moneyRx)].map(found => money(found[0])).filter(value => value !== null);
+      if (amounts.length === 1) return amounts[0];
+      if (amounts.length > 1 || /\\b(?:TOTALE|NETTO|COMPETENZE|TRATTENUTE)\\b/i.test(rowText) && offset > 0) break;
+    }
+    return null;
+  };
+  const extractedSummary = {};
+  for (let i = 0; i < lines.length; i++) {
+    for (const rule of summaryLabelRules) {
+      if (extractedSummary[rule.key] !== undefined) continue;
+      const match = rule.pattern.exec(lines[i]);
+      if (!match) continue;
+      const amountValue = amountFromSummaryRows(i, match.index + match[0].length);
+      if (amountValue !== null) extractedSummary[rule.key] = amountValue;
+    }
+  }
   const summary = {
-    grossCompetence: unique.find(item => /^(?:TOTALE COMPETENZE|TOTALE LORDO)$/i.test(item.label))?.competence ?? null,
-    totalWithholding: unique.find(item => /^TOTALE TRATTENUTE$/i.test(item.label))?.withholding ?? null,
-    netPay: unique.find(item => /^(?:NETTO DEL MESE|NETTO BUSTA(?: ATTUALE)?)$/i.test(item.label))?.competence ?? null,
+    grossCompetence: extractedSummary.grossCompetence ?? unique.find(item => /^(?:TOTALE COMPETENZE|TOTALE LORDO)$/i.test(item.label))?.competence ?? null,
+    totalWithholding: extractedSummary.totalWithholding ?? unique.find(item => /^TOTALE TRATTENUTE$/i.test(item.label))?.withholding ?? null,
+    netPay: extractedSummary.netPay ?? unique.find(item => /^(?:NETTO DEL MESE|NETTO BUSTA(?: ATTUALE)?)$/i.test(item.label))?.competence ?? null,
     rounding: unique.find(item => /^ARROTONDAMENTO$/i.test(item.label))?.adjustment ?? null
   };
   return { values, evidence, profile, summary, leave, attendance, local_taxes: localTaxes, payroll_items: unique, warnings: unique.length ? [] : ["Non sono state riconosciute voci economiche strutturate: il documento potrebbe richiedere OCR o un layout non ancora supportato."] };
