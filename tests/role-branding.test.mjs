@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.632"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.632'));
+  assert.ok(html.includes('const APP_VER="3.633"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.633'));
 });
 
 
@@ -59,4 +59,10 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
   assert.ok(html.includes("const ownerId=await verifiedLocalOwnerId()"));
   assert.ok(!html.includes("Archivio e consulente sono disponibili soltanto nell’account amministratore"));
   assert.ok(!html.includes("Richieste documenti disponibili soltanto nell’account amministratore"));
+});
+
+
+test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest"'));
 });
