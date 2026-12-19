@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.624",
+    "d": "2026-12-19",
+    "t": "Rilettura effettiva dei cedolini archiviati",
+    "b": "Corretta la versione di migrazione delle estrazioni: i cedolini già marcati con la versione precedente vengono riletti dal PDF originale locale. Il riepilogo ufficiale (competenze, trattenute e netto) viene conservato anche nella nuova importazione. Lettori Turni e Busta paga invariati."
+  },
+  {
     "v": "3.623",
     "d": "2026-12-19",
     "t": "Riconoscimento robusto dei totali del cedolino",
