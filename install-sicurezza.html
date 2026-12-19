@@ -22,7 +22,7 @@
 <script>
 let promptEvent=null;
 const button=document.getElementById("install"),status=document.getElementById("status");
-const manualText="Installazione automatica non disponibile in questa schermata. In Chrome su Android: tocca il menu ⋮ in alto a destra e scegli “Installa app” oppure “Aggiungi a schermata Home”. Se non trovi la voce, apri prima il link “Apri Turni” e riprova dal menu del browser.";
+const manualText="Chrome è aperto. Se non compare la richiesta automatica, usa il menu di Chrome e scegli “Installa app” oppure “Aggiungi a schermata Home”. Conferma l’aggiunta quando Android lo chiede.";
 window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();promptEvent=event;button.textContent="Installa app";status.textContent="Pronta per l’installazione. Tocca il pulsante."});
 button.addEventListener("click",async()=>{
  if(!promptEvent){status.textContent=manualText;return;}
