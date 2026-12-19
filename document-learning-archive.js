@@ -1,6 +1,6 @@
 // Archivio documentale HV17: solo regole di lettura generiche, mai dati personali o importi individuali.
 export const DOCUMENT_LEARNING_ARCHIVE = Object.freeze({
- id:"turnigpg-hv17-reference",version:"1.1.4",updated:"2026-12-19",
+ id:"turnigpg-hv17-reference",version:"1.1.5",updated:"2026-12-19",
  scope:{employers:["G4","Securpol"],services:["GPG","servizi di sicurezza","portierato"]},
  contract:{
   cnel:"HV17",validityThrough:"2026-12-31",
@@ -186,8 +186,15 @@ export const DOCUMENT_LEARNING_ARCHIVE = Object.freeze({
   },
 
  learning:{
+  trainingManual:{
+   id:"turnigpg-consultant-first-day-manual",
+   module:"src/core/payroll/consultant-training-manual.mjs",
+   purpose:"Istruire operativamente il Consulente a verificare cedolino, statino presenze e turni, usando l'archivio HV17 e i documenti individuali.",
+   required:"Il motore deve esporre nel report training.status, training.checks e training.nextActions; non basta allegare il catalogo.",
+   rule:"Seguire tutte le fasi del manuale; se una verifica è incompleta, indicare il dato preciso mancante e non chiedere di nuovo dati già presenti nei documenti archiviati."
+  },
   authority:"Lettura primaria locale tramite lettore PDF esistente; il Consulente attinge ai dati estratti e alla knowledgeBase. Nessuna dipendenza da Gemini.",
-  workflow:["Il lettore locale esistente estrae i dati dal documento sul dispositivo.","Il Consulente normalizza e riconcilia i dati estratti senza modificare i lettori protetti.","Prima di dichiarare una regola assente, dubbia o non applicabile, il Consulente consulta knowledgeBase, sourceRegister, repositoryArchive, catalogo e manifest dell’archivio HV17 già distribuito nell’app/repository.","Per ogni calcolo usa prima le evidenze del lavoratore (turni, statino, cedolini e conferme esplicite) e poi la regola contrattuale/fiscale archiviata valida per data, sezione, livello e condizioni.","I PDF archivio sono fonti di supporto: servono a chiarire il significato delle regole e delle voci, non sostituiscono le evidenze individuali e non creano ore, presenze, causali o importi.","Se la regola è già presente nell’archivio, applica la versione valida e cita articolo/fonte nel report senza fare una nuova ricerca web.","Se l’archivio non contiene una risposta sufficiente o le fonti sono discordanti, non improvvisare: segnala il punto, indica il documento/articolo da verificare e richiedi ricerca esterna solo come aggiornamento documentale, mai come sostituto dei dati del lavoratore.","I valori non verificabili restano mancanti o da confermare; non vengono inventati o ricostruiti sommando righe ambigue.","Nessun documento, dato personale o importo individuale viene aggiunto a questo archivio di regole."],
+  workflow:["Seguire il manuale operativo turnigpg-consultant-first-day-manual prima di formulare il giudizio finale.","Il lettore locale esistente estrae i dati dal documento sul dispositivo.","Il Consulente normalizza e riconcilia i dati estratti senza modificare i lettori protetti.","Prima di dichiarare una regola assente, dubbia o non applicabile, il Consulente consulta knowledgeBase, sourceRegister, repositoryArchive, catalogo e manifest dell’archivio HV17 già distribuito nell’app/repository.","Per ogni calcolo usa prima le evidenze del lavoratore (turni, statino, cedolini e conferme esplicite) e poi la regola contrattuale/fiscale archiviata valida per data, sezione, livello e condizioni.","I PDF archivio sono fonti di supporto: servono a chiarire il significato delle regole e delle voci, non sostituiscono le evidenze individuali e non creano ore, presenze, causali o importi.","Se la regola è già presente nell’archivio, applica la versione valida e cita articolo/fonte nel report senza fare una nuova ricerca web.","Se l’archivio non contiene una risposta sufficiente o le fonti sono discordanti, non improvvisare: segnala il punto, indica il documento/articolo da verificare e richiedi ricerca esterna solo come aggiornamento documentale, mai come sostituto dei dati del lavoratore.","I valori non verificabili restano mancanti o da confermare; non vengono inventati o ricostruiti sommando righe ambigue.","Nessun documento, dato personale o importo individuale viene aggiunto a questo archivio di regole."],
   neverLearn:["nomi","codici fiscali","matricole","indirizzi","IBAN","recapiti","firme","QR/barcode","valori individuali di paga"]
  },
   repositoryArchive: Object.freeze({
