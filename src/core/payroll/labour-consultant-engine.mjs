@@ -851,7 +851,16 @@ export function buildLabourConsultantReport({
       applicableRules: applicableKnowledgeRules,
       legalFramework: DOCUMENT_LEARNING_ARCHIVE.knowledgeBase.legalFramework,
       payrollGuidance: DOCUMENT_LEARNING_ARCHIVE.payroll,
-      shiftGuidance: DOCUMENT_LEARNING_ARCHIVE.shifts
+      shiftGuidance: DOCUMENT_LEARNING_ARCHIVE.shifts,
+      consultantOperatingPolicy: {
+        mode: "local_evidence_first_archive_assisted",
+        priority: ["documenti individuali archiviati: cedolino, statino, turni e conferme esplicite", "regole HV17 e fonti fiscali/previdenziali già presenti nell’archivio locale versionato", "ricerca esterna soltanto se l’archivio non risolve il dubbio o una fonte risulta superata/discordante"],
+        mandatoryArchiveLookupBeforeUnknown: true,
+        useDocumentsFor: ["interpretare codici e voci paga", "verificare articoli, maggiorazioni, divisori e decorrenze", "riconciliare imponibili, trattenute, ratei e istituti contrattuali"],
+        neverUseReferencePdfAsWorkerEvidence: true,
+        neverInventMissingWorkerData: true,
+        ifUnresolved: "Lasciare il calcolo non certificato, spiegare il dato mancante e indicare la fonte da approfondire; non sostituire i documenti individuali con esempi o tabelle generiche."
+      }
     },
     provisional: {
       status: "incomplete",
