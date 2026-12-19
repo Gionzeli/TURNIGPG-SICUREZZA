@@ -4,5 +4,5 @@
 <path d="M256 48 392 100v116c0 94-58 157-136 194-78-37-136-100-136-194V100z" fill="#fff"/>
 <circle cx="256" cy="218" r="76" fill="#D9F3E7"/>
 <path d="m215 218 29 30 58-67" fill="none" stroke="#087A50" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="256" y="382" text-anchor="middle" font-family="Arial,sans-serif" font-size="43" font-weight="800" fill="#fff">SICUREZZA</text><text x="256" y="430" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="700" fill="#fff">TURNI</text>
+<text x="256" y="382" text-anchor="middle" font-family="Arial,sans-serif" font-size="48" font-weight="800" fill="#fff">TURNI</text><text x="256" y="430" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="700" fill="#fff">SICUREZZA</text>
 </svg>
