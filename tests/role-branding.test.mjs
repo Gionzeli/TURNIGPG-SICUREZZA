@@ -69,7 +69,7 @@ test("nomi installabili e pagine di installazione corrispondono alle mansioni", 
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
   assert.ok(html.includes('id="roleInstallUpdate"'));
-  assert.ok(html.includes('roleInstallLink.href="install-"+installRole+".html"'));
+  assert.ok(html.includes('roleInstallLink.href=roleInstallTarget(installRole)'));
   assert.ok(html.includes('roleInstallLink.textContent="Installa "+roleNames[installRole]'));
   assert.ok(html.includes('const roleInstallLink=$("roleInstallLink"),roleInstallHelp=$("roleInstallHelp")'));
 });
