@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.625",
+    "d": "2026-12-19",
+    "t": "Procedura completa del Consulente del lavoro",
+    "b": "Integrato nel motore il manuale operativo HV17: profilo contrattuale, lettura cedolino, ricostruzione turni, confronto presenze, maggiorazioni, indennità, ferie, pause e riposi, quadratura fiscale, tredicesima, confronto storico, guadagno progressivo, anomalie e archivio delle fonti. La procedura e il suo esito sono consultabili nel Consulente. Lettori Turni e Busta paga invariati."
+  },
+  {
     "v": "3.624",
     "d": "2026-12-19",
     "t": "Rilettura effettiva dei cedolini archiviati",
