@@ -1,6 +1,6 @@
 {
-  "name": "Portierato Turni",
-  "short_name": "Portierato Turni",
+  "name": "Turni Portierato",
+  "short_name": "Turni Portierato",
   "description": "Registra i tuoi turni e stima la busta paga.",
   "lang": "it",
   "start_url": "./?pwaRole=portierato",
