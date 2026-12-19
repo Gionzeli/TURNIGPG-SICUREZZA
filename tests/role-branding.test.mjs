@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.634"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.634'));
+  assert.ok(html.includes('const APP_VER="3.635"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.635'));
 });
 
 
