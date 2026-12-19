@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.637",
+    "d": "2026-12-19",
+    "t": "Link completi di installazione visibili negli Aggiornamenti",
+    "b": "Nella sezione Aggiornamenti sono ora mostrati per esteso i tre indirizzi HTTPS ufficiali per GPG, Sicurezza e Portierato. Se il pulsante non apre Chrome, ogni collaboratore può copiare il link corrispondente alla propria mansione e incollarlo direttamente nella barra degli indirizzi di Chrome. Nessuna modifica o cancellazione dei dati locali; logiche Turni e Busta paga invariate."
+  },
+  {
     "v": "3.636",
     "d": "2026-12-19",
     "t": "Apertura dell’installazione in Chrome dagli Aggiornamenti",
