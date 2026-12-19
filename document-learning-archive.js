@@ -56,7 +56,7 @@ export const DOCUMENT_LEARNING_ARCHIVE = Object.freeze({
    {id:"HV17-BUONI-PASTO-2026",topic:"buoni pasto e trattamento fiscale",effectiveFrom:"2026-01-01",rule:"una fonte INPS di sintesi 2026 riporta esenzione fino a 10 euro per ticket elettronico; distinguere ticket elettronici e cartacei e verificare la norma fiscale vigente",guardrail:"la soglia fiscale non crea da sola un diritto contrattuale al ticket; diritto e numero dipendono da CCNL, accordi aziendali e condizioni di presenza",status:"dato fiscale di sintesi; non implementare il calcolo definitivo senza verifica della fonte normativa fiscale primaria",source:"https://www.inps.it/it/it/inps-comunica/notizie/dettaglio-news-page.news.2026.02.lavoratori-dipendenti-limite-minimo-di-retribuzione-giornaliera-2026.html"}
   ],
   legalFramework:{
-   updatedThrough:"2026-12-18",
+   updatedThrough:"2026-12-19",
    cnel:{
     meaning:"Archivio nazionale dei contratti collettivi. Il codice CNEL identifica il CCNL applicato; per questo progetto il codice è HV17.",
     projectCode:"HV17",
