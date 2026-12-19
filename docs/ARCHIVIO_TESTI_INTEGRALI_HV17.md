@@ -1,6 +1,6 @@
 # Archivio testi integrali e accordi – CCNL CNEL HV17
 
-Aggiornato: 18 dicembre 2026.
+Aggiornato: 19 dicembre 2026.
 
 ## Stato dell'archivio
 
@@ -108,3 +108,14 @@ Le fonti HTML già acquisite restano utili per la consultazione dei testi. Il re
 La tabella retributiva del CCNL Vigilanza Privata e Servizi di Sicurezza pubblicata da Filcams CGIL riporta, per la **Vigilanza privata (GPG), livello 4**, il minimo conglobato lordo mensile di **1.468,88 € dal 1° aprile 2026** e **1.528,88 € dal 1° dicembre 2026**. Per la sezione **Servizi di sicurezza / servizi fiduciari**, la tabella distinta riporta i livelli A–E e non va confusa con i livelli GPG 1–6. Il valore di 1.468,88 € su un cedolino di dicembre 2026 è quindi il valore della tranche precedente e va segnalato per verifica, non sostituito automaticamente nel documento originale.
 
 Fonte di riscontro aggiornata: [Filcams CGIL – Vigilanza privata e Servizi di sicurezza, accordo 16 febbraio 2024 e tabelle con decorrenze fino al 1° dicembre 2026](https://www.filcams.cgil.it/article/vigilanza_privata/vigilanza_privata_e_servizi_di_sicurezza_-_16_febbraio_2024). Il valore GPG livello 4 è già recepito in `src/core/payroll/hv17-salary-tables.mjs`; la nota documenta la verifica della fonte e della decorrenza. I dati dei cedolini individuali restano evidenze separate e non diventano regole contrattuali.
+
+
+## Regola operativa del Consulente: prima i documenti, poi l'archivio
+
+Il motore del Consulente deve usare come prova dei fatti individuali soltanto i documenti della persona: turni registrati/importati, statino presenze, cedolini e conferme esplicite. Per interpretare le voci e determinare la regola applicabile deve consultare prima l'archivio HV17 già distribuito nell'app: knowledge base, registro fonti, manifest, PDF primari e fonti ufficiali di supporto. La consultazione dell'archivio è obbligatoria prima di dichiarare una regola sconosciuta o un calcolo non supportato.
+
+Un PDF contrattuale o fiscale chiarisce la regola, ma non dimostra che una prestazione sia stata svolta né che una causale sia presente. Non può creare ore, turni, riposi, indennità o importi individuali. Se le evidenze personali mancano, il risultato resta da verificare. Se l'archivio non risolve il dubbio o contiene fonti discordanti, il Consulente segnala il punto e richiede un aggiornamento documentale mirato; non sostituisce le prove con dati generici.
+
+### Verifica delle ulteriori fonti PDF
+
+La nuova ricerca ha confermato che i documenti utili già reperiti non vanno duplicati: l'accordo integrativo HV17 del 16/02/2024, le tabelle retributive allegate, il Decreto Direttoriale Ministero del Lavoro n.50/2024 e le istruzioni 730/2026 risultano già registrati nell'archivio con percorso e hash. È stata individuata anche la pubblicazione PDF diretta del DD 50/2024 sul sito del Ministero: https://www.lavoro.gov.it/media/88042. Questa è una fonte ufficiale alternativa dello stesso decreto, non un nuovo accordo né una seconda tabella retributiva.
