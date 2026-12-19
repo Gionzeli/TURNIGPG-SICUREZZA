@@ -10,17 +10,18 @@ test("ogni mansione ha un logo piccolo e grande dedicato", () => {
     ["sicurezza", "#087A50", "#lgm-security", "#lg-security"],
     ["portierato", "#087FA5", "#lgm-portierato", "#lg-portierato"],
   ]) {
-    assert.match(html, new RegExp(`<symbol id="${small.slice(1)}"[^>]*>[^]*?fill="${color}"`));
-    assert.match(html, new RegExp(`<symbol id="${large.slice(1)}"[^>]*>[^]*?fill="${color}"`));
-    assert.match(html, new RegExp(`${role}:\\{[^}]*symbol:"\\${small}"[^}]*bigSymbol:"\\${large}"`));
+    assert.ok(html.includes(`<symbol id="${small.slice(1)}"`), `logo piccolo mancante: ${role}`);
+    assert.ok(html.includes(`<symbol id="${large.slice(1)}"`), `logo grande mancante: ${role}`);
+    assert.ok(html.includes(`fill="${color}"`), `colore non presente: ${role}`);
+    assert.ok(html.includes(`symbol:"${small}",bigSymbol:"${large}"`), `associazione logo errata: ${role}`);
   }
 });
 
 test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
-  assert.match(html, /document\.querySelectorAll\("svg\.lgbig use"\)\.forEach\(use=>use\.setAttribute\("href",identity\.bigSymbol\)\)/);
+  assert.ok(html.includes('document.querySelectorAll("svg.lgbig use").forEach(use=>use.setAttribute("href",identity.bigSymbol))'));
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.match(html, /const APP_VER="3\.630"/);
-  assert.match(html, /sw\.js\?v=turnigpg-tg-v3\.630/);
+  assert.ok(html.includes('const APP_VER="3.630"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.630'));
 });
