@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.630",
+    "d": "2026-12-19",
+    "t": "Logo coerente con la mansione selezionata",
+    "b": "Allineati i loghi piccoli e grandi della schermata iniziale, dell’accesso e dell’app: GPG blu, Sicurezza verde, Portierato azzurro. Aggiornata anche la cache PWA e la versione; nessuna modifica alle logiche Turni e Busta paga."
+  },
+  {
     "v": "3.629",
     "d": "2026-12-19",
     "t": "Inizializzazione anticipata dei dati profilo",
