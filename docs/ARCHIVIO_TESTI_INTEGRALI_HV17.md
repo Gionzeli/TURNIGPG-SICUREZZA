@@ -119,3 +119,18 @@ Un PDF contrattuale o fiscale chiarisce la regola, ma non dimostra che una prest
 ### Verifica delle ulteriori fonti PDF
 
 La nuova ricerca ha confermato che i documenti utili già reperiti non vanno duplicati: l'accordo integrativo HV17 del 16/02/2024, le tabelle retributive allegate, il Decreto Direttoriale Ministero del Lavoro n.50/2024 e le istruzioni 730/2026 risultano già registrati nell'archivio con percorso e hash. È stata individuata anche la pubblicazione PDF diretta del DD 50/2024 sul sito del Ministero: https://www.lavoro.gov.it/media/88042. Questa è una fonte ufficiale alternativa dello stesso decreto, non un nuovo accordo né una seconda tabella retributiva.
+
+
+## Istruzioni operative del Consulente (v3.616)
+
+Il Consulente deve seguire il manuale eseguibile
+`src/core/payroll/consultant-training-manual.mjs`: identificare contratto e competenza;
+leggere cedolino, statino e turni archiviati; cercare la regola nell'archivio HV17;
+riconciliare giornate e quantità senza duplicazioni; separare competenze, imponibili,
+contributi, imposte e trattenute; applicare solo maggiorazioni documentate; confrontare
+i mesi disponibili e verificare i totali.
+
+Il motore espone la procedura in `report.training`, con stato delle verifiche e azioni
+successive. I PDF spiegano le regole ma non provano le presenze individuali. I dati
+mancanti non diventano zero e non si dichiarano crediti senza quantità e importi attesi
+dimostrati. I lettori protetti Turni e Busta paga restano invariati.
