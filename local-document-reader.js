@@ -845,9 +845,9 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
   // Completa i totali quando il PDF separa etichetta e importo su righe adiacenti.
   // Accetta solo una cifra monetaria non ambigua sulla stessa riga o nelle due righe successive.
   const summaryLabelRules = [
-    { key: "grossCompetence", pattern: /\\b(?:TOTALE\\s+COMPETENZE(?:\\s+DEL\\s+MESE)?|TOTALE\\s+LORDO(?:\\s+DEL\\s+MESE)?)\\b/i, field: "competence", label: "TOTALE COMPETENZE" },
-    { key: "totalWithholding", pattern: /\\bTOTALE\\s+TRATTENUTE\\b(?!\\s*(?:IRPEF|FISCALI|PREVIDENZIALI))/i, field: "withholding", label: "TOTALE TRATTENUTE" },
-    { key: "netPay", pattern: /\\b(?:NETTO\\s+(?:DEL\\s+MESE|BUSTA(?:\\s+ATTUALE)?|A\\s+PAGARE)|TOTALE\\s+NETTO)\\b/i, field: "competence", label: "NETTO DEL MESE" }
+    { key: "grossCompetence", pattern: /\b(?:TOTALE\s+COMPETENZE(?:\s+DEL\s+MESE)?|TOTALE\s+LORDO(?:\s+DEL\s+MESE)?)\b/i, field: "competence", label: "TOTALE COMPETENZE" },
+    { key: "totalWithholding", pattern: /\bTOTALE\s+TRATTENUTE\b(?!\s*(?:IRPEF|FISCALI|PREVIDENZIALI))/i, field: "withholding", label: "TOTALE TRATTENUTE" },
+    { key: "netPay", pattern: /\b(?:NETTO\s+(?:DEL\s+MESE|BUSTA(?:\s+ATTUALE)?|A\s+PAGARE)|TOTALE\s+NETTO)\b/i, field: "competence", label: "NETTO DEL MESE" }
   ];
   const amountFromSummaryRows = (startIndex, matchEnd) => {
     for (let offset = 0; offset <= 2; offset++) {
@@ -855,7 +855,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
       const candidateText = offset === 0 ? rowText.slice(matchEnd) : rowText;
       const amounts = [...candidateText.matchAll(moneyRx)].map(found => money(found[0])).filter(value => value !== null);
       if (amounts.length === 1) return amounts[0];
-      if (amounts.length > 1 || /\\b(?:TOTALE|NETTO|COMPETENZE|TRATTENUTE)\\b/i.test(rowText) && offset > 0) break;
+      if (amounts.length > 1 || /\b(?:TOTALE|NETTO|COMPETENZE|TRATTENUTE)\b/i.test(rowText) && offset > 0) break;
     }
     return null;
   };
