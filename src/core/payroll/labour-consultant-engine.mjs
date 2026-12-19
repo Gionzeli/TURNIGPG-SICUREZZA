@@ -236,8 +236,8 @@ function isWorkedShift(item) {
 function normalizeEmploymentDate(value) {
   if (value == null || value === "") return null;
   const raw = String(value).trim();
-  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)) return raw;
-  const italian = raw.match(/^(\\d{1,2})[\\/. -](\\d{1,2})[\\/. -](\\d{4})$/);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  const italian = raw.match(/^(\d{1,2})[\/. -](\d{1,2})[\/. -](\d{4})$/);
   if (italian) return italian[3] + "-" + italian[2].padStart(2, "0") + "-" + italian[1].padStart(2, "0");
   return null;
 }
