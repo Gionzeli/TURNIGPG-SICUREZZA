@@ -15,10 +15,10 @@
   ],
   "icons": [
     {
-      "src": "icon-portierato.svg",
+      "src": "icon-portierato.svg?v=3.639",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ],
   "id": "./?pwaRole=portierato"
