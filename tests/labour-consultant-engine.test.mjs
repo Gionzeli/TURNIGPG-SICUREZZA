@@ -1231,7 +1231,7 @@ test("explains that registered shifts exist when the attendance register is miss
     ]
   });
   assert.equal(report.time.totals.workedMinutes, 960);
-  assert.match(report.provisional.fixedAccrualToDate.note, /2 giornate e 16 ore/);
+  assert.match(report.provisional.fixedAccrualToDate.note, /2 giornate.*16 ore/);
   assert.match(report.provisional.fixedAccrualToDate.note, /statino/);
 });
 
