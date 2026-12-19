@@ -597,8 +597,8 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
       ? year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0") : null;
   };
-  const hireDateMatch = flat.match(/\b(?:DATA\s+DI\s+)?ASSUNZIONE\b\s*(?::|[-])?\s*(?:IL\s*)?(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4})/i);
-  const endDateMatch = flat.match(/\b(?:DATA\s+DI\s+)?CESSAZIONE\b\s*[:\-]?\s*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4})/i);
+  const hireDateMatch = flat.match(/\\b(?:DATA\\s+DI\\s+)?ASSUNZIONE\\b[^0-9]{0,40}(\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{4})/i);
+  const endDateMatch = flat.match(/\\b(?:DATA\\s+DI\\s+)?CESSAZIONE\\b[^0-9]{0,40}(\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{4})/i);
   if (hireDateMatch) profile.employmentStartDate = parseProfileDate(hireDateMatch[1]);
   if (endDateMatch) profile.employmentEndDate = parseProfileDate(endDateMatch[1]);
   const values = {}, evidence = {};
@@ -842,7 +842,13 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
       period: /\bA\.?P\.?\b/i.test(item.label) ? "anno precedente" : /acconto/i.test(item.label) ? "acconto" : /saldo/i.test(item.label) ? "saldo" : "non specificato",
       evidence: item.evidence || ""
     }));
-  return { values, evidence, profile, leave, attendance, local_taxes: localTaxes, payroll_items: unique, warnings: unique.length ? [] : ["Non sono state riconosciute voci economiche strutturate: il documento potrebbe richiedere OCR o un layout non ancora supportato."] };
+  const summary = {
+    grossCompetence: unique.find(item => /^(?:TOTALE COMPETENZE|TOTALE LORDO)$/i.test(item.label))?.competence ?? null,
+    totalWithholding: unique.find(item => /^TOTALE TRATTENUTE$/i.test(item.label))?.withholding ?? null,
+    netPay: unique.find(item => /^(?:NETTO DEL MESE|NETTO BUSTA(?: ATTUALE)?)$/i.test(item.label))?.competence ?? null,
+    rounding: unique.find(item => /^ARROTONDAMENTO$/i.test(item.label))?.adjustment ?? null
+  };
+  return { values, evidence, profile, summary, leave, attendance, local_taxes: localTaxes, payroll_items: unique, warnings: unique.length ? [] : ["Non sono state riconosciute voci economiche strutturate: il documento potrebbe richiedere OCR o un layout non ancora supportato."] };
 }
 export async function readLocalDocument(file, kind, status) {
   if (!(file instanceof Blob) || !file.size) throw new Error("Documento vuoto o non valido.");
