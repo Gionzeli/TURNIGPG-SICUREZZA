@@ -233,6 +233,15 @@ function isWorkedShift(item) {
     (item?.rest_worked === true && ["weekly_rest", "compensatory_rest"].includes(item?.rest_role));
 }
 
+function normalizeEmploymentDate(value) {
+  if (value == null || value === "") return null;
+  const raw = String(value).trim();
+  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)) return raw;
+  const italian = raw.match(/^(\\d{1,2})[\\/. -](\\d{1,2})[\\/. -](\\d{4})$/);
+  if (italian) return italian[3] + "-" + italian[2].padStart(2, "0") + "-" + italian[1].padStart(2, "0");
+  return null;
+}
+
 function money(cents) {
   return cents == null ? null : Number((cents / 100).toFixed(2));
 }
@@ -532,8 +541,8 @@ export function buildLabourConsultantReport({
         monthlyBaseCents: salary.basePayCents !== null && Number.isSafeInteger(salary.fixedMonthlyCents) ? salary.fixedMonthlyCents : null,
         monthlyBaseComplete: salary.status === "complete",
         pendingSalaryComponents: (salary.pendingComponents || []).map(item => item.code),
-        employmentStartDate: employmentStartDate || parsedPayroll?.values?.data_assunzione || parsedPayroll?.profile?.employmentStartDate || null,
-        employmentEndDate: employmentEndDate || parsedPayroll?.values?.data_cessazione || parsedPayroll?.profile?.employmentEndDate || null,
+        employmentStartDate: normalizeEmploymentDate(employmentStartDate || parsedPayroll?.values?.data_assunzione || parsedPayroll?.profile?.employmentStartDate),
+        employmentEndDate: normalizeEmploymentDate(employmentEndDate || parsedPayroll?.values?.data_cessazione || parsedPayroll?.profile?.employmentEndDate),
         excludedMonths: excludedSupplementMonths
       })
     : { status: "not_applicable", thirteenth: null, fourteenth: null };
