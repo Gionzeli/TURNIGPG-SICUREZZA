@@ -93,6 +93,6 @@ test("Aggiornamenti mostra i tre URL completi copiabili delle pagine installazio
 
 test("le pagine installer non vengono intercettate dal fallback navigazione della PWA", () => {
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
-  assert.ok(sw.includes('/\\\\/install-(gpg|sicurezza|portierato)\\\\.html$/'));
-  assert.ok(sw.includes('if (request.mode === "navigate" && /\\\\/install-(gpg|sicurezza|portierato)\\\\.html$/.test(url.pathname)) return;'));
+  assert.ok(sw.includes('const isRoleInstaller = ["/install-gpg.html", "/install-sicurezza.html", "/install-portierato.html"]'));
+  assert.ok(sw.includes('if (request.mode === "navigate" && isRoleInstaller) return;'));
 });
