@@ -41,6 +41,7 @@ test("uses explicit archived summary fields when totals are not repeated as payr
       grossCompetence: "2.234,43",
       totalWithholding: "592,00",
       netPay: "1.643,00",
+      rounding: "0,57",
       socialContributions: "279,56",
       irpefWithholding: "463,58",
       substituteTaxWithholding: "11,01"
@@ -50,6 +51,7 @@ test("uses explicit archived summary fields when totals are not repeated as payr
   assert.equal(result.summary.grossCompetence, 2234.43);
   assert.equal(result.summary.totalWithholding, 592);
   assert.equal(result.summary.netPay, 1643);
+  assert.equal(result.summary.rounding, 0.57);
   assert.equal(result.summary.socialContributions, 279.56);
   assert.equal(result.summary.irpefWithholding, 463.58);
   assert.equal(result.summary.substituteTaxWithholding, 11.01);
@@ -182,7 +184,7 @@ test("preserves G4 payslip columns and page evidence in the mirrored row", () =>
   assert.equal(line.quantity, "5,00");
   assert.equal(line.base, "12,00000");
   assert.equal(line.rate, "50%");
-  assert.equal(line.competence, "60,00");
+  assert.equal(line.competence, 60);
   assert.equal(line.source_page, 2);
   assert.equal(line.source_line, 18);
   assert.match(line.original_text, /12,00000/);

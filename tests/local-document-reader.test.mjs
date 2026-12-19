@@ -1350,3 +1350,42 @@ test("il lettore conserva le qualifiche di servizio esplicite per le indennità 
   assert.equal(shifts[3].is_bank_anti_robbery, true);
   assert.equal(shifts[3].service_type_evidence, "PIANTONAMENTO BANCARIO ANTIRAPINA");
 });
+
+
+test("Securpol November Zucchetti statino converts HH,MM totals and keeps ordinary, overtime and festive overtime separate", () => {
+  const text = `SECURPOL SPA
+PERIODO DI RIFERIMENTO NOVEMBRE 2026
+DO 1 7,15 4,45 SH 4,45
+LU 2 7,15 4,45 ST 4,45
+MA 3 7,15 4,45 ST 4,45
+ME 4 7,15 0,45 ST 0,45
+GI 5
+VE 6
+SA 7 7,15 4,45 ST 4,45
+DO 8 7,15 4,45 ST 4,45
+LU 9 7,15 4,45 ST 4,45
+MA 10 7,15 4,45 ST 4,45
+ME 11 7,15 4,45 ST 4,45
+GI 12 FE 7,15
+VE 13 7,15 0,45 ST 0,45
+SA 14
+DO 15 7,15 4,45 ST 4,45
+LU 16 7,15 4,45 ST 4,45
+MA 17 7,15 4,45 ST 4,45
+ME 18 7,15 4,45 ST 4,45
+GI 19 7,15 0,45 ST 0,45
+Ore ordinarie 174,00hm FE FERIE 7,15hm SH STRAORD.FEST. 4,45hm ST STRAORDINARIO 85,15hm`;
+  const payroll = __test.parsePayroll(text, [], text);
+  assert.equal(payroll.profile.payroll_month, "NOVEMBRE 2026");
+  assert.equal(payroll.attendance.period, "NOVEMBRE 2026");
+  assert.equal(payroll.attendance.totals.ordinary, 174);
+  assert.equal(payroll.attendance.totals.straordinario_feriale, 85.25);
+  assert.equal(payroll.attendance.totals.straordinario_festivo, 4.75);
+  assert.equal(payroll.attendance.totals.straordinario, 90);
+  const day1 = payroll.attendance.days.find(day => day.date === "2026-11-01");
+  assert.equal(day1.ordinary_hours, 7.25);
+  assert.equal(day1.overtime_hours, 4.75);
+  const day12 = payroll.attendance.days.find(day => day.date === "2026-11-12");
+  assert.equal(day12.ferie_hours, 7.25);
+  assert.equal(day12.ordinary_hours, null);
+});
