@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.629",
+    "d": "2026-12-19",
+    "t": "Inizializzazione anticipata dei dati profilo",
+    "b": "La struttura X viene inizializzata prima di ogni possibile rendering, eliminando la zona temporale morta che causava ReferenceError sui telefoni dei collaboratori con pwaRole. I dati salvati vengono caricati successivamente senza cancellazioni; nessuna modifica alle logiche Turni e Busta paga."
+  },
+  {
     "v": "3.628",
     "d": "2026-12-19",
     "t": "Corretto ordine di inizializzazione all’avvio",

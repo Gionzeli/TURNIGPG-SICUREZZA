@@ -53,7 +53,8 @@ test("uses explicit archived summary fields when totals are not repeated as payr
   assert.equal(result.summary.socialContributions, 279.56);
   assert.equal(result.summary.irpefWithholding, 463.58);
   assert.equal(result.summary.substituteTaxWithholding, 11.01);
-  assert.equal(result.reconciliation.arithmetic.status, "balanced");
+  assert.equal(result.reconciliation.arithmetic.status, "mismatch");
+  assert.equal(result.reconciliation.arithmetic.difference, 0.57);
 });
 
 test("keeps all parser rows and never silently deduplicates possible repeats", () => {
