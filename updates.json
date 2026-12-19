@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.611",
+    "d": "2026-12-19",
+    "t": "Consulente: usa subito i dati del cedolino riletto dall’archivio",
+    "b": "Corretto il collegamento dopo la rilettura locale: il report ora usa immediatamente la nuova estrazione del cedolino, inclusi statino, totali, date e saldi, senza restare agganciato ai vecchi dati in memoria. Versione 3.611."
+  },
+  {
     "v": "3.610",
     "d": "2026-12-19",
     "t": "Consulente: lettura completa dello statino archiviato e ratei HV17",
