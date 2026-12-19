@@ -18,7 +18,10 @@ function countAccruedMonths(periodStart,asOfDate,employmentStart,employmentEnd,e
   if(excluded.has(key))continue;
   const first=key+"-01",last=key+"-"+String(monthDays(m.year,m.month)).padStart(2,"0");
   const from=employmentStart>first?employmentStart:first;
-  const to=employmentEnd&&employmentEnd<last?employmentEnd:last;
+  // Nel mese in corso conta solo i giorni di rapporto già trascorsi:
+  // non anticipare ratei usando giorni futuri fino alla fine del mese.
+  const periodEnd=key===end&&asOfDate<last?asOfDate:last;
+  const to=employmentEnd&&employmentEnd<periodEnd?employmentEnd:periodEnd;
   if(to<from)continue;
   const employedDays=Math.floor((Date.parse(to+"T00:00:00Z")-Date.parse(from+"T00:00:00Z"))/86400000)+1;
   if(employedDays>15)count++;
