@@ -597,7 +597,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
       ? year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0") : null;
   };
-  const hireDateMatch = flat.match(/\b(?:DATA\s+DI\s+)?ASSUNZIONE\b\s*[:\-]?\s*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4})/i);
+  const hireDateMatch = flat.match(/\b(?:DATA\s+DI\s+)?ASSUNZIONE\b\s*(?::|[-])?\s*(?:IL\s*)?(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4})/i);
   const endDateMatch = flat.match(/\b(?:DATA\s+DI\s+)?CESSAZIONE\b\s*[:\-]?\s*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4})/i);
   if (hireDateMatch) profile.employmentStartDate = parseProfileDate(hireDateMatch[1]);
   if (endDateMatch) profile.employmentEndDate = parseProfileDate(endDateMatch[1]);
