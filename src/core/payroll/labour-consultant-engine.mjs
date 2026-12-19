@@ -343,6 +343,13 @@ export function buildLabourConsultantReport({
     ? applicableHv17KnowledgeRules({ section, level, date: competenceDate })
     : [];
   const archivedDivisorRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-ART115-DIVISORI");
+  // Le regole contrattuali vengono lette dall'archivio versionato: i motori
+  // specialistici non devono sostituirle con soglie o formule autonome.
+  const archivedMonthlyFixedRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-ART113-RETRIBUZIONE-MENSILE");
+  const archivedThirteenthRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-ART64-MENSILITA-AGGIUNTIVE");
+  const archivedMaturityRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-MENSILITA-AGGIUNTIVE");
+  const archivedDayRiskRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-INDENNITA-PIANTONAMENTO-FISSO-DIURNO-065");
+  const archivedMealVoucherRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-BUONI-PASTO-2026");
   const dailyDivisor = Number(archivedDivisorRule?.divisors?.daily);
   const hourlyDivisor = Number(archivedDivisorRule?.divisors?.hourly);
   const validDailyDivisor = Number.isFinite(dailyDivisor) && dailyDivisor > 0 ? dailyDivisor : null;
@@ -555,7 +562,9 @@ export function buildLabourConsultantReport({
         pendingSalaryComponents: (salary.pendingComponents || []).map(item => item.code),
         employmentStartDate: normalizeEmploymentDate(employmentStartDate || parsedPayroll?.values?.data_assunzione || parsedPayroll?.profile?.employmentStartDate),
         employmentEndDate: normalizeEmploymentDate(employmentEndDate || parsedPayroll?.values?.data_cessazione || parsedPayroll?.profile?.employmentEndDate),
-        excludedMonths: excludedSupplementMonths
+        excludedMonths: excludedSupplementMonths,
+        archivedRule: archivedThirteenthRule,
+        archivedMaturityRule
       })
     : { status: "not_applicable", thirteenth: null, fourteenth: null };
   const componentLabels = { base_pay: "Paga base", seniority_step: "Scatti di anzianità", fixed_allowance: "Indennità fissa", personal_allowance: "Superminimo / assegno personale" };
@@ -737,7 +746,8 @@ export function buildLabourConsultantReport({
   const monthlyFixedEntitlement = calculateHv17MonthlyFixedEntitlement({
     monthlyFixedCents: salary.fixedMonthlyCents,
     competenceDate,
-    attendance: verifiedAttendanceRegister
+    attendance: verifiedAttendanceRegister,
+    archivedRule: archivedMonthlyFixedRule
   });
   if (monthlyFixedEntitlement.status !== "calculated" && verifiedAttendanceRegister.note) {
     monthlyFixedEntitlement.note = verifiedAttendanceRegister.note;
@@ -771,7 +781,8 @@ export function buildLabourConsultantReport({
         monthlyFixedCents: salary.fixedMonthlyCents,
         competenceDate,
         asOfDate: lastVerifiedWorkedDate,
-        attendance: verifiedAttendanceRegister
+        attendance: verifiedAttendanceRegister,
+        archivedRule: archivedMonthlyFixedRule
       })
     : {
         schema: "turnigpg.hv17-fixed-accrual-to-date.v1",
