@@ -589,6 +589,18 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
   const cnel = flat.match(/(?:Codice\s+)?CNEL\s+([A-Z0-9]+)/i); if (cnel) profile.cnel = cnel[1].toUpperCase(); const employer=flat.match(/\b(SECURPOL(?:\s+SPA)?|G4\s+VIGILANZA(?:\s+S\.?P\.?A\.?)?)\b/i); if(employer) profile.company=/^G4/i.test(employer[1])?"G4 VIGILANZA":"SECURPOL"; const payrollMonth=flat.match(/\b(GENNAIO|FEBBRAIO|MARZO|APRILE|MAGGIO|GIUGNO|LUGLIO|AGOSTO|SETTEMBRE|OTTOBRE|NOVEMBRE|DICEMBRE)\s+(20\d{2})\b/i); if(payrollMonth) profile.payroll_month=payrollMonth[1].toUpperCase()+" "+payrollMonth[2]; const role = flat.match(/\b(PORTIERE\s+PRIVATO|GUARDIA\s+PART\.?\s*GIUR\.?|GUARDIA\s+PARTICOLARE\s+GIURATA|GPG|OPERATORE\s+FIDUCIARIO)(?=\s|$|[.,])/i); if (role) profile.role = role[1].toUpperCase();
   const level = flat.match(/\b[A-F]\s+([1-7])\s+\d{2,3},\d{2}\b/i) || flat.match(/\bLIVELLO\s+([1-7])\b/i); if (level) profile.level = level[1];
   const section = flat.match(/\b(VIGILANZA\s+PRIVATA|SERVIZI\s+FIDUCIARI|SERVIZI\s+DI\s+SICUREZZA)\b/i); if (section) profile.section = section[1];
+  const parseProfileDate = value => {
+    const match = String(value || "").match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+    if (!match) return null;
+    const day = Number(match[1]), month = Number(match[2]), year = Number(match[3]);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+      ? year + "-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0") : null;
+  };
+  const hireDateMatch = flat.match(/\b(?:DATA\s+DI\s+)?ASSUNZIONE\b\s*[:\-]?\s*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4})/i);
+  const endDateMatch = flat.match(/\b(?:DATA\s+DI\s+)?CESSAZIONE\b\s*[:\-]?\s*(\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4})/i);
+  if (hireDateMatch) profile.employmentStartDate = parseProfileDate(hireDateMatch[1]);
+  if (endDateMatch) profile.employmentEndDate = parseProfileDate(endDateMatch[1]);
   const values = {}, evidence = {};
   const amount = "(\\d{1,3}(?:\\.\\d{3})*,\\d{2,5}|\\d+,\\d{2,5})";
   const setValue = (key, regex) => { const m = flat.match(regex); if (m) { const n = money(m[1]); if (n !== null) { values[key]=n; evidence[key]=m[0].slice(0,180); } } };
@@ -854,7 +866,7 @@ export async function readLocalDocument(file, kind, status) {
     if (!shifts.length) throw new Error("Non ho riconosciuto turni completi con data, orario e postazione. Nessun dato è stato modificato.");
     return { shifts, warnings: [], source: extracted.source + " · " + extractionMode, pageCount: extracted.pages, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
   }
-  const payroll = parsePayroll(extracted.text, extracted.pdfPages || [], extracted.pageTexts?.[0] || "");
+  const payroll = parsePayroll(extracted.text, extracted.pdfPages || [], extracted.text);
   if (!payroll.payroll_items.length && !Object.keys(payroll.values).length) {
     throw new Error("Non ho riconosciuto voci retributive nel cedolino. Nessun dato è stato modificato.");
   }
