@@ -523,7 +523,7 @@ export function buildLabourConsultantReport({
     : { status: "not_applicable", items: [], pending: [], totalCents: 0, total: 0, note: "Indennità fisse disponibili soltanto per GPG HV17." };
   const archivedPauseRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-ART74-PAUSA");
   const paidPauses = ccnl === "HV17" && section === "gpg"
-    ? analyzeHv17GpgPaidPauses({ shifts: workedShifts, competenceDate, rule: archivedPauseRule })
+    ? analyzeHv17GpgPaidPauses({ shifts: workedShifts.filter(shift => String(shift?.date || "") <= (timeAccrualCutoff || competenceDate)), competenceDate, rule: archivedPauseRule })
     : { status: "not_applicable", items: [], pending: [], requiredDays: 0, pendingCount: 0, requiredMinutes: 0 };
   let monthlySupplements = ccnl === "HV17"
     ? calculateHv17MonthlySupplements({
