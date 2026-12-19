@@ -1619,7 +1619,7 @@ const num=v=>{const n=parseFloat(String(v).replace(/\./g,"").replace(",",".").tr
 $("days").onclick=e=>{if(e.target.closest&&e.target.closest("[data-sumall]")){SUMALL=!SUMALL;render()}};
 function calHTML(){const[y,m]=S.month.split("-").map(Number),off=(new Date(y,m-1,1).getDay()+6)%7,dim=new Date(y,m,0).getDate(),by={};S.shifts.forEach(s=>{if(s.date.startsWith(S.month))(by[s.date]=by[s.date]||[]).push(s)});
 let h='<h3>Calendario</h3><div class="cal">'+["L","M","M","G","V","S","D"].map(d=>`<b class="ch">${d}</b>`).join("");for(let i=0;i<off;i++)h+="<span></span>";
-for(let d=1;d<=dim;d++){const iso=S.month+"-"+pad(d),L=by[iso]||[],c=L.length?(CI[L[0].type]||CI.turno)[1]:"";h+=`<button class="cd${iso===today()?" td":""}" data-cd="${iso}"${c?` style="--h:${c}"`:""}><i>${d}</i>${L.slice(0,2).map(s=>`<span class="cc">${CI[s.type][0]}</span>`).join("")}</button>`}
+for(let d=1;d<=dim;d++){const iso=S.month+"-"+pad(d),L=by[iso]||[],c=L.length?(CI[L[0].type]||CI.turno)[1]:"";h+=`<button class="cd${iso===today()?" td":""}" data-cd="${iso}"${c?` style="--h:${c}"`:""}><i>${d}</i>${L.slice(0,2).map(s=>`<span class="cc">${(CI[s.type]||CI.turno)[0]}</span>`).join("")}</button>`}
 return h+'</div><p class="hint">Tocca un giorno per vedere subito turni e impegni.</p>'}
 function residHTML(){
 const yr=S.month.slice(0,4),Y=S.shifts.filter(s=>s.date.startsWith(yr)),fe=Y.filter(s=>s.type==="ferie").length,PE=Y.filter(s=>s.type==="permesso"),pe=PE.reduce((a,s)=>a+(s.hours||0),0),nz=PE.filter(s=>!s.hours).length,q=X.quota,lp=X.leavePayslip;
