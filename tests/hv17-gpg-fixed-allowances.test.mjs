@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { calculateHv17GpgFixedAllowances } from "../src/core/payroll/hv17-gpg-fixed-allowances.mjs";
 
+const archivedDayRiskRule = { id: "HV17-INDENNITA-PIANTONAMENTO-FISSO-DIURNO-065", topic: "Indennità di piantonamento fisso diurno", amount: { perServiceDay: 0.65 }, source: "Archivio HV17" };
+
 test("calculates Sunday hourly allowance by calendar date across overnight shift", () => {
   const result = calculateHv17GpgFixedAllowances({
     competenceDate: "2026-09-01",
@@ -73,6 +75,7 @@ test("ignores unworked rest and leave days", () => {
 test("ignores shifts outside the requested competence month", () => {
   const result = calculateHv17GpgFixedAllowances({
     competenceDate: "2026-09-01",
+    archivedDayRiskRule,
     shifts: [
       { date: "2026-08-30", type: "turno", start_time: "06:00", end_time: "14:00", is_piantonato: true },
       { date: "2026-09-01", type: "turno", start_time: "06:00", end_time: "14:00", is_piantonato: true }
@@ -127,6 +130,7 @@ test("does not charge prior-month Sunday minutes to the new month when they ende
 test("does not transfer fixed-post eligibility from a daytime shift to an unrelated night shift on the same date", () => {
   const result = calculateHv17GpgFixedAllowances({
     competenceDate: "2026-09-01",
+    archivedDayRiskRule,
     shifts: [
       { date: "2026-09-18", type: "turno", start_time: "06:00", end_time: "14:00", is_piantonato: true },
       { date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", post: "Ospedale" }
@@ -140,6 +144,7 @@ test("does not transfer fixed-post eligibility from a daytime shift to an unrela
 test("keeps road-night and fixed-day qualifications separate on the same service date", () => {
   const result = calculateHv17GpgFixedAllowances({
     competenceDate: "2026-09-01",
+    archivedDayRiskRule,
     shifts: [
       { date: "2026-09-18", type: "turno", start_time: "06:00", end_time: "14:00", is_piantonato: true },
       { date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", is_road_transport: true }
