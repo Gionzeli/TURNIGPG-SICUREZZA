@@ -9,7 +9,9 @@ if(cfg?.enabled){
  try{
   [client,firestore]=await Promise.all([import("./firebase-client.js"),import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js")]);
  }catch(error){
-  host.innerHTML='<h3>Account collaboratore</h3><p class="hint" style="color:var(--bad-tx)">Il servizio di accesso non è riuscito a caricarsi: '+String(error?.message||error).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</p><p class="hint">Riprova più tardi o contatta l’amministratore.</p>';
+  host.innerHTML='<h3>Account collaboratore</h3><p class="hint" style="color:var(--bad-tx)">Il servizio di accesso non è riuscito a caricarsi: '+String(error?.message||error).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</p><p class="hint">La schermata principale resta disponibile, ma l’accesso collaboratori richiede il collegamento. Controlla la connessione e riprova.</p><button type="button" id="fb-retry" class="pri">Riprova collegamento</button>';
+  document.getElementById("fb-retry")?.addEventListener("click",()=>location.reload());
+  window.dispatchEvent(new CustomEvent("turni-firebase-session",{detail:{uid:null,admin:false,member:null,request:null}}));
   console.error("Turni GPG Firebase init:",error);
  } 
  const { register, login, logout, resetPassword, submitAccessRequest, watchAuth, getAccess, watchMyNotifications, markNotificationRead, watchAdminRequests, approveMember, suspendMember, db } = client||{};
@@ -73,7 +75,11 @@ if(cfg?.enabled){
   const m=await getAccess(u.uid),snap=await getDoc(doc(db,"accessRequests",u.uid)),r=snap.exists()?snap.data():null;
   await activate(u,false,m,r);
   unsubMember=onSnapshot(doc(db,"members",u.uid),async s=>{const fresh=s.exists()?s.data():null;if(memberValid(fresh)){emit(u,false,fresh,r);status("Accesso approvato. Il tuo account è attivo.")}else{emit(u,false,fresh,r);status(fresh?.active?"La collaborazione è scaduta o non è ancora iniziata. Contatta l’amministratore.":"La richiesta è in attesa oppure l’accesso è sospeso.")}});
-  }catch(e){status(e.message||"Errore di collegamento Firebase.");console.error("Turni GPG: errore sessione Firebase",e)}
+  }catch(e){
+   status(e.message||"Errore di collegamento Firebase.");
+   window.dispatchEvent(new CustomEvent("turni-firebase-session",{detail:{uid:u?.uid||null,admin:false,member:null,request:null}}));
+   console.error("Turni GPG: errore sessione Firebase",e)
+  }
  });
  }
 } else if(cfg){

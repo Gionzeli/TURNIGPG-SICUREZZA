@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.626",
+    "d": "2026-12-19",
+    "t": "Avvio collaboratori e trasferimento turni al calendario",
+    "b": "Rafforzata la gestione degli errori del collegamento account: un problema temporaneo di Firebase non lascia più la schermata in attesa senza risposta e offre un nuovo tentativo. Migliorato il trasferimento dei singoli turni a Google Calendar e corretto il fuso orario degli eventi esportati. Le autorizzazioni dei collaboratori restano obbligatorie; le sezioni Turni e Busta paga non sono state modificate."
+  },
+  {
     "v": "3.625",
     "d": "2026-12-19",
     "t": "Procedura completa del Consulente del lavoro",

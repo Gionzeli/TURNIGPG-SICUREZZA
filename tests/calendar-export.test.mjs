@@ -47,7 +47,7 @@ test("night shift ends on the following local date", () => {
     start_time: "22:00",
     end_time: "06:00"
   }), { uid: "turnigpg-night-shift", now: new Date("2026-12-01T10:00:00Z") });
-  assert.match(ics, /DTEND;TZID=Europe\/Rome:20261204T060000/);
+  assert.match(ics, /DTEND:20261204T050000Z/);
 });
 
 test("calendar event exports when optional service address is missing", () => {
@@ -126,4 +126,29 @@ test("folded calendar lines never exceed the RFC 5545 75-octet limit", () => {
   const physicalLines = ics.split("\r\n").filter(Boolean);
   assert.ok(physicalLines.every(line => new TextEncoder().encode(line).length <= 75));
   assert.ok(ics.replace(/\r\n[ \t]/g, "").includes("SUMMARY:Turno - " + longPost.trim()));
+});
+
+
+test("exports UTC timestamps with correct winter and summer Rome offsets", () => {
+  const winter = buildShiftCalendarEvent(shift("winter-utc", {
+    date: "2026-12-03", start_time: "10:00", end_time: "18:00"
+  }), { uid: "winter-utc", now: new Date("2026-12-01T10:00:00Z") });
+  assert.match(winter, /DTSTART:20261203T090000Z/);
+  assert.match(winter, /DTEND:20261203T170000Z/);
+  const summer = buildShiftCalendarEvent(shift("summer-utc", {
+    date: "2026-07-03", start_time: "10:00", end_time: "18:00"
+  }), { uid: "summer-utc", now: new Date("2026-07-01T10:00:00Z") });
+  assert.match(summer, /DTSTART:20260703T080000Z/);
+  assert.match(summer, /DTEND:20260703T160000Z/);
+});
+
+test("Google Calendar direct-add URL preserves Rome local times and overnight shifts", async () => {
+  const { buildGoogleCalendarEventUrl } = await import("../src/ui/shift-calendar-export.js");
+  const url = new URL(buildGoogleCalendarEventUrl(shift("google-night", {
+    date: "2026-12-03", start_time: "22:00", end_time: "06:00"
+  })));
+  assert.equal(url.hostname, "calendar.google.com");
+  assert.equal(url.searchParams.get("dates"), "20261203T220000/20261204T060000");
+  assert.equal(url.searchParams.get("ctz"), "Europe/Rome");
+  assert.equal(url.searchParams.get("text"), "Turno - Postazione di prova");
 });
