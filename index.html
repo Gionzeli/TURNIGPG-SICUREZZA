@@ -2361,7 +2361,7 @@ function applyRole(){
  document.title=identity.label;
  const theme=$("app-theme-color");if(theme)theme.content=identity.theme;
  const manifest=$("app-manifest");if(manifest&&manifest.getAttribute("href")!==identity.manifest)manifest.setAttribute("href",identity.manifest);
- const roleInstallLink=$("roleInstallLink");if(roleInstallLink){roleInstallLink.href="install-"+role+".html";roleInstallLink.hidden=false;roleInstallLink.textContent="Installa Turni "+(role==="gpg"?"GPG":role==="sicurezza"?"Sicurezza":"Portierato");}
+ const roleInstallLink=$("roleInstallLink");if(roleInstallLink){roleInstallLink.href=roleInstallTarget(role);roleInstallLink.hidden=false;roleInstallLink.textContent="Installa Turni "+(role==="gpg"?"GPG":role==="sicurezza"?"Sicurezza":"Portierato");}
  const favicon=$("app-favicon");if(favicon)favicon.setAttribute("href",identity.icon);
  const appleIcon=$("app-apple-icon");if(appleIcon)appleIcon.setAttribute("href",identity.icon);
  const apple=$("app-short-title");if(apple)apple.content=identity.label;
