@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.612",
+    "d": "2026-12-19",
+    "t": "Consulente: include l’indennità di piantonamento nel rateo provvisorio",
+    "b": "Corretta l’integrazione dell’indennità di €0,65 per giornata di piantonamento fisso diurno anche quando il rateo è provvisorio per componenti retributive condizionate. Non viene estesa alle altre giornate o ai turni generici."
+  },
+  {
     "v": "3.611",
     "d": "2026-12-19",
     "t": "Consulente: usa subito i dati del cedolino riletto dall’archivio",
