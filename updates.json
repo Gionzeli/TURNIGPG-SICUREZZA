@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.628",
+    "d": "2026-12-19",
+    "t": "Corretto ordine di inizializzazione all’avvio",
+    "b": "Spostato il primo rendering dopo il caricamento e l’inizializzazione dei dati aggiuntivi del profilo. Evitata la lettura anticipata di X.role durante il calcolo dei buoni pasto. Nessuna cancellazione o riscrittura dei dati; logiche Turni e Busta paga non modificate."
+  },
+  {
     "v": "3.627",
     "d": "2026-12-19",
     "t": "Corretto blocco JavaScript all’avvio",
