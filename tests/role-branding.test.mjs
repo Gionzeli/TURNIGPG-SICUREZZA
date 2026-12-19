@@ -47,5 +47,8 @@ test("Consulente e Documenti sono disponibili anche ai collaboratori autorizzati
 });
 
 test("il logo della guida iniziale segue la mansione del profilo", () => {
-  assert.ok(html.includes('X.role==="sicurezza"?"#lg-security":X.role==="portierato"?"#lg-portierato":"#lg"'));
+  assert.ok(html.includes('<use href="${X.role==="sicurezza"?"#lg-security":X.role==="portierato"?"#lg-portierato":"#lg"}"/>'));
+  assert.ok(html.includes('function obRender(sp)'));
+  assert.ok(html.includes('<svg class="lgbig" role="img" aria-label="Logo"><use href="${X.role==="sicurezza"?"#lg-security":X.role==="portierato"?"#lg-portierato":"#lg"}"/></svg>'));
+  assert.ok(html.includes('<use href="#lg"/></svg>')) === false;
 });
