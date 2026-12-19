@@ -42,6 +42,7 @@ function applicableHv17KnowledgeRules({ section, level, date }) {
     if (rule.effectiveTo && date > rule.effectiveTo) return false;
     if (rule.id === "HV17-MINIMI-GPG-2026-12") return section === "gpg" && ["4", "IV"].includes(normalizedLevel);
     if (rule.id === "HV17-MINIMI-FIDUCIARI-2026-12") return section === "security" || section === "portierato";
+    if (rule.id === "HV17-ART113-RETRIBUZIONE-MENSILE" || rule.id === "HV17-INDENNITA-PIANTONAMENTO-FISSO-DIURNO-065") return section === "gpg";
     if (["HV17-ART74-PAUSA", "HV17-ART68-6-1-1", "HV17-ART73-RIPOSO-SETTIMANALE", "HV17-ART75-CICLO-CONTINUO"].includes(rule.id)) return section === "gpg";
     return true;
   });
@@ -548,7 +549,7 @@ export function buildLabourConsultantReport({
     ? calculateHv17WorkedWeeklyRest({ records: combinedWorkedRestRecords, competenceDate, rules: archivedWeeklyRestRules })
     : { status: "not_applicable", lines: [], totalCents: 0, total: 0, pendingCount: 0, note: "Calcolo disponibile soltanto per GPG HV17." };
   const fixedAllowances = ccnl === "HV17" && section === "gpg"
-    ? calculateHv17GpgFixedAllowances({ shifts: workedShifts, competenceDate, holidays })
+    ? calculateHv17GpgFixedAllowances({ shifts: workedShifts, competenceDate, holidays, archivedDayRiskRule })
     : { status: "not_applicable", items: [], pending: [], totalCents: 0, total: 0, note: "Indennità fisse disponibili soltanto per GPG HV17." };
   const archivedPauseRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-ART74-PAUSA");
   const paidPauses = ccnl === "HV17" && section === "gpg"
