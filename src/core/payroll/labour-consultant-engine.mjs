@@ -760,7 +760,7 @@ export function buildLabourConsultantReport({
         accruedFixed: null,
         payableDayUnits: null,
         note: workedShifts.length
-          ? "I turni registrati riportano " + new Set(workedShifts.map(item => item.date).filter(Boolean)).size + " giornate e " + (timeTotals.workedMinutes / 60).toLocaleString("it-IT", { maximumFractionDigits: 2 }) + " ore. Lo statino della competenza non contiene ancora le causali giornaliere necessarie per certificare la quota fissa progressiva."
+          ? "I turni registrati riportano " + new Set(workedShifts.map(item => item.date).filter(Boolean)).size + " giornate con almeno un turno effettivamente lavorato e " + (timeTotals.workedMinutes / 60).toLocaleString("it-IT", { maximumFractionDigits: 2 }) + " ore. Lo statino della competenza non contiene ancora le causali giornaliere necessarie per certificare la quota fissa progressiva."
           : "Non risultano turni effettivamente lavorati né giornate lavorate registrate nello statino della competenza."
       };
   const accruedAllowanceCents = lastVerifiedWorkedDate
