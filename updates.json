@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.633",
+    "d": "2026-12-19",
+    "t": "Icone e nomi Home distinti per mansione",
+    "b": "Corrette le identità installabili Android: Turni GPG blu, Turni Sicurezza verde e Turni Portierato azzurro. Aggiornati manifest, icone e pagine di installazione dedicate; nessuna modifica alle logiche Turni, Busta paga o Consulente."
+  },{
     "v": "3.632",
     "d": "2026-12-19",
     "t": "Stesse schermate per amministratore e collaboratori",
