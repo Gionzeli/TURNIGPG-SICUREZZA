@@ -101,3 +101,10 @@ Il verbale 28/05/2020 è già presente tra i PDF acquisiti e non è più nella c
 | 15/06/2023 | La pagina SIA/IlCCNL dichiara un allegato originale, ma il collegamento al file non è esposto nell'HTML accessibile. È stato individuato un PDF secondario Pensplan che riproduce il testo in una raccolta, ma è soggetto a restrizioni di riproduzione e non costituisce copia autonoma firmata: non è stato copiato nell'archivio. |
 
 Le fonti HTML già acquisite restano utili per la consultazione dei testi. Il repertorio IlCCNL dichiara esplicitamente che il testo coordinato è frutto di elaborazione redazionale: non viene usato come sostituto degli originali. Il manifest conserva l'esito della ricerca per ogni singolo atto, le fonti consultate e lo stato ancora da risolvere.
+
+
+## Verifica delle decorrenze retributive al 19 dicembre 2026
+
+La tabella retributiva del CCNL Vigilanza Privata e Servizi di Sicurezza pubblicata da Filcams CGIL riporta, per la **Vigilanza privata (GPG), livello 4**, il minimo conglobato lordo mensile di **1.468,88 € dal 1° aprile 2026** e **1.528,88 € dal 1° dicembre 2026**. Per la sezione **Servizi di sicurezza / servizi fiduciari**, la tabella distinta riporta i livelli A–E e non va confusa con i livelli GPG 1–6. Il valore di 1.468,88 € su un cedolino di dicembre 2026 è quindi il valore della tranche precedente e va segnalato per verifica, non sostituito automaticamente nel documento originale.
+
+Fonte di riscontro aggiornata: [Filcams CGIL – Vigilanza privata e Servizi di sicurezza, accordo 16 febbraio 2024 e tabelle con decorrenze fino al 1° dicembre 2026](https://www.filcams.cgil.it/article/vigilanza_privata/vigilanza_privata_e_servizi_di_sicurezza_-_16_febbraio_2024). Il valore GPG livello 4 è già recepito in `src/core/payroll/hv17-salary-tables.mjs`; la nota documenta la verifica della fonte e della decorrenza. I dati dei cedolini individuali restano evidenze separate e non diventano regole contrattuali.
