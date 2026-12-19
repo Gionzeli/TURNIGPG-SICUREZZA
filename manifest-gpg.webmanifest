@@ -15,10 +15,10 @@
   ],
   "icons": [
     {
-      "src": "icon-gpg.svg",
+      "src": "icon-gpg.svg?v=3.639",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ],
   "id": "./?pwaRole=gpg"
