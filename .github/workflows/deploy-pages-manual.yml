@@ -1,0 +1,44 @@
+name: Deploy PWA to GitHub Pages (solo pubblicazione)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Generate Android PNG icons from role SVGs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+          for role in gpg sicurezza portierato; do
+            convert -background none "icon-${role}.svg" -resize 192x192 "icon-${role}-192.png"
+            convert -background none "icon-${role}.svg" -resize 512x512 "icon-${role}-512.png"
+          done
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
