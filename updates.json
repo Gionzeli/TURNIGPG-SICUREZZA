@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.617",
+    "d": "2026-12-19",
+    "t": "Consulente: riepilogo cedolino e verifiche più chiari",
+    "b": "Migliorato il collegamento dei totali e subtotali ufficiali del cedolino (competenze, trattenute generali, contributi sociali, trattenute IRPEF e imposta sostitutiva), mantenendoli distinti per non confondere i totali parziali. Normalizzati gli importi archiviati. Le verifiche delle pause sono aggregate per evitare liste ripetitive e i ratei non verificabili non occupano il riepilogo principale. Lettori Turni e Busta paga invariati."
+  },
+  {
     "v": "3.616",
     "d": "2026-12-19",
     "t": "Consulente istruito con manuale operativo e controlli obbligatori",
