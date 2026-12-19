@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.634",
+    "d": "2026-12-19",
+    "t": "Installazione guidata della nuova icona per chi usa già l’app",
+    "b": "Nella sezione Aggiornamenti compare il collegamento automatico alla pagina di installazione corrispondente alla mansione già salvata (GPG, Sicurezza o Portierato). La nuova icona viene aggiunta come app distinta: i dati locali restano sullo stesso dispositivo e non vanno cancellati. Verificare la nuova icona prima di rimuovere quella precedente."
+  },  {
     "v": "3.633",
     "d": "2026-12-19",
     "t": "Icone e nomi Home distinti per mansione",
