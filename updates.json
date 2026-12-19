@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.614",
+    "d": "2026-12-19",
+    "t": "Consulente: corregge riepilogo ore e copertura delle fonti",
+    "b": "Corrette le unità duplicate nella visualizzazione ore/minuti. Il conteggio distingue ora le giornate inserite nell’app, quelle provenienti dai PDF e le giornate uniche dopo deduplicazione, evitando di attribuire all’app giornate che arrivano dall’archivio PDF. Integrata nell’archivio HV17 la verifica della decorrenza retributiva GPG livello 4 al 1° dicembre 2026. Sezioni Turni e Busta paga e relativi lettori invariati."
+  },
+  {
     "v": "3.613",
     "d": "2026-12-19",
     "t": "Consulente: rateo 13ª include le giornate di piantonamento già svolte",
