@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.672"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.672'));
+  assert.ok(html.includes('const APP_VER="3.673"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.673'));
 });
 
 
@@ -75,8 +75,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.671"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.671"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.673"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.673"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -142,16 +142,18 @@ test("il risultato del Consulente mostra subito progressivo, importi del cedolin
   assert.ok(html.includes("Valore convenzionale delle quote retribuibili"));
 });
 
-test("il calendario usa celle compatte, etichette e legenda", () => {
-  assert.ok(html.includes(".cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:stretch;grid-auto-rows:minmax(66px,auto)}"));
+test("il calendario mantiene giorni rotondi, indicatori compatti e legenda", () => {
+  assert.ok(html.includes(".cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px 4px;align-items:center;justify-items:center;grid-auto-rows:minmax(54px,auto)"));
+  assert.ok(html.includes(".cd{position:relative;box-sizing:border-box;width:min(100%,48px);height:48px;min-height:48px"));
+  assert.ok(html.includes("border-radius:50%"));
   assert.ok(html.includes(".cd.has-entry"));
   assert.ok(html.includes(".cal-legend"));
   assert.ok(html.includes('function calHTML(){'));
   assert.ok(html.includes('"LUN","MAR","MER","GIO","VEN","SAB","DOM"'));
-  assert.ok(html.includes("counts.set(type,(counts.get(type)||0)+1)"));
-  assert.ok(html.includes("shown.slice(0,3)"));
-  assert.ok(html.includes("cc-more"));
+  assert.ok(html.includes("counts.set(key,(counts.get(key)||0)+1)"));
+  assert.ok(html.includes("shown.slice(0,4)"));
   assert.ok(html.includes('colors[type]||"#607D8B"'));
+  assert.ok(!html.includes(".cd{box-sizing:border-box;width:100%;min-width:0;min-height:66px"));
 });
 
 
