@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.668",
+    "d": "2026-12-20",
+    "t": "Consulente: dettagli numerici raccolti in un solo pannello",
+    "b": "Il riepilogo principale resta in vista; numeri di confronto, documenti, codici cedolino e calcoli tecnici sono raccolti in un unico pannello apribile, senza duplicare il blocco numerico."
+  },
+  {
     "v": "3.667",
     "d": "2026-12-20",
     "t": "Consulente: attivato il confronto effettivo turni / statino",
