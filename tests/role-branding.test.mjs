@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.659"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.659'));
+  assert.ok(html.includes('const APP_VER="3.660"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.660'));
 });
 
 
@@ -63,8 +63,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.659"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.659"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.660"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.660"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -118,6 +118,13 @@ test("la Busta paga non nasconde le voci del cedolino archiviato se cambia il me
   assert.ok(html.includes("Cedolino archiviato: competenza"));
 });
 
+
+test("il risultato del Consulente mostra subito progressivo, importi del cedolino e saldi ferie", () => {
+  assert.ok(html.includes("out.innerHTML=simpleResult+progressiveHtml+knownAccrualHtml+paidSummary+leaveProgressHtml"));
+  assert.ok(html.includes("Ferie residue"));
+  assert.ok(html.includes("Permessi residui"));
+  assert.ok(html.includes("Numeri del confronto · ore, voci e trattenute"));
+});
 
 test("i riquadri del calendario sono quadrati e il testo resta contenuto", () => {
   assert.ok(html.includes(".cd{box-sizing:border-box;aspect-ratio:1/1;width:100%;height:auto;min-height:0;max-height:none"));
