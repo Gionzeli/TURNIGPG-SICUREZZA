@@ -118,6 +118,21 @@ export function createPayrollArchive(db) {
     await done;
     return {status:"updated",version};
   }
+  async function updateDocumentMonth(id,month) {
+    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(month||"")))throw new TypeError("Competenza non valida.");
+    const tx=db.transaction([DOCS,EXTRACTS],"readwrite"),done=transactionDone(tx);
+    const docs=tx.objectStore(DOCS),doc=await request(docs.get(id));
+    if(!doc)throw new Error("Documento originale non presente nell'archivio.");
+    doc.month=month;
+    if(doc.periodStart)doc.periodStart=month+"-01";
+    if(doc.periodEnd)doc.periodEnd=month+"-"+String(new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate()).padStart(2,"0");
+    doc.revision=(Number(doc.revision)||0)+1;
+    docs.put(doc);
+    const extracts=tx.objectStore(EXTRACTS),extraction=await request(extracts.get(id));
+    if(extraction){extraction.month=month;extraction.updatedAt=new Date().toISOString();extracts.put(extraction);}
+    await done;
+    return {status:"updated",month};
+  }
   async function remove(id) {
     const tx=db.transaction([DOCS,EXTRACTS],"readwrite");tx.objectStore(DOCS).delete(id);tx.objectStore(EXTRACTS).delete(id);await transactionDone(tx);return true;
   }
@@ -128,6 +143,6 @@ export function createPayrollArchive(db) {
     for(const doc of selected){const ex=await getExtraction(doc.id);evidence.push({document:{id:doc.id,type:doc.type,month:doc.month,company:doc.company,hash:doc.hash},extraction:ex?.payload??null});}
     return {archive:"local",documents:evidence,notice:"Contesto derivato da documenti archiviati localmente. Il PDF originale non viene incluso né caricato automaticamente su Gemini."};
   }
-  return {save,list,get,getExtraction,updateExtraction,remove,consultantContext,close:()=>db.close()};
+  return {save,list,get,getExtraction,updateExtraction,updateDocumentMonth,remove,consultantContext,close:()=>db.close()};
 }
 function stripBlob(d){const {blob,...safe}=d;return safe;}
