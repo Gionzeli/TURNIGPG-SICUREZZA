@@ -663,7 +663,16 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
   }
   setValue("ore_mensili", /ORE\s+CCNL[\s\S]{0,220}?\b((?:1\d{2}|2[0-4]\d),\d{2})\b/i);
   const payrollItems = [];
-  const leave = parsePayrollLeaveFromPdfPages(pdfPages) || parsePayrollLeaveFromText(text);
+  const pdfLeave = parsePayrollLeaveFromPdfPages(pdfPages);
+  const textLeave = parsePayrollLeaveFromText(text);
+  const leave = pdfLeave || textLeave ? Object.fromEntries(["ferie","permessi"].map(kind => {
+    const pdf = pdfLeave?.[kind] || {};
+    const parsed = textLeave?.[kind] || {};
+    const merged = Object.fromEntries(["opening","maturate","godute","residue","unit"].map(field => [
+      field, pdf[field] !== null && pdf[field] !== undefined && pdf[field] !== "" ? pdf[field] : parsed[field] ?? null
+    ]));
+    return [kind, merged];
+  })) : null;
   const attendance=parsePayrollAttendanceFromText(attendanceText, profile.payroll_month || "");
   const moneyRx = /(?<![\w/])(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5}(?!\w)/g;
 
