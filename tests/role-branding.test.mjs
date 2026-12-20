@@ -50,8 +50,8 @@ test("il calendario circolare usa numeri grandi, indicatori colorati e mantiene 
   assert.ok(html.includes('$("cal").onclick=e=>{const b=e.target.closest("[data-cd]");if(!b)return;showCalendarDay(b.dataset.cd)}'));
   assert.ok(html.includes('shiftPeriod(item)'));
   for (const label of ['Mattina','Pomeriggio','Notte','Riposo compensativo','Riposo lavorato','Ferie','Permessi']) assert.ok(html.includes(label), `legenda calendario mancante: ${label}`);
-  assert.ok(html.includes('aria-label="'+d+': '+title+'"'));
-  assert.ok(html.includes('data-cd="${iso}"'));
+  assert.ok(html.includes(`aria-label="'+d+': '+title+'"`));
+  assert.ok(html.includes(`data-cd="'+iso+'"`));
 });
 
 
