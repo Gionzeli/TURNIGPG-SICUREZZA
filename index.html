@@ -1331,7 +1331,8 @@ const cleanPost=p=>String(p||"").replace(/\bVIGILANZA\s+FISSA\b/gi,"").replace(/
 let aiKind="p";
 $("aip").onclick=()=>{aiKind="p";$("aif").click()};$("ait").onclick=()=>{aiKind="s";$("aif").click()};
 let lastLocalDocumentResult=null;
-// Competenza del cedolino: mai sostituire un mese italiano riconosciuto con il mese di navigazione.\nfunction payrollMonthKey(value){
+// Competenza del cedolino: mai sostituire un mese italiano riconosciuto con il mese di navigazione.
+function payrollMonthKey(value){
  const raw=String(value||"").trim().toLowerCase();
  if(/^\d{4}-(0[1-9]|1[0-2])$/.test(raw))return raw;
  const match=raw.match(/\b(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\s+(20\d{2})\b/i);
