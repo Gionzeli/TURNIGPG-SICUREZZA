@@ -143,6 +143,11 @@ export function calculateHv17FixedAccrualToDate({
     }
     unpaidHours += dayUnpaidHours;
   }
+  // Art. 115 uses 26 as the monthly daily-rate divisor. A monthly fixed salary
+  // cannot accrue more than 26 daily-rate units, even when the attendance register
+  // contains a row for every calendar date (including paid rest days).
+  const recordedPayableDayUnits = payableDayUnits;
+  payableDayUnits = Math.min(26, payableDayUnits);
   const dailyAccrualCents = Math.round(monthlyFixedCents / 26 * payableDayUnits);
   const hourlyUnpaidDeductionCents = Math.round(monthlyFixedCents / 173 * unpaidHours);
   const accruedCents = dailyAccrualCents - hourlyUnpaidDeductionCents;
@@ -158,8 +163,9 @@ export function calculateHv17FixedAccrualToDate({
     monthlyFixed: Number((monthlyFixedCents / 100).toFixed(2)),
     accruedFixed: Number((accruedCents / 100).toFixed(2)),
     payableDayUnits: Number(payableDayUnits.toFixed(2)),
+    recordedPayableDayUnits: Number(recordedPayableDayUnits.toFixed(2)),
     unpaidHours: Number(unpaidHours.toFixed(2)),
     dailyDivisor: 26, hourlyDivisor: 173,
-    note: "Quota fissa lorda maturata fino alla data indicata, calcolata sulle quote giornaliere certificate e al netto delle sole ore non retribuite esplicitamente registrate. Non include voci variabili, trattenute o netto."
+    note: "Quota fissa lorda maturata fino alla data indicata sulle quote giornaliere certificate, con limite massimo di 26 quote mensili secondo il divisore dell’art. 115, e al netto delle sole ore non retribuite esplicitamente registrate. Le giornate di calendario oltre il limite non aumentano la paga fissa mensile. Non include voci variabili, trattenute o netto."
   };
 }
