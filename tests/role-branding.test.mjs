@@ -127,12 +127,14 @@ test("la Busta paga non nasconde le voci del cedolino archiviato se cambia il me
 
 
 test("il risultato del Consulente mostra subito progressivo, importi del cedolino e saldi ferie", () => {
-  assert.ok(html.includes("out.innerHTML=simpleResult+shiftAttendanceReconciliationHTML()+progressiveHtml+knownAccrualHtml+paidSummary+leaveProgressHtml"));
+  assert.ok(html.includes("out.innerHTML=simpleResult+progressiveHtml+technicalDetailsHtml.replace"));
   assert.ok(html.includes("Ferie residue"));
   assert.ok(html.includes("Permessi residui"));
   assert.ok(html.includes("Dettagli completi · numeri, documenti e calcoli"));
   assert.ok(html.includes("const technicalDetailsHtml="));
   assert.ok(html.includes("numericAuditHtml+sourceCoverageHtml"));
+  assert.ok(html.includes("shiftAttendanceReconciliationHTML()+knownAccrualHtml+paidSummary+leaveProgressHtml"));
+  assert.ok(html.includes("Valore convenzionale delle quote retribuibili"));
 });
 
 test("il calendario usa celle compatte, etichette e legenda", () => {
@@ -141,12 +143,15 @@ test("il calendario usa celle compatte, etichette e legenda", () => {
   assert.ok(html.includes(".cal-legend"));
   assert.ok(html.includes('function calHTML(){'));
   assert.ok(html.includes('"LUN","MAR","MER","GIO","VEN","SAB","DOM"'));
-  assert.ok(html.includes('work.length>1?work.length+" TURNI"'));
+  assert.ok(html.includes("counts.set(type,(counts.get(type)||0)+1)"));
+  assert.ok(html.includes("shown.slice(0,3)"));
+  assert.ok(html.includes("cc-more"));
+  assert.ok(html.includes('colors[type]||"#607D8B"'));
 });
 
 
 test("il controllo incrociato turni/statino viene mostrato nel risultato del Consulente", () => {
-  assert.ok(html.includes("out.innerHTML=simpleResult+shiftAttendanceReconciliationHTML()+progressiveHtml"));
+  assert.ok(html.includes("shiftAttendanceReconciliationHTML()+knownAccrualHtml+paidSummary+leaveProgressHtml"));
   assert.ok(html.includes("Apri il confronto delle singole giornate"));
   assert.ok(html.includes("Totale turni nell’app"));
   assert.ok(html.includes("Totale ore nello statino"));
