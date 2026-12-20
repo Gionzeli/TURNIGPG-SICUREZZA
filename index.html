@@ -1771,17 +1771,21 @@ document.addEventListener("click",async e=>{
   let selectedLeavePayslip=monthSupplements.leave;
   // Migra localmente una sola volta le estrazioni precedenti usando il PDF originale
   // già conservato in IndexedDB: nessun nuovo caricamento e nessun invio esterno.
-  if(archivedPayrollEntry?.doc?.id&&archivedPayrollEntry.extraction?.payload?.consultantExtractionVersion!==9){
+  if(archivedPayrollEntry?.doc?.id&&(archivedPayrollEntry.extraction?.payload?.consultantExtractionVersion!==9||!(archivedPayrollEntry.extraction?.payload?.ledger?.summary||archivedPayrollEntry.extraction?.payload?.summary||archivedPayrollEntry.extraction?.payload?.payrollSummary))){
    try{
     const refreshedPayroll=await withPayrollArchive(async archive=>{
      const original=await archive.get(archivedPayrollEntry.doc.id);
      if(!original?.blob)return null;
      const reader=await import("./local-document-reader.js?v=3.646");
      const parsed=await reader.readLocalDocument(original.blob,"p",null);
+     const ledgerAdapter=await import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.646");
+     const refreshedLedger=ledgerAdapter.adaptParsedPayroll(parsed);
      const previous=archivedPayrollEntry.extraction.payload||{};
      const items=Array.isArray(parsed.payroll_items)&&parsed.payroll_items.length?parsed.payroll_items:(previous.payrollItems||previous.payroll_items||[]);
      const updatedPayload={
       ...previous,...parsed,
+      summary:parsed.summary||previous.summary||refreshedLedger.summary||null,
+      ledger:refreshedLedger,
       profile:{...(previous.profile||{}),...(parsed.profile||{})},
       values:{...(previous.values||{}),...(parsed.values||{})},
       payrollItems:items,payroll_items:items,
