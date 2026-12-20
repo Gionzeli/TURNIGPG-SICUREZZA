@@ -416,45 +416,6 @@ function money(value) {
   const n = Number(normalized);
   return Number.isFinite(n) ? Math.round(n*100)/100 : null;
 }
-function parseLeaveBalances(lines) {
-  const number = "(\\d{1,3}(?:\\.\\d{3})*(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)";
-  const parseValue = value => {
-    if (!value) return null;
-    const raw = String(value).replace(/\./g, "").replace(",", ".");
-    const parsed = Number(raw);
-    return Number.isFinite(parsed) ? parsed : null;
-  };
-  const fields = [
-    ["opening", /(?:A\.?\s*P\.?|PRECEDENT[EI]|INIZIAL[EI])\s*[:=]?\s*/i],
-    ["maturate", /MATURAT[OAEI]\s*[:=]?\s*/i],
-    ["godute", /GODUT[OAEI]\s*[:=]?\s*/i],
-    ["residue", /RESIDU[AOEI]\s*[:=]?\s*/i]
-  ];
-  const result = {};
-  for (const [kind, label] of [["ferie", /\bFERIE\b/i], ["permessi", /\b(?:PERMESSI|PERMESSO|ROL|EX FESTIVIT[AÀ])\b/i]]) {
-    const indexes = [];
-    for (let i = 0; i < lines.length; i++) if (label.test(lines[i])) indexes.push(i);
-    let found = null;
-    for (const index of indexes) {
-      const sample = lines.slice(Math.max(0, index - 1), Math.min(lines.length, index + 3)).join(" ");
-      const values = {};
-      for (const [key, pattern] of fields) {
-        const match = pattern.exec(sample);
-        if (!match) continue;
-        const tail = sample.slice(match.index + match[0].length);
-        const value = tail.match(new RegExp("^\\s*" + number));
-        if (value) values[key] = parseValue(value[1] || value[2]);
-      }
-      if (Object.keys(values).length) {
-        const unit = /\bORE\b/i.test(sample) ? "ore" : /\bGIORN[IO]\b/i.test(sample) ? "giorni" : null;
-        found = { ...values, unit };
-        break;
-      }
-    }
-    if (found) result[kind] = found;
-  }
-  return Object.keys(result).length ? result : null;
-}
 function parsePayroll(text) {
   const lines = String(text || "").split(/\r?\n/).map(cleanText).filter(Boolean);
   const raw = lines.join("\n"), flat = raw.replace(/\s+/g," ");
@@ -523,7 +484,7 @@ function parsePayroll(text) {
   }
   const seen = new Set();
   const unique = payrollItems.filter(item=>{const key=[item.code,item.label,item.withholding,item.competence].join("|");if(seen.has(key))return false;seen.add(key);return true;});
-  return { values, evidence, profile, leave: parseLeaveBalances(lines), payroll_items: unique, warnings: unique.length ? [] : ["Non sono state riconosciute voci economiche strutturate: il documento potrebbe richiedere OCR o un layout non ancora supportato."] };
+  return { values, evidence, profile, leave: null, payroll_items: unique, warnings: unique.length ? [] : ["Non sono state riconosciute voci economiche strutturate: il documento potrebbe richiedere OCR o un layout non ancora supportato."] };
 }
 export async function readLocalDocument(file, kind, status) {
   if (!(file instanceof Blob) || !file.size) throw new Error("Documento vuoto o non valido.");
