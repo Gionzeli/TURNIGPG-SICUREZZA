@@ -1,12 +1,12 @@
 [
   {
-    "v": "3.645",
+    "v": "3.646",
     "d": "2026-12-20",
     "t": "Correzione competenza cedolino nell’archivio",
     "b": "Il lettore converte il mese italiano del cedolino nel formato di archivio e non assegna più automaticamente il mese corrente quando la competenza non è riconosciuta. All’apertura del Consulente, i PDF già archiviati sotto il mese corrente vengono riletti localmente e ricollocati nel mese effettivo quando il periodo è riconoscibile. Nessuna modifica ai dati Turni o Busta paga."
   },
   {
-    "v": "3.645",
+    "v": "3.646",
     "d": "2026-12-19",
     "t": "Installazione Android: icone PNG e registrazione diretta",
     "b": "Le tre pagine dedicate all’installazione registrano direttamente il Service Worker. I manifest GPG, Sicurezza e Portierato includono icone PNG Android da 192 e 512 pixel, generate durante la pubblicazione. Se Chrome non espone il comando automatico, resta disponibile la procedura manuale dal menu. Nessuna modifica ai dati locali o alle logiche Turni e Busta paga."
