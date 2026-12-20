@@ -1771,7 +1771,9 @@ document.addEventListener("click",async e=>{
   let selectedLeavePayslip=monthSupplements.leave;
   // Migra localmente una sola volta le estrazioni precedenti usando il PDF originale
   // già conservato in IndexedDB: nessun nuovo caricamento e nessun invio esterno.
-  if(archivedPayrollEntry?.doc?.id&&(archivedPayrollEntry.extraction?.payload?.consultantExtractionVersion!==9||!(archivedPayrollEntry.extraction?.payload?.ledger?.summary||archivedPayrollEntry.extraction?.payload?.summary||archivedPayrollEntry.extraction?.payload?.payrollSummary))){
+  const archivedSummaryBefore=archivedPayrollEntry?.extraction?.payload?.ledger?.summary||archivedPayrollEntry?.extraction?.payload?.summary||archivedPayrollEntry?.extraction?.payload?.payrollSummary||{};
+  const hasCompleteOfficialSummary=["grossCompetence","totalWithholding","netPay"].every(key=>Number.isFinite(Number(archivedSummaryBefore[key]))&&archivedSummaryBefore[key]!==null&&archivedSummaryBefore[key]!=="");
+  if(archivedPayrollEntry?.doc?.id&&(archivedPayrollEntry.extraction?.payload?.consultantExtractionVersion!==10||!hasCompleteOfficialSummary)){
    try{
     const refreshedPayroll=await withPayrollArchive(async archive=>{
      const original=await archive.get(archivedPayrollEntry.doc.id);
@@ -1784,7 +1786,12 @@ document.addEventListener("click",async e=>{
      const items=Array.isArray(parsed.payroll_items)&&parsed.payroll_items.length?parsed.payroll_items:(previous.payrollItems||previous.payroll_items||[]);
      const updatedPayload={
       ...previous,...parsed,
-      summary:parsed.summary||previous.summary||refreshedLedger.summary||null,
+      summary:{
+       grossCompetence:parsed.summary?.grossCompetence??previous.summary?.grossCompetence??previous.payrollSummary?.grossCompetence??refreshedLedger.summary?.grossCompetence??null,
+       totalWithholding:parsed.summary?.totalWithholding??previous.summary?.totalWithholding??previous.payrollSummary?.totalWithholding??refreshedLedger.summary?.totalWithholding??null,
+       netPay:parsed.summary?.netPay??previous.summary?.netPay??previous.payrollSummary?.netPay??refreshedLedger.summary?.netPay??null,
+       rounding:parsed.summary?.rounding??previous.summary?.rounding??refreshedLedger.summary?.rounding??null
+      },
       ledger:refreshedLedger,
       profile:{...(previous.profile||{}),...(parsed.profile||{})},
       values:{...(previous.values||{}),...(parsed.values||{})},
@@ -1793,7 +1800,7 @@ document.addEventListener("click",async e=>{
       leave:parsed.leave||previous.leave||null,
       localTaxes:Array.isArray(parsed.local_taxes)&&parsed.local_taxes.length?parsed.local_taxes:(previous.localTaxes||previous.local_taxes||[]),
       local_taxes:Array.isArray(parsed.local_taxes)&&parsed.local_taxes.length?parsed.local_taxes:(previous.local_taxes||previous.localTaxes||[]),
-      consultantExtractionVersion:9,leaveReaderVersion:3
+      consultantExtractionVersion:10,leaveReaderVersion:3
      };
      await archive.updateExtraction(original.id,updatedPayload);
      return updatedPayload;
