@@ -59,7 +59,7 @@ test("rejects dates outside the competence and duplicate attendance dates", () =
   assert.equal(result.status, "incomplete");
 });
 
-test("does not allow more than one payable unit per calendar day or more than monthly fixed pay", () => {
+test("does not allow more than one payable unit per date and caps monthly accrual at 26 daily-rate units", () => {
   const overUnit = calculateHv17FixedAccrualToDate({
     monthlyFixedCents: 152888,
     competenceDate: "2026-09-30",
@@ -80,7 +80,10 @@ test("does not allow more than one payable unit per calendar day or more than mo
       }))
     }
   });
-  assert.equal(overMonth.status, "incomplete");
+  assert.equal(overMonth.status, "calculated");
+  assert.equal(overMonth.payableDayUnits, 26);
+  assert.equal(overMonth.recordedPayableDayUnits, 30);
+  assert.equal(overMonth.accruedFixed, 1528.88);
 });
 
 test("subtracts explicitly recorded unpaid hours using the 173 hourly divisor", () => {
