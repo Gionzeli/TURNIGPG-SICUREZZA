@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.656",
+    "d": "2026-12-20",
+    "t": "Voci del cedolino sempre visibili",
+    "b": "La Busta paga mantiene visibili le voci economiche e le imposte del cedolino importato anche quando il mese selezionato è diverso. La competenza del documento è indicata separatamente dal progressivo del mese corrente; nessun importo viene sommato due volte o attribuito al mese sbagliato."
+  },
+  {
     "v": "3.655",
     "d": "2026-12-20",
     "t": "Consulente semplificato: solo esito e anomalie",
