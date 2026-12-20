@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.657"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.657'));
+  assert.ok(html.includes('const APP_VER="3.658"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.658'));
 });
 
 
@@ -63,8 +63,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.657"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.657"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.658"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.658"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -116,4 +116,11 @@ test("la Busta paga non nasconde le voci del cedolino archiviato se cambia il me
   assert.ok(html.includes("const items=storedItems;"));
   assert.ok(html.includes("const taxes=storedTaxes;"));
   assert.ok(html.includes("Cedolino archiviato: competenza"));
+});
+
+
+test("i riquadri del calendario hanno altezza uniforme e contenuto contenuto", () => {
+  assert.match(html, /\.cd\{box-sizing:border-box;height:58px;min-height:58px;max-height:58px/);
+  assert.match(html, /\.cd \.cc\{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap/);
+  assert.match(html, /\.cal\{grid-template-columns:repeat\(7,minmax\(0,1fr\)\)/);
 });
