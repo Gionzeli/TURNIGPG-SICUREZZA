@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.648"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.648'));
+  assert.ok(html.includes('const APP_VER="3.649"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.649'));
 });
 
 
@@ -63,8 +63,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.648"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.648"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.649"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.649"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -100,10 +100,11 @@ test("le pagine installer non vengono intercettate dal fallback navigazione dell
 
 test("la Busta paga mostra sempre il riepilogo ore fuori dalla simulazione richiudibile", () => {
   const visible = html.indexOf('class="payslip-visible-facts"');
-  const simulation = html.indexOf('const simulation=');
   assert.notEqual(visible, -1, "riepilogo ore sempre visibile mancante");
-  assert.notEqual(simulation, -1, "simulazione economica mancante");
-  assert.ok(visible < simulation, "il riepilogo ore deve essere fuori dalla simulazione richiudibile");
+  assert.ok(html.includes('docSection+attendanceLeave+simulation+reconcile+'));
+  assert.ok(html.includes('<details class="payslip-simulation"'));
+  assert.ok(!html.includes('payslip-visible-facts') || !html.slice(html.indexOf('const simulation='), html.indexOf('const reconcile=')).includes('payslip-visible-facts'),
+    "il riepilogo ore non deve essere inserito nel contenuto richiudibile");
   assert.ok(html.includes('Ore totali lavorate'));
   assert.ok(html.includes('Straordinario classificato'));
   assert.ok(html.includes('Riposi lavorati'));
