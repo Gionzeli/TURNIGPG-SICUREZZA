@@ -228,3 +228,22 @@ test("G4 November 2026 compares overnight portions against the correct attendanc
   assert.equal(result.overnightSplitCount,3);
   assert.equal(result.overnightReviewDayCount,0);
 });
+
+
+test("classifies balanced daily offsets as date attribution review, not missing or extra hours", () => {
+  const result = reconcileShiftAttendance({
+    shifts: [
+      { date: "2026-11-05", type: "turno", hours: 6 },
+      { date: "2026-11-12", type: "turno", hours: 6 }
+    ],
+    attendance: [
+      { date: "2026-11-02", ordinary_hours: 6, overtime_hours: 0 },
+      { date: "2026-11-10", ordinary_hours: 6, overtime_hours: 0 }
+    ]
+  });
+  assert.equal(result.status, "review_required");
+  assert.equal(result.differenceDayCount, 0);
+  assert.equal(result.dateAllocationReviewDayCount, 4);
+  assert.ok(result.days.every(day => day.status === "date_allocation_review"));
+  assert.equal(result.totals.shiftMinutes, result.totals.attendanceMinutes);
+});
