@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.673",
+    "d": "2026-12-20",
+    "t": "Calendario circolare con effetto 3D e feedback al tocco",
+    "b": "Aggiunti rilievo leggero, sfumature, ombre e risposta visiva al tocco sui giorni circolari. Restano attivi i pulsanti delle date, i dettagli giornalieri e i colori distinti per turni e riposi."
+  },
+  {
     "v": "3.672",
     "d": "2026-12-20",
     "t": "Calendario circolare con colori distinti per fascia e riposi",
