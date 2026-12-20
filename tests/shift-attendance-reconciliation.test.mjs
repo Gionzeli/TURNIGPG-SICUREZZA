@@ -214,7 +214,8 @@ test("G4 November 2026 compares overnight portions against the correct attendanc
       {date:"2026-11-18",ordinary_hours:8,overtime_hours:0},
       {date:"2026-11-19",ordinary_hours:8,overtime_hours:0},
       {date:"2026-11-20",ordinary_hours:8,overtime_hours:0},
-      {date:"2026-11-21",ordinary_hours:8,overtime_hours:0}
+      {date:"2026-11-21",ordinary_hours:8,overtime_hours:0},
+      {date:"2026-11-22",ordinary_hours:6,overtime_hours:0}
     ]
   });
   assert.equal(result.days.find(day=>day.date==="2026-11-16").status,"matched");
