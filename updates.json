@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.652",
+    "d": "2026-12-20",
+    "t": "Esiti più chiari nel controllo del Consulente",
+    "b": "Il Consulente non considera più le voci informative e i controlli non applicabili come anomalie o dati mancanti. Restano incompleti i controlli per cui mancano davvero documenti o quantità verificabili."
+  },
+  {
     "v": "3.651",
     "d": "2026-12-20",
     "t": "Aggiornamento automatico dei cedolini già archiviati",
