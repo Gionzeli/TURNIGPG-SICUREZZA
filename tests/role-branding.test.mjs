@@ -124,7 +124,7 @@ test("la Busta paga non nasconde le voci del cedolino archiviato se cambia il me
 
 
 test("il risultato del Consulente mostra subito progressivo, importi del cedolino e saldi ferie", () => {
-  assert.ok(html.includes("out.innerHTML=simpleResult+progressiveHtml+knownAccrualHtml+paidSummary+leaveProgressHtml"));
+  assert.ok(html.includes("out.innerHTML=simpleResult+shiftAttendanceReconciliationHTML()+progressiveHtml+knownAccrualHtml+paidSummary+leaveProgressHtml"));
   assert.ok(html.includes("Ferie residue"));
   assert.ok(html.includes("Permessi residui"));
   assert.ok(html.includes("Numeri del confronto · ore, voci e trattenute"));
