@@ -1821,7 +1821,7 @@ document.addEventListener("click",async e=>{
   const attendanceData=payrollSource?.attendance||null;
   const attendanceSource=attendanceData?.days||attendanceData?.rows||[];
   const attendance=attendanceSource.map(d=>({...d,date:d.date,weekday:d.weekday,ordinary_hours:d.ordinary_hours,overtime_hours:d.overtime_hours,ferie_hours:d.ferie_hours,paid_leave_hours:d.paid_leave_hours,unpaidDays:d.unpaidDays??d.unpaid_days,unpaidHours:d.unpaidHours??d.unpaid_hours,codes:Array.isArray(d.codes)?d.codes:[],status:d.status}));
-  const payrollItems=Array.isArray(payrollSource?.payrollItems)?payrollSource.payrollItems:Array.isArray(payrollSource?.payroll_items)?payrollSource.payroll_items:[];
+  const payrollItems=Array.isArray(payrollSource?.payrollItems)?payrollSource.payrollItems:Array.isArray(payrollSource?.payroll_items)?payrollSource.payroll_items:Array.isArray(payrollSource?.ledger?.lines)?payrollSource.ledger.lines:[];
   // I saldi non sono causali godute nel mese: restano separati e alimentano solo il progressivo.
   const makeLeaveBalanceItems=leave=>["ferie","permessi"].flatMap(kind=>{
    const balance=leave?.[kind];if(!balance||typeof balance!=="object")return [];
@@ -1835,7 +1835,7 @@ document.addEventListener("click",async e=>{
   const leavePayrollItems=makeLeaveBalanceItems(selectedLeavePayslip);
   const payrollItemsForReport=[...payrollItems,...leavePayrollItems];
   const payrollValues=payrollSource?.values||historicalPayroll?.values||{};
-  const parsedPayroll=(payrollItemsForReport.length||attendanceData)?{profile:{...(payrollSource?.profile||{}),...archivedProfile,cnel:archivedProfile.cnel||payrollSource?.profile?.cnel||"HV17",level:archivedProfile.level||payrollSource?.profile?.level||level},values:{...payrollValues,paga_base:payrollValues.paga_base??(selectedMonth===S.month?S.params?.paga_base:null)??null,scatti:payrollValues.scatti??(selectedMonth===S.month?S.params?.scatti:null)??null},payroll_items:payrollItemsForReport,summary:payrollSource?.summary||payrollSource?.payrollSummary||payrollSource?.ledger?.summary||null,attendance:attendanceData}:null;
+  const parsedPayroll=(payrollItemsForReport.length||attendanceData||payrollSource?.ledger?.summary)?{profile:{...(payrollSource?.profile||{}),...archivedProfile,cnel:archivedProfile.cnel||payrollSource?.profile?.cnel||"HV17",level:archivedProfile.level||payrollSource?.profile?.level||level},values:{...payrollValues,paga_base:payrollValues.paga_base??(selectedMonth===S.month?S.params?.paga_base:null)??null,scatti:payrollValues.scatti??(selectedMonth===S.month?S.params?.scatti:null)??null},payroll_items:payrollItemsForReport,summary:payrollSource?.summary||payrollSource?.payrollSummary||payrollSource?.ledger?.summary||null,attendance:attendanceData}:null;
   // Usa l'ultimo cedolino storico disponibile, anche se manca quello del mese immediatamente precedente.
   const previousMonth=historicalPayrollEntry?.doc?.month||"";
   let previousPayrollPayload=historicalPayroll;
