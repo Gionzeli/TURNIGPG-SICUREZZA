@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.674",
+    "d": 20261220,
+    "t": "Calendario più leggibile: colori pastello e sigle",
+    "b": "Rifatta la lettura del calendario: colori pastello con contrasto più chiaro, sigle direttamente nei giorni per mattina, pomeriggio, notte, riposi, ferie e permessi. I giorni restano circolari, interattivi e aprono il dettaglio completo. Nessuna modifica alle registrazioni dei turni o ai calcoli della Busta paga."
+  },
+  {
     "v": "3.673",
     "d": "2026-12-20",
     "t": "Calendario circolare con effetto 3D e feedback al tocco",
