@@ -40,6 +40,10 @@ test("il riepilogo Consulente non mostra differenze di zero minuti", () => {
 
 test("il calendario usa giorni circolari e colori distinti per fasce e riposi", () => {
   assert.ok(html.includes('border-radius:50%'));
+  assert.ok(html.includes(".cd:active"));
+  assert.ok(html.includes("inset 0 1px 2px"));
+  assert.ok(html.includes(".cd:focus-visible"));
+  assert.ok(html.includes('$("cal").onclick=e=>{const b=e.target.closest("[data-cd]");if(!b)return;showCalendarDay(b.dataset.cd)}'));
   assert.ok(html.includes('shiftPeriod(item)'));
   for (const color of ['#F9AB00','#1A73E8','#5E35B1','#607D8B','#1E8E3E','#E8710A']) assert.ok(html.includes(color), `colore calendario mancante: ${color}`);
   assert.ok(html.includes('shown.slice(0,4)'));
