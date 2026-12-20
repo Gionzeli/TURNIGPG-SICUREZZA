@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { calculateHv17FixedAccrualToDate } from "../src/core/payroll/hv17-monthly-fixed-entitlement.mjs";
 
+const archivedRule = { id: "HV17-ART113-RETRIBUZIONE-MENSILE", source: "HV17 art. 113" };
+
 function register({ through = 10, units = 1, missing = null } = {}) {
   return {
     coveragePeriod: "2026-09",
@@ -17,7 +19,8 @@ test("calculates fixed gross to date only from explicit certified day units", ()
     monthlyFixedCents: 152888,
     competenceDate: "2026-09-30",
     asOfDate: "2026-09-10",
-    attendance: register({ through: 10 })
+    attendance: register({ through: 10 }),
+    archivedRule
   });
   assert.equal(result.status, "calculated");
   assert.equal(result.payableDayUnits, 10);
@@ -87,10 +90,23 @@ test("subtracts explicitly recorded unpaid hours using the 173 hourly divisor", 
     monthlyFixedCents: 152888,
     competenceDate: "2026-09-30",
     asOfDate: "2026-09-10",
-    attendance
+    attendance,
+    archivedRule
   });
   assert.equal(result.status, "calculated");
   assert.equal(result.payableDayUnits, 10);
   assert.equal(result.unpaidHours, 2);
   assert.equal(result.accruedFixed, 570.36);
+});
+
+
+test("requires the archived HV17 rule before calculating fixed accrual", () => {
+  const result = calculateHv17FixedAccrualToDate({
+    monthlyFixedCents: 152888,
+    competenceDate: "2026-09-30",
+    asOfDate: "2026-09-10",
+    attendance: register({ through: 10 })
+  });
+  assert.equal(result.status, "incomplete");
+  assert.match(result.note, /regola HV17 art\. 113/);
 });

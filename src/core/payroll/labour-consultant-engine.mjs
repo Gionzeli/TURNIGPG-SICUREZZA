@@ -846,10 +846,13 @@ export function buildLabourConsultantReport({
     "shift_evidence_without_paid_line", "paid_line_without_shift_evidence",
     "missing_from_payslip", "ambiguous_paid_lines"
   ]);
+  // Neutral outcomes must not downgrade the whole audit: they are neither
+  // missing evidence nor a finding. Only genuinely unavailable comparisons
+  // keep the overall result incomplete.
   const incompleteStatuses = new Set([
-    "incomplete", "not_provided", "not_compared", "not_applicable", "detail_incomplete", "detail_missing", "official_total_missing",
+    "incomplete", "not_provided", "not_compared", "detail_incomplete", "detail_missing", "official_total_missing",
     "paid_quantity_missing", "shift_evidence_missing", "no_paid_line",
-    "no_verified_expectations", "informational"
+    "no_verified_expectations"
   ]);
   const reconciliationOverview = {
     schema: "turnigpg.economic-reconciliation-overview.v1",
