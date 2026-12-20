@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.667",
+    "d": "2026-12-20",
+    "t": "Consulente: attivato il confronto effettivo turni / statino",
+    "b": "Il controllo incrociato delle ore giornaliere e dei turni oltre mezzanotte viene ora inserito nel risultato del Consulente. Mostra subito i totali dell’app e dello statino e lascia il dettaglio delle singole date apribile, distinguendo le differenze reali dalle date da riallineare."
+  },
+  {
     "v": "3.666",
     "d": "2026-12-20",
     "t": "Archivio cedolini: confronto con il mese precedente ripristinato",
