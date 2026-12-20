@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.663",
+    "d": "2026-12-20",
+    "t": "Calendario e controllo dei turni notturni corretti",
+    "b": "Ripristinati gli indicatori a orologio per il turno singolo e il doppio turno nel calendario. Il Consulente divide i turni oltre mezzanotte tra la data di inizio e quella successiva e confronta entrambe con lo statino, segnalando le differenze effettive invece di marcare automaticamente ogni turno notturno come da verificare."
+  },
+  {
     "v": "3.662",
     "d": "2026-12-20",
     "t": "Consulente: corretto il riepilogo dei turni notturni",
