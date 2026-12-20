@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.664",
+    "d": "2026-12-20",
+    "t": "Calendario leggibile e confronto presenze senza falsi turni mancanti",
+    "b": "Ripristinati gli indicatori compatti per turno singolo, doppio turno e riposi nei riquadri del calendario. Nel Consulente, quando il totale mensile delle ore coincide ma le differenze giornaliere si compensano, le date vengono segnalate per riallineamento e non come ore mancanti o in eccesso."
+  },
+  {
     "v": "3.663",
     "d": "2026-12-20",
     "t": "Calendario e controllo dei turni notturni corretti",
