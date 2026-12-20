@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.671",
+    "d": "2026-12-20",
+    "t": "Calendario multi-tipologia e progressivo Consulente più chiaro",
+    "b": "Il calendario mostra più tipologie nella stessa giornata senza nasconderle e usa colori distinti per ciascuna etichetta. Il progressivo del Consulente non viene presentato come lordo già verificato quando il monte ore e la copertura mensile non sono certificati."
+  },
+  {
     "v": "3.670",
     "d": "2026-12-20",
     "t": "Corretto il test del nuovo calendario",
