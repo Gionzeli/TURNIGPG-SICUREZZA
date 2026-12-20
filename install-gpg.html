@@ -39,7 +39,7 @@ window.addEventListener("appinstalled",()=>{status.textContent="App installata. 
 
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js?v=turnigpg-tg-v3.645", { scope: "./" })
+    navigator.serviceWorker.register("./sw.js?v=turnigpg-tg-v3.646", { scope: "./" })
       .then(registration => registration.update().catch(() => {}))
       .catch(() => { status.textContent = manualText + " Se necessario, apri prima la pagina principale dell'app e poi torna qui."; });
   });
