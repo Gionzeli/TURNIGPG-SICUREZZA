@@ -86,7 +86,7 @@ export function reconcileShiftAttendance({ shifts = [], attendance = [], toleran
   }
   const allDates = [...new Set([...shiftDays.keys(), ...attendanceDays.keys()])].sort();
   const dates = allDates.filter(date => (shiftDays.get(date) || 0) > 0 || (attendanceDays.get(date) || 0) > 0);
-  const compared = dates.map(date => {
+  let compared = dates.map(date => {
     const hasShift = shiftDays.has(date);
     const hasAttendance = attendanceDays.has(date);
     const shiftMinutes = shiftDays.get(date) || 0;
@@ -119,13 +119,28 @@ export function reconcileShiftAttendance({ shifts = [], attendance = [], toleran
   });
   const shiftTotalMinutes = compared.reduce((sum, day) => sum + day.shiftMinutes, 0);
   const attendanceTotalMinutes = compared.reduce((sum, day) => sum + day.attendanceMinutes, 0);
+  const positiveDateDifference = compared.reduce((sum, day) => sum + Math.max(0, day.differenceMinutes), 0);
+  const negativeDateDifference = compared.reduce((sum, day) => sum + Math.max(0, -day.differenceMinutes), 0);
+  // When monthly totals reconcile but daily differences cancel exactly,
+  // report date attribution for review instead of inventing missing/extra work.
+  const dateAllocationReview = Math.abs(attendanceTotalMinutes - shiftTotalMinutes) <= Math.max(0, Number(toleranceMinutes) || 0) &&
+    positiveDateDifference > Math.max(0, Number(toleranceMinutes) || 0) &&
+    negativeDateDifference > Math.max(0, Number(toleranceMinutes) || 0) &&
+    Math.abs(positiveDateDifference - negativeDateDifference) <= Math.max(0, Number(toleranceMinutes) || 0);
+  if (dateAllocationReview) {
+    compared = compared.map(day => ["missing_in_app", "missing_app_hours", "missing_in_statino", "extra_app_hours"].includes(day.status)
+      ? { ...day, status: "date_allocation_review",
+          explanation: "Il totale mensile delle ore coincide con lo statino, ma alcune quantità risultano attribuite a date diverse. Verificare la data di competenza della presenza: non viene classificata come ora mancante o in eccesso." }
+      : day);
+  }
   const missingInAppDates = compared.filter(day => ["missing_in_app", "missing_app_hours"].includes(day.status)).map(day => day.date);
   const missingInStatinoDates = compared.filter(day => day.status === "missing_in_statino").map(day => day.date);
   const extraAppDates = compared.filter(day => day.status === "extra_app_hours").map(day => day.date);
   return {
-    status: compared.length === 0 ? "incomplete" : compared.some(day => ["missing_in_app", "missing_app_hours", "missing_in_statino", "extra_app_hours"].includes(day.status)) ? "attention" : "matched",
+    status: compared.length === 0 ? "incomplete" : compared.some(day => ["missing_in_app", "missing_app_hours", "missing_in_statino", "extra_app_hours"].includes(day.status)) ? "attention" : dateAllocationReview ? "review_required" : "matched",
     comparedDayCount: compared.length,
     differenceDayCount: compared.filter(day => ["missing_in_app", "missing_app_hours", "missing_in_statino", "extra_app_hours"].includes(day.status)).length,
+    dateAllocationReviewDayCount: compared.filter(day => day.status === "date_allocation_review").length,
     missingInAppDates,
     missingInStatinoDates,
     extraAppDates,
