@@ -13,6 +13,16 @@ test("net reconciliation uses official totals and rounding in cents", () => {
   assert.equal(result.arithmetic.difference, 0);
 });
 
+test("Securpol November totals reconcile when archived rounding is re-extracted", () => {
+  const result = reconcilePayslip({
+    summary: { grossCompetence: "3.042,21", totalWithholding: "905,66", rounding: "0,45", netPay: "2.137,00" }
+  });
+  assert.equal(result.status, "balanced");
+  assert.equal(result.arithmetic.status, "balanced");
+  assert.equal(result.arithmetic.expectedNet, 2137);
+  assert.equal(result.arithmetic.difference, 0);
+});
+
 test("tax bases, deductions and meal benefits remain separate from totals", () => {
   const result = reconcilePayslip({
     summary: { grossCompetence: 1000, totalWithholding: 200, netPay: 800 },
