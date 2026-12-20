@@ -528,7 +528,11 @@ function parsePayrollLeaveFromText(text) {
       result[hit.group][hit.field]=value;
       found=true;
     }
-    if (found) return result;
+    const inlineCount = ["ferie","permessi"].reduce((sum,group) =>
+      sum + ["opening","maturate","godute","residue"].filter(field => result[group][field] !== null).length, 0);
+    // Se il PDF ha messo tutte le intestazioni prima della riga numerica,
+    // l'ultimo titolo può catturare per errore il primo numero del prospetto.
+    if (inlineCount >= 2) return result;
     // Alcuni estrattori PDF restituiscono prima tutta la riga delle intestazioni
     // e poi la riga numerica: in questo caso associamo i valori nello stesso ordine.
     const trailing = source.slice(hits[hits.length-1].end);
