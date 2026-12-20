@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.662",
+    "d": "2026-12-20",
+    "t": "Consulente: corretto il riepilogo dei turni notturni",
+    "b": "Le giornate con turno oltre mezzanotte non mostrano più una differenza fittizia di 0 minuti. Il controllo continua a segnalare l'eventuale attribuzione notturna da verificare, senza presentarla come uno scarto orario."
+  },
+  {
     "v": "3.661",
     "d": "2026-12-20",
     "t": "Calendario: ripristinate le icone dei turni",
