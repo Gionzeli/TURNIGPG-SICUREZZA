@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { __test } from "../local-document-reader.js";
 import { __test as shift444 } from "../shift-document-reader.js";
+import { adaptParsedPayroll } from "../src/core/payroll/payroll-ledger-adapter.mjs";
 
 
 test("Il cedolino forza la ricostruzione orizzontale anche con frammenti PDF orientati verticalmente", () => {
@@ -1387,6 +1388,29 @@ Ore ordinarie 174,00hm FE FERIE 7,15hm SH STRAORD.FEST. 4,45hm ST STRAORDINARIO 
   const day12 = payroll.attendance.days.find(day => day.date === "2026-11-12");
   assert.equal(day12.ferie_hours, 7.25);
   assert.equal(day12.ordinary_hours, null);
+});
+
+test("Securpol Zucchetti: riconosce i totali ufficiali quando il font esporta le spaziature come lettera s", () => {
+  const text = `SECURPOL SPA
+PERIODO DI RIFERIMENTO NOVEMBRE 2026
+TOTALEsCOMPETENZE
+3.042,21
+TOTALEsTRATTENUTE
+905,66
+ARROTONDAMENTO NETTOsDELsMESE
+0,45
+2.137,00 €`;
+  const parsed = __test.parsePayroll(text);
+  assert.deepEqual(parsed.summary, {
+    grossCompetence: 3042.21,
+    totalWithholding: 905.66,
+    netPay: 2137,
+    rounding: 0.45
+  });
+  const adapted = adaptParsedPayroll(parsed);
+  assert.equal(adapted.summary.grossCompetence, 3042.21);
+  assert.equal(adapted.summary.totalWithholding, 905.66);
+  assert.equal(adapted.summary.netPay, 2137);
 });
 
 test("G4: recupera ferie e permessi anche quando il PDF separa intestazioni e valori in due righe", () => {
