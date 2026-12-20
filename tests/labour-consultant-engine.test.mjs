@@ -1341,3 +1341,24 @@ test("includes archived art. 73 and art. 75 rules only in the GPG knowledge cont
   assert.ok(!securityIds.includes("HV17-ART73-RIPOSO-SETTIMANALE"));
   assert.ok(!securityIds.includes("HV17-ART75-CICLO-CONTINUO"));
 });
+
+
+test("compares official gross, withholding and net totals with the previous archived payslip", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-11-01",
+    parsedPayroll: {
+      summary: { grossCompetence: 3042.21, totalWithholding: 905.66, netPay: 2137.00 }
+    },
+    previousReport: {
+      competenceDate: "2026-10-01",
+      payroll: {
+        summary: { grossCompetence: 2800.00, totalWithholding: 820.00, netPay: 1980.00 }
+      }
+    }
+  });
+  assert.equal(report.monthComparison.status, "compared");
+  assert.equal(report.monthComparison.previousCompetence, "2026-10-01");
+  assert.deepEqual(report.monthComparison.items.map(item => item.difference), [242.21, 85.66, 157.00]);
+});
