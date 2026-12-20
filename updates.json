@@ -1,9 +1,9 @@
 [
   {
-    "v": "3.646",
+    "v": "3.647",
     "d": "2026-12-20",
-    "t": "Correzione competenza cedolino nell’archivio",
-    "b": "Il lettore converte il mese italiano del cedolino nel formato di archivio e non assegna più automaticamente il mese corrente quando la competenza non è riconosciuta. All’apertura del Consulente, i PDF già archiviati sotto il mese corrente vengono riletti localmente e ricollocati nel mese effettivo quando il periodo è riconoscibile. Nessuna modifica ai dati Turni o Busta paga."
+    "t": "Correzione ricostruzione riepilogo cedolino archiviato",
+    "b": "Il Consulente verifica i tre totali ufficiali del cedolino e ricostruisce nuovamente i dati archiviati incompleti dal PDF originale, preservando i valori già riconosciuti. Nessuna modifica ai dati Turni o Busta paga."
   },
   {
     "v": "3.646",
