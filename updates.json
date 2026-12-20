@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.649",
+    "d": "2026-12-20",
+    "t": "Lettura più completa di ferie e permessi G4",
+    "b": "Il lettore locale combina i dati riconosciuti dal PDF con quelli estratti dal testo del cedolino, recuperando anche i prospetti G4 con intestazioni e valori su righe separate. I campi non leggibili restano da verificare e non vengono stimati."
+  },
+  {
     "v": "3.648",
     "d": "2026-12-20",
     "t": "Conteggi ore sempre visibili nella Busta paga",
