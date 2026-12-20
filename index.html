@@ -1004,11 +1004,28 @@ else{const m=g[k];m._n++;m.hours+=s.hours||0;F.forEach(f=>{m[f]=!!(m[f]||s[f])})
 return out}
 function pair12h(list){const out=new Map(),used=new Set(),pairs=[["06:00","14:00","14:00","18:00"],["18:00","22:00","22:00","06:00"]];for(const a of list){if(!WORK.includes(a.type)||used.has(a.id))continue;for(const [aStart,aEnd,bStart,bEnd] of pairs){if(a.start_time!==aStart||a.end_time!==aEnd)continue;const b=list.find(x=>x.id!==a.id&&!used.has(x.id)&&x.date===a.date&&WORK.includes(x.type)&&x.start_time===bStart&&x.end_time===bEnd);if(!b)continue;used.add(a.id);used.add(b.id);out.set(a.id,4.75);out.set(b.id,0);break}}return out}
 function dailyOvertimeMap(list){
- // Non trasformare una soglia generica salvata nelle impostazioni in straordinario pagabile.
- // La classificazione contrattuale richiede il confronto con presenze/statino e le regole
- // del ciclo effettivamente applicabile; le eccedenze restano da riconciliare.
+ // HV17 GPG con ciclo 6+1+1: 7h15 ordinarie nella giornata.
+ // Le eccedenze sono una stima oraria da confrontare con statino e cedolino;
+ // il lavoro nel riposo settimanale resta gestito dal controllo dedicato.
  const out=new Map();
+ const section=String(S.profile?.section||"").toLowerCase();
+ const role=String(X.role||"").toLowerCase();
+ const isGpg=section==="gpg"||section==="vigilanza_armata"||role==="gpg";
  list.filter(s=>WORK.includes(s.type)).forEach(s=>out.set(s.id,0));
+ if(!isGpg)return out;
+ const daily=new Map();
+ list.filter(s=>s.type==="turno"&&Number.isFinite(Number(s.hours))&&Number(s.hours)>0)
+  .forEach(s=>{const group=daily.get(s.date)||[];group.push(s);daily.set(s.date,group)});
+ for(const shifts of daily.values()){
+  shifts.sort((a,b)=>String(a.start_time||"").localeCompare(String(b.start_time||""))||String(a.id).localeCompare(String(b.id)));
+  let elapsed=0;
+  for(const shift of shifts){
+   const minutes=Math.max(0,Math.round(Number(shift.hours)*60));
+   const overtime=Math.max(0,elapsed+minutes-435)-Math.max(0,elapsed-435);
+   out.set(shift.id,overtime/60);
+   elapsed+=minutes;
+  }
+ }
  return out;
 }
 // Inizializzazione anticipata: qualsiasi rendering d’avvio deve poter leggere X senza entrare nella TDZ.
@@ -1708,7 +1725,9 @@ document.addEventListener("click",async e=>{
    .map(doc=>String(doc.month||""))
    .filter(month=>/^\d{4}-(0[1-9]|1[0-2])$/.test(month)&&month<S.month)
    .sort());
-  const selectedMonth=requestedMonth===S.month&&archivedPayrollMonths.length
+  // Il Consulente controlla sempre l'ultimo cedolino archiviato di un mese concluso.
+  // Non lascia che un filtro rimasto su una competenza vecchia selezioni un mese errato.
+  const selectedMonth=archivedPayrollMonths.length
    ?archivedPayrollMonths[archivedPayrollMonths.length-1]
    :requestedMonth;
   if(!/^\d{4}-\d{2}$/.test(selectedMonth))throw new Error("Seleziona una competenza valida prima dell'analisi.");
@@ -2058,13 +2077,7 @@ document.addEventListener("click",async e=>{
   const trainingProcedure=Array.isArray(trainingManual.detailedProcedure)?trainingManual.detailedProcedure:[];
   const trainingStatusLabel=status=>status==="matched"?"Verificato":status==="attention"?"Da controllare":status==="not_applicable"?"Non applicabile":"Dati insufficienti";
   const trainingManualHtml='<details class="fold consultant-report-details"><summary>Procedura operativa del Consulente · manuale '+esc(trainingStatus.manualVersion||"")+'</summary><div style="margin-top:10px"><p class="hint">Il Consulente deve eseguire questi controlli in sequenza e consultare l’archivio locale e contrattuale HV17 prima di dichiarare sconosciuta una regola.</p><div class="line"><span><b>Esito della procedura</b></span><b>'+esc(trainingStatus.statusText||"Controllo non disponibile")+'</b></div>'+trainingChecks.map(item=>'<div class="line"><span>'+esc(item.label)+'</span><b>'+esc(trainingStatusLabel(item.status))+'</b></div>').join("")+trainingProcedure.map(step=>'<details style="margin:8px 0"><summary><b>'+esc(step.title)+'</b></summary><ul>'+step.tasks.map(task=>'<li>'+esc(task)+'</li>').join("")+'</ul></details>').join("")+'<p class="hint">Regole inderogabili: nessun dato inventato, nessuna quantità duplicata, nessun credito dichiarato senza prova, nessuna modifica ai documenti originali o ai lettori Turni e Busta paga.</p></div></details>';
-  const simpleResult=trainingManualHtml+progressiveHtml+paidPausesHtml+((report.monthlySupplements?.status==="calculated"||report.monthlySupplements?.status==="calculated_with_pending_components")?supplementsHtml:"")+'<section class="consultant-overview"><span class="consultant-result-kicker">CONTROLLO DEL MESE · '+esc(selectedMonth)+'</span><h3>'+esc(resultIsPartial?"Controllo parziale":issueChecks.length?"Ci sono cose da chiarire":"Non emergono anomalie nei controlli disponibili")+'</h3><p class="consultant-next-step">'+esc(resultIsPartial?"Mancano alcune informazioni: ti mostro ciò che è già possibile verificare, senza inventare dati.":issueChecks.length?"Qui sotto trovi in parole semplici cosa merita un controllo.":"Nei dati confrontabili non emergono differenze; le voci senza documenti o parametri sufficienti restano non verificate.")+'</p></section>'+
-   '<section class="consultant-overview"><h3>La mia busta paga controllata</h3>'+paidSummary+'</section>'+
-   knownAccrualHtml+contractSalaryHtml+
-   '<section class="consultant-overview"><h3>Il mio lavoro nel mese</h3><div class="g2"><div><small>Ore lavorate rilevate</small><b style="display:block;font-size:1.2rem">'+(Math.floor(t.workedMinutes/60)+' h '+String(t.workedMinutes%60).padStart(2,'0')+' min')+'</b></div><div><small>Ore notturne</small><b style="display:block">'+(Math.floor(t.nightMinutes/60)+' h '+String(t.nightMinutes%60).padStart(2,'0')+' min')+'</b></div><div><small>Domeniche</small><b style="display:block">'+(Math.floor(t.sundayMinutes/60)+' h '+String(t.sundayMinutes%60).padStart(2,'0')+' min')+'</b></div><div><small>Festivi</small><b style="display:block">'+(Math.floor(t.holidayMinutes/60)+' h '+String(t.holidayMinutes%60).padStart(2,'0')+' min')+'</b></div></div><p class="hint">Confronto turni e presenze: <b>'+esc(att.status==="matched"?"Le giornate confrontate coincidono":att.status==="not_provided"?"Statino presenze non disponibile":"Ci sono giornate da verificare")+'</b>.</p></section>'+
-   '<section class="consultant-overview"><h3>Cosa devo sapere e cosa devo chiedere</h3>'+issueCards+differenceHtml+'</section>'+
-   '<section class="consultant-overview"><h3>Netto e previsione di fine mese</h3><p>Il netto progressivo non viene inventato: INPS, IRPEF, addizionali e detrazioni dipendono dai dati fiscali annuali e dal conguaglio. La previsione completa sarà mostrata solo quando parametri verificati e turni futuri consentiranno un calcolo attendibile.</p></section>'+
-   '<p class="hint">I dati provengono dai documenti archiviati su questo dispositivo. Il controllo viene eseguito localmente dall’app.</p>';
+  const simpleResult='<section class="consultant-overview"><span class="consultant-result-kicker">CONTROLLO DEL MESE · '+esc(selectedMonth)+'</span><h3>'+esc(resultIsPartial?"Controllo incompleto":issueChecks.length?"Anomalie da verificare":"Busta paga regolare")+'</h3><p class="consultant-next-step">'+esc(resultIsPartial?"Non posso dichiarare regolare la busta paga: mancano dati necessari al confronto.":issueChecks.length?"Ho trovato differenze da controllare tra turni, presenze e cedolino.":"Il cedolino coincide con i dati confrontabili del mese.")+'</p>'+(issueChecks.length?issueCards+differenceHtml:"")+'</section>';
   const technicalDetailsHtml=(  '<details class="fold consultant-report-details"><summary>Dettagli tecnici e calcoli</summary><div style="margin-top:12px">'+sourceCoverageHtml+overviewHtml+absenceComparisonHtml+progressionHtml+provisionalHtml+'<div class="g2" style="margin:10px 0"><div><small>Paga base mensile CCNL</small><b style="display:block">'+fmt(report.salary.basePay)+' €</b></div><div><small>Ore lavorate rilevate</small><b style="display:block">'+(t.workedMinutes/60).toLocaleString("it-IT",{maximumFractionDigits:2})+' h</b></div><div><small>Notturno</small><b style="display:block">'+(t.nightMinutes/60).toLocaleString("it-IT",{maximumFractionDigits:2})+' h</b></div><div><small>Buoni pasto</small><b style="display:block">'+report.mealVouchers.count+' · '+fmt(report.mealVouchers.total)+' €</b></div><div><small>Confronto presenze</small><b style="display:block">'+(att.status==="not_provided"?"Statino assente":att.status)+'</b></div><div><small>Quadratura cedolino</small><b style="display:block">'+(pay?.arithmetic?.status||"Cedolino assente")+'</b></div></div>'+
    salaryReferenceHtml+payrollSummaryHtml+monthComparisonHtml+taxSummaryHtml+payrollDetailHtml+'<h4>Riposi e ciclo 6+1+1</h4><div class="g2"><div><small>Riposi settimanali</small><b style="display:block">'+(rest.weeklyRestDays||0)+'</b></div><div><small>Smonti dopo notte</small><b style="display:block">'+(rest.smontoDays||0)+'</b></div><div><small>Riposi compensativi</small><b style="display:block">'+(rest.compensatoryRestDays||0)+'</b></div><div><small>Riposi lavorati</small><b style="display:block">'+((rest.weeklyRestWorkedDays||0)+(rest.compensatoryRestWorkedDays||0))+'</b></div></div><p class="hint">Le causali presenti nei PDF restano distinte e non vengono dedotte dal turno precedente o dal ciclo 6+1+1. Una conferma manuale del riposo lavorato resta separata dal turno originale.</p>'+restEvidenceHtml+sourceCausaleHtml+
    '<h4>Riposo settimanale lavorato · maggiorazione</h4><p><b>'+(report.workedWeeklyRest?.pendingCount>0?"Totale parziale calcolato: ":"Totale calcolabile: ")+fmt(report.workedWeeklyRest?.total)+' €</b></p>'+(report.workedWeeklyRest?.lines?.length?'<div>'+report.workedWeeklyRest.lines.map(line=>'<div class="line"><span>'+esc(line.workedDate.split("-").reverse().join("/"))+' · '+esc(line.status==='calculated'?(line.ratePercent+"% · recupero in "+line.recoveryDays+" giorni"):(line.reason||line.status))+'</span><b>'+(line.amountCents==null?"Da verificare":fmt(line.amountCents/100)+" €")+'</b></div>').join("")+'</div>':'<p class="hint">Nessun riposo settimanale lavorato con recupero e paga giornaliera verificati. Non vengono conteggiati smonto o compensativi.</p>')+'<p class="hint">'+esc(report.workedWeeklyRest?.note||"")+'</p>' +
