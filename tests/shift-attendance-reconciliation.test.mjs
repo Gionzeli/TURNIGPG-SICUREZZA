@@ -64,7 +64,8 @@ test("Securpol 13–19 November 2026 aligns overnight and split shifts with dail
       {date:"2026-11-16",ordinary_hours:7.25,overtime_hours:4.75},
       {date:"2026-11-17",ordinary_hours:7.25,overtime_hours:4.75},
       {date:"2026-11-18",ordinary_hours:6,overtime_hours:0},
-      {date:"2026-11-19",ordinary_hours:7.25,overtime_hours:0.75}
+      {date:"2026-11-19",ordinary_hours:7.25,overtime_hours:0.75},
+      {date:"2026-11-20",ordinary_hours:6,overtime_hours:0}
     ]
   });
   assert.equal(result.days.find(day=>day.date==="2026-11-15").status,"matched");
