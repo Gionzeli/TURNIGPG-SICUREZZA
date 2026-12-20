@@ -1388,3 +1388,14 @@ Ore ordinarie 174,00hm FE FERIE 7,15hm SH STRAORD.FEST. 4,45hm ST STRAORDINARIO 
   assert.equal(day12.ferie_hours, 7.25);
   assert.equal(day12.ordinary_hours, null);
 });
+
+test("G4: recupera ferie e permessi anche quando il PDF separa intestazioni e valori in due righe", () => {
+  const text = `G4 VIGILANZA S.P.A.
+FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES. PERMESSI A.P. PERMESSI MAT. PERMESSI GOD. PERMESSI RES.
+0,00 16,51 8,56 7,95 0,00 36,00 0,00 36,00 ORE`;
+  const payroll = __test.parsePayroll(text);
+  assert.deepEqual(payroll.leave, {
+    ferie: {opening:0,maturate:16.51,godute:8.56,residue:7.95,unit:"ore"},
+    permessi: {opening:0,maturate:36,godute:0,residue:36,unit:"ore"}
+  });
+});
