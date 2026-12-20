@@ -529,6 +529,17 @@ function parsePayrollLeaveFromText(text) {
       found=true;
     }
     if (found) return result;
+    // Alcuni estrattori PDF restituiscono prima tutta la riga delle intestazioni
+    // e poi la riga numerica: in questo caso associamo i valori nello stesso ordine.
+    const trailing = source.slice(hits[hits.length-1].end);
+    const amounts = [...trailing.matchAll(new RegExp(amount, "g"))].slice(0, hits.length);
+    if (amounts.length >= 4) {
+      for (let i=0;i<Math.min(amounts.length,hits.length);i++) {
+        const value=money(amounts[i][0]);
+        if (value!==null) result[hits[i].group][hits[i].field]=value;
+      }
+      return result;
+    }
   }
   // Fallback Securpol: riga unica "Ferie" seguita da AP, maturato, goduto e saldo.
   const match = source.match(new RegExp("\\bFerie\\s+(" + amount + ")\\s+(" + amount + ")\\s+(" + amount + ")\\s+(" + amount + ")", "i"));
