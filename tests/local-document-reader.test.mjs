@@ -1407,8 +1407,8 @@ test("G4: integra i saldi permessi dal testo quando il riconoscimento geometrico
     item(120,623.5,"FERIE GOD."),item(166,623.5,"FERIE RES."),
     item(211,623.5,"PERMESSI A.P."),item(256,623.5,"PERMESSI MAT."),
     item(302,623.5,"PERMESSI GOD."),item(347,623.5,"PERMESSI RES."),
-    item(84.5,636.5,"0,00"),item(138.5,636.5,"16,51"),
-    item(186.5,636.5,"8,56"),item(360.5,636.5,"7,95")
+    item(27.5,636.5,"0,00"),item(84.5,636.5,"16,51"),
+    item(138.5,636.5,"8,56"),item(186.5,636.5,"7,95")
   ];
   const text = `G4 VIGILANZA S.P.A.
 FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES. PERMESSI A.P. PERMESSI MAT. PERMESSI GOD. PERMESSI RES.
