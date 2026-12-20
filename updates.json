@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.650",
+    "d": "2026-12-20",
+    "t": "Corretto il riconoscimento dei totali del cedolino Securpol",
+    "b": "Il lettore locale normalizza le spaziature anomale del font Zucchetti e riconosce totale competenze, totale trattenute, arrotondamento e netto del mese. Il controllo usa i totali stampati nel cedolino, senza ricostruirli sommando voci parziali."
+  },{
     "v": "3.649",
     "d": "2026-12-20",
     "t": "Lettura più completa di ferie e permessi G4",
