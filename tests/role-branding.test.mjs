@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.669"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.669'));
+  assert.ok(html.includes('const APP_VER="3.670"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.670'));
 });
 
 
@@ -38,9 +38,11 @@ test("il riepilogo Consulente non mostra differenze di zero minuti", () => {
   assert.ok(html.includes('delta!==0?" ("+(delta>0?"+":"−")+hoursLabel(Math.abs(delta))+")":""'));
 });
 
-test("il calendario gestisce tipologie turno legacy non riconosciute", () => {
-  assert.ok(html.includes('workCount?Array(Math.min(2,workCount)).fill("🕘").join(" ")'));
-  assert.ok(html.includes('(CI[L[0].type]||CI.turno)[1]'));
+test("il nuovo calendario mostra etichette leggibili e gestisce tipologie legacy", () => {
+  assert.ok(html.includes('labels[work[0].type]||"TURNO"'));
+  assert.ok(html.includes('labels[type]||"IMPEGNO"'));
+  assert.ok(html.includes('(CI[first.type]||CI.turno)[1]'));
+  assert.ok(html.includes('aria-label="${d}: ${title}"'));
 });
 
 
@@ -67,8 +69,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.669"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.669"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.670"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.670"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -132,7 +134,7 @@ test("il risultato del Consulente mostra subito progressivo, importi del cedolin
   assert.ok(html.includes("numericAuditHtml+sourceCoverageHtml"));
 });
 
-test("i riquadri del calendario sono più alti e le icone possono andare a capo", () => {
+test("il calendario usa celle compatte, etichette e legenda", () => {
   assert.ok(html.includes(".cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:stretch;grid-auto-rows:minmax(66px,auto)}"));
   assert.ok(html.includes(".cd.has-entry"));
   assert.ok(html.includes(".cal-legend"));
