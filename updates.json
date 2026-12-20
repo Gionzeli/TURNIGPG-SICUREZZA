@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.653",
+    "d": "2026-12-20",
+    "t": "Valori numerici visibili nel controllo del Consulente",
+    "b": "La schermata del Consulente mostra in primo piano le quantità e gli importi effettivamente disponibili nel rapporto: ore, voci del cedolino, confronti tra dovuto e pagato, differenze e trattenute classificate. I dati non disponibili restano esplicitamente da verificare."
+  },
+  {
     "v": "3.652",
     "d": "2026-12-20",
     "t": "Esiti più chiari nel controllo del Consulente",
