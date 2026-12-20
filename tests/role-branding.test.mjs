@@ -158,7 +158,7 @@ test("il calendario circolare mostra gli indicatori e mantiene la griglia intera
   assert.ok(html.includes('"LUN","MAR","MER","GIO","VEN","SAB","DOM"'));
   assert.ok(html.includes("types=[...new Set(L.map(item=>"));
   assert.ok(html.includes("types.slice(0,2)"));
-  assert.ok(html.includes('data-cd="${iso}"'));
+  assert.ok(html.includes(`data-cd="'+iso+'"`));
 });
 
 
