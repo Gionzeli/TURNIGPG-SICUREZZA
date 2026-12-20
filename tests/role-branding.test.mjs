@@ -133,6 +133,6 @@ test("il risultato del Consulente mostra subito progressivo, importi del cedolin
 test("i riquadri del calendario sono quadrati e il testo resta contenuto", () => {
   assert.ok(html.includes(".cd{box-sizing:border-box;aspect-ratio:1/1;width:100%;height:auto;min-height:0;max-height:none"));
   assert.ok(html.includes(".cd .cc{display:flex;align-items:center;justify-content:center;gap:2px;min-height:18px;max-width:100%;overflow:visible;white-space:nowrap;line-height:18px;font-size:15px;letter-spacing:-1px}"));
-  assert.ok(html.includes('L.slice(0,2).map(s=>(CI[s.type]||CI.turno)[0]).join("")'));
+  assert.ok(html.includes('L.slice(0,2).map(s=>(CI[s.type]||CI.turno)[0]).join(" ")'));
   assert.ok(html.includes(".cal{grid-template-columns:repeat(7,minmax(0,1fr));align-items:start"));
 });
