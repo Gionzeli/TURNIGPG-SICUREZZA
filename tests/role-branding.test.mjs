@@ -29,7 +29,7 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.674"'));
+  assert.ok(html.includes('const APP_VER="3.675"'));
   assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.674'));
 });
 
@@ -38,15 +38,18 @@ test("il riepilogo Consulente non mostra differenze di zero minuti", () => {
   assert.ok(html.includes('delta!==0?" ("+(delta>0?"+":"−")+hoursLabel(Math.abs(delta))+")":""'));
 });
 
-test("il calendario usa colori pastello, sigle leggibili e mantiene l’interazione", () => {
+test("il calendario circolare usa numeri grandi, indicatori colorati e mantiene l’interazione", () => {
   assert.ok(html.includes("border-radius:50%"));
   assert.ok(html.includes(".cd:active"));
   assert.ok(html.includes(".cd:focus-visible"));
   assert.ok(html.includes(".cd-code"));
   assert.ok(html.includes(".cd-codes"));
+  assert.ok(html.includes("aspect-ratio:1"));
+  assert.ok(html.includes("font-size:16px;font-weight:700"));
+  assert.ok(html.includes("width:7px;height:7px"));
   assert.ok(html.includes('$("cal").onclick=e=>{const b=e.target.closest("[data-cd]");if(!b)return;showCalendarDay(b.dataset.cd)}'));
   assert.ok(html.includes('shiftPeriod(item)'));
-  for (const code of ['M · Mattina','P · Pomeriggio','N · Notte','R · Riposo','RC · Riposo compensativo','RL · Riposo lavorato','F · Ferie','PE · Permessi']) assert.ok(html.includes(code), `sigla calendario mancante: ${code}`);
+  for (const label of ['Mattina','Pomeriggio','Notte','Riposo compensativo','Riposo lavorato','Ferie','Permessi']) assert.ok(html.includes(label), `legenda calendario mancante: ${label}`);
   assert.ok(html.includes('aria-label="${d}: ${title}"'));
   assert.ok(html.includes('data-cd="${iso}"'));
 });
@@ -149,6 +152,8 @@ test("il calendario rende visibili le sigle e mantiene la griglia interattiva", 
   assert.ok(html.includes(".cd.has-entry"));
   assert.ok(html.includes(".cd-code"));
   assert.ok(html.includes(".cal-legend"));
+  assert.ok(html.includes("width:7px;height:7px"));
+  assert.ok(html.includes("font-size:16px;font-weight:700"));
   assert.ok(html.includes('function calHTML(){'));
   assert.ok(html.includes('"LUN","MAR","MER","GIO","VEN","SAB","DOM"'));
   assert.ok(html.includes("counts.set(key,(counts.get(key)||0)+1)"));
