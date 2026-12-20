@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.655"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.655'));
+  assert.ok(html.includes('const APP_VER="3.656"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.656'));
 });
 
 
@@ -63,8 +63,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.655"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.655"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.656"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.656"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -109,4 +109,11 @@ test("la Busta paga mostra sempre il riepilogo ore fuori dalla simulazione richi
   assert.ok(html.includes('Straordinario classificato'));
   assert.ok(html.includes('Riposi lavorati'));
   assert.ok(html.includes('Buoni pasto'));
+});
+
+
+test("la Busta paga non nasconde le voci del cedolino archiviato se cambia il mese selezionato", () => {
+  assert.ok(html.includes("const items=storedItems;"));
+  assert.ok(html.includes("const taxes=storedTaxes;"));
+  assert.ok(html.includes("Cedolino archiviato: competenza"));
 });
