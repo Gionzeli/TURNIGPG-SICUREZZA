@@ -1399,3 +1399,23 @@ FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES. PERMESSI A.P. PERMESSI MAT. PERMESSI
     permessi: {opening:0,maturate:36,godute:0,residue:36,unit:"ore"}
   });
 });
+
+test("G4: integra i saldi permessi dal testo quando il riconoscimento geometrico PDF trova solo le ferie", () => {
+  const item = (x, y, str) => ({ str, width: str.length * 4, transform: [1, 0, 0, 1, x, y] });
+  const items = [
+    item(27,623.5,"FERIE A.P."),item(77,623.5,"FERIE MAT."),
+    item(120,623.5,"FERIE GOD."),item(166,623.5,"FERIE RES."),
+    item(211,623.5,"PERMESSI A.P."),item(256,623.5,"PERMESSI MAT."),
+    item(302,623.5,"PERMESSI GOD."),item(347,623.5,"PERMESSI RES."),
+    item(84.5,636.5,"0,00"),item(138.5,636.5,"16,51"),
+    item(186.5,636.5,"8,56"),item(360.5,636.5,"7,95")
+  ];
+  const text = `G4 VIGILANZA S.P.A.
+FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES. PERMESSI A.P. PERMESSI MAT. PERMESSI GOD. PERMESSI RES.
+0,00 16,51 8,56 7,95 0,00 36,00 0,00 36,00 ORE`;
+  const payroll = __test.parsePayroll(text, [{items,rotate:0}]);
+  assert.deepEqual(payroll.leave, {
+    ferie: {opening:0,maturate:16.51,godute:8.56,residue:7.95,unit:null},
+    permessi: {opening:0,maturate:36,godute:0,residue:36,unit:"ore"}
+  });
+});
