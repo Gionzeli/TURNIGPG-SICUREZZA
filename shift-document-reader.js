@@ -426,9 +426,9 @@ function parseLeaveBalances(lines) {
   };
   const fields = [
     ["opening", /(?:A\.?\s*P\.?|PRECEDENT[EI]|INIZIAL[EI])\s*[:=]?\s*/i],
-    ["maturate", /MATURAT[AEI]\s*[:=]?\s*/i],
-    ["godute", /GODUT[AEI]\s*[:=]?\s*/i],
-    ["residue", /RESIDU[AOE]\s*[:=]?\s*/i]
+    ["maturate", /MATURAT[OAEI]\s*[:=]?\s*/i],
+    ["godute", /GODUT[OAEI]\s*[:=]?\s*/i],
+    ["residue", /RESIDU[AOEI]\s*[:=]?\s*/i]
   ];
   const result = {};
   for (const [kind, label] of [["ferie", /\bFERIE\b/i], ["permessi", /\b(?:PERMESSI|PERMESSO|ROL|EX FESTIVIT[AÀ])\b/i]]) {
