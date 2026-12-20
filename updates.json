@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.657",
+    "d": "2026-12-20",
+    "t": "Aggiornamento automatico anche nelle app già aperte",
+    "b": "Quando una nuova versione del Service Worker prende il controllo, l’app ricarica automaticamente la schermata per mostrare l’interfaccia aggiornata anche ai collaboratori che avevano lasciato aperta la PWA. Nessuna cancellazione dei dati locali o modifica alle configurazioni Turni e Busta paga."
+  },
+  {
     "v": "3.656",
     "d": "2026-12-20",
     "t": "Voci del cedolino sempre visibili",
