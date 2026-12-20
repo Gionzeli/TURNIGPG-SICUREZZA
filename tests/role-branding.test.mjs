@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.663"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.663'));
+  assert.ok(html.includes('const APP_VER="3.664"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.664'));
 });
 
 
@@ -39,7 +39,7 @@ test("il riepilogo Consulente non mostra differenze di zero minuti", () => {
 });
 
 test("il calendario gestisce tipologie turno legacy non riconosciute", () => {
-  assert.ok(html.includes('(CI[s.type]||CI.turno)[0]'));
+  assert.ok(html.includes('workCount?Array(Math.min(2,workCount)).fill("🕘").join("")'));
   assert.ok(html.includes('(CI[L[0].type]||CI.turno)[1]'));
 });
 
@@ -67,8 +67,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.663"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.663"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.664"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.664"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -132,7 +132,7 @@ test("il risultato del Consulente mostra subito progressivo, importi del cedolin
 
 test("i riquadri del calendario sono quadrati e il testo resta contenuto", () => {
   assert.ok(html.includes(".cd{box-sizing:border-box;aspect-ratio:1/1;width:100%;height:auto;min-height:0;max-height:none"));
-  assert.ok(html.includes(".cd .cc{display:flex;align-items:center;justify-content:center;gap:2px;min-height:18px;max-width:100%;overflow:visible;white-space:nowrap;line-height:18px;font-size:15px;letter-spacing:-1px}"));
-  assert.ok(html.includes('L.slice(0,2).map(s=>(CI[s.type]||CI.turno)[0]).join(" ")'));
+  assert.ok(html.includes(".cd .cc{display:flex;align-items:center;justify-content:center;gap:0;min-height:16px;height:16px;width:100%;max-width:100%;overflow:visible;white-space:nowrap;line-height:16px;font-size:11px;letter-spacing:-2px}"));
+  assert.ok(html.includes('rest=L.find(s=>["riposo","riposo_compensativo","smonto","ferie","permesso","malattia"].includes(s.type))'));
   assert.ok(html.includes(".cal{grid-template-columns:repeat(7,minmax(0,1fr));align-items:start"));
 });
