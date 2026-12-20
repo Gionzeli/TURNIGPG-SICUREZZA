@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { reconcileShiftAttendance } from "../src/core/payroll/shift-attendance-reconciliation.mjs";
 
-test("Securpol September 2026 flags the 18th overnight 45-minute difference for review without auto-correction", () => {
+test("splits an overnight shift across both calendar dates before comparing attendance", () => {
   const result = reconcileShiftAttendance({
     shifts: [
       { date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", post: "Psichiatria" },
@@ -11,19 +11,24 @@ test("Securpol September 2026 flags the 18th overnight 45-minute difference for 
       { date: "2026-09-21", type: "turno", start_time: "14:00", end_time: "18:00", post: "PS Oculistico" }
     ],
     attendance: [
-      { date: "2026-09-18", ordinary_hours: 7.25, overtime_hours: 1.5 },
+      { date: "2026-09-18", ordinary_hours: 2, overtime_hours: 0 },
+      { date: "2026-09-19", ordinary_hours: 6, overtime_hours: 0 },
       { date: "2026-09-20", ordinary_hours: 7.25, overtime_hours: 0.75 },
       { date: "2026-09-21", ordinary_hours: 7.25, overtime_hours: 4.75 }
     ]
   });
   const overnight = result.days.find(day => day.date === "2026-09-18");
-  assert.equal(overnight.status, "review_overnight_allocation");
-  assert.equal(overnight.shiftMinutes, 480);
-  assert.equal(overnight.attendanceMinutes, 525);
-  assert.equal(overnight.differenceMinutes, 45);
+  assert.equal(overnight.status, "matched");
+  assert.equal(overnight.shiftMinutes, 120);
+  assert.equal(overnight.attendanceMinutes, 120);
+  const followingDay = result.days.find(day => day.date === "2026-09-19");
+  assert.equal(followingDay.status, "matched");
+  assert.equal(followingDay.shiftMinutes, 360);
+  assert.equal(followingDay.attendanceMinutes, 360);
   assert.equal(result.days.find(day => day.date === "2026-09-20").status, "matched");
   assert.equal(result.days.find(day => day.date === "2026-09-21").status, "matched");
-  assert.equal(result.status, "review_required");
+  assert.equal(result.overnightSplitCount, 1);
+  assert.equal(result.status, "matched");
 });
 
 test("matches multiple shifts on one service date against ordinary plus overtime attendance", () => {
@@ -39,7 +44,7 @@ test("matches multiple shifts on one service date against ordinary plus overtime
   assert.equal(result.days[0].attendanceMinutes, 720);
 });
 
-test("Securpol 13–19 November 2026 aligns split shifts with daily attendance and flags overnight allocation", () => {
+test("Securpol 13–19 November 2026 aligns overnight and split shifts with daily attendance", () => {
   const result = reconcileShiftAttendance({
     shifts: [
       {date:"2026-11-13",type:"turno",start_time:"22:00",end_time:"06:00",post:"Farmacia Modugno"},
@@ -53,22 +58,25 @@ test("Securpol 13–19 November 2026 aligns split shifts with daily attendance a
       {date:"2026-11-19",type:"turno",start_time:"22:00",end_time:"06:00",post:"Triage"}
     ],
     attendance: [
-      {date:"2026-11-13",ordinary_hours:7.25,overtime_hours:0.75},
-      {date:"2026-11-14",ordinary_hours:0,overtime_hours:0},
+      {date:"2026-11-13",ordinary_hours:2,overtime_hours:0},
+      {date:"2026-11-14",ordinary_hours:6,overtime_hours:0},
       {date:"2026-11-15",ordinary_hours:7.25,overtime_hours:4.75},
       {date:"2026-11-16",ordinary_hours:7.25,overtime_hours:4.75},
       {date:"2026-11-17",ordinary_hours:7.25,overtime_hours:4.75},
-      {date:"2026-11-18",ordinary_hours:7.25,overtime_hours:4.75},
+      {date:"2026-11-18",ordinary_hours:6,overtime_hours:0},
       {date:"2026-11-19",ordinary_hours:7.25,overtime_hours:0.75}
     ]
   });
   assert.equal(result.days.find(day=>day.date==="2026-11-15").status,"matched");
   assert.equal(result.days.find(day=>day.date==="2026-11-16").status,"matched");
   assert.equal(result.days.find(day=>day.date==="2026-11-17").status,"matched");
-  assert.equal(result.days.find(day=>day.date==="2026-11-13").status,"review_overnight_allocation");
-  assert.equal(result.days.find(day=>day.date==="2026-11-18").status,"review_overnight_allocation");
+  assert.equal(result.days.find(day=>day.date==="2026-11-13").status,"matched");
+  assert.equal(result.days.find(day=>day.date==="2026-11-14").status,"matched");
+  assert.equal(result.days.find(day=>day.date==="2026-11-18").status,"matched");
+  assert.equal(result.days.find(day=>day.date==="2026-11-19").status,"matched");
   assert.equal(result.differenceDayCount,0);
-  assert.equal(result.overnightReviewDayCount,3);
+  assert.equal(result.overnightSplitCount,3);
+  assert.equal(result.overnightReviewDayCount,0);
 });
 
 test("reports hour differences and missing dates across the two sources", () => {
@@ -100,14 +108,17 @@ test("does not count leave or unworked rest as worked shifts", () => {
   assert.equal(result.comparedDayCount, 0);
 });
 
-test("marks overnight daily allocation as review instead of false mismatch", () => {
+test("compares the two daily portions of an overnight shift instead of suppressing the comparison", () => {
   const result = reconcileShiftAttendance({
     shifts: [{ date: "2026-09-18", type: "turno", hours: 8, start_time: "22:00", end_time: "06:00", post: "Post A" }],
-    attendance: [{ date: "2026-09-18", ordinary_hours: 0, overtime_hours: 8 }]
+    attendance: [
+      { date: "2026-09-18", ordinary_hours: 2, overtime_hours: 0 },
+      { date: "2026-09-19", ordinary_hours: 6, overtime_hours: 0 }
+    ]
   });
-  assert.equal(result.status, "review_required");
-  assert.equal(result.days[0].status, "review_overnight_allocation");
-  assert.equal(result.totals.comparableDayCount, 0);
+  assert.equal(result.status, "matched");
+  assert.deepEqual(result.days.map(day => day.status), ["matched", "matched"]);
+  assert.equal(result.totals.comparableDayCount, 2);
 });
 
 test("shows app shifts missing from the employer attendance statement and reports invalid shifts", () => {
@@ -185,7 +196,7 @@ test("includes explicitly worked compensatory rest and excludes the unworked wee
   assert.deepEqual(result.days.map(day => day.date), ["2026-09-11"]);
 });
 
-test("G4 November 2026 matches ordinary daily shifts and isolates overnight allocation for review", () => {
+test("G4 November 2026 compares overnight portions against the correct attendance dates", () => {
   const result = reconcileShiftAttendance({
     shifts: [
       {date:"2026-11-16",type:"turno",start_time:"08:00",end_time:"16:00",post:"Ginecologia Ostetricia"},
@@ -209,8 +220,9 @@ test("G4 November 2026 matches ordinary daily shifts and isolates overnight allo
   assert.equal(result.days.find(day=>day.date==="2026-11-17").status,"matched");
   assert.equal(result.days.find(day=>day.date==="2026-11-18").status,"matched");
   for (const date of ["2026-11-19","2026-11-20","2026-11-21"]) {
-    assert.equal(result.days.find(day=>day.date===date).status,"review_overnight_allocation");
+    assert.equal(result.days.find(day=>day.date===date).status,"matched");
   }
   assert.equal(result.differenceDayCount,0);
-  assert.equal(result.overnightReviewDayCount,3);
+  assert.equal(result.overnightSplitCount,3);
+  assert.equal(result.overnightReviewDayCount,0);
 });
