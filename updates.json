@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.661",
+    "d": "2026-12-20",
+    "t": "Calendario: ripristinate le icone dei turni",
+    "b": "Le icone dei turni sono raccolte in un'unica riga compatta all'interno di ogni giorno quadrato, così restano visibili anche sugli schermi stretti. Nessuna modifica ai dati dei turni."
+  },
+  {
     "v": "3.660",
     "d": "2026-12-20",
     "t": "Consulente: riepilogo economico e ferie subito visibili",
