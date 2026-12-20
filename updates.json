@@ -1,5 +1,17 @@
 [
-  {"v":"3.658","d":"2026-12-20","t":"Calendario uniforme su tutti i telefoni","b":"I riquadri dei giorni hanno ora altezza fissa e uniforme. Le etichette dei turni restano contenute nel giorno senza allungare le righe del calendario. Modifica grafica comune a GPG, Sicurezza e Portierato; nessun dato dei turni o della busta paga viene modificato."},{
+  {
+    "v": "3.659",
+    "d": "2026-12-20",
+    "t": "Calendario: riquadri dei giorni quadrati e compatti",
+    "b": "Corretta la causa dei riquadri allungati: ogni giorno usa ora un rapporto quadrato 1:1, con larghezza adattata alle sette colonne. Le etichette dei turni restano contenute nel riquadro. Modifica limitata alla grafica del calendario; nessun dato o configurazione Turni e Busta paga modificati."
+  },
+  {
+    "v": "3.658",
+    "d": "2026-12-20",
+    "t": "Calendario uniforme su tutti i telefoni",
+    "b": "I riquadri dei giorni hanno ora altezza fissa e uniforme. Le etichette dei turni restano contenute nel giorno senza allungare le righe del calendario. Modifica grafica comune a GPG, Sicurezza e Portierato; nessun dato dei turni o della busta paga viene modificato."
+  },
+  {
     "v": "3.657",
     "d": "2026-12-20",
     "t": "Aggiornamento automatico anche nelle app già aperte",
