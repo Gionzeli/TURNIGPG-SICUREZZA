@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.673"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.673'));
+  assert.ok(html.includes('const APP_VER="3.674"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.674'));
 });
 
 
@@ -38,15 +38,15 @@ test("il riepilogo Consulente non mostra differenze di zero minuti", () => {
   assert.ok(html.includes('delta!==0?" ("+(delta>0?"+":"−")+hoursLabel(Math.abs(delta))+")":""'));
 });
 
-test("il calendario usa giorni circolari e colori distinti per fasce e riposi", () => {
-  assert.ok(html.includes('border-radius:50%'));
+test("il calendario usa colori pastello, sigle leggibili e mantiene l’interazione", () => {
+  assert.ok(html.includes("border-radius:50%"));
   assert.ok(html.includes(".cd:active"));
-  assert.ok(html.includes("inset 0 1px 2px"));
   assert.ok(html.includes(".cd:focus-visible"));
+  assert.ok(html.includes(".cd-code"));
+  assert.ok(html.includes(".cd-codes"));
   assert.ok(html.includes('$("cal").onclick=e=>{const b=e.target.closest("[data-cd]");if(!b)return;showCalendarDay(b.dataset.cd)}'));
   assert.ok(html.includes('shiftPeriod(item)'));
-  for (const color of ['#F9AB00','#1A73E8','#5E35B1','#607D8B','#1E8E3E','#E8710A']) assert.ok(html.includes(color), `colore calendario mancante: ${color}`);
-  assert.ok(html.includes('shown.slice(0,4)'));
+  for (const code of ['M · Mattina','P · Pomeriggio','N · Notte','R · Riposo','RC · Riposo compensativo','RL · Riposo lavorato','F · Ferie','PE · Permessi']) assert.ok(html.includes(code), `sigla calendario mancante: ${code}`);
   assert.ok(html.includes('aria-label="${d}: ${title}"'));
   assert.ok(html.includes('data-cd="${iso}"'));
 });
@@ -75,8 +75,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.673"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.673"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.674"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.674"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
