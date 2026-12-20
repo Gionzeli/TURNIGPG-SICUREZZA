@@ -98,3 +98,15 @@ test("subtracts explicitly recorded unpaid hours using the 173 hourly divisor", 
   assert.equal(result.unpaidHours, 2);
   assert.equal(result.accruedFixed, 570.36);
 });
+
+
+test("requires the archived HV17 rule before calculating fixed accrual", () => {
+  const result = calculateHv17FixedAccrualToDate({
+    monthlyFixedCents: 152888,
+    competenceDate: "2026-09-30",
+    asOfDate: "2026-09-10",
+    attendance: register({ through: 10 })
+  });
+  assert.equal(result.status, "incomplete");
+  assert.match(result.note, /regola HV17 art\. 113/);
+});
