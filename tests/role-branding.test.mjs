@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.671"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.671'));
+  assert.ok(html.includes('const APP_VER="3.672"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.672'));
 });
 
 
@@ -38,12 +38,13 @@ test("il riepilogo Consulente non mostra differenze di zero minuti", () => {
   assert.ok(html.includes('delta!==0?" ("+(delta>0?"+":"−")+hoursLabel(Math.abs(delta))+")":""'));
 });
 
-test("il nuovo calendario mostra etichette leggibili e gestisce tipologie legacy", () => {
-  assert.ok(html.includes('counts.set(type,(counts.get(type)||0)+1)'));
-  assert.ok(html.includes('shown.slice(0,3)'));
-  assert.ok(html.includes('cc-more'));
-  assert.ok(html.includes('colors[type]||"#607D8B"'));
+test("il calendario usa giorni circolari e colori distinti per fasce e riposi", () => {
+  assert.ok(html.includes('border-radius:50%'));
+  assert.ok(html.includes('shiftPeriod(item)'));
+  for (const color of ['#F9AB00','#1A73E8','#5E35B1','#607D8B','#1E8E3E','#E8710A']) assert.ok(html.includes(color), `colore calendario mancante: ${color}`);
+  assert.ok(html.includes('shown.slice(0,4)'));
   assert.ok(html.includes('aria-label="${d}: ${title}"'));
+  assert.ok(html.includes('data-cd="${iso}"'));
 });
 
 
