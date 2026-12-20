@@ -120,7 +120,7 @@ test("la Busta paga non nasconde le voci del cedolino archiviato se cambia il me
 
 
 test("i riquadri del calendario sono quadrati e il testo resta contenuto", () => {
-  assert.match(html, /\\.cd\\{box-sizing:border-box;aspect-ratio:1\\/1;width:100%;height:auto;min-height:0;max-height:none/);
-  assert.match(html, /\\.cd \\.cc\\{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap/);
-  assert.match(html, /\\.cal\\{grid-template-columns:repeat\\(7,minmax\\(0,1fr\\)\\);align-items:start/);
+  assert.ok(html.includes(".cd{box-sizing:border-box;aspect-ratio:1/1;width:100%;height:auto;min-height:0;max-height:none"));
+  assert.ok(html.includes(".cd .cc{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"));
+  assert.ok(html.includes(".cal{grid-template-columns:repeat(7,minmax(0,1fr));align-items:start"));
 });
