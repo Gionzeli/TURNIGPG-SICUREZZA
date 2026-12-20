@@ -1,9 +1,9 @@
 [
   {
-    "v": "3.664",
+    "v": "3.665",
     "d": "2026-12-20",
-    "t": "Calendario leggibile e confronto presenze senza falsi turni mancanti",
-    "b": "Ripristinati gli indicatori compatti per turno singolo, doppio turno e riposi nei riquadri del calendario. Nel Consulente, quando il totale mensile delle ore coincide ma le differenze giornaliere si compensano, le date vengono segnalate per riallineamento e non come ore mancanti o in eccesso."
+    "t": "Calendario più leggibile e confronto giornaliero più chiaro",
+    "b": "Aumentata l'altezza dei riquadri del calendario: orologi dei turni singoli e doppi e simboli dei riposi non sono più compressi in celle quadrate. Nel Consulente, le differenze tra date mostrano anche le ore app/statino e il totale mensile, distinguendo gli scostamenti compensati dalle ore effettivamente mancanti."
   },
   {
     "v": "3.663",
