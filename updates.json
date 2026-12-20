@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.670",
+    "d": "2026-12-20",
+    "t": "Corretto il test del nuovo calendario",
+    "b": "Allineati i test automatici alle etichette e alla legenda del calendario ridisegnato; nessuna modifica alle funzioni Turni o Busta paga."
+  },
+  {
     "v": "3.669",
     "d": "2026-12-20",
     "t": "Calendario ridisegnato e progressivo paga fissa corretto",
