@@ -420,18 +420,18 @@ function parseLeaveBalances(lines) {
   const number = "(\\d{1,3}(?:\\.\\d{3})*(?:,\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?)";
   const parseValue = value => {
     if (!value) return null;
-    const raw = String(value).replace(/\\./g, "").replace(",", ".");
+    const raw = String(value).replace(/\./g, "").replace(",", ".");
     const parsed = Number(raw);
     return Number.isFinite(parsed) ? parsed : null;
   };
   const fields = [
-    ["opening", /(?:A\\.?\\s*P\\.?|PRECEDENT[EI]|INIZIAL[EI])\\s*[:=]?\\s*/i],
-    ["maturate", /MATURAT[AEI]\\s*[:=]?\\s*/i],
-    ["godute", /GODUT[AEI]\\s*[:=]?\\s*/i],
-    ["residue", /RESIDU[AOE]\\s*[:=]?\\s*/i]
+    ["opening", /(?:A\.?\s*P\.?|PRECEDENT[EI]|INIZIAL[EI])\s*[:=]?\s*/i],
+    ["maturate", /MATURAT[AEI]\s*[:=]?\s*/i],
+    ["godute", /GODUT[AEI]\s*[:=]?\s*/i],
+    ["residue", /RESIDU[AOE]\s*[:=]?\s*/i]
   ];
   const result = {};
-  for (const [kind, label] of [["ferie", /\\bFERIE\\b/i], ["permessi", /\\b(?:PERMESSI|PERMESSO|ROL|EX FESTIVIT[AÀ])\\b/i]]) {
+  for (const [kind, label] of [["ferie", /\bFERIE\b/i], ["permessi", /\b(?:PERMESSI|PERMESSO|ROL|EX FESTIVIT[AÀ])\b/i]]) {
     const indexes = [];
     for (let i = 0; i < lines.length; i++) if (label.test(lines[i])) indexes.push(i);
     let found = null;
@@ -442,11 +442,11 @@ function parseLeaveBalances(lines) {
         const match = pattern.exec(sample);
         if (!match) continue;
         const tail = sample.slice(match.index + match[0].length);
-        const value = tail.match(new RegExp("^\\\\s*" + number));
+        const value = tail.match(new RegExp("^\\s*" + number));
         if (value) values[key] = parseValue(value[1] || value[2]);
       }
       if (Object.keys(values).length) {
-        const unit = /\\bORE\\b/i.test(sample) ? "ore" : /\\bGIORN[IO]\\b/i.test(sample) ? "giorni" : null;
+        const unit = /\bORE\b/i.test(sample) ? "ore" : /\bGIORN[IO]\b/i.test(sample) ? "giorni" : null;
         found = { ...values, unit };
         break;
       }
