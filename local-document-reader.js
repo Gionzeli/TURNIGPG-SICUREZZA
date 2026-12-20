@@ -17,7 +17,8 @@ async function loadTesseract() {
   if (!tesseractPromise) tesseractPromise = import(TESS_CDN + "tesseract.esm.min.js");
   return tesseractPromise;
 }
-const cleanText = value => String(value || "").replace(/\u00a0/g, " ").replace(/[\t ]+/g, " ").trim();
+// Zucchetti Securpol: alcuni font esportano il separatore tra parole come una "s" minuscola (es. TOTALEsCOMPETENZE). Normalizzalo solo tra lettere maiuscole.
+const cleanText = value => String(value || "").replace(/\u00a0/g, " ").replace(/(?<=[A-Z])s(?=[A-Z])/g, " ").replace(/[\t ]+/g, " ").trim();
 function textItemsToLines(items, pageRotation = 0, forceHorizontal = false) {
   const normalizedRotation = ((Number(pageRotation) || 0) % 360 + 360) % 360;
   const pageIsRotated = normalizedRotation === 90 || normalizedRotation === 270;
@@ -908,12 +909,17 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     { key: "totalWithholding", pattern: /\bTOTALE\s+TRATTENUTE\b(?!\s*(?:IRPEF|FISCALI|PREVIDENZIALI))/i, field: "withholding", label: "TOTALE TRATTENUTE" },
     { key: "netPay", pattern: /\b(?:NETTO\s+(?:DEL\s+MESE|BUSTA(?:\s+ATTUALE)?|A\s+PAGARE)|TOTALE\s+NETTO)\b/i, field: "competence", label: "NETTO DEL MESE" }
   ];
-  const amountFromSummaryRows = (startIndex, matchEnd) => {
+  const roundingForNet = unique.find(item => /^ARROTONDAMENTO$/i.test(item.label))?.adjustment ?? null;
+  const amountFromSummaryRows = (startIndex, matchEnd, key) => {
     for (let offset = 0; offset <= 2; offset++) {
       const rowText = String(lines[startIndex + offset] || "");
       const candidateText = offset === 0 ? rowText.slice(matchEnd) : rowText;
       const amounts = [...candidateText.matchAll(moneyRx)].map(found => money(found[0])).filter(value => value !== null);
-      if (amounts.length === 1) return amounts[0];
+      if (amounts.length === 1) {
+        // Nei cedolini Zucchetti l'arrotondamento può precedere il netto: non scambiarli.
+        if (key === "netPay" && roundingForNet !== null && amounts[0] === roundingForNet) continue;
+        return amounts[0];
+      }
       if (amounts.length > 1 || /\b(?:TOTALE|NETTO|COMPETENZE|TRATTENUTE)\b/i.test(rowText) && offset > 0) break;
     }
     return null;
@@ -924,7 +930,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
       if (extractedSummary[rule.key] !== undefined) continue;
       const match = rule.pattern.exec(lines[i]);
       if (!match) continue;
-      const amountValue = amountFromSummaryRows(i, match.index + match[0].length);
+      const amountValue = amountFromSummaryRows(i, match.index + match[0].length, rule.key);
       if (amountValue !== null) extractedSummary[rule.key] = amountValue;
     }
   }
