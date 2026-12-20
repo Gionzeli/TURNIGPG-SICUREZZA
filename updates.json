@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.651",
+    "d": "2026-12-20",
+    "t": "Aggiornamento automatico dei cedolini già archiviati",
+    "b": "Il Consulente rilegge i cedolini già acquisiti quando cambia il motore di estrazione, aggiornando anche l'arrotondamento ufficiale. Il riepilogo di novembre può così essere quadrato senza ricaricare il PDF."
+  },{
     "v": "3.650",
     "d": "2026-12-20",
     "t": "Corretto il riconoscimento dei totali del cedolino Securpol",
