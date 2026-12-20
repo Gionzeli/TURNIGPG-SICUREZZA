@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.672",
+    "d": "2026-12-20",
+    "t": "Calendario circolare con colori distinti per fascia e riposi",
+    "b": "Sostituite le celle rettangolari con giorni rotondi più grandi e indicatori colorati. Mattina, pomeriggio, notte, riposo, riposo compensativo e riposo lavorato hanno colori distinti. Le funzioni e i dati dei turni restano invariati."
+  },
+  {
     "v": "3.671",
     "d": "2026-12-20",
     "t": "Calendario multi-tipologia e progressivo Consulente più chiaro",
