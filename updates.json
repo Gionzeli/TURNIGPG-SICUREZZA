@@ -1,9 +1,9 @@
 [
   {
-    "v": "3.665",
+    "v": "3.666",
     "d": "2026-12-20",
-    "t": "Calendario più leggibile e confronto giornaliero più chiaro",
-    "b": "Aumentata l'altezza dei riquadri del calendario: orologi dei turni singoli e doppi e simboli dei riposi non sono più compressi in celle quadrate. Nel Consulente, le differenze tra date mostrano anche le ore app/statino e il totale mensile, distinguendo gli scostamenti compensati dalle ore effettivamente mancanti."
+    "t": "Archivio cedolini: confronto con il mese precedente ripristinato",
+    "b": "Il Consulente rilegge anche i vecchi cedolini già archiviati quando l'estrazione non contiene i totali ufficiali di competenze, trattenute e netto. Il confronto mensile non salta più un PDF soltanto perché era marcato come già aggiornato. Restano le celle calendario più alte e il confronto giornaliero più leggibile introdotti nella versione 3.665."
   },
   {
     "v": "3.663",
