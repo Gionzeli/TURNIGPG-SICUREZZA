@@ -29,10 +29,14 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.661"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.661'));
+  assert.ok(html.includes('const APP_VER="3.662"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.662'));
 });
 
+
+test("il riepilogo Consulente non mostra differenze di zero minuti", () => {
+  assert.ok(html.includes('delta!==0?" ("+delta+" min)":""'));
+});
 
 test("il calendario gestisce tipologie turno legacy non riconosciute", () => {
   assert.ok(html.includes('(CI[s.type]||CI.turno)[0]'));
@@ -63,8 +67,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.661"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.661"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.662"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.662"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
