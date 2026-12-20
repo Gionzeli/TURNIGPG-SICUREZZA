@@ -495,9 +495,44 @@ function parsePayrollLeaveFromPdfPages(pdfPages) {
   return found ? leave : null;
 }
 function parsePayrollLeaveFromText(text) {
-  const match = String(text || "").match(/\bFerie\s+((?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5})\s+((?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5})\s+((?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5})\s+((?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5})/i);
+  const source = String(text || "");
+  const unit = /\b(?:ORE|HH)\b/i.test(source) ? "ore" : /\b(?:GG|GIORNI?)\b/i.test(source) ? "giorni" : null;
+  const amount = "(?:\\d{1,3}(?:\\.\\d{3})*|\\d+),\\d{2,5}";
+  const labels = [
+    ["ferie","opening",/FERIE\s+A\.?\s*P\.?/i],
+    ["ferie","maturate",/FERIE\s+MAT\.?/i],
+    ["ferie","godute",/FERIE\s+GOD\.?/i],
+    ["ferie","residue",/FERIE\s+RES\.?/i],
+    ["permessi","opening",/PERMESSI\s+A\.?\s*P\.?/i],
+    ["permessi","maturate",/PERMESSI\s+MAT\.?/i],
+    ["permessi","godute",/PERMESSI\s+GOD\.?/i],
+    ["permessi","residue",/PERMESSI\s+RES\.?/i]
+  ];
+  const hits = labels.map(([group,field,pattern]) => {
+    const match = pattern.exec(source);
+    return match ? {group,field,index:match.index,end:match.index+match[0].length} : null;
+  }).filter(Boolean).sort((a,b)=>a.index-b.index);
+  if (hits.length >= 2) {
+    const result = {
+      ferie: {opening:null,maturate:null,godute:null,residue:null,unit},
+      permessi: {opening:null,maturate:null,godute:null,residue:null,unit}
+    };
+    let found = false;
+    for (let i=0;i<hits.length;i++) {
+      const hit=hits[i];
+      const tail=source.slice(hit.end,hits[i+1]?.index ?? Math.min(source.length,hit.end+80));
+      const match=tail.match(new RegExp("^\\s*(?:" + amount + ")"));
+      if (!match) continue;
+      const value=money(match[0]);
+      if (value===null) continue;
+      result[hit.group][hit.field]=value;
+      found=true;
+    }
+    if (found) return result;
+  }
+  // Fallback Securpol: riga unica "Ferie" seguita da AP, maturato, goduto e saldo.
+  const match = source.match(new RegExp("\\bFerie\\s+(" + amount + ")\\s+(" + amount + ")\\s+(" + amount + ")\\s+(" + amount + ")", "i"));
   if (!match) return null;
-  const unit = /\b(?:ORE|HH)\b/i.test(String(text||"")) ? "ore" : /\b(?:GG|GIORNI?)\b/i.test(String(text||"")) ? "giorni" : null;
   return {
     ferie: { opening: money(match[1]), maturate: money(match[2]), godute: money(match[3]), residue: money(match[4]), unit },
     permessi: { opening: null, maturate: null, godute: null, residue: null, unit }
