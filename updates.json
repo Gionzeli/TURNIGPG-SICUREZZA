@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.655",
+    "d": "2026-12-20",
+    "t": "Consulente semplificato: solo esito e anomalie",
+    "b": "Il controllo mostra in primo piano soltanto l'esito della busta paga e le anomalie concrete da chiarire. Rimossi dalla schermata principale i prospetti tecnici, i conteggi e le tabelle dettagliate: i confronti restano basati su cedolino, turni e documenti archiviati, senza inventare dati mancanti."
+  },
+  {
     "v": "3.654",
     "d": "2026-12-20",
     "t": "Esiti spiegati nei controlli del Consulente",
