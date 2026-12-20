@@ -1415,7 +1415,7 @@ FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES. PERMESSI A.P. PERMESSI MAT. PERMESSI
 0,00 16,51 8,56 7,95 0,00 36,00 0,00 36,00 ORE`;
   const payroll = __test.parsePayroll(text, [{items,rotate:0}]);
   assert.deepEqual(payroll.leave, {
-    ferie: {opening:0,maturate:16.51,godute:8.56,residue:7.95,unit:null},
+    ferie: {opening:0,maturate:16.51,godute:8.56,residue:7.95,unit:"ore"},
     permessi: {opening:0,maturate:36,godute:0,residue:36,unit:"ore"}
   });
 });
