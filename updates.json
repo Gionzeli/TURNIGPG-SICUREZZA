@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.660",
+    "d": "2026-12-20",
+    "t": "Consulente: riepilogo economico e ferie subito visibili",
+    "b": "La schermata mostra in apertura il progressivo fisso documentato, le indennità già calcolabili, i totali ufficiali del cedolino e i saldi ferie/permessi. I dettagli tecnici restano consultabili a parte. Aggiornamento cache PWA allineato."
+  },
+  {
     "v": "3.659",
     "d": "2026-12-20",
     "t": "Calendario: riquadri dei giorni quadrati e compatti",
