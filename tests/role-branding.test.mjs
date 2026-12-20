@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.667"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.667'));
+  assert.ok(html.includes('const APP_VER="3.668"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.668'));
 });
 
 
@@ -67,8 +67,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.667"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.667"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.668"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.668"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -127,7 +127,9 @@ test("il risultato del Consulente mostra subito progressivo, importi del cedolin
   assert.ok(html.includes("out.innerHTML=simpleResult+shiftAttendanceReconciliationHTML()+progressiveHtml+knownAccrualHtml+paidSummary+leaveProgressHtml"));
   assert.ok(html.includes("Ferie residue"));
   assert.ok(html.includes("Permessi residui"));
-  assert.ok(html.includes("Numeri del confronto · ore, voci e trattenute"));
+  assert.ok(html.includes("Dettagli completi · numeri, documenti e calcoli"));
+  assert.ok(html.includes("const technicalDetailsHtml="));
+  assert.ok(html.includes("numericAuditHtml+sourceCoverageHtml"));
 });
 
 test("i riquadri del calendario sono più alti e le icone possono andare a capo", () => {
