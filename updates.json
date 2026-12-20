@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.669",
+    "d": "2026-12-20",
+    "t": "Calendario ridisegnato e progressivo paga fissa corretto",
+    "b": "Calendario mensile con celle compatte, etichette leggibili e legenda; maturato fisso progressivo limitato alle 26 quote giornaliere del divisore HV17, senza superare il fisso mensile."
+  },
+  {
     "v": "3.668",
     "d": "2026-12-20",
     "t": "Consulente: dettagli numerici raccolti in un solo pannello",
