@@ -142,18 +142,18 @@ test("il risultato del Consulente mostra subito progressivo, importi del cedolin
   assert.ok(html.includes("Valore convenzionale delle quote retribuibili"));
 });
 
-test("il calendario mantiene giorni rotondi, indicatori compatti e legenda", () => {
-  assert.ok(html.includes(".cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px 4px;align-items:center;justify-items:center;grid-auto-rows:minmax(54px,auto)"));
-  assert.ok(html.includes(".cd{position:relative;box-sizing:border-box;width:min(100%,48px);height:48px;min-height:48px"));
+test("il calendario rende visibili le sigle e mantiene la griglia interattiva", () => {
+  assert.ok(html.includes(".cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))"));
+  assert.ok(html.includes(".cd{position:relative;box-sizing:border-box;width:min(100%,48px);height:48px"));
   assert.ok(html.includes("border-radius:50%"));
   assert.ok(html.includes(".cd.has-entry"));
+  assert.ok(html.includes(".cd-code"));
   assert.ok(html.includes(".cal-legend"));
   assert.ok(html.includes('function calHTML(){'));
   assert.ok(html.includes('"LUN","MAR","MER","GIO","VEN","SAB","DOM"'));
   assert.ok(html.includes("counts.set(key,(counts.get(key)||0)+1)"));
-  assert.ok(html.includes("shown.slice(0,4)"));
-  assert.ok(html.includes('colors[type]||"#607D8B"'));
-  assert.ok(!html.includes(".cd{box-sizing:border-box;width:100%;min-width:0;min-height:66px"));
+  assert.ok(html.includes('styles[type]||["?", "#EDF0F2","#4D5963"]'));
+  assert.ok(html.includes('data-cd="${iso}"'));
 });
 
 
