@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.675",
+    "date": "2026-12-20",
+    "title": "Calendario tondo più leggibile",
+    "description": "Calendario mensile ridisegnato con giorni circolari più grandi, numeri ben visibili e indicatori colorati dei turni in stile Google Calendar. I dettagli restano apribili toccando ogni giorno."
+  },
+  {
     "v": "3.674",
     "d": 20261220,
     "t": "Calendario più leggibile: colori pastello e sigle",
