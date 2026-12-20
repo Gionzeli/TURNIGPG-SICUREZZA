@@ -35,7 +35,7 @@ test("versione visualizzata e registrazione service worker sono allineate", () =
 
 
 test("il riepilogo Consulente non mostra differenze di zero minuti", () => {
-  assert.ok(html.includes('delta!==0?" ("+delta+" min)":""'));
+  assert.ok(html.includes('delta!==0?" ("+(delta>0?"+":"−")+hoursLabel(Math.abs(delta))+")":""'));
 });
 
 test("il calendario gestisce tipologie turno legacy non riconosciute", () => {
