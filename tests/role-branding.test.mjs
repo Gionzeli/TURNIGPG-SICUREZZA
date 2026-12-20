@@ -30,7 +30,7 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
   assert.ok(html.includes('const APP_VER="3.675"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.674'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.675'));
 });
 
 
@@ -78,8 +78,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.674"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.674"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.675"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.675"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -145,9 +145,9 @@ test("il risultato del Consulente mostra subito progressivo, importi del cedolin
   assert.ok(html.includes("Valore convenzionale delle quote retribuibili"));
 });
 
-test("il calendario rende visibili le sigle e mantiene la griglia interattiva", () => {
+test("il calendario circolare mostra gli indicatori e mantiene la griglia interattiva", () => {
   assert.ok(html.includes(".cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))"));
-  assert.ok(html.includes(".cd{position:relative;box-sizing:border-box;width:min(100%,48px);height:48px"));
+  assert.ok(html.includes(".cd{position:relative;box-sizing:border-box;width:min(100%,46px);aspect-ratio:1"));
   assert.ok(html.includes("border-radius:50%"));
   assert.ok(html.includes(".cd.has-entry"));
   assert.ok(html.includes(".cd-code"));
@@ -157,7 +157,7 @@ test("il calendario rende visibili le sigle e mantiene la griglia interattiva", 
   assert.ok(html.includes('function calHTML(){'));
   assert.ok(html.includes('"LUN","MAR","MER","GIO","VEN","SAB","DOM"'));
   assert.ok(html.includes("counts.set(key,(counts.get(key)||0)+1)"));
-  assert.ok(html.includes('styles[type]||["?", "#EDF0F2","#4D5963"]'));
+  assert.ok(html.includes("types.slice(0,3)"));
   assert.ok(html.includes('data-cd="${iso}"'));
 });
 
