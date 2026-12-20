@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.648",
+    "d": "2026-12-20",
+    "t": "Conteggi ore sempre visibili nella Busta paga",
+    "b": "Il riepilogo delle ore lavorate, degli straordinari classificati, dei riposi lavorati e dei buoni pasto resta visibile anche quando è presente un cedolino importato. I conteggi non sono più nascosti nel riquadro di simulazione chiuso automaticamente. Nessuna modifica ai dati locali, al lettore PDF o alle configurazioni Turni e Busta paga."
+  },
+  {
     "v": "3.647",
     "d": "2026-12-20",
     "t": "Correzione ricostruzione riepilogo cedolino archiviato",
