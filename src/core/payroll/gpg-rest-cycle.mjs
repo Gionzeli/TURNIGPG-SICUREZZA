@@ -65,7 +65,7 @@ export function classifyGpgRestDays(shifts = []) {
       // after a day shift = weekly rest; after a night shift = smonto.
       // Explicit compensatory-rest and smonto causals are handled separately.
       if (shift.rest_role && shift.rest_role !== "rest_unspecified") {
-        return { ...shift, rest_worked: false };
+        return { ...shift, rest_worked: shift.rest_worked === true || shift.is_rest_not_enjoyed === true };
       }
       const previousKinds = priorKinds.get(previousDate(shift.date));
       const inferred = previousKinds?.size === 1 ? [...previousKinds][0] : null;
@@ -73,7 +73,7 @@ export function classifyGpgRestDays(shifts = []) {
       return {
         ...shift,
         rest_role: restRole,
-        rest_worked: false,
+        rest_worked: shift.rest_worked === true || shift.is_rest_not_enjoyed === true,
         cycle_basis: inferred ? "inferred_previous_shift" : "unresolved_previous_shift"
       };
     }
