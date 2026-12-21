@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.692",
+    "date": "2026-12-21",
+    "title": "Conteggio completo delle ore di riposo lavorato",
+    "description": "Il conteggio include riposo settimanale lavorato e riposo compensativo lavorato. Ore, giornate, riepilogo e dettaglio usano la stessa classificazione: ad esempio 12 + 8 ore vengono mostrate come 20 ore su due giornate."
+  },
+  {
     "version": "3.691",
     "date": "2026-12-21",
     "title": "Calendario: controllo permanente tra turni e riposi",
