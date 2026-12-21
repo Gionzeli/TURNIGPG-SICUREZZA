@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.694",
+    "date": "2026-12-21",
+    "title": "Riconoscimento esplicito dei riposi lavorati",
+    "description": "La classificazione dei riposi conserva la causale settimanale o compensativa e riconosce le prove esplicite di lavoro (riposo non goduto o riposo lavorato). Dettaglio ore e Consulente usano la stessa classificazione; nessuna correzione manuale dei totali."
+  },
+  {
     "version": "3.693",
     "date": "2026-12-21",
     "title": "Ricalcolo delle ore dei riposi lavorati",
