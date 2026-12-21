@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.696",
+    "date": "2026-12-21",
+    "title": "Consulente: separa anomalie retributive e verifiche documentali",
+    "description": "Le differenze giornaliere compensate, le voci senza corrispondenza certa, le causali di assenza e le quantità non leggibili sono mostrate come DA VERIFICARE. NON REGOLARE è riservato alle differenze retributive rispetto a riferimenti verificati."
+  },
+  {
     "version": "3.695",
     "date": "2026-12-21",
     "title": "Riconoscimento esplicito dei riposi lavorati",
