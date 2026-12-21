@@ -38,9 +38,9 @@ test("il riepilogo Consulente non mostra differenze di zero minuti", () => {
   assert.ok(html.includes('delta!==0?" ("+(delta>0?"+":"−")+hoursLabel(Math.abs(delta))+")":""'));
 });
 
-test("il calendario circolare usa numeri grandi, indicatori colorati e mantiene l’interazione", () => {
+test("il calendario originale mantiene i riquadri e l’interazione", () => {
   assert.ok(html.includes("border-radius:50%"));
-  assert.ok(html.includes(".cd:active"));
+  assert.ok(html.includes(".cd{box-sizing:border-box;aspect-ratio:1/1;width:100%"));
   assert.ok(html.includes(".cd:focus-visible"));
   assert.ok(html.includes(".cd-code"));
   assert.ok(html.includes(".cd-codes"));
@@ -145,8 +145,8 @@ test("il risultato del Consulente mostra subito progressivo, importi del cedolin
   assert.ok(html.includes("Valore convenzionale delle quote retribuibili"));
 });
 
-test("il calendario circolare mostra gli indicatori e mantiene la griglia interattiva", () => {
-  assert.ok(html.includes(".cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))"));
+test("il calendario originale mantiene la griglia a sette colonne", () => {
+  assert.ok(html.includes(".cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}"));
   assert.ok(html.includes(".cd{position:relative;box-sizing:border-box;width:min(100%,46px);aspect-ratio:1"));
   assert.ok(html.includes("border-radius:50%"));
   assert.ok(html.includes(".cd.has-entry"));
