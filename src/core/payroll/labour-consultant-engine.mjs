@@ -243,7 +243,7 @@ const WORKED_SHIFT_TYPES = new Set(["turno", "turno_riposo", "riposo_lavorato", 
 function isWorkedShift(item) {
   const type = String(item?.type || "turno").toLowerCase();
   return WORKED_SHIFT_TYPES.has(type) ||
-    (item?.rest_worked === true && ["weekly_rest", "compensatory_rest"].includes(item?.rest_role));
+    ((item?.rest_worked === true || item?.is_rest_not_enjoyed === true) && ["weekly_rest", "compensatory_rest"].includes(item?.rest_role));
 }
 
 function normalizeEmploymentDate(value) {
