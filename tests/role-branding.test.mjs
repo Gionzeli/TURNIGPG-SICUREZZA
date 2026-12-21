@@ -141,7 +141,7 @@ test("il risultato del Consulente mostra subito progressivo, importi del cedolin
 test("il calendario originale mantiene la griglia a sette colonne", () => {
   assert.ok(html.includes(".cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}"));
   assert.ok(html.includes(".cal{grid-template-columns:repeat(7,minmax(0,1fr));align-items:start}"));
-  assert.ok(html.includes("[\\"L\\",\\"M\\",\\"M\\",\\"G\\",\\"V\\",\\"S\\",\\"D\\"]"));
+  assert.ok(html.includes('["L","M","M","G","V","S","D"]'));
   assert.ok(html.includes("function calHTML(){"));
   assert.ok(!html.includes("border-radius:50%"));
 });
