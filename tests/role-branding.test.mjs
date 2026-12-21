@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.689"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.689'));
+  assert.ok(html.includes('const APP_VER="3.690"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.690'));
 });
 
 
@@ -71,8 +71,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.689"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.689"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.690"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.690"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -168,8 +168,8 @@ test("il confronto turni/statino alimenta le anomalie del Consulente", () => {
 });
 
 
-test("la migrazione del 10 dicembre parte soltanto dopo l'inizializzazione di uid", () => {
+test("la migrazione delle causali di riposo parte dopo l'inizializzazione di uid", () => {
   const uidIndex=html.indexOf("const uid=()=>");
-  const migrationIndex=html.indexOf("const dec10Work=");
+  const migrationIndex=html.indexOf("const workedDates=new Set(");
   assert.ok(uidIndex>=0 && migrationIndex>uidIndex, "uid deve essere inizializzato prima della migrazione");
 });
