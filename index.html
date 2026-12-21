@@ -1886,6 +1886,7 @@ document.addEventListener("click",async e=>{
   const leavePayrollItems=makeLeaveBalanceItems(selectedLeavePayslip);
   const payrollItemsForReport=[...payrollItems,...leavePayrollItems];
   const payrollValues=payrollSource?.values||historicalPayroll?.values||{};
+  // Keep archived official totals available even when older payloads store them only in ledger.summary.
   const parsedPayroll=(payrollItemsForReport.length||attendanceData||payrollSource?.summary||payrollSource?.payrollSummary||payrollSource?.ledger?.summary)?{profile:{...(payrollSource?.profile||{}),...archivedProfile,cnel:archivedProfile.cnel||payrollSource?.profile?.cnel||"HV17",level:archivedProfile.level||payrollSource?.profile?.level||level},values:{...payrollValues,paga_base:payrollValues.paga_base??(selectedMonth===S.month?S.params?.paga_base:null)??null,scatti:payrollValues.scatti??(selectedMonth===S.month?S.params?.scatti:null)??null},payroll_items:payrollItemsForReport,summary:payrollSource?.summary||payrollSource?.payrollSummary||payrollSource?.ledger?.summary||null,attendance:attendanceData}:null;
   // Usa l'ultimo cedolino storico disponibile, anche se manca quello del mese immediatamente precedente.
   const previousMonth=historicalPayrollEntry?.doc?.month||"";
