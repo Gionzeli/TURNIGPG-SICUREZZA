@@ -164,3 +164,20 @@ test("separate daytime and nighttime duties on the same date remain ambiguous",(
  assert.equal(result[2].rest_role,"rest_unspecified");
  assert.equal(result[2].cycle_basis,"unresolved_previous_shift");
 });
+
+
+test("explicit evidence marks generic weekly rest as worked without changing its role",()=>{
+ const result=classifyGpgRestDays([
+  {date:"2026-12-05",type:"riposo",rest_role:"weekly_rest",is_rest_not_enjoyed:true,start_time:"06:00",end_time:"18:00",hours:12}
+ ]);
+ assert.equal(result[0].rest_role,"weekly_rest");
+ assert.equal(result[0].rest_worked,true);
+});
+
+test("explicit evidence marks compensatory rest as worked and keeps it distinct",()=>{
+ const result=classifyGpgRestDays([
+  {date:"2026-12-13",type:"riposo_compensativo",rest_role:"compensatory_rest",is_rest_not_enjoyed:true,start_time:"06:00",end_time:"14:00",hours:8}
+ ]);
+ assert.equal(result[0].rest_role,"compensatory_rest");
+ assert.equal(result[0].rest_worked,true);
+});
