@@ -29,10 +29,17 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.690"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.690'));
+  assert.ok(html.includes('const APP_VER="3.691"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.691'));
 });
 
+
+test("la coerenza tra turni lavorati e causali di riposo viene verificata anche dopo il caricamento dei dati", () => {
+  assert.ok(html.includes("function normalizeWorkedRestConflicts(){"));
+  assert.ok(html.includes("normalizeWorkedRestConflicts();\nFIELDS.forEach"));
+  assert.ok(html.includes("function showCalendarDay(date){\n normalizeWorkedRestConflicts();"));
+  assert.ok(html.includes('["riposo","riposo_compensativo"].includes(x.type)'));
+});
 
 test("il riepilogo Consulente non mostra differenze di zero minuti", () => {
   assert.ok(html.includes('delta!==0?" ("+(delta>0?"+":"−")+hoursLabel(Math.abs(delta))+")":""'));
@@ -71,8 +78,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.690"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.690"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.691"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.691"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
