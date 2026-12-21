@@ -164,3 +164,10 @@ test("il confronto turni/statino alimenta le anomalie del Consulente", () => {
   assert.ok(html.includes("Date delle presenze da riallineare"));
   assert.ok(html.includes("function shiftAttendanceReconciliationHTML()"));
 });
+
+
+test("la migrazione del 10 dicembre parte soltanto dopo l'inizializzazione di uid", () => {
+  const uidIndex=html.indexOf("const uid=()=>");
+  const migrationIndex=html.indexOf("const dec10Work=");
+  assert.ok(uidIndex>=0 && migrationIndex>uidIndex, "uid deve essere inizializzato prima della migrazione");
+});
