@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.687",
+    "date": "2026-12-21",
+    "title": "Corretto il 10 dicembre: soltanto due turni",
+    "description": "Rimossa automaticamente la causale di riposo errata del 10 dicembre quando sono presenti i turni lavorati. Le due postazioni restano registrate; l'8 dicembre rimane riposo compensativo."
+  },
+  {
     "version": "3.686",
     "date": "2026-12-21",
     "title": "Consulente essenziale e 8 dicembre identificato",
