@@ -1,9 +1,9 @@
 [
   {
-    "version": "3.698",
+    "version": "3.699",
     "date": "2026-12-21",
-    "title": "Consulente: ore ordinarie e straordinarie da verificare",
-    "description": "Il riepilogo mantiene visibili le ore totali e le categorie, ma non attribuisce automaticamente tutte le ore all'ordinario quando mancano parametri giornalieri verificati. La ripartizione ordinario/straordinario viene indicata come da verificare."
+    "title": "Riposi lavorati: conserva le prove nei turni duplicati",
+    "description": "Quando due registrazioni dello stesso turno vengono unite, conserva anche l’evidenza riposo_lavorato e la causale settimanale o compensativa. Il riepilogo non perde più ore di riposo lavorato durante l’unione delle righe."
   },
   {
     "version": "3.697",
