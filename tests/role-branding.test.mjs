@@ -151,9 +151,9 @@ test("il calendario originale mantiene la griglia a sette colonne", () => {
 });
 
 
-test("il controllo incrociato turni/statino viene mostrato nel risultato del Consulente", () => {
-  assert.ok(html.includes("shiftAttendanceReconciliationHTML()+knownAccrualHtml+paidSummary+leaveProgressHtml"));
-  assert.ok(html.includes("Apri il confronto delle singole giornate"));
-  assert.ok(html.includes("Totale turni nell’app"));
-  assert.ok(html.includes("Totale ore nello statino"));
+test("il confronto turni/statino alimenta le anomalie del Consulente", () => {
+  assert.ok(html.includes("const attendanceTotals=report.attendance?.totals||{}"));
+  assert.ok(html.includes("const attendanceRows=(report.attendance?.days||[]).filter(day=>day.status!==\"matched\")"));
+  assert.ok(html.includes("Date delle presenze da riallineare"));
+  assert.ok(html.includes("function shiftAttendanceReconciliationHTML()"));
 });
