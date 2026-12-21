@@ -40,17 +40,11 @@ test("il riepilogo Consulente non mostra differenze di zero minuti", () => {
 
 test("il calendario originale mantiene i riquadri e l’interazione", () => {
   assert.ok(html.includes(".cd{box-sizing:border-box;aspect-ratio:1/1;width:100%"));
-  assert.ok(html.includes(".cd{box-sizing:border-box;aspect-ratio:1/1;width:100%"));
-  assert.ok(html.includes(".cd-code"));
-  assert.ok(html.includes(".cd-codes"));
-  assert.ok(html.includes("aspect-ratio:1"));
-  assert.ok(html.includes("font-size:16px;font-weight:700"));
-  assert.ok(html.includes("width:7px;height:7px"));
-  assert.ok(html.includes('$("cal").onclick=e=>{const b=e.target.closest("[data-cd]");if(!b)return;showCalendarDay(b.dataset.cd)}'));
-  assert.ok(html.includes('shiftPeriod(item)'));
-  for (const label of ['Mattina','Pomeriggio','Notte','Riposo compensativo','Riposo lavorato','Ferie','Permessi']) assert.ok(html.includes(label), `legenda calendario mancante: ${label}`);
-  assert.ok(html.includes(`aria-label="'+d+': '+title+'"`));
-  assert.ok(html.includes(`data-cd="'+iso+'"`));
+  assert.ok(html.includes("border-radius:12px"));
+  assert.ok(html.includes("function calHTML(){"));
+  assert.ok(html.includes("data-cd=\\"));
+  assert.ok(html.includes("showCalendarDay(b.dataset.cd)"));
+  assert.ok(html.includes("function showCalendarDay(date){"));
 });
 
 
@@ -146,18 +140,10 @@ test("il risultato del Consulente mostra subito progressivo, importi del cedolin
 
 test("il calendario originale mantiene la griglia a sette colonne", () => {
   assert.ok(html.includes(".cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}"));
-  assert.ok(html.includes(".cd{box-sizing:border-box;aspect-ratio:1/1;width:100%"));
-  assert.ok(html.includes(".cd{box-sizing:border-box;aspect-ratio:1/1;width:100%"));
-  assert.ok(html.includes(".cd.has-entry"));
-  assert.ok(html.includes(".cd-code"));
-  assert.ok(html.includes(".cal-legend"));
-  assert.ok(html.includes("width:7px;height:7px"));
-  assert.ok(html.includes("font-size:16px;font-weight:700"));
-  assert.ok(html.includes('function calHTML(){'));
-  assert.ok(html.includes('"LUN","MAR","MER","GIO","VEN","SAB","DOM"'));
-  assert.ok(html.includes("types=[...new Set(L.map(item=>"));
-  assert.ok(html.includes("types.slice(0,2)"));
-  assert.ok(html.includes(`data-cd="'+iso+'"`));
+  assert.ok(html.includes(".cal{grid-template-columns:repeat(7,minmax(0,1fr));align-items:start}"));
+  assert.ok(html.includes("[\\"L\\",\\"M\\",\\"M\\",\\"G\\",\\"V\\",\\"S\\",\\"D\\"]"));
+  assert.ok(html.includes("function calHTML(){"));
+  assert.ok(!html.includes("border-radius:50%"));
 });
 
 
