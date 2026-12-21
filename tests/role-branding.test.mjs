@@ -138,7 +138,8 @@ test("il Consulente mostra soltanto un esito verde o rosso con le anomalie docum
   assert.ok(html.includes("consultantSourcesMissing"));
   assert.ok(html.includes("consultantAnomalies"));
   assert.ok(html.includes("TUTTO REGOLARE"));
-  assert.ok(html.includes("NON REGOLARE"));
+  assert.ok(html.includes("ANOMALIE RETRIBUTIVE"));
+  assert.ok(html.includes("DA VERIFICARE"));
   assert.ok(html.includes("CONTROLLO INCOMPLETO"));
   assert.ok(html.includes("out.innerHTML='<section class=\"consultant-overview\""));
   assert.ok(!html.includes("out.innerHTML=simpleResult+progressiveHtml+technicalDetailsHtml.replace"));
