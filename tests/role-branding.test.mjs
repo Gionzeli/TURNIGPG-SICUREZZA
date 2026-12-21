@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.688"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.688'));
+  assert.ok(html.includes('const APP_VER="3.689"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.689'));
 });
 
 
@@ -71,8 +71,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.688"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.688"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.689"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.689"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -137,11 +137,13 @@ test("il Consulente mostra soltanto un esito verde o rosso con le anomalie docum
   assert.ok(!html.includes("out.innerHTML=simpleResult+progressiveHtml+technicalDetailsHtml.replace"));
 });
 
-test("il 10 dicembre elimina la causale di riposo errata senza cancellare i turni", () => {
-  assert.ok(html.includes('const dec10Work=S.shifts.some(x=>x.date==="2026-12-10"&&WORK.includes(x.type))'));
-  assert.ok(html.includes('const dec10WrongRest=S.shifts.filter(x=>x.date==="2026-12-10"&&["riposo","riposo_compensativo"].includes(x.type))'));
-  assert.ok(html.includes('S.shifts.filter(x=>!(x.date==="2026-12-10"&&["riposo","riposo_compensativo"].includes(x.type)))'));
-  assert.ok(html.includes("mantenuti i due turni"));
+test("le giornate lavorate non mostrano anche un riposo ordinario o compensativo", () => {
+  assert.ok(html.includes("const workedDates=new Set(S.shifts.filter(x=>WORK.includes(x.type)).map(x=>x.date))"));
+  assert.ok(html.includes('const conflictingRest=S.shifts.filter(x=>workedDates.has(x.date)&&["riposo","riposo_compensativo"].includes(x.type))'));
+  assert.ok(html.includes('S.shifts.filter(x=>!(workedDates.has(x.date)&&["riposo","riposo_compensativo"].includes(x.type)))'));
+  assert.ok(html.includes("if(!save())S.shifts=before"));
+  assert.ok(html.includes("const uid=()=>"));
+  assert.ok(html.indexOf("const uid=()=>")<html.indexOf("const workedDates=new Set("));
 });
 
 test("l'8 dicembre 2026 appare come riposo compensativo anche se manca la riga locale", () => {
