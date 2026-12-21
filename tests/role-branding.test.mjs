@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.699"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.699'));
+  assert.ok(html.includes('const APP_VER="3.700"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.700'));
 });
 
 
@@ -223,6 +223,10 @@ test("Consulente distingue le anomalie retributive dalle verifiche documentali",
   assert.ok(html.includes('consultantReviews.push({title:item.category==="vacation"'));
 });
 
+
+test("il riepilogo riconosce i ruoli dei riposi lavorati settimanali e compensativi", () => {
+  assert.ok(html.includes('(WORK.includes(s.type)&&["weekly_rest","compensatory_rest"].includes(s.rest_role))'));
+});
 
 test("mergeTurni conserva le prove di riposo lavorato e il ruolo sulle righe duplicate", () => {
   assert.ok(html.includes('"is_rest_not_enjoyed","rest_worked","has_meal_voucher"'));
