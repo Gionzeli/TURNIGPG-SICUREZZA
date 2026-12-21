@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.686",
+    "date": "2026-12-21",
+    "title": "Consulente essenziale e 8 dicembre identificato",
+    "description": "Il Consulente mostra soltanto un esito verde se i controlli disponibili sono regolari, oppure un esito rosso con le anomalie da verificare; se manca una delle fonti necessarie dichiara il controllo incompleto. Il calendario identifica l'8 dicembre 2026 come riposo compensativo, distinto dal riposo settimanale."
+  },
+  {
     "version": "3.675",
     "date": "2026-12-20",
     "title": "Calendario tondo più leggibile",
