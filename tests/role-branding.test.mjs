@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.686"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.686'));
+  assert.ok(html.includes('const APP_VER="3.687"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.687'));
 });
 
 
@@ -71,8 +71,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.686"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.686"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.687"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.687"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -135,6 +135,13 @@ test("il Consulente mostra soltanto un esito verde o rosso con le anomalie docum
   assert.ok(html.includes("CONTROLLO INCOMPLETO"));
   assert.ok(html.includes("out.innerHTML='<section class=\"consultant-overview\""));
   assert.ok(!html.includes("out.innerHTML=simpleResult+progressiveHtml+technicalDetailsHtml.replace"));
+});
+
+test("il 10 dicembre elimina la causale di riposo errata senza cancellare i turni", () => {
+  assert.ok(html.includes('const dec10Work=S.shifts.some(x=>x.date==="2026-12-10"&&WORK.includes(x.type))'));
+  assert.ok(html.includes('const dec10WrongRest=S.shifts.filter(x=>x.date==="2026-12-10"&&["riposo","riposo_compensativo"].includes(x.type))'));
+  assert.ok(html.includes('S.shifts.filter(x=>!(x.date==="2026-12-10"&&["riposo","riposo_compensativo"].includes(x.type)))'));
+  assert.ok(html.includes("mantenuti i due turni"));
 });
 
 test("l'8 dicembre 2026 appare come riposo compensativo anche se manca la riga locale", () => {
