@@ -1012,7 +1012,7 @@ try{
 }catch(e){}
 const $=id=>document.getElementById(id);
 const eur=n=>new Intl.NumberFormat("it-IT",{style:"currency",currency:"EUR"}).format(n||0);
-const cleanShift=x=>{if(!x||typeof x!=="object"||!/^\d{4}-\d{2}-\d{2}$/.test(x.date)||!TYPES[x.type])return null;const tm=v=>/^\d{2}:\d{2}$/.test(v)?v:"";return{...x,id:String(x.id||uid()).replace(/[^\w-]/g,""),date:x.date,type:x.type,post:String(x.post||"").slice(0,80),address:String(x.address||"").slice(0,200),start_time:tm(x.start_time),end_time:tm(x.end_time),is_night:!!x.is_night,is_sunday:!!x.is_sunday,is_piantonato:!!x.is_piantonato,is_rest_not_enjoyed:!!x.is_rest_not_enjoyed,has_meal_voucher:!!x.has_meal_voucher,hours:Math.max(0,Math.min(48,start_time&&end_time?hours(start_time,end_time):(Number(x.hours)||0)))}};
+const cleanShift=x=>{if(!x||typeof x!=="object"||!/^\d{4}-\d{2}-\d{2}$/.test(x.date)||!TYPES[x.type])return null;const tm=v=>/^\d{2}:\d{2}$/.test(v)?v:"";return{...x,id:String(x.id||uid()).replace(/[^\w-]/g,""),date:x.date,type:x.type,post:String(x.post||"").slice(0,80),address:String(x.address||"").slice(0,200),start_time:tm(x.start_time),end_time:tm(x.end_time),is_night:!!x.is_night,is_sunday:!!x.is_sunday,is_piantonato:!!x.is_piantonato,is_rest_not_enjoyed:!!x.is_rest_not_enjoyed,has_meal_voucher:!!x.has_meal_voucher,hours:Math.max(0,Math.min(48,tm(x.start_time)&&tm(x.end_time)?hours(tm(x.start_time),tm(x.end_time)):(Number(x.hours)||0)))}};
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const pad=n=>String(n).padStart(2,"0");
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
