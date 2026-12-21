@@ -194,7 +194,7 @@ test("il dettaglio ore e il calcolo totale includono causali di riposo esplicita
 
 
 test("le durate salvate vengono ricostruite dagli orari originali e non dal vecchio campo hours",()=>{
-  assert.ok(html.includes('hours:Math.max(0,Math.min(48,start_time&&end_time?hours(start_time,end_time):(Number(x.hours)||0)))'));
+  assert.ok(html.includes('hours:Math.max(0,Math.min(48,tm(x.start_time)&&tm(x.end_time)?hours(tm(x.start_time),tm(x.end_time)):(Number(x.hours)||0)))'));
   assert.ok(html.includes("normalizedShifts=S.shifts.map(cleanShift).filter(Boolean)"));
   assert.ok(html.includes("if(JSON.stringify(normalizedShifts)!==JSON.stringify(shiftsBeforeNormalization))"));
 });
