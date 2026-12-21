@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.693",
+    "date": "2026-12-21",
+    "title": "Ricalcolo delle ore dei riposi lavorati",
+    "description": "La ricostruzione delle ore include anche le causali di riposo con evidenza esplicita di lavoro svolto, anche quando il tipo originale è riposo settimanale o compensativo. Il dettaglio ore, il riepilogo e il calcolo retributivo usano la stessa regola; i dati originali restano invariati."
+  },
+  {
     "version": "3.692",
     "date": "2026-12-21",
     "title": "Conteggio completo delle ore di riposo lavorato",
