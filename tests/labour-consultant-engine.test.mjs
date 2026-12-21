@@ -1378,3 +1378,5 @@ test("compares official gross, withholding and net totals with the previous arch
   assert.equal(report.monthComparison.previousCompetence, "2026-10-01");
   assert.deepEqual(report.monthComparison.items.map(item => item.difference), [242.21, 85.66, 157.00]);
 });
+
+test("includes explicitly marked not-enjoyed weekly or compensatory rest in worked time",()=>{const report=buildLabourConsultantReport({section:"gpg",level:"4",competenceDate:"2026-12-01",shifts:[{date:"2026-12-05",type:"riposo",rest_role:"weekly_rest",is_rest_not_enjoyed:true,start_time:"06:00",end_time:"18:00",hours:12},{date:"2026-12-13",type:"riposo_compensativo",rest_role:"compensatory_rest",is_rest_not_enjoyed:true,start_time:"06:00",end_time:"14:00",hours:8}]});assert.equal(report.time.totals.workedMinutes,1200);assert.equal(report.restCycle.totals.weeklyRestWorkedDays,1);assert.equal(report.restCycle.totals.compensatoryRestWorkedDays,1);});
