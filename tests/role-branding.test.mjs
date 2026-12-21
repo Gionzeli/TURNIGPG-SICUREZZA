@@ -154,7 +154,7 @@ test("le giornate lavorate non mostrano anche un riposo ordinario o compensativo
 test("le ore dei riposi settimanali e compensativi lavorati vengono conteggiate insieme", () => {
   const match=html.match(/const isWorkedRestShift=(s=>[^;]+);/);
   assert.ok(match, "classificatore unico dei riposi lavorati mancante");
-  const isWorkedRestShift=eval("("+match[1]+")");
+  const isWorkedRestShift=new Function("WORK","return ("+match[1]+")")(["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"]);
   assert.equal(isWorkedRestShift({type:"turno_riposo"}),true);
   assert.equal(isWorkedRestShift({type:"riposo_lavorato"}),true);
   assert.equal(isWorkedRestShift({type:"riposo_compensativo_lavorato"}),true);
