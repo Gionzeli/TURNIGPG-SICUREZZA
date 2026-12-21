@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.691"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.691'));
+  assert.ok(html.includes('const APP_VER="3.692"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.692'));
 });
 
 
@@ -78,8 +78,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.691"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.691"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.692"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.692"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -145,12 +145,21 @@ test("il Consulente mostra soltanto un esito verde o rosso con le anomalie docum
 });
 
 test("le giornate lavorate non mostrano anche un riposo ordinario o compensativo", () => {
-  assert.ok(html.includes("const workedDates=new Set(S.shifts.filter(x=>WORK.includes(x.type)).map(x=>x.date))"));
-  assert.ok(html.includes('const conflictingRest=S.shifts.filter(x=>workedDates.has(x.date)&&["riposo","riposo_compensativo"].includes(x.type))'));
-  assert.ok(html.includes('S.shifts.filter(x=>!(workedDates.has(x.date)&&["riposo","riposo_compensativo"].includes(x.type)))'));
-  assert.ok(html.includes("if(!save())S.shifts=before"));
-  assert.ok(html.includes("const uid=()=>"));
-  assert.ok(html.indexOf("const uid=()=>")<html.indexOf("const workedDates=new Set("));
+  assert.ok(html.includes("function normalizeWorkedRestConflicts(){"));
+  assert.ok(html.includes("normalizeWorkedRestConflicts();"));
+  assert.ok(html.includes('["riposo","riposo_compensativo"].includes(x.type)'));
+  assert.ok(html.includes("if(!save()){S.shifts=before;return false}"));
+});
+test("le ore dei riposi settimanali e compensativi lavorati vengono conteggiate insieme", () => {
+  const match=html.match(/const isWorkedRestShift=(s=>[^;]+);/);
+  assert.ok(match, "classificatore unico dei riposi lavorati mancante");
+  const isWorkedRestShift=eval("("+match[1].slice("const isWorkedRestShift=".length,-1)+")");
+  assert.equal(isWorkedRestShift({type:"turno_riposo"}),true);
+  assert.equal(isWorkedRestShift({type:"riposo_lavorato"}),true);
+  assert.equal(isWorkedRestShift({type:"riposo_compensativo_lavorato"}),true);
+  assert.equal(isWorkedRestShift({type:"riposo"}),false);
+  assert.ok(html.includes("const isRest=isWorkedRestShift(s);if(isRest){restHours+=worked;restDates.add(s.date)}"));
+  assert.ok(html.includes('["Riposi lavorati",isWorkedRestShift]'));
 });
 
 test("l'8 dicembre 2026 appare come riposo compensativo anche se manca la riga locale", () => {
