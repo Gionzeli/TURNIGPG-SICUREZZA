@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.689",
+    "date": "2026-12-21",
+    "title": "Rimosse le causali di riposo nei giorni lavorati",
+    "description": "Il calendario elimina soltanto le causali di riposo ordinario o compensativo nelle date in cui è presente almeno un turno lavorato; tutti i turni e le altre giornate restano invariati."
+  },
+  {
     "version": "3.688",
     "date": "2026-12-21",
     "title": "Corretto avvio migrazione calendario",
