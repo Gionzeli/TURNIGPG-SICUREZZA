@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.691",
+    "date": "2026-12-21",
+    "title": "Calendario: controllo permanente tra turni e riposi",
+    "description": "La coerenza viene verificata all'avvio, a ogni aggiornamento del calendario e prima di aprire il dettaglio del giorno. Se una data contiene un turno lavorato, rimuove soltanto la causale autonoma di riposo ordinario o compensativo e salva la correzione prima dei calcoli."
+  },
+  {
     "version": "3.690",
     "date": "2026-12-21",
     "title": "Coerenza tra turni e riposi nel calendario",
