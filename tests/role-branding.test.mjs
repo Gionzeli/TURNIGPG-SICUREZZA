@@ -207,3 +207,9 @@ test("nessuna soglia giornaliera fissa di 7 ore e 15 minuti genera straordinario
   assert.ok(!fn.includes("435"));
   assert.ok(!fn.includes("Math.max(0,elapsed+minutes-435)"));
 });
+
+
+test("postazioni duplicate con gli stessi orari non sommano due volte la stessa durata",()=>{
+  assert.ok(html.includes("m.hours=Math.max(Number(m.hours)||0,Number(s.hours)||0)"));
+  assert.ok(!html.includes("m.hours+=s.hours||0"));
+});
