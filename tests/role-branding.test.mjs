@@ -189,3 +189,5 @@ test("la migrazione delle causali di riposo parte dopo l'inizializzazione di uid
   const migrationIndex=html.indexOf("const workedDates=new Set(");
   assert.ok(uidIndex>=0 && migrationIndex>uidIndex, "uid deve essere inizializzato prima della migrazione");
 });
+
+test("il dettaglio ore e il calcolo totale includono causali di riposo esplicitamente lavorate",()=>{assert.ok(html.includes("const isWorkEntry=s=>!!s&&(WORK.includes(s.type)||isWorkedRestShift(s));"));assert.ok(html.includes("if(!isWorkEntry(s))return;"));assert.ok(html.includes("const HM=mergeTurni(L).filter(isWorkEntry)"));});
