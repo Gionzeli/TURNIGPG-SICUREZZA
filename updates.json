@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.690",
+    "date": "2026-12-21",
+    "title": "Coerenza tra turni e riposi nel calendario",
+    "description": "Elimina le causali di riposo ordinario o compensativo soltanto nei giorni in cui è presente almeno un turno lavorato; conserva tutti i turni e le altre giornate."
+  },
+  {
     "version": "3.689",
     "date": "2026-12-21",
     "title": "Rimosse le causali di riposo nei giorni lavorati",
