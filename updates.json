@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.697",
+    "date": "2026-12-21",
+    "title": "Confronto presenze: turni notturni sulla data di inizio",
+    "description": "La riconciliazione giornaliera mantiene l'intera durata del turno notturno sulla data di inizio, come registrato nello statino Securpol. Non divide più automaticamente le ore tra due giorni; i dati originali restano invariati."
+  },
+{
     "version": "3.696",
     "date": "2026-12-21",
     "title": "Consulente: separa anomalie retributive e verifiche documentali",
