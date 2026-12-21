@@ -42,7 +42,7 @@ test("il calendario originale mantiene i riquadri e l’interazione", () => {
   assert.ok(html.includes(".cd{box-sizing:border-box;aspect-ratio:1/1;width:100%"));
   assert.ok(html.includes("border-radius:12px"));
   assert.ok(html.includes("function calHTML(){"));
-  assert.ok(html.includes("data-cd=\\"));
+  assert.ok(html.includes('data-cd="'));
   assert.ok(html.includes("showCalendarDay(b.dataset.cd)"));
   assert.ok(html.includes("function showCalendarDay(date){"));
 });
