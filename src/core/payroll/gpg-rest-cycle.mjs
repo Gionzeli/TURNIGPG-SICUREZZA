@@ -58,7 +58,7 @@ export function classifyGpgRestDays(shifts = []) {
     if (!shift || !validDate(shift.date)) return { ...shift };
     const type = String(shift.type || "").trim().toLowerCase();
     if (["explicit_pdf", "user_confirmed"].includes(shift.cycle_basis) && shift.rest_role) {
-      return { ...shift, rest_worked: Boolean(shift.rest_worked || type === "turno_riposo" || type.endsWith("_lavorato")) };
+      return { ...shift, rest_worked: Boolean(shift.rest_worked === true || shift.is_rest_not_enjoyed === true || type === "turno_riposo" || type.endsWith("_lavorato")) };
     }
     if (type === "riposo") {
       // Generic PDF rest causals are resolved from the previous shift:
@@ -78,7 +78,7 @@ export function classifyGpgRestDays(shifts = []) {
       };
     }
     if (type === "riposo_compensativo") {
-      return { ...shift, rest_role: "compensatory_rest", rest_worked: false, cycle_basis: "explicit_pdf" };
+      return { ...shift, rest_role: "compensatory_rest", rest_worked: shift.rest_worked === true || shift.is_rest_not_enjoyed === true, cycle_basis: "explicit_pdf" };
     }
     if (type === "smonto") {
       return { ...shift, rest_role: "smonto", rest_worked: false, cycle_basis: "explicit_pdf" };
