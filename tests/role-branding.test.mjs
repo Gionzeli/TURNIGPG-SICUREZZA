@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.685"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.685'));
+  assert.ok(html.includes('const APP_VER="3.686"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.686'));
 });
 
 
@@ -71,8 +71,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.685"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.685"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.686"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.686"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -127,15 +127,20 @@ test("la Busta paga non nasconde le voci del cedolino archiviato se cambia il me
 });
 
 
-test("il risultato del Consulente mostra subito progressivo, importi del cedolino e saldi ferie", () => {
-  assert.ok(html.includes("out.innerHTML=simpleResult+progressiveHtml+technicalDetailsHtml.replace"));
-  assert.ok(html.includes("Ferie residue"));
-  assert.ok(html.includes("Permessi residui"));
-  assert.ok(html.includes("Dettagli completi · numeri, documenti e calcoli"));
-  assert.ok(html.includes("const technicalDetailsHtml="));
-  assert.ok(html.includes("numericAuditHtml+sourceCoverageHtml"));
-  assert.ok(html.includes("shiftAttendanceReconciliationHTML()+knownAccrualHtml+paidSummary+leaveProgressHtml"));
-  assert.ok(html.includes("Valore convenzionale delle quote retribuibili"));
+test("il Consulente mostra soltanto un esito verde o rosso con le anomalie documentate", () => {
+  assert.ok(html.includes("consultantSourcesMissing"));
+  assert.ok(html.includes("consultantAnomalies"));
+  assert.ok(html.includes("TUTTO REGOLARE"));
+  assert.ok(html.includes("NON REGOLARE"));
+  assert.ok(html.includes("CONTROLLO INCOMPLETO"));
+  assert.ok(html.includes("out.innerHTML='<section class=\"consultant-overview\""));
+  assert.ok(!html.includes("out.innerHTML=simpleResult+progressiveHtml+technicalDetailsHtml.replace"));
+});
+
+test("l'8 dicembre 2026 appare come riposo compensativo anche se manca la riga locale", () => {
+  assert.ok(html.includes('iso==="2026-12-08"?[{id:"scheduled-compensatory-rest-2026-12-08"'));
+  assert.ok(html.includes('date==="2026-12-08"?[{id:"scheduled-compensatory-rest-2026-12-08"'));
+  assert.ok(html.includes('type:"riposo_compensativo"'));
 });
 
 test("il calendario originale mantiene la griglia a sette colonne", () => {
