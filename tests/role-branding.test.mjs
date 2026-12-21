@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.694"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.694'));
+  assert.ok(html.includes('const APP_VER="3.695"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.695'));
 });
 
 
@@ -78,8 +78,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.694"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.694"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.695"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.695"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -191,3 +191,19 @@ test("la migrazione delle causali di riposo parte dopo l'inizializzazione di uid
 });
 
 test("il dettaglio ore e il calcolo totale includono causali di riposo esplicitamente lavorate",()=>{assert.ok(html.includes("const isWorkEntry=s=>!!s&&(WORK.includes(s.type)||isWorkedRestShift(s));"));assert.ok(html.includes("if(!isWorkEntry(s))return;"));assert.ok(html.includes("const HM=mergeTurni(L).filter(isWorkEntry)"));});
+
+
+test("le durate salvate vengono ricostruite dagli orari originali e non dal vecchio campo hours",()=>{
+  assert.ok(html.includes('hours:Math.max(0,Math.min(48,start_time&&end_time?hours(start_time,end_time):(Number(x.hours)||0)))'));
+  assert.ok(html.includes("normalizedShifts=S.shifts.map(cleanShift).filter(Boolean)"));
+  assert.ok(html.includes("if(JSON.stringify(normalizedShifts)!==JSON.stringify(shiftsBeforeNormalization))"));
+});
+
+test("nessuna soglia giornaliera fissa di 7 ore e 15 minuti genera straordinario automatico",()=>{
+  const start=html.indexOf("function dailyOvertimeMap(list){");
+  const end=html.indexOf("\n// Inizializzazione anticipata",start);
+  const fn=html.slice(start,end);
+  assert.ok(fn.includes("list.filter(isWorkEntry).forEach(s=>out.set(s.id,0))"));
+  assert.ok(!fn.includes("435"));
+  assert.ok(!fn.includes("Math.max(0,elapsed+minutes-435)"));
+});
