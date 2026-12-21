@@ -762,7 +762,7 @@ test("marks the consolidated audit incomplete when the official withholding tota
   assert.ok(report.alerts.some(message => /controllo delle trattenute è incompleto/.test(message)));
 });
 
-test("integrates G4 service orders, attendance and payslip rows with overnight hours split by date", () => {
+test("integrates G4 service orders, attendance and payslip rows keeping overnight hours on start date", () => {
   const report = buildLabourConsultantReport({
     section: "gpg",
     level: "4",
@@ -778,8 +778,7 @@ test("integrates G4 service orders, attendance and payslip rows with overnight h
       {date:"2026-11-16",ordinary_hours:8,overtime_hours:0},
       {date:"2026-11-17",ordinary_hours:8,overtime_hours:0},
       {date:"2026-11-18",ordinary_hours:8,overtime_hours:0},
-      {date:"2026-11-19",ordinary_hours:2,overtime_hours:0},
-      {date:"2026-11-20",ordinary_hours:6,overtime_hours:0}
+      {date:"2026-11-19",ordinary_hours:8,overtime_hours:0}
     ],
     parsedPayroll: {
       profile: {company:"G4 VIGILANZA",cnel:"HV17",level:"4"},
@@ -795,8 +794,8 @@ test("integrates G4 service orders, attendance and payslip rows with overnight h
   });
   assert.equal(report.attendance.days.find(day=>day.date==="2026-11-16").status,"matched");
   assert.equal(report.attendance.days.find(day=>day.date==="2026-11-19").status,"matched");
-  assert.equal(report.attendance.days.find(day=>day.date==="2026-11-20").status,"matched");
-  assert.equal(report.attendance.overnightSplitCount,1);
+  assert.equal(report.attendance.days.some(day=>day.date==="2026-11-20"),false);
+  assert.equal(report.attendance.overnightSplitCount,0);
   assert.equal(report.attendance.overnightReviewDayCount,0);
   assert.ok(report.payroll.lines.some(line=>line.code==="8016" && line.quantity==="4,00"));
   assert.ok(report.payroll.lines.some(line=>line.code==="8019" && line.quantity==="8,00"));
