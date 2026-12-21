@@ -59,9 +59,8 @@ test("Securpol 13–19 November 2026 aligns overnight and split shifts with dail
       {date:"2026-11-15",ordinary_hours:7.25,overtime_hours:4.75},
       {date:"2026-11-16",ordinary_hours:7.25,overtime_hours:4.75},
       {date:"2026-11-17",ordinary_hours:7.25,overtime_hours:4.75},
-      {date:"2026-11-18",ordinary_hours:6,overtime_hours:0},
-      {date:"2026-11-19",ordinary_hours:7.25,overtime_hours:0.75},
-      {date:"2026-11-20",ordinary_hours:6,overtime_hours:0}
+      {date:"2026-11-18",ordinary_hours:7.25,overtime_hours:4.75},
+      {date:"2026-11-19",ordinary_hours:7.25,overtime_hours:0.75}
     ]
   });
   assert.equal(result.days.find(day=>day.date==="2026-11-15").status,"matched");
@@ -193,7 +192,7 @@ test("includes explicitly worked compensatory rest and excludes the unworked wee
   assert.deepEqual(result.days.map(day => day.date), ["2026-09-11"]);
 });
 
-test("G4 November 2026 compares overnight portions against the correct attendance dates", () => {
+test("G4 November 2026 keeps overnight shifts on their service-start dates", () => {
   const result = reconcileShiftAttendance({
     shifts: [
       {date:"2026-11-16",type:"turno",start_time:"08:00",end_time:"16:00",post:"Ginecologia Ostetricia"},
