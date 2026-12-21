@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.698"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.698'));
+  assert.ok(html.includes('const APP_VER="3.699"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.699'));
 });
 
 
@@ -221,4 +221,10 @@ test("Consulente distingue le anomalie retributive dalle verifiche documentali",
   assert.ok(html.includes('consultantTitle=consultantSourcesMissing.length?"CONTROLLO INCOMPLETO":consultantAnomalies.length?"ANOMALIE RETRIBUTIVE":consultantReviews.length?"DA VERIFICARE":"TUTTO REGOLARE"'));
   assert.ok(html.includes('consultantReviews.push({title:item.label'));
   assert.ok(html.includes('consultantReviews.push({title:item.category==="vacation"'));
+});
+
+
+test("mergeTurni conserva le prove di riposo lavorato e il ruolo sulle righe duplicate", () => {
+  assert.ok(html.includes('"is_rest_not_enjoyed","rest_worked","has_meal_voucher"'));
+  assert.ok(html.includes('if(s.rest_role){if(!m.rest_role)m.rest_role=s.rest_role;else if(m.rest_role!==s.rest_role)m.rest_role="conflict"}'));
 });
