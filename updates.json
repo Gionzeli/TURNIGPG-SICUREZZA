@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.688",
+    "date": "2026-12-21",
+    "title": "Corretto avvio migrazione calendario",
+    "description": "La correzione del 10 dicembre viene eseguita dopo l'inizializzazione degli identificativi; i dati locali vengono preservati."
+  },
+  {
     "version": "3.687",
     "date": "2026-12-21",
     "title": "Corretto il 10 dicembre: soltanto due turni",
