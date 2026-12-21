@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.695"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.695'));
+  assert.ok(html.includes('const APP_VER="3.696"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.696'));
 });
 
 
@@ -78,8 +78,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.695"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.695"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.696"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.696"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -212,4 +212,12 @@ test("nessuna soglia giornaliera fissa di 7 ore e 15 minuti genera straordinario
 test("postazioni duplicate con gli stessi orari non sommano due volte la stessa durata",()=>{
   assert.ok(html.includes("m.hours=Math.max(Number(m.hours)||0,Number(s.hours)||0)"));
   assert.ok(!html.includes("m.hours+=s.hours||0"));
+});
+
+
+test("Consulente distingue le anomalie retributive dalle verifiche documentali", () => {
+  assert.ok(html.includes('consultantReviews.push({title:"Date delle presenze da riallineare"'));
+  assert.ok(html.includes('consultantTitle=consultantSourcesMissing.length?"CONTROLLO INCOMPLETO":consultantAnomalies.length?"ANOMALIE RETRIBUTIVE":consultantReviews.length?"DA VERIFICARE":"TUTTO REGOLARE"'));
+  assert.ok(html.includes('consultantReviews.push({title:item.label'));
+  assert.ok(html.includes('consultantReviews.push({title:item.category==="vacation"'));
 });
