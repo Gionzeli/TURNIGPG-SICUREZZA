@@ -1,6 +1,6 @@
 // Archivio documentale HV17: solo regole di lettura generiche, mai dati personali o importi individuali.
 export const DOCUMENT_LEARNING_ARCHIVE = Object.freeze({
- id:"turnigpg-hv17-reference",version:"1.1.5",updated:"2026-12-19",
+ id:"turnigpg-hv17-reference",version:"1.1.6",updated:"2026-12-22",
  scope:{employers:["G4","Securpol"],services:["GPG","servizi di sicurezza","portierato"]},
  contract:{
   cnel:"HV17",validityThrough:"2026-12-31",
@@ -152,6 +152,7 @@ export const DOCUMENT_LEARNING_ARCHIVE = Object.freeze({
    {id:"SRC-HV17-2021-07-01",publisher:"Confedersicurezza",type:"pagina di riepilogo accordo 01/07/2021",url:"https://www.confedersicurezza.it/news.aspx?newId=406",use:"riepilogo della parte datoriale sulla struttura modulare del CCNL; reperire e verificare verbale firmato"}
 
   ],
+  internetResearch:{ mode:"manual_verified_source_import", noApiKey:true, noAiAgent:true, officialDomains:["cnel.it","normattiva.it","gazzettaufficiale.it","filcams.cgil.it","fisascatcisl.it"], reviewBeforeApply:true, requiredRecordFields:["id","title","publisher","url","documentDate","effectiveFrom","section","article","summary","status","sha256"], statuses:["pending_review","source_verified","rejected"], rule:"La ricerca Internet individua documenti candidati; nessuna pagina web modifica o attiva automaticamente le regole del motore." },
   openResearch:[
    "Acquisire e versionare il testo integrale coordinato HV17 e gli accordi integrativi/armonizzazione applicabili.",
    "Verificare il testo letterale e le condizioni degli articoli su maggiorazioni notturne, domenicali, festive, straordinario, riposo settimanale e riposo non goduto.",
@@ -159,7 +160,9 @@ export const DOCUMENT_LEARNING_ARCHIVE = Object.freeze({
    "Mappare aliquote contributive effettive per matricola/CSC/qualifica e fondi applicabili; evitare aliquote generiche.",
    "Ricostruire IRPEF mensile, conguaglio, detrazioni, trattamento integrativo e addizionali per anno fiscale e comune/regione.",
    "Verificare ticket pasto: diritto contrattuale/aziendale, soglia fiscale, supporto elettronico/cartaceo e giornate spettanti.",
-   "Acquisire eventuali accordi aziendali di secondo livello e regole interne di turnazione, senza presumere che siano uguali per tutti."
+   "Acquisire eventuali accordi aziendali di secondo livello e regole interne di turnazione, senza presumere che siano uguali per tutti.",
+   "Quando la knowledgeBase non risolve un dubbio, aprire ricerche Internet mirate su CNEL, Normattiva, Gazzetta Ufficiale e fonti firmatarie; verificare il testo integrale e la decorrenza prima di importare una regola. Le fonti trovate online non vengono applicate automaticamente.",
+   "Ogni aggiornamento importato deve contenere ID, titolo, editore, URL HTTPS, data del documento, decorrenza, sezione, articolo, sintesi, stato di verifica e, se disponibile, hash SHA-256. Solo lo stato source_verified abilita i calcoli."
   ]
  },
 
