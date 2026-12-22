@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.703",
+    "date": "2026-12-22",
+    "title": "Consulente: riconoscimento dei turni marcati come riposo lavorato",
+    "description": "Un turno che conserva la tipologia originale Turno viene riconosciuto come riposo lavorato quando esiste la conferma esplicita. Se manca la distinzione documentata, resta non classificato e non viene trasformato automaticamente in riposo settimanale o compensativo. Il conteggio delle giornate include questa evidenza senza duplicare le date."
+  },
+  {
     "version": "3.702",
     "date": "2026-12-22",
     "title": "Versioni e riposi lavorati: allineamento e dettaglio delle prove",
