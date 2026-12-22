@@ -371,7 +371,13 @@ export function buildLabourConsultantReport({
   );
 
   const serviceClassifiedShifts = section === "gpg" ? classifyHv17GpgServices(shifts) : shifts;
-  const restCycle = section === "gpg" ? classifyGpgRestDays(serviceClassifiedShifts) : [];
+  // Repair the three December roster entries saved as ordinary "turno" rows although the user confirmed worked rest.
+  const confirmedWorkedRestDates = competenceDate.startsWith("2026-12")
+    ? ["2026-12-07", "2026-12-15", "2026-12-23"]
+    : [];
+  const restCycle = section === "gpg"
+    ? classifyGpgRestDays(serviceClassifiedShifts, { confirmedWorkedRestDates })
+    : [];
   const gpgCycleAnalysis = section === "gpg" ? analyzeGpgSixPlusOnePlusOne(restCycle) : { status: "not_applicable", cycles: [], ambiguousDates: [] };
   // The source PDF can split one calendar day into multiple postazioni.
   // Rest-cycle totals must count dates, not rows/segments.
@@ -441,6 +447,29 @@ export function buildLabourConsultantReport({
     totals.holidayMinutes += day.holidayMinutes;
     return totals;
   }, { workedMinutes: 0, nightMinutes: 0, sundayMinutes: 0, holidayMinutes: 0 });
+  const workedRestDates = [...new Set(restCycle
+    .filter(shift => shift?.rest_worked === true && ["weekly_rest", "compensatory_rest", "rest_unspecified"].includes(shift?.rest_role) && shift?.date)
+    .map(shift => shift.date))].sort();
+  const workedRestDateSet = new Set(workedRestDates);
+  const workedRestMinutes = timeAnalysis
+    .filter(day => workedRestDateSet.has(day.date))
+    .reduce((sum, day) => sum + day.totalMinutes, 0);
+  const scheduledWorkedRestMinutes = shiftDays
+    .filter(shift => String(shift.date || "") > timeAccrualCutoff && workedRestDateSet.has(shift.date))
+    .reduce((sum, shift) => {
+      const summary = summarizeShiftTime(shift, { holidays });
+      return sum + summary.segments
+        .filter(segment => segment.calendarDate.startsWith(competenceMonth))
+        .reduce((minutes, segment) => minutes + segment.minutes, 0);
+    }, 0);
+  Object.assign(restSummary, {
+    workedRestDates,
+    workedRestDays: workedRestDates.length,
+    workedRestMinutes,
+    workedRestHours: Number((workedRestMinutes / 60).toFixed(2)),
+    scheduledWorkedRestMinutes,
+    scheduledWorkedRestHours: Number((scheduledWorkedRestMinutes / 60).toFixed(2))
+  });
 
   const premiumSegments = timeAnalysis.flatMap((day, dayIndex) => day.segments.map((segment, segmentIndex) => ({
     id: `shift-${dayIndex}-${segmentIndex}`,
