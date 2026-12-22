@@ -148,6 +148,16 @@ export function classifyGpgRestDays(shifts = [], { confirmedWorkedRestDates = []
       };
     }
   };
+  // Il giorno successivo al riposo settimanale è il riposo compensativo.
+  // Se il PDF ha salvato quel giorno come semplice "turno", lo riconosciamo
+  // dalla posizione nel ciclo, senza alterare la causale originale.
+  const weeklyAnchors = dates.filter(date =>
+    (classifiedByDate.get(date) || []).some(index => classified[index].rest_role === "weekly_rest")
+  );
+  for (const weeklyDate of weeklyAnchors) {
+    const nextDate = addDays(weeklyDate, 1);
+    if (isGenericTurnoDay(nextDate)) assignInferredRole(nextDate, "compensatory_rest");
+  }
   const compensatoryAnchors = dates.filter(date =>
     (classifiedByDate.get(date) || []).some(index => classified[index].rest_role === "compensatory_rest")
   );
