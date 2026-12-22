@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.711",
+    "d": "2026-12-22",
+    "t": "Consulente: sequenza 6+1+1 corretta e test di pubblicazione",
+    "b": "Confermati il 7 e il 15 dicembre come riposi settimanali lavorati; l’8 e il 16 come riposi compensativi; il 17 come turno ordinario e primo giorno del nuovo blocco lavorativo. Corretto il testo del motore e il test automatico che bloccava la pubblicazione. Nessuna modifica ai dati locali o alle configurazioni Turni/Busta paga."
+  },
+  {
     "v": "3.710",
     "d": "2026-12-22",
     "t": "Corretto il riconoscimento del riposo lavorato del 15 dicembre",
