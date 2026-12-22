@@ -151,7 +151,8 @@ export function classifyGpgRestDays(shifts = [], { confirmedWorkedRestDates = []
   const compensatoryAnchors = dates.filter(date =>
     (classifiedByDate.get(date) || []).some(index => classified[index].rest_role === "compensatory_rest")
   );
-  for (const anchor of compensatoryAnchors) {
+  for (let anchorIndex = 0; anchorIndex < compensatoryAnchors.length; anchorIndex++) {
+    const anchor = compensatoryAnchors[anchorIndex];
     const workDates = [];
     let weeklyDate = null;
     for (const date of dates.filter(value => value > anchor)) {
@@ -178,6 +179,7 @@ export function classifyGpgRestDays(shifts = [], { confirmedWorkedRestDates = []
     const compensatoryDate = addDays(weeklyDate, 1);
     if (weeklyIsRecognized && isGenericTurnoDay(compensatoryDate)) {
       assignInferredRole(compensatoryDate, "compensatory_rest");
+      if (!compensatoryAnchors.includes(compensatoryDate)) compensatoryAnchors.push(compensatoryDate);
     }
   }
   return classified;
