@@ -197,7 +197,7 @@ test("counts weekly and compensatory worked-rest hours separately and together i
     ]
   });
   assert.equal(report.time.totals.workedMinutes, 1200);
-  assert.equal(report.restCycle.totals.weeklyRestWorkedDays, 1);
+  assert.equal(report.restCycle.totals.weeklyRestWorkedDays, 2);
   assert.equal(report.restCycle.totals.compensatoryRestWorkedDays, 1);
   assert.equal(report.payrollRestQuantityEvidence.explicitWorkedRestDays, 2);
 });
@@ -1391,15 +1391,17 @@ test("links the worked weekly rest to the next compensatory rest and exposes Int
     shifts: [
       { date: "2026-12-07", type: "turno", start_time: "18:00", end_time: "06:00", hours: 12 },
       { date: "2026-12-08", type: "turno" },
+      ...["2026-12-09","2026-12-10","2026-12-11","2026-12-12","2026-12-13","2026-12-14"].map(date => ({ date, type: "turno", start_time: "06:00", end_time: "14:00", hours: 8 })),
       { date: "2026-12-15", type: "turno", start_time: "23:59", end_time: "08:00", hours: 8.02 },
-      { date: "2026-12-17", type: "turno" },
-      { date: "2026-12-18", type: "turno" }
+      { date: "2026-12-16", type: "turno" }
     ]
   });
   assert.equal(report.restCycle.totals.weeklyRestWorkedDays, 1);
   assert.equal(report.restCycle.totals.compensatoryRestDays, 2);
   assert.equal(report.workedWeeklyRest.lines[0].workedDate, "2026-12-07");
   assert.equal(report.workedWeeklyRest.lines[0].recoveryDate, "2026-12-08");
+  assert.equal(report.workedWeeklyRest.lines[1].workedDate, "2026-12-15");
+  assert.equal(report.workedWeeklyRest.lines[1].recoveryDate, "2026-12-16");
   assert.equal(report.workedWeeklyRest.lines[0].status, "pending_daily_rate");
   assert.equal(report.referenceLibrary.internetResearch.noAiAgent, true);
   assert.ok(report.referenceLibrary.internetResearch.links.some(link => link.id === "cnel"));
