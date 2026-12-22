@@ -57,6 +57,13 @@ export function classifyGpgRestDays(shifts = []) {
   return shifts.map(shift => {
     if (!shift || !validDate(shift.date)) return { ...shift };
     const type = String(shift.type || "").trim().toLowerCase();
+    const hasWorkedRestEvidence = shift.rest_worked === true || shift.is_rest_not_enjoyed === true;
+    const validRestRoles = new Set(["weekly_rest", "compensatory_rest", "smonto", "rest_unspecified"]);
+    // Preserve the original "turno" type while carrying explicit worked-rest evidence.
+    // If the role is not documented, keep it unspecified instead of inventing one.
+    if (type === "turno" && (hasWorkedRestEvidence || validRestRoles.has(shift.rest_role))) {
+      return { ...shift, rest_role: validRestRoles.has(shift.rest_role) ? shift.rest_role : "rest_unspecified", rest_worked: hasWorkedRestEvidence, cycle_basis: shift.cycle_basis || (hasWorkedRestEvidence ? "user_confirmed" : "unresolved_role") };
+    }
     if (["explicit_pdf", "user_confirmed"].includes(shift.cycle_basis) && shift.rest_role) {
       return { ...shift, rest_worked: Boolean(shift.rest_worked === true || shift.is_rest_not_enjoyed === true || type === "turno_riposo" || type.endsWith("_lavorato")) };
     }
