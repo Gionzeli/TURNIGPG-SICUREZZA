@@ -1,7 +1,8 @@
 /**
- * Verifica descrittiva della sequenza GPG 6+1+1.
- * Non trasforma automaticamente una giornata lavorata in straordinario:
- * segnala solo sequenze documentate e giornate da verificare.
+ * Ricostruzione deterministica del ciclo GPG 6+1+1.
+ * Conta sei giornate effettivamente lavorate, poi il riposo settimanale
+ * (anche se lavorato), quindi il riposo compensativo. Il conteggio riparte
+ * dopo il compensativo; smonto e riposi non diventano giornate lavorative.
  */
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 function validDate(value) {
@@ -9,15 +10,10 @@ function validDate(value) {
   const d = new Date(value + "T00:00:00.000Z");
   return !Number.isNaN(d.valueOf()) && d.toISOString().slice(0, 10) === value;
 }
-function addDays(value, count) {
-  const d = new Date(value + "T00:00:00.000Z");
-  d.setUTCDate(d.getUTCDate() + count);
-  return d.toISOString().slice(0, 10);
-}
 const WORKED = new Set(["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato"]);
 function worked(item) {
   const type = String(item?.type || "turno").toLowerCase();
-  return WORKED.has(type) || (item?.rest_worked === true && ["weekly_rest", "compensatory_rest"].includes(item?.rest_role));
+  return WORKED.has(type) || item?.rest_worked === true || item?.is_rest_not_enjoyed === true;
 }
 export function analyzeGpgSixPlusOnePlusOne(shifts = []) {
   if (!Array.isArray(shifts)) throw new TypeError("shifts must be an array");
@@ -28,39 +24,77 @@ export function analyzeGpgSixPlusOnePlusOne(shifts = []) {
     rows.push(item);
     byDate.set(item.date, rows);
   }
-  const days = new Map();
-  for (const [date, rows] of byDate) {
+  const days = [...byDate.entries()].sort(([a],[b]) => a.localeCompare(b)).map(([date, rows]) => {
     const roles = new Set(rows.map(x => x.rest_role).filter(Boolean));
-    const hasWork = rows.some(worked);
     const role = roles.size === 1 ? [...roles][0] : roles.size > 1 ? "conflict" : null;
-    days.set(date, { date, hasWork, role, rows: rows.length });
-  }
-  const dates = [...days.keys()].sort();
+    return { date, rows, role, hasWork: rows.some(worked) };
+  });
   const cycles = [];
-  for (const start of dates) {
-    const window = Array.from({ length: 8 }, (_, i) => days.get(addDays(start, i)));
-    if (window.some(day => !day)) continue;
-    const firstSix = window.slice(0, 6);
-    const day7 = window[6], day8 = window[7];
-    if (!firstSix.every(day => day.hasWork && !["weekly_rest", "smonto", "compensatory_rest"].includes(day.role))) continue;
-    const day7RoleValid = day7.role === "weekly_rest" || (day7.role === "smonto" && !day7.hasWork);
-    const day8RoleValid = day8.role === "compensatory_rest";
-    cycles.push({
-      startDate: start, workedDates: firstSix.map(x => x.date),
-      seventhDate: day7.date, seventhRole: day7.role, seventhWorked: day7.hasWork,
-      eighthDate: day8.date, eighthRole: day8.role, eighthWorked: day8.hasWork,
-      status: day7RoleValid && day8RoleValid ? "cycle_confirmed" : "cycle_needs_review",
-      reasons: [
-        ...(!day7RoleValid ? ["settimo_giorno_non_classificato_come_riposo_o_smonto"] : []),
-        ...(!day8RoleValid ? ["ottavo_giorno_non_classificato_come_compensativo"] : [])
-      ]
-    });
+  let workRun = [];
+  let pendingWeekly = null;
+  let previousCompensatory = null;
+  for (const day of days) {
+    if (day.role === "conflict" || day.role === "rest_unspecified") {
+      workRun.push({ ...day, ambiguous: true });
+      continue;
+    }
+    if (day.role === "weekly_rest") {
+      const validWorkRun = workRun.filter(item => !item.ambiguous);
+      const reasons = [];
+      if (validWorkRun.length !== 6) reasons.push("numero_giornate_lavorative_precedenti_diverso_da_sei");
+      if (workRun.some(item => item.ambiguous)) reasons.push("giornate_precedenti_ambigue");
+      const record = {
+        startDate: validWorkRun[0]?.date || null,
+        workedDates: validWorkRun.map(item => item.date),
+        seventhDate: day.date,
+        seventhRole: "weekly_rest",
+        seventhWorked: day.hasWork,
+        eighthDate: null,
+        eighthRole: null,
+        eighthWorked: false,
+        status: reasons.length ? "cycle_needs_review" : "cycle_waiting_compensatory",
+        reasons
+      };
+      cycles.push(record);
+      pendingWeekly = record;
+      workRun = [];
+      previousCompensatory = null;
+      continue;
+    }
+    if (day.role === "compensatory_rest") {
+      if (pendingWeekly) {
+        pendingWeekly.eighthDate = day.date;
+        pendingWeekly.eighthRole = "compensatory_rest";
+        pendingWeekly.eighthWorked = day.hasWork;
+        if (pendingWeekly.status === "cycle_waiting_compensatory") pendingWeekly.status = "cycle_confirmed";
+        pendingWeekly = null;
+      }
+      previousCompensatory = day.date;
+      workRun = [];
+      continue;
+    }
+    if (day.role === "smonto") {
+      // Smonto is neither a worked day in the six nor the weekly-rest premium day.
+      continue;
+    }
+    if (day.hasWork) {
+      workRun.push(day);
+      if (previousCompensatory && workRun.length === 1) {
+        // The next ordinary workday starts a fresh 6+1+1 count.
+      }
+    }
   }
-  const ambiguousDates = [...days.values()].filter(day => day.role === "conflict" || day.role === "rest_unspecified").map(day => day.date);
+  if (pendingWeekly) {
+    pendingWeekly.reasons.push("riposo_compensativo_successivo_non_trovato");
+    pendingWeekly.status = "cycle_needs_review";
+  }
+  const ambiguousDates = days.filter(day => day.role === "conflict" || day.role === "rest_unspecified").map(day => day.date);
+  const confirmed = cycles.filter(item => item.status === "cycle_confirmed");
+  const needsReview = cycles.some(item => item.status !== "cycle_confirmed");
   return {
-    status: cycles.length ? (cycles.some(x => x.status !== "cycle_confirmed") ? "review" : "confirmed") : "insufficient_sequence",
+    status: !cycles.length ? "insufficient_sequence" : needsReview ? "review" : "confirmed",
     cycles,
     ambiguousDates,
-    summary: "Controllo descrittivo su otto date consecutive. Le sequenze incomplete o le giornate lavorate nei riposi richiedono verifica; nessuna maggiorazione o straordinario viene attribuito automaticamente."
+    summary: "Il ciclo conta sei giornate effettivamente lavorate; il settimo giorno è il riposo settimanale anche se lavorato; l'ottavo è il riposo compensativo. Dopo il compensativo il conteggio riparte da zero. Smonto e riposo compensativo non vengono conteggiati tra le sei giornate."
   };
 }
