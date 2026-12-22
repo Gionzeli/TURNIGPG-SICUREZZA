@@ -433,7 +433,8 @@ test("keeps a normal PDF shift separate from a user-confirmed worked weekly-rest
   assert.equal(day14.rest_role, "compensatory_rest");
   assert.equal(report.restCycle.totals.weeklyRestWorkedDays, 1);
   assert.equal(report.restCycle.totals.compensatoryRestDays, 1);
-  assert.equal(report.workedWeeklyRest.lines[0].status, "pending_recovery");
+  assert.equal(report.workedWeeklyRest.lines[0].recoveryDate, "2026-11-14");
+  assert.equal(report.workedWeeklyRest.lines[0].status, "pending_daily_rate");
   assert.equal(report.payrollRestQuantityEvidence.explicitWorkedRestDates[0], "2026-11-13");
 });
 
