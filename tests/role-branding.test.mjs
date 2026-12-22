@@ -30,8 +30,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.706"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.706'));
+  assert.ok(html.includes('const APP_VER="3.707"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.707'));
 });
 
 
@@ -42,35 +42,33 @@ test("la coerenza tra turni lavorati e causali di riposo viene verificata anche 
   assert.ok(html.includes('["riposo","riposo_compensativo"].includes(x.type)'));
 });
 
-test("il 7 è riposo settimanale lavorato; 8 e 18 compensativi; 17 riposo settimanale non presunto lavorato", () => {
+test("il 7 e il 15 sono riposi settimanali lavorati; 8 e 16 sono compensativi", () => {
   const shifts = [
-    { id:"weekly-worked", date:"2026-12-07", type:"turno", start_time:"18:00", end_time:"06:00", hours:12 },
+    { id:"weekly-worked-7", date:"2026-12-07", type:"turno", start_time:"18:00", end_time:"06:00", hours:12 },
     { id:"compensatory-8", date:"2026-12-08", type:"turno" },
-    { id:"ordinary-15", date:"2026-12-15", type:"turno", start_time:"23:59", end_time:"08:00", hours:8.02 },
-    { id:"weekly-17", date:"2026-12-17", type:"turno" },
-    { id:"compensatory-18", date:"2026-12-18", type:"turno" },
-    { id:"ordinary-23", date:"2026-12-23", type:"turno", start_time:"18:00", end_time:"06:00", hours:12 }
+    ...["09","10","11","12","13","14"].map(day=>({id:"ordinary-"+day,date:"2026-12-"+day,type:"turno",start_time:"06:00",end_time:"14:00",hours:8})),
+    { id:"weekly-worked-15", date:"2026-12-15", type:"turno", start_time:"06:00", end_time:"14:00", hours:8 },
+    { id:"compensatory-16", date:"2026-12-16", type:"turno" }
   ];
   const classified = classifyGpgRestDays(shifts, {
-    confirmedWeeklyRestDates:["2026-12-07","2026-12-17"],
-    confirmedCompensatoryRestDates:["2026-12-08","2026-12-18"]
+    confirmedWeeklyRestDates:["2026-12-07","2026-12-15"],
+    confirmedCompensatoryRestDates:["2026-12-08","2026-12-16"]
   });
   assert.equal(classified.find(item=>item.date==="2026-12-07").rest_role,"weekly_rest");
   assert.equal(classified.find(item=>item.date==="2026-12-07").rest_worked,true);
   assert.equal(classified.find(item=>item.date==="2026-12-08").rest_role,"compensatory_rest");
   assert.equal(classified.find(item=>item.date==="2026-12-08").rest_worked,false);
-  assert.equal(classified.find(item=>item.date==="2026-12-15").rest_role,undefined);
-  assert.equal(classified.find(item=>item.date==="2026-12-17").rest_role,"weekly_rest");
-  assert.equal(classified.find(item=>item.date==="2026-12-17").rest_worked,false);
-  assert.equal(classified.find(item=>item.date==="2026-12-18").rest_role,"compensatory_rest");
-  assert.equal(classified.find(item=>item.date==="2026-12-23").rest_role,undefined);
+  assert.equal(classified.find(item=>item.date==="2026-12-15").rest_role,"weekly_rest");
+  assert.equal(classified.find(item=>item.date==="2026-12-15").rest_worked,true);
+  assert.equal(classified.find(item=>item.date==="2026-12-16").rest_role,"compensatory_rest");
+  assert.equal(classified.find(item=>item.date==="2026-12-16").rest_worked,false);
 });
 
-test("il Consulente distingue i riposi settimanali 7 e 17 dai compensativi 8 e 18", () => {
+test("il Consulente distingue i riposi settimanali 7 e 15 dai compensativi 8 e 16", () => {
   const engine = readFileSync(new URL("../src/core/payroll/labour-consultant-engine.mjs", import.meta.url), "utf8");
-  assert.ok(engine.includes('["2026-12-07", "2026-12-17"]'));
-  assert.ok(engine.includes('["2026-12-08", "2026-12-18"]'));
-  assert.ok(!engine.includes('"2026-12-15", "2026-12-23"'));
+  assert.ok(engine.includes('["2026-12-07", "2026-12-15"]'));
+  assert.ok(engine.includes('["2026-12-08", "2026-12-16"]'));
+  assert.ok(!engine.includes('"2026-12-23"'));
   assert.ok(engine.includes("workedRestHours: Number((workedRestMinutes / 60).toFixed(2))"));
   assert.ok(engine.includes("scheduledWorkedRestHours: Number((scheduledWorkedRestMinutes / 60).toFixed(2))"));
 });
@@ -111,8 +109,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.706"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.706"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.707"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.707"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -292,4 +290,4 @@ test("la cronologia normalizza sia il formato nuovo sia quello storico",()=>{
   assert.ok(html.includes('b:String(u.b??u.description??"")'));
 });
 
-test("la versione 3.706 prevale sulla vecchia 3.7001 nella cronologia",()=>{assert.ok(html.includes("ver=u=>Number(u.v)||0"));assert.ok(html.includes(".sort((x,y)=>ver(y)-ver(x)"));});
+test("la versione 3.707 prevale sulla vecchia 3.7001 nella cronologia",()=>{assert.ok(html.includes("ver=u=>Number(u.v)||0"));assert.ok(html.includes(".sort((x,y)=>ver(y)-ver(x)"));});
