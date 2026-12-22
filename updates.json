@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.701",
+    "date": "2026-12-22",
+    "title": "Riposi lavorati: conserva le conferme durante l’importazione",
+    "description": "L’importazione o correzione di un PDF non cancella più le conferme già registrate dall’utente sui riposi settimanali o compensativi lavorati. Le evidenze confermate vengono mantenute nel riepilogo."
+  },
+  {
     "version": "3.700",
     "date": "2026-12-21",
     "title": "Riposi lavorati: conteggia anche la causale settimanale e compensativa",
