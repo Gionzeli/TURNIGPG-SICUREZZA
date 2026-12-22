@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.702",
+    "date": "2026-12-22",
+    "title": "Versioni e riposi lavorati: allineamento e dettaglio delle prove",
+    "description": "Allineati i riferimenti di versione dell’app, dei manifest e della cache. La cronologia riconosce entrambi i formati storici delle voci. Il dettaglio mostra le giornate e le fasce orarie conteggiate come riposi lavorati; le causali prive di fascia e durata restano da verificare."
+  },
+  {
     "version": "3.701",
     "date": "2026-12-22",
     "title": "Riposi lavorati: conserva le conferme durante l’importazione",
