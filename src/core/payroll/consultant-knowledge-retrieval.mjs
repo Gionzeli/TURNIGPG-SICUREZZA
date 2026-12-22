@@ -60,7 +60,7 @@ export function searchHv17Archive({ query = "", section = null, level = null, da
     archiveVersion: archive.version,
     searched: true,
     query, section, level, date,
-    searchedCollections: ["knowledgeBase.rules", "sourceRegister", "repositoryArchive.primaryDocuments", "repositoryArchive.supportingSources", "repositoryArchive.supportingDocuments", "manifest", "catalog"],
+    searchedCollections: ["knowledgeBase.rules", "sourceRegister", "repositoryArchive.primaryDocuments", "repositoryArchive.supportingSources"],
     archiveLocations: {
       manifestUrl: repository.manifestUrl || null,
       catalogUrl: repository.catalogUrl || null,
