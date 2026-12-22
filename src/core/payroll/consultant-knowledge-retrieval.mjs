@@ -18,6 +18,7 @@ export function searchHv17Archive({ query = "", section = null, level = null, da
   const repository = archive.repositoryArchive || {};
   const documents = [
     ...(Array.isArray(repository.primaryDocuments) ? repository.primaryDocuments : []),
+    ...(Array.isArray(repository.supportingSources) ? repository.supportingSources : []),
     ...(Array.isArray(repository.supportingDocuments) ? repository.supportingDocuments : [])
   ];
   const queryTokens = new Set(tokens([query, article].filter(Boolean).join(" ")));
@@ -59,7 +60,7 @@ export function searchHv17Archive({ query = "", section = null, level = null, da
     archiveVersion: archive.version,
     searched: true,
     query, section, level, date,
-    searchedCollections: ["knowledgeBase.rules", "sourceRegister", "repositoryArchive.primaryDocuments", "repositoryArchive.supportingDocuments", "manifest", "catalog"],
+    searchedCollections: ["knowledgeBase.rules", "sourceRegister", "repositoryArchive.primaryDocuments", "repositoryArchive.supportingSources", "repositoryArchive.supportingDocuments", "manifest", "catalog"],
     archiveLocations: {
       manifestUrl: repository.manifestUrl || null,
       catalogUrl: repository.catalogUrl || null,
