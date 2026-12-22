@@ -13,7 +13,13 @@ function validDate(value) {
 const WORKED = new Set(["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato"]);
 function worked(item) {
   const type = String(item?.type || "turno").toLowerCase();
-  return WORKED.has(type) || item?.rest_worked === true || item?.is_rest_not_enjoyed === true;
+  const role = String(item?.rest_role || "").toLowerCase();
+  const explicitWorked = item?.rest_worked === true || item?.is_rest_not_enjoyed === true;
+  if (role === "weekly_rest" || role === "compensatory_rest") {
+    return explicitWorked || ["riposo_lavorato", "turno_riposo", "riposo_compensativo_lavorato"].includes(type);
+  }
+  if (role === "smonto") return false;
+  return WORKED.has(type) || explicitWorked;
 }
 export function analyzeGpgSixPlusOnePlusOne(shifts = []) {
   if (!Array.isArray(shifts)) throw new TypeError("shifts must be an array");
