@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.707",
+    "date": "2026-12-22",
+    "title": "Consulente: spiegazione dei due archivi e aggiornamento versioni",
+    "description": "La schermata del Consulente chiarisce la distinzione tra archivio locale delle regole HV17, aggiornabile tramite ricerche Internet con verifica delle fonti, e archivio dei documenti acquisiti (turni, statini e cedolini), usato come base probatoria per correggere i conteggi ed eseguire i calcoli. Dati e regole mancanti restano da verificare e non vengono inventati. Allineati versione app, cache PWA e cronologia aggiornamenti."
+  },
+  {
     "version": "3.706",
     "date": "2026-12-22",
     "title": "Consulente: ciclo 6+1+1 automatico, maggiorazioni e archivio consultabile",
