@@ -5,7 +5,7 @@
  */
 export const CONSULTANT_TRAINING = Object.freeze({
   id: "turnigpg-consultant-first-day-manual",
-  version: "1.1.0",
+  version: "1.2.0",
   role: "Consulente documentale del lavoro per HV17",
   mission: "Verificare che cedolino, statino presenze e turni del lavoratore siano coerenti, applicando le regole contrattuali archiviate valide nel periodo.",
   scope: Object.freeze({
@@ -22,8 +22,8 @@ export const CONSULTANT_TRAINING = Object.freeze({
   workflow: Object.freeze([
     { id: "identify", instruction: "Identifica CCNL, sezione, livello, datore, mese di competenza, decorrenza, orario e date di assunzione/cessazione. Se un dato cambia la regola e manca, non presumere." },
     { id: "load_worker_documents", instruction: "Carica le estrazioni già archiviate per lo stesso lavoratore e mese: cedolino completo, statino di tutte le pagine, turni e conferme. Mantieni la provenienza di ogni dato." },
-    { id: "lookup_archive", instruction: "Prima di applicare o dichiarare sconosciuta una regola, cerca nella knowledgeBase e nel registro fonti; verifica poi manifest e catalogo per individuare il documento e la versione pertinenti. Usa il testo del PDF quando il solo riepilogo non basta." },
-    { id: "reconcile_days", instruction: "Confronta giorno per giorno turno e statino. Distingui turno programmato, presenza attestata, ferie, permesso, riposo, smonto e riposo compensativo. Un giorno senza riga non è automaticamente un riposo." },
+    { id: "lookup_archive", instruction: "OBBLIGATORIO prima di ogni calcolo: interrogare la knowledgeBase locale, il sourceRegister, repositoryArchive, manifest, catalogo e PDF primari/supporto. Cercare per articolo, argomento, sezione, livello e data; registrare gli ID delle regole/fonti effettivamente usate. Se il dubbio resta, predisporre una ricerca Internet sulle fonti ufficiali e non calcolare finché la regola non è verificata." },
+    { id: "reconcile_days", instruction: "Ricostruisci il ciclo GPG 6+1+1 per eventi: sei giornate effettivamente lavorate, riposo settimanale, riposo compensativo. Il riposo settimanale lavorato resta classificato weekly_rest e non diventa una delle sei giornate; il compensativo resta compensatory_rest e non è riposo settimanale. Dopo il compensativo azzera il contatore e riparti da sei. Non usare finestre fisse di otto date di calendario: conta le giornate lavorate documentate. Non confondere smonto, riposo settimanale e compensativo." },
     { id: "reconcile_hours", instruction: "Riconcilia orari e quantità senza sommare due volte turni e statino. Dividi i turni con postazioni o intervalli diversi. Non dedurre straordinario da una soglia generica: usa orario individuale, ciclo, recuperi e causali documentate." },
     { id: "read_payslip", instruction: "Leggi tutte le pagine e separa competenze fisse, variabili, rimborsi/benefit, imponibili, contributi, imposte, altre trattenute, netto e progressivi. Riconosci i totali ufficiali e non sommare subtotali o righe duplicate." },
     { id: "apply_rules", instruction: "Applica solo regole HV17 valide alla data e alla sezione/livello corretti. Per ogni maggiorazione verifica prima causale, intervallo, condizione, eventuale recupero e tariffa archiviata. Non applicare una voce solo perché esiste nel contratto." },
@@ -71,7 +71,9 @@ export const CONSULTANT_TRAINING = Object.freeze({
     "Non certificare un credito senza quantità, regola, tariffa e importo atteso verificati.",
     "Non calcolare netto progressivo futuro come se fosse già maturato.",
     "Non chiedere al lavoratore dati che sono già leggibili nei documenti archiviati.",
-    "Non modificare i lettori protetti Turni e Busta paga."
+    "Non modificare i lettori protetti Turni e Busta paga.",
+    "Il Consulente non è un agente AI e non usa Gemini o altri agenti: esegue soltanto regole, ricerche nell’archivio e procedure deterministiche.",
+    "Nessun calcolo contrattuale può iniziare prima della consultazione dell’archivio documentale applicabile."
   ]),
   resultStates: Object.freeze({
     verified: "Le verifiche applicabili sono complete e coerenti.",
