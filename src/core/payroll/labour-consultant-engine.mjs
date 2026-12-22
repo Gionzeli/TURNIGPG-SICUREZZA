@@ -556,9 +556,9 @@ export function buildLabourConsultantReport({
   const weeklyDates = [...new Set(restCycle
     .filter(item => item?.rest_role === "weekly_rest" && item.date)
     .map(item => item.date))].sort();
-  const dailyDivisor = applicableKnowledgeRules.find(rule => rule.id === "HV17-ART115-DIVISORI")?.divisors?.daily || null;
-  const verifiedDailyRateCents = salary.status === "complete" && Number.isSafeInteger(salary.fixedMonthlyCents) && Number.isFinite(dailyDivisor) && dailyDivisor > 0
-    ? Math.round(salary.fixedMonthlyCents / dailyDivisor)
+  const restDailyDivisor = applicableKnowledgeRules.find(rule => rule.id === "HV17-ART115-DIVISORI")?.divisors?.daily || null;
+  const verifiedDailyRateCents = salary.status === "complete" && Number.isSafeInteger(salary.fixedMonthlyCents) && Number.isFinite(restDailyDivisor) && restDailyDivisor > 0
+    ? Math.round(salary.fixedMonthlyCents / restDailyDivisor)
     : null;
   for (const shift of restCycle.filter(item => item && item.rest_role === "weekly_rest" && item.rest_worked === true && item.date)) {
     const current = inferredRestByDate.get(shift.date) || {
