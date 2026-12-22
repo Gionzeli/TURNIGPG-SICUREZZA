@@ -56,9 +56,12 @@ test("7, 15 e 23 dicembre sono riposi lavorati confermati anche se il calendario
   assert.equal(classified.find(item => item.date === "2026-12-24").rest_worked, undefined);
 });
 
-test("il Consulente passa le tre conferme di dicembre e restituisce ore e giornate di riposo lavorato", () => {
+test("il Consulente distingue i riposi settimanali 7 e 17 dai compensativi 8 e 18", () => {
   const engine = readFileSync(new URL("../src/core/payroll/labour-consultant-engine.mjs", import.meta.url), "utf8");
-  assert.ok(engine.includes('"2026-12-07", "2026-12-15", "2026-12-23"'));
+  assert.ok(engine.includes('["2026-12-07"]'));
+  assert.ok(engine.includes('["2026-12-17"]'));
+  assert.ok(engine.includes('["2026-12-08", "2026-12-18"]'));
+  assert.ok(!engine.includes('"2026-12-15", "2026-12-23"'));
   assert.ok(engine.includes("workedRestHours: Number((workedRestMinutes / 60).toFixed(2))"));
   assert.ok(engine.includes("scheduledWorkedRestHours: Number((scheduledWorkedRestMinutes / 60).toFixed(2))"));
 });
