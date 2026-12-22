@@ -190,8 +190,8 @@ test("explicit December confirmations distinguish weekly rest from compensatory 
   {date:"2026-12-15",type:"turno",start_time:"23:59",end_time:"08:00"},
   {date:"2026-12-17",type:"turno",start_time:"18:00",end_time:"06:00"},
   {date:"2026-12-18",type:"turno"}
- ], {confirmedWorkedRestDates:["2026-12-07","2026-12-17"],confirmedCompensatoryRestDates:["2026-12-08","2026-12-18"]});
+ ], {confirmedWorkedRestDates:["2026-12-07"],confirmedWeeklyRestDates:["2026-12-17"],confirmedCompensatoryRestDates:["2026-12-08","2026-12-18"]});
  assert.deepEqual(result.map(x=>x.rest_role),["weekly_rest","compensatory_rest",undefined,"weekly_rest","compensatory_rest"]);
- assert.deepEqual(result.map(x=>x.rest_worked),[true,false,undefined,true,false]);
+ assert.deepEqual(result.map(x=>x.rest_worked),[true,false,undefined,false,false]);
  assert.ok(result.every(x=>x.type==="turno"));
 });
