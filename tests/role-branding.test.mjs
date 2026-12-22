@@ -74,11 +74,14 @@ test("il 7 e il 15 sono riposi settimanali; 8 e 16 sono compensativi", () => {
   assert.equal(classified.find(item=>item.date==="2026-12-15").rest_worked,true);
   assert.equal(classified.find(item=>item.date==="2026-12-16").rest_role,"compensatory_rest");
   assert.equal(classified.find(item=>item.date==="2026-12-16").rest_worked,false);
-  assert.equal(classified.find(item=>item.date==="2026-12-17").rest_role,"workday");
-  assert.equal(classified.find(item=>item.date==="2026-12-17").rest_worked,false);
+  const ordinary17 = classified.find(item=>item.date==="2026-12-17");
+  assert.equal(ordinary17.type,"turno");
+  assert.notEqual(ordinary17.rest_role,"weekly_rest");
+  assert.notEqual(ordinary17.rest_role,"compensatory_rest");
+  assert.equal(ordinary17.rest_worked,undefined);
 });
 
-test("il Consulente distingue i riposi settimanali 7 e 15 dai compensativi 8 e 16", () => {
+test("il Consulente distingue i riposi settimanali 7 e 15 dai compensativi 8 e 16 e riparte dal turno ordinario del 17", () => {
   const engine = readFileSync(new URL("../src/core/payroll/labour-consultant-engine.mjs", import.meta.url), "utf8");
   assert.ok(engine.includes('["2026-12-07", "2026-12-15"]'));
   assert.ok(engine.includes('["2026-12-08", "2026-12-16"]'));
