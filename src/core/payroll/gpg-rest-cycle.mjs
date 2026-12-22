@@ -66,7 +66,7 @@ export function classifyGpgRestDays(shifts = [], { confirmedWorkedRestDates = []
     // Explicit, date-specific worker confirmation can resolve a generic roster row.
     // Preserve the original source type and distinguish weekly from compensatory rest.
     if (type === "turno" && confirmedCompensatoryDates.has(shift.date)) {
-      return { ...shift, rest_role: "compensatory_rest", rest_worked: true, cycle_basis: "user_confirmed" };
+      return { ...shift, rest_role: "compensatory_rest", rest_worked: hasWorkedRestEvidence || Boolean(interval(shift)), cycle_basis: "user_confirmed" };
     }
     if (type === "turno" && confirmedDates.has(shift.date)) {
       return { ...shift, rest_role: validRestRoles.has(shift.rest_role) ? shift.rest_role : "rest_unspecified", rest_worked: true, cycle_basis: "user_confirmed" };
