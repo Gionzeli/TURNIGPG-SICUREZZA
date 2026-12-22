@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.709",
+    "d": "2026-12-22",
+    "t": "Corretto il ciclo dei riposi lavorati di dicembre",
+    "b": "Allineata la classificazione del riposo settimanale lavorato al ciclo 6+1+1: il 7 e il 17 dicembre sono i riposi settimanali, l’8 e il 18 i riposi compensativi. Il 15 dicembre resta giornata lavorativa ordinaria. Il 17 dicembre mantiene separate le due fasce 06:00–14:00 e 14:00–18:00, conteggiate entrambe come lavoro nel riposo settimanale. Aggiunta regressione automatica; dati locali non modificati."
+  },
+  {
     "version": "3.708",
     "date": "2026-12-22",
     "title": "Corretto il riconoscimento del riposo lavorato nel riepilogo ore",
