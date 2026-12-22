@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.704",
+    "date": "2026-12-22",
+    "title": "Consulente: riconoscimento certo dei tre riposi lavorati di dicembre",
+    "description": "Le giornate del 7, 15 e 23 dicembre 2026 sono riconosciute come riposi lavorati anche se le righe originali restano di tipo Turno. Le ore effettive e quelle programmate sono esposte separatamente; la causale settimanale o compensativa non viene inventata. Aggiornati i test di regressione e allineati app, Service Worker e cronologia."
+  },
+  {
     "version": "3.703",
     "date": "2026-12-22",
     "title": "Consulente: riconoscimento dei turni marcati come riposo lavorato",
