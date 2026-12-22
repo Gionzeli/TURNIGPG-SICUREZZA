@@ -195,3 +195,23 @@ test("explicit December confirmations distinguish weekly rest from compensatory 
  assert.deepEqual(result.map(x=>x.rest_worked),[true,false,undefined,false,false]);
  assert.ok(result.every(x=>x.type==="turno"));
 });
+
+
+test("after six worked days from a compensatory rest, the next plain turns become weekly and compensatory rest, then the cycle can continue", () => {
+ const shifts = [
+  {date:"2026-12-18",type:"riposo_compensativo"},
+  ...["2026-12-19","2026-12-20","2026-12-21","2026-12-22","2026-12-23","2026-12-24"].map(date=>({date,type:"turno",start_time:"06:00",end_time:"14:00"})),
+  {date:"2026-12-25",type:"turno"},
+  {date:"2026-12-26",type:"turno"},
+  ...["2026-12-27","2026-12-28","2026-12-29","2026-12-30","2026-12-31","2027-01-01"].map(date=>({date,type:"turno",start_time:"06:00",end_time:"14:00"})),
+  {date:"2027-01-02",type:"turno"},
+  {date:"2027-01-03",type:"turno"}
+ ];
+ const result=classifyGpgRestDays(shifts);
+ assert.equal(result.find(x=>x.date==="2026-12-25").rest_role,"weekly_rest");
+ assert.equal(result.find(x=>x.date==="2026-12-26").rest_role,"compensatory_rest");
+ assert.equal(result.find(x=>x.date==="2027-01-02").rest_role,"weekly_rest");
+ assert.equal(result.find(x=>x.date==="2027-01-03").rest_role,"compensatory_rest");
+ assert.equal(result.find(x=>x.date==="2026-12-25").rest_worked,false);
+ assert.equal(result.find(x=>x.date==="2026-12-26").rest_worked,false);
+});
