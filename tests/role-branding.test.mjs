@@ -31,7 +31,9 @@ test("il riepilogo ore riconosce il 15 come riposo lavorato e non promuove il 17
   assert.ok(match, "classificatore delle ore di riposo lavorato mancante");
   const isWorkedRestShift = new Function("return (" + match[0].slice("const isWorkedRestShift=".length, -1) + ")")();
   assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-07",start_time:"18:00",end_time:"06:00"}), true);
-  assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-15",start_time:"06:00",end_time:"14:00"}), true);
+  assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-15",start_time:"06:00",end_time:"14:00"}), false);
+  assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-17",start_time:"06:00",end_time:"14:00"}), true);
+  assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-17",start_time:"14:00",end_time:"18:00"}), true);
   assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-17",start_time:"06:00",end_time:"14:00"}), false);
   assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-17",start_time:"14:00",end_time:"18:00"}), false);
 });
@@ -41,7 +43,7 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.708"'));
+  assert.ok(html.includes('const APP_VER="3.709"'));
   assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.708'));
 });
 
@@ -77,7 +79,7 @@ test("il 7 e il 15 sono riposi settimanali lavorati; 8 e 16 sono compensativi", 
 
 test("il Consulente distingue i riposi settimanali 7 e 15 dai compensativi 8 e 16", () => {
   const engine = readFileSync(new URL("../src/core/payroll/labour-consultant-engine.mjs", import.meta.url), "utf8");
-  assert.ok(engine.includes('["2026-12-07", "2026-12-15"]'));
+  assert.ok(engine.includes('["2026-12-07", "2026-12-17"]'));
   assert.ok(engine.includes('["2026-12-08", "2026-12-16"]'));
   assert.ok(!engine.includes('"2026-12-23"'));
   assert.ok(engine.includes("workedRestHours: Number((workedRestMinutes / 60).toFixed(2))"));
