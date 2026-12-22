@@ -215,3 +215,18 @@ test("after six worked days from a compensatory rest, the next plain turns becom
  assert.equal(result.find(x=>x.date==="2026-12-25").rest_worked,false);
  assert.equal(result.find(x=>x.date==="2026-12-26").rest_worked,false);
 });
+
+
+test("the day after an identified weekly rest is compensatory, then six workdays restart the cycle", () => {
+ const shifts = [
+  {date:"2026-12-07",type:"riposo",rest_role:"weekly_rest",cycle_basis:"explicit_pdf"},
+  {date:"2026-12-08",type:"turno"},
+  ...["2026-12-09","2026-12-10","2026-12-11","2026-12-12","2026-12-13","2026-12-14"].map(date=>({date,type:"turno",start_time:"06:00",end_time:"14:00"})),
+  {date:"2026-12-15",type:"turno"},
+  {date:"2026-12-16",type:"turno"}
+ ];
+ const result=classifyGpgRestDays(shifts);
+ assert.equal(result.find(x=>x.date==="2026-12-08").rest_role,"compensatory_rest");
+ assert.equal(result.find(x=>x.date==="2026-12-15").rest_role,"weekly_rest");
+ assert.equal(result.find(x=>x.date==="2026-12-16").rest_role,"compensatory_rest");
+});
