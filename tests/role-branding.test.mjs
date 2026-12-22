@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.700"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.700'));
+  assert.ok(html.includes('const APP_VER="3.701"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.701'));
 });
 
 
@@ -231,4 +231,11 @@ test("il riepilogo riconosce i ruoli dei riposi lavorati settimanali e compensat
 test("mergeTurni conserva le prove di riposo lavorato e il ruolo sulle righe duplicate", () => {
   assert.ok(html.includes('"is_rest_not_enjoyed","rest_worked","has_meal_voucher"'));
   assert.ok(html.includes('if(s.rest_role){if(!m.rest_role)m.rest_role=s.rest_role;else if(m.rest_role!==s.rest_role)m.rest_role="conflict"}'));
+});
+
+
+test("l’importazione PDF conserva la causale del riposo già confermata dall’utente", () => {
+  assert.ok(html.includes("const preservedRestRole=String(existing.rest_role||\"\")"));
+  assert.ok(html.includes("rest_role:incoming.rest_role||preservedRestRole"));
+  assert.ok(html.includes("if(preservedUserRest){existing.rest_worked=true"));
 });
