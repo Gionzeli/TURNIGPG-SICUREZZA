@@ -181,3 +181,17 @@ test("explicit evidence marks compensatory rest as worked and keeps it distinct"
  assert.equal(result[0].rest_role,"compensatory_rest");
  assert.equal(result[0].rest_worked,true);
 });
+
+
+test("explicit December confirmations distinguish weekly rest from compensatory rest and preserve the original turno", () => {
+ const result = classifyGpgRestDays([
+  {date:"2026-12-07",type:"turno",start_time:"18:00",end_time:"06:00"},
+  {date:"2026-12-08",type:"turno"},
+  {date:"2026-12-15",type:"turno",start_time:"23:59",end_time:"08:00"},
+  {date:"2026-12-17",type:"turno",start_time:"18:00",end_time:"06:00"},
+  {date:"2026-12-18",type:"turno"}
+ ], {confirmedWorkedRestDates:["2026-12-07","2026-12-17"],confirmedCompensatoryRestDates:["2026-12-08","2026-12-18"]});
+ assert.deepEqual(result.map(x=>x.rest_role),["weekly_rest","compensatory_rest",undefined,"weekly_rest","compensatory_rest"]);
+ assert.deepEqual(result.map(x=>x.rest_worked),[true,true,undefined,true,true]);
+ assert.ok(result.every(x=>x.type==="turno"));
+});
