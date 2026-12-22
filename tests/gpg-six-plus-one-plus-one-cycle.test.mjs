@@ -72,6 +72,7 @@ test("counts six worked days between compensatory rest and the next worked weekl
  assert.deepEqual(result.cycles.map(c=>c.workedDates.length),[6,6,6]);
  assert.equal(result.cycles[0].seventhDate,"2026-12-07");
  assert.equal(result.cycles[1].seventhDate,"2026-12-17");
+ assert.equal(result.cycles[1].seventhWorked,false);
  assert.equal(result.cycles[1].eighthDate,"2026-12-18");
  assert.equal(result.cycles[2].seventhDate,"2026-12-25");
 });
