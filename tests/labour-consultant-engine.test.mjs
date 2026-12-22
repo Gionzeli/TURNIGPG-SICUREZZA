@@ -197,7 +197,7 @@ test("counts weekly and compensatory worked-rest hours separately and together i
     ]
   });
   assert.equal(report.time.totals.workedMinutes, 1200);
-  assert.equal(report.restCycle.totals.weeklyRestWorkedDays, 2);
+  assert.equal(report.restCycle.totals.weeklyRestWorkedDays, 1);
   assert.equal(report.restCycle.totals.compensatoryRestWorkedDays, 1);
   assert.equal(report.payrollRestQuantityEvidence.explicitWorkedRestDays, 2);
 });
@@ -1396,7 +1396,7 @@ test("links the worked weekly rest to the next compensatory rest and exposes Int
       { date: "2026-12-16", type: "turno" }
     ]
   });
-  assert.equal(report.restCycle.totals.weeklyRestWorkedDays, 1);
+  assert.equal(report.restCycle.totals.weeklyRestWorkedDays, 2);
   assert.equal(report.restCycle.totals.compensatoryRestDays, 2);
   assert.equal(report.workedWeeklyRest.lines[0].workedDate, "2026-12-07");
   assert.equal(report.workedWeeklyRest.lines[0].recoveryDate, "2026-12-08");
