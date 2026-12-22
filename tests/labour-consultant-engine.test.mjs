@@ -1379,3 +1379,27 @@ test("compares official gross, withholding and net totals with the previous arch
 });
 
 test("includes explicitly marked not-enjoyed weekly or compensatory rest in worked time",()=>{const report=buildLabourConsultantReport({section:"gpg",level:"4",competenceDate:"2026-12-01",shifts:[{date:"2026-12-05",type:"riposo",rest_role:"weekly_rest",is_rest_not_enjoyed:true,start_time:"06:00",end_time:"18:00",hours:12},{date:"2026-12-13",type:"riposo_compensativo",rest_role:"compensatory_rest",is_rest_not_enjoyed:true,start_time:"06:00",end_time:"14:00",hours:8}]});assert.equal(report.time.totals.workedMinutes,1200);assert.equal(report.restCycle.totals.weeklyRestWorkedDays,1);assert.equal(report.restCycle.totals.compensatoryRestWorkedDays,1);});
+
+
+test("links the worked weekly rest to the next compensatory rest and exposes Internet research only as a source workflow", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2026-12-22",
+    scheduleSystem: "6+1+1",
+    shifts: [
+      { date: "2026-12-07", type: "turno", start_time: "18:00", end_time: "06:00", hours: 12 },
+      { date: "2026-12-08", type: "turno" },
+      { date: "2026-12-15", type: "turno", start_time: "23:59", end_time: "08:00", hours: 8.02 },
+      { date: "2026-12-17", type: "turno" },
+      { date: "2026-12-18", type: "turno" }
+    ]
+  });
+  assert.equal(report.restCycle.totals.weeklyRestWorkedDays, 1);
+  assert.equal(report.restCycle.totals.compensatoryRestDays, 2);
+  assert.equal(report.workedWeeklyRest.lines[0].workedDate, "2026-12-07");
+  assert.equal(report.workedWeeklyRest.lines[0].recoveryDate, "2026-12-08");
+  assert.equal(report.workedWeeklyRest.lines[0].status, "pending_daily_rate");
+  assert.equal(report.referenceLibrary.internetResearch.noAiAgent, true);
+  assert.ok(report.referenceLibrary.internetResearch.links.some(link => link.id === "cnel"));
+});
