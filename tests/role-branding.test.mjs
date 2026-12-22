@@ -225,7 +225,7 @@ test("Consulente distingue le anomalie retributive dalle verifiche documentali",
 
 
 test("il riepilogo riconosce i ruoli dei riposi lavorati settimanali e compensativi", () => {
-  assert.ok(html.includes('(WORK.includes(s.type)&&["weekly_rest","compensatory_rest"].includes(s.rest_role))'));
+  assert.ok(html.includes('(["weekly_rest","compensatory_rest"].includes(s.rest_role)&&!!s.start_time&&!!s.end_time&&Number(s.hours)>0)'));
 });
 
 test("mergeTurni conserva le prove di riposo lavorato e il ruolo sulle righe duplicate", () => {
