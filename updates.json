@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.708",
+    "date": "2026-12-22",
+    "title": "Corretto il riconoscimento del riposo lavorato nel riepilogo ore",
+    "description": "Il riepilogo principale riconosce il 7 e il 15 dicembre come riposi settimanali lavorati; il 17 dicembre resta composto dai normali turni registrati e non viene conteggiato come riposo lavorato. Aggiunto un test automatico specifico per impedire il ritorno dell’errore. Dati locali e configurazioni Turni/Busta paga non vengono modificati."
+  },
+  {
     "version": "3.707",
     "date": "2026-12-22",
     "title": "Consulente: spiegazione dei due archivi e aggiornamento versioni",
