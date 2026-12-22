@@ -341,6 +341,22 @@ export function buildLabourConsultantReport({
     throw new TypeError("shifts, attendance and salaryComponents must be arrays");
   }
 
+  // Consultazione obbligatoria dell'archivio prima di qualsiasi calcolo.
+  const contractKnowledge = ccnl === "HV17"
+    ? searchHv17Archive({
+        query: "regole contrattuali retribuzione orario straordinario riposo settimanale riposo compensativo ferie permessi indennita notturno domenicale festivo",
+        section, level, date: competenceDate,
+        article: "CCNL HV17 6+1+1 art. 68 art. 73 art. 74 art. 75 art. 108 art. 113 art. 115"
+      })
+    : { searched: false, status: "not_applicable", results: [], externalResearchRequired: false };
+  const internetResearchLinks = contractKnowledge.externalResearchRequired
+    ? buildHv17InternetResearchLinks({
+        query: "regole contrattuali retribuzione orario straordinario riposo settimanale riposo compensativo",
+        article: "CCNL HV17 6+1+1 art. 68 art. 73",
+        section, date: competenceDate
+      })
+    : [];
+
   const applicableKnowledgeRules = ccnl === "HV17"
     ? applicableHv17KnowledgeRules({ section, level, date: competenceDate })
     : [];
@@ -380,8 +396,6 @@ export function buildLabourConsultantReport({
     ? classifyGpgRestDays(serviceClassifiedShifts, { confirmedWorkedRestDates, confirmedWeeklyRestDates, confirmedCompensatoryRestDates })
     : [];
   const gpgCycleAnalysis = section === "gpg" ? analyzeGpgSixPlusOnePlusOne(restCycle) : { status: "not_applicable", cycles: [], ambiguousDates: [] };
-  const contractKnowledge = searchHv17Archive({ query: "riposo settimanale riposo compensativo ciclo 6+1+1 maggiorazione", section, level, date: competenceDate, article: "art. 73 art. 68" });
-  const internetResearchLinks = contractKnowledge.externalResearchRequired ? buildHv17InternetResearchLinks({ query: "riposo settimanale lavorato riposo compensativo ciclo 6+1+1 maggiorazione", article: "CCNL HV17 art. 73 art. 68", section, date: competenceDate }) : [];
   // The source PDF can split one calendar day into multiple postazioni.
   // Rest-cycle totals must count dates, not rows/segments.
   const datesForRole = role => [...new Set(restCycle
@@ -958,6 +972,7 @@ export function buildLabourConsultantReport({
         mode: "local_evidence_first_archive_assisted",
         priority: ["documenti individuali archiviati: cedolino, statino, turni e conferme esplicite", "regole HV17 e fonti fiscali/previdenziali già presenti nell’archivio locale versionato", "ricerca esterna soltanto se l’archivio non risolve il dubbio o una fonte risulta superata/discordante"],
         mandatoryArchiveLookupBeforeUnknown: true,
+        archiveConsultationCompletedBeforeCalculations: true,
         useDocumentsFor: ["interpretare codici e voci paga", "verificare articoli, maggiorazioni, divisori e decorrenze", "riconciliare imponibili, trattenute, ratei e istituti contrattuali"],
         neverUseReferencePdfAsWorkerEvidence: true,
         neverInventMissingWorkerData: true,
