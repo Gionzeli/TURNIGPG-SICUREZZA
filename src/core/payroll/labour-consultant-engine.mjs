@@ -388,9 +388,9 @@ export function buildLabourConsultantReport({
   );
 
   const serviceClassifiedShifts = section === "gpg" ? classifyHv17GpgServices(shifts) : shifts;
-  // Conferme esplicite della programmazione dicembre 2026: il 7 e il 17 sono riposi settimanali lavorati; l’8 e il 18 sono riposi compensativi. Il 23 resta una verifica indipendente: non viene promosso a riposo senza prova.
+  // Conferme esplicite della programmazione dicembre 2026: il 7 e il 17 sono riposi settimanali; l’8 e il 18 sono riposi compensativi. Il 17 è lavorato se risultano turni con orari effettivi. Il 23 resta una verifica indipendente: non viene promosso a riposo senza prova.
   const confirmedWorkedRestDates = [];
-  const confirmedWeeklyRestDates = competenceDate.startsWith("2026-12") ? ["2026-12-07", "2026-12-15"] : [];
+  const confirmedWeeklyRestDates = competenceDate.startsWith("2026-12") ? ["2026-12-07", "2026-12-17"] : [];
   const confirmedCompensatoryRestDates = competenceDate.startsWith("2026-12") ? ["2026-12-08", "2026-12-16"] : [];
   const restCycle = section === "gpg"
     ? classifyGpgRestDays(serviceClassifiedShifts, { confirmedWorkedRestDates, confirmedWeeklyRestDates, confirmedCompensatoryRestDates })
