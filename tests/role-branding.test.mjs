@@ -42,18 +42,29 @@ test("la coerenza tra turni lavorati e causali di riposo viene verificata anche 
   assert.ok(html.includes('["riposo","riposo_compensativo"].includes(x.type)'));
 });
 
-test("7, 15 e 23 dicembre sono riposi lavorati confermati anche se il calendario li salva come Turno", () => {
-  const dates = ["2026-12-07", "2026-12-15", "2026-12-23"];
-  const shifts = dates.map((date, index) => ({ id: "confirmed-" + index, date, type: "turno", start_time: "18:00", end_time: index === 1 ? "08:00" : "06:00", hours: index === 1 ? 8.02 : 12 }))
-    .concat([{ id: "ordinary", date: "2026-12-24", type: "turno", start_time: "06:00", end_time: "14:00", hours: 8 }]);
-  const classified = classifyGpgRestDays(shifts, { confirmedWorkedRestDates: dates });
-  for (const date of dates) {
-    const shift = classified.find(item => item.date === date);
-    assert.equal(shift.type, "turno", "la causale originale resta invariata");
-    assert.equal(shift.rest_worked, true);
-    assert.equal(shift.rest_role, "rest_unspecified", "non inventa settimanale o compensativo");
-  }
-  assert.equal(classified.find(item => item.date === "2026-12-24").rest_worked, undefined);
+test("il 7 è riposo settimanale lavorato; 8 e 18 compensativi; 17 riposo settimanale non presunto lavorato", () => {
+  const shifts = [
+    { id:"weekly-worked", date:"2026-12-07", type:"turno", start_time:"18:00", end_time:"06:00", hours:12 },
+    { id:"compensatory-8", date:"2026-12-08", type:"turno" },
+    { id:"ordinary-15", date:"2026-12-15", type:"turno", start_time:"23:59", end_time:"08:00", hours:8.02 },
+    { id:"weekly-17", date:"2026-12-17", type:"turno" },
+    { id:"compensatory-18", date:"2026-12-18", type:"turno" },
+    { id:"ordinary-23", date:"2026-12-23", type:"turno", start_time:"18:00", end_time:"06:00", hours:12 }
+  ];
+  const classified = classifyGpgRestDays(shifts, {
+    confirmedWorkedRestDates:["2026-12-07"],
+    confirmedWeeklyRestDates:["2026-12-17"],
+    confirmedCompensatoryRestDates:["2026-12-08","2026-12-18"]
+  });
+  assert.equal(classified.find(item=>item.date==="2026-12-07").rest_role,"weekly_rest");
+  assert.equal(classified.find(item=>item.date==="2026-12-07").rest_worked,true);
+  assert.equal(classified.find(item=>item.date==="2026-12-08").rest_role,"compensatory_rest");
+  assert.equal(classified.find(item=>item.date==="2026-12-08").rest_worked,false);
+  assert.equal(classified.find(item=>item.date==="2026-12-15").rest_role,undefined);
+  assert.equal(classified.find(item=>item.date==="2026-12-17").rest_role,"weekly_rest");
+  assert.equal(classified.find(item=>item.date==="2026-12-17").rest_worked,false);
+  assert.equal(classified.find(item=>item.date==="2026-12-18").rest_role,"compensatory_rest");
+  assert.equal(classified.find(item=>item.date==="2026-12-23").rest_role,undefined);
 });
 
 test("il Consulente distingue i riposi settimanali 7 e 17 dai compensativi 8 e 18", () => {
