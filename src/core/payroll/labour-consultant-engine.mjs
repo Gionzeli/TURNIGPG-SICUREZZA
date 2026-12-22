@@ -394,7 +394,8 @@ export function buildLabourConsultantReport({
     compensatoryRestDays: compensatoryRestDates.length,
     unspecifiedRestDays: unspecifiedRestDates.length,
     weeklyRestWorkedDays: weeklyWorkedDates.length,
-    compensatoryRestWorkedDays: compensatoryWorkedDates.length
+    compensatoryRestWorkedDays: compensatoryWorkedDates.length,
+    unspecifiedRestWorkedDays: [...new Set(restCycle.filter(shift => shift.rest_role === "rest_unspecified" && shift.rest_worked === true && shift.date).map(shift => shift.date))].length
   };
 
   const classifiedShifts = section === "gpg" ? restCycle : shifts;
