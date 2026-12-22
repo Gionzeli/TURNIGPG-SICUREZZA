@@ -567,10 +567,10 @@ test("reconstructs the 6+1+1 cycle after compensatory rest and recognizes the wo
   assert.equal(report.restCycle.totals.unspecifiedRestDays, 0);
   assert.equal(report.restCycle.totals.weeklyRestWorkedDays, 1);
   assert.equal(report.restCycle.totals.compensatoryRestWorkedDays, 0);
-  assert.equal(report.payrollRestQuantityEvidence.status, "attribution_unavailable");
+  assert.equal(report.payrollRestQuantityEvidence.status, "quantity_difference");
   assert.equal(report.payrollRestQuantityEvidence.paidDays, 2);
   assert.equal(report.payrollRestQuantityEvidence.explicitWorkedRestDays, 1);
-  assert.equal(report.payrollRestQuantityEvidence.differenceDays, null);
+  assert.equal(report.payrollRestQuantityEvidence.differenceDays, 1);
   assert.equal(report.payrollRestQuantityEvidence.paidDaysAttribution, "not_inferred_from_payslip_line");
 });
 
