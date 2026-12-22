@@ -26,14 +26,14 @@ test("ogni mansione ha loghi piccoli e grandi con il proprio colore", () => {
 });
 
 
-test("il riepilogo ore riconosce il 7 e il 17 come riposi lavorati ed esclude il 15", () => {
+test("il riepilogo ore riconosce il 7 e il 15 come riposi lavorati ed esclude il 17", () => {
   const match = html.match(/const isWorkedRestShift=s=>[^;]+;/);
   assert.ok(match, "classificatore delle ore di riposo lavorato mancante");
   const isWorkedRestShift = new Function("return (" + match[0].slice("const isWorkedRestShift=".length, -1) + ")")();
   assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-07",start_time:"18:00",end_time:"06:00"}), true);
-  assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-15",start_time:"06:00",end_time:"14:00"}), false);
-  assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-17",start_time:"06:00",end_time:"14:00"}), true);
-  assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-17",start_time:"14:00",end_time:"18:00"}), true);
+  assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-15",start_time:"06:00",end_time:"14:00"}), true);
+  assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-17",start_time:"06:00",end_time:"14:00"}), false);
+  assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-17",start_time:"14:00",end_time:"18:00"}), false);
 });
 
 test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
@@ -41,8 +41,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.709"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.709'));
+  assert.ok(html.includes('const APP_VER="3.710"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.710'));
 });
 
 
@@ -53,36 +53,35 @@ test("la coerenza tra turni lavorati e causali di riposo viene verificata anche 
   assert.ok(html.includes('["riposo","riposo_compensativo"].includes(x.type)'));
 });
 
-test("il 7 e il 17 sono riposi settimanali; 8 e 18 sono compensativi", () => {
+test("il 7 e il 15 sono riposi settimanali; 8 e 16 sono compensativi", () => {
   const shifts = [
     { id:"weekly-worked-7", date:"2026-12-07", type:"turno", start_time:"18:00", end_time:"06:00", hours:12 },
     { id:"compensatory-8", date:"2026-12-08", type:"turno" },
     ...["09","10","11","12","13","14"].map(day=>({id:"ordinary-"+day,date:"2026-12-"+day,type:"turno",start_time:"06:00",end_time:"14:00",hours:8})),
-    { id:"ordinary-15", date:"2026-12-15", type:"turno", start_time:"06:00", end_time:"14:00", hours:8 },
-    { id:"ordinary-16", date:"2026-12-16", type:"turno", start_time:"06:00", end_time:"14:00", hours:8 },
-    { id:"weekly-worked-17a", date:"2026-12-17", type:"turno", start_time:"06:00", end_time:"14:00", hours:8 },
-    { id:"weekly-worked-17b", date:"2026-12-17", type:"turno", start_time:"14:00", end_time:"18:00", hours:4 },
-    { id:"compensatory-18", date:"2026-12-18", type:"turno" }
+    { id:"weekly-worked-15", date:"2026-12-15", type:"turno", start_time:"06:00", end_time:"14:00", hours:8 },
+    { id:"compensatory-16", date:"2026-12-16", type:"turno" },
+    { id:"ordinary-17", date:"2026-12-17", type:"turno", start_time:"06:00", end_time:"14:00", hours:8 }
   ];
   const classified = classifyGpgRestDays(shifts, {
-    confirmedWeeklyRestDates:["2026-12-07","2026-12-17"],
-    confirmedCompensatoryRestDates:["2026-12-08","2026-12-18"]
+    confirmedWeeklyRestDates:["2026-12-07","2026-12-15"],
+    confirmedCompensatoryRestDates:["2026-12-08","2026-12-16"]
   });
   assert.equal(classified.find(item=>item.date==="2026-12-07").rest_role,"weekly_rest");
   assert.equal(classified.find(item=>item.date==="2026-12-07").rest_worked,true);
   assert.equal(classified.find(item=>item.date==="2026-12-08").rest_role,"compensatory_rest");
   assert.equal(classified.find(item=>item.date==="2026-12-08").rest_worked,false);
-  assert.equal(classified.find(item=>item.date==="2026-12-15").rest_role,"workday");
-  assert.equal(classified.find(item=>item.date==="2026-12-17").rest_role,"weekly_rest");
-  assert.equal(classified.find(item=>item.date==="2026-12-17").rest_worked,true);
-  assert.equal(classified.find(item=>item.date==="2026-12-18").rest_role,"compensatory_rest");
-  assert.equal(classified.find(item=>item.date==="2026-12-18").rest_worked,false);
+  assert.equal(classified.find(item=>item.date==="2026-12-15").rest_role,"weekly_rest");
+  assert.equal(classified.find(item=>item.date==="2026-12-15").rest_worked,true);
+  assert.equal(classified.find(item=>item.date==="2026-12-16").rest_role,"compensatory_rest");
+  assert.equal(classified.find(item=>item.date==="2026-12-16").rest_worked,false);
+  assert.equal(classified.find(item=>item.date==="2026-12-17").rest_role,"workday");
+  assert.equal(classified.find(item=>item.date==="2026-12-17").rest_worked,false);
 });
 
-test("il Consulente distingue i riposi settimanali 7 e 17 dai compensativi 8 e 18", () => {
+test("il Consulente distingue i riposi settimanali 7 e 15 dai compensativi 8 e 16", () => {
   const engine = readFileSync(new URL("../src/core/payroll/labour-consultant-engine.mjs", import.meta.url), "utf8");
-  assert.ok(engine.includes('["2026-12-07", "2026-12-17"]'));
-  assert.ok(engine.includes('["2026-12-08", "2026-12-18"]'));
+  assert.ok(engine.includes('["2026-12-07", "2026-12-15"]'));
+  assert.ok(engine.includes('["2026-12-08", "2026-12-16"]'));
   assert.ok(!engine.includes('"2026-12-23"'));
   assert.ok(engine.includes("workedRestHours: Number((workedRestMinutes / 60).toFixed(2))"));
   assert.ok(engine.includes("scheduledWorkedRestHours: Number((scheduledWorkedRestMinutes / 60).toFixed(2))"));
