@@ -11,6 +11,11 @@ function validDate(value) {
   const d = new Date(value + "T00:00:00.000Z");
   return !Number.isNaN(d.valueOf()) && d.toISOString().slice(0, 10) === value;
 }
+function addDays(value, count) {
+  const d = new Date(value + "T00:00:00.000Z");
+  d.setUTCDate(d.getUTCDate() + count);
+  return d.toISOString().slice(0, 10);
+}
 function previousDate(value) {
   const d = new Date(value + "T00:00:00.000Z");
   d.setUTCDate(d.getUTCDate() - 1);
@@ -60,7 +65,7 @@ export function classifyGpgRestDays(shifts = [], { confirmedWorkedRestDates = []
   }
   const priorKinds = new Map([...byDate].map(([date, rows]) => [date, kindsForDate(rows)]));
 
-  return shifts.map(shift => {
+  const classified = shifts.map(shift => {
     if (!shift || !validDate(shift.date)) return { ...shift };
     const type = String(shift.type || "").trim().toLowerCase();
     const hasWorkedRestEvidence = shift.rest_worked === true || shift.is_rest_not_enjoyed === true;
@@ -115,4 +120,65 @@ export function classifyGpgRestDays(shifts = [], { confirmedWorkedRestDates = []
     }
     return { ...shift };
   });
+
+  // Dopo ogni riposo compensativo, conta sei giornate di turno uniche.
+  // Se il calendario contiene le due date successive come semplici "turno",
+  // le classifica rispettivamente come riposo settimanale e compensativo.
+  // Le causali esplicite del PDF e le conferme già assegnate hanno precedenza.
+  const classifiedByDate = new Map();
+  classified.forEach((shift, index) => {
+    if (!shift || !validDate(shift.date)) return;
+    const indexes = classifiedByDate.get(shift.date) || [];
+    indexes.push(index);
+    classifiedByDate.set(shift.date, indexes);
+  });
+  const dates = [...classifiedByDate.keys()].sort();
+  const isGenericTurnoDay = date => {
+    const rows = (classifiedByDate.get(date) || []).map(index => classified[index]);
+    return rows.length > 0 && rows.every(row => String(row.type || "").toLowerCase() === "turno" && !row.rest_role);
+  };
+  const assignInferredRole = (date, role) => {
+    for (const index of classifiedByDate.get(date) || []) {
+      const row = classified[index];
+      classified[index] = {
+        ...row,
+        rest_role: role,
+        rest_worked: row.rest_worked === true || row.is_rest_not_enjoyed === true || Boolean(interval(row)),
+        cycle_basis: "inferred_6_plus_1_plus_1"
+      };
+    }
+  };
+  const compensatoryAnchors = dates.filter(date =>
+    (classifiedByDate.get(date) || []).some(index => classified[index].rest_role === "compensatory_rest")
+  );
+  for (const anchor of compensatoryAnchors) {
+    const workDates = [];
+    let weeklyDate = null;
+    for (const date of dates.filter(value => value > anchor)) {
+      const rows = (classifiedByDate.get(date) || []).map(index => classified[index]);
+      const roles = new Set(rows.map(row => row.rest_role).filter(Boolean));
+      if (roles.has("weekly_rest")) {
+        if (workDates.length === 6) weeklyDate = date;
+        break;
+      }
+      if (roles.has("compensatory_rest") || roles.has("rest_unspecified") || roles.has("conflict")) break;
+      if (roles.has("smonto")) continue;
+      if (rows.length && rows.every(row => String(row.type || "").toLowerCase() === "turno" && !row.rest_role)) {
+        workDates.push(date);
+        if (workDates.length === 6) {
+          weeklyDate = addDays(date, 1);
+          break;
+        }
+      }
+    }
+    if (!weeklyDate || !classifiedByDate.has(weeklyDate)) continue;
+    if (isGenericTurnoDay(weeklyDate)) assignInferredRole(weeklyDate, "weekly_rest");
+    const weeklyRows = (classifiedByDate.get(weeklyDate) || []).map(index => classified[index]);
+    const weeklyIsRecognized = weeklyRows.some(row => row.rest_role === "weekly_rest");
+    const compensatoryDate = addDays(weeklyDate, 1);
+    if (weeklyIsRecognized && isGenericTurnoDay(compensatoryDate)) {
+      assignInferredRole(compensatoryDate, "compensatory_rest");
+    }
+  }
+  return classified;
 }
