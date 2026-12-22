@@ -31,6 +31,7 @@ import { calculateHv17MonthlyFixedEntitlement, calculateHv17FixedAccrualToDate }
 import { analyzeHv17GpgPaidPauses } from "./hv17-gpg-paid-pauses.mjs";
 import { calculateHv17MonthlySupplements } from "./hv17-monthly-supplements.mjs";
 import { DOCUMENT_LEARNING_ARCHIVE } from "../../../document-learning-archive.js";
+import { searchHv17Archive, buildHv17InternetResearchLinks } from "./consultant-knowledge-retrieval.mjs";
 import { CONSULTANT_TRAINING, buildConsultantTrainingStatus } from "./consultant-training-manual.mjs";
 
 
@@ -371,14 +372,15 @@ export function buildLabourConsultantReport({
   );
 
   const serviceClassifiedShifts = section === "gpg" ? classifyHv17GpgServices(shifts) : shifts;
-  // Repair the three December roster entries saved as ordinary "turno" rows although the user confirmed worked rest.
-  const confirmedWorkedRestDates = competenceDate.startsWith("2026-12")
-    ? ["2026-12-07", "2026-12-15", "2026-12-23"]
-    : [];
+  // Conferme esplicite della programmazione dicembre 2026: il 7 e il 17 sono riposi settimanali lavorati; l’8 e il 18 sono riposi compensativi. Il 15 e il 23 non vengono promossi a riposo senza prova.
+  const confirmedWorkedRestDates = competenceDate.startsWith("2026-12") ? ["2026-12-07", "2026-12-17"] : [];
+  const confirmedCompensatoryRestDates = competenceDate.startsWith("2026-12") ? ["2026-12-08", "2026-12-18"] : [];
   const restCycle = section === "gpg"
-    ? classifyGpgRestDays(serviceClassifiedShifts, { confirmedWorkedRestDates })
+    ? classifyGpgRestDays(serviceClassifiedShifts, { confirmedWorkedRestDates, confirmedCompensatoryRestDates })
     : [];
   const gpgCycleAnalysis = section === "gpg" ? analyzeGpgSixPlusOnePlusOne(restCycle) : { status: "not_applicable", cycles: [], ambiguousDates: [] };
+  const contractKnowledge = searchHv17Archive({ query: "riposo settimanale riposo compensativo ciclo 6+1+1 maggiorazione", section, level, date: competenceDate, article: "art. 73 art. 68" });
+  const internetResearchLinks = contractKnowledge.externalResearchRequired ? buildHv17InternetResearchLinks({ query: "riposo settimanale lavorato riposo compensativo ciclo 6+1+1 maggiorazione", article: "CCNL HV17 art. 73 art. 68", section, date: competenceDate }) : [];
   // The source PDF can split one calendar day into multiple postazioni.
   // Rest-cycle totals must count dates, not rows/segments.
   const datesForRole = role => [...new Set(restCycle
@@ -925,6 +927,8 @@ export function buildLabourConsultantReport({
       scope: DOCUMENT_LEARNING_ARCHIVE.scope,
       contract: DOCUMENT_LEARNING_ARCHIVE.contract,
       repositoryArchive: DOCUMENT_LEARNING_ARCHIVE.repositoryArchive,
+      contractKnowledgeLookup: contractKnowledge,
+      internetResearch: { enabled: true, mode: "manual_verified_source_import", noAiAgent: true, links: internetResearchLinks, instructions: "Aprire le fonti esterne solo se l’archivio locale non risolve il dubbio; verificare il testo ufficiale, la decorrenza e la sezione prima di aggiungere una nuova regola versionata." },
       knowledgeBase: DOCUMENT_LEARNING_ARCHIVE.knowledgeBase,
       authoritySeparation: DOCUMENT_LEARNING_ARCHIVE.authoritySeparation,
       sourceRegister: DOCUMENT_LEARNING_ARCHIVE.knowledgeBase.sourceRegister,
