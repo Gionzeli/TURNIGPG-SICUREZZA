@@ -25,13 +25,24 @@ test("ogni mansione ha loghi piccoli e grandi con il proprio colore", () => {
   }
 });
 
+
+test("il riepilogo ore riconosce il 15 come riposo lavorato e non promuove il 17", () => {
+  const match = html.match(/const isWorkedRestShift=s=>[^;]+;/);
+  assert.ok(match, "classificatore delle ore di riposo lavorato mancante");
+  const isWorkedRestShift = new Function("return (" + match[0].slice("const isWorkedRestShift=".length, -1) + ")")();
+  assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-07",start_time:"18:00",end_time:"06:00"}), true);
+  assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-15",start_time:"06:00",end_time:"14:00"}), true);
+  assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-17",start_time:"06:00",end_time:"14:00"}), false);
+  assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-17",start_time:"14:00",end_time:"18:00"}), false);
+});
+
 test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
   assert.ok(html.includes('document.querySelectorAll("svg.lgbig use").forEach(use=>use.setAttribute("href",identity.bigSymbol))'));
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.707"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.707'));
+  assert.ok(html.includes('const APP_VER="3.708"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.708'));
 });
 
 
@@ -109,8 +120,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.707"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.707"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.708"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.708"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -290,4 +301,4 @@ test("la cronologia normalizza sia il formato nuovo sia quello storico",()=>{
   assert.ok(html.includes('b:String(u.b??u.description??"")'));
 });
 
-test("la versione 3.707 prevale sulla vecchia 3.7001 nella cronologia",()=>{assert.ok(html.includes("ver=u=>Number(u.v)||0"));assert.ok(html.includes(".sort((x,y)=>ver(y)-ver(x)"));});
+test("la versione 3.708 prevale sulla vecchia 3.7001 nella cronologia",()=>{assert.ok(html.includes("ver=u=>Number(u.v)||0"));assert.ok(html.includes(".sort((x,y)=>ver(y)-ver(x)"));});
