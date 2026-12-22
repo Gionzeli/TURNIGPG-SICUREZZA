@@ -3,7 +3,7 @@
     "version": "3.705",
     "date": "2026-12-22",
     "title": "Consulente: ciclo 6+1+1 deterministico e archivio consultabile",
-    "description": "Il ciclo conta sei giornate effettivamente lavorate, poi riposo settimanale e riposo compensativo; dopo il compensativo riparte da zero. Dicembre distingue 7/17 riposi settimanali lavorati e 8/18 compensativi, senza classificare il 15 o il 23 come riposi. Il Consulente consulta obbligatoriamente l’archivio locale prima dei calcoli e prepara ricerche Internet su fonti istituzionali quando serve aggiornare le regole; nessun agente AI."
+    "description": "Il ciclo conta sei giornate effettivamente lavorate, poi riposo settimanale e riposo compensativo; dopo il compensativo riparte da zero. A dicembre il 7 è confermato come riposo settimanale lavorato; il 17 è classificato come riposo settimanale e risulta lavorato solo se i turni ne documentano la prestazione. L’8 e il 18 sono compensativi. Il 15 e il 23 non vengono classificati come riposi senza prova. Il Consulente consulta l’archivio locale prima dei calcoli e prepara ricerche Internet su fonti istituzionali quando serve aggiornare le regole; nessun agente AI."
   },
   {
     "version": "3.704",
