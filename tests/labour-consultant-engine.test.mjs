@@ -524,7 +524,7 @@ test("consultant report uses the same generic-rest rule after night and morning 
 });
 
 
-test("reconciles the real Securpol September rest cycle without inventing worked rest days", () => {
+test("reconstructs the 6+1+1 cycle after compensatory rest and recognizes the worked weekly rest", () => {
   const report = buildLabourConsultantReport({
     section: "gpg",
     level: "4",
@@ -561,15 +561,15 @@ test("reconciles the real Securpol September rest cycle without inventing worked
       ]
     }
   });
-  assert.equal(report.restCycle.totals.weeklyRestDays, 2);
+  assert.equal(report.restCycle.totals.weeklyRestDays, 3);
   assert.equal(report.restCycle.totals.compensatoryRestDays, 4);
   assert.equal(report.restCycle.totals.smontoDays, 0);
   assert.equal(report.restCycle.totals.unspecifiedRestDays, 0);
-  assert.equal(report.restCycle.totals.weeklyRestWorkedDays, 0);
+  assert.equal(report.restCycle.totals.weeklyRestWorkedDays, 1);
   assert.equal(report.restCycle.totals.compensatoryRestWorkedDays, 0);
   assert.equal(report.payrollRestQuantityEvidence.status, "attribution_unavailable");
   assert.equal(report.payrollRestQuantityEvidence.paidDays, 2);
-  assert.equal(report.payrollRestQuantityEvidence.explicitWorkedRestDays, 0);
+  assert.equal(report.payrollRestQuantityEvidence.explicitWorkedRestDays, 1);
   assert.equal(report.payrollRestQuantityEvidence.differenceDays, null);
   assert.equal(report.payrollRestQuantityEvidence.paidDaysAttribution, "not_inferred_from_payslip_line");
 });
