@@ -41,9 +41,13 @@ export function reconcileWorkedRestQuantityEvidence({
   const workedCompensatoryDates = [...new Set(shifts
     .filter(shift => shift?.rest_role === "compensatory_rest" && (shift?.rest_worked === true || shift?.type === "riposo_compensativo_lavorato"))
     .map(shift => shift.date).filter(Boolean))].sort();
+  const workedUnspecifiedDates = [...new Set(shifts
+    .filter(shift => shift?.rest_role === "rest_unspecified" && (shift?.rest_worked === true || shift?.is_rest_not_enjoyed === true))
+    .map(shift => shift.date).filter(Boolean))].sort();
   const workedWeekly = workedWeeklyDates.length;
   const workedCompensatory = workedCompensatoryDates.length;
-  const dates = [...new Set([...workedWeeklyDates, ...workedCompensatoryDates])].sort();
+  // Count explicitly marked but unclassified rest days without assigning a false role.
+  const dates = [...new Set([...workedWeeklyDates, ...workedCompensatoryDates, ...workedUnspecifiedDates])].sort();
   const explicitWorkedDays = dates.length;
   const conflictingRoleDates = workedWeeklyDates.filter(date => workedCompensatoryDates.includes(date));
   let status = "no_paid_line";
@@ -65,6 +69,7 @@ export function reconcileWorkedRestQuantityEvidence({
     paidDays: paidQuantity,
     explicitWorkedWeeklyRestDays: workedWeekly,
     explicitWorkedCompensatoryRestDays: workedCompensatory,
+    explicitWorkedUnspecifiedRestDays: workedUnspecifiedDates.length,
     explicitWorkedRestDays: explicitWorkedDays,
     explicitWorkedRestDates: dates,
     conflictingRoleDates,
