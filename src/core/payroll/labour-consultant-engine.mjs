@@ -550,14 +550,30 @@ export function buildLabourConsultantReport({
       })
     : null;
   const inferredRestByDate = new Map();
+  const compensatoryDates = [...new Set(restCycle
+    .filter(item => item?.rest_role === "compensatory_rest" && item.date)
+    .map(item => item.date))].sort();
+  const weeklyDates = [...new Set(restCycle
+    .filter(item => item?.rest_role === "weekly_rest" && item.date)
+    .map(item => item.date))].sort();
+  const dailyDivisor = applicableKnowledgeRules.find(rule => rule.id === "HV17-ART115-DIVISORI")?.divisors?.daily || null;
+  const verifiedDailyRateCents = salary.status === "complete" && Number.isSafeInteger(salary.fixedMonthlyCents) && Number.isFinite(dailyDivisor) && dailyDivisor > 0
+    ? Math.round(salary.fixedMonthlyCents / dailyDivisor)
+    : null;
   for (const shift of restCycle.filter(item => item && item.rest_role === "weekly_rest" && item.rest_worked === true && item.date)) {
     const current = inferredRestByDate.get(shift.date) || {
       workedDate: shift.date, restRole: "weekly_rest", worked: true,
       recoveryCandidates: new Set(), rateCandidates: new Set()
     };
-    const recovery = shift.recovery_date || shift.recoveryDate || null;
-    const rate = shift.daily_rate_cents ?? shift.dailyRateCents ?? null;
-    if (recovery) current.recoveryCandidates.add(recovery);
+    const explicitRecovery = shift.recovery_date || shift.recoveryDate || null;
+    const inferredRecoveryCandidates = compensatoryDates.filter(date => {
+      const days = Math.round((Date.parse(date + "T00:00:00.000Z") - Date.parse(shift.date + "T00:00:00.000Z")) / 86400000);
+      const interveningWeeklyRest = weeklyDates.some(weeklyDate => weeklyDate > shift.date && weeklyDate < date);
+      return days >= 0 && days <= 7 && !interveningWeeklyRest;
+    });
+    if (explicitRecovery) current.recoveryCandidates.add(explicitRecovery);
+    else if (inferredRecoveryCandidates.length === 1) current.recoveryCandidates.add(inferredRecoveryCandidates[0]);
+    const rate = shift.daily_rate_cents ?? shift.dailyRateCents ?? verifiedDailyRateCents;
     if (rate !== null) current.rateCandidates.add(rate);
     inferredRestByDate.set(shift.date, current);
   }
