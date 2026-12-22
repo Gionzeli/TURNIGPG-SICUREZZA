@@ -1,5 +1,11 @@
 [
   {
+    "version": "3.706",
+    "date": "2026-12-22",
+    "title": "Consulente: ciclo 6+1+1 automatico, maggiorazioni e archivio consultabile",
+    "description": "Ricostruzione per giornate effettivamente lavorate: dopo il riposo settimanale riconosce il compensativo; dopo il compensativo conta sei giornate e riconosce il nuovo riposo settimanale, quindi il nuovo compensativo. Distingue riposo settimanale lavorato e compensativo lavorato, collega il recupero documentato e applica la maggiorazione solo con regola e paga giornaliera verificate. La ricerca nell’archivio HV17 avviene prima dei calcoli; se manca una regola, il report apre ricerche Internet su CNEL, Normattiva, Gazzetta Ufficiale e fonti di settore. Nessun agente AI o Gemini."
+  },
+  {
     "version": "3.705",
     "date": "2026-12-22",
     "title": "Consulente: ciclo 6+1+1 deterministico e archivio consultabile",
