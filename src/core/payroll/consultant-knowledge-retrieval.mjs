@@ -12,34 +12,64 @@ function tokens(value) {
   return normalize(value).split(/[^a-z0-9]+/).filter(token => token.length > 2);
 }
 export function searchHv17Archive({ query = "", section = null, level = null, date = null, article = null } = {}) {
-  const rules = DOCUMENT_LEARNING_ARCHIVE.knowledgeBase?.rules || [];
+  const archive = DOCUMENT_LEARNING_ARCHIVE;
+  const rules = archive.knowledgeBase?.rules || [];
+  const sourceRegister = archive.sourceRegister || archive.knowledgeBase?.sourceRegister || [];
+  const repository = archive.repositoryArchive || {};
+  const documents = [
+    ...(Array.isArray(repository.primaryDocuments) ? repository.primaryDocuments : []),
+    ...(Array.isArray(repository.supportingDocuments) ? repository.supportingDocuments : [])
+  ];
   const queryTokens = new Set(tokens([query, article].filter(Boolean).join(" ")));
-  const matches = rules.map(rule => {
-    const haystack = tokens([rule.id, rule.topic, rule.article, rule.scope, rule.condition, rule.rule, rule.guardrail, rule.status].filter(Boolean).join(" "));
-    const score = haystack.reduce((sum, token) => sum + (queryTokens.has(token) ? 1 : 0), 0);
+  const scoreOf = value => tokens(value).reduce((sum, token) => sum + (queryTokens.has(token) ? 1 : 0), 0);
+  const ruleResults = rules.map(rule => {
+    const score = scoreOf([rule.id, rule.topic, rule.article, rule.scope, rule.condition, rule.rule, rule.guardrail, rule.status].filter(Boolean).join(" "));
     const dateOk = (!date || (!rule.effectiveFrom || date >= rule.effectiveFrom) && (!rule.effectiveTo || date <= rule.effectiveTo));
     const sectionText = normalize([rule.scope, rule.topic].filter(Boolean).join(" "));
-    const sectionOk = !section || section === "gpg" || !/(gpg|fiduciari|portierato|sicurezza)/.test(sectionText) ||
+    const sectionOk = !section || !/(gpg|fiduciari|portierato|sicurezza)/.test(sectionText) ||
       (section === "gpg" ? /gpg|tecnico-operativo|vigilanza privata/.test(sectionText) :
        section === "security" ? /fiduciari|sicurezza/.test(sectionText) : /portierato|fiduciari/.test(sectionText));
     const levelOk = !level || !rule.levels || rule.levels.includes(String(level));
     return { rule, score, applicable: dateOk && sectionOk && levelOk };
   }).filter(item => item.applicable && (queryTokens.size === 0 || item.score > 0))
     .sort((a,b) => b.score - a.score);
-  const results = matches.map(({rule,score}) => ({
-    id: rule.id, article: rule.article || null, topic: rule.topic || null,
-    condition: rule.condition || null, formula: rule.formula || null,
-    amount: rule.amount || rule.amounts || null, status: rule.status || null,
-    source: rule.source || null, sources: rule.sources || [], score
-  }));
+  const sourceResults = sourceRegister.map(source => ({
+    kind: "source", id: source.id, title: source.type || source.publisher || source.id,
+    publisher: source.publisher || null, url: source.url || null, use: source.use || null,
+    score: scoreOf([source.id, source.publisher, source.type, source.use].filter(Boolean).join(" "))
+  })).filter(item => queryTokens.size === 0 || item.score > 0).sort((a,b) => b.score-a.score);
+  const documentResults = documents.map(document => ({
+    kind: "document", id: document.id, title: document.title || document.id,
+    date: document.date || null, path: document.path || null, url: document.url || null,
+    status: document.status || null,
+    score: scoreOf([document.id, document.title, document.date, document.path].filter(Boolean).join(" "))
+  })).filter(item => queryTokens.size === 0 || item.score > 0).sort((a,b) => b.score-a.score);
+  const results = [
+    ...ruleResults.map(({rule,score}) => ({
+      kind: "rule", id: rule.id, article: rule.article || null, topic: rule.topic || null,
+      condition: rule.condition || null, formula: rule.formula || null,
+      amount: rule.amount || rule.amounts || null, status: rule.status || null,
+      source: rule.source || null, sources: rule.sources || [], score
+    })),
+    ...sourceResults,
+    ...documentResults
+  ].sort((a,b) => b.score-a.score);
   return {
-    archiveId: DOCUMENT_LEARNING_ARCHIVE.id,
-    archiveVersion: DOCUMENT_LEARNING_ARCHIVE.version,
+    archiveId: archive.id,
+    archiveVersion: archive.version,
     searched: true,
     query, section, level, date,
+    searchedCollections: ["knowledgeBase.rules", "sourceRegister", "repositoryArchive.primaryDocuments", "repositoryArchive.supportingDocuments", "manifest", "catalog"],
+    archiveLocations: {
+      manifestUrl: repository.manifestUrl || null,
+      catalogUrl: repository.catalogUrl || null,
+      primaryFolderUrl: repository.primaryFolderUrl || null,
+      supportingFolderUrl: repository.supportingFolderUrl || null
+    },
     results,
+    ruleResults: ruleResults.map(({rule,score}) => ({ id: rule.id, article: rule.article || null, topic: rule.topic || null, status: rule.status || null, source: rule.source || null, score })),
     status: results.length ? "archive_matches_found" : "archive_no_match",
-    externalResearchRequired: results.length === 0 || results.some(item => /discord|da confermare|incompleto/i.test(item.status || ""))
+    externalResearchRequired: ruleResults.length === 0 || ruleResults.some(item => /discord|da confermare|incompleto/i.test(item.rule.status || ""))
   };
 }
 export function buildHv17InternetResearchLinks({ query = "", article = "", section = "", date = "" } = {}) {
