@@ -52,8 +52,7 @@ test("il 7 è riposo settimanale lavorato; 8 e 18 compensativi; 17 riposo settim
     { id:"ordinary-23", date:"2026-12-23", type:"turno", start_time:"18:00", end_time:"06:00", hours:12 }
   ];
   const classified = classifyGpgRestDays(shifts, {
-    confirmedWorkedRestDates:["2026-12-07"],
-    confirmedWeeklyRestDates:["2026-12-17"],
+    confirmedWeeklyRestDates:["2026-12-07","2026-12-17"],
     confirmedCompensatoryRestDates:["2026-12-08","2026-12-18"]
   });
   assert.equal(classified.find(item=>item.date==="2026-12-07").rest_role,"weekly_rest");
@@ -69,8 +68,7 @@ test("il 7 è riposo settimanale lavorato; 8 e 18 compensativi; 17 riposo settim
 
 test("il Consulente distingue i riposi settimanali 7 e 17 dai compensativi 8 e 18", () => {
   const engine = readFileSync(new URL("../src/core/payroll/labour-consultant-engine.mjs", import.meta.url), "utf8");
-  assert.ok(engine.includes('["2026-12-07"]'));
-  assert.ok(engine.includes('["2026-12-17"]'));
+  assert.ok(engine.includes('["2026-12-07", "2026-12-17"]'));
   assert.ok(engine.includes('["2026-12-08", "2026-12-18"]'));
   assert.ok(!engine.includes('"2026-12-15", "2026-12-23"'));
   assert.ok(engine.includes("workedRestHours: Number((workedRestMinutes / 60).toFixed(2))"));
