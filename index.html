@@ -1594,7 +1594,7 @@ else{
     Number(existing.hours||0)!==Number(incoming.hours||0)||String(existing.absenceLabel||"")!==incoming.absenceLabel||
     String(existing.durationUnit||"")!==incoming.durationUnit||String(existing.rest_role||"")!==incoming.rest_role||String(existing.cycle_basis||"")!==incoming.cycle_basis;
    if(changed){
-    Object.assign(existing,{type,post,start_time:start,end_time:end,is_night:incoming.is_night,is_sunday:incoming.is_sunday,is_piantonato:incoming.is_piantonato,is_rest_not_enjoyed:incoming.is_rest_not_enjoyed,hours:incoming.hours,absenceLabel:incoming.absenceLabel,durationUnit:incoming.durationUnit,rest_role:incoming.rest_role,cycle_basis:incoming.cycle_basis});
+    const preservedRestRole=String(existing.rest_role||"");const preservedCycleBasis=String(existing.cycle_basis||"");const preservedUserRest=existing.rest_confirmation_source==="user"&&!!preservedRestRole;Object.assign(existing,{type,post,start_time:start,end_time:end,is_night:incoming.is_night,is_sunday:incoming.is_sunday,is_piantonato:incoming.is_piantonato,is_rest_not_enjoyed:incoming.is_rest_not_enjoyed||!!preservedRestRole,hours:incoming.hours,absenceLabel:incoming.absenceLabel,durationUnit:incoming.durationUnit,rest_role:incoming.rest_role||preservedRestRole,cycle_basis:incoming.cycle_basis||preservedCycleBasis});if(preservedUserRest){existing.rest_worked=true;existing.rest_role=preservedRestRole;existing.cycle_basis=preservedCycleBasis;}
     corrected.push(existing);correctedCount++;
    }else {duplicateCount++;alreadyPresent.push({...existing});}
    continue;
