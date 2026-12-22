@@ -258,3 +258,5 @@ test("la cronologia normalizza sia il formato nuovo sia quello storico",()=>{
   assert.ok(html.includes('t:String(u.t??u.title??"")'));
   assert.ok(html.includes('b:String(u.b??u.description??"")'));
 });
+
+test("la versione 3.702 prevale sulla vecchia 3.7001 nella cronologia",()=>{assert.ok(html.includes("ver=u=>Number(u.v)||0"));assert.ok(html.includes(".sort((x,y)=>ver(y)-ver(x)"));});
