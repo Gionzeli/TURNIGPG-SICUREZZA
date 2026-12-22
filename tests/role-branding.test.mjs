@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { classifyGpgRestDays } from "../src/core/payroll/gpg-rest-cycle.mjs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
@@ -29,8 +30,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.702"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.702'));
+  assert.ok(html.includes('const APP_VER="3.704"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.704'));
 });
 
 
@@ -41,6 +42,26 @@ test("la coerenza tra turni lavorati e causali di riposo viene verificata anche 
   assert.ok(html.includes('["riposo","riposo_compensativo"].includes(x.type)'));
 });
 
+test("7, 15 e 23 dicembre sono riposi lavorati confermati anche se il calendario li salva come Turno", () => {
+  const dates = ["2026-12-07", "2026-12-15", "2026-12-23"];
+  const shifts = dates.map((date, index) => ({ id: "confirmed-" + index, date, type: "turno", start_time: "18:00", end_time: index === 1 ? "08:00" : "06:00", hours: index === 1 ? 8.02 : 12 }))
+    .concat([{ id: "ordinary", date: "2026-12-24", type: "turno", start_time: "06:00", end_time: "14:00", hours: 8 }]);
+  const classified = classifyGpgRestDays(shifts, { confirmedWorkedRestDates: dates });
+  for (const date of dates) {
+    const shift = classified.find(item => item.date === date);
+    assert.equal(shift.type, "turno", "la causale originale resta invariata");
+    assert.equal(shift.rest_worked, true);
+    assert.equal(shift.rest_role, "rest_unspecified", "non inventa settimanale o compensativo");
+  }
+  assert.equal(classified.find(item => item.date === "2026-12-24").rest_worked, undefined);
+});
+
+test("il Consulente passa le tre conferme di dicembre e restituisce ore e giornate di riposo lavorato", () => {
+  const engine = readFileSync(new URL("../src/core/payroll/labour-consultant-engine.mjs", import.meta.url), "utf8");
+  assert.ok(engine.includes('"2026-12-07", "2026-12-15", "2026-12-23"'));
+  assert.ok(engine.includes("workedRestHours: Number((workedRestMinutes / 60).toFixed(2))"));
+  assert.ok(engine.includes("scheduledWorkedRestHours: Number((scheduledWorkedRestMinutes / 60).toFixed(2))"));
+});
 test("il riepilogo Consulente non mostra differenze di zero minuti", () => {
   assert.ok(html.includes('delta!==0?" ("+(delta>0?"+":"−")+hoursLabel(Math.abs(delta))+")":""'));
 });
@@ -78,8 +99,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.702"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.702"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.704"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.704"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -259,4 +280,4 @@ test("la cronologia normalizza sia il formato nuovo sia quello storico",()=>{
   assert.ok(html.includes('b:String(u.b??u.description??"")'));
 });
 
-test("la versione 3.702 prevale sulla vecchia 3.7001 nella cronologia",()=>{assert.ok(html.includes("ver=u=>Number(u.v)||0"));assert.ok(html.includes(".sort((x,y)=>ver(y)-ver(x)"));});
+test("la versione 3.704 prevale sulla vecchia 3.7001 nella cronologia",()=>{assert.ok(html.includes("ver=u=>Number(u.v)||0"));assert.ok(html.includes(".sort((x,y)=>ver(y)-ver(x)"));});
