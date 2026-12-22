@@ -29,8 +29,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.701"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.701'));
+  assert.ok(html.includes('const APP_VER="3.702"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.702'));
 });
 
 
@@ -78,8 +78,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.698"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.698"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.702"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.702"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -238,4 +238,23 @@ test("l’importazione PDF conserva la causale del riposo già confermata dall�
   assert.ok(html.includes("const preservedRestRole=String(existing.rest_role||\"\")"));
   assert.ok(html.includes("rest_role:incoming.rest_role||preservedRestRole"));
   assert.ok(html.includes("if(preservedUserRest){existing.rest_worked=true"));
+});
+
+test("il classificatore include i riposi con causale, orari e durata anche se il tipo importato è riposo",()=>{
+  const match=html.match(/const isWorkedRestShift=(s=>[^;]+);/);
+  assert.ok(match);
+  const classify=new Function("WORK","return ("+match[1]+")")(["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"]);
+  assert.equal(classify({type:"riposo",rest_role:"weekly_rest",start_time:"06:00",end_time:"18:00",hours:12}),true);
+  assert.equal(classify({type:"riposo",rest_role:"compensatory_rest",start_time:"06:00",end_time:"14:00",hours:8}),true);
+  assert.equal(classify({type:"riposo",rest_role:"weekly_rest"}),false);
+});
+test("il dettaglio espone le giornate e le durate conteggiate come riposi lavorati",()=>{
+  assert.ok(html.includes("Prova delle ore di riposo lavorato"));
+  assert.ok(html.includes("const restEvidence=HM.filter(isWorkedRestShift)"));
+  assert.ok(html.includes("const restRoleUncounted=L.filter"));
+});
+test("la cronologia normalizza sia il formato nuovo sia quello storico",()=>{
+  assert.ok(html.includes('v:String(u.v??u.version??"0")'));
+  assert.ok(html.includes('t:String(u.t??u.title??"")'));
+  assert.ok(html.includes('b:String(u.b??u.description??"")'));
 });
