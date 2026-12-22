@@ -43,10 +43,12 @@ function kindsForDate(shifts) {
   return kinds;
 }
 
-export function classifyGpgRestDays(shifts = [], { confirmedWorkedRestDates = [] } = {}) {
+export function classifyGpgRestDays(shifts = [], { confirmedWorkedRestDates = [], confirmedCompensatoryRestDates = [] } = {}) {
   if (!Array.isArray(shifts)) throw new TypeError("shifts must be an array");
   if (!Array.isArray(confirmedWorkedRestDates)) throw new TypeError("confirmedWorkedRestDates must be an array");
+  if (!Array.isArray(confirmedCompensatoryRestDates)) throw new TypeError("confirmedCompensatoryRestDates must be an array");
   const confirmedDates = new Set(confirmedWorkedRestDates.filter(validDate));
+  const confirmedCompensatoryDates = new Set(confirmedCompensatoryRestDates.filter(validDate));
   const byDate = new Map();
   for (const shift of shifts) {
     if (!shift || !validDate(shift.date)) continue;
@@ -61,8 +63,11 @@ export function classifyGpgRestDays(shifts = [], { confirmedWorkedRestDates = []
     const type = String(shift.type || "").trim().toLowerCase();
     const hasWorkedRestEvidence = shift.rest_worked === true || shift.is_rest_not_enjoyed === true;
     const validRestRoles = new Set(["weekly_rest", "compensatory_rest", "smonto", "rest_unspecified"]);
-    // These three December dates were explicitly confirmed by the user as worked rest days.
-    // Keep their source type "turno"; do not invent the weekly/compensatory role.
+    // Explicit, date-specific worker confirmation can resolve a generic roster row.
+    // Preserve the original source type and distinguish weekly from compensatory rest.
+    if (type === "turno" && confirmedCompensatoryDates.has(shift.date)) {
+      return { ...shift, rest_role: "compensatory_rest", rest_worked: true, cycle_basis: "user_confirmed" };
+    }
     if (type === "turno" && confirmedDates.has(shift.date)) {
       return { ...shift, rest_role: validRestRoles.has(shift.rest_role) ? shift.rest_role : "rest_unspecified", rest_worked: true, cycle_basis: "user_confirmed" };
     }
