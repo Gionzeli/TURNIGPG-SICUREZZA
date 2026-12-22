@@ -74,7 +74,7 @@ export function classifyGpgRestDays(shifts = [], { confirmedWorkedRestDates = []
       return { ...shift, rest_role: "weekly_rest", rest_worked: hasWorkedRestEvidence || Boolean(interval(shift)), cycle_basis: "user_confirmed" };
     }
     if (type === "turno" && confirmedDates.has(shift.date)) {
-      return { ...shift, rest_role: validRestRoles.has(shift.rest_role) ? shift.rest_role : "rest_unspecified", rest_worked: true, cycle_basis: "user_confirmed" };
+      return { ...shift, rest_role: "weekly_rest", rest_worked: true, cycle_basis: "user_confirmed" };
     }
     // Preserve the original "turno" type while carrying explicit worked-rest evidence.
     // If the role is not documented, keep it unspecified instead of inventing one.
