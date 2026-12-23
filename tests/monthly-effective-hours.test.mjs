@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-const match = html.match(/function effectiveShiftHours\\(shift,now=new Date\\(\\)\\)\\{[\\s\\S]*?\\n \\}/);
-assert.ok(match, "monthly detail must use the effective elapsed-hours function");
-const effectiveShiftHours = new Function("today", `${match[0]}; return effectiveShiftHours;`)(() => "2026-12-23");
+const start = html.indexOf("function effectiveShiftHours(");
+const end = html.indexOf("\\n const PIANT", start);
+assert.ok(start >= 0 && end > start, "monthly detail must use the effective elapsed-hours function");
+const source = html.slice(start, end);
+const effectiveShiftHours = new Function("today", `${source}; return effectiveShiftHours;`)(() => "2026-12-23");
 
 const dec23 = {
   date: "2026-12-23",
