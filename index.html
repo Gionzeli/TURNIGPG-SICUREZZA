@@ -1029,7 +1029,7 @@ const save=()=>{const data={params:S.params,profile:S.profile,shifts:S.shifts};t
  function applyConfirmedDec23Shift(){
   const existing=S.shifts.filter(s=>s.date==="2026-12-23");
   const already=existing.some(s=>s.type==="turno_riposo"&&s.start_time==="18:00"&&s.end_time==="06:00"&&/farmacia modugno/i.test(s.post||""));
-  if(already)return false;
+  if(already||!existing.some(s=>["riposo","riposo_compensativo","smonto"].includes(s.type)))return false;
   const before=S.shifts;
   S.shifts=[...S.shifts.filter(s=>!(s.date==="2026-12-23"&&["riposo","riposo_compensativo","smonto"].includes(s.type))),DEC23_SHIFT];
   if(!save()){S.shifts=before;return false}
