@@ -48,6 +48,8 @@ jobs:
         run: node --experimental-default-type=module --test tests/privacy-review-ui.test.mjs tests/privacy-review-storage.test.mjs tests/reviewed-image-only-pdf-coverage.test.mjs tests/reviewed-image-only-pdf-verification.test.mjs tests/ocr-layout.test.mjs
       - name: Run HV17 salary-table regression tests
         run: node --experimental-default-type=module --test tests/hv17-salary-tables.test.mjs
+      - name: Run monthly effective-hours regression tests
+        run: node --experimental-default-type=module --test tests/monthly-effective-hours.test.mjs
       - name: Run consultant payroll calculation regression tests
         run: node --experimental-default-type=module --test tests/labour-consultant-engine.test.mjs tests/shift-attendance-reconciliation.test.mjs tests/expected-vs-paid.test.mjs tests/payroll-tax-summary.test.mjs tests/payroll-line-classifier.test.mjs tests/shift-premium-engine.test.mjs tests/hv17-gpg-economic-rules.test.mjs tests/hv17-gpg-fixed-allowances.test.mjs tests/hv17-worked-weekly-rest.test.mjs tests/payroll-rest-quantity-evidence.test.mjs tests/payroll-quantity-evidence.test.mjs tests/consultant-payroll-month-supplement.test.mjs tests/consultant-shift-source-merge.test.mjs tests/payroll-absence-evidence.test.mjs tests/hv17-gpg-service-classification.test.mjs
 
