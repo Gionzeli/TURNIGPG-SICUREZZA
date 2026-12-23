@@ -68,7 +68,12 @@ export function segmentShiftTime(shift, {
   let duration = end - start;
   if (duration <= 0) duration += MINUTES_PER_DAY;
   if (duration > MINUTES_PER_DAY) throw new RangeError("shift duration cannot exceed 24 hours");
-  const year = Number(shift.date.slice(0, 4));\n  const holidaySet = new Set([\n    ...italianNationalHolidays(year),\n    ...italianNationalHolidays(year + 1),\n    ...holidays.filter(validDate)\n  ]);
+  const year = Number(shift.date.slice(0, 4));
+  const holidaySet = new Set([
+    ...italianNationalHolidays(year),
+    ...italianNationalHolidays(year + 1),
+    ...holidays.filter(validDate)
+  ]);
   const result = [];
   let cursor = start;
   const absoluteEnd = start + duration;
