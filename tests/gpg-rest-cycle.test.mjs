@@ -234,3 +234,20 @@ test("the day after an identified weekly rest is compensatory, then six workdays
  assert.equal(result.find(x=>x.date==="2026-12-15").rest_role,"weekly_rest");
  assert.equal(result.find(x=>x.date==="2026-12-16").rest_role,"compensatory_rest");
 });
+
+
+test("23 December 2026 is the user-confirmed worked weekly rest, not an inferred day off", () => {
+ const result=classifyGpgRestDays([
+  {date:"2026-12-16",type:"turno",rest_role:"compensatory_rest",cycle_basis:"user_confirmed"},
+  ...["2026-12-17","2026-12-18","2026-12-19","2026-12-20","2026-12-21","2026-12-22"].map(date=>({date,type:"turno",start_time:"06:00",end_time:"14:00"})),
+  {date:"2026-12-23",type:"turno_riposo",start_time:"18:00",end_time:"06:00",hours:12,rest_worked:true,rest_role:"weekly_rest",cycle_basis:"user_confirmed"},
+  {date:"2026-12-24",type:"riposo_compensativo"}
+ ], {confirmedWeeklyRestDates:["2026-12-23"]});
+ const workedRest=result.find(x=>x.date==="2026-12-23");
+ assert.equal(workedRest.type,"turno_riposo");
+ assert.equal(workedRest.rest_role,"weekly_rest");
+ assert.equal(workedRest.rest_worked,true);
+ assert.equal(workedRest.start_time,"18:00");
+ assert.equal(workedRest.end_time,"06:00");
+ assert.equal(result.find(x=>x.date==="2026-12-24").rest_role,"compensatory_rest");
+});

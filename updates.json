@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.716",
+    "d": "2026-12-23",
+    "t": "Correzione turno del 23 dicembre e riposo lavorato",
+    "b": "Registrato il turno confermato del 23 dicembre 18:00–06:00 presso Farmacia Modugno come riposo settimanale lavorato; rimossa l'eventuale causale di riposo errata. Allineata la classificazione del Consulente e la cache PWA."
+  },
+  {
     "v": "3.715",
     "d": "2026-12-23",
     "t": "Consulente: riallineamento completo cache e verifiche PWA",
