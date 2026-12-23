@@ -63,6 +63,10 @@ export function reconcileAbsenceEvidence({ payrollLineAnalysis = {}, attendance 
       return Number.isFinite(value) && value > 0 ? sum + value : sum;
     }, 0);
     const shiftHoursKnown = shiftMatches.some(record => Number.isFinite(Number(record.hours)) && Number(record.hours) > 0);
+    const evidenceStatus = status;
+    const isScheduledRest = category === "weekly_rest_not_worked" || category === "compensatory_rest_not_worked";
+    // Un riposo programmato e non lavorato è informazione di calendario, non una voce paga da abbinare.
+    const displayStatus = isScheduledRest && !paid.length && hasEvidence ? "informational" : status;
     return { category, paidLineCount: paid.length, paidLabels: paid.map(line => line.label),
       paidQuantities, shiftHours: shiftHoursKnown ? Number(shiftHours.toFixed(2)) : null,
       attendanceRecordCount: attendanceMatches.length, attendanceDates: [...new Set(attendanceMatches.map(record => record.date).filter(Boolean))].sort(),
@@ -78,11 +82,12 @@ export function reconcileAbsenceEvidence({ payrollLineAnalysis = {}, attendance 
         label: [record.causale, record.reason, record.type, record.label, record.description, record.rest_role].filter(Boolean).join(" · "),
         hours: record.hours ?? null, type: record.type || null, restRole: record.rest_role || null
       })),
+      evidenceStatus,
       paidLineEvidence: paid.map(line => ({
         code: line.code || "", label: line.label || "", quantity: line.quantity ?? null,
         unit: line.unit ?? null, competence: line.competence ?? null, withholding: line.withholding ?? null,
         sourcePage: line.source_page ?? null, sourceLine: line.source_line ?? null
-      })), status };
+      })), status: displayStatus };
   });
   // I riposi settimanali/compensativi programmati e non lavorati sono causali di calendario, non voci paga autonome.
   // La loro assenza dal cedolino non costituisce una differenza retributiva: si conservano le date come evidenza informativa.
