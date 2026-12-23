@@ -986,7 +986,7 @@ main#pg_turni #cal button.cd.empty{visibility:hidden;pointer-events:none}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.711",ADMIN_WA="393923801549";
+const APP_VER="3.712",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -1401,7 +1401,7 @@ function payrollMonthKey(value){
 async function archiveImportedDocument({file,type,month,company,extraction,periodStart=null,periodEnd=null}){
  try{
   const ownerId=await verifiedLocalOwnerId();
-  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.708");
+  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.712");
   const archive=await archiveModule.openPayrollArchive({ownerId});
   let result;
   try{
@@ -2263,7 +2263,13 @@ document.addEventListener("click",async e=>{
    consultantReviews.push({title:"Date delle presenze da riallineare",detail:"Il totale mensile delle ore coincide. Alcune ore risultano attribuite a giornate diverse: "+dates.join(", ")+". È un disallineamento documentale, non una prova di ore non pagate."});
   }
   (report.payrollShiftEvidence?.categories||[]).filter(item=>item.status==="shift_evidence_without_paid_line"||item.status==="paid_line_without_shift_evidence").forEach(item=>{
-   consultantReviews.push({title:item.label,detail:item.status==="shift_evidence_without_paid_line"?"Risulta un turno, ma non è stata individuata con certezza la voce corrispondente nel cedolino. Verificare codice, descrizione e periodo di competenza.":"La voce è presente nel cedolino, ma non è stata individuata con certezza l'evidenza del turno. Verificare causale, data e importo."});
+   const paidText=(item.paidLines||[]).map(line=>[line.code,line.label,line.quantity!=null?(line.quantity+" "+(line.unit||"")):"",line.competence!=null?("competenze "+fmt(line.competence)+" €"):"",line.sourcePage!=null?("pag. "+line.sourcePage):""].filter(Boolean).join(" · ")).join("; ");
+   const dates=(item.shiftDates||[]).map(date=>date.split("-").reverse().join("/"));
+   const shiftText=dates.length?dates.join(", ")+(item.shiftMinutes?" · "+fmt(item.shiftMinutes/60)+" h":""):"nessuna data/ora di turno associata in modo verificabile";
+   const detail=item.status==="shift_evidence_without_paid_line"
+    ?"Turni: "+shiftText+". Nel cedolino non è stata individuata una voce classificata come "+item.label.toLowerCase()+"."
+    :"Cedolino: "+(paidText||"voce classificata presente, dettagli non leggibili")+". Turni: "+shiftText+". L'abbinamento per data e quantità non è dimostrato.";
+   consultantReviews.push({title:item.label,detail});
   });
   const quantityCheck=report.payrollQuantityEvidence||{};
   if(quantityCheck.status==="review"){
@@ -2272,7 +2278,14 @@ document.addEventListener("click",async e=>{
    consultantReviews.push({title:"Straordinario · quantità non verificabile",detail:quantityCheck.note||"La quantità della voce non è leggibile in modo sufficiente."});
   }
   (report.payrollAbsenceEvidence?.categories||[]).filter(item=>["paid_line_without_attendance_causal","attendance_causal_without_paid_line"].includes(item.status)).forEach(item=>{
-   consultantReviews.push({title:item.category==="vacation"?"Ferie":item.category==="paid_leave"?"Permessi":"Causale di assenza",detail:item.status==="paid_line_without_attendance_causal"?"Voce nel cedolino senza causale corrispondente nello statino/turni: verificare la codifica e il periodo.":"Causale nello statino/turni senza voce corrispondente individuata nel cedolino: verificare se è retribuita, non retribuita o già compresa in altra voce."});
+   const titleMap={vacation:"Ferie",paid_leave:"Permessi",sickness:"Malattia",smonto:"Smonto",weekly_rest_not_worked:"Riposo settimanale",compensatory_rest_not_worked:"Riposo compensativo"};
+   const dateLabel=date=>date?String(date).split("-").reverse().join("/"):"data non disponibile";
+   const paid=(item.paidLineEvidence||[]).map(line=>[line.code,line.label,line.quantity!=null?(line.quantity+" "+(line.unit||"")):"",line.competence!=null?("competenze "+fmt(line.competence)+" €"):"",line.sourcePage!=null?("pag. "+line.sourcePage):""].filter(Boolean).join(" · "));
+   const register=[...(item.attendanceEvidence||[]),...(item.shiftEvidence||[])].map(row=>dateLabel(row.date)+(row.label?" · "+row.label:"")+(row.hours!=null?" · "+row.hours+" h":""));
+   const detail=item.status==="paid_line_without_attendance_causal"
+    ?"Cedolino: "+(paid.length?paid.join("; "):"voce presente, dettagli non leggibili")+". Statino/turni: nessuna causale esplicita abbinata; date disponibili: "+(register.length?register.join("; "):"nessuna")+". Non è possibile concludere che la voce sia errata."
+    :"Statino/turni: "+(register.length?register.join("; "):"causale rilevata senza data leggibile")+". Cedolino: nessuna voce classificata corrispondente. Verificare se la causale è retribuita, non retribuita o già compresa in un'altra voce.";
+   consultantReviews.push({title:titleMap[item.category]||"Causale da verificare",detail});
   });
   const consultantDot=consultantSourcesMissing.length?"#B26A00":consultantAnomalies.length?"#B3261E":consultantReviews.length?"#9A6700":"#188038";
   const consultantTitle=consultantSourcesMissing.length?"CONTROLLO INCOMPLETO":consultantAnomalies.length?"ANOMALIE RETRIBUTIVE":consultantReviews.length?"DA VERIFICARE":"TUTTO REGOLARE";
@@ -2676,7 +2689,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.11"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.711").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.712").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 

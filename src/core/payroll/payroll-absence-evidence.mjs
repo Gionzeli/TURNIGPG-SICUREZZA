@@ -66,7 +66,23 @@ export function reconcileAbsenceEvidence({ payrollLineAnalysis = {}, attendance 
     return { category, paidLineCount: paid.length, paidLabels: paid.map(line => line.label),
       paidQuantities, shiftHours: shiftHoursKnown ? Number(shiftHours.toFixed(2)) : null,
       attendanceRecordCount: attendanceMatches.length, attendanceDates: [...new Set(attendanceMatches.map(record => record.date).filter(Boolean))].sort(),
-      shiftRecordCount: shiftMatches.length, shiftDates: [...new Set(shiftMatches.map(record => record.date).filter(Boolean))].sort(), status };
+      shiftRecordCount: shiftMatches.length, shiftDates: [...new Set(shiftMatches.map(record => record.date).filter(Boolean))].sort(),
+      attendanceEvidence: attendanceMatches.map(record => ({
+        date: record.date || null,
+        label: [record.causale, record.reason, record.type, record.label, record.description, record.status].filter(Boolean).join(" · "),
+        codes: Array.isArray(record.codes) ? record.codes : [],
+        hours: record.ordinary_hours ?? record.overtime_hours ?? record.ferie_hours ?? record.paid_leave_hours ?? null
+      })),
+      shiftEvidence: shiftMatches.map(record => ({
+        date: record.date || null,
+        label: [record.causale, record.reason, record.type, record.label, record.description, record.rest_role].filter(Boolean).join(" · "),
+        hours: record.hours ?? null, type: record.type || null, restRole: record.rest_role || null
+      })),
+      paidLineEvidence: paid.map(line => ({
+        code: line.code || "", label: line.label || "", quantity: line.quantity ?? null,
+        unit: line.unit ?? null, competence: line.competence ?? null, withholding: line.withholding ?? null,
+        sourcePage: line.source_page ?? null, sourceLine: line.source_line ?? null
+      })), status };
   });
   const review = categories.some(item => item.status === "paid_line_without_attendance_causal" || item.status === "attendance_causal_without_paid_line");
   const leaveBalances = categories.filter(item => item.category === "vacation" || item.category === "paid_leave")
@@ -78,7 +94,7 @@ export function reconcileAbsenceEvidence({ payrollLineAnalysis = {}, attendance 
         entry.accrued !== null && entry.accrued !== "" && entry.used !== null && entry.used !== "")
     }));
   return {
-    schema: "turnigpg.payroll-absence-evidence.v1",
+    schema: "turnigpg.payroll-absence-evidence.v2",
     status: review ? "review" : "informational",
     categories,
     leaveBalances,

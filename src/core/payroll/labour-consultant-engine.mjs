@@ -543,7 +543,7 @@ export function buildLabourConsultantReport({
     applyAdditionalOnePercent: true
   });
   const payrollLineAnalysis = analyzePayrollLines(payroll.lines || []);
-  const payrollShiftEvidence = reconcilePayrollLinesWithShiftEvidence({ payrollLineAnalysis, time: { totals: timeTotals }, restCycle: { totals: restSummary } });
+  const payrollShiftEvidence = reconcilePayrollLinesWithShiftEvidence({ payrollLineAnalysis, time: { totals: timeTotals, days: timeAnalysis }, restCycle: { totals: restSummary } });
   const payrollRestQuantityEvidence = reconcileWorkedRestQuantityEvidence({
     payrollLines: payroll.lines || [],
     shifts: restCycle
