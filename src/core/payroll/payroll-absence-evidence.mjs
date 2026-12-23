@@ -86,7 +86,10 @@ export function reconcileAbsenceEvidence({ payrollLineAnalysis = {}, attendance 
   });
   // I riposi settimanali/compensativi programmati e non lavorati sono causali di calendario, non voci paga autonome.
   // La loro assenza dal cedolino non costituisce una differenza retributiva: si conservano le date come evidenza informativa.
-  const review = categories.some(item =>\n    ["vacation", "paid_leave", "sickness"].includes(item.category) &&\n    (item.status === "paid_line_without_attendance_causal" || item.status === "attendance_causal_without_paid_line")\n  );
+  const review = categories.some(item =>
+    ["vacation", "paid_leave", "sickness"].includes(item.category) &&
+    (item.status === "paid_line_without_attendance_causal" || item.status === "attendance_causal_without_paid_line")
+  );
   const leaveBalances = categories.filter(item => item.category === "vacation" || item.category === "paid_leave")
     .map(item => ({
       category: item.category,
