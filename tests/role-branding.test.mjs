@@ -42,8 +42,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.722"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.722'));
+  assert.ok(html.includes('const APP_VER="3.723"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.723'));
 });
 
 
@@ -129,8 +129,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.722"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.722"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.723"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.723"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -327,4 +327,13 @@ test("il dettaglio dei riposi lavorati non li etichetta come feriali",()=>{
 });
 test("il Consulente forza la causale di riposo lavorato per le tre date confermate anche senza orario leggibile",()=>{
  assert.ok(engine.includes('const confirmedWorkedRestDates = competenceDate.startsWith("2026-12") ? ["2026-12-07", "2026-12-15", "2026-12-23"] : []'));
+});
+
+
+test("il Consulente mostra sempre i controlli eseguiti e non certifica un verde senza confronti verificati", () => {
+  assert.ok(html.includes('const consultantAuditChecks=['), "registro dei controlli visibile mancante");
+  assert.ok(html.includes('consultantAuditChecks.filter(item=>!item.ok)'), "i controlli incompleti devono impedire l'esito verde");
+  assert.ok(html.includes("Controlli eseguiti"), "il risultato deve mostrare i singoli controlli");
+  assert.ok(html.includes('report.attendance?.status==="matched"'), "il confronto turni/statino deve essere verificato");
+  assert.ok(html.includes('expectedItems.length>0&&expectedItems.every(item=>item.status==="matched")'), "non dichiarare regolari le voci senza un confronto");
 });
