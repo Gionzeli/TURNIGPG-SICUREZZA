@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.721",
+    "d": "2026-12-23",
+    "t": "Corretto il dettaglio delle ore effettive per fascia e giorno",
+    "b": "Il riepilogo mensile calcola i minuti effettivamente trascorsi, divide ogni turno tra fascia diurna e notturna 22:00–06:00, attribuisce domeniche e festività ai soli minuti interessati e arrotonda per difetto soltanto i totali visualizzati. Aggiornata la cache PWA."
+  },
+  {
     "v": "3.720",
     "d": "2026-12-23",
     "t": "Dettaglio mensile: solo ore effettivamente trascorse",
