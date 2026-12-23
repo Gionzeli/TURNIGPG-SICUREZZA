@@ -329,7 +329,7 @@ test("cross-checks classified payslip premium labels against actual shift time",
   assert.equal(night.status, "present_both");
   assert.equal(night.shiftEvidence, 480);
   assert.equal(sunday.status, "paid_line_without_shift_evidence");
-  assert.equal(report.payrollAbsenceEvidence.schema, "turnigpg.payroll-absence-evidence.v2");
+  assert.equal(report.payrollAbsenceEvidence.schema, "turnigpg.payroll-absence-evidence.v1");
   assert.equal(report.payrollAbsenceEvidence.safeguards.leaveTreatedAsWorkedTime, false);
   assert.match(report.payrollShiftEvidence.note, /non dimostra da sola un errore/);
 });

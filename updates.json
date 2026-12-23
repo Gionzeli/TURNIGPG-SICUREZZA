@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.715",
+    "d": "2026-12-23",
+    "t": "Consulente: riallineamento completo cache e verifiche PWA",
+    "b": "Allineati i riferimenti di cache dei moduli del Consulente, del lettore documenti e degli asset PWA alla versione 3.715. Aggiornata la verifica di regressione della versione; nessuna modifica ai dati locali o alle configurazioni Turni/Busta paga."
+  },
+  {
     "v": "3.714",
     "d": "2026-12-23",
     "t": "Consulente: allineamento verifica evidenze cedolino",
