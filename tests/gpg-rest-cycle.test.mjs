@@ -251,3 +251,10 @@ test("23 December 2026 is the user-confirmed worked weekly rest, not an inferred
  assert.equal(workedRest.end_time,"06:00");
  assert.equal(result.find(x=>x.date==="2026-12-24").rest_role,"compensatory_rest");
 });
+
+
+test("le tre date confermate di dicembre sono riposi settimanali lavorati anche se importate come turno generico",()=>{
+ const dates=["2026-12-07","2026-12-15","2026-12-23"];
+ const result=classifyGpgRestDays(dates.map(date=>({date,type:"turno",start_time:"06:00",end_time:"18:00"})),{confirmedWeeklyRestDates:dates});
+ for(const date of dates){const row=result.find(x=>x.date===date);assert.equal(row.rest_role,"weekly_rest");assert.equal(row.rest_worked,true);assert.equal(row.cycle_basis,"user_confirmed");}
+});

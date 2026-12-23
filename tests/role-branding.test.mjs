@@ -81,11 +81,11 @@ test("il 7 e il 15 sono riposi settimanali; 8 e 16 sono compensativi", () => {
   assert.equal(ordinary17.rest_worked,undefined);
 });
 
-test("il Consulente distingue i riposi settimanali 7 e 15 dai compensativi 8 e 16 e riparte dal turno ordinario del 17", () => {
+test("il Consulente distingue i riposi lavorati 7, 15 e 23 dai compensativi 8 e 16", () => {
   const engine = readFileSync(new URL("../src/core/payroll/labour-consultant-engine.mjs", import.meta.url), "utf8");
   assert.ok(engine.includes('["2026-12-07", "2026-12-15"]'));
   assert.ok(engine.includes('["2026-12-08", "2026-12-16"]'));
-  assert.ok(!engine.includes('"2026-12-23"'));
+  assert.ok(engine.includes('["2026-12-07", "2026-12-15", "2026-12-23"]'));
   assert.ok(engine.includes("workedRestHours: Number((workedRestMinutes / 60).toFixed(2))"));
   assert.ok(engine.includes("scheduledWorkedRestHours: Number((scheduledWorkedRestMinutes / 60).toFixed(2))"));
 });
@@ -310,3 +310,9 @@ test("la cronologia normalizza sia il formato nuovo sia quello storico",()=>{
 });
 
 test("la versione 3.708 prevale sulla vecchia 3.7001 nella cronologia",()=>{assert.ok(html.includes("ver=u=>Number(u.v)||0"));assert.ok(html.includes(".sort((x,y)=>ver(y)-ver(x)"));});
+
+test("la migrazione locale rende espliciti i riposi settimanali lavorati del 7, 15 e 23 dicembre", () => {
+ assert.ok(html.includes('new Set(["2026-12-07","2026-12-15","2026-12-23"])'));
+ assert.ok(html.includes('type:"turno_riposo",rest_role:"weekly_rest",rest_worked:true,is_rest_not_enjoyed:true,cycle_basis:"user_confirmed"'));
+ assert.ok(html.includes('updated.post="Farmacia Modugno";updated.address="Modugno";updated.start_time="18:00";updated.end_time="06:00"'));
+});
