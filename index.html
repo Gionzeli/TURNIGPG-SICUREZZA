@@ -1076,8 +1076,8 @@ function hours(s,e){const[a,b]=s.split(":").map(Number),[c,d]=e.split(":").map(N
  // Ore effettivamente trascorse: orologio locale a 24 ore, con gestione dei turni oltre mezzanotte.
  function effectiveShiftHours(shift,now=new Date()){
   const date=String(shift?.date||""),startTime=String(shift?.start_time||""),endTime=String(shift?.end_time||"");
-  const validTime=v=>/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(v);
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return 0;
+  const validTime=v=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return 0;
   if(!validTime(startTime)||!validTime(endTime)){
    return date<today()?Math.max(0,Number(shift?.hours)||0):0;
   }
@@ -1116,7 +1116,7 @@ let X={quota:{ferie:0,perm:0},leavePayslip:null,payrollItems:[],payrollItemsImpo
 function mealVoucherEligible(s){const section=String(S.profile.section||"");const isGpg=section?section==="vigilanza_armata":X.role==="gpg";return isGpg&&!!s&&WORK.includes(s.type)&&Math.max(0,Number(s.hours)||0)>0&&String(s.post||"").trim().length>0}
 function civilDayPremiumHours(s,worked){
  const fallback={sundayHours:(s.is_sunday?worked:0),holidayHours:holiday(s.date)?worked:0};
- if(!/^\d{4}-\d{2}-\d{2}$/.test(String(s.date||""))||! /^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(s.start_time||"")||! /^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(s.end_time||""))return fallback;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(String(s.date||""))||! /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s.start_time||"")||! /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s.end_time||""))return fallback;
  const [sh,sm]=s.start_time.split(":").map(Number),[eh,em]=s.end_time.split(":").map(Number);
  let duration=eh*60+em-(sh*60+sm);if(duration<=0)duration+=1440;
  if(!Number.isFinite(duration)||duration<=0||duration>1440)return fallback;
