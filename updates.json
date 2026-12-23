@@ -3,7 +3,7 @@
     "v": "3.719",
     "d": "2026-12-23",
     "t": "Consulente: riposi programmati non generano falsi avvisi paga",
-    "b": "Il controllo distingue i riposi settimanali e compensativi non lavorati dalle assenze retribuite: la loro mancata presenza come voce autonoma nel cedolino non viene più segnalata come disallineamento economico. Le date e le causali restano disponibili come evidenza documentale. Aggiornata la cache PWA."
+    "b": "Il Consulente distingue i riposi settimanali e compensativi non lavorati dalle voci paga: la loro assenza dal cedolino non genera un falso disallineamento. Il motore riconosce automaticamente le festività nazionali italiane (incluse Pasqua e Pasquetta) e mostra le date/ore festive ricavate dai turni archiviati. Aggiornata la cache PWA."
   },
   {
     "v": "3.718",
