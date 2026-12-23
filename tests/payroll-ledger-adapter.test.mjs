@@ -223,3 +223,24 @@ test("G4 net additions are included only when explicitly identified by the parse
   assert.equal(withoutExplicitAddition.reconciliation.arithmetic.status, "mismatch");
   assert.equal(withoutExplicitAddition.reconciliation.arithmetic.difference, 56.50);
 });
+
+
+test("reconciles archived Securpol November 2026 totals when OCR places rounding in the competence column", () => {
+  const result = adaptParsedPayroll({
+    profile: { cnel: "HV17", level: "4", employer: "Securpol" },
+    payroll_items: [
+      { label: "TOTALE COMPETENZE", competence: "3.042,21" },
+      { label: "TOTALE TRATTENUTE", withholding: "905,66" },
+      { label: "ARROTONDAMENTO", competence: "0,45" },
+      { label: "NETTO DEL MESE", competence: "2.137,00" }
+    ]
+  });
+  assert.equal(result.summary.grossCompetence, 3042.21);
+  assert.equal(result.summary.totalWithholding, 905.66);
+  assert.equal(result.summary.rounding, 0.45);
+  assert.equal(result.summary.netPay, 2137);
+  assert.equal(result.reconciliation.arithmetic.status, "balanced");
+  assert.equal(result.reconciliation.arithmetic.expectedNet, 2137);
+  assert.equal(result.reconciliation.arithmetic.difference, 0);
+  assert.deepEqual(result.lines, []);
+});
