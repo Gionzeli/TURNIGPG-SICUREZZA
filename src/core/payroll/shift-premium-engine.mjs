@@ -22,6 +22,28 @@ function isoAddDays(date, days) {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+function easterSunday(year) {
+  // Meeus/Jones/Butcher Gregorian computus.
+  const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
+}
+function italianNationalHolidays(year) {
+  const easter = easterSunday(year);
+  const easterMonday = isoAddDays(easter, 1);
+  return [
+    `${year}-01-01`, `${year}-01-06`, easter, easterMonday,
+    `${year}-04-25`, `${year}-05-01`, `${year}-06-02`,
+    `${year}-08-15`, `${year}-11-01`, `${year}-12-08`,
+    `${year}-12-25`, `${year}-12-26`
+  ];
+}
+
 function isSunday(date) {
   return new Date(date + "T12:00:00.000Z").getUTCDay() === 0;
 }
@@ -46,7 +68,7 @@ export function segmentShiftTime(shift, {
   let duration = end - start;
   if (duration <= 0) duration += MINUTES_PER_DAY;
   if (duration > MINUTES_PER_DAY) throw new RangeError("shift duration cannot exceed 24 hours");
-  const holidaySet = new Set(holidays.filter(validDate));
+  const year = Number(shift.date.slice(0, 4));\n  const holidaySet = new Set([\n    ...italianNationalHolidays(year),\n    ...italianNationalHolidays(year + 1),\n    ...holidays.filter(validDate)\n  ]);
   const result = [];
   let cursor = start;
   const absoluteEnd = start + duration;
