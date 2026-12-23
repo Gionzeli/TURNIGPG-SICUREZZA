@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { classifyGpgRestDays } from "../src/core/payroll/gpg-rest-cycle.mjs";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const engine = readFileSync(new URL("../src/core/payroll/labour-consultant-engine.mjs", import.meta.url), "utf8");
 
 function symbolMarkup(id) {
   const start = html.indexOf(`<symbol id="${id}"`);
