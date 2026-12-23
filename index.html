@@ -1179,9 +1179,9 @@ function analyzeShiftChecks(L){
 }
 function effectiveShiftBreakdownMinutes(shift,now=new Date()){
  const date=String(shift?.date||""),startTime=String(shift?.start_time||""),endTime=String(shift?.end_time||"");
- const validTime=v=>/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(v);
+ const validTime=v=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v);
  const result={totalMinutes:0,dayMinutes:0,nightMinutes:0,sundayHolidayMinutes:0};
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!validTime(startTime)||!validTime(endTime)){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!validTime(startTime)||!validTime(endTime)){
   const fallback=Math.max(0,Math.floor(effectiveShiftHours(shift,now)*60));
   if(fallback<15)return result;
   result.totalMinutes=fallback;
