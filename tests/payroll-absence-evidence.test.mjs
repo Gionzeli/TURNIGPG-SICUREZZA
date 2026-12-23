@@ -157,7 +157,8 @@ test("scheduled weekly and compensatory rests without work do not create payroll
   });
   const rests = result.categories.find(item => item.category === "compensatory_rest_not_worked");
   assert.equal(rests.status, "informational");
-  assert.equal(rests.evidenceStatus, "attendance_causal_without_paid_line");
+  assert.equal(rests.evidenceStatus, "informational");
+  assert.equal(rests.sourceEvidenceStatus, "attendance_causal_without_paid_line");
   assert.deepEqual(rests.shiftDates, ["2026-11-06","2026-11-14","2026-11-22","2026-11-30"]);
   assert.equal(result.status, "informational");
 });
