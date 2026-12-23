@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.723",
+    "d": "2026-12-23",
+    "t": "Consulente: esiti dei controlli sempre visibili",
+    "b": "Il Consulente mostra i controlli realmente eseguiti e le relative evidenze. Se quadratura, confronto turni/statino, quantità o voci retributive non sono verificabili, l’esito non può essere TUTTO REGOLARE. Nessuna modifica ai documenti archiviati."
+  },
+  {
     "v": "3.722",
     "d": "2026-12-23",
     "t": "Consulente: controllo cedolino in sola lettura",
