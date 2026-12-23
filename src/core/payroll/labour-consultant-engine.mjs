@@ -438,13 +438,26 @@ export function buildLabourConsultantReport({
   const timeAccrualCutoff = competenceMonth < todayMonth || competenceMonth > todayMonth
     ? competenceMonth + "-" + String(daysInCompetenceMonth).padStart(2, "0")
     : /^\d{4}-\d{2}-\d{2}$/.test(localTodayIso) ? localTodayIso : null;
+  const localTodayMinute = localToday.getHours() * 60 + localToday.getMinutes();
+  const applyLiveClockCutoff = localTodayIso === [
+    localToday.getFullYear(),
+    String(localToday.getMonth() + 1).padStart(2, "0"),
+    String(localToday.getDate()).padStart(2, "0")
+  ].join("-");
   const timeAnalysis = timeAccrualCutoff ? shiftDays
     .filter(shift => String(shift.date || "") <= timeAccrualCutoff)
     .map(shift => {
       const summary = summarizeShiftTime(shift, { holidays });
-      const segments = summary.segments.filter(segment =>
-        segment.calendarDate.startsWith(competenceMonth) && segment.calendarDate <= timeAccrualCutoff
-      );
+      // For the current day, count only the part of a shift that has actually
+      // elapsed. A future shift scheduled later today is not worked time yet.
+      const segments = summary.segments
+        .filter(segment => segment.calendarDate.startsWith(competenceMonth) && segment.calendarDate <= timeAccrualCutoff)
+        .map(segment => {
+          if (!applyLiveClockCutoff || segment.calendarDate !== localTodayIso) return segment;
+          const elapsedEnd = Math.min(segment.endMinute, localTodayMinute);
+          return { ...segment, minutes: Math.max(0, elapsedEnd - segment.startMinute) };
+        })
+        .filter(segment => segment.minutes > 0);
       return {
         date: shift.date,
         post: shift.post || "",
@@ -464,9 +477,15 @@ export function buildLabourConsultantReport({
     totals.holidayMinutes += day.holidayMinutes;
     return totals;
   }, { workedMinutes: 0, nightMinutes: 0, sundayMinutes: 0, holidayMinutes: 0 });
-  const workedRestDates = [...new Set(restCycle
+  const scheduledWorkedRestDates = [...new Set(restCycle
     .filter(shift => shift?.rest_worked === true && ["weekly_rest", "compensatory_rest", "rest_unspecified"].includes(shift?.rest_role) && shift?.date)
     .map(shift => shift.date))].sort();
+  const scheduledWorkedRestDateSet = new Set(scheduledWorkedRestDates);
+  // A rest day is counted as worked only when the live, elapsed-time register
+  // contains actual minutes for that date. Future scheduled shifts stay separate.
+  const workedRestDates = timeAnalysis
+    .filter(day => scheduledWorkedRestDateSet.has(day.date) && day.totalMinutes > 0)
+    .map(day => day.date).sort();
   const workedRestDateSet = new Set(workedRestDates);
   const workedRestMinutes = timeAnalysis
     .filter(day => workedRestDateSet.has(day.date))
@@ -481,6 +500,7 @@ export function buildLabourConsultantReport({
     }, 0);
   Object.assign(restSummary, {
     workedRestDates,
+    scheduledWorkedRestDates,
     workedRestDays: workedRestDates.length,
     workedRestMinutes,
     workedRestHours: Number((workedRestMinutes / 60).toFixed(2)),
