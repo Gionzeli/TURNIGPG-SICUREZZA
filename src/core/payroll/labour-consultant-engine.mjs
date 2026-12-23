@@ -308,6 +308,7 @@ export function buildLabourConsultantReport({
   level,
   competenceDate,
   analysisAsOfDate = null,
+  analysisAsOfTime = null,
   salaryComponents = [],
   senioritySteps = null,
   fasivContributionStatus = "unknown",
@@ -424,7 +425,8 @@ export function buildLabourConsultantReport({
   const classifiedShifts = section === "gpg" ? restCycle : shifts;
   const workedShifts = classifiedShifts.filter(item => item && isWorkedShift(item));
   const shiftDays = workedShifts.filter(item => item.start_time && item.end_time);
-  const localToday = new Date();
+  const suppliedAnalysisTime = analysisAsOfTime ? new Date(analysisAsOfTime) : null;
+  const localToday = suppliedAnalysisTime && Number.isFinite(suppliedAnalysisTime.getTime()) ? suppliedAnalysisTime : new Date();
   const localTodayIso = String(analysisAsOfDate || [
     localToday.getFullYear(),
     String(localToday.getMonth() + 1).padStart(2, "0"),
@@ -566,7 +568,7 @@ export function buildLabourConsultantReport({
   const payrollShiftEvidence = reconcilePayrollLinesWithShiftEvidence({ payrollLineAnalysis, time: { totals: timeTotals, days: timeAnalysis }, restCycle: { totals: restSummary } });
   const payrollRestQuantityEvidence = reconcileWorkedRestQuantityEvidence({
     payrollLines: payroll.lines || [],
-    shifts: restCycle
+    shifts: restCycle.filter(shift => shift?.date && workedRestDateSet.has(shift.date))
   });
   const payrollQuantityEvidence = reconcilePayrollQuantityEvidence({
     payrollLines: payroll.lines || [],
@@ -594,7 +596,8 @@ export function buildLabourConsultantReport({
   const verifiedDailyRateCents = salary.status === "complete" && Number.isSafeInteger(salary.fixedMonthlyCents) && Number.isFinite(restDailyDivisor) && restDailyDivisor > 0
     ? Math.round(salary.fixedMonthlyCents / restDailyDivisor)
     : null;
-  for (const shift of restCycle.filter(item => item && item.rest_role === "weekly_rest" && item.rest_worked === true && item.date)) {
+  // Solo i riposi con minuti effettivamente trascorsi possono generare una voce economica o un confronto con il cedolino.
+  for (const shift of restCycle.filter(item => item && item.rest_role === "weekly_rest" && item.rest_worked === true && item.date && workedRestDateSet.has(item.date))) {
     const current = inferredRestByDate.get(shift.date) || {
       workedDate: shift.date, restRole: "weekly_rest", worked: true,
       recoveryCandidates: new Set(), rateCandidates: new Set()
@@ -620,11 +623,12 @@ export function buildLabourConsultantReport({
   }));
   // Explicit records enrich/override inferred shift evidence by date; they do not
   // suppress other worked weekly-rest dates found in the turn schedule.
-  const explicitRestByDate = new Map(workedRestRecords.map(record => [record.workedDate, record]));
+  const elapsedExplicitRestRecords = workedRestRecords.filter(record => record?.workedDate && workedRestDateSet.has(record.workedDate));
+  const explicitRestByDate = new Map(elapsedExplicitRestRecords.map(record => [record.workedDate, record]));
   const combinedWorkedRestRecords = inferredWorkedRestRecords.map(record =>
     explicitRestByDate.has(record.workedDate) ? { ...record, ...explicitRestByDate.get(record.workedDate) } : record
   );
-  for (const record of workedRestRecords) {
+  for (const record of elapsedExplicitRestRecords) {
     if (!combinedWorkedRestRecords.some(item => item.workedDate === record.workedDate)) combinedWorkedRestRecords.push(record);
   }
   const workedWeeklyRest = ccnl === "HV17" && section === "gpg"
