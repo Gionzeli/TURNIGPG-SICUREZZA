@@ -268,7 +268,9 @@ test("Consulente distingue le anomalie retributive dalle verifiche documentali",
   assert.ok(html.includes('consultantReviews.push({title:"Date delle presenze da riallineare"'));
   assert.ok(html.includes('consultantTitle=consultantSourcesMissing.length?"CONTROLLO INCOMPLETO":consultantAnomalies.length?"ANOMALIE RETRIBUTIVE":consultantReviews.length?"DA VERIFICARE":"TUTTO REGOLARE"'));
   assert.ok(html.includes('consultantReviews.push({title:item.label'));
-  assert.ok(html.includes('consultantReviews.push({title:item.category==="vacation"'));
+  assert.ok(html.includes("const titleMap={vacation:\"Ferie\",paid_leave:\"Permessi\"")); 
+  assert.ok(html.includes("item.attendanceEvidence||[]")); 
+  assert.ok(html.includes("item.paidLineEvidence||[]"));
 });
 
 
