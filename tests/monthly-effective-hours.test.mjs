@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const start = html.indexOf("function effectiveShiftHours(");
-const end = html.indexOf("\\n const PIANT", start);
+const end = html.indexOf("\n const PIANT", start);
 assert.ok(start >= 0 && end > start, "monthly detail must use the effective elapsed-hours function");
 const source = html.slice(start, end);
 const effectiveShiftHours = new Function("today", `${source}; return effectiveShiftHours;`)(() => "2026-12-23");
