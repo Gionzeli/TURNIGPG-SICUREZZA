@@ -1087,7 +1087,8 @@ function hours(s,e){const[a,b]=s.split(":").map(Number),[c,d]=e.split(":").map(N
   const duration=end.getTime()-start.getTime();
   if(!Number.isFinite(duration)||duration<=0||duration>86400000)return 0;
   const elapsed=Math.max(0,Math.min(duration,now.getTime()-start.getTime()));
-  return elapsed/3600000;
+  if(elapsed<15*60*1000)return 0;
+  return Math.floor(elapsed/60000)/60;
  }
 const PIANT=/pianton/i;
 const TCI={turno:["🕘","#1A73E8"],turno_riposo:["⚡","#E8710A"],riposo:["🛌","#607D8B"],riposo_compensativo:["🔄","#1E8E3E"],ferie:["🏖️","#12B5CB"],permesso:["📝","#F9AB00"],malattia:["🤒","#D93025"]};
@@ -1177,12 +1178,12 @@ function analyzeShiftChecks(L){
  return findings;
 }
 function renderHourBreakdown(L){
- const detailNow=new Date(),HM=mergeTurni(L).filter(isWorkEntry).map(s=>({...s,hours:effectiveShiftHours(s,detailNow)})).filter(s=>s.hours>0),HOM=dailyOvertimeMap(HM),hfmt=n=>Number(n||0).toFixed(2).replace(".",",");
- const hagg=f=>{const a=HM.filter(f),total=a.reduce((v,s)=>v+(Number(s.hours)||0),0);return[null,null,total]};
+ const detailNow=new Date(),HM=mergeTurni(L).filter(isWorkEntry).map(s=>({...s,hours:effectiveShiftHours(s,detailNow)})).filter(s=>s.hours>0),HOM=dailyOvertimeMap(HM),hfmt=n=>String(Math.floor(Math.max(0,Number(n)||0)));
+ const hagg=f=>{const a=HM.filter(f),total=a.reduce((v,s)=>v+(Number(s.hours)||0),0);return[null,null,Math.floor(total)]};
  const hrows=[["Totale lavoro",()=>true],["Diurne",s=>!s.is_night],["Notturne",s=>s.is_night],["Domeniche/festivi",s=>s.is_sunday],["Piantonamento",s=>s.is_piantonato],["Riposi lavorati",isWorkedRestShift]];
  $("hourBreakdown").innerHTML='<p class="hint">Mese selezionato · ore effettivamente trascorse fino all’ora locale attuale. I turni futuri e le parti non ancora svolte del turno in corso restano esclusi. I valori sono ore decimali: 20,02 h non significa 20 ore e 2 minuti. La ripartizione tra ordinarie e straordinarie è da verificare: non viene applicata una soglia giornaliera non confermata. Le categorie possono sovrapporsi e non vanno sommate tra loro.</p><div class="hourgrid"><span></span><span class="head">Totali</span><span class="head">Ord.</span><span class="head">Str.</span>'+hrows.map(([n,f],i)=>{const[o,t,z]=hagg(f);return '<span class="name'+(i===0?' total':'')+'">'+n+'</span><span class="hh'+(i===0?' total':'')+'">'+hfmt(z)+' h</span><span class="hh'+(i===0?' total':'')+'">Da verificare</span><span class="hh'+(i===0?' total':'')+'">Da verificare</span>'}).join("")+'</div>'+(!HM.length?'<p class="hint">Nessuna ora di lavoro registrata in questo mese.</p>':'');
  const voucherDays=new Set(HM.filter(mealVoucherEligible).map(s=>s.date)).size;
- const restEvidence=HM.filter(isWorkedRestShift).map(s=>({date:s.date,start:s.start_time||"",end:s.end_time||"",hours:Number(s.hours)||0,role:s.rest_role||""}));const restRoleUncounted=L.filter(s=>s.date.startsWith(S.month)&&["weekly_rest","compensatory_rest"].includes(s.rest_role)&&!isWorkedRestShift(s));
+ const restEvidence=HM.filter(isWorkedRestShift).map(s=>({date:s.date,start:s.start_time||"",end:s.end_time||"",hours:Math.floor(Number(s.hours)||0),role:s.rest_role||""}));const restRoleUncounted=L.filter(s=>s.date.startsWith(S.month)&&["weekly_rest","compensatory_rest"].includes(s.rest_role)&&!isWorkedRestShift(s));
  $("hourBreakdown").insertAdjacentHTML("beforeend",`<details class="info" style="margin-top:12px"><summary>Prova delle ore di riposo lavorato</summary><p class="hint">Registrazioni incluse nel totale:</p>${restEvidence.length?restEvidence.map(s=>`<div class="line"><span>${esc(s.date)} · ${esc(s.start||"orario non indicato")}–${esc(s.end)} · ${s.role==="compensatory_rest"?"riposo compensativo":s.role==="weekly_rest"?"riposo settimanale":"riposo lavorato"}</span><b>${hfmt(s.hours)} h</b></div>`).join(""):"<p class=\"hint\">Nessuna registrazione conteggiata.</p>"}${restRoleUncounted.length?`<p class="hint">Da verificare: ${restRoleUncounted.map(s=>esc(s.date)+" · causale senza prova oraria completa").join("; ")}</p>`:""}</details>`);$("hourBreakdown").insertAdjacentHTML("beforeend",'<div class="line" style="margin-top:10px"><span>Buoni pasto · 1 al giorno</span><span><b>'+voucherDays+'</b> · '+(S.params.buono_pasto>0?eur(voucherDays*S.params.buono_pasto):'valore non impostato')+'</span></div>');
 }
 function render(){
