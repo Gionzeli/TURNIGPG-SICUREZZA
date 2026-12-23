@@ -92,7 +92,7 @@ const ATTENTION = new Set([
 const INCOMPLETE = new Set([
   "incomplete", "not_provided", "not_compared", "not_applicable", "detail_incomplete",
   "detail_missing", "official_total_missing", "paid_quantity_missing",
-  "shift_evidence_missing", "no_paid_line", "no_verified_expectations", "informational"
+  "shift_evidence_missing", "no_paid_line", "no_verified_expectations"
 ]);
 
 function statusOf(value) {
