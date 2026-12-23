@@ -51,3 +51,14 @@ test("invalid shift times and negative categories are rejected", () => {
   assert.throws(()=>segmentShiftTime({date:"2026-09-18",start_time:"25:00",end_time:"06:00"}),/valid HH:MM/);
   assert.throws(()=>calculateVerifiedPremiums({hourlyRateCents:1000,categories:{night:-1}}),/non-negative/);
 });
+
+test("recognizes Italian national holidays without a manually supplied date list", () => {
+  const result = summarizeShiftTime({date:"2026-11-01",start_time:"08:00",end_time:"15:15"});
+  assert.equal(result.holidayMinutes, 435);
+  assert.equal(result.sundayMinutes, 435);
+});
+
+test("recognizes Easter Monday as an Italian national holiday", () => {
+  const result = summarizeShiftTime({date:"2026-04-06",start_time:"08:00",end_time:"16:00"});
+  assert.equal(result.holidayMinutes, 480);
+});
