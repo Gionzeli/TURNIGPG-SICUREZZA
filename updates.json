@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.722",
+    "d": "2026-12-23",
+    "t": "Consulente: controllo cedolino in sola lettura",
+    "b": "Il controllo del Consulente non aggiorna estrazioni, competenze o documenti archiviati e non parte automaticamente entrando nella sezione. Legge i dati già presenti e produce il rapporto senza modificare l’archivio. Aggiornata la cache PWA."
+  },
+  {
     "v": "3.721",
     "d": "2026-12-23",
     "t": "Corretto il dettaglio delle ore effettive per fascia e giorno",
