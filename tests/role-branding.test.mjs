@@ -42,8 +42,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.720"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.720'));
+  assert.ok(html.includes('const APP_VER="3.721"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.721'));
 });
 
 
@@ -129,8 +129,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.720"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.720"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.721"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.721"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -211,7 +211,7 @@ test("le ore dei riposi settimanali e compensativi lavorati vengono conteggiate 
   assert.equal(isWorkedRestShift({type:"riposo_compensativo_lavorato"}),true);
   assert.equal(isWorkedRestShift({type:"riposo"}),false);
   assert.ok(html.includes("const isRest=isWorkedRestShift(s);if(isRest){restHours+=worked;restDates.add(s.date)}"));
-  assert.ok(html.includes('["Riposi lavorati",isWorkedRestShift]'));
+  assert.ok(html.includes('["Riposi lavorati",s=>isWorkedRestShift(s)?s._breakdown.totalMinutes:0]'));
 });
 
 test("l'8 dicembre 2026 appare come riposo compensativo anche se manca la riga locale", () => {
@@ -242,7 +242,7 @@ test("la migrazione delle causali di riposo parte dopo l'inizializzazione di uid
   assert.ok(uidIndex>=0 && migrationIndex>uidIndex, "uid deve essere inizializzato prima della migrazione");
 });
 
-test("il dettaglio ore e il calcolo totale includono causali di riposo esplicitamente lavorate",()=>{assert.ok(html.includes('const isWorkEntry=s=>!!s&&(["weekly_rest","compensatory_rest"].includes(s.rest_role)?isWorkedRestShift(s):(WORK.includes(s.type)||isWorkedRestShift(s)));'));assert.ok(html.includes("if(!isWorkEntry(s))return;"));assert.ok(html.includes("const detailNow=new Date(),HM=mergeTurni(L).filter(isWorkEntry).map(s=>({...s,hours:effectiveShiftHours(s,detailNow)})).filter(s=>s.hours>0)"));assert.ok(html.includes("function effectiveShiftHours(shift,now=new Date())"));});
+test("il dettaglio ore e il calcolo totale includono causali di riposo esplicitamente lavorate",()=>{assert.ok(html.includes('const isWorkEntry=s=>!!s&&(["weekly_rest","compensatory_rest"].includes(s.rest_role)?isWorkedRestShift(s):(WORK.includes(s.type)||isWorkedRestShift(s)));'));assert.ok(html.includes("if(!isWorkEntry(s))return;"));assert.ok(html.includes("const detailNow=new Date(),HM=mergeTurni(L).filter(isWorkEntry).map(s=>({...s,_breakdown:effectiveShiftBreakdownMinutes(s,detailNow)})).filter(s=>s._breakdown.totalMinutes>0)"));assert.ok(html.includes("function effectiveShiftHours(shift,now=new Date())"));});
 
 
 test("le durate salvate vengono ricostruite dagli orari originali e non dal vecchio campo hours",()=>{
