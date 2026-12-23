@@ -1332,6 +1332,31 @@ test("excludes future scheduled Sundays from hours and premiums already accrued"
 });
 
 
+test("uses an explicit local as-of time and excludes a future worked-rest shift from payroll evidence", () => {
+  const shift = {
+    date: "2026-12-23", type: "riposo_lavorato",
+    start_time: "18:00", end_time: "06:00",
+    rest_worked: true, rest_role: "weekly_rest", post: "Farmacia Modugno"
+  };
+  const before = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-12-01",
+    analysisAsOfDate: "2026-12-23", analysisAsOfTime: "2026-12-23T13:41:00",
+    shifts: [shift]
+  });
+  assert.equal(before.time.totals.workedMinutes, 0);
+  assert.equal(before.restCycle.totals.workedRestDays, 0);
+  assert.equal(before.payrollRestQuantityEvidence.explicitWorkedRestDays, 0);
+
+  const during = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-12-01",
+    analysisAsOfDate: "2026-12-23", analysisAsOfTime: "2026-12-23T19:00:00",
+    shifts: [shift]
+  });
+  assert.equal(during.time.totals.workedMinutes, 60);
+  assert.equal(during.restCycle.totals.workedRestDays, 1);
+  assert.equal(during.payrollRestQuantityEvidence.explicitWorkedRestDays, 1);
+});
+
 test("selects archived HV17 rules by section and uses archived art. 115 divisors", () => {
   const gpg = buildLabourConsultantReport({ section: "gpg", level: "4", competenceDate: "2026-12-01" });
   const gpgIds = gpg.referenceLibrary.applicableRules.map(rule => rule.id);
