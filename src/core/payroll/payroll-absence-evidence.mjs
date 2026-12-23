@@ -82,7 +82,8 @@ export function reconcileAbsenceEvidence({ payrollLineAnalysis = {}, attendance 
         label: [record.causale, record.reason, record.type, record.label, record.description, record.rest_role].filter(Boolean).join(" · "),
         hours: record.hours ?? null, type: record.type || null, restRole: record.rest_role || null
       })),
-      evidenceStatus,
+      evidenceStatus: displayStatus,
+      sourceEvidenceStatus: evidenceStatus,
       paidLineEvidence: paid.map(line => ({
         code: line.code || "", label: line.label || "", quantity: line.quantity ?? null,
         unit: line.unit ?? null, competence: line.competence ?? null, withholding: line.withholding ?? null,
