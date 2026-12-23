@@ -76,7 +76,7 @@ export function classifyGpgRestDays(shifts = [], { confirmedWorkedRestDates = []
       return { ...shift, rest_role: "compensatory_rest", rest_worked: hasWorkedRestEvidence || Boolean(interval(shift)), cycle_basis: "user_confirmed" };
     }
     if (type === "turno" && confirmedWeeklyDates.has(shift.date)) {
-      return { ...shift, rest_role: "weekly_rest", rest_worked: hasWorkedRestEvidence || Boolean(interval(shift)), cycle_basis: "user_confirmed" };
+      return { ...shift, rest_role: "weekly_rest", rest_worked: confirmedDates.has(shift.date) || hasWorkedRestEvidence || Boolean(interval(shift)), cycle_basis: "user_confirmed" };
     }
     if (type === "turno" && confirmedDates.has(shift.date)) {
       return { ...shift, rest_role: "weekly_rest", rest_worked: true, cycle_basis: "user_confirmed" };

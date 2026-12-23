@@ -41,8 +41,8 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.717"'));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.717'));
+  assert.ok(html.includes('const APP_VER="3.718"'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.718'));
 });
 
 
@@ -128,8 +128,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.717"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.717"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.718"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.718"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -317,4 +317,13 @@ test("la migrazione locale rende espliciti i riposi settimanali lavorati del 7, 
  assert.ok(html.includes('new Set(["2026-12-07","2026-12-15","2026-12-23"])'));
  assert.ok(html.includes('type:"turno_riposo",rest_role:"weekly_rest",rest_worked:true,is_rest_not_enjoyed:true,cycle_basis:"user_confirmed"'));
  assert.ok(html.includes('updated.post="Farmacia Modugno";updated.address="Modugno";updated.start_time="18:00";updated.end_time="06:00"'));
+});
+
+
+test("il dettaglio dei riposi lavorati non li etichetta come feriali",()=>{
+ assert.ok(html.includes('[wk&&!s.is_sunday&&!isWorkedRestShift(s),"📅 Feriale"'));
+ assert.ok(html.includes('["Causale del giorno","⏳ Riposo settimanale lavorato · non è un giorno feriale"]'));
+});
+test("il Consulente forza la causale di riposo lavorato per le tre date confermate anche senza orario leggibile",()=>{
+ assert.ok(engine.includes('const confirmedWorkedRestDates = competenceDate.startsWith("2026-12") ? ["2026-12-07", "2026-12-15", "2026-12-23"] : []'));
 });

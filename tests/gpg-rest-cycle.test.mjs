@@ -258,3 +258,12 @@ test("le tre date confermate di dicembre sono riposi settimanali lavorati anche 
  const result=classifyGpgRestDays(dates.map(date=>({date,type:"turno",start_time:"06:00",end_time:"18:00"})),{confirmedWeeklyRestDates:dates});
  for(const date of dates){const row=result.find(x=>x.date===date);assert.equal(row.rest_role,"weekly_rest");assert.equal(row.rest_worked,true);assert.equal(row.cycle_basis,"user_confirmed");}
 });
+
+
+test("una data confermata come riposo settimanale lavorato conserva la causale anche se manca l'orario",()=>{
+ const result=classifyGpgRestDays([{date:"2026-12-07",type:"turno",hours:0}],{confirmedWeeklyRestDates:["2026-12-07"],confirmedWorkedRestDates:["2026-12-07"]});
+ const row=result.find(x=>x.date==="2026-12-07");
+ assert.equal(row.rest_role,"weekly_rest");
+ assert.equal(row.rest_worked,true);
+ assert.equal(row.cycle_basis,"user_confirmed");
+});

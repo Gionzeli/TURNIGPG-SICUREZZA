@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.718",
+    "d": "2026-12-23",
+    "t": "Causale esplicita dei riposi lavorati",
+    "b": "Il 7, 15 e 23 dicembre sono memorizzati come riposi settimanali lavorati. Calendario e dettaglio non li mostrano più come feriali; il Consulente conserva la causale anche quando l'orario del documento è incompleto."
+  },
+  {
     "v": "3.717",
     "d": "2026-12-23",
     "t": "Riposi settimanali lavorati: classificazione esplicita",
