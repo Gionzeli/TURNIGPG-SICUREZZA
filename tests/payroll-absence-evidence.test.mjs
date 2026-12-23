@@ -143,3 +143,20 @@ test("does not compare leave balances when the unit is not explicit", () => {
   assert.equal(result.status, "review");
   assert.equal(result.comparisons[0].status, "balance_unit_not_explicit");
 });
+
+test("scheduled weekly and compensatory rests without work do not create payroll discrepancies", () => {
+  const result = reconcileAbsenceEvidence({
+    payrollLineAnalysis: analyzePayrollLines([]),
+    attendance: [],
+    shifts: [
+      {date:"2026-11-06",type:"riposo_compensativo",hours:0},
+      {date:"2026-11-14",type:"riposo_compensativo",hours:0},
+      {date:"2026-11-22",type:"riposo_compensativo",hours:0},
+      {date:"2026-11-30",type:"riposo_compensativo",hours:0}
+    ]
+  });
+  const rests = result.categories.find(item => item.category === "compensatory_rest_not_worked");
+  assert.equal(rests.status, "attendance_causal_without_paid_line");
+  assert.deepEqual(rests.shiftDates, ["2026-11-06","2026-11-14","2026-11-22","2026-11-30"]);
+  assert.equal(result.status, "informational");
+});
