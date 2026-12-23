@@ -74,7 +74,7 @@ export function adaptParsedPayroll(parsed = {}) {
     grossCompetence: moneyOrNull(explicitSummary.grossCompetence ?? explicitSummary.gross ?? gross),
     totalWithholding: moneyOrNull(explicitSummary.totalWithholding ?? explicitSummary.withholding ?? withholding),
     netPay: moneyOrNull(explicitSummary.netPay ?? explicitSummary.net ?? net),
-    rounding: moneyOrNull(explicitSummary.rounding ?? (rounding ? rounding.adjustment : null)),
+    rounding: moneyOrNull(explicitSummary.rounding ?? (rounding ? (rounding.adjustment ?? rounding.competence ?? rounding.withholding) : null)),
     socialContributions: moneyOrNull(explicitSummary.socialContributions ?? explicitSummary.social_contributions),
     irpefWithholding: moneyOrNull(explicitSummary.irpefWithholding ?? explicitSummary.irpef_withholding),
     substituteTaxWithholding: moneyOrNull(explicitSummary.substituteTaxWithholding ?? explicitSummary.substitute_tax_withholding)
