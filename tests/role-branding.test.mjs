@@ -42,9 +42,9 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.739"'));
+  assert.ok(html.includes('const APP_VER="3.740"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.739'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.740'));
 });
 
 
@@ -130,8 +130,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.739"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.739"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.740"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.740"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -168,8 +168,9 @@ test("le pagine installer non vengono intercettate dal fallback navigazione dell
 test("la Busta paga mostra sempre il riepilogo ore fuori dalla simulazione richiudibile", () => {
   const visible = html.indexOf('class="payslip-visible-facts"');
   assert.notEqual(visible, -1, "riepilogo ore sempre visibile mancante");
-  assert.ok(html.includes('docSection+attendanceLeave+simulation+reconcile+'));
-  assert.ok(html.includes('<details class="payslip-simulation"'));
+  assert.ok(html.includes('docSection+attendanceLeave+reconcile+'));
+  assert.ok(!html.includes('docSection+attendanceLeave+simulation+reconcile+'));
+  assert.ok(!html.includes('<details class="payslip-simulation"'));
   assert.ok(!html.includes('payslip-visible-facts') || !html.slice(html.indexOf('const simulation='), html.indexOf('const reconcile=')).includes('payslip-visible-facts'),
     "il riepilogo ore non deve essere inserito nel contenuto richiudibile");
   assert.ok(html.includes('Ore totali lavorate'));
@@ -400,4 +401,13 @@ test("il riepilogo trattenute distingue il sindacato effettivo del mese e il par
   assert.ok(html.includes('Altre trattenute · '));
   assert.ok(html.includes('importo manuale salvato nei parametri, senza causale o righe di dettaglio associate'));
   assert.ok(html.includes('Altre trattenute da identificare €'));
+});
+
+
+test("il residuo annuale ferie non usa il saldo del cedolino e le quote non impostate restano vuote", () => {
+  assert.ok(html.includes('const quotaFerie=Number(q.ferie)>0?Number(q.ferie):null'));
+  assert.ok(html.includes('Quota spettante non impostata'));
+  assert.ok(html.includes('Number(q.ferie)>0?q.ferie:""'));
+  assert.ok(html.includes('Number(q.perm)>0?q.perm:""'));
+  assert.ok(html.includes('Il saldo dell’ultimo cedolino è riportato separatamente'));
 });
