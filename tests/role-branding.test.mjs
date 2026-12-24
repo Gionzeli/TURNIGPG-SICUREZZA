@@ -42,9 +42,9 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.735"'));
+  assert.ok(html.includes('const APP_VER="3.737"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.735'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.737'));
 });
 
 
@@ -130,8 +130,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.735"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.735"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.737"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.737"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -372,4 +372,13 @@ test("la schermata Busta paga mantiene cedolino, riepiloghi e archivio con gerar
   assert.ok(html.includes('main[id="pg_paga"] #payrollArchive'));
   assert.ok(html.includes('main[id="pg_paga"] #legacyPayrollTools'));
   assert.ok(html.includes('/* Busta paga: riepilogo, cedolino e archivio con gerarchia più chiara. */'));
+});
+
+
+test("le sezioni secondarie della Busta paga sono riquadri interattivi in griglia", () => {
+  assert.ok(html.includes('id="payrollQuickTiles"'));
+  assert.ok(html.includes('main[id="pg_paga"] .payroll-quick-tiles>details[open]'));
+  assert.ok(html.includes('main[id="pg_paga"] #legacyPayrollTools .foldbody'));
+  assert.ok(html.includes('id="mealFold"'));
+  assert.ok(html.includes('id="legacyPayrollTools"'));
 });
