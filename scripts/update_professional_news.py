@@ -20,7 +20,7 @@ KEYWORDS = (
     "tulps", "armi", "prefett", "antincendio", "prevenzione incendi",
     "decreto legislativo", "decreto ministeriale", "contratto collettivo",
     "ccnl", "lavoratori", "lavoro", "formazione", "sorveglianza",
-    "videosorveglianza", "sicurezza", "contratto", "sicurezza portuale", "sicurezza ferroviaria", "sicurezza aeroportuale", "sicurezza sussidiaria", "polizia", "inail", "inps", "retribuzione", "salario", "produttività", "occupazione", "contrattazione", "contratti",
+    "videosorveglianza", "sicurezza portuale", "sicurezza ferroviaria", "sicurezza aeroportuale", "sicurezza sussidiaria", "polizia", "inail", "inps", "retribuzione", "salario", "produttività", "occupazione", "contrattazione", "contratti",
 )
 LEGAL = ("legge", "decreto", "regolamento", "circolare", "ordinanza", "contratto", "ccnl", "delibera")
 MAX_ITEMS = 100
