@@ -2515,43 +2515,6 @@ function payrollStatementHTML(c,monthLabel,documentHtml,reconciliationHtml){
  const period=S.month;
  const metaLine=[meta.company||"Azienda non identificata",meta.cnel||"",meta.level?"Livello "+meta.level:""].filter(Boolean);
  const fmt=n=>eur(Number(n)||0);
- const line=(label,value)=>'<div class="payslip-line"><span>'+label+'</span><b>'+fmt(value)+'</b></div>';
- const fixed=Number(c.fixed)||0,hasFixed=fixed>0;
- const complete=hasFixed&&Number(S.params.inps_rate)>0&&Number(S.params.irpef_rate)>0;
- const unionRows=(payrollMatchesMonth?items:[]).filter(item=>/sindac/.test(String(item.label||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase())||String(item.code||"").toUpperCase()==="ZPS000");
- const unionAmounts=unionRows.map(item=>item.withholding).filter(value=>value!==null&&value!==undefined&&Number.isFinite(Number(value)));
- const unionValue=payrollMatchesMonth?(unionAmounts.length?Math.round(unionAmounts.reduce((sum,value)=>sum+Number(value),0)*100)/100:null):(Number(S.params.sindacato)||0);
- const hasUnreconciledDeductions=Number(S.params.altre_trattenute)>0||(payrollMatchesMonth&&unionValue===null);
- const netSupported=hasPayroll&&complete&&!hasUnreconciledDeductions;
- const earnings=[
-  ["Paga base, scatti e voci fisse",fixed],
-  ["Straordinario riconciliato",Number(c.otp)||0],
-  ["Riposo lavorato",Number(c.restComp)||0],
-  ["Indennità notturne, domenicali, festive e piantonamento",Number(c.al)||0]
- ];
- const deductions=[
-  ["Contributi INPS stimati",Number(c.inps)||0],
-  ["IRPEF stimata",Number(c.irpef)||0],
-  ["Trattenuta sindacale",unionValue],
-  ["Cessione del quinto",Number(S.params.cessione)||0],
-  ["Addizionale regionale",Number(S.params.addizionale_regionale)||0],
-  ["Addizionale comunale / provinciale",Number(S.params.addizionale_comunale)||0],
-  ["Altre trattenute · parametro non riconciliato",Number(S.params.altre_trattenute)||0]
- ];
- const earningRows=earnings.map(([label,value])=>line(label,value)).join("");
- const deductionRows=deductions.filter(([,value])=>value!==null&&value!==undefined&&Number.isFinite(Number(value))&&Number(value)>0).map(([label,value])=>line(label,value)).join("")+(payrollMatchesMonth&&unionValue===null?'<div class="payslip-line"><span>Trattenuta sindacale · non rilevata nel cedolino</span><b>—</b></div>':"");
- const displayedDeductionTotal=deductions.reduce((sum,[,value])=>sum+(value!==null&&value!==undefined&&Number.isFinite(Number(value))?Math.max(0,Number(value)):0),0);
- const leaveHours=attendance&&attendance.totals&&Number.isFinite(Number(attendance.totals.ferie))?Number(attendance.totals.ferie):null;
- const attendanceLeave=leaveHours!==null?'<div class="payslip-line"><span>Ferie godute da statino presenze</span><b>'+leaveHours.toLocaleString("it-IT",{maximumFractionDigits:2})+' h</b></div>':"";
- const status=hasPayroll?"Dati del cedolino originale":hasDocument?"Statino presenze importato":"Simulazione dai turni";
- const docSection=hasDocument
-  ?'<section class="payslip-real"><div class="payslip-section-title"><span>Documento importato</span><span class="payslip-tag">'+(hasPayroll?"LETTURA REALE":"STATINO")+'</span></div>'+(hasPayroll&&meta.month&&String(meta.month)!==String(S.month)?'<p class="hint">Cedolino archiviato: competenza '+esc(meta.month)+'. Il riepilogo progressivo sottostante riguarda '+esc(S.month)+' e resta separato dal cedolino originale.</p>':"")+documentHtml+'</section>'
-  :'<section class="payslip-empty"><b>Nessun cedolino originale importato per questa competenza.</b><p>Qui compariranno soltanto le voci lette dal cedolino e i dati dei documenti importati. Il riepilogo dei turni resta disponibile sopra; non viene trasformato in una stima retributiva.</p></section>';
- const simulation='<details class="payslip-simulation" '+(hasPayroll?"":"open")+'><summary><span>Simulazione economica dai turni</span><small>'+(complete?"Stima con i parametri disponibili":"Stima parziale · dati retributivi mancanti")+'</small></summary><div class="payslip-sim-body">'+
-
-  '<div class="payslip-columns"><section><h4>Competenze stimate</h4>'+earningRows+'<div class="payslip-line payslip-total"><span>Totale lordo stimato</span><b>'+fmt(c.gross)+'</b></div></section><section><h4>Trattenute stimate</h4>'+(deductionRows||'<p class="hint">Nessuna trattenuta valorizzata nei dati disponibili.</p>')+'<div class="payslip-line payslip-total"><span>Totale trattenute stimate visibili</span><b>'+fmt(displayedDeductionTotal)+'</b></div>'+(Number(S.params.altre_trattenute)>0?'<p class="hint"><b>Altre trattenute · '+fmt(S.params.altre_trattenute)+'</b>: è un importo manuale salvato nei parametri, senza causale o righe di dettaglio associate. Non identifica da solo una trattenuta specifica e non è riconciliato con il cedolino. Può comprendere solo voci effettivamente presenti nel documento e non già conteggiate separatamente (per esempio recuperi o rate), ma al momento l’app non sa quali: non attribuisce quindi i '+fmt(S.params.altre_trattenute)+' € a una causale inventata.</p>':"")+'</section></div>'+
-  (netSupported?'<div class="payslip-net"><span>NETTO STIMATO · DA VERIFICARE</span><b>'+fmt(Math.max(0,(Number(c.gross)||0)-displayedDeductionTotal))+'</b></div>':'<div class="payslip-net"><span>NETTO NON DETERMINABILE</span><b>—</b></div>')+
-  '<p class="hint">'+(netSupported?"Stima provvisoria: aliquote e trattenute devono comunque essere confrontate con il cedolino ufficiale.":"Non mostro un netto numerico perché manca il cedolino della competenza e/o le trattenute non sono riconciliate. In particolare, le altre trattenute sono un parametro salvato, non una voce verificata del mese.")+' '+(Number(c.ot||0)===0&&Number(c.h||0)>0?"Lo straordinario a zero significa che le regole automatiche non hanno classificato eccedenze: non certifica che non esistano straordinari. ":"")+'I buoni pasto sono separati dal netto.</p></div></details>';
  const reconcile=reconciliationHtml?'<details class="payslip-check"><summary>Confronto turni e statino presenze</summary>'+reconciliationHtml+'</details>':"";
  return '<article class="payslip-paper"><header class="payslip-header"><div><span class="payslip-eyebrow">TURNI GPG · CONTROLLO RETRIBUTIVO</span><h2>CEDOLINO MENSILE</h2><p>Competenza: <b>'+esc(monthLabel)+'</b> · '+esc(period)+'</p></div><span class="payslip-tag">'+(hasPayroll?"PDF LETTO":hasDocument?"STATINO LETTO":"DATI TURNI")+'</span></header>'+
   '<div class="payslip-meta"><div><small>Azienda</small><b>'+esc(metaLine[0])+'</b></div><div><small>CCNL / livello</small><b>'+esc([meta.cnel,meta.level?"Livello "+meta.level:""].filter(Boolean).join(" · ")||"Da riconoscere dal cedolino")+'</b></div><div><small>Dipendente</small><b>'+esc(X.name||"Dati non indicati")+'</b></div><div><small>Periodo</small><b>'+esc(period)+'</b></div></div>'+
