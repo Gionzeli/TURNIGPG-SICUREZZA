@@ -64,7 +64,14 @@ export function adaptParsedPayroll(parsed = {}) {
   const gross = findSummary(sourceItems, /^TOTALE COMPETENZE$/i, "competence")
     ?? findSummary(sourceItems, /^TOTALE LORDO$/i, "competence");
   const withholding = findSummary(sourceItems, /^TOTALE TRATTENUTE$/i, "withholding");
-  const net = findSummary(sourceItems, /^NETTO DEL MESE$|^NETTO BUSTA(?: ATTUALE)?$/i, "competence");
+  const netRow = findSummary(sourceItems, /^NETTO DEL MESE$|^NETTO BUSTA(?: ATTUALE)?$/i, "competence");
+  const roundingRow = sourceItems.find(item => /^ARROTONDAMENTO(?:\\s+(?:DEL\\s+)?MESE(?:\\s+CORRENTE)?)?$/i.test(String(item.label || "").trim()));
+  const roundingValue = moneyOrNull(roundingRow ? (roundingRow.adjustment ?? roundingRow.competence ?? roundingRow.withholding) : null);
+  // If the synthetic NETTO row repeats the rounding amount, prefer the
+  // parser's independently extracted net total instead of treating cents as net pay.
+  const net = netRow !== null && (roundingValue === null || netRow !== roundingValue)
+    ? netRow
+    : moneyOrNull((parsed.summary || parsed.payrollSummary || {}).netPay ?? (parsed.summary || parsed.payrollSummary || {}).net);
   const rounding = sourceItems.find(item => /^ARROTONDAMENTO(?:\s+(?:DEL\s+)?MESE(?:\s+CORRENTE)?)?$/i.test(String(item.label || "").trim()));
   // The local reader may store official totals in a dedicated summary object
   // instead of synthetic payroll_items rows. Prefer explicit summary values,
