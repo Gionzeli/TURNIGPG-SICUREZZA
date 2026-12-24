@@ -42,9 +42,9 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.749"'));
+  assert.ok(html.includes('const APP_VER="3.750"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.749'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.750'));
 });
 
 
@@ -130,8 +130,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.749"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.749"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.750"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.750"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -472,4 +472,14 @@ test("Inserimento manuale e storico è una tessera autonoma nel gruppo Turni",()
  assert.ok(group.indexOf('id="legacyCompatibility"') < group.indexOf('id="days"'));
  assert.match(group,/id="legacyCompatibility"[\s\S]*?<\/details>[\s\S]*?id="days"/);
  assert.ok(html.includes('turni-detail-tiles>#legacyCompatibility[open]'));
+});
+
+
+test("Consulente del lavoro: gerarchia grafica ordinata senza cambiare la funzione",()=>{
+  assert.ok(html.includes('Consulente del lavoro'));
+  assert.ok(html.includes('CONTROLLO DEL CEDOLINO'));
+  assert.ok(html.includes('consultant-start-title'));
+  assert.ok(html.includes('consultant-run'));
+  assert.ok(html.includes('Consulente: gerarchia grafica più chiara')===false);
+  assert.ok(html.includes('/* Consulente del lavoro: percorso visivo ordinato, senza modifiche al controllo. */'));
 });
