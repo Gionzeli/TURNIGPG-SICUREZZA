@@ -1,6 +1,11 @@
 name: Refresh professional information feed
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/update_professional_news.py"
+      - ".github/workflows/refresh-professional-information.yml"
   schedule:
     - cron: "15 */6 * * *"
   workflow_dispatch:
