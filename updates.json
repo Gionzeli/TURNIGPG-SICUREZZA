@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.729",
+    "d": "2026-12-24",
+    "t": "Consulente: riconosciuto l’arrotondamento netto Zucchetti",
+    "b": "Il lettore riconosce la dicitura composta ARROTONDAMENTO NETTO DEL MESE e distingue l’importo di arrotondamento dal netto effettivo. La quadratura di novembre considera correttamente +0,45 € e non segnala un falso disallineamento."
+  },
+  {
     "v": "3.728",
     "d": "2026-12-24",
     "t": "Correzione analisi Consulente",
