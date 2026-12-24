@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.740",
+    "d": "2026-12-24",
+    "t": "Busta paga senza simulazioni e saldi ferie separati",
+    "b": "Rimosse le stime economiche dai turni: la schermata mostra il riepilogo ore e i dati dei documenti importati. Il residuo annuale ferie è separato dal saldo del cedolino; quote non inserite restano non impostate."
+  },
+  {
     "v": "3.739",
     "d": "2026-12-24",
     "t": "Trattenute più trasparenti e sindacato riconciliato",
