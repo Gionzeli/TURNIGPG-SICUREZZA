@@ -485,4 +485,13 @@ test("Consulente del lavoro: gerarchia grafica ordinata senza cambiare la funzio
 });
 
 
-test("Documenti: categorie professionali complete e scorciatoie selezionano il tipo senza modificare gli allegati",()=>{\n assert.ok(html.includes("document-category-grid"));\n for(const label of ["GPG","Portierato","Sicurezza","Formazione","GPC e vigilanza ambientale"]) assert.ok(html.includes(label));\n for(const type of ["Decreto di nomina GPG","Giuramento GPG","Porto d’armi","Decreto guardia campestre","Nomina guardia zoofila","Contratto / assunzione","Antincendio","Primo soccorso","BLSD / DAE","Attestato addetto controllo ASC","Qualifica sicurezza portuale","Qualifica sicurezza ferroviaria","Qualifica sicurezza aeroportuale","Idoneità mansione"]) assert.ok(html.includes("<option>"+type+"</option>"));\n assert.ok(html.includes("data-skill-preset"));\n assert.ok(html.includes("document-category-tile"));\n});\n
+test("Documenti: categorie professionali complete e scorciatoie selezionano il tipo senza modificare gli allegati",()=>{
+ assert.ok(html.includes("document-category-grid"));
+ for(const label of ["GPG","Portierato","Sicurezza","Formazione","GPC e vigilanza ambientale"]) assert.ok(html.includes(label));
+ for(const type of ["Ordine di servizio postazione","Procedura operativa postazione","Decreto di nomina GPG","Giuramento GPG","Porto d’armi","Decreto guardia campestre","Nomina guardia zoofila","Contratto / assunzione","Antincendio","Primo soccorso","BLSD / DAE","Attestato addetto controllo ASC","Qualifica sicurezza portuale","Qualifica sicurezza ferroviaria","Qualifica sicurezza aeroportuale","Idoneità mansione"]) assert.ok(html.includes("<option>"+type+"</option>"));
+ assert.ok(html.includes("data-skill-preset"));
+ assert.ok(html.includes("document-category-tile"));
+});
+
+test("Informazione professionale copre GPG, portierato e sicurezza con archivio fonti",()=>{assert.ok(html.includes('id="pg_info"'));for(const term of ["GPG e vigilanza privata","Portierato e servizi fiduciari","Sicurezza sul lavoro","TULPS","D.Lgs. 81/2008","CCNL vigilanza privata"])assert.ok(html.includes(term));assert.ok(html.includes("data-info-tab"));});
+test("Ordini di servizio: allegati associabili a una postazione",()=>{assert.ok(html.includes('id="skillLocation"'));assert.ok(html.includes("Ordine di servizio postazione"));assert.ok(html.includes('site:$("skillLocation")'));});
