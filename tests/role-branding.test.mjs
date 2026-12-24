@@ -42,9 +42,9 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.748"'));
+  assert.ok(html.includes('const APP_VER="3.749"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.748'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.749'));
 });
 
 
@@ -130,8 +130,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.748"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.748"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.749"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.749"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -425,6 +425,16 @@ test("la Busta paga recupera il saldo ferie dal cedolino archiviato senza confon
 
 
 
+test("la Busta paga ordina il prospetto per risultato, calcolo, trattenute e note",()=>{
+ assert.ok(html.indexOf('<div class="card" id="forecast"') < html.indexOf('<details class="card fold" id="resid"'));
+ assert.ok(html.includes('class="forecast-section"><h4>Risultato fino a oggi e previsione</h4>'));
+ assert.ok(html.includes('class="forecast-section"><h4>Come si forma il maturato</h4>'));
+ assert.ok(html.includes('class="forecast-section"><h4>Contributi e imposte stimati</h4>'));
+ assert.ok(html.includes('class="forecast-section"><h4>Trattenute da riconciliare</h4>'));
+ assert.ok(html.includes('<details class="forecast-notes"><summary>Come leggere questa stima</summary>'));
+ assert.ok(html.includes('Nessun saldo viene stimato o inventato.'));
+ assert.ok(html.includes('const hasReadableBalance=!!(ferieRows||permessiRows)'));
+});
 test("la Busta paga mostra il prospetto provvisorio progressivo senza trattare la quantità sindacale come euro",()=>{
  assert.ok(html.includes('forecast.hidden=false'));
  assert.ok(html.includes('Prospetto provvisorio progressivo'));
