@@ -1,5 +1,6 @@
 [
-  {"v":"3.731","d":"2026-12-24","t":"Consulente: confronto ore straordinarie e righe informative","b":"Confronta le quantità totali di straordinario tra cedolino e statino anche senza inventare un limite giornaliero. Le righe del cedolino non classificate restano consultabili ma non fanno scattare da sole lo stato Da verificare."},
+  {"v":"3.732","d":"2026-12-24","t":"Uniformità grafica: bordi coerenti nelle schede","b":"Definito il riferimento colore condiviso per i bordi dell’interfaccia, così schede e pannelli del Consulente usano il colore di bordo attivo sia nel tema chiaro sia nel tema scuro. Aggiornata la cache PWA."},
+{"v":"3.731","d":"2026-12-24","t":"Consulente: confronto ore straordinarie e righe informative","b":"Confronta le quantità totali di straordinario tra cedolino e statino anche senza inventare un limite giornaliero. Le righe del cedolino non classificate restano consultabili ma non fanno scattare da sole lo stato Da verificare."},
   {
     "v": "3.730",
     "d": "2026-12-24",
