@@ -77,6 +77,8 @@ export function reconcilePayrollQuantityEvidence({
   else if (unreadableLineCount > 0) status = "paid_quantity_incomplete";
   else if (paidMinutes === null) status = "paid_quantity_unreadable";
   else if (differences.payslipVsAttendanceMinutes !== null && differences.payslipVsAttendanceMinutes !== 0) status = "review";
+  else if (shiftMinutes !== null && hasDifference) status = "review";
+  else if (differences.payslipVsAttendanceMinutes === 0) status = "matched";
   else if (shiftMinutes === null) status = "shift_evidence_missing";
   else if (hasDifference) status = "review";
   else if (attendanceMinutes !== null || paidMinutes !== null) status = "matched";
@@ -91,8 +93,10 @@ export function reconcilePayrollQuantityEvidence({
     readableOvertimeLineCount: readableLineCount,
     unreadableOvertimeLineCount: unreadableLineCount,
     differences,
-    note: overtimeAnalysis?.status === "awaiting_verified_daily_parameters"
-      ? "Il confronto con i turni resta sospeso: non è disponibile un limite giornaliero contrattuale/aziendale verificato. Il totale del cedolino e quello dello statino possono comunque essere confrontati tra loro."
-      : "Confronto delle quantità dichiarate: non stabilisce se le ore siano giuridicamente straordinarie o dovute. I candidati turni richiedono un parametro giornaliero verificato, autorizzazioni, pause, accordi e causali."
+    note: differences.payslipVsAttendanceMinutes === 0
+      ? "Il totale dello straordinario del cedolino coincide con quello dello statino. Il confronto con i singoli turni resta separato perché manca un limite giornaliero verificato; non viene stimato né inventato."
+      : overtimeAnalysis?.status === "awaiting_verified_daily_parameters"
+        ? "Il confronto con i singoli turni resta sospeso: non è disponibile un limite giornaliero contrattuale/aziendale verificato. Il totale del cedolino e quello dello statino sono confrontati separatamente."
+        : "Confronto delle quantità dichiarate: non stabilisce se le ore siano giuridicamente straordinarie o dovute. I candidati turni richiedono un parametro giornaliero verificato, autorizzazioni, pause, accordi e causali."
   };
 }
