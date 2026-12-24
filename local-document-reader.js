@@ -907,7 +907,10 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
   const summaryLabelRules = [
     { key: "grossCompetence", pattern: /\b(?:TOTALE\s+COMPETENZE(?:\s+DEL\s+MESE)?|TOTALE\s+LORDO(?:\s+DEL\s+MESE)?)\b/i, field: "competence", label: "TOTALE COMPETENZE" },
     { key: "totalWithholding", pattern: /\bTOTALE\s+TRATTENUTE\b(?!\s*(?:IRPEF|FISCALI|PREVIDENZIALI))/i, field: "withholding", label: "TOTALE TRATTENUTE" },
-    { key: "netPay", pattern: /\b(?:NETTO\s+(?:DEL\s+MESE|BUSTA(?:\s+ATTUALE)?|A\s+PAGARE)|TOTALE\s+NETTO)\b/i, field: "competence", label: "NETTO DEL MESE" }
+    { key: "netPay", pattern: /\b(?:NETTO\s+(?:DEL\s+MESE|BUSTA(?:\s+ATTUALE)?|A\s+PAGARE)|TOTALE\s+NETTO)\b/i, field: "competence", label: "NETTO DEL MESE" },
+    // Zucchetti può stampare l'arrotondamento come "ARROTONDAMENTO NETTO DEL MESE",
+    // con importo e netto effettivo sulle due righe successive.
+    { key: "rounding", pattern: /\bARROTONDAMENTO(?:\s+NETTO)?(?:\s+DEL\s+MESE)?\b/i, field: "adjustment", label: "ARROTONDAMENTO" }
   ];
   const roundingForNet = unique.find(item => /^ARROTONDAMENTO$/i.test(item.label))?.adjustment ?? null;
   const amountFromSummaryRows = (startIndex, matchEnd, key) => {
@@ -942,7 +945,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     grossCompetence: extractedSummary.grossCompetence ?? unique.find(item => /^(?:TOTALE COMPETENZE|TOTALE LORDO)$/i.test(item.label))?.competence ?? null,
     totalWithholding: extractedSummary.totalWithholding ?? unique.find(item => /^TOTALE TRATTENUTE$/i.test(item.label))?.withholding ?? null,
     netPay: extractedSummary.netPay ?? unique.find(item => /^(?:NETTO DEL MESE|NETTO BUSTA(?: ATTUALE)?)$/i.test(item.label))?.competence ?? null,
-    rounding: unique.find(item => /^ARROTONDAMENTO$/i.test(item.label))?.adjustment ?? null
+    rounding: extractedSummary.rounding ?? unique.find(item => /^ARROTONDAMENTO$/i.test(item.label))?.adjustment ?? null
   };
   return { values, evidence, profile, summary, leave, attendance, local_taxes: localTaxes, payroll_items: unique, warnings: unique.length ? [] : ["Non sono state riconosciute voci economiche strutturate: il documento potrebbe richiedere OCR o un layout non ancora supportato."] };
 }
