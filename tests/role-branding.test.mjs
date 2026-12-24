@@ -386,7 +386,7 @@ test("le sezioni secondarie della Busta paga sono riquadri interattivi in grigli
 
 test("la Busta paga usa la trattenuta sindacale del cedolino e privilegia il saldo ferie ufficiale", () => {
   assert.ok(html.includes('String(item.code||"").toUpperCase()==="ZPS000"'));
-  assert.ok(html.includes('item.withholding!==null&&item.withholding!==undefined'));
+  assert.ok(html.includes('unionAmounts=unionRows.map(item=>item.withholding).filter(value=>value!==null&&value!==undefined&&Number.isFinite(Number(value)))'));
   assert.ok(html.includes('remaining=cedolinoResidue!==null?cedolinoResidue:annualRemaining'));
   assert.ok(html.includes('remainingUnit=cedolinoResidue!==null?(lp.ferie.unit||"saldo cedolino")'));
   assert.ok(html.includes('out[g].unit=["ore","giorni"].includes'));
