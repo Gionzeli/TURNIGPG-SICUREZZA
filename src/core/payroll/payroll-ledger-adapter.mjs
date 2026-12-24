@@ -71,10 +71,10 @@ export function adaptParsedPayroll(parsed = {}) {
   // then fall back to the printed summary rows above.
   const explicitSummary = parsed.summary || parsed.payrollSummary || {};
   const summary = {
-    grossCompetence: moneyOrNull(explicitSummary.grossCompetence ?? explicitSummary.gross ?? gross),
-    totalWithholding: moneyOrNull(explicitSummary.totalWithholding ?? explicitSummary.withholding ?? withholding),
-    netPay: moneyOrNull(explicitSummary.netPay ?? explicitSummary.net ?? net),
-    rounding: moneyOrNull(explicitSummary.rounding ?? (rounding ? (rounding.adjustment ?? rounding.competence ?? rounding.withholding) : null)),
+    grossCompetence: moneyOrNull(gross ?? explicitSummary.grossCompetence ?? explicitSummary.gross),
+    totalWithholding: moneyOrNull(withholding ?? explicitSummary.totalWithholding ?? explicitSummary.withholding),
+    netPay: moneyOrNull(net ?? explicitSummary.netPay ?? explicitSummary.net),
+    rounding: moneyOrNull(rounding ? (rounding.adjustment ?? rounding.competence ?? rounding.withholding) : explicitSummary.rounding),
     socialContributions: moneyOrNull(explicitSummary.socialContributions ?? explicitSummary.social_contributions),
     irpefWithholding: moneyOrNull(explicitSummary.irpefWithholding ?? explicitSummary.irpef_withholding),
     substituteTaxWithholding: moneyOrNull(explicitSummary.substituteTaxWithholding ?? explicitSummary.substitute_tax_withholding)
