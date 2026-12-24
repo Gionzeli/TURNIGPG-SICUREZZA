@@ -867,6 +867,42 @@ main#pg_turni #cal button.cd.empty{visibility:hidden;pointer-events:none}
 @media(max-width:640px){
  #nav>button:before,.nav-more-panel button:before{flex-basis:18px;width:18px;height:18px;font-size:12px}
 }
+
+/* Turni: calendario, lettore e inserimento manuale con gerarchia più chiara. */
+main[id="pg_turni"] #cal{padding:clamp(13px,2vw,20px)}
+main[id="pg_turni"] #cal>summary{min-height:48px;padding:8px 4px 13px;border-bottom:1px solid color-mix(in srgb,var(--bd) 68%,transparent)}
+main[id="pg_turni"] #cal>summary .ft{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:750;letter-spacing:-.2px}
+main[id="pg_turni"] #cal>summary .ft:before{content:"▦";display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--soft);color:var(--soft-tx);font-size:17px}
+main[id="pg_turni"] #cal>summary .fs{max-width:55%;font-weight:600}
+main[id="pg_turni"] #cal[open]>summary{margin-bottom:14px}
+main[id="pg_turni"] #cal .cal{gap:6px}
+main[id="pg_turni"] #cal .cd{border:1px solid color-mix(in srgb,var(--bd) 38%,transparent);transition:transform .12s,border-color .12s}
+main[id="pg_turni"] #cal .cd.has-entry{border-color:color-mix(in srgb,var(--h) 58%,var(--bd))}
+main[id="pg_turni"] #cal .cd:active{transform:scale(.96)}
+main[id="pg_turni"] #homeTurniReader{display:grid;gap:9px;border-left:4px solid var(--pr)}
+main[id="pg_turni"] #homeTurniReader h3{margin:0;font-size:17px}
+main[id="pg_turni"] #homeTurniReader>p{margin:0;max-width:680px}
+main[id="pg_turni"] #homeTurniReader .row{justify-content:flex-start}
+main[id="pg_turni"] #homeTurniReader #ait{min-width:156px;min-height:46px;font-weight:750;box-shadow:0 4px 12px color-mix(in srgb,var(--pr) 20%,transparent)}
+main[id="pg_turni"] #homeTurniReader #aistatHome{padding:5px 10px;border-radius:999px;font-weight:650}
+main[id="pg_turni"] #homeTurniReader #aistHome:empty{display:none}
+main[id="pg_turni"] #legacyCompatibility{border:1px solid var(--bd);background:color-mix(in srgb,var(--card) 92%,var(--soft))}
+main[id="pg_turni"] #legacyCompatibility>summary{min-height:46px;padding:8px 10px;border-radius:12px}
+main[id="pg_turni"] #legacyCompatibility[open]>summary{margin-bottom:14px}
+main[id="pg_turni"] #legacyCompatibility .foldbody>.cols>div>.card{box-shadow:none;border:1px solid color-mix(in srgb,var(--bd) 70%,transparent);background:color-mix(in srgb,var(--card) 92%,var(--bg));border-radius:16px}
+main[id="pg_turni"] #f h3{font-size:16px}
+@media(max-width:640px){
+ main[id="pg_turni"] #cal{padding:12px}
+ main[id="pg_turni"] #cal>summary{align-items:center}
+ main[id="pg_turni"] #cal>summary .fs{max-width:42%;font-size:11px}
+ main[id="pg_turni"] #cal .cal{gap:4px}
+ main[id="pg_turni"] #homeTurniReader{padding:15px}
+ main[id="pg_turni"] #homeTurniReader .row{align-items:stretch}
+ main[id="pg_turni"] #homeTurniReader #ait{flex:1 1 100%;width:100%}
+ main[id="pg_turni"] #homeTurniReader #aistatHome{align-self:flex-start}
+ main[id="pg_turni"] #legacyCompatibility .foldbody>.cols{gap:10px}
+}
+
 </style>
 </head>
 <body>
