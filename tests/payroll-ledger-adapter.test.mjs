@@ -244,3 +244,29 @@ test("reconciles archived Securpol November 2026 totals when OCR places rounding
   assert.equal(result.reconciliation.arithmetic.difference, 0);
   assert.deepEqual(result.lines, []);
 });
+
+
+test("rebuilds official totals from archived source rows instead of a stale derived ledger summary", () => {
+  const result = adaptParsedPayroll({
+    payroll_items: [
+      { label: "TOTALE COMPETENZE", competence: 3042.21 },
+      { label: "TOTALE TRATTENUTE", withholding: 905.66 },
+      { label: "ARROTONDAMENTO", competence: 0.45 },
+      { label: "NETTO DEL MESE", competence: 2137.00 }
+    ],
+    ledger: {
+      summary: {
+        grossCompetence: 3000,
+        totalWithholding: 900,
+        rounding: 0,
+        netPay: 2100
+      }
+    }
+  });
+  assert.equal(result.summary.grossCompetence, 3042.21);
+  assert.equal(result.summary.totalWithholding, 905.66);
+  assert.equal(result.summary.rounding, 0.45);
+  assert.equal(result.summary.netPay, 2137.00);
+  assert.equal(result.reconciliation.arithmetic.status, "balanced");
+  assert.equal(result.reconciliation.arithmetic.difference, 0);
+});
