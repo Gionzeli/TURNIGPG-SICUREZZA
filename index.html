@@ -1268,6 +1268,46 @@ main[id="pg_turni"] .turni-detail-tiles>#legacyCompatibility[open]{
  background:rgba(12,16,24,.58);
  box-shadow:none;
 }
+
+main[id="pg_turni"] .turni-detail-tiles>#legacyCompatibility:not([open])>summary .fs{display:block}
+main[id="pg_turni"] .turni-detail-tiles>#legacyCompatibility[open]>summary{
+ width:min(100%,760px);
+ min-height:64px;
+ height:auto;
+ margin:0;
+ padding:14px 18px;
+ flex-direction:row;
+ align-items:center;
+ justify-content:space-between;
+ text-align:left;
+ border:1px solid var(--bd);
+ border-bottom:0;
+ border-radius:22px 22px 0 0;
+ background:var(--card);
+}
+main[id="pg_turni"] .turni-detail-tiles>#legacyCompatibility[open]>summary .fs{display:none}
+main[id="pg_turni"] .turni-detail-tiles>#legacyCompatibility[open]>summary::after{
+ content:"×";
+ width:38px;
+ height:38px;
+ border-radius:50%;
+ background:var(--sc);
+ color:var(--tx);
+ font-size:25px;
+}
+main[id="pg_turni"] .turni-detail-tiles>#legacyCompatibility[open]>.foldbody{
+ width:min(100%,760px);
+ max-height:calc(100dvh - 100px);
+ min-height:0;
+ margin:0;
+ padding:14px;
+ overflow:auto;
+ border:1px solid var(--bd);
+ border-top:0;
+ border-radius:0 0 22px 22px;
+ background:var(--card);
+ box-shadow:var(--sh);
+}
 </style>
 </head>
 <body>
