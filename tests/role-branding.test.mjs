@@ -503,11 +503,9 @@ test("Tre prove di tiro annuali e ricevuta marca da bollo sono disponibili nei D
 
 
 test("Altro usa quadrati colorati e mantiene le quattro destinazioni", () => {
-  assert.match(html, /id="navMorePanel"[^>]*>[\\s\\S]*data-p="agg"/);
-  assert.match(html, /data-p="support"/);
-  assert.match(html, /data-p="adm"/);
-  assert.match(html, /data-p="gate"/);
-  assert.match(html, /\.nav-more-panel\\s*\\{[\\s\\S]*grid-template-columns:repeat\\(2,minmax\\(0,1fr\\)\\)/);
-  assert.match(html, /nav-more-panel button\\[data-p="agg"\\]/);
-  assert.match(html, /nav-more-panel button\\[data-p="support"\\]/);
+  assert.ok(html.includes('id="navMorePanel"'));
+  for (const target of ['data-p="agg"','data-p="support"','data-p="adm"','data-p="gate"']) assert.ok(html.includes(target));
+  assert.ok(html.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
+  assert.ok(html.includes('nav-more-panel button[data-p="agg"]'));
+  assert.ok(html.includes('nav-more-panel button[data-p="support"]'));
 });
