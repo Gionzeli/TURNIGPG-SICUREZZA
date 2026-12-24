@@ -42,9 +42,9 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.740"'));
+  assert.ok(html.includes('const APP_VER="3.741"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.740'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.741'));
 });
 
 
@@ -130,8 +130,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.740"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.740"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.741"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.741"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -180,9 +180,10 @@ test("la Busta paga mostra sempre il riepilogo ore senza simulazione economica",
 });
 
 
-test("la Busta paga non nasconde le voci del cedolino archiviato se cambia il mese selezionato", () => {
-  assert.ok(html.includes("const items=storedItems;"));
-  assert.ok(html.includes("const taxes=storedTaxes;"));
+test("la Busta paga non riutilizza voci o azienda di un cedolino appartenente a un altro mese", () => {
+  assert.ok(html.includes("const items=payrollMatchesMonth?storedItems:[];"));
+  assert.ok(html.includes("const taxes=payrollMatchesMonth?storedTaxes:[];"));
+  assert.ok(html.includes('payrollMatchesMonth?(meta.company||"Azienda non identificata"):"Da confermare con il cedolino"'));
   assert.ok(html.includes("Cedolino archiviato: competenza"));
 });
 
