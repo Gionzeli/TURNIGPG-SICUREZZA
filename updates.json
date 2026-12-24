@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.756",
+    "d": "2026-12-24",
+    "t": "Restyling grafico Informazione, Documenti e Aggiornamenti",
+    "b": "Rinnovate le tre schermate con colori distintivi, tessere più leggibili, finestre documenti coordinate e migliore gerarchia visiva. Corretta anche la collocazione del collegamento al Ministero del Lavoro nell’archivio delle fonti. Nessuna modifica a turni, busta paga o dati archiviati."
+  },
+  {
     "v": "3.755",
     "d": "2026-12-24",
     "t": "Informazione professionale automatica e Documenti a finestre",
