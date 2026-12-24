@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.745",
+    "d": "2026-12-24",
+    "t": "Turni: inserimento manuale indipendente",
+    "b": "Inserimento manuale e storico diventa una tessera quadrata autonoma: si apre e si richiude senza comandare l'apertura delle altre sezioni. Tutte le tessere Turni restano indipendenti."
+  },
+  {
     "v": "3.744",
     "d": "2026-12-24",
     "t": "Turni: tessere quadrate espandibili",
