@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.754",
+    "d": "2026-12-24",
+    "t": "Scadenzario: un mese di preparazione prima dei 90 giorni",
+    "b": "Precisato il calcolo: il primo promemoria cade un mese di calendario prima del termine di consegna aziendale, che resta 90 giorni prima della scadenza. Aggiunti calcolo dei mesi con gestione fine mese e relativi test."
+  },
+  {
     "v": "3.753",
     "d": "2026-12-24",
     "t": "Scadenzario GPG e prove di tiro",
