@@ -339,7 +339,7 @@ test("il Consulente mostra sempre i controlli eseguiti e non certifica un verde 
   assert.ok(html.includes('expectedItems.length>0&&expectedItems.every(item=>item.status==="matched")'), "non dichiarare regolari le voci senza un confronto");
 });
 test("i colori dei turni distinguono diurno, pomeridiano, notturno e festivo", () => {
-  const periodMatch = html.match(/const shiftPeriod=s=>[^;]+;/);
+  const periodMatch = html.match(/const shiftPeriod=s=>\{[\s\S]*?\};/);
   assert.ok(periodMatch, "classificatore fascia oraria mancante");
   const shiftPeriod = new Function("return (" + periodMatch[0].slice("const shiftPeriod=".length, -1) + ")")();
   assert.equal(shiftPeriod({start_time:"06:00",end_time:"14:00"}), "D");
