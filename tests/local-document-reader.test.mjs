@@ -763,7 +763,7 @@ test("Securpol 11-17/12: ricostruisce colonne con frammenti X disallineati", () 
   items.push(item(528.156, 10, "16/12/26 MER"), item(528.764, 148.8, "RIPOSO COMPENSATIVO (6+1+"));
   work("17/12/26", "GIO", 504.156, "6,00 14,00");
 
-  // Coordinate X dei frammenti di servizio spostate di 10 pt rispetto
+  // Coordinate X dei frammenti di servizio spostate di 8.5 pt rispetto
   // all'ancora data: restano nella colonna più vicina ma non condividono la X.
   for (const entry of items) {
     if (!/^(?:11\/12|12\/12|13\/12|14\/12|15\/12|16\/12|17\/12)/.test(entry.str)) {
