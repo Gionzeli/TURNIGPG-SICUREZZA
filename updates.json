@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.728",
+    "d": "2026-12-24",
+    "t": "Correzione analisi Consulente",
+    "b": "Corretto il riferimento al formato importi nella quadratura del cedolino: l’analisi non si interrompe più con l’errore money is not defined e mostra i valori del controllo."
+  },
+  {
     "v": "3.727",
     "d": "2026-12-24",
     "t": "Consulente: mostra i valori della quadratura",
