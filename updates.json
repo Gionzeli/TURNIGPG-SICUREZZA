@@ -1,4 +1,5 @@
  [
+  {"v":"3.737","d":"2026-12-24","t":"Busta paga: riquadri interattivi","b":"Le sezioni secondarie sono organizzate in riquadri compatti, simili alle giornate del calendario. Tocca un riquadro per aprirne il contenuto; cedolino, dati e calcoli restano invariati."},
   {"v":"3.736","d":"2026-12-24","t":"Busta paga: schermata più chiara","b":"Migliorata la gerarchia visiva tra cedolino, riepiloghi, buoni pasto e archivio. Rifiniti spazi e pannelli su telefono senza modificare importi, calcoli, lettura o documenti."},
   {"v":"3.735","d":"2026-12-24","t":"Turni: schermata più ordinata su telefono","b":"Migliorata la gerarchia visiva tra calendario, lettore PDF e inserimento manuale. Rifiniti spazi, pulsante di lettura e pannelli senza modificare turni, dati o calcoli."},
 {"v":"3.734","d":"2026-12-24","t":"Colori dei turni uniformi tra calendario e lista","b":"Allineati i colori dei turni diurni, pomeridiani, notturni e festivi tra calendario e dettaglio. Aggiunta la legenda colori; le classificazioni e i dati dei turni restano invariati."},
