@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.750",
+    "d": "2026-12-24",
+    "t": "Consulente: gerarchia grafica più chiara",
+    "b": "Riordinata la schermata del Consulente del lavoro: introduzione, archivi di riferimento, azione di controllo e area risultato hanno una gerarchia visiva più leggibile. Nessuna modifica ai controlli, ai calcoli o ai dati archiviati."
+  },
+  {
     "v": "3.749",
     "d": "2026-12-24",
     "t": "Busta paga: prospetto riordinato e saldi più chiari",
