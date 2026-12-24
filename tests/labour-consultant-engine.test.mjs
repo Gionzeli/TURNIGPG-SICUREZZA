@@ -356,7 +356,7 @@ test("uses attendance rows embedded by the local payroll reader when no separate
 });
 
 
-test("integrates overtime quantity evidence and flags a 45-minute discrepancy", () => {
+test("matches equal payslip and attendance overtime totals when daily shift evidence is unavailable", () => {
   const report = buildLabourConsultantReport({
     section: "gpg",
     level: "4",
@@ -375,12 +375,12 @@ test("integrates overtime quantity evidence and flags a 45-minute discrepancy", 
       ]
     }
   });
-  assert.equal(report.payrollQuantityEvidence.status, "shift_evidence_missing");
+  assert.equal(report.payrollQuantityEvidence.status, "matched");
   assert.equal(report.payrollQuantityEvidence.shiftCandidateHours, null);
   assert.equal(report.payrollQuantityEvidence.payslipOvertimeHours, 1.5);
   assert.equal(report.payrollQuantityEvidence.attendanceOvertimeHours, 1.5);
   assert.equal(report.payrollQuantityEvidence.differences.shiftVsPayslipMinutes, null);
-  assert.ok(report.alerts.some(alert => /quantità di straordinario/.test(alert)) || report.alerts.some(alert => /Straordinario non quantificato/.test(alert)));
+  assert.equal(report.alerts.some(alert => /quantità di straordinario|Straordinario non quantificato/i.test(alert)), false);
 });
 
 
