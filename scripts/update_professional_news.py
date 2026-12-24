@@ -11,7 +11,7 @@ from pathlib import Path
 
 FEEDS = [
     ("https://www.gazzettaufficiale.it/rss/SG", "Gazzetta Ufficiale · Serie Generale"),
-    ("https://www.lavoro.gov.it/_layouts/15/Lavoro.Web/AppPages/RSS", "Ministero del Lavoro"),
+    ("https://lavoro.gov.it/_layouts/15/Lavoro.Web/AppPages/RSS", "Ministero del Lavoro"),
 ]
 OUT = Path("data/professional-news.json")
 KEYWORDS = (
@@ -20,7 +20,7 @@ KEYWORDS = (
     "tulps", "armi", "prefett", "antincendio", "prevenzione incendi",
     "decreto legislativo", "decreto ministeriale", "contratto collettivo",
     "ccnl", "lavoratori", "lavoro", "formazione", "sorveglianza",
-    "videosorveglianza", "sicurezza", "contratto", "sicurezza portuale", "sicurezza ferroviaria", "sicurezza aeroportuale", "sicurezza sussidiaria", "polizia", "inail", "inps", "retribuzione", "salario", "produttività",
+    "videosorveglianza", "sicurezza", "contratto", "sicurezza portuale", "sicurezza ferroviaria", "sicurezza aeroportuale", "sicurezza sussidiaria", "polizia", "inail", "inps", "retribuzione", "salario", "produttività", "occupazione", "contrattazione", "contratti",
 )
 LEGAL = ("legge", "decreto", "regolamento", "circolare", "ordinanza", "contratto", "ccnl", "delibera")
 MAX_ITEMS = 100
