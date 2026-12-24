@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { classifyGpgRestDays } from "../src/core/payroll/gpg-rest-cycle.mjs";
+import { createDocumentDeadlineEvents, buildDocumentCalendarBatch } from "../src/ui/document-calendar-export.js";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const engine = readFileSync(new URL("../src/core/payroll/labour-consultant-engine.mjs", import.meta.url), "utf8");
@@ -495,3 +496,7 @@ test("Documenti: categorie professionali complete e scorciatoie selezionano il t
 
 test("Informazione professionale copre GPG, portierato e sicurezza con archivio fonti",()=>{assert.ok(html.includes('id="pg_info"'));for(const term of ["GPG e vigilanza privata","Portierato e servizi fiduciari","Sicurezza sul lavoro","TULPS","D.Lgs. 81/2008","CCNL vigilanza privata"])assert.ok(html.includes(term));assert.ok(html.includes("data-info-tab"));});
 test("Ordini di servizio: allegati associabili a una postazione",()=>{assert.ok(html.includes('id="skillLocation"'));assert.ok(html.includes("Ordine di servizio postazione"));assert.ok(html.includes('site:$("skillLocation")'));});
+
+
+test("Scadenzario documenti: avvisi a 120 e 90 giorni con calendario locale",()=>{const events=createDocumentDeadlineEvents([{id:"decreto-gpg",title:"Decreto GPG",expiry:"2027-05-01"}],{today:"2026-12-24"});assert.deepEqual(events.map(x=>[x.stage,x.date]),[["prepare","2026-12-31"],["submit","2027-01-31"]]);const ics=buildDocumentCalendarBatch(events);assert.equal((ics.match(/BEGIN:VEVENT/g)||[]).length,2);assert.equal((ics.match(/BEGIN:VALARM/g)||[]).length,2);assert.ok(ics.includes("TZID=Europe/Rome"));});
+test("Tre prove di tiro annuali e ricevuta marca da bollo sono disponibili nei Documenti",()=>{for(const term of ["Prova di tiro annuale 1/3","Prova di tiro annuale 2/3","Prova di tiro annuale 3/3","Ricevuta marca da bollo €16","shootingPracticeTracker"])assert.ok(html.includes(term));});
