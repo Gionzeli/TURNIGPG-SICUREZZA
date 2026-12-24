@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.739",
+    "d": "2026-12-24",
+    "t": "Trattenute più trasparenti e sindacato riconciliato",
+    "b": "La trattenuta sindacale usa solo la voce del cedolino della stessa competenza; il riepilogo distingue gli importi noti dalle voci non rilevate. Il parametro Altre trattenute è spiegato come importo manuale non dettagliato e non riconciliato."
+  },
+  {
     "v": "3.738",
     "d": "2026-12-24",
     "t": "Correzione trattenuta sindacale e ferie residue",
