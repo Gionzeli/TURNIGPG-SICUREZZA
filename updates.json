@@ -1,17 +1,59 @@
- [
-  {"v":"3.737","d":"2026-12-24","t":"Busta paga: riquadri interattivi","b":"Le sezioni secondarie sono organizzate in riquadri compatti, simili alle giornate del calendario. Tocca un riquadro per aprirne il contenuto; cedolino, dati e calcoli restano invariati."},
-  {"v":"3.736","d":"2026-12-24","t":"Busta paga: schermata più chiara","b":"Migliorata la gerarchia visiva tra cedolino, riepiloghi, buoni pasto e archivio. Rifiniti spazi e pannelli su telefono senza modificare importi, calcoli, lettura o documenti."},
-  {"v":"3.735","d":"2026-12-24","t":"Turni: schermata più ordinata su telefono","b":"Migliorata la gerarchia visiva tra calendario, lettore PDF e inserimento manuale. Rifiniti spazi, pulsante di lettura e pannelli senza modificare turni, dati o calcoli."},
-{"v":"3.734","d":"2026-12-24","t":"Colori dei turni uniformi tra calendario e lista","b":"Allineati i colori dei turni diurni, pomeridiani, notturni e festivi tra calendario e dettaglio. Aggiunta la legenda colori; le classificazioni e i dati dei turni restano invariati."},
-  {"v":"3.733","d":"2026-12-24","t":"Navigazione: icone uniformi e scheda attiva più chiara","b":"Uniformate dimensioni, forma e contrasto delle icone nelle schede principali e nel menu Altro. Migliorata la leggibilità dell’icona selezionata e mantenuti invariati ordine, nomi e funzioni delle sezioni."},
-  {"v":"3.732","d":"2026-12-24","t":"Uniformità grafica: bordi coerenti nelle schede","b":"Definito il riferimento colore condiviso per i bordi dell’interfaccia, così schede e pannelli del Consulente usano il colore di bordo attivo sia nel tema chiaro sia nel tema scuro. Aggiornata la cache PWA."},
-{"v":"3.731","d":"2026-12-24","t":"Consulente: confronto ore straordinarie e righe informative","b":"Confronta le quantità totali di straordinario tra cedolino e statino anche senza inventare un limite giornaliero. Le righe del cedolino non classificate restano consultabili ma non fanno scattare da sole lo stato Da verificare."},
+[
+  {
+    "v": "3.738",
+    "d": "2026-12-24",
+    "t": "Correzione trattenuta sindacale e ferie residue",
+    "b": "La trattenuta sindacale usa l'importo effettivo letto dalla riga del cedolino. Il saldo ferie del cedolino ha precedenza sul conteggio annuale e conserva l'unità di misura rilevata."
+  },
+  {
+    "v": "3.737",
+    "d": "2026-12-24",
+    "t": "Busta paga: riquadri interattivi",
+    "b": "Le sezioni secondarie sono organizzate in riquadri compatti, simili alle giornate del calendario. Tocca un riquadro per aprirne il contenuto; cedolino, dati e calcoli restano invariati."
+  },
+  {
+    "v": "3.736",
+    "d": "2026-12-24",
+    "t": "Busta paga: schermata più chiara",
+    "b": "Migliorata la gerarchia visiva tra cedolino, riepiloghi, buoni pasto e archivio. Rifiniti spazi e pannelli su telefono senza modificare importi, calcoli, lettura o documenti."
+  },
+  {
+    "v": "3.735",
+    "d": "2026-12-24",
+    "t": "Turni: schermata più ordinata su telefono",
+    "b": "Migliorata la gerarchia visiva tra calendario, lettore PDF e inserimento manuale. Rifiniti spazi, pulsante di lettura e pannelli senza modificare turni, dati o calcoli."
+  },
+  {
+    "v": "3.734",
+    "d": "2026-12-24",
+    "t": "Colori dei turni uniformi tra calendario e lista",
+    "b": "Allineati i colori dei turni diurni, pomeridiani, notturni e festivi tra calendario e dettaglio. Aggiunta la legenda colori; le classificazioni e i dati dei turni restano invariati."
+  },
+  {
+    "v": "3.733",
+    "d": "2026-12-24",
+    "t": "Navigazione: icone uniformi e scheda attiva più chiara",
+    "b": "Uniformate dimensioni, forma e contrasto delle icone nelle schede principali e nel menu Altro. Migliorata la leggibilità dell’icona selezionata e mantenuti invariati ordine, nomi e funzioni delle sezioni."
+  },
+  {
+    "v": "3.732",
+    "d": "2026-12-24",
+    "t": "Uniformità grafica: bordi coerenti nelle schede",
+    "b": "Definito il riferimento colore condiviso per i bordi dell’interfaccia, così schede e pannelli del Consulente usano il colore di bordo attivo sia nel tema chiaro sia nel tema scuro. Aggiornata la cache PWA."
+  },
+  {
+    "v": "3.731",
+    "d": "2026-12-24",
+    "t": "Consulente: confronto ore straordinarie e righe informative",
+    "b": "Confronta le quantità totali di straordinario tra cedolino e statino anche senza inventare un limite giornaliero. Le righe del cedolino non classificate restano consultabili ma non fanno scattare da sole lo stato Da verificare."
+  },
   {
     "v": "3.730",
     "d": "2026-12-24",
     "t": "Consulente: aggiorna in locale le vecchie estrazioni archiviate",
     "b": "Se un cedolino già archiviato non contiene l'arrotondamento, il Consulente rilegge sul dispositivo il PDF originale conservato e recupera i totali mancanti senza richiedere una nuova importazione e senza modificare l'archivio."
-  },{
+  },
+  {
     "v": "3.729",
     "d": "2026-12-24",
     "t": "Consulente: riconosciuto l’arrotondamento netto Zucchetti",
