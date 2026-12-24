@@ -165,7 +165,7 @@ test("le pagine installer non vengono intercettate dal fallback navigazione dell
 });
 
 
-test("la Busta paga mostra sempre il riepilogo ore fuori dalla simulazione richiudibile", () => {
+test("la Busta paga mostra sempre il riepilogo ore senza simulazione economica", () => {
   const visible = html.indexOf('class="payslip-visible-facts"');
   assert.notEqual(visible, -1, "riepilogo ore sempre visibile mancante");
   assert.ok(html.includes('docSection+attendanceLeave+reconcile+'));
