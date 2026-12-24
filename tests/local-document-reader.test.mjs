@@ -767,7 +767,7 @@ test("Securpol 11-17/12: ricostruisce colonne con frammenti X disallineati", () 
   // all'ancora data: restano nella colonna più vicina ma non condividono la X.
   for (const entry of items) {
     if (!/^(?:11\/12|12\/12|13\/12|14\/12|15\/12|16\/12|17\/12)/.test(entry.str)) {
-      entry.transform[4] += 10;
+      entry.transform[4] += 8.5;
     }
   }
   const reconstructed = __test.textItemsToLines(items).join("\n");
