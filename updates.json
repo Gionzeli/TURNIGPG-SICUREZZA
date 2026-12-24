@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.748",
+    "d": "2026-12-24",
+    "t": "Busta paga: prospetto provvisorio progressivo",
+    "b": "Ripristinato il prospetto progressivo di lordo maturato e stimato, con netto parziale solo sulle aliquote impostate. Usa le ore effettivamente trascorse, include in proiezione soltanto i turni futuri registrati e mantiene le trattenute non riconciliate separate. La quantità sindacale non viene trattata come importo; l’ultimo dato archiviato resta un riferimento storico."
+  },
+  {
     "v": "3.747",
     "d": "2026-12-24",
     "t": "Busta paga: corretto recupero del saldo ferie",
