@@ -6,7 +6,7 @@
 <title>Turni GPG</title>
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-src 'self' https: blob:; worker-src 'self' blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
-<meta name="theme-color" content="#155EEF" id="app-theme-color"><link rel="manifest" id="app-manifest" href="manifest-gpg.webmanifest?v=3.755"><link rel="icon" id="app-favicon" type="image/svg+xml" href="icon-gpg.svg?v=3.755"><link rel="apple-touch-icon" id="app-apple-icon" href="icon-gpg-192.png">
+<meta name="theme-color" content="#155EEF" id="app-theme-color"><link rel="manifest" id="app-manifest" href="manifest-gpg.webmanifest?v=3.756"><link rel="icon" id="app-favicon" type="image/svg+xml" href="icon-gpg.svg?v=3.756"><link rel="apple-touch-icon" id="app-apple-icon" href="icon-gpg-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Turni GPG" id="app-short-title"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{--bg:#F3F5FC;--card:#FFFFFF;--tx:#1A1C20;--mu:#44474F;--bd:#C4C6D0;--pr:#0B57D0;--pr-tx:#FFFFFF;--soft:#D3E3FD;--soft-tx:#041E49;--ok:#C4EED0;--ok-tx:#052E12;--warn:#FFE6A8;--warn-tx:#3B2A00;--bad:#F9DEDC;--bad-tx:#410E0B;--sc:#E3E9F7;--sc-tx:#1C2A44;--sh:0 1px 3px rgba(26,28,32,.14),0 1px 2px rgba(26,28,32,.08);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -1437,6 +1437,103 @@ main[id="pg_paga"] #resid .leave-source .line{padding:7px 0}
 #pg_info .news-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;color:var(--mu)}
 #pg_info .news-card a,#pg_info .archive-live-card a{font-weight:700;color:var(--pr);text-decoration:none}
 #pg_info .news-card a:focus-visible,#pg_info .archive-live-card a:focus-visible{outline:2px solid var(--pr)}
+
+/* 3.756 · Restyling cromatico delle ultime sezioni: blu, teal, ambra e lavanda. */
+#pg_skill .page-intro,#pg_info .page-intro,#pg_agg .page-intro{position:relative;padding:17px 18px 16px 20px;border:1px solid color-mix(in srgb,#3978D8 24%,var(--bd));border-radius:22px;background:linear-gradient(112deg,color-mix(in srgb,#DCEAFF 88%,var(--card)),color-mix(in srgb,#E9F7F5 68%,var(--card)) 58%,var(--card));overflow:hidden}
+#pg_skill .page-intro:before,#pg_info .page-intro:before,#pg_agg .page-intro:before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:linear-gradient(180deg,#3978D8,#28A69A,#E6A23C)}
+#pg_skill .page-intro h1,#pg_info .page-intro h1,#pg_agg .page-intro h1{font-size:clamp(24px,4.6vw,30px);letter-spacing:-.7px}
+#pg_skill .page-intro .hint,#pg_info .page-intro .hint,#pg_agg .page-intro .hint{margin:2px 0 0;max-width:680px;color:var(--mu);line-height:1.45}
+#pg_skill .document-dashboard{gap:12px}
+#pg_skill .document-dashboard-tile{position:relative;min-height:140px;padding:15px 14px;overflow:hidden;border:1px solid transparent;box-shadow:0 7px 18px rgba(20,40,75,.09),inset 0 1px 0 rgba(255,255,255,.55);transition:transform .16s ease,box-shadow .16s ease}
+#pg_skill .document-dashboard-tile:after{content:"";position:absolute;right:-20px;bottom:-29px;width:94px;height:94px;border-radius:50%;background:rgba(255,255,255,.22)}
+#pg_skill .document-dashboard-tile>span{width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.62);box-shadow:inset 0 1px 0 rgba(255,255,255,.7);font-size:22px}
+#pg_skill .document-dashboard-tile b{font-size:14px;letter-spacing:-.1px}
+#pg_skill .document-dashboard-tile small{color:inherit;opacity:.78;font-size:11px}
+#pg_skill .document-dashboard-tile:nth-child(1){background:linear-gradient(145deg,#DCEBFF,#C6DBFA);color:#163B70}
+#pg_skill .document-dashboard-tile:nth-child(2){background:linear-gradient(145deg,#D9F3F0,#BDE8E1);color:#124D49}
+#pg_skill .document-dashboard-tile:nth-child(3){background:linear-gradient(145deg,#E8E1FF,#D6CCFA);color:#3E3478}
+#pg_skill .document-dashboard-tile:nth-child(4){background:linear-gradient(145deg,#FFE9C9,#F9D7A5);color:#68400D}
+#pg_skill .document-dashboard-tile:nth-child(5){background:linear-gradient(145deg,#DDF1E2,#C5E6D0);color:#20563A}
+#pg_skill .document-dashboard-tile:nth-child(6){background:linear-gradient(145deg,#D9E5FF,#BFD0FA);color:#163B70}
+#pg_skill .document-dashboard-tile:active{transform:scale(.975)}
+.doc-window{border:1px solid color-mix(in srgb,#477BC2 30%,var(--bd));background:linear-gradient(160deg,color-mix(in srgb,#EAF1FF 42%,var(--bg)),var(--bg) 42%);box-shadow:0 26px 80px rgba(4,17,40,.34)}
+.doc-window-head{margin:-3px -3px 14px;padding:9px 3px 13px;background:transparent;border-bottom:1px solid color-mix(in srgb,#477BC2 24%,var(--bd))}
+.doc-window-head h2{font-size:20px;letter-spacing:-.35px}
+.doc-window-close{background:#DCE8FF;color:#183E78;border:1px solid #B9D0F5;box-shadow:0 2px 6px rgba(24,62,120,.12)}
+.doc-window section.card{padding:14px;border:1px solid var(--bd);border-radius:17px;background:var(--card);box-shadow:0 5px 16px rgba(20,40,75,.06)}
+.doc-window .document-category-tile{background:linear-gradient(145deg,#E6EDFF,#D8E4FA);border:1px solid #C4D4F1;color:#1C3D70;box-shadow:0 4px 10px rgba(28,61,112,.07)}
+.doc-window .document-category-tile:nth-child(2){background:linear-gradient(145deg,#DDF4EF,#C9EAE2);color:#174D43;border-color:#B8DDD3}
+.doc-window .document-category-tile:nth-child(3){background:linear-gradient(145deg,#F0E9FF,#E1D8FA);color:#473778;border-color:#D4C8F0}
+.doc-window .document-category-tile:nth-child(4){background:linear-gradient(145deg,#FFF0D8,#FBE2B9);color:#69420F;border-color:#F0D5A5}
+.doc-window .document-category-tile:nth-child(5){background:linear-gradient(145deg,#E0F2E3,#CAE8D0);color:#25573A;border-color:#B9DDC1}
+.doc-window .document-category-tile:nth-child(6){background:linear-gradient(145deg,#E5EDF9,#D5E2F2);color:#304B6C;border-color:#C6D5E8}
+.doc-window .document-category-tile small{color:inherit;opacity:.78}
+#pg_info .info-tabs{padding:5px;border:1px solid var(--bd);border-radius:17px;background:var(--card);display:grid;grid-template-columns:1fr 1fr;gap:6px;box-shadow:var(--sh)}
+#pg_info .info-tabs button{min-height:46px;border:0;border-radius:12px;background:transparent;color:var(--mu);font-weight:750}
+#pg_info .info-tabs button.pri{background:linear-gradient(115deg,#245DB8,#397FD1);color:#fff;box-shadow:0 3px 9px rgba(36,93,184,.22)}
+#pg_info .info-feed-toolbar{padding:14px;border:1px solid #C7D9F1;border-radius:19px;background:linear-gradient(135deg,#E9F1FF,#F2F7FC 68%,#E5F5F1);box-shadow:0 5px 14px rgba(20,50,90,.06)}
+#pg_info .info-feed-toolbar label,#pg_info #infoLibrary>label{font-weight:800;color:#234B80}
+#pg_info .info-feed-toolbar .tg.ok{background:#D5F0E2;color:#1C6543;border:1px solid #B9E1CC}
+#pg_info #infoRefresh{background:#245DB8;color:#fff;border:0;border-radius:12px;font-weight:750}
+#pg_info .news-card,#pg_info .archive-live-card{position:relative;padding:15px 15px 15px 18px;border-color:color-mix(in srgb,#477BC2 25%,var(--bd));box-shadow:0 5px 15px rgba(20,40,75,.065);overflow:hidden}
+#pg_info .news-card:before,#pg_info .archive-live-card:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:#3978D8}
+#pg_info .news-card:nth-child(3n+2):before{background:#269D91}
+#pg_info .news-card:nth-child(3n):before{background:#D69A35}
+#pg_info .news-card .tg{background:#E3ECFF;color:#204D91;border:1px solid #C8D9F7}
+#pg_info .archive-live-card{background:linear-gradient(120deg,#FFF4DF,var(--card) 48%);border-color:#E9D4A8}
+#pg_info .archive-live-card:before{background:#D69A35}
+#pg_info .info-sector-grid{gap:11px}
+#pg_info .info-sector{min-height:145px;border:1px solid transparent;box-shadow:0 5px 14px rgba(20,40,75,.07)}
+#pg_info .info-sector:nth-child(1){background:linear-gradient(145deg,#E1ECFF,#D0E0FA);color:#183E73;border-color:#C3D5F2}
+#pg_info .info-sector:nth-child(2){background:linear-gradient(145deg,#DDF4EF,#C8EAE2);color:#164E43;border-color:#B8DDD3}
+#pg_info .info-sector:nth-child(3){background:linear-gradient(145deg,#F1E9FF,#E2D9FA);color:#493878;border-color:#D4C8F0}
+#pg_info .info-sector p{color:inherit;opacity:.82}
+#pg_info .info-sector a{color:inherit;text-decoration:underline;text-decoration-color:rgba(30,60,100,.3);text-underline-offset:2px}
+#pg_info .info-library-grid{gap:10px}
+#pg_info .info-resource{position:relative;padding:15px 15px 15px 18px;border-color:color-mix(in srgb,#477BC2 24%,var(--bd));box-shadow:0 4px 12px rgba(20,40,75,.06)}
+#pg_info .info-resource:before{content:"";position:absolute;inset:12px auto 12px 0;width:4px;border-radius:0 5px 5px 0;background:#3978D8}
+#pg_info .info-resource:nth-child(3n+2):before{background:#269D91}
+#pg_info .info-resource:nth-child(3n):before{background:#D69A35}
+#pg_info #infoLibrary>input,#pg_info #infoNews input{border:1px solid #B8CBE5;background:var(--card);border-radius:12px;min-height:45px;padding:10px 12px}
+#pg_agg #roleInstallUpdate{position:relative;overflow:hidden;padding:18px;border:1px solid #C7D9F1;border-radius:21px;background:linear-gradient(125deg,#E5EEFF,#F1F7FC 60%,#E3F4EF);box-shadow:0 8px 20px rgba(25,55,100,.08)}
+#pg_agg #roleInstallUpdate:before{content:"📲";position:absolute;right:13px;top:12px;font-size:35px;opacity:.75}
+#pg_agg #roleInstallUpdate h3{font-size:18px;color:#234B80}
+#pg_agg #roleInstallUpdate ul{padding:12px 14px 12px 30px;border-radius:14px;background:rgba(255,255,255,.58);line-height:1.8}
+#pg_agg #ulist>.card{padding:15px;border:1px solid var(--bd);border-radius:19px;background:var(--card);box-shadow:0 6px 16px rgba(20,40,75,.07)}
+#pg_agg #ulist>.card:first-child{background:linear-gradient(125deg,#E1ECFF,#F4F7FF 62%,#E1F3EE);border-color:#BDD1F0}
+#pg_agg #ulist>.card .row.sp{align-items:flex-start}
+#pg_agg #ulist>.card p{color:var(--tx);font-size:13px;line-height:1.55}
+@media(max-width:640px){
+ #pg_skill .document-dashboard{gap:9px}
+ #pg_skill .document-dashboard-tile{min-height:124px;padding:12px 11px;border-radius:18px}
+ #pg_info .info-feed-toolbar{padding:12px}
+ #pg_info .news-card,#pg_info .archive-live-card{padding:13px 12px 13px 16px}
+ #pg_info .info-sector{min-height:0;padding:13px}
+ #pg_agg #roleInstallUpdate{padding:15px}
+ .doc-window{max-height:90dvh;padding:14px}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+ #pg_skill .document-dashboard-tile:hover{transform:translateY(-2px);box-shadow:0 11px 22px rgba(20,40,75,.13)}
+}
+@media(prefers-color-scheme:dark){
+ #pg_skill .page-intro,#pg_info .page-intro,#pg_agg .page-intro{background:linear-gradient(112deg,#1B3455,#1D3D45 58%,var(--card));border-color:#49617E}
+ #pg_skill .document-dashboard-tile:nth-child(1){background:linear-gradient(145deg,#203F6B,#294F7F);color:#EDF4FF}
+ #pg_skill .document-dashboard-tile:nth-child(2){background:linear-gradient(145deg,#1D4B47,#24665E);color:#E7FAF6}
+ #pg_skill .document-dashboard-tile:nth-child(3){background:linear-gradient(145deg,#3A3267,#50448A);color:#F1EDFF}
+ #pg_skill .document-dashboard-tile:nth-child(4){background:linear-gradient(145deg,#67451D,#805A29);color:#FFF3DD}
+ #pg_skill .document-dashboard-tile:nth-child(5){background:linear-gradient(145deg,#28543A,#346B4A);color:#EDFFF2}
+ #pg_skill .document-dashboard-tile:nth-child(6){background:linear-gradient(145deg,#203F6B,#294F7F);color:#EDF4FF}
+ #pg_info .info-feed-toolbar{background:linear-gradient(135deg,#1D3452,#1E3D43)}
+ #pg_info .info-feed-toolbar label,#pg_info #infoLibrary>label{color:#D8E7FF}
+ #pg_info .info-sector:nth-child(1){background:linear-gradient(145deg,#203F6B,#294F7F);color:#EDF4FF}
+ #pg_info .info-sector:nth-child(2){background:linear-gradient(145deg,#1D4B47,#24665E);color:#E7FAF6}
+ #pg_info .info-sector:nth-child(3){background:linear-gradient(145deg,#3A3267,#50448A);color:#F1EDFF}
+ #pg_info .info-sector p{color:inherit}
+ #pg_info .archive-live-card{background:linear-gradient(120deg,#4A381C,var(--card) 55%);border-color:#705A35}
+ #pg_info .news-card .tg{background:#203F6B;color:#EDF4FF;border-color:#496B9C}
+ #pg_agg #roleInstallUpdate,#pg_agg #ulist>.card:first-child{background:linear-gradient(125deg,#1D3452,#1E3D43);border-color:#49617E}
+ #pg_agg #roleInstallUpdate h3{color:#D8E7FF}
+}
 </style>
 </head>
 <body>
@@ -1564,7 +1661,7 @@ main[id="pg_paga"] #resid .leave-source .line{padding:7px 0}
 <main id="pg_info" hidden><section class="page-intro"><h1>Informazione professionale</h1><p class="hint">Aggiornamenti e documentazione per GPG, portierato e sicurezza. Consulta sempre la fonte ufficiale e verifica l’applicabilità al tuo servizio.</p></section><div class="info-tabs"><button type="button" class="pri" data-info-tab="news" aria-selected="true">Aggiornamenti</button><button type="button" data-info-tab="library" aria-selected="false">Archivio normativo</button></div><section id="infoNews">
 <div class="info-feed-toolbar"><label for="infoSearch">Cerca notizie e argomenti</label><input id="infoSearch" type="search" placeholder="Es. TULPS, CCNL, antincendio"><div class="row sp"><span class="tg ok">Controllo automatico ogni 6 ore</span><button type="button" id="infoRefresh">Ricarica feed</button></div><p class="hint" id="infoFeedUpdated" aria-live="polite">Caricamento delle ultime pubblicazioni ufficiali…</p></div>
 <div id="professionalNewsFeed" class="professional-news-feed" aria-live="polite"></div>
-</section><section id="infoLibrary" hidden><label for="librarySearch">Cerca nell’archivio normativo</label><input id="librarySearch" type="search" placeholder="Es. art. 138 TULPS, D.Lgs. 81/2008"><div class="info-sector-grid"><article class="info-sector"><b>🛡️ GPG e vigilanza privata</b><p>Nomina prefettizia, TULPS, vigilanza e qualifiche di servizio.</p><a href="https://www.poliziadistato.it/" target="_blank" rel="noopener noreferrer">Polizia di Stato</a> · <a href="https://prefettura.interno.gov.it/" target="_blank" rel="noopener noreferrer">Prefetture</a></article><article class="info-sector"><b>🏢 Portierato e servizi fiduciari</b><p>Contratti applicabili, procedure e gestione degli accessi.</p><a href="https://www.normattiva.it/" target="_blank" rel="noopener noreferrer">Normattiva</a> · <a href="https://www.cnel.it/" target="_blank" rel="noopener noreferrer">CNEL</a></article> · <a href="https://www.lavoro.gov.it/notizie/Pagine/Notizie" target="_blank" rel="noopener noreferrer">Ministero del Lavoro</a><article class="info-sector"><b>🦺 Sicurezza sul lavoro</b><p>Formazione, prevenzione, antincendio ed emergenze.</p><a href="https://www.vigilfuoco.it/" target="_blank" rel="noopener noreferrer">Vigili del Fuoco</a> · <a href="https://www.garanteprivacy.it/" target="_blank" rel="noopener noreferrer">Garante Privacy</a></article></div><div id="liveNormativeArchive" class="professional-archive-feed"></div><div class="info-library-grid"><article class="info-resource" data-search="tulps testo unico leggi pubblica sicurezza gpg vigilanza"><b>TULPS — Testo unico delle leggi di pubblica sicurezza</b><p>Normativa di riferimento per le GPG e la vigilanza privata.</p><a href="https://www.normattiva.it/" target="_blank" rel="noopener noreferrer">Consulta Normattiva</a></article><article class="info-resource" data-search="articolo 138 tulps guardie particolari giurate prefetto nomina"><b>Art. 138 TULPS — Requisiti e nomina GPG</b><p>Requisiti e riconoscimento della qualifica; verifica le disposizioni dell’autorità competente.</p><a href="https://prefettura.interno.gov.it/" target="_blank" rel="noopener noreferrer">Procedure delle Prefetture</a></article><article class="info-resource" data-search="dm 269 2010 vigilanza privata istituti requisiti servizi"><b>D.M. 269/2010 — Vigilanza privata</b><p>Requisiti minimi degli istituti e dei servizi di vigilanza privata.</p><a href="https://www.normattiva.it/" target="_blank" rel="noopener noreferrer">Ricerca normativa ufficiale</a></article><article class="info-resource" data-search="ccnl vigilanza privata servizi fiduciari portierato contratto collettivo"><b>CCNL vigilanza privata e servizi fiduciari</b><p>Contratto e rinnovi: verifica quello effettivamente applicato al rapporto di lavoro.</p><a href="https://www.cnel.it/" target="_blank" rel="noopener noreferrer">Archivio contratti CNEL</a></article><article class="info-resource" data-search="decreto legislativo 81 2008 sicurezza lavoro formazione lavoratori"><b>D.Lgs. 81/2008 — Salute e sicurezza sul lavoro</b><p>Formazione, prevenzione, organizzazione e tutela dei lavoratori.</p><a href="https://www.normattiva.it/" target="_blank" rel="noopener noreferrer">Consulta Normattiva</a></article><article class="info-resource" data-search="dm 2 settembre 2021 antincendio formazione addetti"><b>D.M. 2 settembre 2021 — Antincendio</b><p>Gestione antincendio e formazione degli addetti in base al rischio.</p><a href="https://www.vigilfuoco.it/" target="_blank" rel="noopener noreferrer">Vigili del Fuoco</a></article><article class="info-resource" data-search="privacy gdpr videosorveglianza trattamento dati accessi portierato"><b>Privacy e videosorveglianza</b><p>Trattamento dati, registri visitatori e uso delle immagini secondo ruoli autorizzati.</p><a href="https://www.garanteprivacy.it/" target="_blank" rel="noopener noreferrer">Garante privacy</a></article><article class="info-resource" data-search="gazzetta ufficiale decreti circolari leggi normativa"><b>Leggi, decreti e circolari</b><p>Fonte ufficiale per verificare pubblicazione e testo degli atti.</p><a href="https://www.gazzettaufficiale.it/" target="_blank" rel="noopener noreferrer">Gazzetta Ufficiale</a></article></div><p class="hint">Le spiegazioni sono orientative e non sostituiscono il testo vigente, il decreto individuale o le disposizioni aziendali.</p></section></main><main id="pg_agg" hidden><section class="page-intro"><h1>Aggiornamenti <span class="tg" id="verlab"></span></h1><p class="hint">Novità, correzioni e miglioramenti dell’applicazione.</p></section>
+</section><section id="infoLibrary" hidden><label for="librarySearch">Cerca nell’archivio normativo</label><input id="librarySearch" type="search" placeholder="Es. art. 138 TULPS, D.Lgs. 81/2008"><div class="info-sector-grid"><article class="info-sector"><b>🛡️ GPG e vigilanza privata</b><p>Nomina prefettizia, TULPS, vigilanza e qualifiche di servizio.</p><a href="https://www.poliziadistato.it/" target="_blank" rel="noopener noreferrer">Polizia di Stato</a> · <a href="https://prefettura.interno.gov.it/" target="_blank" rel="noopener noreferrer">Prefetture</a></article><article class="info-sector"><b>🏢 Portierato e servizi fiduciari</b><p>Contratti applicabili, procedure e gestione degli accessi.</p><a href="https://www.normattiva.it/" target="_blank" rel="noopener noreferrer">Normattiva</a> · <a href="https://www.cnel.it/" target="_blank" rel="noopener noreferrer">CNEL</a> · <a href="https://www.lavoro.gov.it/notizie/Pagine/Notizie" target="_blank" rel="noopener noreferrer">Ministero del Lavoro</a></article><article class="info-sector"><b>🦺 Sicurezza sul lavoro</b><p>Formazione, prevenzione, antincendio ed emergenze.</p><a href="https://www.vigilfuoco.it/" target="_blank" rel="noopener noreferrer">Vigili del Fuoco</a> · <a href="https://www.garanteprivacy.it/" target="_blank" rel="noopener noreferrer">Garante Privacy</a></article></div><div id="liveNormativeArchive" class="professional-archive-feed"></div><div class="info-library-grid"><article class="info-resource" data-search="tulps testo unico leggi pubblica sicurezza gpg vigilanza"><b>TULPS — Testo unico delle leggi di pubblica sicurezza</b><p>Normativa di riferimento per le GPG e la vigilanza privata.</p><a href="https://www.normattiva.it/" target="_blank" rel="noopener noreferrer">Consulta Normattiva</a></article><article class="info-resource" data-search="articolo 138 tulps guardie particolari giurate prefetto nomina"><b>Art. 138 TULPS — Requisiti e nomina GPG</b><p>Requisiti e riconoscimento della qualifica; verifica le disposizioni dell’autorità competente.</p><a href="https://prefettura.interno.gov.it/" target="_blank" rel="noopener noreferrer">Procedure delle Prefetture</a></article><article class="info-resource" data-search="dm 269 2010 vigilanza privata istituti requisiti servizi"><b>D.M. 269/2010 — Vigilanza privata</b><p>Requisiti minimi degli istituti e dei servizi di vigilanza privata.</p><a href="https://www.normattiva.it/" target="_blank" rel="noopener noreferrer">Ricerca normativa ufficiale</a></article><article class="info-resource" data-search="ccnl vigilanza privata servizi fiduciari portierato contratto collettivo"><b>CCNL vigilanza privata e servizi fiduciari</b><p>Contratto e rinnovi: verifica quello effettivamente applicato al rapporto di lavoro.</p><a href="https://www.cnel.it/" target="_blank" rel="noopener noreferrer">Archivio contratti CNEL</a></article><article class="info-resource" data-search="decreto legislativo 81 2008 sicurezza lavoro formazione lavoratori"><b>D.Lgs. 81/2008 — Salute e sicurezza sul lavoro</b><p>Formazione, prevenzione, organizzazione e tutela dei lavoratori.</p><a href="https://www.normattiva.it/" target="_blank" rel="noopener noreferrer">Consulta Normattiva</a></article><article class="info-resource" data-search="dm 2 settembre 2021 antincendio formazione addetti"><b>D.M. 2 settembre 2021 — Antincendio</b><p>Gestione antincendio e formazione degli addetti in base al rischio.</p><a href="https://www.vigilfuoco.it/" target="_blank" rel="noopener noreferrer">Vigili del Fuoco</a></article><article class="info-resource" data-search="privacy gdpr videosorveglianza trattamento dati accessi portierato"><b>Privacy e videosorveglianza</b><p>Trattamento dati, registri visitatori e uso delle immagini secondo ruoli autorizzati.</p><a href="https://www.garanteprivacy.it/" target="_blank" rel="noopener noreferrer">Garante privacy</a></article><article class="info-resource" data-search="gazzetta ufficiale decreti circolari leggi normativa"><b>Leggi, decreti e circolari</b><p>Fonte ufficiale per verificare pubblicazione e testo degli atti.</p><a href="https://www.gazzettaufficiale.it/" target="_blank" rel="noopener noreferrer">Gazzetta Ufficiale</a></article></div><p class="hint">Le spiegazioni sono orientative e non sostituiscono il testo vigente, il decreto individuale o le disposizioni aziendali.</p></section></main><main id="pg_agg" hidden><section class="page-intro"><h1>Aggiornamenti <span class="tg" id="verlab"></span></h1><p class="hint">Novità, correzioni e miglioramenti dell’applicazione.</p></section>
 <section class="card" id="roleInstallUpdate"><h3>Nuova icona della tua mansione</h3><p class="hint" id="roleInstallHelp">Prepara l’icona corretta per la tua mansione. I dati restano sullo stesso dispositivo.</p><a class="btnl" id="roleInstallLink" href="install-gpg.html" hidden>Installa la nuova icona</a><p class="hint">Se il pulsante non apre Chrome, copia il link completo della tua mansione e incollalo nella barra degli indirizzi di Chrome:</p><ul class="hint"><li>GPG: <code>https://gionzeli.github.io/TURNIGPG-SICUREZZA/install-gpg.html</code></li><li>Sicurezza: <code>https://gionzeli.github.io/TURNIGPG-SICUREZZA/install-sicurezza.html</code></li><li>Portierato: <code>https://gionzeli.github.io/TURNIGPG-SICUREZZA/install-portierato.html</code></li></ul><p class="hint">Dopo aver installato e verificato la nuova icona, puoi rimuovere quella vecchia. Non cancellare i dati del browser e non disinstallare la vecchia app prima della verifica.</p></section><form class="card noprint" id="uf" hidden><h3>Pubblica un aggiornamento</h3><input id="ut" placeholder="Titolo" required><textarea id="ub" placeholder="Cosa è cambiato" required></textarea><button class="pri">Pubblica per tutti</button></form>
 <div id="ulist" style="display:grid;gap:10px"></div></main>
 <main id="pg_support" hidden><section class="page-intro"><h1>Aiuto e condivisione</h1><p class="hint">Istruzioni rapide, informazioni sulla privacy e supporto all’utilizzo.</p></section>
@@ -1596,7 +1693,7 @@ main[id="pg_paga"] #resid .leave-source .line{padding:7px 0}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.755",ADMIN_WA="393923801549";
+const APP_VER="3.756",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -1984,7 +2081,7 @@ $("calendarBatch").onclick=async()=>{
     snack(delivery?.method==="share"?changed.length+" turno/i condivisi come file .ics. Attenzione: non sono ancora in agenda finché non li importi e salvi nel calendario. Al prossimo trasferimento ti chiederò conferma.":changed.length+" turno/i preparati nel file .ics. Aprilo dai Download, scegli il calendario e completa l’importazione: solo dopo compariranno in agenda. Al prossimo trasferimento ti chiederò conferma.");
   }catch(error){snack(error?.message||"Esportazione calendario non riuscita");}
 };
-const skillCalendarExportModulePromise=import("./src/ui/document-calendar-export.js?v=3.755");
+const skillCalendarExportModulePromise=import("./src/ui/document-calendar-export.js?v=3.756");
 const SKILL_CALENDAR_EXPORT_STATE_KEY="tg_skill_calendar_export_state_v1";
 function skillCalendarFingerprint(event){return JSON.stringify({date:event.date,summary:event.summary,description:event.description});}
 $("skillCalendarExport").onclick=async()=>{try{const{createDocumentDeadlineEvents,downloadDocumentCalendarBatch}=await skillCalendarExportModulePromise,events=createDocumentDeadlineEvents(X.skills||[]);if(!events.length){snack("Nessuna scadenza futura da trasferire: registra prima la data di scadenza dei titoli.");return}let state={confirmed:{},pending:{}};try{const saved=JSON.parse(localStorage.getItem(SKILL_CALENDAR_EXPORT_STATE_KEY)||"{}");if(saved&&typeof saved==="object"){state.confirmed=saved.confirmed||{};state.pending=saved.pending||{}}}catch(e){}if(Object.keys(state.pending).length&&window.confirm("Hai già importato nel calendario l’ultimo file delle scadenze? Premi OK se lo hai importato; Annulla se devi ancora farlo.")){state.confirmed={...state.confirmed,...state.pending};state.pending={}}const changed=events.filter(event=>{const ref=state.pending[event.id]||state.confirmed[event.id];return !ref||ref.fingerprint!==skillCalendarFingerprint(event)||!!state.pending[event.id]});if(!changed.length){snack("Calendario già aggiornato: nessuna nuova scadenza da trasferire.");return}if(!window.confirm("Preparo "+changed.length+" promemoria: avvio preparazione un mese prima del termine e consegna azienda 90 giorni prima della scadenza. Continuare?"))return;const entries=changed.map(event=>{const ref=state.pending[event.id]||state.confirmed[event.id],fingerprint=skillCalendarFingerprint(event),sequence=ref?(Number(ref.sequence)||0)+(ref.fingerprint===fingerprint?0:1):0;return{event,sequence,fingerprint}}),delivery=await downloadDocumentCalendarBatch(entries);if(delivery?.cancelled){snack("Condivisione annullata: nessuna scadenza segnata come trasferita.");return}const pending={...state.pending};for(const entry of entries)pending[entry.event.id]={fingerprint:entry.fingerprint,sequence:entry.sequence,exportedAt:new Date().toISOString()};try{localStorage.setItem(SKILL_CALENDAR_EXPORT_STATE_KEY,JSON.stringify({confirmed:state.confirmed,pending}))}catch(e){snack("File creato, ma non ho potuto memorizzare lo stato anti-duplicati. Verifica il calendario prima di ripetere.");return}const st=$("skillCalendarStatus");if(st)st.textContent=delivery?.method==="share"?"File condiviso. Importalo nel calendario del telefono e conferma al prossimo trasferimento.":"File .ics scaricato. Aprilo dai Download, scegli il calendario e completa l’importazione; al prossimo trasferimento ti chiederò conferma.";snack("Scadenze preparate nel file calendario. Importale per attivare gli avvisi del telefono.")}catch(error){const st=$("skillCalendarStatus");if(st)st.textContent=error?.message||"Trasferimento scadenze non riuscito";snack(error?.message||"Trasferimento scadenze non riuscito")}};
@@ -2135,7 +2232,7 @@ function payrollMonthKey(value){
 async function archiveImportedDocument({file,type,month,company,extraction,periodStart=null,periodEnd=null}){
  try{
   const ownerId=await verifiedLocalOwnerId();
-  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.755");
+  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.756");
   const archive=await archiveModule.openPayrollArchive({ownerId});
   let result;
   try{
@@ -2143,7 +2240,7 @@ async function archiveImportedDocument({file,type,month,company,extraction,perio
   }finally{archive.close();}
   let message=result.status==="duplicate"?"PDF già presente nell'archivio":"PDF originale archiviato sul dispositivo";
   try{
-   const requestModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.755");
+   const requestModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.756");
    const requests=await requestModule.openPayrollDocumentRequests({ownerId});
    try{
     const pending=(await requests.list({status:"requested",month})).filter(item=>item.type===type);
@@ -2189,7 +2286,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.755":"./shift-document-reader.js?v=3.755");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.756":"./shift-document-reader.js?v=3.756");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   fase="riconoscimento locale e preparazione anteprima";
   let o;
@@ -2237,7 +2334,7 @@ if(kind==="p"){
   return {...item,code:regional?"F09110":municipal?"F09130":code};
  }).filter(item=>!((item.code==="F09110"||item.code==="F09130")&&item.withholding===null&&item.competence===null));
  // Registro di controllo: legge gli stessi dati del parser senza modificarli né salvarli.
- const ledgerModule=await import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.755");
+ const ledgerModule=await import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.756");
  const payrollLedger=ledgerModule.adaptParsedPayroll({...o,payroll_items:payrollItems});
  const ledgerMoney=v=>v===null||v===undefined?"non rilevato":Number(v).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
  const ledgerReport=["CONTROLLO REGISTRO CEDOLINO",
@@ -2478,7 +2575,7 @@ function leavePayslipHTML(lp,sourceMonth=""){
  (hasReadableBalance?'<p class="hint">Valori effettivamente leggibili nel cedolino. Le quote annuali e le giornate registrate restano separate.</p>'+ferieRows+permessiRows:'<p class="hint">Il cedolino è presente nell’archivio, ma non contiene valori leggibili per i saldi di ferie o permessi. Nessun saldo viene stimato o inventato.</p>')+'</div>';
 }
 let labourConsultantEngine=null;
-const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.755").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.756").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function labourConsultantPanelHTML(){
  return '<section id="labourConsultantPanel" class="consultant-home">'+
  '<div class="consultant-heading"><div><span class="consultant-kicker">CONTROLLO DEL CEDOLINO</span><h2>Verifica la busta paga</h2><p class="hint">Confronta il cedolino del mese concluso con i turni e i PDF già archiviati. La previsione del mese corrente resta nella sezione Busta paga.</p></div></div>'+
@@ -2524,7 +2621,7 @@ document.addEventListener("click",async e=>{
    ?archivedPayrollMonths[archivedPayrollMonths.length-1]
    :requestedMonth;
   if(!/^\d{4}-\d{2}$/.test(selectedMonth))throw new Error("Seleziona una competenza valida prima dell'analisi.");
-  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.755");
+  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.756");
   const archived=await withPayrollArchive(async archive=>{
    const docs=await archive.list({month:selectedMonth});
    const entries=await Promise.all(docs.map(async doc=>({doc,extraction:await archive.getExtraction(doc.id)})));
@@ -2549,7 +2646,7 @@ document.addEventListener("click",async e=>{
    try{
     const archivedOriginal=await withPayrollArchive(async archive=>archive.get(archivedPayrollEntry.doc.id));
     if(archivedOriginal?.blob instanceof Blob){
-     const localReader=await import("./local-document-reader.js?v=3.755");
+     const localReader=await import("./local-document-reader.js?v=3.756");
      const reparsed=await localReader.readLocalDocument(archivedOriginal.blob,"p");
      if(reparsed?.summary?.rounding!==null&&reparsed?.summary?.rounding!==undefined){
       archivedPayroll={
@@ -2579,14 +2676,14 @@ document.addEventListener("click",async e=>{
   const legacyPayrollMatches=monthFromLabel(X.payrollItemsMeta?.month||X.payrollItemsMeta?.payroll_month)===selectedMonth;
   const legacyPayroll=legacyPayrollMatches?{profile:{cnel:X.payrollItemsMeta?.cnel||"HV17",level:X.payrollItemsMeta?.level||S.profile?.level||""},values:{paga_base:S.params?.paga_base??null,scatti:S.params?.scatti??null},attendance:X.payrollAttendance||null,payrollItems:Array.isArray(X.payrollItems)?X.payrollItems:[]}:null;
   let payrollSource=archivedPayroll||legacyPayroll;
-  const monthSupplementModule=await import("./src/core/payroll/consultant-payroll-month-supplement.mjs?v=3.755");
+  const monthSupplementModule=await import("./src/core/payroll/consultant-payroll-month-supplement.mjs?v=3.756");
   const monthSupplements=monthSupplementModule.selectConsultantPayrollMonthSupplements({
    archivedPayroll,legacyMatches:legacyPayrollMatches,
    legacyExtra:{payrollLocalTaxes:X.payrollLocalTaxes,leavePayslip:X.leavePayslip}
   });
   let selectedLocalTaxes=monthSupplements.localTaxes;
   let selectedLeavePayslip=monthSupplements.leave;
-  const shiftSourceMerge=await import("./src/core/payroll/consultant-shift-source-merge.mjs?v=3.755");
+  const shiftSourceMerge=await import("./src/core/payroll/consultant-shift-source-merge.mjs?v=3.756");
   const mergedShiftSources=shiftSourceMerge.mergeConsultantShiftSources(
    S.shifts.filter(s=>s.date&&s.date.startsWith(selectedMonth)),archivedShiftRows.filter(s=>s?.date&&s.date.startsWith(selectedMonth))
   );
@@ -2637,9 +2734,9 @@ document.addEventListener("click",async e=>{
   if(previousPayrollPayload){
    const previousItems=[...(Array.isArray(previousPayrollPayload.payrollItems)?previousPayrollPayload.payrollItems:Array.isArray(previousPayrollPayload.payroll_items)?previousPayrollPayload.payroll_items:[]),...makeLeaveBalanceItems(previousPayrollPayload.leave)];
    const [ledgerAdapter,classifier,absenceModule]=await Promise.all([
-    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.755"),
-    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.755"),
-    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.755")
+    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.756"),
+    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.756"),
+    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.756")
    ]);
    const previousLedger=ledgerAdapter.adaptParsedPayroll({payroll_items:previousItems,summary:previousPayrollPayload.summary||previousPayrollPayload.payrollSummary||previousPayrollPayload.ledger?.summary||null});
    const previousLineAnalysis=classifier.analyzePayrollLines(previousLedger.lines||[]);
@@ -3021,7 +3118,7 @@ document.addEventListener("click",async e=>{
  finally{button.disabled=false;}
 });
 let shiftAttendanceReconciliationModule=null;
-const shiftAttendanceReconciliationReady=import("./src/core/payroll/shift-attendance-reconciliation.mjs?v=3.755").then(m=>{shiftAttendanceReconciliationModule=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const shiftAttendanceReconciliationReady=import("./src/core/payroll/shift-attendance-reconciliation.mjs?v=3.756").then(m=>{shiftAttendanceReconciliationModule=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function shiftAttendanceReconciliationHTML(){
  if(!shiftAttendanceReconciliationModule||!X.payrollAttendance||!Array.isArray(X.payrollAttendance.days)||!X.payrollAttendance.days.length)return "";
  const monthPrefix=String(S.month||"");
@@ -3083,7 +3180,7 @@ function payrollStatementHTML(c,monthLabel,documentHtml,reconciliationHtml){
 let payrollArchiveModule=null;
 async function withPayrollArchive(fn){
  const ownerId=await verifiedLocalOwnerId();
- if(!payrollArchiveModule)payrollArchiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.755");
+ if(!payrollArchiveModule)payrollArchiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.756");
  const archive=await payrollArchiveModule.openPayrollArchive({ownerId});
  try{return await fn(archive)}finally{archive.close()}
 }
@@ -3124,7 +3221,7 @@ async function refreshArchivedLeavePayslip(){
 let payrollRequestsModule=null;
 async function withPayrollRequests(fn){
  const ownerId=await verifiedLocalOwnerId();
- if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.755");
+ if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.756");
  const requests=await payrollRequestsModule.openPayrollDocumentRequests({ownerId});
  try{return await fn(requests)}finally{requests.close()}
 }
@@ -3180,7 +3277,7 @@ document.addEventListener("submit",async e=>{
 });
 document.addEventListener("click",async e=>{
  const copy=e.target.closest&&e.target.closest("[data-request-copy]");
- if(copy){copy.disabled=true;try{if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.755");const rows=await withPayrollRequests(r=>r.list()),item=rows.find(x=>x.id===copy.dataset.requestCopy);if(!item)throw new Error("Richiesta non trovata.");const message=payrollRequestsModule.missingDocumentMessage(item);try{await navigator.clipboard.writeText(message);snack("Testo della richiesta copiato.");}catch(_){window.prompt("Copia il testo della richiesta:",message);}}catch(error){snack(error?.message||"Impossibile preparare il testo.");}finally{copy.disabled=false;}return;}
+ if(copy){copy.disabled=true;try{if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.756");const rows=await withPayrollRequests(r=>r.list()),item=rows.find(x=>x.id===copy.dataset.requestCopy);if(!item)throw new Error("Richiesta non trovata.");const message=payrollRequestsModule.missingDocumentMessage(item);try{await navigator.clipboard.writeText(message);snack("Testo della richiesta copiato.");}catch(_){window.prompt("Copia il testo della richiesta:",message);}}catch(error){snack(error?.message||"Impossibile preparare il testo.");}finally{copy.disabled=false;}return;}
  const close=e.target.closest&&e.target.closest("[data-request-close]");
  if(close){close.disabled=true;try{await withPayrollRequests(r=>r.update(close.dataset.requestClose,{status:"closed"}));await refreshPayrollRequestPanel();snack("Richiesta chiusa nell’archivio locale.");}catch(error){snack(error?.message||"Chiusura non riuscita.");}finally{close.disabled=false;}return;}
 });
@@ -3323,9 +3420,9 @@ const roleTxt=()=>ROLES[X.role]||"lavoratore a turni di vigilanza, sicurezza o p
 function applyRole(){
  const role=["gpg","sicurezza","portierato"].includes(X.role)?X.role:"gpg";
  const identity={
-  gpg:{label:"Turni GPG",manifest:"manifest-gpg.webmanifest?v=3.755",icon:"icon-gpg.svg?v=3.755",symbol:"#lgm",bigSymbol:"#lg",theme:"#155EEF"},
-  sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.755",icon:"icon-sicurezza.svg?v=3.755",symbol:"#lgm-security",bigSymbol:"#lg-security",theme:"#087A50"},
-  portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.755",icon:"icon-portierato.svg?v=3.755",symbol:"#lgm-portierato",bigSymbol:"#lg-portierato",theme:"#087FA5"}
+  gpg:{label:"Turni GPG",manifest:"manifest-gpg.webmanifest?v=3.756",icon:"icon-gpg.svg?v=3.756",symbol:"#lgm",bigSymbol:"#lg",theme:"#155EEF"},
+  sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.756",icon:"icon-sicurezza.svg?v=3.756",symbol:"#lgm-security",bigSymbol:"#lg-security",theme:"#087A50"},
+  portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.756",icon:"icon-portierato.svg?v=3.756",symbol:"#lgm-portierato",bigSymbol:"#lg-portierato",theme:"#087FA5"}
  }[role];
  const isGpg=role==="gpg";
  document.documentElement.dataset.role=role;
@@ -3414,7 +3511,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.11"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.755").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.756").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
