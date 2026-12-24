@@ -42,9 +42,9 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.742"'));
+  assert.ok(html.includes('const APP_VER="3.743"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.742'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.743'));
 });
 
 
@@ -130,8 +130,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.742"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.742"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.743"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.743"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -409,4 +409,12 @@ test("il residuo annuale ferie non usa il saldo del cedolino e le quote non impo
   assert.ok(html.includes('Number(q.ferie)>0?q.ferie:""'));
   assert.ok(html.includes('Number(q.perm)>0?q.perm:""'));
   assert.ok(html.includes('Il saldo dell’ultimo cedolino è riportato separatamente'));
+});
+
+test("la Busta paga recupera il saldo ferie dal cedolino archiviato senza confonderlo con la quota annuale", () => {
+  assert.ok(html.includes("refreshArchivedLeavePayslip"), "manca il recupero asincrono dall’archivio locale");
+  assert.ok(html.includes("archive.getExtraction(latest.id)"), "manca la lettura dell’estrazione del cedolino");
+  assert.ok(html.includes("archivedLeavePayslipForDisplay||X.leavePayslip"), "il saldo archiviato non alimenta il riquadro ferie");
+  assert.ok(html.includes("leavePayslipHTML(lp,lpMonth)"), "manca l’indicazione della competenza del saldo");
+  assert.ok(html.includes("Quota spettante non impostata"), "il residuo annuale deve restare distinto");
 });
