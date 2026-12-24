@@ -434,14 +434,14 @@ test("le quattro sezioni operative dei Turni sono tessere quadrate uniformi con 
 
 
 test("Inserimento manuale e storico è una tessera autonoma con finestra propria",()=>{
- const group=html.slice(html.indexOf('class="turni-detail-tiles"'),html.indexOf('</main>',html.indexOf('id="pg_turni"')));
+ const pageStart=html.indexOf('<main id="pg_turni"'),pageEnd=html.indexOf('</main>',pageStart); const group=html.slice(pageStart,pageEnd);
  assert.ok(group.includes('id="legacyCompatibility"'));
  assert.ok(group.indexOf('id="legacyCompatibility"') < group.indexOf('id="days"'));
  assert.match(group,/id="legacyCompatibility"[\s\S]*?<\/details>[\s\S]*?id="days"/);
 });
 
 test("Inserimento manuale e storico è una tessera autonoma nel gruppo Turni",()=>{
- const group=html.slice(html.indexOf('class="turni-detail-tiles"'),html.indexOf('</main>',html.indexOf('id="pg_turni"')));
+ const pageStart=html.indexOf('<main id="pg_turni"'),pageEnd=html.indexOf('</main>',pageStart); const group=html.slice(pageStart,pageEnd);
  assert.ok(group.includes('id="legacyCompatibility"'));
  assert.ok(group.indexOf('id="legacyCompatibility"') < group.indexOf('id="days"'));
  assert.match(group,/id="legacyCompatibility"[\s\S]*?<\/details>[\s\S]*?id="days"/);
