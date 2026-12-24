@@ -38,4 +38,14 @@ jobs:
             exit 0
           fi
           git commit -m "Refresh professional information feed"
-          git push origin HEAD:main
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            git rebase --abort || true
+            sleep 2
+          done
+          echo "Unable to publish refreshed feed after three attempts."
+          exit 1
