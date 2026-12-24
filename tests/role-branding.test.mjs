@@ -42,9 +42,9 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.750"'));
+  assert.ok(html.includes('const APP_VER="3.751"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.750'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.751'));
 });
 
 
@@ -130,8 +130,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.750"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.750"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.751"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.751"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -483,3 +483,6 @@ test("Consulente del lavoro: gerarchia grafica ordinata senza cambiare la funzio
   assert.ok(html.includes('Consulente: gerarchia grafica più chiara')===false);
   assert.ok(html.includes('/* Consulente del lavoro: percorso visivo ordinato, senza modifiche al controllo. */'));
 });
+
+
+test("Documenti: categorie professionali complete e scorciatoie selezionano il tipo senza modificare gli allegati",()=>{\n assert.ok(html.includes("document-category-grid"));\n for(const label of ["GPG","Portierato","Sicurezza","Formazione","GPC e vigilanza ambientale"]) assert.ok(html.includes(label));\n for(const type of ["Decreto di nomina GPG","Giuramento GPG","Porto d’armi","Decreto guardia campestre","Nomina guardia zoofila","Contratto / assunzione","Antincendio","Primo soccorso","BLSD / DAE","Attestato addetto controllo ASC","Qualifica sicurezza portuale","Qualifica sicurezza ferroviaria","Qualifica sicurezza aeroportuale","Idoneità mansione"]) assert.ok(html.includes("<option>"+type+"</option>"));\n assert.ok(html.includes("data-skill-preset"));\n assert.ok(html.includes("document-category-tile"));\n});\n
