@@ -394,13 +394,10 @@ test("la Busta paga usa la trattenuta sindacale del cedolino e mantiene separato
 });
 
 
-test("il riepilogo trattenute distingue il sindacato effettivo del mese e il parametro altre trattenute non riconciliato", () => {
-  assert.ok(html.includes('const unionRows=(payrollMatchesMonth?items:[])'));
-  assert.ok(html.includes('["Trattenuta sindacale",unionValue]'));
-  assert.ok(html.includes('Trattenuta sindacale · non rilevata nel cedolino'));
-  assert.ok(html.includes('Altre trattenute · '));
-  assert.ok(html.includes('importo manuale salvato nei parametri, senza causale o righe di dettaglio associate'));
-  assert.ok(html.includes('Altre trattenute da identificare €'));
+test("il dettaglio del cedolino conserva le trattenute lette senza sommarle una seconda volta", () => {
+  assert.ok(html.includes('function payrollArchiveHTML()'));
+  assert.ok(html.includes('(item.withholding!=null?"Trattenute "+fmt(item.withholding)'));
+  assert.ok(html.includes('Le voci sono conservate come lette dal documento; non vengono sommate automaticamente una seconda volta ai totali del cedolino.'));
 });
 
 
