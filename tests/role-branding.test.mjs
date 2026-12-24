@@ -43,9 +43,9 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.753"'));
+  assert.ok(html.includes('const APP_VER="3.754"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.753'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.754'));
 });
 
 
@@ -131,8 +131,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.753"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.753"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.754"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.754"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -498,5 +498,5 @@ test("Informazione professionale copre GPG, portierato e sicurezza con archivio 
 test("Ordini di servizio: allegati associabili a una postazione",()=>{assert.ok(html.includes('id="skillLocation"'));assert.ok(html.includes("Ordine di servizio postazione"));assert.ok(html.includes('site:$("skillLocation")'));});
 
 
-test("Scadenzario documenti: avvisi a 120 e 90 giorni con calendario locale",()=>{const events=createDocumentDeadlineEvents([{id:"decreto-gpg",title:"Decreto GPG",expiry:"2027-05-01"}],{today:"2026-12-24"});assert.deepEqual(events.map(x=>[x.stage,x.date]),[["prepare","2027-01-01"],["submit","2027-01-31"]]);const ics=buildDocumentCalendarBatch(events);assert.equal((ics.match(/BEGIN:VEVENT/g)||[]).length,2);assert.equal((ics.match(/BEGIN:VALARM/g)||[]).length,2);assert.ok(ics.includes("TZID=Europe/Rome"));});
+test("Scadenzario documenti: avvisi un mese prima del termine e a 90 giorni dalla scadenza",()=>{const events=createDocumentDeadlineEvents([{id:"decreto-gpg",title:"Decreto GPG",expiry:"2027-05-01"}],{today:"2026-12-24"});assert.deepEqual(events.map(x=>[x.stage,x.date]),[["prepare","2026-12-31"],["submit","2027-01-31"]]);const ics=buildDocumentCalendarBatch(events);assert.equal((ics.match(/BEGIN:VEVENT/g)||[]).length,2);assert.equal((ics.match(/BEGIN:VALARM/g)||[]).length,2);assert.ok(ics.includes("TZID=Europe/Rome"));});
 test("Tre prove di tiro annuali e ricevuta marca da bollo sono disponibili nei Documenti",()=>{for(const term of ["Prova di tiro annuale 1/3","Prova di tiro annuale 2/3","Prova di tiro annuale 3/3","Ricevuta marca da bollo €16","shootingPracticeTracker"])assert.ok(html.includes(term));});
