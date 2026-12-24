@@ -56,7 +56,7 @@ test("does not guess units or quantities from an unreadable overtime row", () =>
 });
 
 
-test("Securpol November 2026 converts 85h15 plus 4h45 into 90h and matches the attendance total", () => {
+test("Securpol November 2026 matches 90h between payslip and attendance without guessing daily overtime", () => {
   const result = reconcilePayrollQuantityEvidence({
     scheduleSystem: "6+1+1",
     payrollLines: [
@@ -68,7 +68,8 @@ test("Securpol November 2026 converts 85h15 plus 4h45 into 90h and matches the a
   assert.equal(result.payslipOvertimeHours, 90);
   assert.equal(result.attendanceOvertimeHours, 90);
   assert.equal(result.differences.payslipVsAttendanceMinutes, 0);
-  assert.equal(result.status, "shift_evidence_missing");
+  assert.equal(result.status, "matched");
+  assert.match(result.note, /coincide con quello dello statino/);
 });
 
 test("uses imported daily attendance overtime when no totals wrapper is supplied", () => {
