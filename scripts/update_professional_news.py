@@ -53,12 +53,25 @@ def main():
         payload = response.read()
     root = ET.fromstring(payload)
     items = []
-    for node in root.findall(".//item"):
-        title = clean(node.findtext("title"))
-        description = clean(node.findtext("description"))
-        link = (node.findtext("link") or "").strip()
-        guid = (node.findtext("guid") or link or title).strip()
-        published = parse_date(node.findtext("pubDate"))
+    def child_text(node, names):
+        for child in node.iter():
+            if child is node:
+                continue
+            local = child.tag.rsplit("}", 1)[-1].lower()
+            if local in names and child.text:
+                return child.text
+        return ""
+    nodes = [node for node in root.iter() if node.tag.rsplit("}", 1)[-1].lower() in ("item", "entry")]
+    print("Elementi RSS letti:", len(nodes), "| root:", root.tag)
+    for node in nodes:
+        title = clean(child_text(node, {"title"}))
+        description = clean(child_text(node, {"description", "summary", "encoded", "content"}))
+        link = child_text(node, {"link"}).strip()
+        if not link:
+            link_node = next((child for child in node.iter() if child.tag.rsplit("}", 1)[-1].lower() == "link" and child.attrib.get("href")), None)
+            link = link_node.attrib.get("href", "") if link_node is not None else ""
+        guid = (child_text(node, {"guid", "id"}) or link or title).strip()
+        published = parse_date(child_text(node, {"pubdate", "published", "updated"}))
         haystack = (title + " " + description).lower()
         if not title or not link or not any(word in haystack for word in KEYWORDS):
             continue
