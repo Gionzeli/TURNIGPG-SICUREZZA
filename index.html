@@ -1578,6 +1578,7 @@ function dailyOvertimeMap(list){
 }
 // Inizializzazione anticipata: qualsiasi rendering d’avvio deve poter leggere X senza entrare nella TDZ.
 let X={quota:{ferie:0,perm:0},leavePayslip:null,payrollItems:[],payrollItemsImportedAt:"",payrollItemsMeta:{},payrollAttendance:null,payrollLocalTaxes:[],real:{},tpl:[],skills:[],provisionalPayslips:[],pin:null,salt:null,name:""};
+let archivedPayrollReferenceItems=[],archivedPayrollReferenceMonth="";
 function mealVoucherEligible(s){const section=String(S.profile.section||"");const isGpg=section?section==="vigilanza_armata":X.role==="gpg";return isGpg&&!!s&&WORK.includes(s.type)&&Math.max(0,Number(s.hours)||0)>0&&String(s.post||"").trim().length>0}
 function civilDayPremiumHours(s,worked){
  const fallback={sundayHours:(s.is_sunday?worked:0),holidayHours:holiday(s.date)?worked:0};
@@ -2897,7 +2898,7 @@ async function withPayrollArchive(fn){
  const archive=await payrollArchiveModule.openPayrollArchive({ownerId});
  try{return await fn(archive)}finally{archive.close()}
 }
-let archivedLeavePayslipForDisplay=null,archivedLeavePayslipMonth="",archivedPayrollReferenceItems=[],archivedPayrollReferenceMonth="",archivedLeaveLookupKey="",archivedLeaveLookupToken=0;
+let archivedLeavePayslipForDisplay=null,archivedLeavePayslipMonth="",archivedLeaveLookupKey="",archivedLeaveLookupToken=0;
 async function refreshArchivedLeavePayslip(){
  const selectedMonth=String(S.month||"");
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(selectedMonth)||archivedLeaveLookupKey===selectedMonth)return;
@@ -3014,7 +3015,7 @@ $("profA").innerHTML=profHTML();const importedPayrollHtml=payrollArchiveHTML(),r
 foldOf("cal","Calendario",mn+" · "+nd+" giornat"+(nd===1?"a":"e"),strip(calHTML()));$("cal").open=true;
 foldOf("resid","Ferie e permessi "+yr,"Ferie "+fe+(q.ferie?"/"+q.ferie:"")+" · Permessi "+pe.toFixed(1)+"h"+(q.perm?"/"+q.perm:""),strip(residHTML()));
 foldOf("chart","Netto dell’anno","Netto "+mn+": "+(c.net==null?"non determinabile":eur(c.net))+(rv!=null?" · reale "+eur(rv):""),strip(chartHTML()));
-{const b=$("brk"),raw=b.innerHTML;if(!raw.startsWith("<summary")){const m=raw.match(/^<h3[^>]*>(.*?)<\/h3>([\s\S]*)$/);foldOf("brk",m?m[1]:"Dettaglio busta paga","Lordo "+eur(c.gross)+" · Netto "+eur(c.net),m?m[2]:raw)}}
+{const b=$("brk"),raw=b.innerHTML;if(!raw.startsWith("<summary")){const m=raw.match(/^<h3[^>]*>(.*?)<\/h3>([\s\S]*)$/);foldOf("brk",m?m[1]:"Dettaglio busta paga","Lordo "+eur(c.gross)+" · Netto "+(c.net==null?"non determinabile":eur(c.net)),m?m[2]:raw)}}
 $("qk").innerHTML=qkHTML();$("secu").innerHTML=secuHTML();if(CUR==="paga")void refreshArchivedLeavePayslip()}
 const _render=render;render=function(){_render();extra()};
  setInterval(()=>{if(!document.hidden&&S.month===today().slice(0,7))renderHourBreakdown(monthShifts())},60_000);
