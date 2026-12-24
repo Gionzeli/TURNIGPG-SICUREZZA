@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Build a small, source-linked professional update feed from the official Gazzetta RSS."""
+import datetime as dt
+import email.utils
+import html
+import json
+import re
+import urllib.request
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+FEED = "https://www.gazzettaufficiale.it/rss/SG"
+OUT = Path("data/professional-news.json")
+KEYWORDS = (
+    "vigilanza", "guardia particolare", "guardie particolari", "guardia giurata",
+    "servizi fiduciari", "portierato", "sicurezza privata", "sicurezza sul lavoro",
+    "tulps", "armi", "prefett", "antincendio", "prevenzione incendi",
+    "decreto legislativo", "decreto ministeriale", "contratto collettivo",
+    "ccnl", "lavoratori", "lavoro", "formazione", "sorveglianza",
+    "videosorveglianza", "trasporto", "porto", "polizia",
+)
+LEGAL = ("legge", "decreto", "regolamento", "circolare", "ordinanza", "contratto", "ccnl", "delibera")
+MAX_ITEMS = 100
+
+def clean(value):
+    value = re.sub(r"<[^>]+>", " ", value or "")
+    return re.sub(r"\\s+", " ", html.unescape(value)).strip()
+
+def parse_date(value):
+    if not value:
+        return ""
+    try:
+        parsed = email.utils.parsedate_to_datetime(value)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=dt.timezone.utc)
+        return parsed.astimezone(dt.timezone.utc).isoformat()
+    except Exception:
+        return ""
+
+def category(text):
+    t = text.lower()
+    if any(x in t for x in ("ccnl", "contratto collettivo", "lavoratori", "lavoro")):
+        return "Lavoro e contratti"
+    if any(x in t for x in ("vigilanza", "guardia", "portierato", "armi", "prefett", "tulps")):
+        return "GPG e servizi"
+    if any(x in t for x in ("antincendio", "sicurezza", "formazione", "prevenzione")):
+        return "Sicurezza"
+    return "Normativa"
+
+def main():
+    request = urllib.request.Request(FEED, headers={"User-Agent": "TURNIGPG-ProfessionalNews/1.0"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        payload = response.read()
+    root = ET.fromstring(payload)
+    items = []
+    for node in root.findall(".//item"):
+        title = clean(node.findtext("title"))
+        description = clean(node.findtext("description"))
+        link = (node.findtext("link") or "").strip()
+        guid = (node.findtext("guid") or link or title).strip()
+        published = parse_date(node.findtext("pubDate"))
+        haystack = (title + " " + description).lower()
+        if not title or not link or not any(word in haystack for word in KEYWORDS):
+            continue
+        items.append({
+            "id": guid,
+            "title": title[:240],
+            "url": link,
+            "published": published,
+            "summary": description[:650],
+            "category": category(haystack),
+            "archive": any(word in haystack for word in LEGAL),
+            "source": "Gazzetta Ufficiale · Serie Generale",
+        })
+    # Deduplicate and keep the most recent items first.
+    unique = {item["id"]: item for item in items}
+    items = sorted(unique.values(), key=lambda x: x["published"], reverse=True)[:MAX_ITEMS]
+    document = {
+        "updated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "source": FEED,
+        "source_name": "Gazzetta Ufficiale · Serie Generale",
+        "items": items,
+    }
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    print(f"Feed aggiornato: {len(items)} elementi pertinenti.")
+
+if __name__ == "__main__":
+    main()
