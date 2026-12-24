@@ -20,7 +20,7 @@ KEYWORDS = (
     "tulps", "armi", "prefett", "antincendio", "prevenzione incendi",
     "decreto legislativo", "decreto ministeriale", "contratto collettivo",
     "ccnl", "lavoratori", "lavoro", "formazione", "sorveglianza",
-    "videosorveglianza", "sicurezza portuale", "sicurezza ferroviaria", "sicurezza aeroportuale", "sicurezza sussidiaria", "polizia", "inail", "inps", "retribuzione", "salario", "produttività",
+    "videosorveglianza", "sicurezza", "contratto", "sicurezza portuale", "sicurezza ferroviaria", "sicurezza aeroportuale", "sicurezza sussidiaria", "polizia", "inail", "inps", "retribuzione", "salario", "produttività",
 )
 LEGAL = ("legge", "decreto", "regolamento", "circolare", "ordinanza", "contratto", "ccnl", "delibera")
 MAX_ITEMS = 100
@@ -58,7 +58,7 @@ def main():
     successful_sources = []
     for feed_url, source_name in FEEDS:
         try:
-            request = urllib.request.Request(feed_url, headers={"User-Agent": "TURNIGPG-ProfessionalNews/1.0"})
+            request = urllib.request.Request(feed_url, headers={"User-Agent": "Mozilla/5.0 (compatible; TURNIGPG-ProfessionalNews/1.0)", "Accept": "application/rss+xml, application/xml, text/xml, */*", "Referer": "https://www.lavoro.gov.it/notizie/Pagine/Notizie"})
             with urllib.request.urlopen(request, timeout=30) as response:
                 payload = response.read()
             root = ET.fromstring(payload)
