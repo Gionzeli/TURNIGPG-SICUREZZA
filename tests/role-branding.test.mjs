@@ -42,9 +42,9 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.734"'));
+  assert.ok(html.includes('const APP_VER="3.735"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.734'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.735'));
 });
 
 
@@ -130,8 +130,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.734"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.734"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.735"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.735"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -356,3 +356,11 @@ test("i colori dei turni distinguono diurno, pomeridiano, notturno e festivo", (
   assert.equal(color({start_time:"06:00",date:"2026-12-25"}), "#F29900");
 });
 
+
+test("la schermata Turni mantiene calendario, lettore e storico distinti e leggibili", () => {
+  assert.ok(html.includes('main[id="pg_turni"] #cal>summary'));
+  assert.ok(html.includes('main[id="pg_turni"] #homeTurniReader #ait'));
+  assert.ok(html.includes('main[id="pg_turni"] #legacyCompatibility>summary'));
+  assert.ok(html.includes('id="homeTurniReader"'));
+  assert.ok(html.includes('id="legacyCompatibility"'));
+});
