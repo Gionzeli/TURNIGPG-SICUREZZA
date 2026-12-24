@@ -42,9 +42,9 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.733"'));
+  assert.ok(html.includes('const APP_VER="3.734"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.733'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.734'));
 });
 
 
@@ -130,8 +130,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.733"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.733"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.734"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.734"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -338,3 +338,21 @@ test("il Consulente mostra sempre i controlli eseguiti e non certifica un verde 
   assert.ok(html.includes('report.attendance?.status==="matched"'), "il confronto turni/statino deve essere verificato");
   assert.ok(html.includes('expectedItems.length>0&&expectedItems.every(item=>item.status==="matched")'), "non dichiarare regolari le voci senza un confronto");
 });
+test("i colori dei turni distinguono diurno, pomeridiano, notturno e festivo", () => {
+  const periodMatch = html.match(/const shiftPeriod=s=>[^;]+;/);
+  assert.ok(periodMatch, "classificatore fascia oraria mancante");
+  const shiftPeriod = new Function("return (" + periodMatch[0].slice("const shiftPeriod=".length, -1) + ")")();
+  assert.equal(shiftPeriod({start_time:"06:00",end_time:"14:00"}), "D");
+  assert.equal(shiftPeriod({start_time:"14:00",end_time:"22:00"}), "P");
+  assert.equal(shiftPeriod({start_time:"22:00",end_time:"06:00",is_night:true}), "N");
+  const colorMatch = html.match(/const shiftVisualColor=\(s,iso=s\.date\)=>\{[\s\S]*?\};/);
+  assert.ok(colorMatch, "mappatura colori dei turni mancante");
+  const color = new Function("isWorkedRestShift", "holiday", "shiftPeriod",
+    "return (" + colorMatch[0].slice("const shiftVisualColor=".length, -1) + ")"
+  )(() => false, iso => iso === "2026-12-25", shiftPeriod);
+  assert.equal(color({start_time:"06:00",date:"2026-12-24"}), "#1A73E8");
+  assert.equal(color({start_time:"14:00",date:"2026-12-24"}), "#008577");
+  assert.equal(color({start_time:"22:00",is_night:true,date:"2026-12-24"}), "#5E35B1");
+  assert.equal(color({start_time:"06:00",date:"2026-12-25"}), "#F29900");
+});
+
