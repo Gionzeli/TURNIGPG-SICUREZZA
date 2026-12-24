@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.755",
+    "d": "2026-12-24",
+    "t": "Informazione professionale automatica e Documenti a finestre",
+    "b": "Aggiunto il flusso di aggiornamenti da pubblicazioni ufficiali, con aggiornamento programmato ogni sei ore e nuovi atti raccolti nell’archivio normativo. La sezione Documenti è stata riorganizzata in finestre indipendenti per fascicolo, ordini di servizio, qualifiche, prove di tiro, scadenze e inserimento."
+  },
+  {
     "v": "3.754",
     "d": "2026-12-24",
     "t": "Scadenzario: un mese di preparazione prima dei 90 giorni",
