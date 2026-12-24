@@ -431,7 +431,7 @@ test("la Busta paga mostra il prospetto provvisorio progressivo senza trattare l
  assert.ok(html.includes('effectiveShiftHours(s,nowDate)'));
  assert.ok(html.includes('Quantità sindacale (non importo)'));
  assert.ok(html.includes('archivedPayrollReferenceItems'));
- assert.ok(html.includes('Riferimento storico, non applicato al mese corrente'));
+ assert.ok(html.includes('riferimento storico, non applicato al mese corrente'));
  assert.ok(html.includes('non comprende trattenute non riconciliate'));
  assert.ok(!html.includes('ded=inps+irpef+p.sindacato'));
 });
