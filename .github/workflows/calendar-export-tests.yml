@@ -5,7 +5,9 @@ on:
   pull_request:
     paths:
       - 'src/ui/shift-calendar-export.js'
+      - 'src/ui/document-calendar-export.js'
       - 'tests/calendar-export.test.mjs'
+      - 'tests/document-calendar-export.test.mjs'
       - '.github/workflows/calendar-export-tests.yml'
 
 permissions:
@@ -25,6 +27,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check src/ui/shift-calendar-export.js
+          node --check src/ui/document-calendar-export.js
           node --check sw.js
       - name: Run calendar export tests
-        run: node --test tests/calendar-export.test.mjs
+        run: node --test tests/calendar-export.test.mjs tests/document-calendar-export.test.mjs
