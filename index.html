@@ -1740,7 +1740,9 @@ if(!isCurrent){
  moneyLine('Variabili da turni futuri già registrati',futureVar)+
  moneyLine('Turni futuri registrati',futureDays+' giornate')+
  moneyLine('INPS · aliquota impostata ('+inpsRate+'%)',inpsRate>0?(accruedGross===null?null:accruedGross*inpsRate/100):null)+
- moneyLine('IRPEF · aliquota impostata ('+irpefRate+'%)',irpefRate>0?(accruedGross===null?null:Math.max(0,accruedGross-(accruedGross===null?0:accruedGross*inpsRate/100))*irpefRate/100):null)+
+ moneyLine('IRPEF · aliquota impostata ('+irpefRate+'%)',irpefRate>0?(accruedGross===null?null:Math.max(0,accruedGross-(accruedGross===null?0:accruedGross*inpsRate/100))*irpefRate/100):null)+moneyLine('INPS stimata a fine mese',inpsRate>0&&projectedGross!==null?projectedGross*inpsRate/100:null)+
+moneyLine('IRPEF stimata a fine mese',irpefRate>0&&projectedGross!==null?Math.max(0,projectedGross-(inpsRate>0?projectedGross*inpsRate/100:0))*irpefRate/100:null)+
+
  '<div class="line"><span>Trattenuta sindacale</span><b>'+unionDescription+'</b></div>'+
  '<div class="line"><span>Riferimento mensile fisso</span><b>'+(fixed>0?eur(fixed):'non impostato')+'</b></div>'+
  '<div class="line"><span>Avanzamento quota fissa</span><b>'+(fixedAccrued===null?'non calcolabile':(baseReached?'riferimento mensile raggiunto':'in maturazione'))+'</b></div>'+
