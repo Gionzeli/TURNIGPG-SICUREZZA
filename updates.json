@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.743",
+    "d": "2026-12-24",
+    "t": "Busta paga: recupero saldo ferie dall’archivio",
+    "b": "Il saldo ferie e permessi dell’ultimo cedolino archiviato viene recuperato e mostrato separatamente dal residuo annuale. La competenza del cedolino di riferimento è indicata; i documenti originali restano invariati."
+  },  {
     "v": "3.742",
     "d": "2026-12-24",
     "t": "Cedolino: isolamento completo per competenza",
