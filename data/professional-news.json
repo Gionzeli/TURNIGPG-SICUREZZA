@@ -1,17 +1,10 @@
 {
-  "updated_at": "2026-12-24T17:58:05.278731+00:00",
-  "source": "https://www.gazzettaufficiale.it/rss/SG",
-  "source_name": "Gazzetta Ufficiale · Serie Generale",
-  "items": [
+  "updated_at": "2026-12-24T17:59:42.063094+00:00",
+  "sources": [
     {
-      "id": "http://www.gazzettaufficiale.it/eli/id/2026/12/24/26A06666/SG",
-      "title": "MINISTERO DELLE INFRASTRUTTURE E DEI TRASPORTI - DECRETO 8 ottobre 2026",
-      "url": "http://www.gazzettaufficiale.it/eli/id/2026/12/24/26A06666/SG",
-      "published": "2026-12-24T15:11:46+00:00",
-      "summary": "Istituzione del Tavolo permanente dell'autotrasporto di merci e della logistica. (26A06666)",
-      "category": "Normativa",
-      "archive": true,
-      "source": "Gazzetta Ufficiale · Serie Generale"
+      "name": "Gazzetta Ufficiale · Serie Generale",
+      "url": "https://www.gazzettaufficiale.it/rss/SG"
     }
-  ]
+  ],
+  "items": []
 }
