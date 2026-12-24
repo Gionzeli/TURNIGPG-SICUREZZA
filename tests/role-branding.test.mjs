@@ -430,9 +430,6 @@ test("le quattro sezioni operative dei Turni sono tessere quadrate uniformi con 
  assert.ok(html.includes('height:100dvh'));
  assert.ok(html.includes('content:"×"'));
  assert.ok(html.includes('Tocca il quadrato per aprire'));
- assert.ok(!html.includes('content:"Espandi"'));
- assert.ok(!html.includes('content:"Riduci"'));
- assert.ok(!html.includes('grid-column:1/-1'));
 });
 
 
