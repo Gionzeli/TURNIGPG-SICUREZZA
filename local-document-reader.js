@@ -916,8 +916,12 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
       const candidateText = offset === 0 ? rowText.slice(matchEnd) : rowText;
       const amounts = [...candidateText.matchAll(moneyRx)].map(found => money(found[0])).filter(value => value !== null);
       if (amounts.length === 1) {
-        // Nei cedolini Zucchetti l'arrotondamento può precedere il netto: non scambiarli.
-        if (key === "netPay" && roundingForNet !== null && amounts[0] === roundingForNet) continue;
+        // Nei cedolini Zucchetti l'arrotondamento può precedere il netto,
+        // anche sulla stessa riga dell'etichetta NETTO DEL MESE.
+        if (key === "netPay" && (
+          roundingForNet !== null && amounts[0] === roundingForNet ||
+          /\bARROTONDAMENTO\b/i.test(String(lines[startIndex] || "")) && offset === 1
+        )) continue;
         return amounts[0];
       }
       if (amounts.length > 1 || /\b(?:TOTALE|NETTO|COMPETENZE|TRATTENUTE)\b/i.test(rowText) && offset > 0) break;
