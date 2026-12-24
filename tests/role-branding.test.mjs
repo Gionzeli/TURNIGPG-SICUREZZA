@@ -364,3 +364,12 @@ test("la schermata Turni mantiene calendario, lettore e storico distinti e leggi
   assert.ok(html.includes('id="homeTurniReader"'));
   assert.ok(html.includes('id="legacyCompatibility"'));
 });
+
+
+test("la schermata Busta paga mantiene cedolino, riepiloghi e archivio con gerarchia visiva dedicata", () => {
+  assert.ok(html.includes('main[id="pg_paga"] #payrollStatement'));
+  assert.ok(html.includes('main[id="pg_paga"] #mealFold'));
+  assert.ok(html.includes('main[id="pg_paga"] #payrollArchive'));
+  assert.ok(html.includes('main[id="pg_paga"] #legacyPayrollTools'));
+  assert.ok(html.includes('/* Busta paga: riepilogo, cedolino e archivio con gerarchia più chiara. */'));
+});
