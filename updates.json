@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.747",
+    "d": "2026-12-24",
+    "t": "Busta paga: corretto recupero del saldo ferie",
+    "b": "Corretto il controllo della competenza che impediva il recupero del saldo ferie e permessi dall’ultimo cedolino archiviato. Il saldo resta separato dalla quota annuale e mostra il mese di origine."
+  },
+  {
     "v": "3.746",
     "d": "2026-12-24",
     "t": "Turni: tessere quadrate con finestre dedicate",
