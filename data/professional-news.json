@@ -1,21 +1,10 @@
 {
-  "updated_at": "2026-12-24T18:00:49.839480+00:00",
+  "updated_at": "2026-12-24T18:01:40.980370+00:00",
   "sources": [
     {
       "name": "Gazzetta Ufficiale · Serie Generale",
       "url": "https://www.gazzettaufficiale.it/rss/SG"
     }
   ],
-  "items": [
-    {
-      "id": "http://www.gazzettaufficiale.it/eli/id/2026/12/24/26A06753/SG",
-      "title": "MINISTERO DELLA SALUTE - DECRETO 22 dicembre 2026",
-      "url": "http://www.gazzettaufficiale.it/eli/id/2026/12/24/26A06753/SG",
-      "published": "2026-12-24T15:11:49+00:00",
-      "summary": "Proroga del termine di adempimento previsto dall'articolo 19, comma 4 del decreto 15 settembre 2026, concernente la definizione delle misure minime uniformi per la sicurezza, la custodia, la tracciabilita' e la gestione dei medicinali contenenti sostanze stupefacenti o psicotrope, ad uso umano e veterinario, detenuti o utilizzati nelle strutture sanitarie pubbliche e private. (26A06753)",
-      "category": "Sicurezza",
-      "archive": true,
-      "source": "Gazzetta Ufficiale · Serie Generale"
-    }
-  ]
+  "items": []
 }
