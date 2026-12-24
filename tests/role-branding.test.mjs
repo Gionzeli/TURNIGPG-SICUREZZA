@@ -413,7 +413,9 @@ test("il residuo annuale ferie non usa il saldo del cedolino e le quote non impo
 
 test("la Busta paga recupera il saldo ferie dal cedolino archiviato senza confonderlo con la quota annuale", () => {
   assert.ok(html.includes("refreshArchivedLeavePayslip"), "manca il recupero asincrono dall’archivio locale");
-  assert.ok(html.includes("archive.getExtraction(latest.id)"), "manca la lettura dell’estrazione del cedolino");
+  assert.ok(html.includes("archive.getExtraction(doc.id)"), "manca la lettura dell’estrazione del cedolino");
+  assert.ok(html.includes("archivedPayrollReferenceItems"), "manca il recupero delle voci archiviate per la trattenuta sindacale");
+  assert.ok(html.includes("archivedPayrollReferenceMonth"), "manca la competenza del riferimento sindacale");
   assert.ok(html.includes('if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(selectedMonth)'), "il filtro della competenza deve riconoscere YYYY-MM");
   assert.ok(html.includes("archivedLeavePayslipForDisplay||X.leavePayslip"), "il saldo archiviato non alimenta il riquadro ferie");
   assert.ok(html.includes("leavePayslipHTML(lp,lpMonth)"), "manca l’indicazione della competenza del saldo");
