@@ -42,9 +42,9 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.737"'));
+  assert.ok(html.includes('const APP_VER="3.738"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.737'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.738'));
 });
 
 
@@ -130,8 +130,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.737"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.737"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.738"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.738"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -381,4 +381,13 @@ test("le sezioni secondarie della Busta paga sono riquadri interattivi in grigli
   assert.ok(html.includes('main[id="pg_paga"] #legacyPayrollTools .foldbody'));
   assert.ok(html.includes('id="mealFold"'));
   assert.ok(html.includes('id="legacyPayrollTools"'));
+});
+
+
+test("la Busta paga usa la trattenuta sindacale del cedolino e privilegia il saldo ferie ufficiale", () => {
+  assert.ok(html.includes('String(item.code||"").toUpperCase()==="ZPS000"'));
+  assert.ok(html.includes('item.withholding!==null&&item.withholding!==undefined'));
+  assert.ok(html.includes('remaining=cedolinoResidue!==null?cedolinoResidue:annualRemaining'));
+  assert.ok(html.includes('remainingUnit=cedolinoResidue!==null?(lp.ferie.unit||"saldo cedolino")'));
+  assert.ok(html.includes('out[g].unit=["ore","giorni"].includes'));
 });
