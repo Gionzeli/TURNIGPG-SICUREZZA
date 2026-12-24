@@ -1411,6 +1411,10 @@ ARROTONDAMENTO NETTOsDELsMESE
   assert.equal(adapted.summary.grossCompetence, 3042.21);
   assert.equal(adapted.summary.totalWithholding, 905.66);
   assert.equal(adapted.summary.netPay, 2137);
+  assert.equal(adapted.summary.rounding, 0.45);
+  assert.equal(adapted.reconciliation.arithmetic.status, "balanced");
+  assert.equal(adapted.reconciliation.arithmetic.expectedNet, 2137);
+  assert.equal(adapted.reconciliation.arithmetic.difference, 0);
 });
 
 test("G4: recupera ferie e permessi anche quando il PDF separa intestazioni e valori in due righe", () => {
