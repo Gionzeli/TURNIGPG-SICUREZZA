@@ -42,9 +42,9 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.738"'));
+  assert.ok(html.includes('const APP_VER="3.739"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.738'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.739'));
 });
 
 
@@ -130,8 +130,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.738"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.738"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.739"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.739"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -390,4 +390,14 @@ test("la Busta paga usa la trattenuta sindacale del cedolino e privilegia il sal
   assert.ok(html.includes('remaining=cedolinoResidue!==null?cedolinoResidue:annualRemaining'));
   assert.ok(html.includes('remainingUnit=cedolinoResidue!==null?(lp.ferie.unit||"saldo cedolino")'));
   assert.ok(html.includes('out[g].unit=["ore","giorni"].includes'));
+});
+
+
+test("il riepilogo trattenute distingue il sindacato effettivo del mese e il parametro altre trattenute non riconciliato", () => {
+  assert.ok(html.includes('const unionRows=(payrollMatchesMonth?items:[])'));
+  assert.ok(html.includes('["Trattenuta sindacale",unionValue]'));
+  assert.ok(html.includes('Trattenuta sindacale · non rilevata nel cedolino'));
+  assert.ok(html.includes('Altre trattenute · '));
+  assert.ok(html.includes('importo manuale salvato nei parametri, senza causale o righe di dettaglio associate'));
+  assert.ok(html.includes('Altre trattenute da identificare €'));
 });
