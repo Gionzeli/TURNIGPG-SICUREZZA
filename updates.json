@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.727",
+    "d": "2026-12-24",
+    "t": "Consulente: mostra i valori della quadratura",
+    "b": "Il controllo del cedolino mostra competenze, trattenute, arrotondamento, netto, netto atteso e differenza effettiva. Serve a rendere trasparente il punto preciso del disallineamento senza modificare i documenti archiviati."
+  },
+  {
     "v": "3.726",
     "d": "2026-12-24",
     "t": "Consulente: priorità ai totali originali del cedolino",
