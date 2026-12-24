@@ -2514,6 +2514,11 @@ function payrollStatementHTML(c,monthLabel,documentHtml,reconciliationHtml){
  const hasDocument=hasPayroll||!!attendance;
  const period=S.month;
  const metaLine=[meta.company||"Azienda non identificata",meta.cnel||"",meta.level?"Livello "+meta.level:""].filter(Boolean);
+ const leaveHours=attendance&&attendance.totals&&Number.isFinite(Number(attendance.totals.ferie))?Number(attendance.totals.ferie):null;
+ const attendanceLeave=leaveHours!==null?'<div class="payslip-line"><span>Ferie godute da statino presenze</span><b>'+leaveHours.toLocaleString("it-IT",{maximumFractionDigits:2})+' h</b></div>':"";
+ const docSection=hasDocument
+  ?'<section class="payslip-real"><div class="payslip-section-title"><span>Documento importato</span><span class="payslip-tag">'+(hasPayroll?"LETTURA REALE":"STATINO")+'</span></div>'+(hasPayroll&&meta.month&&String(meta.month)!==String(S.month)?'<p class="hint">Cedolino archiviato: competenza '+esc(meta.month)+'. Il riepilogo progressivo sottostante riguarda '+esc(S.month)+' e resta separato dal cedolino originale.</p>':"")+documentHtml+'</section>'
+  :'<section class="payslip-empty"><b>Nessun cedolino originale importato per questa competenza.</b><p>Qui compariranno soltanto le voci lette dal cedolino e i dati dei documenti importati. Il riepilogo dei turni resta disponibile sopra; non viene trasformato in una stima retributiva.</p></section>';
  const fmt=n=>eur(Number(n)||0);
  const reconcile=reconciliationHtml?'<details class="payslip-check"><summary>Confronto turni e statino presenze</summary>'+reconciliationHtml+'</details>':"";
  return '<article class="payslip-paper"><header class="payslip-header"><div><span class="payslip-eyebrow">TURNI GPG · CONTROLLO RETRIBUTIVO</span><h2>CEDOLINO MENSILE</h2><p>Competenza: <b>'+esc(monthLabel)+'</b> · '+esc(period)+'</p></div><span class="payslip-tag">'+(hasPayroll?"PDF LETTO":hasDocument?"STATINO LETTO":"DATI TURNI")+'</span></header>'+
