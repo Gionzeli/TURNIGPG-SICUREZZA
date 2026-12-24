@@ -6,7 +6,7 @@
 <title>Turni GPG</title>
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-src 'self' https: blob:; worker-src 'self' blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
-<meta name="theme-color" content="#155EEF" id="app-theme-color"><link rel="manifest" id="app-manifest" href="manifest-gpg.webmanifest?v=3.739"><link rel="icon" id="app-favicon" type="image/svg+xml" href="icon-gpg.svg?v=3.739"><link rel="apple-touch-icon" id="app-apple-icon" href="icon-gpg-192.png">
+<meta name="theme-color" content="#155EEF" id="app-theme-color"><link rel="manifest" id="app-manifest" href="manifest-gpg.webmanifest?v=3.740"><link rel="icon" id="app-favicon" type="image/svg+xml" href="icon-gpg.svg?v=3.740"><link rel="apple-touch-icon" id="app-apple-icon" href="icon-gpg-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Turni GPG" id="app-short-title"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{--bg:#F3F5FC;--card:#FFFFFF;--tx:#1A1C20;--mu:#44474F;--bd:#C4C6D0;--pr:#0B57D0;--pr-tx:#FFFFFF;--soft:#D3E3FD;--soft-tx:#041E49;--ok:#C4EED0;--ok-tx:#052E12;--warn:#FFE6A8;--warn-tx:#3B2A00;--bad:#F9DEDC;--bad-tx:#410E0B;--sc:#E3E9F7;--sc-tx:#1C2A44;--sh:0 1px 3px rgba(26,28,32,.14),0 1px 2px rgba(26,28,32,.08);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -1121,7 +1121,7 @@ main[id="pg_paga"] #payrollQuickTiles #payrollArchive{grid-column:1/-1}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.739",ADMIN_WA="393923801549";
+const APP_VER="3.740",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -1617,7 +1617,7 @@ function payrollMonthKey(value){
 async function archiveImportedDocument({file,type,month,company,extraction,periodStart=null,periodEnd=null}){
  try{
   const ownerId=await verifiedLocalOwnerId();
-  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.739");
+  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.740");
   const archive=await archiveModule.openPayrollArchive({ownerId});
   let result;
   try{
@@ -1625,7 +1625,7 @@ async function archiveImportedDocument({file,type,month,company,extraction,perio
   }finally{archive.close();}
   let message=result.status==="duplicate"?"PDF già presente nell'archivio":"PDF originale archiviato sul dispositivo";
   try{
-   const requestModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.739");
+   const requestModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.740");
    const requests=await requestModule.openPayrollDocumentRequests({ownerId});
    try{
     const pending=(await requests.list({status:"requested",month})).filter(item=>item.type===type);
@@ -1671,7 +1671,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.739":"./shift-document-reader.js?v=3.739");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.740":"./shift-document-reader.js?v=3.740");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   fase="riconoscimento locale e preparazione anteprima";
   let o;
@@ -1719,7 +1719,7 @@ if(kind==="p"){
   return {...item,code:regional?"F09110":municipal?"F09130":code};
  }).filter(item=>!((item.code==="F09110"||item.code==="F09130")&&item.withholding===null&&item.competence===null));
  // Registro di controllo: legge gli stessi dati del parser senza modificarli né salvarli.
- const ledgerModule=await import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.739");
+ const ledgerModule=await import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.740");
  const payrollLedger=ledgerModule.adaptParsedPayroll({...o,payroll_items:payrollItems});
  const ledgerMoney=v=>v===null||v===undefined?"non rilevato":Number(v).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
  const ledgerReport=["CONTROLLO REGISTRO CEDOLINO",
@@ -1920,13 +1920,13 @@ for(let d=1;d<=dim;d++){const iso=S.month+"-"+pad(d),stored=by[iso]||[],L=stored
 return h+'</div><div class="row wrap" aria-label="Legenda colori turni" style="gap:6px;margin-top:8px"><span class="tg fl" style="--h:#1A73E8">🕘 Diurno</span><span class="tg fl" style="--h:#008577">🌇 Pomeridiano</span><span class="tg fl" style="--h:#5E35B1">🌙 Notturno</span><span class="tg fl" style="--h:#F29900">🎉 Festivo</span></div><p class="hint">Tocca un giorno per vedere subito turni e impegni.</p>'}
 function residHTML(){
 const yr=S.month.slice(0,4),Y=S.shifts.filter(s=>s.date.startsWith(yr)),fe=Y.filter(s=>s.type==="ferie").length,PE=Y.filter(s=>s.type==="permesso"),pe=PE.reduce((a,s)=>a+(s.hours||0),0),nz=PE.filter(s=>!s.hours).length,q=X.quota,lp=X.leavePayslip;
-const quotaFerie=Number(q.ferie)||0,cedolinoResidue=lp&&lp.ferie&&lp.ferie.residue!=null?Number(lp.ferie.residue):null,annualRemaining=quotaFerie>0?Math.max(0,quotaFerie-fe):null,remaining=cedolinoResidue!==null?cedolinoResidue:annualRemaining,remainingUnit=cedolinoResidue!==null?(lp.ferie.unit||"saldo cedolino"):"giorni",fmt=v=>v==null||!Number.isFinite(v)?"—":Number(v).toLocaleString("it-IT",{maximumFractionDigits:2});
+const quotaFerie=Number(q.ferie)>0?Number(q.ferie):null,annualRemaining=quotaFerie!==null?Math.max(0,quotaFerie-fe):null,remaining=annualRemaining,remainingUnit="giorni",fmt=v=>v==null||!Number.isFinite(v)?"—":Number(v).toLocaleString("it-IT",{maximumFractionDigits:2});
 const bar=(u,t,un,l)=>'<div style="margin:8px 0"><div class="row sp"><span>'+l+'</span><b>'+(t>0?Math.max(0,t-u).toFixed(un==="ore"?1:0)+" residui":"–")+'</b></div><div class="bar"><i style="width:'+(t>0?Math.min(100,u/t*100):0)+'%"></i></div><small class="hint">Usati '+(un==="ore"?u.toFixed(1):u)+' su '+(t>0?t:"?")+' '+un+'</small></div>';
-return '<h3>Ferie e permessi '+yr+'</h3><p class="hint">Conteggio dal 1 gennaio al 31 dicembre '+yr+': si aggiorna a ogni giornata registrata.</p><div class="g2" style="margin:10px 0"><div class="card" style="margin:0;padding:12px"><div class="hint">Ferie fatte</div><div style="font-size:25px;font-weight:800">'+fmt(fe)+' <small>giorni</small></div></div><div class="card" style="margin:0;padding:12px"><div class="hint">Ferie residue</div><div style="font-size:25px;font-weight:800">'+fmt(remaining)+' <small>'+esc(remainingUnit)+'</small></div><small class="hint">'+(cedolinoResidue!==null?"Saldo letto dall’ultimo cedolino":quotaFerie>0?"Quota annuale meno ferie registrate":"Saldo non disponibile")+'</small></div></div>'+bar(fe,quotaFerie,"giorni","Ferie")+bar(pe,q.perm,"ore","Permessi")+(nz?'<p class="hint" style="color:var(--bad-tx)">⚠️ '+nz+' permess'+(nz>1?"i senza ore non sono contati":"o senza ore non è contato")+': tocca Modifica sulla giornata e scrivi le ore.</p>':"")+((!q.ferie||!q.perm)?'<p class="hint">Scrivi qui sotto quanti ne spettano per vedere il residuo.</p>':"")+'<div class="g2"><div><label>Ferie spettanti (giorni)</label><input data-q="ferie" inputmode="decimal" value="'+q.ferie+'"></div><div><label>Permessi spettanti (ore)</label><input data-q="perm" inputmode="decimal" value="'+q.perm+'"></div></div>'+(lp?leavePayslipHTML(lp):"");
+return '<h3>Ferie e permessi '+yr+'</h3><p class="hint">Conteggio dal 1 gennaio al 31 dicembre '+yr+': si aggiorna a ogni giornata registrata.</p><div class="g2" style="margin:10px 0"><div class="card" style="margin:0;padding:12px"><div class="hint">Ferie fatte</div><div style="font-size:25px;font-weight:800">'+fmt(fe)+' <small>giorni</small></div></div><div class="card" style="margin:0;padding:12px"><div class="hint">Residuo annuale ferie</div><div style="font-size:25px;font-weight:800">'+fmt(remaining)+' <small>'+esc(remainingUnit)+'</small></div><small class="hint">'+(quotaFerie!==null?"Quota annuale meno ferie registrate":"Quota spettante non impostata")+'</small></div></div>'+bar(fe,quotaFerie,"giorni","Ferie")+bar(pe,q.perm,"ore","Permessi")+(nz?'<p class="hint" style="color:var(--bad-tx)">⚠️ '+nz+' permess'+(nz>1?"i senza ore non sono contati":"o senza ore non è contato")+': tocca Modifica sulla giornata e scrivi le ore.</p>':"")+((!(Number(q.ferie)>0)||!(Number(q.perm)>0))?'<p class="hint">Inserisci le quote annuali spettanti per calcolare i residui. Il saldo dell’ultimo cedolino è riportato separatamente qui sotto e non sostituisce la quota annuale.</p>':"")+'<div class="g2"><div><label>Ferie spettanti (giorni)</label><input data-q="ferie" inputmode="decimal" value="'+(Number(q.ferie)>0?q.ferie:"")+'"></div><div><label>Permessi spettanti (ore)</label><input data-q="perm" inputmode="decimal" value="'+(Number(q.perm)>0?q.perm:"")+'"></div></div>'+(lp?leavePayslipHTML(lp):"");
 }
 function leavePayslipHTML(lp){const fmt=v=>v==null?"—":Number(v).toLocaleString("it-IT",{minimumFractionDigits:0,maximumFractionDigits:2});const row=(label,x,unit)=>'<div class="line"><span>'+label+'</span><b>'+fmt(x)+(unit?' '+unit:'')+'</b></div>';const updated=lp.importedAt?new Date(lp.importedAt).toLocaleDateString("it-IT"):"";const ferieUnit=lp.ferie?.unit||"",permessiUnit=lp.permessi?.unit||"";const current=lp.ferie?.residue;return '<div style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:10px"><b>Situazione ferie e permessi dall’ultimo cedolino</b>'+(updated?'<p class="hint">Aggiornata il '+esc(updated)+'</p>':"")+(current!==null&&current!==undefined?'<div class="row sp" style="margin:8px 0"><span><b>Ferie residue attuali</b></span><b>'+fmt(current)+(ferieUnit?' '+ferieUnit:'')+'</b></div>':"")+'<p class="hint">Saldi riportati dal cedolino, con la relativa unità quando è leggibile. Le quote annuali e le giornate registrate restano separate.</p><b>Ferie'+(ferieUnit?' · '+esc(ferieUnit):'')+'</b>'+row("Residuo iniziale",lp.ferie.opening,ferieUnit)+row("Maturate",lp.ferie.maturate,ferieUnit)+row("Godute",lp.ferie.godute,ferieUnit)+row("Residue",lp.ferie.residue,ferieUnit)+'<b>Permessi'+(permessiUnit?' · '+esc(permessiUnit):'')+'</b>'+row("Residuo iniziale",lp.permessi.opening,permessiUnit)+row("Maturati",lp.permessi.maturate,permessiUnit)+row("Goduti",lp.permessi.godute,permessiUnit)+row("Residui",lp.permessi.residue,permessiUnit)+'</div>'}
 let labourConsultantEngine=null;
-const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.739").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.740").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function labourConsultantPanelHTML(){
  return '<section id="labourConsultantPanel" class="consultant-home">'+
  '<div class="consultant-heading"><div><span class="consultant-kicker">CONTROLLO DEL CEDOLINO</span><h2>Verifica la busta paga</h2><p class="hint">Confronta il cedolino del mese concluso con i turni e i PDF già archiviati. La previsione del mese corrente resta nella sezione Busta paga.</p></div></div>'+
@@ -1972,7 +1972,7 @@ document.addEventListener("click",async e=>{
    ?archivedPayrollMonths[archivedPayrollMonths.length-1]
    :requestedMonth;
   if(!/^\d{4}-\d{2}$/.test(selectedMonth))throw new Error("Seleziona una competenza valida prima dell'analisi.");
-  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.739");
+  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.740");
   const archived=await withPayrollArchive(async archive=>{
    const docs=await archive.list({month:selectedMonth});
    const entries=await Promise.all(docs.map(async doc=>({doc,extraction:await archive.getExtraction(doc.id)})));
@@ -1997,7 +1997,7 @@ document.addEventListener("click",async e=>{
    try{
     const archivedOriginal=await withPayrollArchive(async archive=>archive.get(archivedPayrollEntry.doc.id));
     if(archivedOriginal?.blob instanceof Blob){
-     const localReader=await import("./local-document-reader.js?v=3.739");
+     const localReader=await import("./local-document-reader.js?v=3.740");
      const reparsed=await localReader.readLocalDocument(archivedOriginal.blob,"p");
      if(reparsed?.summary?.rounding!==null&&reparsed?.summary?.rounding!==undefined){
       archivedPayroll={
@@ -2027,14 +2027,14 @@ document.addEventListener("click",async e=>{
   const legacyPayrollMatches=monthFromLabel(X.payrollItemsMeta?.month||X.payrollItemsMeta?.payroll_month)===selectedMonth;
   const legacyPayroll=legacyPayrollMatches?{profile:{cnel:X.payrollItemsMeta?.cnel||"HV17",level:X.payrollItemsMeta?.level||S.profile?.level||""},values:{paga_base:S.params?.paga_base??null,scatti:S.params?.scatti??null},attendance:X.payrollAttendance||null,payrollItems:Array.isArray(X.payrollItems)?X.payrollItems:[]}:null;
   let payrollSource=archivedPayroll||legacyPayroll;
-  const monthSupplementModule=await import("./src/core/payroll/consultant-payroll-month-supplement.mjs?v=3.739");
+  const monthSupplementModule=await import("./src/core/payroll/consultant-payroll-month-supplement.mjs?v=3.740");
   const monthSupplements=monthSupplementModule.selectConsultantPayrollMonthSupplements({
    archivedPayroll,legacyMatches:legacyPayrollMatches,
    legacyExtra:{payrollLocalTaxes:X.payrollLocalTaxes,leavePayslip:X.leavePayslip}
   });
   let selectedLocalTaxes=monthSupplements.localTaxes;
   let selectedLeavePayslip=monthSupplements.leave;
-  const shiftSourceMerge=await import("./src/core/payroll/consultant-shift-source-merge.mjs?v=3.739");
+  const shiftSourceMerge=await import("./src/core/payroll/consultant-shift-source-merge.mjs?v=3.740");
   const mergedShiftSources=shiftSourceMerge.mergeConsultantShiftSources(
    S.shifts.filter(s=>s.date&&s.date.startsWith(selectedMonth)),archivedShiftRows.filter(s=>s?.date&&s.date.startsWith(selectedMonth))
   );
@@ -2085,9 +2085,9 @@ document.addEventListener("click",async e=>{
   if(previousPayrollPayload){
    const previousItems=[...(Array.isArray(previousPayrollPayload.payrollItems)?previousPayrollPayload.payrollItems:Array.isArray(previousPayrollPayload.payroll_items)?previousPayrollPayload.payroll_items:[]),...makeLeaveBalanceItems(previousPayrollPayload.leave)];
    const [ledgerAdapter,classifier,absenceModule]=await Promise.all([
-    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.739"),
-    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.739"),
-    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.739")
+    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.740"),
+    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.740"),
+    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.740")
    ]);
    const previousLedger=ledgerAdapter.adaptParsedPayroll({payroll_items:previousItems,summary:previousPayrollPayload.summary||previousPayrollPayload.payrollSummary||previousPayrollPayload.ledger?.summary||null});
    const previousLineAnalysis=classifier.analyzePayrollLines(previousLedger.lines||[]);
@@ -2469,7 +2469,7 @@ document.addEventListener("click",async e=>{
  finally{button.disabled=false;}
 });
 let shiftAttendanceReconciliationModule=null;
-const shiftAttendanceReconciliationReady=import("./src/core/payroll/shift-attendance-reconciliation.mjs?v=3.739").then(m=>{shiftAttendanceReconciliationModule=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const shiftAttendanceReconciliationReady=import("./src/core/payroll/shift-attendance-reconciliation.mjs?v=3.740").then(m=>{shiftAttendanceReconciliationModule=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function shiftAttendanceReconciliationHTML(){
  if(!shiftAttendanceReconciliationModule||!X.payrollAttendance||!Array.isArray(X.payrollAttendance.days)||!X.payrollAttendance.days.length)return "";
  const monthPrefix=String(S.month||"");
@@ -2546,31 +2546,31 @@ function payrollStatementHTML(c,monthLabel,documentHtml,reconciliationHtml){
  const status=hasPayroll?"Dati del cedolino originale":hasDocument?"Statino presenze importato":"Simulazione dai turni";
  const docSection=hasDocument
   ?'<section class="payslip-real"><div class="payslip-section-title"><span>Documento importato</span><span class="payslip-tag">'+(hasPayroll?"LETTURA REALE":"STATINO")+'</span></div>'+(hasPayroll&&meta.month&&String(meta.month)!==String(S.month)?'<p class="hint">Cedolino archiviato: competenza '+esc(meta.month)+'. Il riepilogo progressivo sottostante riguarda '+esc(S.month)+' e resta separato dal cedolino originale.</p>':"")+documentHtml+'</section>'
-  :'<section class="payslip-empty"><b>Nessun cedolino originale importato per questa competenza.</b><p>I dati seguenti sono una simulazione basata sui turni registrati. Per compilare il cedolino reale, importa il PDF e conferma l’anteprima: le voci riconosciute compariranno qui.</p></section>';
+  :'<section class="payslip-empty"><b>Nessun cedolino originale importato per questa competenza.</b><p>Qui compariranno soltanto le voci lette dal cedolino e i dati dei documenti importati. Il riepilogo dei turni resta disponibile sopra; non viene trasformato in una stima retributiva.</p></section>';
  const simulation='<details class="payslip-simulation" '+(hasPayroll?"":"open")+'><summary><span>Simulazione economica dai turni</span><small>'+(complete?"Stima con i parametri disponibili":"Stima parziale · dati retributivi mancanti")+'</small></summary><div class="payslip-sim-body">'+
 
   '<div class="payslip-columns"><section><h4>Competenze stimate</h4>'+earningRows+'<div class="payslip-line payslip-total"><span>Totale lordo stimato</span><b>'+fmt(c.gross)+'</b></div></section><section><h4>Trattenute stimate</h4>'+(deductionRows||'<p class="hint">Nessuna trattenuta valorizzata nei dati disponibili.</p>')+'<div class="payslip-line payslip-total"><span>Totale trattenute stimate visibili</span><b>'+fmt(displayedDeductionTotal)+'</b></div>'+(Number(S.params.altre_trattenute)>0?'<p class="hint"><b>Altre trattenute · '+fmt(S.params.altre_trattenute)+'</b>: è un importo manuale salvato nei parametri, senza causale o righe di dettaglio associate. Non identifica da solo una trattenuta specifica e non è riconciliato con il cedolino. Può comprendere solo voci effettivamente presenti nel documento e non già conteggiate separatamente (per esempio recuperi o rate), ma al momento l’app non sa quali: non attribuisce quindi i '+fmt(S.params.altre_trattenute)+' € a una causale inventata.</p>':"")+'</section></div>'+
   (netSupported?'<div class="payslip-net"><span>NETTO STIMATO · DA VERIFICARE</span><b>'+fmt(Math.max(0,(Number(c.gross)||0)-displayedDeductionTotal))+'</b></div>':'<div class="payslip-net"><span>NETTO NON DETERMINABILE</span><b>—</b></div>')+
   '<p class="hint">'+(netSupported?"Stima provvisoria: aliquote e trattenute devono comunque essere confrontate con il cedolino ufficiale.":"Non mostro un netto numerico perché manca il cedolino della competenza e/o le trattenute non sono riconciliate. In particolare, le altre trattenute sono un parametro salvato, non una voce verificata del mese.")+' '+(Number(c.ot||0)===0&&Number(c.h||0)>0?"Lo straordinario a zero significa che le regole automatiche non hanno classificato eccedenze: non certifica che non esistano straordinari. ":"")+'I buoni pasto sono separati dal netto.</p></div></details>';
  const reconcile=reconciliationHtml?'<details class="payslip-check"><summary>Confronto turni e statino presenze</summary>'+reconciliationHtml+'</details>':"";
- return '<article class="payslip-paper"><header class="payslip-header"><div><span class="payslip-eyebrow">TURNI GPG · CONTROLLO RETRIBUTIVO</span><h2>CEDOLINO MENSILE</h2><p>Competenza: <b>'+esc(monthLabel)+'</b> · '+esc(period)+'</p></div><span class="payslip-tag">'+(hasPayroll?"PDF LETTO":hasDocument?"STATINO LETTO":"SIMULAZIONE")+'</span></header>'+
+ return '<article class="payslip-paper"><header class="payslip-header"><div><span class="payslip-eyebrow">TURNI GPG · CONTROLLO RETRIBUTIVO</span><h2>CEDOLINO MENSILE</h2><p>Competenza: <b>'+esc(monthLabel)+'</b> · '+esc(period)+'</p></div><span class="payslip-tag">'+(hasPayroll?"PDF LETTO":hasDocument?"STATINO LETTO":"DATI TURNI")+'</span></header>'+
   '<div class="payslip-meta"><div><small>Azienda</small><b>'+esc(metaLine[0])+'</b></div><div><small>CCNL / livello</small><b>'+esc([meta.cnel,meta.level?"Livello "+meta.level:""].filter(Boolean).join(" · ")||"Da riconoscere dal cedolino")+'</b></div><div><small>Dipendente</small><b>'+esc(X.name||"Dati non indicati")+'</b></div><div><small>Periodo</small><b>'+esc(period)+'</b></div></div>'+
   '<section class="payslip-visible-facts" aria-label="Riepilogo ore dai turni"><h3>Riepilogo ore dai turni</h3><div class="payslip-facts"><div><small>Ore totali lavorate</small><b>'+Number(c.h||0).toFixed(2).replace(".",",")+' h</b></div><div><small>Straordinario classificato</small><b>'+(Number(c.ot||0)>0?Number(c.ot).toFixed(2).replace(".",",")+" h":"Da verificare") +'</b></div><div><small>Riposi lavorati</small><b>'+Number(c.restDays||0)+'</b></div><div><small>Buoni pasto</small><b>'+Number(c.meals||0)+' · '+fmt(c.mv||0)+'</b></div></div></section>'+
-  docSection+attendanceLeave+simulation+reconcile+
+  docSection+attendanceLeave+reconcile+
   '<footer class="payslip-footer">Documento di consultazione dell’app. I dati letti dal PDF restano distinti dalle simulazioni. Fa fede il cedolino ufficiale del datore di lavoro.</footer></article>';
 }
 
 let payrollArchiveModule=null;
 async function withPayrollArchive(fn){
  const ownerId=await verifiedLocalOwnerId();
- if(!payrollArchiveModule)payrollArchiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.739");
+ if(!payrollArchiveModule)payrollArchiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.740");
  const archive=await payrollArchiveModule.openPayrollArchive({ownerId});
  try{return await fn(archive)}finally{archive.close()}
 }
 let payrollRequestsModule=null;
 async function withPayrollRequests(fn){
  const ownerId=await verifiedLocalOwnerId();
- if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.739");
+ if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.740");
  const requests=await payrollRequestsModule.openPayrollDocumentRequests({ownerId});
  try{return await fn(requests)}finally{requests.close()}
 }
@@ -2626,7 +2626,7 @@ document.addEventListener("submit",async e=>{
 });
 document.addEventListener("click",async e=>{
  const copy=e.target.closest&&e.target.closest("[data-request-copy]");
- if(copy){copy.disabled=true;try{if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.739");const rows=await withPayrollRequests(r=>r.list()),item=rows.find(x=>x.id===copy.dataset.requestCopy);if(!item)throw new Error("Richiesta non trovata.");const message=payrollRequestsModule.missingDocumentMessage(item);try{await navigator.clipboard.writeText(message);snack("Testo della richiesta copiato.");}catch(_){window.prompt("Copia il testo della richiesta:",message);}}catch(error){snack(error?.message||"Impossibile preparare il testo.");}finally{copy.disabled=false;}return;}
+ if(copy){copy.disabled=true;try{if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.740");const rows=await withPayrollRequests(r=>r.list()),item=rows.find(x=>x.id===copy.dataset.requestCopy);if(!item)throw new Error("Richiesta non trovata.");const message=payrollRequestsModule.missingDocumentMessage(item);try{await navigator.clipboard.writeText(message);snack("Testo della richiesta copiato.");}catch(_){window.prompt("Copia il testo della richiesta:",message);}}catch(error){snack(error?.message||"Impossibile preparare il testo.");}finally{copy.disabled=false;}return;}
  const close=e.target.closest&&e.target.closest("[data-request-close]");
  if(close){close.disabled=true;try{await withPayrollRequests(r=>r.update(close.dataset.requestClose,{status:"closed"}));await refreshPayrollRequestPanel();snack("Richiesta chiusa nell’archivio locale.");}catch(error){snack(error?.message||"Chiusura non riuscita.");}finally{close.disabled=false;}return;}
 });
@@ -2769,9 +2769,9 @@ const roleTxt=()=>ROLES[X.role]||"lavoratore a turni di vigilanza, sicurezza o p
 function applyRole(){
  const role=["gpg","sicurezza","portierato"].includes(X.role)?X.role:"gpg";
  const identity={
-  gpg:{label:"Turni GPG",manifest:"manifest-gpg.webmanifest?v=3.739",icon:"icon-gpg.svg?v=3.739",symbol:"#lgm",bigSymbol:"#lg",theme:"#155EEF"},
-  sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.739",icon:"icon-sicurezza.svg?v=3.739",symbol:"#lgm-security",bigSymbol:"#lg-security",theme:"#087A50"},
-  portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.739",icon:"icon-portierato.svg?v=3.739",symbol:"#lgm-portierato",bigSymbol:"#lg-portierato",theme:"#087FA5"}
+  gpg:{label:"Turni GPG",manifest:"manifest-gpg.webmanifest?v=3.740",icon:"icon-gpg.svg?v=3.740",symbol:"#lgm",bigSymbol:"#lg",theme:"#155EEF"},
+  sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.740",icon:"icon-sicurezza.svg?v=3.740",symbol:"#lgm-security",bigSymbol:"#lg-security",theme:"#087A50"},
+  portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.740",icon:"icon-portierato.svg?v=3.740",symbol:"#lgm-portierato",bigSymbol:"#lg-portierato",theme:"#087FA5"}
  }[role];
  const isGpg=role==="gpg";
  document.documentElement.dataset.role=role;
@@ -2860,7 +2860,7 @@ if(!X.onb&&!X.pin)startOnb();
 
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.11"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.739").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.740").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
