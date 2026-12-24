@@ -2557,7 +2557,7 @@ function payrollStatementHTML(c,monthLabel,documentHtml,reconciliationHtml){
   '<div class="payslip-meta"><div><small>Azienda</small><b>'+esc(metaLine[0])+'</b></div><div><small>CCNL / livello</small><b>'+esc([meta.cnel,meta.level?"Livello "+meta.level:""].filter(Boolean).join(" · ")||"Da riconoscere dal cedolino")+'</b></div><div><small>Dipendente</small><b>'+esc(X.name||"Dati non indicati")+'</b></div><div><small>Periodo</small><b>'+esc(period)+'</b></div></div>'+
   '<section class="payslip-visible-facts" aria-label="Riepilogo ore dai turni"><h3>Riepilogo ore dai turni</h3><div class="payslip-facts"><div><small>Ore totali lavorate</small><b>'+Number(c.h||0).toFixed(2).replace(".",",")+' h</b></div><div><small>Straordinario classificato</small><b>'+(Number(c.ot||0)>0?Number(c.ot).toFixed(2).replace(".",",")+" h":"Da verificare") +'</b></div><div><small>Riposi lavorati</small><b>'+Number(c.restDays||0)+'</b></div><div><small>Buoni pasto</small><b>'+Number(c.meals||0)+' · '+fmt(c.mv||0)+'</b></div></div></section>'+
   docSection+attendanceLeave+reconcile+
-  '<footer class="payslip-footer">Documento di consultazione dell’app. I dati letti dal PDF restano distinti dalle simulazioni. Fa fede il cedolino ufficiale del datore di lavoro.</footer></article>';
+  '<footer class="payslip-footer">Documento di consultazione dell’app. I dati letti dal PDF restano distinti dal riepilogo dei turni. Fa fede il cedolino ufficiale del datore di lavoro.</footer></article>';
 }
 
 let payrollArchiveModule=null;
