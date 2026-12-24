@@ -42,9 +42,9 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.743"'));
+  assert.ok(html.includes('const APP_VER="3.744"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.743'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.744'));
 });
 
 
@@ -130,8 +130,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.743"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.743"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.744"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.744"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -417,4 +417,16 @@ test("la Busta paga recupera il saldo ferie dal cedolino archiviato senza confon
   assert.ok(html.includes("archivedLeavePayslipForDisplay||X.leavePayslip"), "il saldo archiviato non alimenta il riquadro ferie");
   assert.ok(html.includes("leavePayslipHTML(lp,lpMonth)"), "manca l’indicazione della competenza del saldo");
   assert.ok(html.includes("Quota spettante non impostata"), "il residuo annuale deve restare distinto");
+});
+
+
+test("Dettaglio categoria e Turni del mese sono tessere quadrate che si espandono a tutta larghezza",()=>{
+ assert.ok(html.includes('class="turni-detail-tiles"'));
+ assert.ok(html.includes('id="hourBreakdownFold"'));
+ assert.ok(html.includes('id="monthTurnsFold"'));
+ assert.ok(html.includes('main[id="pg_turni"] .turni-detail-tiles>details.fold{'));
+ assert.ok(html.includes('main[id="pg_turni"] .turni-detail-tiles>details.fold[open]{'));
+ assert.ok(html.includes('grid-column:1/-1'));
+ assert.ok(html.includes('content:"+"'));
+ assert.ok(html.includes('content:"−"'));
 });
