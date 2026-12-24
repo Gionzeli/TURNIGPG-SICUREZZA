@@ -42,9 +42,9 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.744"'));
+  assert.ok(html.includes('const APP_VER="3.745"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.744'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.745'));
 });
 
 
@@ -130,8 +130,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.744"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.744"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.745"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.745"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -429,4 +429,13 @@ test("Dettaglio categoria e Turni del mese sono tessere quadrate che si espandon
  assert.ok(html.includes('grid-column:1/-1'));
  assert.ok(html.includes('content:"+"'));
  assert.ok(html.includes('content:"−"'));
+});
+
+
+test("Inserimento manuale e storico è una tessera autonoma nel gruppo Turni",()=>{
+ const group=html.slice(html.indexOf('class="turni-detail-tiles"'),html.indexOf('</main>',html.indexOf('id="pg_turni"')));
+ assert.ok(group.includes('id="legacyCompatibility"'));
+ assert.ok(group.indexOf('id="legacyCompatibility"') < group.indexOf('id="days"'));
+ assert.match(group,/id="legacyCompatibility"[\s\S]*?<\/details>[\s\S]*?id="days"/);
+ assert.ok(html.includes('turni-detail-tiles>#legacyCompatibility[open]'));
 });
