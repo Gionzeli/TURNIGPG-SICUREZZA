@@ -107,6 +107,6 @@ def main():
         "items": items,
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    OUT.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Feed aggiornato: {len(items)} elementi pertinenti da {len(successful_sources)} fonti.")
 
