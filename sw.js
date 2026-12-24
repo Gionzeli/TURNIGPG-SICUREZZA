@@ -40,7 +40,12 @@ self.addEventListener("fetch", event => {
         .then(hit => hit || cache.match(new URL("index.html", self.registration.scope).href)))));
     return;
   }
-  if (url.pathname.endsWith("/professional-news.json")) {\n    event.respondWith(fetch(request, { cache: "no-store" }).then(save)\n      .catch(() => caches.open(VERSION).then(cache => cache.match(request))));\n    return;\n  }\n  if (url.pathname.endsWith("/updates.json")) {
+  if (url.pathname.endsWith("/professional-news.json")) {
+    event.respondWith(fetch(request, { cache: "no-store" }).then(save)
+      .catch(() => caches.open(VERSION).then(cache => cache.match(request))));
+    return;
+  }
+  if (url.pathname.endsWith("/updates.json")) {
     event.respondWith(fetch(request, { cache: "no-store" }).then(save)
       .catch(() => caches.open(VERSION).then(cache => cache.match(request))));
     return;
