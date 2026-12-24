@@ -333,7 +333,7 @@ test("il Consulente forza la causale di riposo lavorato per le tre date conferma
 
 test("il Consulente mostra sempre i controlli eseguiti e non certifica un verde senza confronti verificati", () => {
   assert.ok(html.includes('const consultantAuditChecks=['), "registro dei controlli visibile mancante");
-  assert.ok(html.includes('consultantAuditChecks.filter(item=>!item.ok)'), "i controlli incompleti devono impedire l'esito verde");
+  assert.ok(html.includes('consultantAuditChecks.filter(item=>!item.ok&&!item.informational)'), "i controlli incompleti devono impedire l'esito verde");
   assert.ok(html.includes("Controlli eseguiti"), "il risultato deve mostrare i singoli controlli");
   assert.ok(html.includes('report.attendance?.status==="matched"'), "il confronto turni/statino deve essere verificato");
   assert.ok(html.includes('expectedItems.length>0&&expectedItems.every(item=>item.status==="matched")'), "non dichiarare regolari le voci senza un confronto");
