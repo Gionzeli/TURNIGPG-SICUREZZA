@@ -1,7 +1,28 @@
 [
-{ "v":"3.751","d":"2026-12-24","t":"Documenti: fascicolo professionale per GPG, GPC e portierato","b":"Ampliato l’elenco dei documenti allegabili per GPG, guardie campestri/zoofile, sicurezza, servizi fiduciari e portierato. Aggiunte categorie rapide, formazione ed emergenze, servizi speciali e documenti personali. Gli allegati e le funzioni di archivio restano invariati." },
-  { "v":"3.752","d":"2026-12-24","t":"Informazione professionale e ordini di servizio","b":"Aggiunta Informazione professionale con aggiornamenti e archivio normativo per GPG, portierato e sicurezza. In Documenti è possibile archiviare ordini di servizio e procedure associandoli alla postazione, con allegato locale. Corretto inoltre il test delle categorie documentali." },
-  { "v":"3.751","d":"2026-12-24","t":"Documenti: fascicolo professionale per GPG, GPC e portierato","b":"Ampliato l’elenco dei documenti allegabili per GPG, guardie campestri/zoofile, sicurezza, servizi fiduciari e portierato. Aggiunte categorie rapide, formazione ed emergenze, servizi speciali e documenti personali. Gli allegati e le funzioni di archivio restano invariati." },
+  {
+    "v": "3.753",
+    "d": "2026-12-24",
+    "t": "Scadenzario GPG e prove di tiro",
+    "b": "Aggiunto trasferimento delle scadenze documentali al calendario con promemoria 120 giorni prima per preparare il rinnovo e 90 giorni prima per la consegna all’azienda. Inserito il registro delle tre prove di tiro annuali e la voce per archiviare la ricevuta della marca da bollo da 16 euro. La sequenza di presentazione, rinnovo e pagamento resta da configurare sui dati effettivi della prima prova."
+  },
+  {
+    "v": "3.751",
+    "d": "2026-12-24",
+    "t": "Documenti: fascicolo professionale per GPG, GPC e portierato",
+    "b": "Ampliato l’elenco dei documenti allegabili per GPG, guardie campestri/zoofile, sicurezza, servizi fiduciari e portierato. Aggiunte categorie rapide, formazione ed emergenze, servizi speciali e documenti personali. Gli allegati e le funzioni di archivio restano invariati."
+  },
+  {
+    "v": "3.752",
+    "d": "2026-12-24",
+    "t": "Informazione professionale e ordini di servizio",
+    "b": "Aggiunta Informazione professionale con aggiornamenti e archivio normativo per GPG, portierato e sicurezza. In Documenti è possibile archiviare ordini di servizio e procedure associandoli alla postazione, con allegato locale. Corretto inoltre il test delle categorie documentali."
+  },
+  {
+    "v": "3.751",
+    "d": "2026-12-24",
+    "t": "Documenti: fascicolo professionale per GPG, GPC e portierato",
+    "b": "Ampliato l’elenco dei documenti allegabili per GPG, guardie campestri/zoofile, sicurezza, servizi fiduciari e portierato. Aggiunte categorie rapide, formazione ed emergenze, servizi speciali e documenti personali. Gli allegati e le funzioni di archivio restano invariati."
+  },
   {
     "v": "3.750",
     "d": "2026-12-24",
