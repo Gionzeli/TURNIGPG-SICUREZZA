@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.726",
+    "d": "2026-12-24",
+    "t": "Consulente: priorità ai totali originali del cedolino",
+    "b": "Le righe ufficiali del cedolino prevalgono ora sui riepiloghi espliciti già archiviati, che restano un ripiego solo quando il dato originale manca. Aggiunta regressione per il caso di riepilogo storico obsoleto."
+  },
+  {
     "v": "3.725",
     "d": "2026-12-24",
     "t": "Consulente: usa i totali originali archiviati",
