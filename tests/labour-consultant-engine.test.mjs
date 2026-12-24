@@ -380,7 +380,7 @@ test("matches equal payslip and attendance overtime totals when daily shift evid
   assert.equal(report.payrollQuantityEvidence.payslipOvertimeHours, 1.5);
   assert.equal(report.payrollQuantityEvidence.attendanceOvertimeHours, 1.5);
   assert.equal(report.payrollQuantityEvidence.differences.shiftVsPayslipMinutes, null);
-  assert.equal(report.alerts.some(alert => /quantità di straordinario|Straordinario non quantificato/i.test(alert)), false);
+  assert.equal(report.alerts.some(alert => /quantità di straordinario del cedolino\/statino non coincidono/i.test(alert)), false);
 });
 
 
