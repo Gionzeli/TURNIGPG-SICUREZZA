@@ -57,8 +57,9 @@ function textItemsToLines(items, pageRotation = 0) {
     const x = Number(item.transform?.[4] || 0), y = Number(item.transform?.[5] || 0);
     const axis = vertical ? x : y;
     // Nei PDF Securpol ruotati PDF.js può restituire data, giorno e testo della stessa fascia con baseline X leggermente diverse.
-    // 9 pt unisce i frammenti della stessa riga, ma lascia separate le due postazioni (distanza tipica 12 pt).
-    const rowTolerance = vertical ? 9 : 2.4;
+    // Mantiene separate anche colonne di servizio ravvicinate: nei PDF Securpol
+    // una seconda postazione può trovarsi a circa 9 pt dalla colonna della data.
+    const rowTolerance = vertical ? 4 : 2.4;
     let row = rows.find(entry => Math.abs(entry.axis - axis) < rowTolerance);
     if (!row) { row = { axis, x, y, items: [] }; rows.push(row); }
     row.items.push({ x, y, value });
