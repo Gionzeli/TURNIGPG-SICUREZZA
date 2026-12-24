@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.746",
+    "d": "2026-12-24",
+    "t": "Turni: tessere quadrate con finestre dedicate",
+    "b": "Riepilogo giorni, inserimento manuale e storico, dettaglio ore per categoria e turni del mese diventano tessere quadrate uniformi. Toccando il quadrato si apre una finestra dedicata; la finestra si chiude con il pulsante X. Nessuna espansione in linea o apertura collegata tra tessere."
+  },
+  {
     "v": "3.745",
     "d": "2026-12-24",
     "t": "Turni: inserimento manuale indipendente",
