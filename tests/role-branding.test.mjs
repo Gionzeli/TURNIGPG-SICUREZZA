@@ -42,9 +42,9 @@ test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.747"'));
+  assert.ok(html.includes('const APP_VER="3.748"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.747'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.748'));
 });
 
 
@@ -130,8 +130,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.747"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.747"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.748"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.748"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -420,6 +420,19 @@ test("la Busta paga recupera il saldo ferie dal cedolino archiviato senza confon
   assert.ok(html.includes("Quota spettante non impostata"), "il residuo annuale deve restare distinto");
 });
 
+
+
+
+test("la Busta paga mostra il prospetto provvisorio progressivo senza trattare la quantità sindacale come euro",()=>{
+ assert.ok(html.includes('forecast.hidden=false'));
+ assert.ok(html.includes('Prospetto provvisorio progressivo'));
+ assert.ok(html.includes('effectiveShiftHours(s,nowDate)'));
+ assert.ok(html.includes('Quantità sindacale (non importo)'));
+ assert.ok(html.includes('archivedPayrollReferenceItems'));
+ assert.ok(html.includes('Riferimento storico, non applicato al mese corrente'));
+ assert.ok(html.includes('non comprende trattenute non riconciliate'));
+ assert.ok(!html.includes('ded=inps+irpef+p.sindacato'));
+});
 
 test("le quattro sezioni operative dei Turni sono tessere quadrate uniformi con apertura a finestra",()=>{
  assert.ok(html.includes('class="turni-detail-tiles"'));
