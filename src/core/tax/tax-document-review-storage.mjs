@@ -36,8 +36,7 @@ export async function updateTaxDocumentField({caseId,readId,fieldId,status,value
  if(!STATUSES.has(status))throw new TypeError("Stato di verifica non valido.");
  const db=await openDatabase();
  try{
-  const store=db.transaction(STORE,"readwrite").objectStore(STORE);
-  const record=await requestValue(store.get(readId),"Lettura non disponibile.");
+  const record=await requestValue(db.transaction(STORE,"readonly").objectStore(STORE).get(readId),"Lettura non disponibile.");
   if(!record||record.caseId!==caseId)throw new Error("Lettura non trovata in questo fascicolo.");
   const field=record.fields.find(item=>item.id===fieldId);
   if(!field)throw new Error("Campo non trovato nella lettura.");
@@ -46,7 +45,13 @@ export async function updateTaxDocumentField({caseId,readId,fieldId,status,value
   field.status=status;
   field.confirmedValue=status==="confirmed"||status==="corrected"?clean:null;
   field.reviewedAt=new Date().toISOString();
-  await requestValue(store.put(record),"Aggiornamento verifica non riuscito.");
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction(STORE,"readwrite");
+   tx.objectStore(STORE).put(record);
+   tx.oncomplete=resolve;
+   tx.onerror=()=>reject(tx.error||new Error("Aggiornamento verifica non riuscito."));
+   tx.onabort=()=>reject(tx.error||new Error("Aggiornamento verifica interrotto."));
+  });
   return field;
  }finally{db.close();}
 }
