@@ -125,6 +125,8 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       #pg_consulente .tax-assistant-question{font-size:1.05rem;font-weight:750;margin:0}
       #pg_consulente .tax-assistant-help{margin:0;font-size:14px;line-height:1.5}
       #pg_consulente .tax-assistant-step-label{font-size:12px;color:var(--mu);font-weight:700}
+      #pg_consulente .tax-assistant-review-summary{display:grid;gap:7px}
+      #pg_consulente .tax-assistant-review-summary button{min-height:42px;text-align:left;padding:9px 12px;border:1px solid var(--bd);border-radius:11px;background:var(--card);color:var(--tx);font:inherit;font-size:13px;font-weight:700}
       @media(max-width:420px){#pg_consulente .tax-assistant-card{padding:14px}#pg_consulente .tax-assistant-open{width:100%;text-align:center}#pg_consulente .tax-assistant-answers{display:grid;grid-template-columns:1fr}#pg_consulente .tax-assistant-answers button{text-align:left}}
       #pg_consulente .tax-assistant-answers[hidden]{display:none!important}
       #pg_consulente .tax-income-map{display:grid;gap:14px;margin-top:14px}
@@ -263,21 +265,48 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
   }
 
   function renderCompleted(root) {
-    root.querySelector("[data-tax-step-label]").textContent = "Percorso completato";
+    const reviewed = STEPS.map((step, index) => {
+      const answer = answers[index] || "";
+      const status = answer === "yes" ? "verified" : answer === "na" ? "not-applicable" : "pending";
+      const label = answer === "yes" ? "Dichiari di aver controllato" : answer === "na" ? "Dichiarato non pertinente" : answer === "no" ? "Da verificare" : "Da chiarire";
+      return { step, index, status, label };
+    });
+    const pending = reviewed.filter(item => item.status === "pending").length;
+    const verified = reviewed.filter(item => item.status === "verified").length;
+    const notApplicable = reviewed.filter(item => item.status === "not-applicable").length;
+    root.querySelector("[data-tax-step-label]").textContent = "Percorso concluso · " + STEPS.length + " sezioni";
     root.querySelector("[data-tax-progress]").style.width = "100%";
     root.querySelector('[role="progressbar"]').setAttribute("aria-valuenow", String(STEPS.length));
-    root.querySelector("[data-tax-title]").textContent = "Guida completata";
-    root.querySelector("[data-tax-question]").textContent = "Hai attraversato tutti i controlli guidati.";
-    root.querySelector("[data-tax-help]").textContent = "Riapri le sezioni da verificare oppure torna alla precompilata per completare personalmente le operazioni.";
+    root.querySelector("[data-tax-title]").textContent = pending ? "Guida conclusa · verifiche aperte" : "Guida conclusa";
+    root.querySelector("[data-tax-question]").textContent = pending
+      ? "Hai attraversato tutte le sezioni, ma alcune risultano ancora da verificare o chiarire."
+      : "Hai completato le risposte della guida. Le verifiche restano quelle che hai dichiarato.";
+    root.querySelector("[data-tax-help]").textContent = "Riepilogo delle risposte: puoi riaprire qualsiasi sezione e modificare la risposta.";
     const answerGroup = root.querySelector(".tax-assistant-answers");
     answerGroup.replaceChildren();
     answerGroup.hidden = true;
     answerGroup.setAttribute("aria-hidden", "true");
     const guidance = root.querySelector("[data-tax-guidance]");
     guidance.hidden = false;
-    guidance.textContent = "Ricorda: la guida non legge né modifica la dichiarazione. Prima di confermare, verifica ogni dato e ogni avviso sul portale ufficiale.";
+    guidance.textContent = "Risposte: " + verified + " controllate · " + pending + " da verificare/chiarire · " + notApplicable + " non pertinenti. Questi stati registrano le tue risposte: l'app non ha letto né verificato la dichiarazione.";
+    let summary = root.querySelector("[data-tax-review-summary]");
+    if (!summary) {
+      summary = document.createElement("div");
+      summary.dataset.taxReviewSummary = "";
+      summary.className = "tax-assistant-review-summary";
+      guidance.insertAdjacentElement("afterend", summary);
+    }
+    summary.replaceChildren();
+    for (const item of reviewed) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.taxReviewStep = String(item.index);
+      button.textContent = item.step.title + " — " + item.label;
+      button.setAttribute("aria-label", "Rivedi " + item.step.title + ": " + item.label);
+      summary.append(button);
+    }
     const back = root.querySelector("[data-tax-back]");
-    back.disabled = false;
+    back.disabled = true;
     back.textContent = "Rivedi controlli";
     root.querySelector("[data-tax-next]").hidden = true;
   }
@@ -405,6 +434,14 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       } catch (error) { incomeRoot.querySelector("[data-tax-income-status]").textContent = error.message; }
     });
     root.addEventListener("click", event => {
+      const reviewButton = event.target.closest("[data-tax-review-step]");
+      if (reviewButton) {
+        stepIndex = Number(reviewButton.dataset.taxReviewStep);
+        completed = false;
+        persistState();
+        renderStep(root);
+        return;
+      }
       const methodButton = event.target.closest("[data-tax-method]");
       if (methodButton) {
         method = methodButton.dataset.taxMethod;
