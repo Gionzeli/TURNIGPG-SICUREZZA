@@ -57,10 +57,11 @@
   ];
   let method = "";
   let stepIndex = 0;
+  let completed = false;
   const answers = Object.create(null);
   const STORAGE_KEY = "turnigpg.taxAssistant.v1";
   function persistState() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({method,stepIndex,answers:{...answers}})); } catch (_) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({method,stepIndex,completed,answers:{...answers}})); } catch (_) {}
   }
   function restoreState() {
     try {
@@ -69,6 +70,7 @@
       method = ["SPID","CIE","CNS"].includes(saved.method) ? saved.method : "";
       stepIndex = Number.isInteger(saved.stepIndex) && saved.stepIndex >= 0 && saved.stepIndex < STEPS.length ? saved.stepIndex : 0;
       if (saved.answers && typeof saved.answers === "object") for (let i=0;i<STEPS.length;i++) if (ANSWERS.some(([key])=>key===saved.answers[i])) answers[i]=saved.answers[i];
+      completed = saved.completed === true && stepIndex === STEPS.length - 1 && !!answers[stepIndex];
     } catch (_) {}
   }
 
@@ -140,6 +142,23 @@
       </section>`;
   }
 
+  function renderCompleted(root) {
+    root.querySelector("[data-tax-step-label]").textContent = "Percorso completato";
+    root.querySelector("[data-tax-progress]").style.width = "100%";
+    root.querySelector('[role="progressbar"]').setAttribute("aria-valuenow", String(STEPS.length));
+    root.querySelector("[data-tax-title]").textContent = "Guida completata";
+    root.querySelector("[data-tax-question]").textContent = "Hai attraversato tutti i controlli guidati.";
+    root.querySelector("[data-tax-help]").textContent = "Riapri le sezioni da verificare oppure torna alla precompilata per completare personalmente le operazioni.";
+    root.querySelector(".tax-assistant-answers").hidden = true;
+    const guidance = root.querySelector("[data-tax-guidance]");
+    guidance.hidden = false;
+    guidance.textContent = "Ricorda: la guida non legge né modifica la dichiarazione. Prima di confermare, verifica ogni dato e ogni avviso sul portale ufficiale.";
+    const back = root.querySelector("[data-tax-back]");
+    back.disabled = false;
+    back.textContent = "Rivedi controlli";
+    root.querySelector("[data-tax-next]").hidden = true;
+  }
+
   function renderStep(root) {
     const step = STEPS[stepIndex];
     const answer = answers[stepIndex] || "";
@@ -159,8 +178,11 @@
     const guidance = root.querySelector("[data-tax-guidance]");
     guidance.hidden = !answer;
     guidance.textContent = answer ? step[answer] : "";
-    root.querySelector("[data-tax-back]").disabled = stepIndex === 0;
+    const back = root.querySelector("[data-tax-back]");
+    back.disabled = stepIndex === 0;
+    back.textContent = "Indietro";
     const next = root.querySelector("[data-tax-next]");
+    next.hidden = false;
     next.disabled = !answer;
     next.textContent = stepIndex === STEPS.length - 1 ? "Fine" : "Continua";
   }
@@ -189,6 +211,13 @@
         renderStep(root);
         return;
       }
+      if (event.target.closest("[data-tax-back]") && completed) {
+        completed = false;
+        stepIndex = STEPS.length - 1;
+        persistState();
+        renderStep(root);
+        return;
+      }
       if (event.target.closest("[data-tax-back]") && stepIndex > 0) {
         stepIndex--;
         persistState();
@@ -201,19 +230,14 @@
           persistState();
           renderStep(root);
         } else {
-          root.querySelector("[data-tax-title]").textContent = "Guida completata";
-          root.querySelector("[data-tax-question]").textContent = "Hai attraversato tutti i controlli guidati.";
-          root.querySelector("[data-tax-help]").textContent = "Riapri le sezioni da verificare oppure torna alla precompilata per completare personalmente le operazioni.";
-          root.querySelector(".tax-assistant-answers").hidden = true;
-          root.querySelector("[data-tax-guidance]").hidden = false;
-          root.querySelector("[data-tax-guidance]").textContent = "Ricorda: la guida non legge né modifica la dichiarazione. Prima di confermare, verifica ogni dato e ogni avviso sul portale ufficiale.";
-          root.querySelector("[data-tax-back]").disabled = false;
-          root.querySelector("[data-tax-next]").disabled = true;
-          root.querySelector("[data-tax-next]").textContent = "Completato";
+          completed = true;
+          persistState();
+          renderCompleted(root);
         }
       }
     });
-    renderStep(root);
+    if (completed) renderCompleted(root);
+    else renderStep(root);
   }
 
   restoreState();
