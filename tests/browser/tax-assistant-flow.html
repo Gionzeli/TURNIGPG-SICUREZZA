@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test browser — Assistente fiscale</title>
+  <style>
+    :root {
+      --pr:#155EEF; --pr-tx:#FFFFFF; --soft:#E8F0FE; --soft-tx:#173B73;
+      --card:#FFFFFF; --tx:#202124; --mu:#5F6368; --bd:#DADCE0; --bg:#F5F7FA;
+    }
+    * { box-sizing:border-box }
+    body { margin:0; padding:16px; background:var(--bg); color:var(--tx); font:16px/1.5 system-ui,sans-serif }
+    main { max-width:720px; margin:0 auto }
+    .card { padding:18px; border:1px solid var(--bd); border-radius:18px; background:var(--card) }
+    button { font:inherit; cursor:pointer }
+    button:disabled { opacity:.5 }
+  </style>
+</head>
+<body>
+  <main id="pg_consulente">
+    <section id="consultantWorkspace" class="card" aria-label="Area consulente"></section>
+  </main>
+  <script type="module" src="../../src/ui/tax-assistant-page.js?v=1"></script>
+</body>
+</html>
