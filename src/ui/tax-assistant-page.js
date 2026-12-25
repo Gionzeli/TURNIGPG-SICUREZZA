@@ -6,6 +6,7 @@ import {
   removeIncomeSource
 } from "../core/tax/income-map.mjs";
 import { loadIncomeMap, saveIncomeMap } from "../core/tax/income-map-storage.mjs";
+import { listTaxCases, getCurrentTaxCase, openTaxCase } from "../core/tax/tax-case-storage.mjs";
 /* Assistente fiscale progressivo: accompagna alla precompilata senza autenticazione interna. */
 (() => {
   const ROOT_ID = "taxAssistantCard";
@@ -69,6 +70,7 @@ import { loadIncomeMap, saveIncomeMap } from "../core/tax/income-map-storage.mjs
   const answers = Object.create(null);
   const STORAGE_KEY = "turnigpg.taxAssistant.v1";
   let incomeMap = createIncomeMap();
+  let activeTaxCase = null;
   function persistState() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify({method,stepIndex,completed,answers:{...answers}})); } catch (_) {}
   }
@@ -85,7 +87,8 @@ import { loadIncomeMap, saveIncomeMap } from "../core/tax/income-map-storage.mjs
 
   async function persistIncomeMap() {
     try {
-      await saveIncomeMap(incomeMap);
+      if (!activeTaxCase) throw new Error("Apri prima un fascicolo fiscale per un anno preciso.");
+      await saveIncomeMap(incomeMap, activeTaxCase.id);
       const status = document.querySelector("[data-tax-income-status]");
       if (status) status.textContent = "Informazioni salvate nell’archivio fiscale locale di questo dispositivo.";
       return true;
@@ -138,6 +141,13 @@ import { loadIncomeMap, saveIncomeMap } from "../core/tax/income-map-storage.mjs
       #pg_consulente .tax-income-form input,#pg_consulente .tax-income-form textarea{width:100%;min-height:42px;border:1px solid var(--bd);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--tx);font:inherit}
       #pg_consulente .tax-income-summary{font-size:13px;color:var(--mu);margin:0}
       #pg_consulente .tax-income-status{font-size:12px;color:var(--mu);margin:0}
+      #pg_consulente .tax-annuality{display:grid;gap:12px;margin-top:14px}
+      #pg_consulente .tax-annuality h2{margin:0;font-size:1.15rem}
+      #pg_consulente .tax-annuality select{width:100%;min-height:46px;border:1px solid var(--bd);border-radius:12px;padding:8px 12px;background:var(--card);color:var(--tx);font:inherit}
+      #pg_consulente .tax-annuality button{min-height:46px;padding:10px 15px;border-radius:12px;background:var(--pr);color:var(--pr-tx);font-weight:800}
+      #pg_consulente .tax-annuality-note{margin:0;padding:11px 13px;border-radius:12px;background:var(--soft);color:var(--soft-tx);font-size:13px}
+      #pg_consulente .tax-annuality-status{font-size:13px;color:var(--mu);margin:0}
+      #pg_consulente .tax-annuality[hidden],#pg_consulente .tax-income-map[hidden]{display:none!important}
     `;
     document.head.appendChild(style);
   }
@@ -179,14 +189,42 @@ import { loadIncomeMap, saveIncomeMap } from "../core/tax/income-map-storage.mjs
       </section>`;
   }
 
+  function annualityMarkup() {
+    const currentYear = new Date().getFullYear();
+    const options = Array.from({length: 11}, (_, i) => currentYear - i).map(year => `<option value="${year}"${year === currentYear ? " selected" : ""}>Redditi ${year} · dichiarazione ${year + 1}</option>`).join("");
+    return `<section id="taxAnnualityCard" class="card tax-annuality" aria-labelledby="taxAnnualityTitle">
+      <span class="tax-assistant-kicker">FASE B · FASCICOLO FISCALE LOCALE</span>
+      <h2 id="taxAnnualityTitle">Di quale anno vuoi occuparti?</h2>
+      <p class="hint">Scegli l’anno in cui hai percepito i redditi, non l’anno in cui presenti la dichiarazione. Ogni annualità ha un fascicolo distinto.</p>
+      <label for="taxIncomeYear">Anno dei redditi</label><select id="taxIncomeYear">${options}</select>
+      <button type="button" data-tax-open-case>Apri o crea il fascicolo</button>
+      <p class="tax-annuality-status" data-tax-case-status aria-live="polite">Nessun fascicolo aperto. La scelta dell’anno avviene solo quando premi il pulsante.</p>
+      <p class="tax-annuality-note">Le regole fiscali, le detrazioni, i limiti e i modelli non sono ancora attivati: saranno utilizzati soltanto dopo la verifica delle fonti ufficiali specifiche dell’anno.</p>
+      <p class="tax-annuality-status" data-tax-legacy-note hidden></p>
+    </section>`;
+  }
+
   function incomeMapMarkup() {
-    return `<section id="taxIncomeMapCard" class="card tax-income-map" aria-labelledby="taxIncomeMapTitle">
-      <div><span class="tax-assistant-kicker">FASE A · MAPPA DELLE ENTRATE</span><h2 id="taxIncomeMapTitle">Quali entrate hai avuto?</h2>
+    return `<section id="taxIncomeMapCard" class="card tax-income-map" aria-labelledby="taxIncomeMapTitle" hidden>
+      <div><span class="tax-assistant-kicker">FASE A · MAPPA DELLE ENTRATE</span><h2 id="taxIncomeMapTitle">Quali entrate hai avuto nel <span data-tax-income-year></span>?</h2>
       <p class="hint">Puoi indicare più situazioni contemporaneamente e aggiungere più fonti nella stessa categoria. Non devi decidere tutto adesso: puoi lasciare una voce da chiarire o riprenderla più avanti.</p></div>
       <p class="tax-income-summary" data-tax-income-summary></p><p class="tax-income-status" data-tax-income-status aria-live="polite">Le informazioni sono salvate solo su questo dispositivo. Nessun documento viene caricato.</p>
       <div data-tax-income-categories></div>
     </section>`;
   }
+  function renderAnnualityCases(root, cases) {
+    const status = root.querySelector("[data-tax-case-status]");
+    status.textContent = cases.length ? "Fascicoli già creati: " + cases.map(item => item.taxYear).join(", ") + ". Seleziona un anno per aprirlo." : "Non hai ancora creato fascicoli fiscali. Scegli un anno per iniziare.";
+  }
+  function renderActiveCase(annualityRoot, incomeRoot, cases) {
+    const year = activeTaxCase.taxYear;
+    annualityRoot.querySelector("#taxIncomeYear").value = String(year);
+    annualityRoot.querySelector("[data-tax-case-status]").textContent = "Fascicolo aperto: redditi " + year + " · dichiarazione " + (year + 1) + ". " + (cases.length - 1) + " altre annualità disponibili.";
+    incomeRoot.hidden = false;
+    incomeRoot.querySelector("[data-tax-income-year]").textContent = String(year);
+    incomeRoot.querySelector("[data-tax-income-status]").textContent = "Archivio separato per l’anno " + year + ". Le informazioni sono salvate solo su questo dispositivo.";
+  }
+
   function renderIncomeMap(root) {
     const host = root.querySelector("[data-tax-income-categories]");
     if (!host) return;
@@ -281,7 +319,8 @@ import { loadIncomeMap, saveIncomeMap } from "../core/tax/income-map-storage.mjs
     const workspace = document.getElementById("consultantWorkspace");
     if (!workspace || !workspace.parentNode) { mounting = false; return; }
     workspace.insertAdjacentHTML("afterend", cardMarkup());
-    document.getElementById(ROOT_ID).insertAdjacentHTML("afterend", incomeMapMarkup());
+    document.getElementById(ROOT_ID).insertAdjacentHTML("afterend", annualityMarkup());
+    document.getElementById("taxAnnualityCard").insertAdjacentHTML("afterend", incomeMapMarkup());
     const root = document.getElementById(ROOT_ID);
     if (method) {
       const selectedMethod = root.querySelector(`[data-tax-method="${method}"]`);
@@ -290,9 +329,40 @@ import { loadIncomeMap, saveIncomeMap } from "../core/tax/income-map-storage.mjs
       if (selectedLabel) selectedLabel.textContent = "Hai scelto " + method + ". Usa lo stesso metodo quando accedi sul sito dell’Agenzia.";
     }
     const incomeRoot = document.getElementById("taxIncomeMapCard");
-    try { incomeMap = await loadIncomeMap(); }
-    catch (error) { incomeRoot.querySelector("[data-tax-income-status]").textContent = error.message + " La mappa sarà disponibile solo in questa sessione."; }
+    const annualityRoot = document.getElementById("taxAnnualityCard");
+    try {
+      const [legacyMap, cases, currentCase] = await Promise.all([loadIncomeMap(), listTaxCases(), getCurrentTaxCase()]);
+      const legacyCount = Object.values(legacyMap.categories).reduce((sum, item) => sum + item.sources.length, 0);
+      if (legacyCount) {
+        const note = annualityRoot.querySelector("[data-tax-legacy-note]");
+        note.hidden = false;
+        note.textContent = "Sono presenti " + legacyCount + " fonti inserite prima dell’associazione a un anno. Restano conservate senza annualità e non sono state copiate in nessun fascicolo: potrai riclassificarle dopo aver verificato l’anno corretto.";
+      }
+      if (currentCase) {
+        annualityRoot.querySelector("#taxIncomeYear").value = String(currentCase.taxYear);
+        activeTaxCase = currentCase;
+        incomeMap = await loadIncomeMap(activeTaxCase.id);
+        renderActiveCase(annualityRoot, incomeRoot, cases);
+      } else {
+        renderAnnualityCases(annualityRoot, cases);
+      }
+    } catch (error) { annualityRoot.querySelector("[data-tax-case-status]").textContent = error.message; }
     renderIncomeMap(incomeRoot);
+    annualityRoot.addEventListener("click", async event => {
+      if (!event.target.closest("[data-tax-open-case]")) return;
+      const button = annualityRoot.querySelector("[data-tax-open-case]");
+      const status = annualityRoot.querySelector("[data-tax-case-status]");
+      button.disabled = true;
+      try {
+        const year = Number(annualityRoot.querySelector("#taxIncomeYear").value);
+        activeTaxCase = await openTaxCase(year);
+        incomeMap = await loadIncomeMap(activeTaxCase.id);
+        const cases = await listTaxCases();
+        renderActiveCase(annualityRoot, incomeRoot, cases);
+        renderIncomeMap(incomeRoot);
+      } catch (error) { status.textContent = error.message; }
+      finally { button.disabled = false; }
+    });
     incomeRoot.addEventListener("click", async event => {
       const relevance = event.target.closest("[data-tax-income-relevance]");
       if (relevance) {
