@@ -8,22 +8,28 @@ Prototipo integrato soltanto nel branch `tax-assistant-design`. Non è stato ese
 - `index.html`: caricamento del modulo con script module.
 - Selezione informativa SPID, CIE o CNS.
 - Collegamento diretto alla pagina ufficiale di accesso alla dichiarazione precompilata: https://infoprecompilata.agenziaentrate.gov.it/portale/accedi-precompilata.
-- Verificata la pagina ufficiale: indica l'accesso tramite SPID, CIE e CNS.
-- Cinque sezioni di controllo guidato: redditi, familiari, spese, altri dati/pagamenti, controllo finale.
-- Checklist interattiva per segnare le sezioni controllate.
+- Percorso progressivo con una domanda per schermata: redditi, familiari, spese, altri dati/pagamenti e controllo finale.
+- Quattro risposte per ogni passaggio: controllato, da verificare, non so, non mi riguarda. La risposta mostra un'indicazione contestuale e abilita il passaggio successivo.
+- Pulsanti avanti/indietro e indicatore di avanzamento.
 
 ## Limiti intenzionali
 - SPID, CIE, CNS, password, PIN e OTP non vengono richiesti né gestiti dall'app.
 - Il modulo non legge il Cassetto fiscale e non importa automaticamente i dati della precompilata.
+- Le risposte sono temporanee nella schermata e non vengono salvate o inviate all'Agenzia.
 - Le modifiche e l'invio restano sul portale ufficiale.
 - Nessun archivio fiscale o dato reddituale viene creato in questa prima integrazione.
 - Nessuna modifica al motore, agli archivi o alla schermata esistente del Consulente del lavoro.
 
-## Riferimento ufficiale
-La pagina dell'Agenzia dedicata all'accesso alla precompilata descrive i tre metodi SPID, CIE e CNS e il percorso verso la dichiarazione. Il collegamento è informativo: l'app non effettua login né legge la sessione del portale.
+## Verifiche svolte
+- Verificato staticamente che il modulo venga caricato una sola volta e montato dopo `#consultantWorkspace`.
+- Verificata la presenza dei tre metodi di accesso e del collegamento ufficiale.
+- Verificata la sintassi JavaScript con compilazione del sorgente.
+- Verificata la presenza dei cinque passaggi, delle quattro risposte e dei controlli avanti/indietro.
+- Nessun test reale su Android o iPhone è stato ancora eseguito.
 
 ## Prima del rilascio
 1. Verificare il rendering nel browser mobile e il comportamento del collegamento ufficiale.
 2. Verificare che la scheda fiscale resti separata dal controllo cedolini.
-3. Aggiornare in modo coordinato versione app, cache/service worker e informazioni aggiornamento soltanto al momento del rilascio approvato.
-4. Eseguire il test sul telefono prima di qualsiasi merge o deploy.
+3. Verificare con l'utente il linguaggio e l'ordine delle domande.
+4. Aggiornare in modo coordinato versione app, cache/service worker e informazioni aggiornamento soltanto al momento del rilascio approvato.
+5. Eseguire il test sul telefono prima di qualsiasi merge o deploy.
