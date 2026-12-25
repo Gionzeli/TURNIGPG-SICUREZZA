@@ -79,9 +79,10 @@ try {
   assert.ok(!storageState.localStorage.some(key => key.includes("incomeMap")), "La mappa non deve essere salvata in localStorage.");
 
   await page.reload({ waitUntil: "load" });
-  await page.getByText("Datore di lavoro 1").waitFor({ state: "visible" });
-  await page.getByText("Datore di lavoro 2").waitFor({ state: "visible" });
-  await page.getByText("Prestazione 1").waitFor({ state: "visible" });
+  const employmentRestored = page.locator(".tax-income-category").filter({ hasText: "Lavoro dipendente o assimilato" });
+  await employmentRestored.getByText("Datore di lavoro 1").waitFor({ state: "visible" });
+  await employmentRestored.getByText("Datore di lavoro 2").waitFor({ state: "visible" });
+  await page.locator(".tax-income-category").filter({ hasText: "Pensione o prestazioni" }).getByText("Prestazione 1").waitFor({ state: "visible" });
 
   const employmentAfterReload = page.locator(".tax-income-category").filter({ hasText: "Lavoro dipendente o assimilato" });
   assert.equal(await employmentAfterReload.locator("[data-tax-income-remove]").count(), 2);
@@ -89,8 +90,9 @@ try {
   await page.waitForFunction(() => document.querySelectorAll(".tax-income-category [data-tax-income-remove]").length === 2);
   assert.equal(await employmentAfterReload.locator("[data-tax-income-remove]").count(), 1, "La rimozione deve aggiornare la scheda visibile.");
   await page.reload({ waitUntil: "load" });
-  await page.getByText("Datore di lavoro 2").waitFor({ state: "visible" });
-  assert.equal(await page.getByText("Datore di lavoro 1").count(), 0, "La rimozione deve restare salvata dopo il reload.");
+  const finalEmployment = page.locator(".tax-income-category").filter({ hasText: "Lavoro dipendente o assimilato" });
+  await finalEmployment.getByText("Datore di lavoro 2").waitFor({ state: "visible" });
+  assert.equal(await finalEmployment.getByText("Datore di lavoro 1").count(), 0, "La rimozione deve restare salvata dopo il reload.");
 
   assert.deepEqual(errors, [], errors.join("\n"));
   assert.ok(requests.every(url => url.startsWith("http://127.0.0.1:8000/")), "La mappa fiscale ha effettuato richieste esterne.");

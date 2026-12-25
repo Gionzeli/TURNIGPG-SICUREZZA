@@ -6,6 +6,7 @@ on:
     paths:
       - "src/core/tax/**"
       - "src/ui/tax-assistant-page.js"
+      - "src/ui/tax-document-vault.js"
       - "tests/tax-income-map.test.mjs"
       - "tests/tax-case.test.mjs"
       - "tests/tax-document.test.mjs"
