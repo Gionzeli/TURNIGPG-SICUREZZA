@@ -1,0 +1,38 @@
+name: Tax assistant phase A tests
+
+on:
+  push:
+    branches: [tax-assistant-design]
+    paths:
+      - "src/core/tax/**"
+      - "src/ui/tax-assistant-page.js"
+      - "tests/tax-income-map.test.mjs"
+      - "tests/browser/tax-income-map-flow.html"
+      - "tests/tax-income-map-browser.test.mjs"
+      - ".github/workflows/tax-assistant-phase-a.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  income-map:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Test income map model
+        run: node --test tests/tax-income-map.test.mjs
+      - name: Install Chromium and Playwright
+        run: |
+          npm install --no-save playwright@1.56.1
+          npx playwright install chromium
+      - name: Test local browser workflow
+        run: |
+          python3 -m http.server 8000 --bind 127.0.0.1 > /tmp/tax-map-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          node tests/tax-income-map-browser.test.mjs
