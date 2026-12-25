@@ -1,0 +1,60 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+
+const browser = await chromium.launch({ headless: true });
+try {
+  const page = await browser.newPage();
+  const errors = [];
+  const requests = [];
+  page.on("pageerror", error => errors.push(error.stack || error.message));
+  page.on("request", request => requests.push(request.url()));
+  await page.goto("http://127.0.0.1:8000/tests/browser/tax-income-map-flow.html", { waitUntil: "load" });
+  await page.getByRole("heading", { name: "Quali entrate hai avuto?" }).waitFor({ state: "visible" });
+  await page.getByText(/0 fonti inserite/).waitFor({ state: "visible" });
+
+  const employment = page.locator(".tax-income-category").filter({ has: page.getByRole("heading", { name: "Lavoro dipendente o assimilato" }) });
+  await employment.getByRole("button", { name: "Aggiungi una fonte" }).click();
+  await employment.locator('input[name="label"]').fill("Datore di lavoro 1");
+  await employment.locator('input[name="payerOrInstitution"]').fill("Azienda Alfa");
+  await employment.getByRole("button", { name: "Salva fonte" }).click();
+  await employment.getByText("Datore di lavoro 1").waitFor({ state: "visible" });
+
+  await employment.getByRole("button", { name: "Aggiungi una fonte" }).click();
+  await employment.locator('input[name="label"]').fill("Datore di lavoro 2");
+  await employment.locator('input[name="payerOrInstitution"]').fill("Azienda Beta");
+  await employment.getByRole("button", { name: "Salva fonte" }).click();
+  await employment.getByText("Datore di lavoro 2").waitFor({ state: "visible" });
+
+  const pension = page.locator(".tax-income-category").filter({ has: page.getByRole("heading", { name: "Pensione o prestazioni" }) });
+  await pension.getByRole("button", { name: "Aggiungi una fonte" }).click();
+  await pension.locator('input[name="label"]').fill("Prestazione 1");
+  await pension.getByRole("button", { name: "Salva fonte" }).click();
+  await pension.getByText("Prestazione 1").waitFor({ state: "visible" });
+  await page.getByText(/3 fonti inserite in 2 categorie valutate/).waitFor({ state: "visible" });
+
+  await page.waitForFunction(() => indexedDB.databases().then(list => list.some(db => db.name === "turnigpg-tax-assistant")));
+  const storageState = await page.evaluate(() => ({
+    databases: indexedDB.databases().then(list => list.map(db => db.name)),
+    localStorage: Object.keys(localStorage)
+  }));
+  assert.ok((await storageState.databases).includes("turnigpg-tax-assistant"));
+  assert.ok(!storageState.localStorage.some(key => key.includes("incomeMap")), "La mappa non deve essere salvata in localStorage.");
+
+  await page.reload({ waitUntil: "load" });
+  await page.getByText("Datore di lavoro 1").waitFor({ state: "visible" });
+  await page.getByText("Datore di lavoro 2").waitFor({ state: "visible" });
+  await page.getByText("Prestazione 1").waitFor({ state: "visible" });
+
+  const remove = page.locator(".tax-income-category").filter({ has: page.getByRole("heading", { name: "Lavoro dipendente o assimilato" }) });
+  await remove.getByRole("button", { name: "Rimuovi" }).first().click();
+  await page.getByText("Datore di lavoro 1").waitFor({ state: "detached" });
+  await page.reload({ waitUntil: "load" });
+  await page.getByText("Datore di lavoro 2").waitFor({ state: "visible" });
+  await page.getByText("Datore di lavoro 1").waitFor({ state: "detached" });
+
+  assert.deepEqual(errors, [], errors.join("\n"));
+  assert.ok(requests.every(url => url.startsWith("http://127.0.0.1:8000/")), "La mappa fiscale ha effettuato richieste esterne.");
+  console.log("PASS — tax income map browser: multiple categories and sources, local IndexedDB persistence, delete, no external requests");
+} finally {
+  await browser.close();
+}
