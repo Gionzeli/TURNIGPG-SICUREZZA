@@ -18,13 +18,6 @@ function openDatabase() {
     request.onblocked = () => reject(new Error("Chiudi le altre schede dell'app per aggiornare l'archivio fiscale."));
   });
 }
-function requestResult(request, tx, fallback) {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result ?? fallback);
-    request.onerror = () => reject(request.error || new Error("Operazione sull'archivio fiscale non riuscita."));
-    tx.onabort = () => reject(tx.error || new Error("Operazione sull'archivio fiscale interrotta."));
-  });
-}
 export async function listTaxCases() {
   const db = await openDatabase();
   try {
