@@ -13,7 +13,7 @@ async function loadPdfJs() {
   return pdfModulePromise;
 }
 const FIELD_RULES = [
-  ["tax_code","Codice fiscale",/\bCODICE\s+FISCALE\b\s*[:\-]?\s*([A-Z0-9]{11,16})/i,["cu","payroll","pension","self_employment","property","financial","expense","payment","foreign","other"]],
+  ["tax_code","Codice fiscale",/\bCODICE\s+FISCALE\b[^\n]{0,40}?\b([A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]|\d{11})\b/i,["cu","payroll","pension","self_employment","property","financial","expense","payment","foreign","other"]],
   ["tax_year","Anno d’imposta",/\b(?:ANNO|PERIODO)\s+(?:D['’]IMPOSTA|DI\s+IMPOSTA)\b[^\d]{0,20}(20\d{2})/i,["cu","payroll","pension","self_employment","property","financial","expense","payment","foreign","other"]],
   ["gross_income","Reddito complessivo",/\bREDDITO\s+COMPLESSIVO\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","other"]],
   ["employment_income","Redditi da lavoro dipendente",/\b(?:REDDITI?\s+(?:DI|DA)\s+LAVORO\s+DIPENDENTE|LAVORO\s+DIPENDENTE)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","other"]],
@@ -79,7 +79,7 @@ export function parseTaxDocumentText(value, { page = 1, confidence = 100, docume
       seen.add(key);
       fields.push({
         id: key, type, label, value: String(match[1] || "").trim(), method: String(method || "lettura locale"),
-        evidence: line.slice(0,500), page,
+        evidence: String(match[0] || line).slice(0,500), page,
         confidence: Math.max(0,Math.min(100,Math.round(Number(confidence) || 0))),
         status:"pending", confirmedValue:null
       });
