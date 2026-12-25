@@ -293,20 +293,20 @@ import { loadIncomeMap, saveIncomeMap } from "../core/tax/income-map-storage.mjs
     try { incomeMap = await loadIncomeMap(); }
     catch (error) { incomeRoot.querySelector("[data-tax-income-status]").textContent = error.message + " La mappa sarà disponibile solo in questa sessione."; }
     renderIncomeMap(incomeRoot);
-    incomeRoot.addEventListener("click", event => {
+    incomeRoot.addEventListener("click", async event => {
       const relevance = event.target.closest("[data-tax-income-relevance]");
       if (relevance) {
         incomeMap = setCategoryRelevance(incomeMap, relevance.dataset.taxIncomeCategory, relevance.dataset.taxIncomeRelevance);
-        persistIncomeMap(); renderIncomeMap(incomeRoot); return;
+        await persistIncomeMap(); renderIncomeMap(incomeRoot); return;
       }
       const addSource = event.target.closest("[data-tax-income-add]");
       if (addSource) { const form = incomeRoot.querySelector(`[data-tax-income-form="${addSource.dataset.taxIncomeAdd}"]`); form.hidden = !form.hidden; if (!form.hidden) form.querySelector('[name="label"]').focus(); return; }
       const cancel = event.target.closest("[data-tax-income-cancel]");
       if (cancel) { const form = incomeRoot.querySelector(`[data-tax-income-form="${cancel.dataset.taxIncomeCancel}"]`); form.reset(); form.hidden = true; return; }
       const remove = event.target.closest("[data-tax-income-remove]");
-      if (remove) { incomeMap = removeIncomeSource(incomeMap, remove.dataset.taxIncomeCategory, remove.dataset.taxIncomeRemove); persistIncomeMap(); renderIncomeMap(incomeRoot); return; }
+      if (remove) { incomeMap = removeIncomeSource(incomeMap, remove.dataset.taxIncomeCategory, remove.dataset.taxIncomeRemove); await persistIncomeMap(); renderIncomeMap(incomeRoot); return; }
     });
-    incomeRoot.addEventListener("submit", event => {
+    incomeRoot.addEventListener("submit", async event => {
       const form = event.target.closest("[data-tax-income-form]");
       if (!form) return;
       event.preventDefault();
@@ -315,7 +315,7 @@ import { loadIncomeMap, saveIncomeMap } from "../core/tax/income-map-storage.mjs
         incomeMap = addIncomeSource(incomeMap, form.dataset.taxIncomeForm, {
           label: data.get("label"), payerOrInstitution: data.get("payerOrInstitution"), notes: data.get("notes")
         });
-        persistIncomeMap(); renderIncomeMap(incomeRoot);
+        await persistIncomeMap(); renderIncomeMap(incomeRoot);
       } catch (error) { incomeRoot.querySelector("[data-tax-income-status]").textContent = error.message; }
     });
     root.addEventListener("click", event => {
