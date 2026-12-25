@@ -63,6 +63,8 @@ test("reads PDF text and OCR pages locally, preserves page evidence and reports 
  assert.equal(result.ocrPages,1);
  assert.deepEqual(result.fields.map(field=>[field.type,field.page,field.value]),[["gross_income",1,"12.345,67"],["withholding",2,"321,00"]]);
  assert.equal(result.documentType,"cu");
+ assert.equal(result.fields[0].method,"testo PDF");
+ assert.equal(result.fields[1].method,"OCR locale");
  assert.equal(result.fields.every(field=>field.status==="pending"),true);
  assert.equal(result.warnings.some(warning=>warning.includes("prime 2 pagine su 3")),true);
  assert.equal(rendered,1);
@@ -82,5 +84,6 @@ test("OCR image path uses injected local worker and terminates it",async()=>{
  assert.equal(result.fields[0].type,"gross_fees");
  assert.equal(result.fields[0].value,"2.500,00");
  assert.equal(result.fields[0].confidence,91);
+ assert.equal(result.fields[0].method,"OCR locale");
  assert.equal(terminated,true);
 });
