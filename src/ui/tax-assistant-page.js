@@ -327,6 +327,8 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     root.querySelector("[data-tax-title]").textContent = step.title;
     root.querySelector("[data-tax-question]").textContent = step.question;
     root.querySelector("[data-tax-help]").textContent = step.help;
+    const reviewSummary = root.querySelector("[data-tax-review-summary]");
+    if (reviewSummary) reviewSummary.hidden = true;
     const group = root.querySelector(".tax-assistant-answers");
     group.hidden = false;
     group.removeAttribute("aria-hidden");
