@@ -69,8 +69,8 @@ async function recognizeCanvas(worker, canvas) {
   const result = await worker.recognize(canvas);
   return { text:result.data?.text || "", confidence:Number(result.data?.confidence)||0 };
 }
-async function readPdf(file,status,limits={}) {
-  const pdfjs = await loadPdfJs();
+async function readPdf(file,status,limits={},adapters={}) {
+  const pdfjs = await (adapters.loadPdfJs || loadPdfJs)();
   const bytes = await file.arrayBuffer();
   const loading = pdfjs.getDocument({data:bytes, isEvalSupported:false, useSystemFonts:true});
   const pdf = await loading.promise;
@@ -80,6 +80,7 @@ async function readPdf(file,status,limits={}) {
   const pages = [];
   let worker = null;
   let ocrPages = 0;
+  const createWorker = adapters.makeOcrWorker || makeOcrWorker;
   try {
     for (let number=1;number<=selectedCount;number++) {
       report(status,"Lettura locale PDF: pagina "+number+" di "+selectedCount+"…");
@@ -90,9 +91,9 @@ async function readPdf(file,status,limits={}) {
         pages.push({page:number,text:pageText,confidence:100,method:"testo PDF"});
         continue;
       }
-      if (!worker) worker = await makeOcrWorker(status);
+      if (!worker) worker = await createWorker(status);
       const viewport = page.getViewport({scale:Math.min(2,1800/Math.max(page.view[2]-page.view[0],page.view[3]-page.view[1]))});
-      const canvas = document.createElement("canvas");
+      const canvas = (adapters.createCanvas || (()=>document.createElement("canvas")))();
       canvas.width=Math.ceil(viewport.width); canvas.height=Math.ceil(viewport.height);
       const context=canvas.getContext("2d",{willReadFrequently:true});
       await page.render({canvasContext:context,viewport}).promise;
@@ -112,9 +113,10 @@ export async function readTaxDocument(file,status,options={}) {
   const name=String(file.name||"").toLowerCase();
   const mime=file.type||"";
   let result;
-  if (mime==="application/pdf" || name.endsWith(".pdf")) result=await readPdf(file,status,options);
+  const adapters=options.adapters||{};
+  if (mime==="application/pdf" || name.endsWith(".pdf")) result=await readPdf(file,status,options,adapters);
   else if (/^(image\/(jpeg|png|webp))$/.test(mime) || /\.(jpe?g|png|webp)$/.test(name)) {
-    const worker=await makeOcrWorker(status);
+    const worker=await (adapters.makeOcrWorker||makeOcrWorker)(status);
     try {
       const recognized=await worker.recognize(file);
       result={pages:[{page:1,text:recognized.data?.text||"",confidence:Number(recognized.data?.confidence)||0,method:"OCR locale"}],pageCount:1,selectedCount:1,ocrPages:1,method:"OCR locale"};
