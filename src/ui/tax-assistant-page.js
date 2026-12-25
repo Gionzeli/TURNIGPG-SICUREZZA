@@ -58,6 +58,19 @@
   let method = "";
   let stepIndex = 0;
   const answers = Object.create(null);
+  const STORAGE_KEY = "turnigpg.taxAssistant.v1";
+  function persistState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({method,stepIndex,answers:{...answers}})); } catch (_) {}
+  }
+  function restoreState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (!saved || typeof saved !== "object") return;
+      method = ["SPID","CIE","CNS"].includes(saved.method) ? saved.method : "";
+      stepIndex = Number.isInteger(saved.stepIndex) && saved.stepIndex >= 0 && saved.stepIndex < STEPS.length ? saved.stepIndex : 0;
+      if (saved.answers && typeof saved.answers === "object") for (let i=0;i<STEPS.length;i++) if (ANSWERS.some(([key])=>key===saved.answers[i])) answers[i]=saved.answers[i];
+    } catch (_) {}
+  }
 
   function ensureStyles() {
     if (document.getElementById("taxAssistantStyles")) return;
@@ -123,7 +136,7 @@
             <button type="button" class="tax-assistant-next" data-tax-next disabled>Continua</button>
           </div>
         </div>
-        <p class="tax-assistant-foot">Le risposte servono soltanto a guidarti in questa schermata e non vengono inviate all'Agenzia. Le correzioni, la conferma e l'invio si fanno sul portale ufficiale.</p>
+        <p class="tax-assistant-foot">Le risposte e il punto in cui sei arrivato vengono salvati soltanto su questo dispositivo, per riprendere la guida anche dopo aver chiuso l'app. Non vengono inviati all'Agenzia né a servizi esterni. Per azzerare il percorso, cancella i dati del sito dal browser. Le correzioni, la conferma e l'invio si fanno sul portale ufficiale.</p>
       </section>`;
   }
 
@@ -166,22 +179,26 @@
         method = methodButton.dataset.taxMethod;
         root.querySelectorAll("[data-tax-method]").forEach(el => el.setAttribute("aria-pressed", String(el === methodButton)));
         root.querySelector(".tax-assistant-selected").textContent = "Hai scelto " + method + ". Usa lo stesso metodo quando accedi sul sito dell'Agenzia.";
+        persistState();
         return;
       }
       const answerButton = event.target.closest("[data-tax-answer]");
       if (answerButton) {
         answers[stepIndex] = answerButton.dataset.taxAnswer;
+        persistState();
         renderStep(root);
         return;
       }
       if (event.target.closest("[data-tax-back]") && stepIndex > 0) {
         stepIndex--;
+        persistState();
         renderStep(root);
         return;
       }
       if (event.target.closest("[data-tax-next]") && answers[stepIndex]) {
         if (stepIndex < STEPS.length - 1) {
           stepIndex++;
+          persistState();
           renderStep(root);
         } else {
           root.querySelector("[data-tax-title]").textContent = "Guida completata";
@@ -199,6 +216,7 @@
     renderStep(root);
   }
 
+  restoreState();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, { once: true });
   else mount();
   const observer = new MutationObserver(() => mount());
