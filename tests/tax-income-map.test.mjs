@@ -26,6 +26,7 @@ assert.equal(map.categories.employment.sources[1].payerOrInstitution, "Azienda B
 assert.throws(() => addIncomeSource(map, "employment", {label:" "}, id), /nome/);
 assert.throws(() => addIncomeSource(map, "unknown", {label:"X"}, id), /Categoria/);
 assert.throws(() => setCategoryRelevance(map, "employment", "maybe"), /Stato/);
+assert.throws(() => setCategoryRelevance(map, "employment", "no"), /Rimuovi prima/);
 assert.throws(() => addIncomeSource(map, "employment", {label:"Duplicato"}, () => "id-1"), /già presente/);
 
 const normalized = normalizeIncomeMap({
