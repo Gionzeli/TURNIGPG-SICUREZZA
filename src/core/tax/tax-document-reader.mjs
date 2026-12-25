@@ -59,6 +59,25 @@ export function buildPdfTextLines(items = []) {
   }
   return rows.sort((a,b)=>b.y-a.y).map(row=>row.items.sort((a,b)=>a.x-b.x || a.index-b.index).map(item=>item.text).join(" ")).map(cleanLine).filter(Boolean).join("\n");
 }
+const CF_ODD = {0:1,1:0,2:5,3:7,4:9,5:13,6:15,7:17,8:19,9:21,A:1,B:0,C:5,D:7,E:9,F:13,G:15,H:17,I:19,J:21,K:2,L:4,M:18,N:20,O:11,P:3,Q:6,R:8,S:12,T:14,U:16,V:10,W:22,X:25,Y:24,Z:23};
+const CF_EVEN = Object.fromEntries("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((char,index)=>[char,index]));
+function isValidItalianTaxCode(value) {
+  const candidate = String(value || "").toUpperCase();
+  if (/^[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]$/.test(candidate)) {
+    const sum = [...candidate.slice(0,15)].reduce((total,char,index)=>total+(index%2===0?CF_ODD[char]:CF_EVEN[char]),0);
+    return candidate[15] === String.fromCharCode(65+(sum%26));
+  }
+  if (/^\d{11}$/.test(candidate)) {
+    const digits = [...candidate].map(Number);
+    const sum = digits.slice(0,10).reduce((total,digit,index)=>{
+      if(index%2===0) return total+digit;
+      const doubled=digit*2;
+      return total+Math.floor(doubled/10)+(doubled%10);
+    },0);
+    return digits[10] === (10-(sum%10))%10;
+  }
+  return false;
+}
 export function parseTaxDocumentText(value, { page = 1, confidence = 100, documentType = "", method = "OCR locale" } = {}) {
   const text = String(value || "").slice(0,200000);
   const fields = [];
@@ -74,6 +93,7 @@ export function parseTaxDocumentText(value, { page = 1, confidence = 100, docume
       if (documentType && !allowedTypes.includes(documentType)) continue;
       const match = pattern.exec(line);
       if (!match) continue;
+      if (type === "tax_code" && !isValidItalianTaxCode(match[1])) continue;
       const key = type + ":" + page + ":" + index;
       if (seen.has(key)) continue;
       seen.add(key);
