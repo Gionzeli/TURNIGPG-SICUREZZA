@@ -118,7 +118,7 @@ function renderReview(panel, read) {
     const select=document.createElement("select");select.dataset.taxFieldStatus=field.id;
     for(const [value,text] of [["pending","Da verificare"],["confirmed","Confermato"],["corrected","Corretto manualmente"],["ignored","Ignorato"]]){const option=document.createElement("option");option.value=value;option.textContent=text;select.append(option);}
     select.value=field.status||"pending";selectLabel.append(select);
-    const evidence=document.createElement("p");evidence.className="tax-doc-evidence";evidence.textContent="Evidenza: "+field.evidence+" · affidabilità OCR indicativa "+field.confidence+"%";
+    const evidence=document.createElement("p");evidence.className="tax-doc-evidence";evidence.textContent="Evidenza: "+field.evidence+" · fonte: "+(field.method||"lettura locale")+(field.method==="OCR locale"?" · confidenza OCR indicativa "+field.confidence+"%":" · testo estratto, senza punteggio OCR");
     row.append(label,inputLabel,selectLabel,evidence);panel.append(row);
   }
   const details=document.createElement("details");const summaryText=document.createElement("summary");summaryText.textContent="Mostra tutto il testo letto";
