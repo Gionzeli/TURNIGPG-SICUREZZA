@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.762",
+    "d": "2026-12-25",
+    "t": "Guida iniziale alla dichiarazione dei redditi",
+    "b": "Aggiunta in Consulente una guida preliminare alla precompilata con scelta informativa SPID, CIE o CNS, controlli progressivi e ripresa del percorso sul dispositivo. Le operazioni fiscali restano sul portale ufficiale. Nessuna modifica a turni, buste paga o archivi esistenti."
+  },
+  {
     "v": "3.761",
     "d": "2026-12-24",
     "t": "Altro: quadrati colorati e uniformi",
