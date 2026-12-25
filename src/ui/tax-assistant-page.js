@@ -1,7 +1,6 @@
 import {
   INCOME_CATEGORIES,
   createIncomeMap,
-  normalizeIncomeMap,
   setCategoryRelevance,
   addIncomeSource,
   removeIncomeSource
@@ -205,7 +204,7 @@ import { loadIncomeMap, saveIncomeMap } from "../core/tax/income-map-storage.mjs
       const statusOptions = [["unsure","Non so"],["later","Verifico dopo"],["no","Non mi riguarda"]];
       for (const [value,label] of statusOptions) {
         const button = document.createElement("button"); button.type = "button"; button.dataset.taxIncomeRelevance = value; button.dataset.taxIncomeCategory = category.id; button.textContent = label;
-        button.setAttribute("aria-pressed", String(state.relevance === value)); actions.append(button);
+        button.setAttribute("aria-pressed", String(state.relevance === value)); button.disabled = state.sources.length > 0; actions.append(button);
       }
       const add = document.createElement("button"); add.type = "button"; add.dataset.taxIncomeAdd = category.id; add.textContent = "Aggiungi una fonte"; actions.append(add);
       const list = document.createElement("div"); list.dataset.taxIncomeSourceList = category.id;
@@ -280,7 +279,7 @@ import { loadIncomeMap, saveIncomeMap } from "../core/tax/income-map-storage.mjs
     if (!page || document.getElementById(ROOT_ID) || mounting) return;
     mounting = true;
     const workspace = document.getElementById("consultantWorkspace");
-    if (!workspace || !workspace.parentNode) return;
+    if (!workspace || !workspace.parentNode) { mounting = false; return; }
     workspace.insertAdjacentHTML("afterend", cardMarkup());
     document.getElementById(ROOT_ID).insertAdjacentHTML("afterend", incomeMapMarkup());
     const root = document.getElementById(ROOT_ID);
@@ -317,7 +316,6 @@ import { loadIncomeMap, saveIncomeMap } from "../core/tax/income-map-storage.mjs
           label: data.get("label"), payerOrInstitution: data.get("payerOrInstitution"), notes: data.get("notes")
         });
         persistIncomeMap(); renderIncomeMap(incomeRoot);
-        const status = incomeRoot.querySelector("[data-tax-income-status]"); status.textContent = "Fonte aggiunta e salvata solo su questo dispositivo.";
       } catch (error) { incomeRoot.querySelector("[data-tax-income-status]").textContent = error.message; }
     });
     root.addEventListener("click", event => {
