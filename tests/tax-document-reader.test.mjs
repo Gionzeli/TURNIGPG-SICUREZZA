@@ -60,7 +60,7 @@ test("extracts eight distinct tax values when PDF.js returns the whole page as o
  ]);
  assert.ok(fields.every(field=>field.evidence.length<100),"Ogni evidenza deve contenere la sola voce, non l'intera pagina");
  assert.equal(fields.find(field=>field.type==="tax_code").value,"XXXYYY00A00X000Z");
- assert.match(fields.find(field=>field.type==="tax_code").evidence,/CODICE\\s+FISCALE.*XXXYYY00A00X000Z/i);
+ assert.match(fields.find(field=>field.type==="tax_code").evidence,/CODICE\s+FISCALE.*XXXYYY00A00X000Z/i);
  assert.doesNotMatch(fields.find(field=>field.type==="employment_income").evidence,/Reddito imponibile/i);
  assert.match(fields.find(field=>field.type==="municipal_tax").evidence,/Addizionale comunale.*118,00/i);
 });
