@@ -355,7 +355,7 @@ function parseShifts(text) {
       result.push({ date: targetDate, type: /compensativo|recupero/i.test(rest) ? "riposo_compensativo" : "riposo", sourceCausale: rest.slice(0,180), post: "", start_time: "", end_time: "", hours: 0 });
       continue;
     }
-    const times = [...rest.matchAll(/(\d{1,2}[.:,]\d{2})\s*(?:[-–—]\s*|\s+)(\d{1,2}[.:,]\d{2})/g)];
+    const times = [...rest.matchAll(/(\d{1,2}[.:,]\d{2})\s*(?:[-–—]\s*|\s+)?(\d{1,2}[.:,]\d{2})/g)];
     if (!times.length) continue;
     for (let i=0;i<times.length;i++) {
       const match = times[i], start = normalizeTime(match[1]), end = normalizeTime(match[2]);
