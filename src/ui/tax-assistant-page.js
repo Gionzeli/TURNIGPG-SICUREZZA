@@ -311,7 +311,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       summary.append(button);
     }
     const back = root.querySelector("[data-tax-back]");
-    back.disabled = true;
+    back.disabled = false;
     back.textContent = "Rivedi controlli";
     root.querySelector("[data-tax-next]").hidden = true;
   }
