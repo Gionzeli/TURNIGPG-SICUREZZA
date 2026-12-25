@@ -89,3 +89,17 @@ Il riconoscimento propone soltanto campi testuali con la relativa riga di eviden
 `src/core/tax/tax-document-review-storage.mjs` conserva letture e revisioni umane in un nuovo store IndexedDB `taxDocumentReads`; la versione del database passa da 3 a 4 senza cancellare i fascicoli, le mappe o i file originali. Le revisioni sono collegate al documento e al fascicolo. L'originale non viene modificato.
 
 La lettura può richiedere connessione al primo utilizzo per scaricare PDF.js/Tesseract e il modello linguistico italiano. Se i componenti non sono disponibili, la lettura si interrompe senza modificare il documento originale. Nessun accesso automatico ad Agenzia Entrate, Cassetto fiscale, banche o altri account.
+
+### Verifica tecnica aggiuntiva della Fase C
+
+Il lettore locale espone ora adattatori interni iniettabili per PDF.js, OCR e canvas, senza cambiare il comportamento normale dell'app. Questo consente di testare i percorsi di lettura senza scaricare o inviare documenti a servizi esterni.
+
+I test dedicati coprono:
+- PDF con testo incorporato e pagina scansionata che passa al percorso OCR;
+- conservazione di pagina, valore testuale e confidenza OCR;
+- limite di pagine e avviso esplicito sulle pagine non lette;
+- terminazione del worker OCR e distruzione del documento PDF anche dopo l'elaborazione;
+- OCR locale di un'immagine;
+- stato iniziale pending per tutti i campi e assenza di conferme automatiche.
+
+La CI Tax assistant phase A-C tests è riuscita sul commit c3dad4aab8c14e684242d5c2650d11432cc51906, inclusi il passaggio dei test modello e il test browser Playwright. I motori reali PDF.js/Tesseract e l'accuratezza su documenti fiscali reali restano da verificare su dispositivi e file di prova reali; questi test simulati non dimostrano la qualità dell'OCR.
