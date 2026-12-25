@@ -335,10 +335,11 @@ import { listTaxCases, getCurrentTaxCase, openTaxCase } from "../core/tax/tax-ca
       const cases = await listTaxCases();
       const currentCase = await getCurrentTaxCase();
       const legacyCount = Object.values(legacyMap.categories).reduce((sum, item) => sum + item.sources.length, 0);
-      if (legacyCount) {
+      const legacyMarked = Object.values(legacyMap.categories).some(item => item.relevance !== "unreviewed");
+      if (legacyCount || legacyMarked) {
         const note = annualityRoot.querySelector("[data-tax-legacy-note]");
         note.hidden = false;
-        note.textContent = "Sono presenti " + legacyCount + " fonti inserite prima dell’associazione a un anno. Restano conservate senza annualità e non sono state copiate in nessun fascicolo: potrai riclassificarle dopo aver verificato l’anno corretto.";
+        note.textContent = "Sono presenti dati della mappa precedente (" + legacyCount + " fonti) senza annualità. Restano conservati e non sono stati copiati in nessun fascicolo: potrai riclassificarli dopo aver verificato l’anno corretto.";
       }
       if (currentCase) {
         annualityRoot.querySelector("#taxIncomeYear").value = String(currentCase.taxYear);
@@ -350,6 +351,12 @@ import { listTaxCases, getCurrentTaxCase, openTaxCase } from "../core/tax/tax-ca
       }
     } catch (error) { annualityRoot.querySelector("[data-tax-case-status]").textContent = error.message; }
     renderIncomeMap(incomeRoot);
+    annualityRoot.querySelector("#taxIncomeYear").addEventListener("change", () => {
+      if (activeTaxCase && Number(annualityRoot.querySelector("#taxIncomeYear").value) !== activeTaxCase.taxYear) {
+        incomeRoot.hidden = true;
+        annualityRoot.querySelector("[data-tax-case-status]").textContent = "Hai scelto un’altra annualità. Premi «Apri o crea il fascicolo» per passare ai suoi dati senza modificare il fascicolo attuale.";
+      }
+    });
     annualityRoot.addEventListener("click", async event => {
       if (!event.target.closest("[data-tax-open-case]")) return;
       const button = annualityRoot.querySelector("[data-tax-open-case]");
