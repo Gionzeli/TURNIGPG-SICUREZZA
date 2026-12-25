@@ -78,7 +78,7 @@ try {
     const {mountTaxDocumentVault}=await import("../../src/ui/tax-document-vault.js");
     const taxCase=await openTaxCase(2026);
     const anchor=document.createElement("div");document.querySelector("main").append(anchor);
-    const reader=async()=>({method:"testo PDF",pageCount:1,readPages:1,ocrPages:0,text:"Reddito complessivo 123,45",fields:[{id:"gross:1:0",type:"gross_income",label:"Reddito complessivo",value:"123,45",evidence:"Reddito complessivo 123,45",page:1,confidence:100,status:"pending"}],warnings:[],readAt:new Date().toISOString()});
+    const reader=async()=>({method:"testo PDF",pageCount:1,readPages:1,ocrPages:0,text:"Reddito complessivo 123,45",fields:[{id:"gross:1:0",type:"gross_income",label:"Reddito complessivo",value:"123,45",method:"testo PDF",evidence:"Reddito complessivo 123,45",page:1,confidence:100,status:"pending"},{id:"payment:1:1",type:"payment_amount",label:"Importo versato",value:"245,80",method:"testo PDF",evidence:"TOTALE DA VERSARE 245,80",page:1,confidence:100,status:"pending"},{id:"foreign:1:2",type:"foreign_income",label:"Reddito prodotto all’estero",value:"12.300,00",method:"OCR locale",evidence:"REDDITO PRODOTTO ALL’ESTERO 12.300,00",page:1,confidence:91,status:"pending"},{id:"foreign-tax:1:3",type:"foreign_tax",label:"Imposte pagate all’estero",value:"1.230,00",method:"OCR locale",evidence:"IMPOSTE PAGATE ALL’ESTERO 1.230,00",page:1,confidence:91,status:"pending"}],warnings:[],readAt:new Date().toISOString()});
     await mountTaxDocumentVault({after:anchor,getCase:()=>taxCase,getIncomeMap:()=>createIncomeMap(),reader});
     return true;
   });
@@ -89,6 +89,11 @@ try {
   await page.getByText("cu-ui.pdf",{exact:true}).waitFor({state:"visible"});
   await page.getByRole("button",{name:"Leggi in locale"}).click();
   await page.locator("[data-tax-field-status]").waitFor({state:"visible"});
+  await page.getByText("Importo versato",{exact:false}).waitFor({state:"visible"});
+  await page.getByText("Reddito prodotto all’estero",{exact:false}).waitFor({state:"visible"});
+  await page.getByText("Imposte pagate all’estero",{exact:false}).waitFor({state:"visible"});
+  await page.getByText("testo estratto, senza punteggio OCR",{exact:false}).waitFor({state:"visible"});
+  await page.getByText("confidenza OCR indicativa 91%",{exact:false}).waitFor({state:"visible"});
   await page.locator("[data-tax-field-status]").selectOption("confirmed");
   await page.getByText("Verifica salvata nel fascicolo locale.",{exact:false}).waitFor({state:"visible"});
   assert.ok(requests.every(url=>url.startsWith("http://127.0.0.1:8000/")),"Il modulo documenti ha effettuato richieste esterne.");
