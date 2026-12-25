@@ -16,14 +16,17 @@ try {
 
   await page.getByText("Guida conclusa · verifiche aperte", { exact: true }).waitFor();
   await page.getByText("1 controllate · 3 da verificare/chiarire · 1 non pertinenti", { exact: false }).waitFor();
-  for (const label of [
+  const expectedRows = [
     "Redditi — Da chiarire",
     "Familiari — Dichiari di aver controllato",
     "Spese — Da verificare",
     "Altri dati e pagamenti — Dichiarato non pertinente",
     "Controllo finale — Da chiarire"
-  ]) {
-    await page.getByRole("button", { name: label, exact: true }).waitFor();
+  ];
+  for (let index = 0; index < expectedRows.length; index++) {
+    const row = page.locator(`[data-tax-review-step="${index}"]`);
+    await row.waitFor({ state: "visible" });
+    assert.equal((await row.textContent()).trim(), expectedRows[index]);
   }
 
   await page.getByRole("button", { name: "Rivedi Familiari: Dichiari di aver controllato" }).click();
