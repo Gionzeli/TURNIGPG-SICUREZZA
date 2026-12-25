@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseTaxDocumentText } from "../src/core/tax/tax-document-reader.mjs";
+import { parseTaxDocumentText, readTaxDocument } from "../src/core/tax/tax-document-reader.mjs";
+
 test("recognizes only evidenced tax fields and keeps original textual values",()=>{
  const fields=parseTaxDocumentText("CODICE FISCALE RSSMRA80A01H501U\nREDDITO COMPLESSIVO 23.456,78\nRITENUTE IRPEF 1.234,56",{page:2,confidence:87});
  assert.equal(fields.length,3);
@@ -16,4 +17,52 @@ test("does not invent values when labels have no amount",()=>{
 test("caps extracted source text and evidence length",()=>{
  const fields=parseTaxDocumentText("REDDITO COMPLESSIVO 100,00"+" x".repeat(400));
  assert.equal(fields[0].evidence.length<=500,true);
+});
+test("reads PDF text and OCR pages locally, preserves page evidence and reports page cap",async()=>{
+ let destroyed=false,terminated=false,receivedBytes=0,rendered=0;
+ const pdf={
+  numPages:3,
+  async getPage(number){
+   return {
+    view:[0,0,600,800],
+    async getTextContent(){return {items:number===1?[{str:"REDDITO COMPLESSIVO 12.345,67"}]:[]};},
+    getViewport(){return {width:600,height:800};},
+    render(){rendered++;return {promise:Promise.resolve()};}
+   };
+  },
+  async destroy(){destroyed=true;}
+ };
+ const file=new Blob(["fixture pdf bytes"],{type:"application/pdf"});
+ const status={textContent:""};
+ const result=await readTaxDocument(file,status,{maxPages:2,adapters:{
+  async loadPdfJs(){return {getDocument({data}){receivedBytes=data.byteLength;return {promise:Promise.resolve(pdf)};}};},
+  async makeOcrWorker(){return {async recognize(){return {data:{text:"RITENUTE IRPEF 321,00",confidence:76}};},async terminate(){terminated=true;}};},
+  createCanvas(){return {width:0,height:0,getContext(){return {};}};}
+ }});
+ assert.equal(receivedBytes,file.size);
+ assert.equal(result.pageCount,3);
+ assert.equal(result.readPages,2);
+ assert.equal(result.ocrPages,1);
+ assert.deepEqual(result.fields.map(field=>[field.type,field.page,field.value]),[["gross_income",1,"12.345,67"],["withholding",2,"321,00"]]);
+ assert.equal(result.fields[1].confidence,76);
+ assert.equal(result.fields.every(field=>field.status==="pending"),true);
+ assert.equal(result.warnings.some(warning=>warning.includes("prime 2 pagine su 3")),true);
+ assert.equal(rendered,1);
+ assert.equal(terminated,true);
+ assert.equal(destroyed,true);
+ assert.match(status.textContent,/Lettura terminata/);
+});
+test("OCR image path uses injected local worker and terminates it",async()=>{
+ let recognizedInput=null,terminated=false;
+ const image=new Blob(["local image bytes"],{type:"image/png"});
+ const status={textContent:""};
+ const result=await readTaxDocument(image,status,{adapters:{
+  async makeOcrWorker(){return {async recognize(input){recognizedInput=input;return {data:{text:"TOTALE COMPENSI 2.500,00",confidence:91}};},async terminate(){terminated=true;}};}
+ }});
+ assert.equal(recognizedInput,image);
+ assert.equal(result.method,"OCR locale");
+ assert.equal(result.fields[0].type,"gross_fees");
+ assert.equal(result.fields[0].value,"2.500,00");
+ assert.equal(result.fields[0].confidence,91);
+ assert.equal(terminated,true);
 });
