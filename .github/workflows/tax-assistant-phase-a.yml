@@ -15,6 +15,8 @@ on:
       - "tests/tax-document.test.mjs"
       - "tests/tax-document-reader.test.mjs"
       - "tests/tax-document-browser.test.mjs"
+      - "tests/tax-assistant-guide-browser.test.mjs"
+      - "tests/browser/tax-assistant-flow.html"
       - "tests/browser/tax-document-flow.html"
       - "tests/browser/tax-income-map-flow.html"
       - "tests/tax-income-map-browser.test.mjs"
@@ -46,3 +48,4 @@ jobs:
           trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
           node tests/tax-income-map-browser.test.mjs
           node tests/tax-document-browser.test.mjs
+          node tests/tax-assistant-guide-browser.test.mjs
