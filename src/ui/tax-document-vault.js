@@ -108,7 +108,7 @@ function renderReview(panel, read) {
   panel.append(summary);
   for(const warning of read.warnings||[]){const p=document.createElement("p");p.className="tax-doc-warning";p.textContent=warning;panel.append(p);}
   if(!read.fields.length){const p=document.createElement("p");p.textContent="Nessun dato strutturato riconosciuto. Puoi consultare il testo estratto e verificare manualmente l’originale.";panel.append(p);}
-  const hiddenId=document.createElement("input");hiddenId.type="hidden";hiddenId.dataset.taxReadId=read.id;panel.append(hiddenId);
+  const hiddenId=document.createElement("input");hiddenId.type="hidden";hiddenId.dataset.taxReadId=read.id;hiddenId.value=read.id;panel.append(hiddenId);
   for(const field of read.fields){
     const row=document.createElement("div");row.className="tax-doc-field";
     const label=document.createElement("strong");label.textContent=field.label+" · pagina "+field.page;
