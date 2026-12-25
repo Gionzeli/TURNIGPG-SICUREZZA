@@ -45,12 +45,14 @@ try {
   await page.getByText("Datore di lavoro 2").waitFor({ state: "visible" });
   await page.getByText("Prestazione 1").waitFor({ state: "visible" });
 
-  const remove = page.locator(".tax-income-category").filter({ has: page.getByRole("heading", { name: "Lavoro dipendente o assimilato" }) });
-  await remove.getByRole("button", { name: "Rimuovi" }).first().click();
-  await page.getByText("Datore di lavoro 1").waitFor({ state: "detached" });
+  const employmentAfterReload = page.locator(".tax-income-category").filter({ hasText: "Lavoro dipendente o assimilato" });
+  assert.equal(await employmentAfterReload.locator("[data-tax-income-remove]").count(), 2);
+  await employmentAfterReload.locator("[data-tax-income-remove]").first().click();
+  await page.waitForFunction(() => document.querySelectorAll(".tax-income-category [data-tax-income-remove]").length === 2);
+  assert.equal(await employmentAfterReload.locator("[data-tax-income-remove]").count(), 1, "La rimozione deve aggiornare la scheda visibile.");
   await page.reload({ waitUntil: "load" });
   await page.getByText("Datore di lavoro 2").waitFor({ state: "visible" });
-  await page.getByText("Datore di lavoro 1").waitFor({ state: "detached" });
+  assert.equal(await page.getByText("Datore di lavoro 1").count(), 0, "La rimozione deve restare salvata dopo il reload.");
 
   assert.deepEqual(errors, [], errors.join("\n"));
   assert.ok(requests.every(url => url.startsWith("http://127.0.0.1:8000/")), "La mappa fiscale ha effettuato richieste esterne.");
