@@ -15,7 +15,10 @@ Prototipo integrato soltanto nel branch `tax-assistant-design`. Non è stato ese
 ## Limiti intenzionali
 - SPID, CIE, CNS, password, PIN e OTP non vengono richiesti né gestiti dall'app.
 - Il modulo non legge il Cassetto fiscale e non importa automaticamente i dati della precompilata.
-- Le risposte sono temporanee nella schermata e non vengono salvate o inviate all'Agenzia.
+- Metodo di accesso, risposte e passaggio corrente vengono salvati in `localStorage` sul solo dispositivo, con chiave versionata `turnigpg.taxAssistant.v1`, per riprendere anche dopo la chiusura dell'app.
+- I dati salvati sono esclusivamente stati di avanzamento: non contengono redditi, importi, documenti o credenziali e non vengono trasmessi a server o all'Agenzia.
+- Se `localStorage` non è disponibile, la guida resta utilizzabile nella sessione corrente ma non può garantire la ripresa dopo la chiusura.
+- Per azzerare il percorso si cancellano i dati del sito dal browser.
 - Le modifiche e l'invio restano sul portale ufficiale.
 - Nessun archivio fiscale o dato reddituale viene creato in questa prima integrazione.
 - Nessuna modifica al motore, agli archivi o alla schermata esistente del Consulente del lavoro.
@@ -25,6 +28,7 @@ Prototipo integrato soltanto nel branch `tax-assistant-design`. Non è stato ese
 - Verificata la presenza dei tre metodi di accesso e del collegamento ufficiale.
 - Verificata la sintassi JavaScript con compilazione del sorgente.
 - Verificata la presenza dei cinque passaggi, delle quattro risposte e dei controlli avanti/indietro.
+- Aggiunta persistenza locale con validazione dei valori recuperati.
 - Nessun test reale su Android o iPhone è stato ancora eseguito.
 
 ## Prima del rilascio
