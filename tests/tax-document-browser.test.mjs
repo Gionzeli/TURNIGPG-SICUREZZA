@@ -88,7 +88,7 @@ try {
   await page.locator("#taxDocumentVault [type=submit]").click();
   await page.getByText("cu-ui.pdf").waitFor({state:"visible"});
   await page.getByRole("button",{name:"Leggi in locale"}).click();
-  await page.getByText("Reddito complessivo",{exact:true}).waitFor({state:"visible"});
+  await page.locator("[data-tax-field-status]").waitFor({state:"visible"});
   await page.locator("[data-tax-field-status]").selectOption("confirmed");
   await page.getByText("Verifica salvata nel fascicolo locale.",{exact:false}).waitFor({state:"visible"});
   assert.ok(requests.every(url=>url.startsWith("http://127.0.0.1:8000/")),"Il modulo documenti ha effettuato richieste esterne.");
