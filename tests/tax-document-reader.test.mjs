@@ -11,6 +11,14 @@ test("recognizes only evidenced tax fields and keeps original textual values",()
  assert.equal(fields[1].confidence,87);
  assert.equal(fields.every(item=>item.status==="pending"&&item.confirmedValue===null),true);
 });
+test("filters candidates using the user-selected document type",()=>{
+ const text="REDDITO COMPLESSIVO 23.456,78\nREDDITI DA LAVORO DIPENDENTE 20.000,00\nIMPONIBILE FISCALE 18.000,00\nTOTALE COMPENSI 4.500,00\nCANONE DI LOCAZIONE 8.400,00\nDIVIDENDI 120,00\nTOTALE SPESE 300,00";
+ assert.deepEqual(parseTaxDocumentText(text,{documentType:"cu"}).map(field=>field.type),["gross_income"]);
+ assert.deepEqual(parseTaxDocumentText(text,{documentType:"self_employment"}).map(field=>field.type),["gross_fees","expense_total"]);
+ assert.deepEqual(parseTaxDocumentText(text,{documentType:"property"}).map(field=>field.type),["rent_income"]);
+ assert.deepEqual(parseTaxDocumentText(text,{documentType:"financial"}).map(field=>field.type),["interest_income"]);
+ assert.equal(parseTaxDocumentText(text,{documentType:"other"}).length,7);
+});
 test("does not invent values when labels have no amount",()=>{
  assert.deepEqual(parseTaxDocumentText("REDDITO COMPLESSIVO\nTotale non disponibile"),[]);
 });
@@ -34,7 +42,7 @@ test("reads PDF text and OCR pages locally, preserves page evidence and reports 
  };
  const file=new Blob(["fixture pdf bytes"],{type:"application/pdf"});
  const status={textContent:""};
- const result=await readTaxDocument(file,status,{maxPages:2,adapters:{
+ const result=await readTaxDocument(file,status,{maxPages:2,documentType:"cu",adapters:{
   async loadPdfJs(){return {getDocument({data}){receivedBytes=data.byteLength;return {promise:Promise.resolve(pdf)};}};},
   async makeOcrWorker(){return {async recognize(){return {data:{text:"RITENUTE IRPEF 321,00",confidence:76}};},async terminate(){terminated=true;}};},
   createCanvas(){return {width:0,height:0,getContext(){return {};}};}
@@ -43,8 +51,8 @@ test("reads PDF text and OCR pages locally, preserves page evidence and reports 
  assert.equal(result.pageCount,3);
  assert.equal(result.readPages,2);
  assert.equal(result.ocrPages,1);
- assert.deepEqual(result.fields.map(field=>[field.type,field.page,field.value]),[["gross_income",1,"12.345,67"],["withholding",2,"321,00"]]);
- assert.equal(result.fields[1].confidence,76);
+ assert.deepEqual(result.fields.map(field=>[field.type,field.page,field.value]),[["gross_income",1,"12.345,67"]]);
+ assert.equal(result.documentType,"cu");
  assert.equal(result.fields.every(field=>field.status==="pending"),true);
  assert.equal(result.warnings.some(warning=>warning.includes("prime 2 pagine su 3")),true);
  assert.equal(rendered,1);
@@ -56,7 +64,7 @@ test("OCR image path uses injected local worker and terminates it",async()=>{
  let recognizedInput=null,terminated=false;
  const image=new Blob(["local image bytes"],{type:"image/png"});
  const status={textContent:""};
- const result=await readTaxDocument(image,status,{adapters:{
+ const result=await readTaxDocument(image,status,{documentType:"self_employment",adapters:{
   async makeOcrWorker(){return {async recognize(input){recognizedInput=input;return {data:{text:"TOTALE COMPENSI 2.500,00",confidence:91}};},async terminate(){terminated=true;}};}
  }});
  assert.equal(recognizedInput,image);
