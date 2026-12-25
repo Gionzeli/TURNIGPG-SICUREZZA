@@ -1,3 +1,11 @@
+import {
+  INCOME_CATEGORIES,
+  createIncomeMap,
+  normalizeIncomeMap,
+  setCategoryRelevance,
+  addIncomeSource,
+  removeIncomeSource
+} from "../core/tax/income-map.mjs";
 /* Assistente fiscale progressivo: accompagna alla precompilata senza autenticazione interna. */
 (() => {
   const ROOT_ID = "taxAssistantCard";
@@ -60,6 +68,8 @@
   let completed = false;
   const answers = Object.create(null);
   const STORAGE_KEY = "turnigpg.taxAssistant.v1";
+  const INCOME_STORAGE_KEY = "turnigpg.taxAssistant.incomeMap.v1";
+  let incomeMap = createIncomeMap();
   function persistState() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify({method,stepIndex,completed,answers:{...answers}})); } catch (_) {}
   }
@@ -74,6 +84,15 @@
     } catch (_) {}
   }
 
+  function restoreIncomeMap() {
+    try { incomeMap = normalizeIncomeMap(JSON.parse(localStorage.getItem(INCOME_STORAGE_KEY) || "null")); } catch (_) { incomeMap = createIncomeMap(); }
+  }
+  function persistIncomeMap() {
+    try { localStorage.setItem(INCOME_STORAGE_KEY, JSON.stringify(incomeMap)); } catch (_) {
+      const status = document.querySelector("[data-tax-income-status]");
+      if (status) status.textContent = "Salvataggio locale non disponibile: le modifiche restano solo finché la pagina rimane aperta.";
+    }
+  }
   function ensureStyles() {
     if (document.getElementById("taxAssistantStyles")) return;
     const style = document.createElement("style");
@@ -102,6 +121,21 @@
       #pg_consulente .tax-assistant-step-label{font-size:12px;color:var(--mu);font-weight:700}
       @media(max-width:420px){#pg_consulente .tax-assistant-card{padding:14px}#pg_consulente .tax-assistant-open{width:100%;text-align:center}#pg_consulente .tax-assistant-answers{display:grid;grid-template-columns:1fr}#pg_consulente .tax-assistant-answers button{text-align:left}}
       #pg_consulente .tax-assistant-answers[hidden]{display:none!important}
+      #pg_consulente .tax-income-map{display:grid;gap:14px;margin-top:14px}
+      #pg_consulente .tax-income-category{border:1px solid var(--bd);border-radius:16px;padding:13px;display:grid;gap:9px}
+      #pg_consulente .tax-income-category h4{margin:0;font-size:15px}
+      #pg_consulente .tax-income-examples{margin:0;color:var(--mu);font-size:12px}
+      #pg_consulente .tax-income-actions{display:flex;gap:7px;flex-wrap:wrap}
+      #pg_consulente .tax-income-actions button{min-height:38px;padding:8px 12px}
+      #pg_consulente .tax-income-actions button[aria-pressed=true]{background:var(--soft);color:var(--soft-tx);outline:1px solid var(--pr)}
+      #pg_consulente .tax-income-source{background:var(--bg);border-radius:12px;padding:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+      #pg_consulente .tax-income-source p{margin:2px 0;font-size:13px}
+      #pg_consulente .tax-income-source button{flex:none;padding:7px 10px;height:34px}
+      #pg_consulente .tax-income-form{display:grid;gap:8px;padding:10px;background:var(--bg);border-radius:12px}
+      #pg_consulente .tax-income-form label{margin:0;font-size:12px}
+      #pg_consulente .tax-income-form input,#pg_consulente .tax-income-form textarea{width:100%;min-height:42px;border:1px solid var(--bd);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--tx);font:inherit}
+      #pg_consulente .tax-income-summary{font-size:13px;color:var(--mu);margin:0}
+      #pg_consulente .tax-income-status{font-size:12px;color:var(--mu);margin:0}
     `;
     document.head.appendChild(style);
   }
@@ -141,6 +175,50 @@
         </div>
         <p class="tax-assistant-foot">Le risposte e il punto in cui sei arrivato vengono salvati soltanto su questo dispositivo, per riprendere la guida anche dopo aver chiuso l'app. Non vengono inviati all'Agenzia né a servizi esterni. Per azzerare il percorso, cancella i dati del sito dal browser. Le correzioni, la conferma e l'invio si fanno sul portale ufficiale.</p>
       </section>`;
+  }
+
+  function incomeMapMarkup() {
+    return `<section id="taxIncomeMapCard" class="card tax-income-map" aria-labelledby="taxIncomeMapTitle">
+      <div><span class="tax-assistant-kicker">FASE A · MAPPA DELLE ENTRATE</span><h2 id="taxIncomeMapTitle">Quali entrate hai avuto?</h2>
+      <p class="hint">Puoi indicare più situazioni contemporaneamente e aggiungere più fonti nella stessa categoria. Non devi decidere tutto adesso: puoi lasciare una voce da chiarire o riprenderla più avanti.</p></div>
+      <p class="tax-income-summary" data-tax-income-summary></p><p class="tax-income-status" data-tax-income-status aria-live="polite">Le informazioni sono salvate solo su questo dispositivo. Nessun documento viene caricato.</p>
+      <div data-tax-income-categories></div>
+    </section>`;
+  }
+  function renderIncomeMap(root) {
+    const host = root.querySelector("[data-tax-income-categories]");
+    if (!host) return;
+    host.replaceChildren();
+    let total = 0, active = 0;
+    for (const category of INCOME_CATEGORIES) {
+      const state = incomeMap.categories[category.id];
+      total += state.sources.length;
+      if (state.relevance !== "unreviewed") active++;
+      const card = document.createElement("article");
+      card.className = "tax-income-category";
+      const heading = document.createElement("h4"); heading.textContent = category.label;
+      const examples = document.createElement("p"); examples.className = "tax-income-examples"; examples.textContent = category.examples;
+      const actions = document.createElement("div"); actions.className = "tax-income-actions";
+      const statusOptions = [["unsure","Non so"],["later","Verifico dopo"],["no","Non mi riguarda"]];
+      for (const [value,label] of statusOptions) {
+        const button = document.createElement("button"); button.type = "button"; button.dataset.taxIncomeRelevance = value; button.dataset.taxIncomeCategory = category.id; button.textContent = label;
+        button.setAttribute("aria-pressed", String(state.relevance === value)); actions.append(button);
+      }
+      const add = document.createElement("button"); add.type = "button"; add.dataset.taxIncomeAdd = category.id; add.textContent = "Aggiungi una fonte"; actions.append(add);
+      const list = document.createElement("div"); list.dataset.taxIncomeSourceList = category.id;
+      for (const source of state.sources) {
+        const item = document.createElement("div"); item.className = "tax-income-source";
+        const details = document.createElement("div"); const name = document.createElement("strong"); name.textContent = source.label; details.append(name);
+        if (source.payerOrInstitution) { const payer = document.createElement("p"); payer.textContent = source.payerOrInstitution; details.append(payer); }
+        if (source.notes) { const note = document.createElement("p"); note.textContent = source.notes; details.append(note); }
+        const remove = document.createElement("button"); remove.type = "button"; remove.dataset.taxIncomeRemove = source.id; remove.dataset.taxIncomeCategory = category.id; remove.textContent = "Rimuovi";
+        item.append(details, remove); list.append(item);
+      }
+      const form = document.createElement("form"); form.className = "tax-income-form"; form.hidden = true; form.dataset.taxIncomeForm = category.id;
+      form.innerHTML = `<label>Nome della fonte *<input name="label" maxlength="100" required placeholder="Es. Datore di lavoro 1, immobile 1"></label><label>Chi ti ha pagato o a chi si riferisce<input name="payerOrInstitution" maxlength="120" placeholder="Facoltativo"></label><label>Nota da ricordare<textarea name="notes" rows="2" maxlength="300" placeholder="Facoltativa"></textarea></label><div class="tax-income-actions"><button type="submit">Salva fonte</button><button type="button" data-tax-income-cancel="${category.id}">Annulla</button></div>`;
+      card.append(heading, examples, actions, list, form); host.append(card);
+    }
+    root.querySelector("[data-tax-income-summary]").textContent = total + " fonti inserite in " + active + " categorie valutate. Puoi aggiungere altre fonti in qualsiasi momento.";
   }
 
   function renderCompleted(root) {
@@ -199,6 +277,7 @@
     const workspace = document.getElementById("consultantWorkspace");
     if (!workspace || !workspace.parentNode) return;
     workspace.insertAdjacentHTML("afterend", cardMarkup());
+    document.getElementById(ROOT_ID).insertAdjacentHTML("afterend", incomeMapMarkup());
     const root = document.getElementById(ROOT_ID);
     if (method) {
       const selectedMethod = root.querySelector(`[data-tax-method="${method}"]`);
@@ -206,6 +285,34 @@
       const selectedLabel = root.querySelector(".tax-assistant-selected");
       if (selectedLabel) selectedLabel.textContent = "Hai scelto " + method + ". Usa lo stesso metodo quando accedi sul sito dell’Agenzia.";
     }
+    const incomeRoot = document.getElementById("taxIncomeMapCard");
+    renderIncomeMap(incomeRoot);
+    incomeRoot.addEventListener("click", event => {
+      const relevance = event.target.closest("[data-tax-income-relevance]");
+      if (relevance) {
+        incomeMap = setCategoryRelevance(incomeMap, relevance.dataset.taxIncomeCategory, relevance.dataset.taxIncomeRelevance);
+        persistIncomeMap(); renderIncomeMap(incomeRoot); return;
+      }
+      const addSource = event.target.closest("[data-tax-income-add]");
+      if (addSource) { const form = incomeRoot.querySelector(`[data-tax-income-form="${addSource.dataset.taxIncomeAdd}"]`); form.hidden = !form.hidden; if (!form.hidden) form.querySelector('[name="label"]').focus(); return; }
+      const cancel = event.target.closest("[data-tax-income-cancel]");
+      if (cancel) { const form = incomeRoot.querySelector(`[data-tax-income-form="${cancel.dataset.taxIncomeCancel}"]`); form.reset(); form.hidden = true; return; }
+      const remove = event.target.closest("[data-tax-income-remove]");
+      if (remove) { incomeMap = removeIncomeSource(incomeMap, remove.dataset.taxIncomeCategory, remove.dataset.taxIncomeRemove); persistIncomeMap(); renderIncomeMap(incomeRoot); return; }
+    });
+    incomeRoot.addEventListener("submit", event => {
+      const form = event.target.closest("[data-tax-income-form]");
+      if (!form) return;
+      event.preventDefault();
+      const data = new FormData(form);
+      try {
+        incomeMap = addIncomeSource(incomeMap, form.dataset.taxIncomeForm, {
+          label: data.get("label"), payerOrInstitution: data.get("payerOrInstitution"), notes: data.get("notes")
+        });
+        persistIncomeMap(); renderIncomeMap(incomeRoot);
+        const status = incomeRoot.querySelector("[data-tax-income-status]"); status.textContent = "Fonte aggiunta e salvata solo su questo dispositivo.";
+      } catch (error) { incomeRoot.querySelector("[data-tax-income-status]").textContent = error.message; }
+    });
     root.addEventListener("click", event => {
       const methodButton = event.target.closest("[data-tax-method]");
       if (methodButton) {
@@ -252,6 +359,7 @@
   }
 
   restoreState();
+  restoreIncomeMap();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, { once: true });
   else mount();
   const observer = new MutationObserver(() => mount());
