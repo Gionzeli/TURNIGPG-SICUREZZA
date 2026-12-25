@@ -1,7 +1,7 @@
 # Assistente guidato per la dichiarazione dei redditi
 
 ## Stato
-Documento di progettazione. Nessuna modifica al codice applicativo in questa fase.
+Documento di riferimento per l'assistente fiscale completo. La branch `tax-assistant-design` contiene un primo prototipo di guida alla precompilata, ma non implementa ancora l'intero percorso universale descritto in questo documento. Nessun merge su `main` o deploy è stato eseguito.
 
 ## Obiettivo
 Integrare in **Consulente** un percorso guidato che accompagni una persona non esperta nella preparazione della dichiarazione dei redditi. L'utente non deve conoscere la terminologia fiscale né sapere in anticipo quali documenti servono: l'app pone domande semplici, spiega cosa cercare, accompagna ai portali ufficiali e organizza i documenti importati.
