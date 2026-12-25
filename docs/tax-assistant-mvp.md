@@ -1,0 +1,36 @@
+# Assistente dichiarazione dei redditi — MVP
+
+## Obiettivo
+Integrare in TURNIGPG-SICUREZZA una guida pratica alla compilazione della dichiarazione precompilata dell'Agenzia delle Entrate. Non creare un software fiscale alternativo e non duplicare il modello 730/Redditi.
+
+## Funzioni della prima versione
+1. Schermata introduttiva che spiega che la dichiarazione ufficiale è gestita dall'Agenzia delle Entrate.
+2. Scelta della modalità di accesso posseduta: SPID, CIE o CNS.
+3. Apertura del portale ufficiale dell'Agenzia delle Entrate, dove l'utente effettua personalmente l'autenticazione.
+4. Guida contestuale, con linguaggio semplice, per controllare i dati precompilati: redditi, familiari, spese, detrazioni, crediti e pagamenti.
+5. Domande brevi per aiutare l'utente a capire se manca qualcosa e indicare quali documenti consultare.
+6. Checklist essenziale: da controllare, verificato, da integrare, non pertinente.
+7. Rinvio al portale ufficiale per ogni modifica, conferma e invio della dichiarazione.
+
+## Regole inderogabili
+- SPID, CIE e CNS sono modalità di autenticazione: credenziali, PIN, OTP e sessioni non devono mai transitare o essere salvati nell'app.
+- Nessun accesso autonomo al Cassetto fiscale e nessuna promessa di importazione automatica dei dati.
+- L'utente opera personalmente nel portale ufficiale; l'app lo accompagna e spiega i passaggi.
+- Non presumere che i dati precompilati siano completi o corretti.
+- Non inventare importi, documenti o requisiti fiscali.
+- Nessun Gemini, servizio AI esterno o invio di documenti a servizi terzi.
+- Non modificare archivi, turni, cedolini o funzioni esistenti dell'app.
+- Non inviare la dichiarazione dall'app.
+
+## Interfaccia minima
+Una pagina semplice con: breve spiegazione, scelta SPID/CIE/CNS, pulsante per aprire il servizio ufficiale, guida passo-passo e checklist dei controlli.
+
+## Fuori ambito della prima versione
+- Ricostruire il calcolo delle imposte o creare un modello fiscale parallelo.
+- Sostituire il portale dell'Agenzia delle Entrate.
+- Automatizzare login, navigazione autenticata, modifica o invio.
+- Costruire un archivio fiscale complesso prima di aver verificato la necessità.
+- Coprire in anticipo tutte le casistiche eccezionali: si aggiungeranno solo se richieste dai passaggi reali della guida.
+
+## Criterio di completamento
+L'utente riesce ad aprire la precompilata con la propria modalità di accesso, capire cosa controllare, seguire una checklist chiara e tornare al portale per completare personalmente la dichiarazione.
