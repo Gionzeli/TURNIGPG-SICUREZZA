@@ -33,7 +33,7 @@ const FIELD_RULES = [
   ["expense_total","Totale spese / oneri",/\b(?:TOTALE\s+SPESE|TOTALE\s+ONERI\s+DEDUCIBILI|TOTALE\s+ONERI\s+DETRAIBILI)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["expense","self_employment","other"]]
 ];
 const cleanLine = value => String(value || "").replace(/\u00a0/g," ").replace(/[\t ]+/g," ").trim();
-export function parseTaxDocumentText(value, { page = 1, confidence = 100, documentType = "" } = {}) {
+export function parseTaxDocumentText(value, { page = 1, confidence = 100, documentType = "", method = "OCR locale" } = {}) {
   const text = String(value || "").slice(0,200000);
   const fields = [];
   const seen = new Set();
@@ -47,7 +47,7 @@ export function parseTaxDocumentText(value, { page = 1, confidence = 100, docume
       if (seen.has(key)) continue;
       seen.add(key);
       fields.push({
-        id: key, type, label, value: String(match[1] || "").trim(),
+        id: key, type, label, value: String(match[1] || "").trim(), method: String(method || "lettura locale"),
         evidence: line.slice(0,500), page,
         confidence: Math.max(0,Math.min(100,Math.round(Number(confidence) || 0))),
         status:"pending", confirmedValue:null
@@ -127,7 +127,7 @@ export async function readTaxDocument(file,status,options={}) {
     } finally { await worker.terminate(); }
   } else throw new Error("Formato non supportato per la lettura locale.");
   const documentType=String(options.documentType||"");
-  const fields=result.pages.flatMap(page=>parseTaxDocumentText(page.text,{page:page.page,confidence:page.confidence,documentType}));
+  const fields=result.pages.flatMap(page=>parseTaxDocumentText(page.text,{page:page.page,confidence:page.confidence,documentType,method:page.method}));
   const fullText=result.pages.map(page=>"Pagina "+page.page+"\n"+page.text).join("\n\n").slice(0,200000);
   const warnings=[];
   if(result.selectedCount<result.pageCount) warnings.push("Sono state lette le prime "+result.selectedCount+" pagine su "+result.pageCount+" per contenere l'uso della memoria. Le pagine restanti non sono state analizzate.");
