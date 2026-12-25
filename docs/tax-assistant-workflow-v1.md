@@ -273,3 +273,22 @@ La prima implementazione della Fase A è presente nel branch `tax-assistant-desi
 La versione IndexedDB 1 contiene soltanto la mappa delle entrate; le successive fasi potranno aggiungere object store dedicati con una migrazione di versione esplicita. Se IndexedDB non è disponibile, l'interfaccia avvisa che le modifiche correnti restano limitate alla sessione e non finge di averle salvate.
 
 Test dedicati aggiunti: modello multi-fonte e flusso browser con persistenza locale, rimozione, ricaricamento e controllo delle richieste esterne. Esito CI verificato: workflow `Tax assistant phase A tests` completato con successo sul commit `eaa0294a19e449dc4d58ae1071625bc15ae38241` (test modello e test browser).
+
+## Incremento Fase B — fascicoli per annualità (prima parte)
+
+La Fase B viene sviluppata in due passaggi distinti: prima il contenitore locale e la separazione per anno; solo in un passaggio successivo l'importazione di documenti. Questo evita di associare file o fonti a un anno non scelto dall'utente.
+
+Implementato sul branch:
+
+- fascicolo locale per anno d'imposta, con anno della dichiarazione successiva;
+- apertura o creazione esplicita, senza creare fascicoli automaticamente;
+- un solo fascicolo per annualità, riapribile e selezionabile;
+- mappa delle entrate separata per fascicolo: due annualità non condividono le stesse fonti;
+- database IndexedDB dedicato `turnigpg-tax-assistant`, versione 2, con store `taxCases`, `settings` e `incomeMaps`;
+- migrazione non distruttiva dalla versione 1: la vecchia mappa senza annualità resta nel record legacy e viene segnalata; non viene assegnata automaticamente all'anno corrente;
+- le regole annuali restano nello stato `unavailable`: nessun modello, limite, detrazione o calcolo viene attivato senza fonti ufficiali verificate;
+- nessuna importazione o lettura documenti in questo incremento.
+
+Il selettore distingue anno dei redditi e anno di presentazione (es. redditi 2026 / dichiarazione 2027). Cambiando anno, la mappa attiva viene nascosta finché l'utente non apre esplicitamente il nuovo fascicolo.
+
+Questa è la parte archivistica della Fase B; il successivo incremento affronterà documenti locali, classificazione, collegamenti alle fonti e duplicati/rettifiche.
