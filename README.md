@@ -58,14 +58,14 @@ L'assistente fiscale è sviluppato nel branch dedicato `tax-assistant-design`, t
 
 ### Verifiche automatiche effettive
 
-Ultima verifica completata sul commit `a6202df43d6a1eb5e699215c8ac245ada257feec`:
+Verifiche ripetute dopo pulizia e riallineamento del branch, sul commit `8f10b6ec83d40f8e77fb8d24651e95bcafb4b74a`:
 
 | Workflow | Esito |
 |---|---|
-| Tax assistant phase A–C tests — run [51817523259](https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/51817523259) | **Superato** |
-| Local document reader checks — run [51817528486](https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/51817528486) | **Superato** |
-| GPG document vault tests — run [51817528473](https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/51817528473) | **Superato** |
-| Payroll rule catalog tests — run [51817528503](https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/51817528503) | **Non superato**: errori preesistenti e non correlati all'assistente fiscale; i motori protetti non sono stati modificati in questa attività. |
+| Tax assistant phase A–C tests — run [51818183873](https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/51818183873) | **Superato** |
+| Local document reader checks — run [51818189578](https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/51818189578) | **Superato** |
+| GPG document vault tests — run [51818189651](https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/51818189651) | **Superato** |
+| Payroll rule catalog tests — run [51818189611](https://github.com/Gionzeli/TURNIGPG-SICUREZZA/actions/runs/51818189611) | **Non superato**: 316 test superati e 3 falliti su 319. Le tre anomalie riguardano il testo atteso della procedura 6+1+1, un caso di maturazione mensile HV17 e la precedenza delle righe cedolino sul riepilogo archiviato. Sono controlli preesistenti dei moduli paghe, estranei all'assistente fiscale; non sono stati modificati in questa attività. |
 
 I test PDF/OCR dell'assistente fiscale usano adattatori simulati e verificano il comportamento del codice, non l'accuratezza su documenti fiscali reali. Non è ancora stato eseguito un test manuale sulla PWA installata Android o iPhone.
 
