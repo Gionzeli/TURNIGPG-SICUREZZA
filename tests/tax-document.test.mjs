@@ -16,6 +16,7 @@ test("metadata requires an explicit document type and valid annuality", () => {
   assert.throws(()=>validateTaxDocumentMetadata({taxYear:2026}),/tipo di documento/);
   assert.throws(()=>validateTaxDocumentMetadata({taxYear:1800,documentType:"cu"}),/Annualità/);
   assert.equal(validateTaxDocumentMetadata({taxYear:2026,documentType:"cu"}).taxYear,2026);
+  assert.throws(()=>validateTaxDocumentMetadata({taxYear:2026,documentType:"cu",documentDate:"2026-02-31"}),/data deve essere valida/);
 });
 test("new record preserves immutable original identity and revision link", () => {
   const record=createTaxDocumentRecord({

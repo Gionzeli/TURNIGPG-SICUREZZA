@@ -87,7 +87,7 @@ function revisionOptions(root, docs) {
 function setStatus(root, message) {
   root.querySelector("[data-tax-doc-status]").textContent = message;
 }
-async function renderList(root, caseId) {
+async function renderList(root, caseId, incomeMap) {
   const host = root.querySelector("[data-tax-doc-list]");
   host.replaceChildren();
   const docs = await listTaxDocuments(caseId);
@@ -98,6 +98,7 @@ async function renderList(root, caseId) {
     host.append(empty); return;
   }
   const typeLabels = new Map(TAX_DOCUMENT_TYPES.map(item => [item.id,item.label]));
+  const sourceLabels = new Map(getSources(incomeMap).map(source => [source.id,source.label]));
   const supersededIds = new Set(docs.map(doc => doc.supersedesDocumentId).filter(Boolean));
   for (const doc of docs) {
     const item = document.createElement("article"); item.className = "tax-doc-item";
@@ -105,7 +106,8 @@ async function renderList(root, caseId) {
     const meta = document.createElement("p");
     const date = doc.documentDate ? " · data " + doc.documentDate : "";
     const issuer = doc.issuer ? " · " + doc.issuer : "";
-    meta.textContent = (typeLabels.get(doc.documentType) || "Documento") + " · redditi " + doc.taxYear + date + issuer;
+    const source = doc.linkedIncomeSourceId ? " · fonte: " + (sourceLabels.get(doc.linkedIncomeSourceId) || "fonte non più presente nella mappa") : "";
+    meta.textContent = (typeLabels.get(doc.documentType) || "Documento") + " · redditi " + doc.taxYear + date + issuer + source;
     const state = document.createElement("p");
     const stateLabel = doc.status === "versione_sostitutiva" ? "Versione sostitutiva archiviata" : supersededIds.has(doc.id) ? "Versione precedente conservata" : "Originale archiviato";
     state.textContent = stateLabel + " · non letto · " + (doc.size / 1024 / 1024).toFixed(2) + " MB";
@@ -148,7 +150,7 @@ export async function mountTaxDocumentVault({ after, getCase, getIncomeMap }) {
           setStatus(root,"Documento archiviato sul dispositivo. L’originale è conservato; nessun dato è stato estratto o confermato.");
           form.reset();
         }
-        await renderList(root,taxCase.id);
+        await renderList(root,taxCase.id,getIncomeMap());
         sourceOptions(root,getIncomeMap());
       } catch (error) { setStatus(root,error.message || "Archiviazione non riuscita."); }
       finally { submit.disabled = false; }
