@@ -3,6 +3,10 @@
 ## Obiettivo
 Integrare in TURNIGPG-SICUREZZA una guida pratica alla compilazione della dichiarazione precompilata dell'Agenzia delle Entrate. Non creare un software fiscale alternativo e non duplicare il modello 730/Redditi.
 
+## Stato implementazione attuale
+
+La prima integrazione nel branch è un prototipo di orientamento: scelta informativa SPID/CIE/CNS, collegamento al portale ufficiale, cinque controlli generali, quattro risposte per controllo e salvataggio locale del solo avanzamento. Non è ancora l'MVP completo descritto come obiettivo. Restano da implementare la scelta dell'annualità, la raccolta guidata delle diverse fonti di reddito e dei rapporti ripetibili, l'archivio documentale fiscale separato, l'importazione/lettura locale con anteprima, gli stati dei documenti e i controlli annuali su spese, crediti e pagamenti.
+
 ## Funzioni della prima versione
 1. Schermata introduttiva che spiega che la dichiarazione ufficiale è gestita dall'Agenzia delle Entrate.
 2. Scelta della modalità di accesso posseduta: SPID, CIE o CNS.
