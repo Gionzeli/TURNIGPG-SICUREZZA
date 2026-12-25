@@ -180,12 +180,12 @@ function expandClippedPdfPageBoxes(input) {
     source += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
   }
   let changed = 0;
-  const repaired = source.replace(/(\\d+\\s+\\d+\\s+obj\\b)([\\s\\S]*?)endobj/g, (whole, head, body) => {
-    if (!/\\/Type\\s*\\/Page\\b/.test(body)) return whole;
-    const media = body.match(/\\/MediaBox\\s*\\[([^\\]]+)\\]/);
-    const crop = body.match(/\\/CropBox\\s*\\[([^\\]]+)\\]/);
+  const repaired = source.replace(/(\d+\s+\d+\s+obj\b)([\s\S]*?)endobj/g, (whole, head, body) => {
+    if (!/\/Type\s*\/Page\b/.test(body)) return whole;
+    const media = body.match(/\/MediaBox\s*\[([^\]]+)\]/);
+    const crop = body.match(/\/CropBox\s*\[([^\]]+)\]/);
     if (!media || !crop) return whole;
-    const values = value => value.trim().split(/[\\s,]+/).map(Number);
+    const values = value => value.trim().split(/[\s,]+/).map(Number);
     const m = values(media[1]), c = values(crop[1]);
     if (m.length !== 4 || c.length !== 4 || [...m, ...c].some(value => !Number.isFinite(value))) return whole;
     const mediaArea = Math.abs((m[2] - m[0]) * (m[3] - m[1]));
