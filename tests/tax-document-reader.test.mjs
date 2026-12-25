@@ -14,7 +14,7 @@ test("recognizes only evidenced tax fields and keeps original textual values",()
 test("filters candidates using the user-selected document type and recognizes both employment labels",()=>{
  const text="REDDITO COMPLESSIVO 23.456,78\nREDDITI DA LAVORO DIPENDENTE 20.000,00\nREDDITI DI LAVORO DIPENDENTE 19.000,00\nIMPONIBILE FISCALE 18.000,00\nTOTALE COMPENSI 4.500,00\nCANONE DI LOCAZIONE 8.400,00\nDIVIDENDI 120,00\nTOTALE SPESE 300,00";
  const cu=parseTaxDocumentText(text,{documentType:"cu"});
- assert.deepEqual(cu.map(field=>field.type),["gross_income","employment_income","taxable_income"]);
+ assert.deepEqual(cu.map(field=>field.type),["gross_income","employment_income","employment_income","taxable_income"]);
  assert.deepEqual(cu.filter(field=>field.type==="employment_income").map(field=>field.value),["20.000,00","19.000,00"]);
  assert.deepEqual(parseTaxDocumentText(text,{documentType:"self_employment"}).map(field=>field.type),["gross_fees","expense_total"]);
  assert.deepEqual(parseTaxDocumentText(text,{documentType:"property"}).map(field=>field.type),["rent_income"]);
@@ -53,7 +53,7 @@ test("reads PDF text and OCR pages locally, preserves page evidence and reports 
  assert.equal(result.pageCount,3);
  assert.equal(result.readPages,2);
  assert.equal(result.ocrPages,1);
- assert.deepEqual(result.fields.map(field=>[field.type,field.page,field.value]),[["gross_income",1,"12.345,67"]]);
+ assert.deepEqual(result.fields.map(field=>[field.type,field.page,field.value]),[["gross_income",1,"12.345,67"],["withholding",2,"321,00"]]);
  assert.equal(result.documentType,"cu");
  assert.equal(result.fields.every(field=>field.status==="pending"),true);
  assert.equal(result.warnings.some(warning=>warning.includes("prime 2 pagine su 3")),true);
