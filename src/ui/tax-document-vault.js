@@ -155,7 +155,7 @@ async function renderList(root, caseId, incomeMap) {
     const reviewed=latest?.fields?.filter(field=>field.status==="confirmed"||field.status==="corrected").length||0;
     state.textContent = stateLabel + (latest ? " · letto: "+pending+" da verificare, "+reviewed+" confermati/corretti" : " · non letto") + " · " + (doc.size / 1024 / 1024).toFixed(2) + " MB";
     const actions = document.createElement("div"); actions.className = "tax-doc-actions";
-    const readButton = document.createElement("button"); readButton.type="button"; readButton.dataset.taxDocRead=doc.id; readButton.textContent=latest?"Rileggi documento":"Leggi in locale";
+    const readButton = document.createElement("button"); readButton.type="button"; readButton.dataset.taxDocRead=doc.id; readButton.dataset.taxDocType=doc.documentType; readButton.textContent=latest?"Rileggi documento":"Leggi in locale";
     const download = document.createElement("button"); download.type = "button"; download.dataset.taxDocDownload = doc.id; download.textContent = "Scarica copia";
     const remove = document.createElement("button"); remove.type = "button"; remove.dataset.taxDocDelete = doc.id; remove.textContent = "Elimina";
     actions.append(readButton,download,remove);
@@ -214,7 +214,7 @@ export async function mountTaxDocumentVault({ after, getCase, getIncomeMap, read
         try{
           setStatus(root,"Lettura in corso sul dispositivo…");
           const source=await getTaxDocumentFile(taxCase.id,id);
-          const result=await reader(source.file,root.querySelector("[data-tax-doc-status]"));
+          const result=await reader(source.file,root.querySelector("[data-tax-doc-status]"),{documentType:readButton.dataset.taxDocType});
           await saveTaxDocumentRead({caseId:taxCase.id,documentId:id,result});
           await renderList(root,taxCase.id,getIncomeMap());
           setStatus(root,"Lettura salvata localmente. Controlla ogni proposta: nessun valore è stato confermato automaticamente.");
