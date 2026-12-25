@@ -175,7 +175,7 @@ export async function mountTaxDocumentVault({ after, getCase, getIncomeMap }) {
         if (!window.confirm("Eliminare questo documento dall’archivio fiscale locale? L’operazione non può essere annullata.")) return;
         try {
           await deleteTaxDocument(taxCase.id,doc);
-          await renderList(root,taxCase.id);
+          await renderList(root,taxCase.id,getIncomeMap());
           setStatus(root,"Documento eliminato dall’archivio locale.");
         } catch (error) { setStatus(root,error.message); }
       }
@@ -186,5 +186,5 @@ export async function mountTaxDocumentVault({ after, getCase, getIncomeMap }) {
   if (!taxCase) { activeCaseId = null; return; }
   if (activeCaseId !== taxCase.id) activeCaseId = taxCase.id;
   sourceOptions(root,getIncomeMap());
-  await renderList(root,taxCase.id);
+  await renderList(root,taxCase.id,getIncomeMap());
 }
