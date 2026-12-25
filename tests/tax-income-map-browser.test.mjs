@@ -12,7 +12,7 @@ try {
   await page.getByRole("heading", { name: "Quali entrate hai avuto?" }).waitFor({ state: "visible" });
   await page.getByText(/0 fonti inserite/).waitFor({ state: "visible" });
 
-  const employment = page.locator(".tax-income-category").filter({ has: page.getByRole("heading", { name: "Lavoro dipendente o assimilato" }) });
+  const employment = page.locator(".tax-income-category").filter({ hasText: "Lavoro dipendente o assimilato" });
   await employment.getByRole("button", { name: "Aggiungi una fonte" }).click();
   await employment.locator('input[name="label"]').fill("Datore di lavoro 1");
   await employment.locator('input[name="payerOrInstitution"]').fill("Azienda Alfa");
@@ -25,7 +25,7 @@ try {
   await employment.getByRole("button", { name: "Salva fonte" }).click();
   await employment.getByText("Datore di lavoro 2").waitFor({ state: "visible" });
 
-  const pension = page.locator(".tax-income-category").filter({ has: page.getByRole("heading", { name: "Pensione o prestazioni" }) });
+  const pension = page.locator(".tax-income-category").filter({ hasText: "Pensione o prestazioni" });
   await pension.getByRole("button", { name: "Aggiungi una fonte" }).click();
   await pension.locator('input[name="label"]').fill("Prestazione 1");
   await pension.getByRole("button", { name: "Salva fonte" }).click();
@@ -33,11 +33,11 @@ try {
   await page.getByText(/3 fonti inserite in 2 categorie valutate/).waitFor({ state: "visible" });
 
   await page.waitForFunction(() => indexedDB.databases().then(list => list.some(db => db.name === "turnigpg-tax-assistant")));
-  const storageState = await page.evaluate(() => ({
-    databases: indexedDB.databases().then(list => list.map(db => db.name)),
+  const storageState = await page.evaluate(async () => ({
+    databases: (await indexedDB.databases()).map(db => db.name),
     localStorage: Object.keys(localStorage)
   }));
-  assert.ok((await storageState.databases).includes("turnigpg-tax-assistant"));
+  assert.ok(storageState.databases.includes("turnigpg-tax-assistant"));
   assert.ok(!storageState.localStorage.some(key => key.includes("incomeMap")), "La mappa non deve essere salvata in localStorage.");
 
   await page.reload({ waitUntil: "load" });
