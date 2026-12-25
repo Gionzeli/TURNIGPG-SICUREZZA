@@ -24,16 +24,16 @@ Prototipo integrato soltanto nel branch `tax-assistant-design`. Non è stato ese
 - Nessuna modifica al motore, agli archivi o alla schermata esistente del Consulente del lavoro.
 
 ## Verifiche svolte
-- Verificato staticamente che il modulo venga caricato una sola volta e montato dopo `#consultantWorkspace`.
-- Verificata la presenza dei tre metodi di accesso e del collegamento ufficiale.
-- Verificata la sintassi JavaScript con compilazione del sorgente.
-- Verificata la presenza dei cinque passaggi, delle quattro risposte e dei controlli avanti/indietro.
-- Aggiunta persistenza locale con validazione dei valori recuperati.
-- Nessun test reale su Android o iPhone è stato ancora eseguito.
+- Verificato staticamente il montaggio singolo dopo `#consultantWorkspace`, i tre metodi, il collegamento ufficiale, i cinque passaggi, le quattro risposte, la navigazione e la validazione dei dati ripristinati.
+- La scelta del metodo, le risposte e il passaggio corrente sono gli unici dati salvati nella chiave locale `turnigpg.taxAssistant.v1`; il modulo non contiene chiamate di rete, caricamento documenti, campi per credenziali o accesso al Cassetto fiscale.
+- L'utente ha verificato su Android la preview autonoma: completamento, ritorno ai controlli, correzione delle risposte e ripresa della schermata finale dopo chiusura/riapertura. Questo test riguarda la preview sul suo dominio, non ancora l'app PWA integrata su GitHub Pages.
+- Aggiunta una fixture browser Playwright che verifica il flusso completo, la correzione delle risposte, il ripristino da `localStorage`, il collegamento ufficiale e l'assenza di richieste esterne.
+- Aggiunto un controllo del precache PWA per assicurare che `src/ui/tax-assistant-page.js` sia incluso.
+- Allineate nella branch la versione app, la cache Service Worker e le informazioni aggiornamento alla versione `3.762`.
+- Nessun test su iPhone è stato eseguito.
 
-## Prima del rilascio
-1. Verificare il rendering nel browser mobile e il comportamento del collegamento ufficiale.
-2. Verificare che la scheda fiscale resti separata dal controllo cedolini.
-3. Verificare con l'utente il linguaggio e l'ordine delle domande.
-4. Aggiornare in modo coordinato versione app, cache/service worker e informazioni aggiornamento soltanto al momento del rilascio approvato.
-5. Eseguire il test sul telefono prima di qualsiasi merge o deploy.
+## Limiti ancora aperti
+1. La guida integrata non è ancora stata verificata manualmente nell'app PWA installata su Android; il test della preview autonoma non sostituisce questa verifica.
+2. Nessun test su iPhone.
+3. Il prototipo non raccoglie ancora le fonti di reddito, non importa o archivia documenti fiscali, non crea schede ripetibili per più redditi e non effettua controlli fiscali annuali: è una checklist preliminare, non l'assistente universale completo.
+4. Il rilascio resta subordinato al completamento dei controlli automatici e alla successiva verifica manuale, senza merge o deploy automatico.
