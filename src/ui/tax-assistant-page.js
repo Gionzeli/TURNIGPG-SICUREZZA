@@ -200,6 +200,12 @@
     if (!workspace || !workspace.parentNode) return;
     workspace.insertAdjacentHTML("afterend", cardMarkup());
     const root = document.getElementById(ROOT_ID);
+    if (method) {
+      const selectedMethod = root.querySelector(`[data-tax-method="${method}"]`);
+      if (selectedMethod) selectedMethod.setAttribute("aria-pressed", "true");
+      const selectedLabel = root.querySelector(".tax-assistant-selected");
+      if (selectedLabel) selectedLabel.textContent = "Hai scelto " + method + ". Usa lo stesso metodo quando accedi sul sito dell’Agenzia.";
+    }
     root.addEventListener("click", event => {
       const methodButton = event.target.closest("[data-tax-method]");
       if (methodButton) {
