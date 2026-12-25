@@ -16,7 +16,7 @@ const FIELD_RULES = [
   ["tax_code","Codice fiscale",/\bCODICE\s+FISCALE\b\s*[:\-]?\s*([A-Z0-9]{11,16})/i,["cu","payroll","pension","self_employment","property","financial","expense","payment","foreign","other"]],
   ["tax_year","Anno d’imposta",/\b(?:ANNO|PERIODO)\s+(?:D['’]IMPOSTA|DI\s+IMPOSTA)\b[^\d]{0,20}(20\d{2})/i,["cu","payroll","pension","self_employment","property","financial","expense","payment","foreign","other"]],
   ["gross_income","Reddito complessivo",/\bREDDITO\s+COMPLESSIVO\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","other"]],
-  ["employment_income","Redditi da lavoro dipendente",/\b(?:REDDITI?\s+(?:DI|DA)\s+LAVORO\s+DIPENDENTE|LAVORO\s+DIPENDENTE)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","other"]],
+  ["employment_income","Redditi da lavoro dipendente",/\b(?:REDDITI?\s+(?:DI|DA)\s+LAVORO\s+DIPENDENTE)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","other"]],
   ["taxable_income","Reddito imponibile",/\b(?:REDDITO\s+)?IMPONIBILE(?:\s+FISCALE)?\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["payroll","pension","cu","other"]],
   ["social_security_base","Imponibile previdenziale",/\bIMPONIBILE\s+PREVIDENZIALE\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["payroll","pension","other"]],
   ["withholding","Ritenute IRPEF",/\b(?:RITENUTE?\s+IRPEF|IRPEF\s+TRATTENUTA)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","payroll","pension","self_employment","other"]],
@@ -67,7 +67,7 @@ export function parseTaxDocumentText(value, { page = 1, confidence = 100, docume
   // senza ritorni a capo. Separiamo le etichette fiscali note prima del parsing,
   // così l'evidenza di ogni campo non diventa l'intera pagina e un importo non
   // viene associato all'etichetta precedente per semplice vicinanza testuale.
-  const labelBoundary = /(?=\b(?:CODICE\s+FISCALE|ANNO\s+D['’]IMPOSTA|PERIODO\s+(?:D['’]IMPOSTA|DI\s+IMPOSTA)|REDDITO\s+COMPLESSIVO|REDDITI?\s+(?:DI|DA)\s+LAVORO\s+DIPENDENTE|LAVORO\s+DIPENDENTE|REDDITO\s+IMPONIBILE|IMPONIBILE(?:\s+FISCALE|\s+PREVIDENZIALE)?|RITENUTE?\s+IRPEF|IRPEF\s+TRATTENUTA|IMPOSTA\s+(?:LORDA|NETTA)|ADDIZIONALE\s+(?:REGIONALE|COMUNALE)|TOTALE\s+(?:DA\s+VERSARE|VERSAMENTO|COMPENSI|RICAVI|SPESE|ONERI)|IMPORTO\s+A\s+DEBITO|REDDITO\s+(?:PRODOTTO\s+)?ALL['’]ESTERO|REDDITI?\s+ESTERI|IMPOSTE?\s+PAGATE\s+ALL['’]ESTERO|IMPOSTA\s+ESTERA|CANONE\s+DI\s+LOCAZIONE|REDDITO\s+DA\s+LOCAZIONE|INTERESSI\s+ATTIVI|PROVENTI\s+FINANZIARI|DIVIDENDI)\b)/gi;
+  const labelBoundary = /(?=\b(?:CODICE\s+FISCALE|ANNO\s+D['’]IMPOSTA|PERIODO\s+(?:D['’]IMPOSTA|DI\s+IMPOSTA)|REDDITO\s+COMPLESSIVO|REDDITI?\s+(?:DI|DA)\s+LAVORO\s+DIPENDENTE|LAVORO\s+DIPENDENTE|IMPONIBILE(?:\s+FISCALE|\s+PREVIDENZIALE)?|RITENUTE?\s+IRPEF|IRPEF\s+TRATTENUTA|IMPOSTA\s+(?:LORDA|NETTA)|ADDIZIONALE\s+(?:REGIONALE|COMUNALE)|TOTALE\s+(?:DA\s+VERSARE|VERSAMENTO|COMPENSI|RICAVI|SPESE|ONERI)|IMPORTO\s+A\s+DEBITO|REDDITO\s+(?:PRODOTTO\s+)?ALL['’]ESTERO|REDDITI?\s+ESTERI|IMPOSTE?\s+PAGATE\s+ALL['’]ESTERO|IMPOSTA\s+ESTERA|CANONE\s+DI\s+LOCAZIONE|REDDITO\s+DA\s+LOCAZIONE|INTERESSI\s+ATTIVI|PROVENTI\s+FINANZIARI|DIVIDENDI)\b)/gi;
   const lines = text.replace(labelBoundary,"\\n").split(/\r?\n/).map(cleanLine).filter(Boolean);
   lines.forEach((line,index) => {
     for (const [type,label,pattern,allowedTypes] of FIELD_RULES) {
