@@ -47,6 +47,7 @@ try {
   await employment.locator('input[name="payerOrInstitution"]').fill("Azienda Alfa");
   await employment.getByRole("button", { name: "Salva fonte" }).click();
   await employment.getByText("Datore di lavoro 1").waitFor({ state: "visible" });
+  await page.locator("#taxDocumentVault [name=linkedIncomeSourceId] option").filter({ hasText: "Datore di lavoro 1" }).waitFor({ state: "attached" });
 
   await employment.getByRole("button", { name: "Aggiungi una fonte" }).click();
   await employment.locator('input[name="label"]').fill("Datore di lavoro 2");
