@@ -173,6 +173,34 @@ async function recognizeImageDetailed(source, status) {
 async function recognizeImage(source, status) {
   return (await recognizeImageDetailed(source, status)).text;
 }
+function expandClippedPdfPageBoxes(input) {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  let source = "";
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    source += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+  }
+  let changed = 0;
+  const repaired = source.replace(/(\\d+\\s+\\d+\\s+obj\\b)([\\s\\S]*?)endobj/g, (whole, head, body) => {
+    if (!/\\/Type\\s*\\/Page\\b/.test(body)) return whole;
+    const media = body.match(/\\/MediaBox\\s*\\[([^\\]]+)\\]/);
+    const crop = body.match(/\\/CropBox\\s*\\[([^\\]]+)\\]/);
+    if (!media || !crop) return whole;
+    const values = value => value.trim().split(/[\\s,]+/).map(Number);
+    const m = values(media[1]), c = values(crop[1]);
+    if (m.length !== 4 || c.length !== 4 || [...m, ...c].some(value => !Number.isFinite(value))) return whole;
+    const mediaArea = Math.abs((m[2] - m[0]) * (m[3] - m[1]));
+    const cropArea = Math.abs((c[2] - c[0]) * (c[3] - c[1]));
+    // Ripara solo ritagli anomali che nascondono oltre il 10% della pagina.
+    // Il PDF originale resta invariato: la correzione avviene solo sui byte letti in memoria.
+    if (!mediaArea || cropArea / mediaArea >= 0.9) return whole;
+    changed++;
+    return head + body.replace(crop[0], "/CropBox[" + media[1].trim() + "]") + "endobj";
+  });
+  if (!changed) return bytes;
+  const output = new Uint8Array(repaired.length);
+  for (let i = 0; i < repaired.length; i++) output[i] = repaired.charCodeAt(i) & 255;
+  return output;
+}
 async function extractDocumentText(file, status) {
   const name = String(file.name || "").toLowerCase();
   const isPdf = file.type === "application/pdf" || name.endsWith(".pdf");
@@ -196,7 +224,9 @@ async function extractDocumentText(file, status) {
   if (file.size > 25 * 1024 * 1024) throw new Error("PDF troppo grande: limite di 25 MB.");
   status && (status.textContent = "Apertura PDF sul dispositivo…");
   const pdfjs = await loadPdfJs();
-  const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const originalBytes = new Uint8Array(await file.arrayBuffer());
+  const readableBytes = expandClippedPdfPageBoxes(originalBytes);
+  const pdf = await pdfjs.getDocument({ data: readableBytes }).promise;
   if (!pdf.numPages) throw new Error("Il PDF non contiene pagine.");
   if (pdf.numPages > 20) throw new Error("Il PDF contiene più di 20 pagine. Dividilo in documenti più piccoli.");
   const textPages = [];
@@ -519,4 +549,4 @@ export async function readLocalDocument(file, kind, status) {
   }
   return { ...payroll, source: extracted.source, pageCount: extracted.pages, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
 }
-export const __test = { textItemsToLines, findPeriod, parseShifts, parseShiftCandidates, parsePayroll, normalizeTime, classifyGpgRestDays };
+export const __test = { textItemsToLines, findPeriod, parseShifts, parseShiftCandidates, parsePayroll, normalizeTime, classifyGpgRestDays, expandClippedPdfPageBoxes };
