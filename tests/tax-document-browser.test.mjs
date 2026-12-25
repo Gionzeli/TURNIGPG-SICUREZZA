@@ -90,8 +90,8 @@ try {
   await page.getByRole("button",{name:"Leggi in locale"}).click();
   await page.locator("[data-tax-field-status]").first().waitFor({state:"visible"});
   await page.getByText("Importo versato",{exact:false}).waitFor({state:"visible"});
-  await page.getByText("Reddito prodotto all’estero",{exact:false}).waitFor({state:"visible"});
-  await page.getByText("Imposte pagate all’estero",{exact:false}).waitFor({state:"visible"});
+  await page.locator("#taxDocumentVault strong").filter({hasText:"Reddito prodotto all’estero"}).waitFor({state:"visible"});
+  await page.locator("#taxDocumentVault strong").filter({hasText:"Imposte pagate all’estero"}).waitFor({state:"visible"});
   await page.getByText("testo estratto, senza punteggio OCR",{exact:false}).waitFor({state:"visible"});
   await page.getByText("confidenza OCR indicativa 91%",{exact:false}).waitFor({state:"visible"});
   await page.locator("[data-tax-field-status]").first().selectOption("confirmed");
