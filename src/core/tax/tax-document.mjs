@@ -35,7 +35,10 @@ export function validateTaxDocumentMetadata(value) {
   const year = Number(value.taxYear);
   if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new TypeError("Annualità del documento non valida.");
   const documentDate = value.documentDate ? String(value.documentDate) : "";
-  if (documentDate && !/^\d{4}-\d{2}-\d{2}$/.test(documentDate)) throw new TypeError("La data deve essere valida.");
+  if (documentDate) {
+    const parsedDate = new Date(documentDate + "T00:00:00.000Z");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(documentDate) || Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString().slice(0,10) !== documentDate) throw new TypeError("La data deve essere valida.");
+  }
   return {
     documentType: type,
     taxYear: year,
