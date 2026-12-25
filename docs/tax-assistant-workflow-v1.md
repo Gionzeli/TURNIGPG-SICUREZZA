@@ -256,3 +256,20 @@ Non mostrare "dichiarazione completa" se esistono categorie non valutate o dati 
 
 ## Primo incremento da sviluppare
 Iniziare esclusivamente dalla Fase A: percorso multi-fonte e schede ripetibili, senza importare documenti e senza calcolare imposte. Prima di scrivere codice, definire e testare le domande/diramazioni e il modello dati; poi implementare il core isolato e la UI.
+
+## Stato di attuazione — Fase A
+
+La prima implementazione della Fase A è presente nel branch `tax-assistant-design`:
+
+- mappa iniziale con otto categorie di entrata, nessuna preselezionata;
+- più fonti ripetibili nella stessa categoria e più categorie attive contemporaneamente;
+- possibilità di indicare "Non so", "Verifico dopo" e "Non mi riguarda", senza trasformare un dato sconosciuto in uno zero o in un'assenza certa;
+- schede fonte con etichetta obbligatoria e soggetto pagatore/nota facoltativi;
+- rimozione esplicita di una fonte e possibilità di aggiungerne altre in seguito;
+- modello puro in `src/core/tax/income-map.mjs`;
+- persistenza in IndexedDB dedicato `turnigpg-tax-assistant`, store `incomeMaps`, senza usare i database di turni/cedolini o localStorage per la mappa fiscale;
+- nessuna importazione documenti, estrazione, somma, stima d'imposta o regola fiscale in questa fase.
+
+La versione IndexedDB 1 contiene soltanto la mappa delle entrate; le successive fasi potranno aggiungere object store dedicati con una migrazione di versione esplicita. Se IndexedDB non è disponibile, l'interfaccia avvisa che le modifiche correnti restano limitate alla sessione e non finge di averle salvate.
+
+Test dedicati aggiunti: modello multi-fonte e flusso browser con persistenza locale, rimozione, ricaricamento e controllo delle richieste esterne. L'esito effettivo della CI deve essere verificato dopo il push; la presenza dei test non equivale a un risultato PASS.
