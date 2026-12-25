@@ -19,7 +19,7 @@ async function loadTesseract() {
   return tesseractPromise;
 }
 const cleanText = value => String(value || "").replace(/\u00a0/g, " ").replace(/[\t ]+/g, " ").trim();
-function textItemsToLines(items, pageRotation = 0) {
+function textItemsToLines(items, pageRotation = 0, orientationOverride = "auto") {
   const normalizedRotation = ((Number(pageRotation) || 0) % 360 + 360) % 360;
   const pageIsRotated = normalizedRotation === 90 || normalizedRotation === 270;
   const source = (items || []).filter(item => cleanText(item.str));
@@ -50,7 +50,11 @@ function textItemsToLines(items, pageRotation = 0) {
     );
     return new Set(aligned.map(other=>Math.round(Number(other.transform?.[5] || 0)/3))).size >= 2;
   });
-  const vertical = pageIsRotated || verticalItems.length > source.length / 2 || verticalGeometryEvidence;
+  // Alcuni PDF ricevuti via email hanno testo verticale ma rotazione pagina dichiarata 0.
+  // Il lettore prova esplicitamente entrambe le direzioni oltre al rilevamento automatico.
+  const vertical = orientationOverride === "vertical" ? true
+    : orientationOverride === "horizontal" ? false
+    : pageIsRotated || verticalItems.length > source.length / 2 || verticalGeometryEvidence;
   const rows = [];
   for (const item of source) {
     const value = cleanText(item.str);
@@ -196,6 +200,8 @@ async function extractDocumentText(file, status) {
   if (!pdf.numPages) throw new Error("Il PDF non contiene pagine.");
   if (pdf.numPages > 20) throw new Error("Il PDF contiene più di 20 pagine. Dividilo in documenti più piccoli.");
   const textPages = [];
+  const horizontalTextPages = [];
+  const verticalTextPages = [];
   const rawTextPages = [];
   const pdfTextLayoutPages = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
@@ -204,11 +210,22 @@ async function extractDocumentText(file, status) {
     const content = await page.getTextContent();
     rawTextPages.push((content.items || []).map(item => cleanText(item.str)).filter(Boolean).join("\n"));
     textPages.push(textItemsToLines(content.items, page.rotate).join("\n"));
+    horizontalTextPages.push(textItemsToLines(content.items, page.rotate, "horizontal").join("\n"));
+    verticalTextPages.push(textItemsToLines(content.items, page.rotate, "vertical").join("\n"));
     const geometryViewport = page.getViewport({ scale: 1.7 });
     const textLayout = normalizePdfTextItems(content.items || [], geometryViewport, pageNumber);
     if (textLayout) pdfTextLayoutPages.push(textLayout);
   }
   let text = textPages.join("\n\n");
+  const orientationCandidates = [horizontalTextPages.join("\n\n"), verticalTextPages.join("\n\n")];
+  const shiftReadScore = candidate => {
+    const parsed = parseShifts(candidate);
+    return [parsed.filter(item => item.type === "turno" && item.date && item.start_time && item.end_time && item.post).length, parsed.length];
+  };
+  for (const candidate of orientationCandidates) {
+    const score = shiftReadScore(candidate), current = shiftReadScore(text);
+    if (score[0] > current[0] || (score[0] === current[0] && score[1] > current[1])) text = candidate;
+  }
   if (text.replace(/\s/g,"").length >= 35 && /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|ORE CCNL|CODICE CNEL)/i.test(text)) return { text, rawText: rawTextPages.join("\n\n"), pages: pdf.numPages, source: "PDF testuale", ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}) };
   status && (status.textContent = "PDF scansionato: avvio OCR italiano sul dispositivo…");
   const ocrPages = [];
