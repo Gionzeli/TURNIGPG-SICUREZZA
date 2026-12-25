@@ -31,6 +31,8 @@ try {
   await page.locator('[data-tax-answer="no"]').click();
   await page.locator("[data-tax-next]").click();
   await page.reload();
+  await page.getByText("Hai controllato le spese indicate nella precompilata e quelle che potrebbero mancare?", { exact: true }).waitFor();
+  await page.locator("[data-tax-back]").click();
   await page.getByText("Hai verificato i dati dei familiari e le eventuali variazioni dell'anno?", { exact: true }).waitFor();
   assert.equal(await page.locator('[data-tax-answer="no"]').getAttribute("aria-pressed"), "true");
   assert.deepEqual(errors, []);
