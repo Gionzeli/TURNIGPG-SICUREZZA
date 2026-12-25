@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseTaxDocumentText, readTaxDocument } from "../src/core/tax/tax-document-reader.mjs";
+import { parseTaxDocumentText, buildPdfTextLines, readTaxDocument } from "../src/core/tax/tax-document-reader.mjs";
 
 test("recognizes only evidenced tax fields and keeps original textual values",()=>{
  const fields=parseTaxDocumentText("CODICE FISCALE RSSMRA80A01H501U\nREDDITO COMPLESSIVO 23.456,78\nRITENUTE IRPEF 1.234,56",{page:2,confidence:87});
@@ -28,6 +28,26 @@ test("filters candidates using the user-selected document type and recognizes bo
  assert.deepEqual(foreignTax.map(field=>[field.type,field.value]),[["foreign_tax","1.230,00"]]);
  assert.deepEqual(parseTaxDocumentText("TOTALE DA VERSARE 245,80",{documentType:"cu"}),[]);
 
+});
+test("rebuilds PDF rows from text coordinates and extracts the seven fields with exact evidence",()=>{
+ const row=(str,x,y)=>({str,transform:[1,0,0,1,x,y]});
+ const items=[
+  row("PROSPETTO REDDITUALE",40,760),
+  row("Redditi di lavoro dipendente",40,700),row("€ 24.500,00",430,700),
+  row("Reddito imponibile",40,680),row("€ 23.900,00",430,680),
+  row("Imposta lorda",40,660),row("€ 5.450,00",430,660),
+  row("Ritenute IRPEF",40,640),row("€ 3.820,00",430,640),
+  row("Addizionale regionale",40,620),row("€ 285,00",430,620),
+  row("Addizionale comunale",40,600),row("€ 118,00",430,600),
+  row("Imposta netta",40,580),row("€ 3.820,00",430,580)
+ ];
+ const text=buildPdfTextLines(items);
+ const fields=parseTaxDocumentText(text,{documentType:"cu",method:"testo PDF"});
+ assert.deepEqual(fields.map(field=>[field.type,field.value]),[
+  ["employment_income","24.500,00"],["taxable_income","23.900,00"],["gross_tax","5.450,00"],
+  ["withholding","3.820,00"],["regional_tax","285,00"],["municipal_tax","118,00"],["net_tax","3.820,00"]
+ ]);
+ assert.match(fields[5].evidence,/Addizionale comunale.*118,00/);
 });
 test("does not invent values when labels have no amount",()=>{
  assert.deepEqual(parseTaxDocumentText("REDDITO COMPLESSIVO\nTotale non disponibile"),[]);
