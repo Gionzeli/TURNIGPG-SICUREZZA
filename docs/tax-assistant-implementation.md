@@ -54,3 +54,18 @@ La guida SPID/CIE/CNS già presente è stata mantenuta. I due moduli fiscali son
 Verifica CI dedicata: `Tax assistant phase A tests` PASS sul commit `eaa0294a19e449dc4d58ae1071625bc15ae38241`; sia i test del modello sia il test browser Playwright sono riusciti. Il test browser copre inserimento di due datori e una prestazione, due categorie simultanee, persistenza dopo reload, rimozione persistente e assenza di richieste esterne.
 
 Nota tecnica: la mappa viene salvata solo nel database IndexedDB fiscale dedicato; non usa localStorage. Se il browser non supporta IndexedDB, i dati restano temporanei nella sessione e viene mostrato un avviso.
+
+## Incremento Fase B — fascicolo locale per annualità
+
+Aggiunti:
+
+- `src/core/tax/tax-case.mjs`: modello puro, validazione dell'anno d'imposta e creazione/normalizzazione del fascicolo;
+- `src/core/tax/tax-case-storage.mjs`: apertura, elenco e selezione dei fascicoli nel database fiscale dedicato;
+- `src/core/tax/income-map-storage.mjs`: schema IndexedDB versione 2 e chiavi della mappa reddituale distinte per fascicolo;
+- `src/ui/tax-assistant-page.js`: selettore annualità, apertura/creazione esplicita, ripresa dell'ultimo fascicolo e avviso sulle fonti legacy non associate ad alcun anno;
+- `tests/tax-case.test.mjs`: test del modello e blocco delle regole non verificate;
+- test browser esteso per migrazione da IndexedDB v1, separazione fra due annualità, persistenza e rimozione.
+
+La mappa precedente senza annualità viene mantenuta nel record `income-map-v1`; non viene copiata né attribuita al 2026 o ad altri anni. Ogni fascicolo usa una chiave separata `case:<id>`. Le regole fiscali restano disattivate e lo stato normativo è sempre `unavailable` finché non viene verificato per l'annualità.
+
+Nessuna gestione di documenti o file in questo incremento. Nessuna modifica agli archivi operativi, turni o cedolini.
