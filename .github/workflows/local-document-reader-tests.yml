@@ -115,7 +115,7 @@ jobs:
               await taxCard.locator('[data-tax-answer="' + answers[i] + '"]').click();
               await taxCard.locator("[data-tax-next]").click();
             }
-            assert.equal(await taxCard.locator("[data-tax-title]").textContent(), "Guida completata");
+            assert.equal(await taxCard.locator("[data-tax-title]").textContent(), "Guida conclusa · verifiche aperte");
             assert.equal(await taxCard.locator(".tax-assistant-answers").isHidden(), true);
             assert.equal(await taxCard.locator("[data-tax-back]").textContent(), "Rivedi controlli");
             await taxCard.locator("[data-tax-back]").click();
@@ -125,7 +125,7 @@ jobs:
             await taxCard.locator('[data-tax-answer="no"]').click();
             await taxCard.locator("[data-tax-next]").click();
             await taxCard.locator("[data-tax-next]").click();
-            assert.equal(await taxCard.locator("[data-tax-title]").textContent(), "Guida completata");
+            assert.equal(await taxCard.locator("[data-tax-title]").textContent(), "Guida conclusa · verifiche aperte");
             const saved = await taxPage.evaluate(() => JSON.parse(localStorage.getItem("turnigpg.taxAssistant.v1")));
             assert.equal(saved.method, "SPID");
             assert.equal(saved.completed, true);
@@ -137,7 +137,7 @@ jobs:
             await taxPage.reload();
             await taxCard.waitFor({ state: "visible", timeout: 10000 });
             assert.equal(await taxCard.locator('[data-tax-method="SPID"]').getAttribute("aria-pressed"), "true");
-            assert.equal(await taxCard.locator("[data-tax-title]").textContent(), "Guida completata");
+            assert.equal(await taxCard.locator("[data-tax-title]").textContent(), "Guida conclusa · verifiche aperte");
             assert.equal(await taxCard.locator(".tax-assistant-answers").isHidden(), true);
             assert.deepEqual(taxErrors, [], "Errori JavaScript nella guida fiscale.");
             assert.deepEqual(externalRequests, [], "La guida fiscale ha effettuato richieste esterne.");
