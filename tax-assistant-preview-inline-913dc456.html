@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0B57D0">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Anteprima — Assistente dichiarazione dei redditi</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg:#F3F5FC; --card:#FFFFFF; --tx:#1A1C20; --mu:#44474F;
+      --bd:#C4C6D0; --pr:#0B57D0; --pr-tx:#FFFFFF; --soft:#D3E3FD;
+      --soft-tx:#041E49; --sh:0 1px 3px rgba(26,28,32,.14),0 1px 2px rgba(26,28,32,.08);
+    }
+    * { box-sizing:border-box }
+    body { margin:0; background:var(--bg); color:var(--tx); font:400 15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif }
+    header { background:var(--soft); color:var(--soft-tx); padding:18px 20px; border-radius:0 0 24px 24px }
+    header strong { display:block; font-size:19px; font-weight:650 }
+    header small { display:block; margin-top:3px; opacity:.8 }
+    main { width:min(100%,760px); margin:0 auto; padding:16px; display:grid; gap:14px }
+    .notice { padding:12px 14px; border:1px solid var(--bd); border-radius:16px; background:#fff; font-size:13px }
+    .card { background:var(--card); border-radius:22px; padding:18px 20px; box-shadow:var(--sh) }
+    .hint { margin:6px 0; color:var(--mu); font-size:14px }
+    button { font:inherit; cursor:pointer }
+    button:disabled { opacity:.45; cursor:not-allowed }
+    @media(prefers-color-scheme:dark) {
+      :root { color-scheme:dark; --bg:#111318; --card:#1C1F26; --tx:#E3E2E9; --mu:#C4C6D0; --bd:#44474F; --pr:#A8C7FA; --pr-tx:#062E6F; --soft:#0842A0; --soft-tx:#D3E3FD; --sh:none }
+      .notice { background:var(--card) }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Anteprima assistente fiscale</strong>
+    <small>Ambiente di prova separato — non è la dichiarazione ufficiale</small>
+  </header>
+  <main id="pg_consulente">
+    <section class="notice">
+      Questa pagina serve soltanto a provare la guida. Non contiene il tuo archivio, non accede al Cassetto fiscale e non invia dichiarazioni. Le risposte di prova vengono salvate nel browser di questo dispositivo.
+    </section>
+    <section class="card" id="consultantWorkspace">
+      <h2 style="margin:0;font-size:18px">Consulente</h2>
+      <p class="hint">Anteprima autonoma dell'assistente alla dichiarazione precompilata.</p>
+    </section>
+  </main>
+  <script>
+/* Assistente fiscale progressivo: accompagna alla precompilata senza autenticazione interna. */
+(() => {
+  const ROOT_ID = "taxAssistantCard";
+  const PORTAL_URL = "https://infoprecompilata.agenziaentrate.gov.it/portale/accedi-precompilata";
+  const STEPS = [
+    {
+      title: "Redditi",
+      question: "Nella precompilata trovi tutti i redditi che hai ricevuto durante l'anno?",
+      help: "Apri la sezione dei redditi e confrontala con i documenti che possiedi. Considera ogni fonte: lavoro, pensione, prestazioni, attività autonoma, affitti, investimenti o altre entrate. Se hai avuto più datori o più fonti, controllale tutte.",
+      yes: "Bene. Verifica comunque che ogni Certificazione Unica e ogni altra fonte che ti riguarda sia presente e riferita all'anno corretto.",
+      no: "Non modificare ancora nulla. Individua quale reddito manca e cerca il documento presso chi lo ha pagato o nel relativo portale ufficiale.",
+      unsure: "Se non sai quali redditi dovrebbero esserci, parti dai documenti ricevuti durante l'anno e dalle Certificazioni Uniche. Puoi controllare anche Agenzia delle Entrate e INPS.",
+      na: "Se ritieni di non avere altre fonti di reddito, confronta comunque la sezione con i documenti dell'anno prima di proseguire."
+    },
+    {
+      title: "Familiari",
+      question: "Hai verificato i dati dei familiari e le eventuali variazioni dell'anno?",
+      help: "Controlla i dati proposti nella precompilata. Considera eventuali cambiamenti avvenuti durante l'anno e verifica che le informazioni siano corrette per il periodo interessato.",
+      yes: "Bene. Se la situazione è cambiata durante l'anno, verifica che siano riportati correttamente i periodi e i dati richiesti.",
+      no: "Apri la sezione dedicata ai familiari e confronta i dati con la tua situazione reale. Se trovi una differenza, annotala per correggerla sul portale ufficiale.",
+      unsure: "Non dare per scontato che un familiare sia fiscalmente a carico. Controlla le condizioni e i dati richiesti nell'annualità della dichiarazione.",
+      na: "Se non hai familiari da indicare o non ci sono variazioni, verifica che i dati presenti siano coerenti con la tua situazione."
+    },
+    {
+      title: "Spese",
+      question: "Hai controllato le spese indicate nella precompilata e quelle che potrebbero mancare?",
+      help: "Controlla le spese sanitarie e le altre spese proposte. Pensa anche a scuola, assicurazioni, mutuo, affitto e altre spese documentate, se pertinenti. La presenza di una ricevuta non significa automaticamente che la spesa sia detraibile o deducibile.",
+      yes: "Bene. Verifica intestatario, importo, anno e requisiti della singola spesa prima di confermarla.",
+      no: "Raccogli ricevute e attestazioni dell'anno. Confrontale con quanto già presente e segna le voci mancanti da verificare sul portale.",
+      unsure: "Parti dalle spese per cui hai ricevute o attestazioni. L'app non può stabilire la detraibilità senza verificare le regole ufficiali dell'anno.",
+      na: "Se non hai altre spese da segnalare, controlla almeno che quelle già presenti siano corrette e riferite all'anno giusto."
+    },
+    {
+      title: "Altri dati e pagamenti",
+      question: "La tua situazione comprende altri elementi da controllare?",
+      help: "Pensa, se pertinenti, a immobili e terreni, locazioni, redditi esteri o finanziari, crediti, ritenute, versamenti F24 e altri pagamenti. Non devi avere necessariamente queste situazioni: serve solo verificare quelle che ti riguardano.",
+      yes: "Apri le sezioni corrispondenti e confronta i dati con documenti, attestazioni e pagamenti dell'anno.",
+      no: "Se hai verificato che queste situazioni non ti riguardano, puoi proseguire. Se non sei sicuro, consulta i documenti e le sezioni pertinenti.",
+      unsure: "Non selezionare o aggiungere dati a caso. Verifica prima se possiedi immobili, hai ricevuto redditi finanziari o esteri, oppure hai effettuato pagamenti fiscali.",
+      na: "Se nessuna di queste situazioni ti riguarda, puoi proseguire dopo aver verificato i dati già presenti."
+    },
+    {
+      title: "Controllo finale",
+      question: "Hai confrontato il riepilogo della dichiarazione con i documenti e risolto gli avvisi?",
+      help: "Rileggi il riepilogo, controlla eventuali differenze, dati mancanti, duplicati e avvisi. Se un punto non è chiaro, fermati e chiedi chiarimenti prima di confermare.",
+      yes: "Hai completato questa guida. La verifica finale e l'eventuale invio restano sul portale ufficiale dell'Agenzia delle Entrate.",
+      no: "Torna alle sezioni da completare e risolvi gli avvisi direttamente sul portale ufficiale.",
+      unsure: "Non confermare finché non hai capito gli avvisi e le differenze. Per i casi dubbi puoi rivolgerti a un CAF o a un professionista abilitato.",
+      na: "Se non ci sono avvisi e hai verificato i dati, puoi passare alle operazioni finali sul portale ufficiale."
+    }
+  ];
+  const ANSWERS = [
+    ["yes", "Sì, ho controllato"],
+    ["no", "No, devo verificare"],
+    ["unsure", "Non so, devo capire"],
+    ["na", "Non mi riguarda"]
+  ];
+  let method = "";
+  let stepIndex = 0;
+  let completed = false;
+  const answers = Object.create(null);
+  const STORAGE_KEY = "turnigpg.taxAssistant.v1";
+  function persistState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({method,stepIndex,completed,answers:{...answers}})); } catch (_) {}
+  }
+  function restoreState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (!saved || typeof saved !== "object") return;
+      method = ["SPID","CIE","CNS"].includes(saved.method) ? saved.method : "";
+      stepIndex = Number.isInteger(saved.stepIndex) && saved.stepIndex >= 0 && saved.stepIndex < STEPS.length ? saved.stepIndex : 0;
+      if (saved.answers && typeof saved.answers === "object") for (let i=0;i<STEPS.length;i++) if (ANSWERS.some(([key])=>key===saved.answers[i])) answers[i]=saved.answers[i];
+      completed = saved.completed === true && stepIndex === STEPS.length - 1 && !!answers[stepIndex];
+    } catch (_) {}
+  }
+
+  function ensureStyles() {
+    if (document.getElementById("taxAssistantStyles")) return;
+    const style = document.createElement("style");
+    style.id = "taxAssistantStyles";
+    style.textContent = `
+      #pg_consulente .tax-assistant-card{display:grid;gap:15px;margin-top:14px}
+      #pg_consulente .tax-assistant-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+      #pg_consulente .tax-assistant-kicker{font-size:.7rem;font-weight:800;letter-spacing:.08em;color:var(--pr)}
+      #pg_consulente .tax-assistant-head h2{margin:5px 0;font-size:1.25rem}
+      #pg_consulente .tax-assistant-mark{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:14px;background:var(--soft);color:var(--soft-tx);font-weight:900;font-size:22px}
+      #pg_consulente .tax-assistant-access,#pg_consulente .tax-assistant-guide{display:grid;gap:10px}
+      #pg_consulente .tax-assistant-access h3,#pg_consulente .tax-assistant-guide h3{margin:0}
+      #pg_consulente .tax-assistant-methods,#pg_consulente .tax-assistant-answers{display:flex;gap:8px;flex-wrap:wrap}
+      #pg_consulente .tax-assistant-methods button,#pg_consulente .tax-assistant-answers button{min-width:76px;border:1px solid var(--bd);border-radius:13px;background:var(--card);color:var(--tx);font-weight:750;padding:10px 14px;min-height:44px}
+      #pg_consulente .tax-assistant-methods button[aria-pressed=true],#pg_consulente .tax-assistant-answers button[aria-pressed=true]{background:var(--soft);border-color:var(--pr);color:var(--soft-tx)}
+      #pg_consulente .tax-assistant-selected{margin:0;font-size:13px;color:var(--mu)}
+      #pg_consulente .tax-assistant-open{display:inline-flex;justify-content:center;align-items:center;min-height:48px;padding:12px 16px;border-radius:14px;background:var(--pr);color:var(--pr-tx);font-weight:800;text-decoration:none}
+      #pg_consulente .tax-assistant-security,#pg_consulente .tax-assistant-foot,#pg_consulente .tax-assistant-guidance{margin:0;padding:11px 13px;border-radius:13px;background:var(--soft);color:var(--soft-tx);font-size:13px;line-height:1.5}
+      #pg_consulente .tax-assistant-progress{height:7px;border-radius:99px;background:var(--bg);overflow:hidden}
+      #pg_consulente .tax-assistant-progress span{display:block;height:100%;background:var(--pr);transition:width .2s}
+      #pg_consulente .tax-assistant-nav{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+      #pg_consulente .tax-assistant-nav button{min-height:44px;padding:10px 16px}
+      #pg_consulente .tax-assistant-nav .tax-assistant-next{background:var(--pr);color:var(--pr-tx)}
+      #pg_consulente .tax-assistant-question{font-size:1.05rem;font-weight:750;margin:0}
+      #pg_consulente .tax-assistant-help{margin:0;font-size:14px;line-height:1.5}
+      #pg_consulente .tax-assistant-step-label{font-size:12px;color:var(--mu);font-weight:700}
+      @media(max-width:420px){#pg_consulente .tax-assistant-card{padding:14px}#pg_consulente .tax-assistant-open{width:100%;text-align:center}#pg_consulente .tax-assistant-answers{display:grid;grid-template-columns:1fr}#pg_consulente .tax-assistant-answers button{text-align:left}}
+    `;
+    document.head.appendChild(style);
+  }
+
+  function cardMarkup() {
+    return `
+      <section id="${ROOT_ID}" class="card tax-assistant-card" aria-labelledby="taxAssistantTitle">
+        <div class="tax-assistant-head">
+          <div><span class="tax-assistant-kicker">GUIDA ALLA PRECOMPILATA</span>
+            <h2 id="taxAssistantTitle">Assistente dichiarazione dei redditi</h2>
+            <p class="hint">Ti accompagna nella dichiarazione dell'Agenzia delle Entrate. Non devi ricompilare il modello qui.</p>
+          </div>
+          <span class="tax-assistant-mark" aria-hidden="true">€</span>
+        </div>
+        <div class="tax-assistant-access">
+          <h3>Prima di iniziare: come accedi?</h3>
+          <p class="hint">Scegli il metodo che possiedi. L'autenticazione avviene soltanto sul sito ufficiale.</p>
+          <div class="tax-assistant-methods" role="group" aria-label="Metodo di accesso">
+            ${["SPID","CIE","CNS"].map(x=>`<button type="button" data-tax-method="${x}" aria-pressed="false">${x}</button>`).join("")}
+          </div>
+          <p class="tax-assistant-selected" aria-live="polite">Puoi scegliere il metodo ora oppure direttamente sul portale.</p>
+          <a class="tax-assistant-open" href="${PORTAL_URL}" target="_blank" rel="noopener noreferrer">Apri la precompilata sul sito ufficiale ↗</a>
+          <p class="tax-assistant-security">Non inserire SPID, PIN, password o codici OTP nell'app. L'assistente non accede al Cassetto fiscale e non vede la tua dichiarazione.</p>
+        </div>
+        <div class="tax-assistant-guide" aria-live="polite">
+          <div class="tax-assistant-step-label" data-tax-step-label>Passo 1 di ${STEPS.length}</div>
+          <div class="tax-assistant-progress" role="progressbar" aria-label="Avanzamento guida" aria-valuemin="0" aria-valuemax="${STEPS.length}" aria-valuenow="1"><span data-tax-progress style="width:${100/STEPS.length}%"></span></div>
+          <h3 data-tax-title>Redditi</h3>
+          <p class="tax-assistant-question" data-tax-question></p>
+          <p class="tax-assistant-help" data-tax-help></p>
+          <div class="tax-assistant-answers" role="group" aria-label="Risposta"></div>
+          <p class="tax-assistant-guidance" data-tax-guidance hidden aria-live="polite"></p>
+          <div class="tax-assistant-nav">
+            <button type="button" data-tax-back disabled>Indietro</button>
+            <button type="button" class="tax-assistant-next" data-tax-next disabled>Continua</button>
+          </div>
+        </div>
+        <p class="tax-assistant-foot">Le risposte e il punto in cui sei arrivato vengono salvati soltanto su questo dispositivo, per riprendere la guida anche dopo aver chiuso l'app. Non vengono inviati all'Agenzia né a servizi esterni. Per azzerare il percorso, cancella i dati del sito dal browser. Le correzioni, la conferma e l'invio si fanno sul portale ufficiale.</p>
+      </section>`;
+  }
+
+  function renderCompleted(root) {
+    root.querySelector("[data-tax-step-label]").textContent = "Percorso completato";
+    root.querySelector("[data-tax-progress]").style.width = "100%";
+    root.querySelector('[role="progressbar"]').setAttribute("aria-valuenow", String(STEPS.length));
+    root.querySelector("[data-tax-title]").textContent = "Guida completata";
+    root.querySelector("[data-tax-question]").textContent = "Hai attraversato tutti i controlli guidati.";
+    root.querySelector("[data-tax-help]").textContent = "Riapri le sezioni da verificare oppure torna alla precompilata per completare personalmente le operazioni.";
+    root.querySelector(".tax-assistant-answers").hidden = true;
+    const guidance = root.querySelector("[data-tax-guidance]");
+    guidance.hidden = false;
+    guidance.textContent = "Ricorda: la guida non legge né modifica la dichiarazione. Prima di confermare, verifica ogni dato e ogni avviso sul portale ufficiale.";
+    const back = root.querySelector("[data-tax-back]");
+    back.disabled = false;
+    back.textContent = "Rivedi controlli";
+    root.querySelector("[data-tax-next]").hidden = true;
+  }
+
+  function renderStep(root) {
+    const step = STEPS[stepIndex];
+    const answer = answers[stepIndex] || "";
+    root.querySelector("[data-tax-step-label]").textContent = "Passo " + (stepIndex + 1) + " di " + STEPS.length;
+    const progress = root.querySelector("[data-tax-progress]");
+    progress.style.width = ((stepIndex + 1) / STEPS.length * 100) + "%";
+    const bar = root.querySelector('[role="progressbar"]');
+    bar.setAttribute("aria-valuenow", String(stepIndex + 1));
+    root.querySelector("[data-tax-title]").textContent = step.title;
+    root.querySelector("[data-tax-question]").textContent = step.question;
+    root.querySelector("[data-tax-help]").textContent = step.help;
+    const group = root.querySelector(".tax-assistant-answers");
+    group.hidden = false;
+    group.innerHTML = ANSWERS.map(([value,label]) =>
+      `<button type="button" data-tax-answer="${value}" aria-pressed="${String(answer === value)}">${label}</button>`
+    ).join("");
+    const guidance = root.querySelector("[data-tax-guidance]");
+    guidance.hidden = !answer;
+    guidance.textContent = answer ? step[answer] : "";
+    const back = root.querySelector("[data-tax-back]");
+    back.disabled = stepIndex === 0;
+    back.textContent = "Indietro";
+    const next = root.querySelector("[data-tax-next]");
+    next.hidden = false;
+    next.disabled = !answer;
+    next.textContent = stepIndex === STEPS.length - 1 ? "Fine" : "Continua";
+  }
+
+  function mount() {
+    ensureStyles();
+    const page = document.getElementById("pg_consulente");
+    if (!page || document.getElementById(ROOT_ID)) return;
+    const workspace = document.getElementById("consultantWorkspace");
+    if (!workspace || !workspace.parentNode) return;
+    workspace.insertAdjacentHTML("afterend", cardMarkup());
+    const root = document.getElementById(ROOT_ID);
+    root.addEventListener("click", event => {
+      const methodButton = event.target.closest("[data-tax-method]");
+      if (methodButton) {
+        method = methodButton.dataset.taxMethod;
+        root.querySelectorAll("[data-tax-method]").forEach(el => el.setAttribute("aria-pressed", String(el === methodButton)));
+        root.querySelector(".tax-assistant-selected").textContent = "Hai scelto " + method + ". Usa lo stesso metodo quando accedi sul sito dell'Agenzia.";
+        persistState();
+        return;
+      }
+      const answerButton = event.target.closest("[data-tax-answer]");
+      if (answerButton) {
+        answers[stepIndex] = answerButton.dataset.taxAnswer;
+        persistState();
+        renderStep(root);
+        return;
+      }
+      if (event.target.closest("[data-tax-back]") && completed) {
+        completed = false;
+        stepIndex = STEPS.length - 1;
+        persistState();
+        renderStep(root);
+        return;
+      }
+      if (event.target.closest("[data-tax-back]") && stepIndex > 0) {
+        stepIndex--;
+        persistState();
+        renderStep(root);
+        return;
+      }
+      if (event.target.closest("[data-tax-next]") && answers[stepIndex]) {
+        if (stepIndex < STEPS.length - 1) {
+          stepIndex++;
+          persistState();
+          renderStep(root);
+        } else {
+          completed = true;
+          persistState();
+          renderCompleted(root);
+        }
+      }
+    });
+    if (completed) renderCompleted(root);
+    else renderStep(root);
+  }
+
+  restoreState();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, { once: true });
+  else mount();
+  const observer = new MutationObserver(() => mount());
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("pageshow", mount);
+})();
+</script>
+</body>
+</html>
