@@ -9,7 +9,11 @@ try {
   page.on("pageerror", error => errors.push(error.stack || error.message));
   page.on("request", request => requests.push(request.url()));
   await page.goto("http://127.0.0.1:8000/tests/browser/tax-income-map-flow.html", { waitUntil: "load" });
-  await page.getByRole("heading", { name: "Quali entrate hai avuto?" }).waitFor({ state: "visible" });
+  const taxYear = new Date().getFullYear();
+  await page.getByRole("heading", { name: "Di quale anno vuoi occuparti?" }).waitFor({ state: "visible" });
+  await page.locator("#taxIncomeYear").selectOption(String(taxYear));
+  await page.getByRole("button", { name: "Apri o crea il fascicolo" }).click();
+  await page.getByRole("heading", { name: new RegExp("Quali entrate hai avuto nel " + taxYear) }).waitFor({ state: "visible" });
   await page.getByText(/0 fonti inserite/).waitFor({ state: "visible" });
 
   const employment = page.locator(".tax-income-category").filter({ hasText: "Lavoro dipendente o assimilato" });
@@ -32,12 +36,21 @@ try {
   await pension.getByText("Prestazione 1").waitFor({ state: "visible" });
   await page.getByText(/3 fonti inserite in 2 categorie valutate/).waitFor({ state: "visible" });
 
+  await page.locator("#taxIncomeYear").selectOption(String(taxYear - 1));
+  await page.getByRole("button", { name: "Apri o crea il fascicolo" }).click();
+  await page.getByRole("heading", { name: new RegExp("Quali entrate hai avuto nel " + (taxYear - 1)) }).waitFor({ state: "visible" });
+  await page.getByText(/0 fonti inserite/).waitFor({ state: "visible" });
+  await page.locator("#taxIncomeYear").selectOption(String(taxYear));
+  await page.getByRole("button", { name: "Apri o crea il fascicolo" }).click();
+  await page.getByText(/3 fonti inserite in 2 categorie valutate/).waitFor({ state: "visible" });
+
   await page.waitForFunction(() => indexedDB.databases().then(list => list.some(db => db.name === "turnigpg-tax-assistant")));
   const storageState = await page.evaluate(async () => ({
     databases: (await indexedDB.databases()).map(db => db.name),
     localStorage: Object.keys(localStorage)
   }));
   assert.ok(storageState.databases.includes("turnigpg-tax-assistant"));
+  assert.ok(!storageState.localStorage.some(key => key.includes("taxCase")), "Il fascicolo non deve essere salvato in localStorage.");
   assert.ok(!storageState.localStorage.some(key => key.includes("incomeMap")), "La mappa non deve essere salvata in localStorage.");
 
   await page.reload({ waitUntil: "load" });
@@ -56,7 +69,7 @@ try {
 
   assert.deepEqual(errors, [], errors.join("\n"));
   assert.ok(requests.every(url => url.startsWith("http://127.0.0.1:8000/")), "La mappa fiscale ha effettuato richieste esterne.");
-  console.log("PASS — tax income map browser: multiple categories and sources, local IndexedDB persistence, delete, no external requests");
+  console.log("PASS — tax assistant browser: separate annual cases, multi-source income map, IndexedDB persistence, delete, no external requests");
 } finally {
   await browser.close();
 }
