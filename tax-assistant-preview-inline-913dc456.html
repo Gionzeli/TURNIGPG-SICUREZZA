@@ -197,7 +197,10 @@
     root.querySelector("[data-tax-title]").textContent = "Guida completata";
     root.querySelector("[data-tax-question]").textContent = "Hai attraversato tutti i controlli guidati.";
     root.querySelector("[data-tax-help]").textContent = "Riapri le sezioni da verificare oppure torna alla precompilata per completare personalmente le operazioni.";
-    root.querySelector(".tax-assistant-answers").hidden = true;
+    const answerGroup = root.querySelector(".tax-assistant-answers");
+    answerGroup.replaceChildren();
+    answerGroup.hidden = true;
+    answerGroup.setAttribute("aria-hidden", "true");
     const guidance = root.querySelector("[data-tax-guidance]");
     guidance.hidden = false;
     guidance.textContent = "Ricorda: la guida non legge né modifica la dichiarazione. Prima di confermare, verifica ogni dato e ogni avviso sul portale ufficiale.";
@@ -220,6 +223,7 @@
     root.querySelector("[data-tax-help]").textContent = step.help;
     const group = root.querySelector(".tax-assistant-answers");
     group.hidden = false;
+    group.removeAttribute("aria-hidden");
     group.innerHTML = ANSWERS.map(([value,label]) =>
       `<button type="button" data-tax-answer="${value}" aria-pressed="${String(answer === value)}">${label}</button>`
     ).join("");
