@@ -49,6 +49,8 @@ Aggiunti sul branch `tax-assistant-design`:
 - `tests/browser/tax-income-map-flow.html` e `tests/tax-income-map-browser.test.mjs`: fixture e test browser per inserimento di più datori, più categorie, persistenza dopo reload, rimozione e assenza di richieste esterne.
 - `.github/workflows/tax-assistant-phase-a.yml`: workflow CI dedicato.
 
-La guida SPID/CIE/CNS già presente è stata mantenuta. Nessuna modifica al motore del Consulente del lavoro, ai turni, ai cedolini o ai relativi archivi. Non sono stati aggiunti documenti, lettura PDF, calcoli fiscali, accessi automatici o servizi esterni.
+La guida SPID/CIE/CNS già presente è stata mantenuta. I due moduli fiscali sono inclusi nel precache PWA. Nessuna modifica al motore del Consulente del lavoro, ai turni, ai cedolini o ai relativi archivi. Non sono stati aggiunti documenti, lettura PDF, calcoli fiscali, accessi automatici o servizi esterni.
+
+Verifica CI dedicata: `Tax assistant phase A tests` PASS sul commit `eaa0294a19e449dc4d58ae1071625bc15ae38241`; sia i test del modello sia il test browser Playwright sono riusciti. Il test browser copre inserimento di due datori e una prestazione, due categorie simultanee, persistenza dopo reload, rimozione persistente e assenza di richieste esterne.
 
 Nota tecnica: la mappa viene salvata solo nel database IndexedDB fiscale dedicato; non usa localStorage. Se il browser non supporta IndexedDB, i dati restano temporanei nella sessione e viene mostrato un avviso.
