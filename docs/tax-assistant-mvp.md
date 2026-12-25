@@ -55,3 +55,16 @@ I dati della precedente mappa che non avevano un anno associato vengono conserva
 ### Fase B — archivio documenti (incremento locale)
 
 L'archivio conserva PDF e immagini originali nel database fiscale locale, separato dagli archivi di turni e cedolini. Ogni file viene assegnato al fascicolo annuale aperto, classificato manualmente e, se opportuno, collegato a una fonte di reddito. Duplicati identici vengono segnalati; rettifiche e sostituzioni creano versioni collegate senza cancellare l'originale. Nessuna lettura automatica o trasmissione esterna in questa fase.
+
+
+## Fase C — lettura locale e revisione assistita (incremento successivo)
+
+- Lettura su richiesta di PDF con testo incorporato tramite PDF.js; pagine scansionate e immagini tramite OCR italiano Tesseract eseguito nel browser.
+- Il documento viene elaborato da Blob/ArrayBuffer/canvas locali: non viene inviato a servizi OCR o AI remoti. Al primo utilizzo il browser può scaricare dal CDN i moduli PDF.js/Tesseract e i dati linguistici italiani; questo requisito di rete è dichiarato nella UI.
+- Massimo 40 pagine per singola lettura per limitare memoria e tempi; eventuali pagine non lette vengono segnalate.
+- Anteprima del testo estratto e dei campi candidati, con riga di evidenza, pagina e confidenza OCR indicativa.
+- Ogni campo nasce `pending` (da verificare). L'utente può confermarlo, correggerlo o ignorarlo. Nessun campo viene scritto automaticamente nella mappa reddituale e nessuna imposta viene calcolata.
+- Le letture e le verifiche sono conservate localmente in `taxDocumentReads`, database fiscale IndexedDB versione 4; gli originali restano immutati.
+- La lettura non accede ad Agenzia Entrate, Cassetto fiscale, INPS, banche o altri account.
+
+La Fase C non equivale ancora a una dichiarazione fiscale automatica: i campi riconosciuti sono suggerimenti documentali e richiedono sempre confronto con l'originale e conferma umana.
