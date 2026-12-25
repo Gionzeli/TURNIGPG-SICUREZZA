@@ -8,13 +8,38 @@ try {
   const requests = [];
   page.on("pageerror", error => errors.push(error.stack || error.message));
   page.on("request", request => requests.push(request.url()));
+  await page.addInitScript(async () => {
+    const existing = await indexedDB.databases();
+    if (existing.some(db => db.name === "turnigpg-tax-assistant")) return;
+    await new Promise((resolve, reject) => {
+      const request = indexedDB.open("turnigpg-tax-assistant", 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        db.createObjectStore("incomeMaps", { keyPath: "id" });
+      };
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction("incomeMaps", "readwrite");
+        tx.objectStore("incomeMaps").put({
+          id: "income-map-v1", schemaVersion: 1,
+          categories: { employment: { relevance: "yes", sources: [{ id: "legacy-source", label: "Fonte precedente", payerOrInstitution: "", notes: "" }] } }
+        });
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => reject(tx.error);
+      };
+      request.onerror = () => reject(request.error);
+    });
+  });
   await page.goto("http://127.0.0.1:8000/tests/browser/tax-income-map-flow.html", { waitUntil: "load" });
   const taxYear = new Date().getFullYear();
   await page.getByRole("heading", { name: "Di quale anno vuoi occuparti?" }).waitFor({ state: "visible" });
+  await page.locator("[data-tax-legacy-note]").waitFor({ state: "visible" });
+  await page.getByText(/dati della mappa precedente/).waitFor({ state: "visible" });
   await page.locator("#taxIncomeYear").selectOption(String(taxYear));
   await page.getByRole("button", { name: "Apri o crea il fascicolo" }).click();
   await page.getByRole("heading", { name: new RegExp("Quali entrate hai avuto nel " + taxYear) }).waitFor({ state: "visible" });
   await page.getByText(/0 fonti inserite/).waitFor({ state: "visible" });
+  assert.equal(await page.getByText("Fonte precedente").count(), 0, "I dati legacy non devono essere assegnati automaticamente a un anno.");
 
   const employment = page.locator(".tax-income-category").filter({ hasText: "Lavoro dipendente o assimilato" });
   await employment.getByRole("button", { name: "Aggiungi una fonte" }).click();
