@@ -130,7 +130,7 @@ jobs:
             assert.equal(saved.method, "SPID");
             assert.equal(saved.completed, true);
             assert.deepEqual(Object.keys(saved).sort(), ["answers", "completed", "method", "stepIndex"]);
-            assert.deepEqual(Object.values(saved.answers), ["yes", "no", "no", "na", "yes"]);
+            assert.deepEqual(Object.values(saved.answers), ["yes", "no", "unsure", "no", "yes"]);
             const officialLink = taxCard.locator(".tax-assistant-open");
             assert.equal(await officialLink.getAttribute("href"), "https://infoprecompilata.agenziaentrate.gov.it/portale/accedi-precompilata");
             assert.match(await officialLink.getAttribute("rel"), /noopener/);
