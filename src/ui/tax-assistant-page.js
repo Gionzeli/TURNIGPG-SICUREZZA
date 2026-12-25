@@ -17,7 +17,8 @@
       help: "Controlla i dati proposti nella precompilata. Considera eventuali cambiamenti avvenuti durante l'anno e verifica che le informazioni siano corrette per il periodo interessato.",
       yes: "Bene. Se la situazione è cambiata durante l'anno, verifica che siano riportati correttamente i periodi e i dati richiesti.",
       no: "Apri la sezione dedicata ai familiari e confronta i dati con la tua situazione reale. Se trovi una differenza, annotala per correggerla sul portale ufficiale.",
-      unsure: "Non dare per scontato che un familiare sia fiscalmente a carico. Controlla le condizioni e i dati richiesti nell'annualità della dichiarazione."
+      unsure: "Non dare per scontato che un familiare sia fiscalmente a carico. Controlla le condizioni e i dati richiesti nell'annualità della dichiarazione.",
+      na: "Se non hai familiari da indicare o non ci sono variazioni, verifica che i dati presenti siano coerenti con la tua situazione."
     },
     {
       title: "Spese",
@@ -25,7 +26,8 @@
       help: "Controlla le spese sanitarie e le altre spese proposte. Pensa anche a scuola, assicurazioni, mutuo, affitto e altre spese documentate, se pertinenti. La presenza di una ricevuta non significa automaticamente che la spesa sia detraibile o deducibile.",
       yes: "Bene. Verifica intestatario, importo, anno e requisiti della singola spesa prima di confermarla.",
       no: "Raccogli ricevute e attestazioni dell'anno. Confrontale con quanto già presente e segna le voci mancanti da verificare sul portale.",
-      unsure: "Parti dalle spese per cui hai ricevute o attestazioni. L'app non può stabilire la detraibilità senza verificare le regole ufficiali dell'anno."
+      unsure: "Parti dalle spese per cui hai ricevute o attestazioni. L'app non può stabilire la detraibilità senza verificare le regole ufficiali dell'anno.",
+      na: "Se non hai altre spese da segnalare, controlla almeno che quelle già presenti siano corrette e riferite all'anno giusto."
     },
     {
       title: "Altri dati e pagamenti",
@@ -33,7 +35,8 @@
       help: "Pensa, se pertinenti, a immobili e terreni, locazioni, redditi esteri o finanziari, crediti, ritenute, versamenti F24 e altri pagamenti. Non devi avere necessariamente queste situazioni: serve solo verificare quelle che ti riguardano.",
       yes: "Apri le sezioni corrispondenti e confronta i dati con documenti, attestazioni e pagamenti dell'anno.",
       no: "Se hai verificato che queste situazioni non ti riguardano, puoi proseguire. Se non sei sicuro, consulta i documenti e le sezioni pertinenti.",
-      unsure: "Non selezionare o aggiungere dati a caso. Verifica prima se possiedi immobili, hai ricevuto redditi finanziari o esteri, oppure hai effettuato pagamenti fiscali."
+      unsure: "Non selezionare o aggiungere dati a caso. Verifica prima se possiedi immobili, hai ricevuto redditi finanziari o esteri, oppure hai effettuato pagamenti fiscali.",
+      na: "Se nessuna di queste situazioni ti riguarda, puoi proseguire dopo aver verificato i dati già presenti."
     },
     {
       title: "Controllo finale",
@@ -41,13 +44,15 @@
       help: "Rileggi il riepilogo, controlla eventuali differenze, dati mancanti, duplicati e avvisi. Se un punto non è chiaro, fermati e chiedi chiarimenti prima di confermare.",
       yes: "Hai completato questa guida. La verifica finale e l'eventuale invio restano sul portale ufficiale dell'Agenzia delle Entrate.",
       no: "Torna alle sezioni da completare e risolvi gli avvisi direttamente sul portale ufficiale.",
-      unsure: "Non confermare finché non hai capito gli avvisi e le differenze. Per i casi dubbi puoi rivolgerti a un CAF o a un professionista abilitato."
+      unsure: "Non confermare finché non hai capito gli avvisi e le differenze. Per i casi dubbi puoi rivolgerti a un CAF o a un professionista abilitato.",
+      na: "Se non ci sono avvisi e hai verificato i dati, puoi passare alle operazioni finali sul portale ufficiale."
     }
   ];
   const ANSWERS = [
     ["yes", "Sì, ho controllato"],
     ["no", "No, devo verificare"],
-    ["unsure", "Non so / non mi riguarda"]
+    ["unsure", "Non so, devo capire"],
+    ["na", "Non mi riguarda"]
   ];
   let method = "";
   let stepIndex = 0;
@@ -133,6 +138,7 @@
     root.querySelector("[data-tax-question]").textContent = step.question;
     root.querySelector("[data-tax-help]").textContent = step.help;
     const group = root.querySelector(".tax-assistant-answers");
+    group.hidden = false;
     group.innerHTML = ANSWERS.map(([value,label]) =>
       `<button type="button" data-tax-answer="${value}" aria-pressed="${String(answer === value)}">${label}</button>`
     ).join("");
