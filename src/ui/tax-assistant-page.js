@@ -9,7 +9,8 @@
       help: "Apri la sezione dei redditi e confrontala con i documenti che possiedi. Considera ogni fonte: lavoro, pensione, prestazioni, attività autonoma, affitti, investimenti o altre entrate. Se hai avuto più datori o più fonti, controllale tutte.",
       yes: "Bene. Verifica comunque che ogni Certificazione Unica e ogni altra fonte che ti riguarda sia presente e riferita all'anno corretto.",
       no: "Non modificare ancora nulla. Individua quale reddito manca e cerca il documento presso chi lo ha pagato o nel relativo portale ufficiale.",
-      unsure: "Se non sai quali redditi dovrebbero esserci, parti dai documenti ricevuti durante l'anno e dalle Certificazioni Uniche. Puoi controllare anche Agenzia delle Entrate e INPS."
+      unsure: "Se non sai quali redditi dovrebbero esserci, parti dai documenti ricevuti durante l'anno e dalle Certificazioni Uniche. Puoi controllare anche Agenzia delle Entrate e INPS.",
+      na: "Se ritieni di non avere altre fonti di reddito, confronta comunque la sezione con i documenti dell'anno prima di proseguire."
     },
     {
       title: "Familiari",
