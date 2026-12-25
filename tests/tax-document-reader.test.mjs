@@ -49,7 +49,7 @@ test("rebuilds PDF rows from text coordinates and extracts the seven fields with
  ]);
  assert.match(fields[5].evidence,/Addizionale comunale.*118,00/);
 });
-test("extracts seven distinct tax values when PDF.js returns the whole page as one text fragment",()=>{
+test("extracts eight distinct tax values when PDF.js returns the whole page as one text fragment",()=>{
  const flat="Documento di test — assistente fiscale. FACSIMILE FITTIZIO — NON È UNA CERTIFICAZIONE UFFICIALE. CODICE FISCALE XXXYYY00A00X000Z Redditi da lavoro dipendente 24.500,00 Reddito imponibile 23.900,00 Imposta lorda 5.450,00 Ritenute IRPEF 3.820,00 Addizionale regionale 285,00 Addizionale comunale 118,00 Imposta netta 3.820,00";
  const fields=parseTaxDocumentText(flat,{documentType:"cu",method:"testo PDF"});
  assert.deepEqual(fields.map(field=>[field.type,field.value]),[
