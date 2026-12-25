@@ -20,6 +20,13 @@ test("il manifest PWA contiene solo asset locali esistenti", () => {
   assert.deepEqual(missing, [], "Asset mancanti nella cache PWA");
 });
 
+test("il modulo dell'assistente fiscale è precaricato per l'uso PWA", () => {
+  assert.ok(
+    precacheAssets().some(asset => asset.split("?")[0].replace(/^\.\//, "") === "src/ui/tax-assistant-page.js"),
+    "Modulo fiscale assente dal precache PWA"
+  );
+});
+
 test("tutti gli import locali diretti dell'app sono precaricati", () => {
   const assets = new Set(precacheAssets().map(asset => asset.split("?")[0].replace(/^\.\//, "")));
   const imports = [...html.matchAll(/(?:import\(\s*|from\s*)["']\.\/([^"']+)["']/g)]
