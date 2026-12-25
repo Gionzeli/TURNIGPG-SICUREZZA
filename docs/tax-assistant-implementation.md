@@ -78,3 +78,14 @@ Aggiunto il modulo indipendente `src/ui/tax-document-vault.js`, montato dopo la 
 L'importazione consente PDF/JPG/PNG/WebP fino a 25 MB. Controlla estensione, MIME e firma binaria, genera un hash SHA-256 locale, rileva duplicati identici e conserva il Blob originale. Classificazione e collegamento alla fonte sono scelti dall'utente. Una rettifica crea una nuova versione collegata, senza sovrascrivere l'originale precedente. Eliminazione protetta da conferma; download della copia archiviata.
 
 Non è stata implementata estrazione del testo, OCR, lettura automatica, calcolo, rete, sincronizzazione o AI. I file restano sul dispositivo. La UI mostra lo stato "non letto" per evitare di suggerire che i dati siano già stati analizzati.
+
+
+## Fase C — lettura locale e revisione assistita
+
+Il lettore fiscale è separato dal lettore dei turni e dal lettore dei cedolini. `src/core/tax/tax-document-reader.mjs` estrae il testo dei PDF con PDF.js e usa OCR italiano Tesseract per immagini e pagine PDF scansionate. I file vengono passati al motore come Blob/ArrayBuffer/canvas locali: non sono caricati a un servizio OCR remoto. Il motore e i relativi asset linguistici possono essere scaricati dal CDN al primo utilizzo; l'interfaccia lo dichiara prima della lettura. Per limitare memoria e tempi, vengono elaborate al massimo 40 pagine per operazione.
+
+Il riconoscimento propone soltanto campi testuali con la relativa riga di evidenza, pagina e confidenza OCR indicativa. Non calcola imposte, non presume che un importo sia corretto e non aggiorna automaticamente la mappa dei redditi. Ogni proposta resta `Da verificare` finché l'utente non la conferma, la corregge o la ignora. Il testo completo estratto è consultabile nell'anteprima.
+
+`src/core/tax/tax-document-review-storage.mjs` conserva letture e revisioni umane in un nuovo store IndexedDB `taxDocumentReads`; la versione del database passa da 3 a 4 senza cancellare i fascicoli, le mappe o i file originali. Le revisioni sono collegate al documento e al fascicolo. L'originale non viene modificato.
+
+La lettura può richiedere connessione al primo utilizzo per scaricare PDF.js/Tesseract e il modello linguistico italiano. Se i componenti non sono disponibili, la lettura si interrompe senza modificare il documento originale. Nessun accesso automatico ad Agenzia Entrate, Cassetto fiscale, banche o altri account.

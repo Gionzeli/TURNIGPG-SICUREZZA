@@ -13,6 +13,7 @@ on:
       - "tests/tax-income-map.test.mjs"
       - "tests/tax-case.test.mjs"
       - "tests/tax-document.test.mjs"
+      - "tests/tax-document-reader.test.mjs"
       - "tests/tax-document-browser.test.mjs"
       - "tests/browser/tax-document-flow.html"
       - "tests/browser/tax-income-map-flow.html"
