@@ -1,0 +1,132 @@
+/* Lettura fiscale locale: PDF.js e OCR italiano lavorano sui byte già presenti nel dispositivo.
+   Il file viene passato a PDF.js come ArrayBuffer/Blob, mai come URL o richiesta HTTP. */
+const PDFJS_VERSION = "4.10.38";
+const TESS_VERSION = "5.1.1";
+const PDFJS_BASE = "https://cdn.jsdelivr.net/npm/pdfjs-dist@" + PDFJS_VERSION + "/build/";
+const TESS_BASE = "https://cdn.jsdelivr.net/npm/tesseract.js@" + TESS_VERSION + "/dist/";
+let pdfModulePromise;
+async function loadPdfJs() {
+  if (!pdfModulePromise) pdfModulePromise = import(PDFJS_BASE + "pdf.min.mjs").then(pdf => {
+    pdf.GlobalWorkerOptions.workerSrc = PDFJS_BASE + "pdf.worker.min.mjs";
+    return pdf;
+  });
+  return pdfModulePromise;
+}
+const FIELD_RULES = [
+  ["tax_code","Codice fiscale",/\bCODICE\s+FISCALE\b\s*[:\-]?\s*([A-Z0-9]{11,16})/i],
+  ["tax_year","Anno d’imposta",/\b(?:ANNO|PERIODO)\s+(?:D['’]IMPOSTA|DI\s+IMPOSTA)\b[^\d]{0,20}(20\d{2})/i],
+  ["gross_income","Reddito complessivo",/\bREDDITO\s+COMPLESSIVO\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
+  ["employment_income","Redditi da lavoro dipendente",/\b(?:REDDITI?\s+DI\s+LAVORO\s+DIPENDENTE|LAVORO\s+DIPENDENTE)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
+  ["taxable_income","Imponibile fiscale",/\bIMPONIBILE\s+FISCALE\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
+  ["social_security_base","Imponibile previdenziale",/\bIMPONIBILE\s+PREVIDENZIALE\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
+  ["withholding","Ritenute IRPEF",/\b(?:RITENUTE?\s+IRPEF|IRPEF\s+TRATTENUTA)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
+  ["gross_tax","Imposta lorda",/\bIMPOSTA\s+LORDA\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
+  ["net_tax","Imposta netta",/\bIMPOSTA\s+NETTA\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
+  ["regional_tax","Addizionale regionale",/\bADDIZIONALE\s+REGIONALE\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
+  ["municipal_tax","Addizionale comunale",/\bADDIZIONALE\s+COMUNALE\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
+  ["gross_fees","Compensi / ricavi",/\b(?:TOTALE\s+COMPENSI|TOTALE\s+RICAVI)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
+  ["rent_income","Canone / reddito da locazione",/\b(?:CANONE\s+DI\s+LOCAZIONE|REDDITO\s+DA\s+LOCAZIONE)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
+  ["interest_income","Interessi / proventi finanziari",/\b(?:INTERESSI\s+ATTIVI|PROVENTI\s+FINANZIARI|DIVIDENDI)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
+  ["expense_total","Totale spese / oneri",/\b(?:TOTALE\s+SPESE|TOTALE\s+ONERI\s+DEDUCIBILI|TOTALE\s+ONERI\s+DETRAIBILI)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i]
+];
+const cleanLine = value => String(value || "").replace(/\u00a0/g," ").replace(/[\t ]+/g," ").trim();
+export function parseTaxDocumentText(value, { page = 1, confidence = 100 } = {}) {
+  const text = String(value || "").slice(0,200000);
+  const fields = [];
+  const seen = new Set();
+  const lines = text.split(/\r?\n/).map(cleanLine).filter(Boolean);
+  lines.forEach((line,index) => {
+    for (const [type,label,pattern] of FIELD_RULES) {
+      const match = pattern.exec(line);
+      if (!match) continue;
+      const key = type + ":" + page + ":" + index;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      fields.push({
+        id: key, type, label, value: String(match[1] || "").trim(),
+        evidence: line.slice(0,500), page,
+        confidence: Math.max(0,Math.min(100,Math.round(Number(confidence) || 0))),
+        status:"pending", confirmedValue:null
+      });
+    }
+  });
+  return fields;
+}
+function report(status, message) { if (status) status.textContent = message; }
+async function makeOcrWorker(status) {
+  const { createWorker } = await import(TESS_BASE + "tesseract.esm.min.js");
+  return createWorker("ita",1,{
+    workerPath:TESS_BASE+"worker.min.js",
+    corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@"+TESS_VERSION+"/tesseract-core.wasm.js",
+    langPath:"https://tessdata.projectnaptha.com/4.0.0",
+    logger:message=>{
+      if (message?.status==="recognizing text") report(status,"OCR italiano sul dispositivo: "+Math.round((message.progress||0)*100)+"%");
+      else if (message?.status==="loading language traineddata") report(status,"Preparazione del riconoscimento italiano…");
+    }
+  });
+}
+async function recognizeCanvas(worker, canvas) {
+  const result = await worker.recognize(canvas);
+  return { text:result.data?.text || "", confidence:Number(result.data?.confidence)||0 };
+}
+async function readPdf(file,status,limits={}) {
+  const pdfjs = await loadPdfJs();
+  const bytes = await file.arrayBuffer();
+  const loading = pdfjs.getDocument({data:bytes, isEvalSupported:false, useSystemFonts:true});
+  const pdf = await loading.promise;
+  const maxPages = Math.max(1,Math.min(40,Number(limits.maxPages)||40));
+  const pageCount = pdf.numPages;
+  const selectedCount = Math.min(pageCount,maxPages);
+  const pages = [];
+  let worker = null;
+  let ocrPages = 0;
+  try {
+    for (let number=1;number<=selectedCount;number++) {
+      report(status,"Lettura locale PDF: pagina "+number+" di "+selectedCount+"…");
+      const page = await pdf.getPage(number);
+      const content = await page.getTextContent();
+      const pageText = (content.items||[]).map(item=>item.str||"").join(" ").replace(/[\t ]+/g," ").trim();
+      if (pageText.replace(/\s/g,"").length>=24) {
+        pages.push({page:number,text:pageText,confidence:100,method:"testo PDF"});
+        continue;
+      }
+      if (!worker) worker = await makeOcrWorker(status);
+      const viewport = page.getViewport({scale:Math.min(2,1800/Math.max(page.view[2]-page.view[0],page.view[3]-page.view[1]))});
+      const canvas = document.createElement("canvas");
+      canvas.width=Math.ceil(viewport.width); canvas.height=Math.ceil(viewport.height);
+      const context=canvas.getContext("2d",{willReadFrequently:true});
+      await page.render({canvasContext:context,viewport}).promise;
+      const recognized=await recognizeCanvas(worker,canvas);
+      pages.push({page:number,text:recognized.text,confidence:recognized.confidence,method:"OCR locale"});
+      ocrPages++;
+      canvas.width=canvas.height=1;
+    }
+  } finally {
+    if(worker) await worker.terminate();
+    await pdf.destroy();
+  }
+  return {pages,pageCount,selectedCount,ocrPages,method:ocrPages?"testo PDF + OCR locale":"testo PDF"};
+}
+export async function readTaxDocument(file,status,options={}) {
+  if (!(file instanceof Blob) || !file.size) throw new Error("Documento vuoto o non valido.");
+  const name=String(file.name||"").toLowerCase();
+  const mime=file.type||"";
+  let result;
+  if (mime==="application/pdf" || name.endsWith(".pdf")) result=await readPdf(file,status,options);
+  else if (/^(image\/(jpeg|png|webp))$/.test(mime) || /\.(jpe?g|png|webp)$/.test(name)) {
+    const worker=await makeOcrWorker(status);
+    try {
+      const recognized=await worker.recognize(file);
+      result={pages:[{page:1,text:recognized.data?.text||"",confidence:Number(recognized.data?.confidence)||0,method:"OCR locale"}],pageCount:1,selectedCount:1,ocrPages:1,method:"OCR locale"};
+    } finally { await worker.terminate(); }
+  } else throw new Error("Formato non supportato per la lettura locale.");
+  const fields=result.pages.flatMap(page=>parseTaxDocumentText(page.text,{page:page.page,confidence:page.confidence}));
+  const fullText=result.pages.map(page=>"Pagina "+page.page+"\n"+page.text).join("\n\n").slice(0,200000);
+  const warnings=[];
+  if(result.selectedCount<result.pageCount) warnings.push("Sono state lette le prime "+result.selectedCount+" pagine su "+result.pageCount+" per contenere l'uso della memoria. Le pagine restanti non sono state analizzate.");
+  if(!fullText.trim()) warnings.push("Non è stato riconosciuto testo leggibile. Potrebbe essere necessario consultare l'originale o inserire i dati manualmente.");
+  if(!fields.length) warnings.push("Nessun campo fiscale standard è stato riconosciuto con sufficiente evidenza. Il testo resta consultabile, ma non sono stati dedotti importi.");
+  report(status,"Lettura terminata sul dispositivo. Controlla ogni proposta prima di confermarla.");
+  return {schemaVersion:1,method:result.method,pageCount:result.pageCount,readPages:result.selectedCount,ocrPages:result.ocrPages,text:fullText,fields,warnings,readAt:new Date().toISOString()};
+}
+export const __test={parseTaxDocumentText,FIELD_RULES};
