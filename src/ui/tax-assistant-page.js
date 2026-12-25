@@ -6,6 +6,7 @@ import {
   addIncomeSource,
   removeIncomeSource
 } from "../core/tax/income-map.mjs";
+import { loadIncomeMap, saveIncomeMap } from "../core/tax/income-map-storage.mjs";
 /* Assistente fiscale progressivo: accompagna alla precompilata senza autenticazione interna. */
 (() => {
   const ROOT_ID = "taxAssistantCard";
@@ -68,7 +69,6 @@ import {
   let completed = false;
   const answers = Object.create(null);
   const STORAGE_KEY = "turnigpg.taxAssistant.v1";
-  const INCOME_STORAGE_KEY = "turnigpg.taxAssistant.incomeMap.v1";
   let incomeMap = createIncomeMap();
   function persistState() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify({method,stepIndex,completed,answers:{...answers}})); } catch (_) {}
@@ -84,13 +84,16 @@ import {
     } catch (_) {}
   }
 
-  function restoreIncomeMap() {
-    try { incomeMap = normalizeIncomeMap(JSON.parse(localStorage.getItem(INCOME_STORAGE_KEY) || "null")); } catch (_) { incomeMap = createIncomeMap(); }
-  }
-  function persistIncomeMap() {
-    try { localStorage.setItem(INCOME_STORAGE_KEY, JSON.stringify(incomeMap)); } catch (_) {
+  async function persistIncomeMap() {
+    try {
+      await saveIncomeMap(incomeMap);
       const status = document.querySelector("[data-tax-income-status]");
-      if (status) status.textContent = "Salvataggio locale non disponibile: le modifiche restano solo finché la pagina rimane aperta.";
+      if (status) status.textContent = "Informazioni salvate nell’archivio fiscale locale di questo dispositivo.";
+      return true;
+    } catch (error) {
+      const status = document.querySelector("[data-tax-income-status]");
+      if (status) status.textContent = error.message + " Le modifiche correnti restano disponibili solo finché la pagina rimane aperta.";
+      return false;
     }
   }
   function ensureStyles() {
@@ -270,10 +273,12 @@ import {
     next.textContent = stepIndex === STEPS.length - 1 ? "Fine" : "Continua";
   }
 
-  function mount() {
+  let mounting = false;
+  async function mount() {
     ensureStyles();
     const page = document.getElementById("pg_consulente");
-    if (!page || document.getElementById(ROOT_ID)) return;
+    if (!page || document.getElementById(ROOT_ID) || mounting) return;
+    mounting = true;
     const workspace = document.getElementById("consultantWorkspace");
     if (!workspace || !workspace.parentNode) return;
     workspace.insertAdjacentHTML("afterend", cardMarkup());
@@ -286,6 +291,8 @@ import {
       if (selectedLabel) selectedLabel.textContent = "Hai scelto " + method + ". Usa lo stesso metodo quando accedi sul sito dell’Agenzia.";
     }
     const incomeRoot = document.getElementById("taxIncomeMapCard");
+    try { incomeMap = await loadIncomeMap(); }
+    catch (error) { incomeRoot.querySelector("[data-tax-income-status]").textContent = error.message + " La mappa sarà disponibile solo in questa sessione."; }
     renderIncomeMap(incomeRoot);
     incomeRoot.addEventListener("click", event => {
       const relevance = event.target.closest("[data-tax-income-relevance]");
@@ -356,10 +363,10 @@ import {
     });
     if (completed) renderCompleted(root);
     else renderStep(root);
+    mounting = false;
   }
 
   restoreState();
-  restoreIncomeMap();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, { once: true });
   else mount();
   const observer = new MutationObserver(() => mount());
