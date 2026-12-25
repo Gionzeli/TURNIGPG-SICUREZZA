@@ -191,7 +191,7 @@ import { listTaxCases, getCurrentTaxCase, openTaxCase } from "../core/tax/tax-ca
 
   function annualityMarkup() {
     const currentYear = new Date().getFullYear();
-    const options = Array.from({length: 11}, (_, i) => currentYear - i).map(year => `<option value="${year}"${year === currentYear ? " selected" : ""}>Redditi ${year} · dichiarazione ${year + 1}</option>`).join("");
+    const options = Array.from({length: currentYear - 1999}, (_, i) => currentYear - i).map(year => `<option value="${year}"${year === currentYear ? " selected" : ""}>Redditi ${year} · dichiarazione ${year + 1}</option>`).join("");
     return `<section id="taxAnnualityCard" class="card tax-annuality" aria-labelledby="taxAnnualityTitle">
       <span class="tax-assistant-kicker">FASE B · FASCICOLO FISCALE LOCALE</span>
       <h2 id="taxAnnualityTitle">Di quale anno vuoi occuparti?</h2>
@@ -331,7 +331,9 @@ import { listTaxCases, getCurrentTaxCase, openTaxCase } from "../core/tax/tax-ca
     const incomeRoot = document.getElementById("taxIncomeMapCard");
     const annualityRoot = document.getElementById("taxAnnualityCard");
     try {
-      const [legacyMap, cases, currentCase] = await Promise.all([loadIncomeMap(), listTaxCases(), getCurrentTaxCase()]);
+      const legacyMap = await loadIncomeMap();
+      const cases = await listTaxCases();
+      const currentCase = await getCurrentTaxCase();
       const legacyCount = Object.values(legacyMap.categories).reduce((sum, item) => sum + item.sources.length, 0);
       if (legacyCount) {
         const note = annualityRoot.querySelector("[data-tax-legacy-note]");
