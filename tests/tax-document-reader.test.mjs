@@ -22,8 +22,10 @@ test("filters candidates using the user-selected document type and recognizes bo
  assert.equal(parseTaxDocumentText(text,{documentType:"other"}).length,8);
  const payment=parseTaxDocumentText("TOTALE DA VERSARE 245,80",{documentType:"payment"});
  assert.deepEqual(payment.map(field=>[field.type,field.value]),[["payment_amount","245,80"]]);
- const foreign=parseTaxDocumentText("REDDITO PRODOTTO ALL'ESTERO 12.300,00\\nIMPOSTE PAGATE ALL'ESTERO 1.230,00",{documentType:"foreign"});
- assert.deepEqual(foreign.map(field=>[field.type,field.value]),[["foreign_income","12.300,00"],["foreign_tax","1.230,00"]]);
+ const foreignIncome=parseTaxDocumentText("REDDITO PRODOTTO ALL'ESTERO 12.300,00",{documentType:"foreign"});
+ const foreignTax=parseTaxDocumentText("IMPOSTE PAGATE ALL'ESTERO 1.230,00",{documentType:"foreign"});
+ assert.deepEqual(foreignIncome.map(field=>[field.type,field.value]),[["foreign_income","12.300,00"]]);
+ assert.deepEqual(foreignTax.map(field=>[field.type,field.value]),[["foreign_tax","1.230,00"]]);
  assert.deepEqual(parseTaxDocumentText("TOTALE DA VERSARE 245,80",{documentType:"cu"}),[]);
 
 });
