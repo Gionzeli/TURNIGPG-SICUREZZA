@@ -41,12 +41,21 @@ export function buildPdfTextLines(items = []) {
   if (!positioned.every(item => Number.isFinite(item.x) && Number.isFinite(item.y))) {
     return cleanLine(positioned.map(item => item.text).join(" "));
   }
-  positioned.sort((a,b) => Math.abs(b.y-a.y) > 2.5 ? b.y-a.y : a.x-b.x || a.index-b.index);
+  // Prima si ordina esclusivamente per coordinata verticale: il vecchio
+  // comparatore mescolava l'asse X e Y e non rispettava la transitività di sort,
+  // accorpando talvolta importi appartenenti a righe fiscali diverse.
+  positioned.sort((a,b) => b.y-a.y || a.x-b.x || a.index-b.index);
   const rows=[];
   for(const item of positioned){
-    let row=rows.find(candidate=>Math.abs(candidate.y-item.y)<=2.5);
+    let row=null;
+    let bestDistance=Infinity;
+    for(const candidate of rows){
+      const distance=Math.abs(candidate.y-item.y);
+      if(distance<=2.5 && distance<bestDistance){row=candidate;bestDistance=distance;}
+    }
     if(!row){row={y:item.y,items:[]};rows.push(row);}
     row.items.push(item);
+    row.y=row.items.reduce((sum,current)=>sum+current.y,0)/row.items.length;
   }
   return rows.sort((a,b)=>b.y-a.y).map(row=>row.items.sort((a,b)=>a.x-b.x || a.index-b.index).map(item=>item.text).join(" ")).map(cleanLine).filter(Boolean).join("\n");
 }
@@ -54,7 +63,12 @@ export function parseTaxDocumentText(value, { page = 1, confidence = 100, docume
   const text = String(value || "").slice(0,200000);
   const fields = [];
   const seen = new Set();
-  const lines = text.split(/\r?\n/).map(cleanLine).filter(Boolean);
+  // Alcuni PDF consegnano una pagina come un unico frammento di testo,
+  // senza ritorni a capo. Separiamo le etichette fiscali note prima del parsing,
+  // così l'evidenza di ogni campo non diventa l'intera pagina e un importo non
+  // viene associato all'etichetta precedente per semplice vicinanza testuale.
+  const labelBoundary = /(?=\b(?:CODICE\s+FISCALE|ANNO\s+D['’]IMPOSTA|PERIODO\s+(?:D['’]IMPOSTA|DI\s+IMPOSTA)|REDDITO\s+COMPLESSIVO|REDDITI?\s+(?:DI|DA)\s+LAVORO\s+DIPENDENTE|REDDITO\s+IMPONIBILE|(?<!REDDITO\s)IMPONIBILE(?:\s+FISCALE|\s+PREVIDENZIALE)?|RITENUTE?\s+IRPEF|IRPEF\s+TRATTENUTA|IMPOSTA\s+(?:LORDA|NETTA)|ADDIZIONALE\s+(?:REGIONALE|COMUNALE)|TOTALE\s+(?:DA\s+VERSARE|VERSAMENTO|COMPENSI|RICAVI|SPESE|ONERI)|IMPORTO\s+A\s+DEBITO|REDDITO\s+(?:PRODOTTO\s+)?ALL['’]ESTERO|REDDITI?\s+ESTERI|IMPOSTE?\s+PAGATE\s+ALL['’]ESTERO|IMPOSTA\s+ESTERA|CANONE\s+DI\s+LOCAZIONE|REDDITO\s+DA\s+LOCAZIONE|INTERESSI\s+ATTIVI|PROVENTI\s+FINANZIARI|DIVIDENDI)\b)/gi;
+  const lines = text.replace(labelBoundary,"\n").split(/\r?\n/).map(cleanLine).filter(Boolean);
   lines.forEach((line,index) => {
     for (const [type,label,pattern,allowedTypes] of FIELD_RULES) {
       if (documentType && !allowedTypes.includes(documentType)) continue;

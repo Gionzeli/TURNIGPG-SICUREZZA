@@ -49,6 +49,18 @@ test("rebuilds PDF rows from text coordinates and extracts the seven fields with
  ]);
  assert.match(fields[5].evidence,/Addizionale comunale.*118,00/);
 });
+test("extracts eight distinct tax values when PDF.js returns the whole page as one text fragment",()=>{
+ const flat="Documento di test — assistente fiscale. FACSIMILE FITTIZIO — NON È UNA CERTIFICAZIONE UFFICIALE. CODICE FISCALE XXXYYY00A00X000Z Redditi da lavoro dipendente 24.500,00 Reddito imponibile 23.900,00 Imposta lorda 5.450,00 Ritenute IRPEF 3.820,00 Addizionale regionale 285,00 Addizionale comunale 118,00 Imposta netta 3.820,00";
+ const fields=parseTaxDocumentText(flat,{documentType:"cu",method:"testo PDF"});
+ assert.deepEqual(fields.map(field=>[field.type,field.value]),[
+  ["tax_code","XXXYYY00A00X000Z"],["employment_income","24.500,00"],["taxable_income","23.900,00"],
+  ["gross_tax","5.450,00"],["withholding","3.820,00"],["regional_tax","285,00"],
+  ["municipal_tax","118,00"],["net_tax","3.820,00"]
+ ]);
+ assert.ok(fields.every(field=>field.evidence.length<100),"Ogni evidenza deve contenere la sola voce, non l'intera pagina");
+ assert.doesNotMatch(fields.find(field=>field.type==="employment_income").evidence,/Reddito imponibile/i);
+ assert.match(fields.find(field=>field.type==="municipal_tax").evidence,/Addizionale comunale.*118,00/i);
+});
 test("does not invent values when labels have no amount",()=>{
  assert.deepEqual(parseTaxDocumentText("REDDITO COMPLESSIVO\nTotale non disponibile"),[]);
 });
