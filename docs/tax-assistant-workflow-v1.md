@@ -272,4 +272,4 @@ La prima implementazione della Fase A è presente nel branch `tax-assistant-desi
 
 La versione IndexedDB 1 contiene soltanto la mappa delle entrate; le successive fasi potranno aggiungere object store dedicati con una migrazione di versione esplicita. Se IndexedDB non è disponibile, l'interfaccia avvisa che le modifiche correnti restano limitate alla sessione e non finge di averle salvate.
 
-Test dedicati aggiunti: modello multi-fonte e flusso browser con persistenza locale, rimozione, ricaricamento e controllo delle richieste esterne. L'esito effettivo della CI deve essere verificato dopo il push; la presenza dei test non equivale a un risultato PASS.
+Test dedicati aggiunti: modello multi-fonte e flusso browser con persistenza locale, rimozione, ricaricamento e controllo delle richieste esterne. Esito CI verificato: workflow `Tax assistant phase A tests` completato con successo sul commit `eaa0294a19e449dc4d58ae1071625bc15ae38241` (test modello e test browser).
