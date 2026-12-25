@@ -38,3 +38,9 @@ Una pagina semplice con: breve spiegazione, scelta SPID/CIE/CNS, pulsante per ap
 
 ## Criterio di completamento
 L'utente riesce ad aprire la precompilata con la propria modalità di accesso, capire cosa controllare, seguire una checklist chiara e tornare al portale per completare personalmente la dichiarazione.
+
+## Estensione Fase A — mappa multi-fonte
+
+Il branch di sviluppo contiene ora un primo percorso per dichiarare le fonti di reddito: otto categorie non preselezionate, più fonti ripetibili per categoria, più categorie contemporanee e stati distinti per "non so", "verifico dopo" e "non mi riguarda". La mappa viene conservata nell'IndexedDB fiscale dedicato, distinto dagli archivi turni e cedolini. Non vengono ancora raccolti documenti o importi e non vengono eseguiti calcoli fiscali.
+
+Questa estensione è ancora in sviluppo sul branch dedicato: non è stata integrata in `main` né distribuita nell'app pubblicata.
