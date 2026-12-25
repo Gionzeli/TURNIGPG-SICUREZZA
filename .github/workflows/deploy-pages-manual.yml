@@ -2,9 +2,6 @@ name: Deploy PWA to GitHub Pages (solo pubblicazione)
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - tax-assistant-design
 
 permissions:
   contents: read
@@ -18,7 +15,7 @@ concurrency:
 jobs:
   deploy:
     environment:
-      name: tax-assistant-preview
+      name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
