@@ -13,30 +13,31 @@ async function loadPdfJs() {
   return pdfModulePromise;
 }
 const FIELD_RULES = [
-  ["tax_code","Codice fiscale",/\bCODICE\s+FISCALE\b\s*[:\-]?\s*([A-Z0-9]{11,16})/i],
-  ["tax_year","Anno d’imposta",/\b(?:ANNO|PERIODO)\s+(?:D['’]IMPOSTA|DI\s+IMPOSTA)\b[^\d]{0,20}(20\d{2})/i],
-  ["gross_income","Reddito complessivo",/\bREDDITO\s+COMPLESSIVO\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
-  ["employment_income","Redditi da lavoro dipendente",/\b(?:REDDITI?\s+DI\s+LAVORO\s+DIPENDENTE|LAVORO\s+DIPENDENTE)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
-  ["taxable_income","Imponibile fiscale",/\bIMPONIBILE\s+FISCALE\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
-  ["social_security_base","Imponibile previdenziale",/\bIMPONIBILE\s+PREVIDENZIALE\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
-  ["withholding","Ritenute IRPEF",/\b(?:RITENUTE?\s+IRPEF|IRPEF\s+TRATTENUTA)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
-  ["gross_tax","Imposta lorda",/\bIMPOSTA\s+LORDA\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
-  ["net_tax","Imposta netta",/\bIMPOSTA\s+NETTA\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
-  ["regional_tax","Addizionale regionale",/\bADDIZIONALE\s+REGIONALE\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
-  ["municipal_tax","Addizionale comunale",/\bADDIZIONALE\s+COMUNALE\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
-  ["gross_fees","Compensi / ricavi",/\b(?:TOTALE\s+COMPENSI|TOTALE\s+RICAVI)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
-  ["rent_income","Canone / reddito da locazione",/\b(?:CANONE\s+DI\s+LOCAZIONE|REDDITO\s+DA\s+LOCAZIONE)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
-  ["interest_income","Interessi / proventi finanziari",/\b(?:INTERESSI\s+ATTIVI|PROVENTI\s+FINANZIARI|DIVIDENDI)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i],
-  ["expense_total","Totale spese / oneri",/\b(?:TOTALE\s+SPESE|TOTALE\s+ONERI\s+DEDUCIBILI|TOTALE\s+ONERI\s+DETRAIBILI)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i]
+  ["tax_code","Codice fiscale",/\bCODICE\s+FISCALE\b\s*[:\-]?\s*([A-Z0-9]{11,16})/i,["cu","payroll","pension","self_employment","property","financial","expense","payment","foreign","other"]],
+  ["tax_year","Anno d’imposta",/\b(?:ANNO|PERIODO)\s+(?:D['’]IMPOSTA|DI\s+IMPOSTA)\b[^\d]{0,20}(20\d{2})/i,["cu","payroll","pension","self_employment","property","financial","expense","payment","foreign","other"]],
+  ["gross_income","Reddito complessivo",/\bREDDITO\s+COMPLESSIVO\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","other"]],
+  ["employment_income","Redditi da lavoro dipendente",/\b(?:REDDITI?\s+DI\s+LAVORO\s+DIPENDENTE|LAVORO\s+DIPENDENTE)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","other"]],
+  ["taxable_income","Imponibile fiscale",/\bIMPONIBILE\s+FISCALE\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["payroll","pension","cu","other"]],
+  ["social_security_base","Imponibile previdenziale",/\bIMPONIBILE\s+PREVIDENZIALE\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["payroll","pension","other"]],
+  ["withholding","Ritenute IRPEF",/\b(?:RITENUTE?\s+IRPEF|IRPEF\s+TRATTENUTA)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","payroll","pension","self_employment","other"]],
+  ["gross_tax","Imposta lorda",/\bIMPOSTA\s+LORDA\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","other"]],
+  ["net_tax","Imposta netta",/\bIMPOSTA\s+NETTA\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","other"]],
+  ["regional_tax","Addizionale regionale",/\bADDIZIONALE\s+REGIONALE\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","payroll","pension","other"]],
+  ["municipal_tax","Addizionale comunale",/\bADDIZIONALE\s+COMUNALE\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","payroll","pension","other"]],
+  ["gross_fees","Compensi / ricavi",/\b(?:TOTALE\s+COMPENSI|TOTALE\s+RICAVI)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["self_employment","other"]],
+  ["rent_income","Canone / reddito da locazione",/\b(?:CANONE\s+DI\s+LOCAZIONE|REDDITO\s+DA\s+LOCAZIONE)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["property","other"]],
+  ["interest_income","Interessi / proventi finanziari",/\b(?:INTERESSI\s+ATTIVI|PROVENTI\s+FINANZIARI|DIVIDENDI)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["financial","other"]],
+  ["expense_total","Totale spese / oneri",/\b(?:TOTALE\s+SPESE|TOTALE\s+ONERI\s+DEDUCIBILI|TOTALE\s+ONERI\s+DETRAIBILI)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["expense","self_employment","other"]]
 ];
 const cleanLine = value => String(value || "").replace(/\u00a0/g," ").replace(/[\t ]+/g," ").trim();
-export function parseTaxDocumentText(value, { page = 1, confidence = 100 } = {}) {
+export function parseTaxDocumentText(value, { page = 1, confidence = 100, documentType = "" } = {}) {
   const text = String(value || "").slice(0,200000);
   const fields = [];
   const seen = new Set();
   const lines = text.split(/\r?\n/).map(cleanLine).filter(Boolean);
   lines.forEach((line,index) => {
-    for (const [type,label,pattern] of FIELD_RULES) {
+    for (const [type,label,pattern,allowedTypes] of FIELD_RULES) {
+      if (documentType && !allowedTypes.includes(documentType)) continue;
       const match = pattern.exec(line);
       if (!match) continue;
       const key = type + ":" + page + ":" + index;
@@ -122,13 +123,14 @@ export async function readTaxDocument(file,status,options={}) {
       result={pages:[{page:1,text:recognized.data?.text||"",confidence:Number(recognized.data?.confidence)||0,method:"OCR locale"}],pageCount:1,selectedCount:1,ocrPages:1,method:"OCR locale"};
     } finally { await worker.terminate(); }
   } else throw new Error("Formato non supportato per la lettura locale.");
-  const fields=result.pages.flatMap(page=>parseTaxDocumentText(page.text,{page:page.page,confidence:page.confidence}));
+  const documentType=String(options.documentType||"");
+  const fields=result.pages.flatMap(page=>parseTaxDocumentText(page.text,{page:page.page,confidence:page.confidence,documentType}));
   const fullText=result.pages.map(page=>"Pagina "+page.page+"\n"+page.text).join("\n\n").slice(0,200000);
   const warnings=[];
   if(result.selectedCount<result.pageCount) warnings.push("Sono state lette le prime "+result.selectedCount+" pagine su "+result.pageCount+" per contenere l'uso della memoria. Le pagine restanti non sono state analizzate.");
   if(!fullText.trim()) warnings.push("Non è stato riconosciuto testo leggibile. Potrebbe essere necessario consultare l'originale o inserire i dati manualmente.");
-  if(!fields.length) warnings.push("Nessun campo fiscale standard è stato riconosciuto con sufficiente evidenza. Il testo resta consultabile, ma non sono stati dedotti importi.");
+  if(!fields.length) warnings.push("Nessun campo fiscale standard riconosciuto per il tipo di documento selezionato. Il testo resta consultabile, ma non sono stati dedotti importi.");
   report(status,"Lettura terminata sul dispositivo. Controlla ogni proposta prima di confermarla.");
-  return {schemaVersion:1,method:result.method,pageCount:result.pageCount,readPages:result.selectedCount,ocrPages:result.ocrPages,text:fullText,fields,warnings,readAt:new Date().toISOString()};
+  return {schemaVersion:1,documentType,method:result.method,pageCount:result.pageCount,readPages:result.selectedCount,ocrPages:result.ocrPages,text:fullText,fields,warnings,readAt:new Date().toISOString()};
 }
 export const __test={parseTaxDocumentText,FIELD_RULES};
