@@ -20,6 +20,12 @@ test("filters candidates using the user-selected document type and recognizes bo
  assert.deepEqual(parseTaxDocumentText(text,{documentType:"property"}).map(field=>field.type),["rent_income"]);
  assert.deepEqual(parseTaxDocumentText(text,{documentType:"financial"}).map(field=>field.type),["interest_income"]);
  assert.equal(parseTaxDocumentText(text,{documentType:"other"}).length,8);
+ const payment=parseTaxDocumentText("TOTALE DA VERSARE 245,80",{documentType:"payment"});
+ assert.deepEqual(payment.map(field=>[field.type,field.value]),[["payment_amount","245,80"]]);
+ const foreign=parseTaxDocumentText("REDDITO PRODOTTO ALL'ESTERO 12.300,00\\nIMPOSTE PAGATE ALL'ESTERO 1.230,00",{documentType:"foreign"});
+ assert.deepEqual(foreign.map(field=>[field.type,field.value]),[["foreign_income","12.300,00"],["foreign_tax","1.230,00"]]);
+ assert.deepEqual(parseTaxDocumentText("TOTALE DA VERSARE 245,80",{documentType:"cu"}),[]);
+
 });
 test("does not invent values when labels have no amount",()=>{
  assert.deepEqual(parseTaxDocumentText("REDDITO COMPLESSIVO\nTotale non disponibile"),[]);
