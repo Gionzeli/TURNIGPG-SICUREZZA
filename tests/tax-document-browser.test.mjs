@@ -86,7 +86,7 @@ try {
   await page.locator("#taxDocumentVault [name=file]").setInputFiles({name:"cu-ui.pdf",mimeType:"application/pdf",buffer:Buffer.from([0x25,0x50,0x44,0x46,0x2d,0x31,0x2e,0x37])});
   await page.locator("#taxDocumentVault [name=documentType]").selectOption("cu");
   await page.locator("#taxDocumentVault [type=submit]").click();
-  await page.getByText("cu-ui.pdf").waitFor({state:"visible"});
+  await page.getByText("cu-ui.pdf",{exact:true}).waitFor({state:"visible"});
   await page.getByRole("button",{name:"Leggi in locale"}).click();
   await page.locator("[data-tax-field-status]").waitFor({state:"visible"});
   await page.locator("[data-tax-field-status]").selectOption("confirmed");
