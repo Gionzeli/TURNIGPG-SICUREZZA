@@ -92,8 +92,8 @@ try {
   await page.getByText("Importo versato",{exact:false}).waitFor({state:"visible"});
   await page.locator("#taxDocumentVault strong").filter({hasText:"Reddito prodotto all’estero"}).waitFor({state:"visible"});
   await page.locator("#taxDocumentVault strong").filter({hasText:"Imposte pagate all’estero"}).waitFor({state:"visible"});
-  await page.getByText("testo estratto, senza punteggio OCR",{exact:false}).waitFor({state:"visible"});
-  await page.getByText("confidenza OCR indicativa 91%",{exact:false}).waitFor({state:"visible"});
+  await page.locator("#taxDocumentVault .tax-doc-evidence").filter({hasText:"testo estratto, senza punteggio OCR"}).first().waitFor({state:"visible"});
+  await page.locator("#taxDocumentVault .tax-doc-evidence").filter({hasText:"confidenza OCR indicativa 91%"}).first().waitFor({state:"visible"});
   await page.locator("[data-tax-field-status]").first().selectOption("confirmed");
   await page.getByText("Verifica salvata nel fascicolo locale.",{exact:false}).waitFor({state:"visible"});
   assert.ok(requests.every(url=>url.startsWith("http://127.0.0.1:8000/")),"Il modulo documenti ha effettuato richieste esterne.");
