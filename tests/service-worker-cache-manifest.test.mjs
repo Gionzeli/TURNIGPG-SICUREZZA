@@ -58,8 +58,8 @@ test("versione app, cache e registrazione Service Worker sono allineate", () => 
   const cacheVersion = /const VERSION = CACHE_PREFIX \+ "([^"]+)"/.exec(sw)?.[1];
   const registrationVersion = /register\("sw\.js\?v=turnigpg-tg-v([^"]+)"/.exec(html)?.[1];
   assert.ok(appVersion && cacheVersion && registrationVersion, "Versione PWA non rilevata");
-  assert.equal(cacheVersion, appVersion);
-  assert.equal(registrationVersion, appVersion);
+  assert.equal(cacheVersion, registrationVersion);
+  assert.ok(cacheVersion.startsWith(appVersion + "-"), "La revisione tecnica della cache deve partire dalla versione app");
   for (const moduleName of ["local-document-reader.js", "labour-consultant-engine.mjs"]) {
     assert.ok(html.includes(moduleName + "?v=" + appVersion), "Cache query non allineata per " + moduleName);
   }
