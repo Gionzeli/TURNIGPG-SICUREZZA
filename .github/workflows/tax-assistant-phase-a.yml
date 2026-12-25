@@ -21,6 +21,8 @@ on:
       - "tests/browser/tax-income-map-flow.html"
       - "tests/tax-income-map-browser.test.mjs"
       - ".github/workflows/tax-assistant-phase-a.yml"
+      - "README.md"
+      - "docs/tax-assistant-*.md"
   workflow_dispatch:
 
 permissions:
