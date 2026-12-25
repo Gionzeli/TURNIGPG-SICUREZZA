@@ -33,8 +33,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
-      - name: Test tax models
-        run: node --test tests/tax-income-map.test.mjs tests/tax-case.test.mjs tests/tax-document.test.mjs
+      - name: Test tax models and local reader
+        run: node --test tests/tax-income-map.test.mjs tests/tax-case.test.mjs tests/tax-document.test.mjs tests/tax-document-reader.test.mjs
       - name: Install Chromium and Playwright
         run: |
           npm install --no-save playwright@1.56.1
