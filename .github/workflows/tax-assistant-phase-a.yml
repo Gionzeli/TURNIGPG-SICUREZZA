@@ -1,4 +1,4 @@
-name: Tax assistant phase A tests
+name: Tax assistant phase A-B tests
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
       - "src/core/tax/**"
       - "src/ui/tax-assistant-page.js"
       - "tests/tax-income-map.test.mjs"
+      - "tests/tax-case.test.mjs"
       - "tests/browser/tax-income-map-flow.html"
       - "tests/tax-income-map-browser.test.mjs"
       - ".github/workflows/tax-assistant-phase-a.yml"
@@ -24,8 +25,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
-      - name: Test income map model
-        run: node --test tests/tax-income-map.test.mjs
+      - name: Test tax models
+        run: node --test tests/tax-income-map.test.mjs tests/tax-case.test.mjs
       - name: Install Chromium and Playwright
         run: |
           npm install --no-save playwright@1.56.1
