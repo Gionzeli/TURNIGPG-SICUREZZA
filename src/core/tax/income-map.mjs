@@ -44,6 +44,7 @@ export function setCategoryRelevance(map, categoryId, relevance) {
   if (!categoryIds.has(categoryId)) throw new TypeError("Categoria reddituale non riconosciuta.");
   if (!CATEGORY_RELEVANCE.includes(relevance)) throw new TypeError("Stato della categoria non valido.");
   const next = normalizeIncomeMap(map);
+  if (next.categories[categoryId].sources.length && relevance !== "yes") throw new TypeError("Rimuovi prima le fonti inserite per cambiare questa categoria.");
   next.categories[categoryId].relevance = relevance;
   return next;
 }
