@@ -31,6 +31,9 @@ function addStyles() {
     #${ROOT_ID} .tax-doc-review{display:grid;gap:9px;padding:10px;border-radius:12px;background:var(--bg)}
     #${ROOT_ID} .tax-doc-field{display:grid;gap:6px;padding:9px;border:1px solid var(--bd);border-radius:10px}
     #${ROOT_ID} .tax-doc-field label{font-size:12px}
+    #${ROOT_ID} .tax-doc-proposed{display:grid;gap:3px;margin:0;padding:10px;border-radius:9px;background:var(--card);overflow-wrap:anywhere}
+    #${ROOT_ID} .tax-doc-proposed span{font-size:12px;color:var(--mu)}
+    #${ROOT_ID} .tax-doc-proposed strong{font-size:1.08rem;color:var(--tx)}
     #${ROOT_ID} .tax-doc-field input,#${ROOT_ID} .tax-doc-field select{min-height:40px}
     #${ROOT_ID} .tax-doc-evidence{font-size:12px;color:var(--mu);margin:0;overflow-wrap:anywhere}
     #${ROOT_ID} .tax-doc-review pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;font-size:12px}
@@ -112,14 +115,20 @@ function renderReview(panel, read) {
   for(const field of read.fields){
     const row=document.createElement("div");row.className="tax-doc-field";
     const label=document.createElement("strong");label.textContent=field.label+" · pagina "+field.page;
-    const inputLabel=document.createElement("label");inputLabel.textContent="Valore proposto / valore corretto";
+    const proposed=document.createElement("p");proposed.className="tax-doc-proposed";
+    const proposedLabel=document.createElement("span");proposedLabel.textContent="Valore proposto dal documento";
+    const proposedValue=document.createElement("strong");
+    const isMonetary=!["tax_code","tax_year"].includes(field.type);
+    proposedValue.textContent=(field.value||"Dato non riconosciuto")+(isMonetary&&field.value?" €":"");
+    proposed.append(proposedLabel,proposedValue);
+    const inputLabel=document.createElement("label");inputLabel.textContent="Valore da confermare o correggere";
     const input=document.createElement("input");input.type="text";input.maxLength=300;input.value=field.confirmedValue??field.value;input.dataset.taxFieldValue=field.id;inputLabel.append(input);
     const selectLabel=document.createElement("label");selectLabel.textContent="Esito della verifica";
     const select=document.createElement("select");select.dataset.taxFieldStatus=field.id;
     for(const [value,text] of [["pending","Da verificare"],["confirmed","Confermato"],["corrected","Corretto manualmente"],["ignored","Ignorato"]]){const option=document.createElement("option");option.value=value;option.textContent=text;select.append(option);}
     select.value=field.status||"pending";selectLabel.append(select);
     const evidence=document.createElement("p");evidence.className="tax-doc-evidence";evidence.textContent="Evidenza: "+field.evidence+" · fonte: "+(field.method||"lettura locale")+(field.method==="OCR locale"?" · confidenza OCR indicativa "+field.confidence+"%":" · testo estratto, senza punteggio OCR");
-    row.append(label,inputLabel,selectLabel,evidence);panel.append(row);
+    row.append(label,proposed,inputLabel,selectLabel,evidence);panel.append(row);
   }
   const details=document.createElement("details");const summaryText=document.createElement("summary");summaryText.textContent="Mostra tutto il testo letto";
   const pre=document.createElement("pre");pre.textContent=read.text||"Nessun testo estratto.";details.append(summaryText,pre);panel.append(details);
@@ -252,8 +261,10 @@ export async function mountTaxDocumentVault({ after, getCase, getIncomeMap, read
       const currentRead=(await listTaxDocumentReads(taxCase?.id)).find(item=>item.id===readId);
       if(!currentRead)return;
       const field=currentRead.fields.find(item=>item.id===fieldId);
-      const value=row.querySelector("[data-tax-field-value]").value;
       const status=select?.value||field.status||"pending";
+      // Non salvare a ogni battuta mentre il campo è ancora pending: il valore digitato serve quando si seleziona "Corretto manualmente".
+      if(input && !select && status!=="corrected")return;
+      const value=row.querySelector("[data-tax-field-value]").value;
       try{
         await updateTaxDocumentField({caseId:taxCase.id,readId:currentRead.id,fieldId,status,value});
         const fresh=(await listTaxDocumentReads(taxCase.id)).find(item=>item.id===currentRead.id);
