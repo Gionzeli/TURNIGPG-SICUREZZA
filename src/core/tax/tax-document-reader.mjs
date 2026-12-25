@@ -17,7 +17,7 @@ const FIELD_RULES = [
   ["tax_year","Anno d’imposta",/\b(?:ANNO|PERIODO)\s+(?:D['’]IMPOSTA|DI\s+IMPOSTA)\b[^\d]{0,20}(20\d{2})/i,["cu","payroll","pension","self_employment","property","financial","expense","payment","foreign","other"]],
   ["gross_income","Reddito complessivo",/\bREDDITO\s+COMPLESSIVO\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","other"]],
   ["employment_income","Redditi da lavoro dipendente",/\b(?:REDDITI?\s+(?:DI|DA)\s+LAVORO\s+DIPENDENTE|LAVORO\s+DIPENDENTE)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","other"]],
-  ["taxable_income","Imponibile fiscale",/\bIMPONIBILE\s+FISCALE\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["payroll","pension","cu","other"]],
+  ["taxable_income","Reddito imponibile",/\b(?:REDDITO\s+)?IMPONIBILE(?:\s+FISCALE)?\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["payroll","pension","cu","other"]],
   ["social_security_base","Imponibile previdenziale",/\bIMPONIBILE\s+PREVIDENZIALE\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["payroll","pension","other"]],
   ["withholding","Ritenute IRPEF",/\b(?:RITENUTE?\s+IRPEF|IRPEF\s+TRATTENUTA)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","payroll","pension","self_employment","other"]],
   ["gross_tax","Imposta lorda",/\bIMPOSTA\s+LORDA\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","other"]],
@@ -33,6 +33,23 @@ const FIELD_RULES = [
   ["expense_total","Totale spese / oneri",/\b(?:TOTALE\s+SPESE|TOTALE\s+ONERI\s+DEDUCIBILI|TOTALE\s+ONERI\s+DETRAIBILI)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["expense","self_employment","other"]]
 ];
 const cleanLine = value => String(value || "").replace(/\u00a0/g," ").replace(/[\t ]+/g," ").trim();
+export function buildPdfTextLines(items = []) {
+  const positioned = (items || []).filter(item => String(item?.str || "").trim()).map((item,index) => ({
+    text:String(item.str || "").trim(), x:Number(item.transform?.[4]), y:Number(item.transform?.[5]), index
+  }));
+  if (!positioned.length) return "";
+  if (!positioned.every(item => Number.isFinite(item.x) && Number.isFinite(item.y))) {
+    return cleanLine(positioned.map(item => item.text).join(" "));
+  }
+  positioned.sort((a,b) => Math.abs(b.y-a.y) > 2.5 ? b.y-a.y : a.x-b.x || a.index-b.index);
+  const rows=[];
+  for(const item of positioned){
+    let row=rows.find(candidate=>Math.abs(candidate.y-item.y)<=2.5);
+    if(!row){row={y:item.y,items:[]};rows.push(row);}
+    row.items.push(item);
+  }
+  return rows.sort((a,b)=>b.y-a.y).map(row=>row.items.sort((a,b)=>a.x-b.x || a.index-b.index).map(item=>item.text).join(" ")).map(cleanLine).filter(Boolean).join("\n");
+}
 export function parseTaxDocumentText(value, { page = 1, confidence = 100, documentType = "", method = "OCR locale" } = {}) {
   const text = String(value || "").slice(0,200000);
   const fields = [];
@@ -90,7 +107,7 @@ async function readPdf(file,status,limits={},adapters={}) {
       report(status,"Lettura locale PDF: pagina "+number+" di "+selectedCount+"…");
       const page = await pdf.getPage(number);
       const content = await page.getTextContent();
-      const pageText = (content.items||[]).map(item=>item.str||"").join(" ").replace(/[\t ]+/g," ").trim();
+      const pageText = buildPdfTextLines(content.items||[]);
       if (pageText.replace(/\s/g,"").length>=24) {
         pages.push({page:number,text:pageText,confidence:100,method:"testo PDF"});
         continue;
@@ -136,4 +153,4 @@ export async function readTaxDocument(file,status,options={}) {
   report(status,"Lettura terminata sul dispositivo. Controlla ogni proposta prima di confermarla.");
   return {schemaVersion:1,documentType,method:result.method,pageCount:result.pageCount,readPages:result.selectedCount,ocrPages:result.ocrPages,text:fullText,fields,warnings,readAt:new Date().toISOString()};
 }
-export const __test={parseTaxDocumentText,FIELD_RULES};
+export const __test={parseTaxDocumentText,buildPdfTextLines,FIELD_RULES};
