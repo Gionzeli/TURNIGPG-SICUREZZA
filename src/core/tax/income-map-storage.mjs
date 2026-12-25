@@ -1,7 +1,7 @@
 /* Persistenza esclusivamente locale della mappa fiscale, separata dagli archivi operativi. */
 import { normalizeIncomeMap } from "./income-map.mjs";
 export const TAX_DATABASE_NAME = "turnigpg-tax-assistant";
-export const TAX_DATABASE_VERSION = 2;
+export const TAX_DATABASE_VERSION = 3;
 const STORE_NAME = "incomeMaps";
 const LEGACY_RECORD_ID = "income-map-v1";
 const recordIdFor = caseId => caseId ? "case:" + String(caseId) : LEGACY_RECORD_ID;
@@ -14,6 +14,7 @@ function openDatabase() {
       if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: "id" });
       if (!db.objectStoreNames.contains("taxCases")) db.createObjectStore("taxCases", { keyPath: "id" });
       if (!db.objectStoreNames.contains("settings")) db.createObjectStore("settings", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("taxDocuments")) db.createObjectStore("taxDocuments", { keyPath: "id" });
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error("Impossibile aprire l'archivio fiscale locale."));

@@ -12,6 +12,8 @@ function openDatabase() {
       const db = request.result;
       if (!db.objectStoreNames.contains(CASES)) db.createObjectStore(CASES, { keyPath: "id" });
       if (!db.objectStoreNames.contains(SETTINGS)) db.createObjectStore(SETTINGS, { keyPath: "id" });
+      if (!db.objectStoreNames.contains("incomeMaps")) db.createObjectStore("incomeMaps", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("taxDocuments")) db.createObjectStore("taxDocuments", { keyPath: "id" });
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error("Impossibile aprire il fascicolo fiscale locale."));

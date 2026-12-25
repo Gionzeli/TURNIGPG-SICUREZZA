@@ -50,3 +50,8 @@ Questa estensione è ancora in sviluppo sul branch dedicato: non è stata integr
 Il fascicolo fiscale locale è ora separato per anno d'imposta. L'utente sceglie esplicitamente l'annualità; il sistema apre o crea un solo fascicolo per anno, e mantiene una mappa delle entrate distinta per ciascun fascicolo. La dichiarazione viene indicata come riferita all'anno successivo (ad esempio redditi 2026 / dichiarazione 2027).
 
 I dati della precedente mappa che non avevano un anno associato vengono conservati separatamente e non migrati automaticamente. Le regole fiscali restano disattivate finché non vengono verificate su fonti ufficiali per la specifica annualità. Questa parte non importa ancora documenti.
+
+
+### Fase B — archivio documenti (incremento locale)
+
+L'archivio conserva PDF e immagini originali nel database fiscale locale, separato dagli archivi di turni e cedolini. Ogni file viene assegnato al fascicolo annuale aperto, classificato manualmente e, se opportuno, collegato a una fonte di reddito. Duplicati identici vengono segnalati; rettifiche e sostituzioni creano versioni collegate senza cancellare l'originale. Nessuna lettura automatica o trasmissione esterna in questa fase.

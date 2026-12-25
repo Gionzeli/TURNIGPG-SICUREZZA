@@ -69,3 +69,12 @@ Aggiunti:
 La mappa precedente senza annualità viene mantenuta nel record `income-map-v1`; non viene copiata né attribuita al 2026 o ad altri anni. Ogni fascicolo usa una chiave separata `case:<id>`. Le regole fiscali restano disattivate e lo stato normativo è sempre `unavailable` finché non viene verificato per l'annualità.
 
 Nessuna gestione di documenti o file in questo incremento. Nessuna modifica agli archivi operativi, turni o cedolini.
+
+
+## Fase B — archivio documentale locale
+
+Aggiunto il modulo indipendente `src/ui/tax-document-vault.js`, montato dopo la mappa delle entrate del fascicolo fiscale. Il core è separato in `tax-document.mjs` e `tax-document-storage.mjs`. IndexedDB passa alla versione 3 e aggiunge esclusivamente lo store `taxDocuments`; la migrazione crea lo store senza cancellare o riscrivere fascicoli, fonti o dati legacy.
+
+L'importazione consente PDF/JPG/PNG/WebP fino a 25 MB. Controlla estensione, MIME e firma binaria, genera un hash SHA-256 locale, rileva duplicati identici e conserva il Blob originale. Classificazione e collegamento alla fonte sono scelti dall'utente. Una rettifica crea una nuova versione collegata, senza sovrascrivere l'originale precedente. Eliminazione protetta da conferma; download della copia archiviata.
+
+Non è stata implementata estrazione del testo, OCR, lettura automatica, calcolo, rete, sincronizzazione o AI. I file restano sul dispositivo. La UI mostra lo stato "non letto" per evitare di suggerire che i dati siano già stati analizzati.

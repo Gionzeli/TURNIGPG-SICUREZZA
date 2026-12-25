@@ -292,3 +292,21 @@ Implementato sul branch:
 Il selettore distingue anno dei redditi e anno di presentazione (es. redditi 2026 / dichiarazione 2027). Cambiando anno, la mappa attiva viene nascosta finché l'utente non apre esplicitamente il nuovo fascicolo.
 
 Questa è la parte archivistica della Fase B; il successivo incremento affronterà documenti locali, classificazione, collegamenti alle fonti e duplicati/rettifiche.
+
+
+## Fase B — archivio documentale locale (secondo incremento)
+
+Implementazione iniziale sul branch `tax-assistant-design`:
+
+- Archivio `taxDocuments` nel database fiscale dedicato, schema IndexedDB versione 3.
+- Accetta soltanto PDF, JPG, JPEG, PNG e WebP, con limite di 25 MB per file e verifica della firma binaria del formato.
+- Ogni documento appartiene a un fascicolo/anno preciso; nessun documento viene importato se non è aperto un fascicolo.
+- Classificazione manuale tra CU, documenti di lavoro, pensione/prestazioni, attività autonoma, immobili/locazioni, finanza, spese, pagamenti, estero e altro.
+- Metadati facoltativi per data, ente emittente e collegamento a una fonte reddituale già presente.
+- Impronta SHA-256 calcolata localmente per segnalare duplicati identici. Il duplicato non viene salvato una seconda volta.
+- Rettifiche e sostituzioni vengono archiviate come nuovi file collegati alla versione precedente; il file precedente non viene sovrascritto.
+- Download della copia originale ed eliminazione solo dopo conferma esplicita.
+- Il contenuto del file non viene letto, estratto, inviato o sincronizzato. Lo stato resta "non letto"; la lettura locale e la conferma dei dati sono una fase successiva.
+- Nessun collegamento con gli archivi dei turni o dei cedolini e nessuna dipendenza da AI esterne.
+
+Test dedicati: modello documenti, migrazione IndexedDB v2→v3, archiviazione Blob originale, duplicato, recupero byte e cancellazione esplicita; controllo delle richieste di rete esterne nel test browser.

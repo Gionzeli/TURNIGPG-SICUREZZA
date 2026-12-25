@@ -8,6 +8,9 @@ on:
       - "src/ui/tax-assistant-page.js"
       - "tests/tax-income-map.test.mjs"
       - "tests/tax-case.test.mjs"
+      - "tests/tax-document.test.mjs"
+      - "tests/tax-document-browser.test.mjs"
+      - "tests/browser/tax-document-flow.html"
       - "tests/browser/tax-income-map-flow.html"
       - "tests/tax-income-map-browser.test.mjs"
       - ".github/workflows/tax-assistant-phase-a.yml"
@@ -26,7 +29,7 @@ jobs:
         with:
           node-version: 22
       - name: Test tax models
-        run: node --test tests/tax-income-map.test.mjs tests/tax-case.test.mjs
+        run: node --test tests/tax-income-map.test.mjs tests/tax-case.test.mjs tests/tax-document.test.mjs
       - name: Install Chromium and Playwright
         run: |
           npm install --no-save playwright@1.56.1
@@ -37,3 +40,4 @@ jobs:
           SERVER_PID=$!
           trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
           node tests/tax-income-map-browser.test.mjs
+          node tests/tax-document-browser.test.mjs

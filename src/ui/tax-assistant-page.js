@@ -7,6 +7,7 @@ import {
 } from "../core/tax/income-map.mjs";
 import { loadIncomeMap, saveIncomeMap } from "../core/tax/income-map-storage.mjs";
 import { listTaxCases, getCurrentTaxCase, openTaxCase } from "../core/tax/tax-case-storage.mjs";
+import { mountTaxDocumentVault } from "./tax-document-vault.js";
 /* Assistente fiscale progressivo: accompagna alla precompilata senza autenticazione interna. */
 (() => {
   const ROOT_ID = "taxAssistantCard";
@@ -351,6 +352,7 @@ import { listTaxCases, getCurrentTaxCase, openTaxCase } from "../core/tax/tax-ca
       }
     } catch (error) { annualityRoot.querySelector("[data-tax-case-status]").textContent = error.message; }
     renderIncomeMap(incomeRoot);
+    await mountTaxDocumentVault({ after: incomeRoot, getCase: () => activeTaxCase, getIncomeMap: () => incomeMap });
     annualityRoot.querySelector("#taxIncomeYear").addEventListener("change", () => {
       if (activeTaxCase && Number(annualityRoot.querySelector("#taxIncomeYear").value) !== activeTaxCase.taxYear) {
         incomeRoot.hidden = true;
@@ -369,6 +371,7 @@ import { listTaxCases, getCurrentTaxCase, openTaxCase } from "../core/tax/tax-ca
         const cases = await listTaxCases();
         renderActiveCase(annualityRoot, incomeRoot, cases);
         renderIncomeMap(incomeRoot);
+        await mountTaxDocumentVault({ after: incomeRoot, getCase: () => activeTaxCase, getIncomeMap: () => incomeMap });
       } catch (error) { status.textContent = error.message; }
       finally { button.disabled = false; }
     });
