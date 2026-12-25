@@ -7,12 +7,12 @@ import { adaptParsedPayroll } from "../src/core/payroll/payroll-ledger-adapter.m
 
 
 test("Il lettore turni amplia in memoria il CropBox anomalo fino al MediaBox senza modificare il PDF originale", () => {
-  const source = Buffer.from("%PDF-1.3\\n5 0 obj<</Type/Page/CropBox[0 0 595 714]/MediaBox[0 0 595 841]>>endobj\\n%%EOF", "latin1");
+  const source = Buffer.from("%PDF-1.3\n5 0 obj<</Type/Page/CropBox[0 0 595 714]/MediaBox[0 0 595 841]>>endobj\n%%EOF", "latin1");
   const repaired = shift444.expandClippedPdfPageBoxes(new Uint8Array(source));
   const originalText = source.toString("latin1");
   const repairedText = Buffer.from(repaired).toString("latin1");
-  assert.match(originalText, /CropBox\\[0 0 595 714\\]/);
-  assert.match(repairedText, /CropBox\\[0 0 595 841\\]/);
+  assert.match(originalText, /CropBox\[0 0 595 714\]/);
+  assert.match(repairedText, /CropBox\[0 0 595 841\]/);
   assert.notEqual(repaired, source);
 });
 
