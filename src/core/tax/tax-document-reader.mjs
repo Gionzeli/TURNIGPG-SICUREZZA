@@ -16,7 +16,7 @@ const FIELD_RULES = [
   ["tax_code","Codice fiscale",/\bCODICE\s+FISCALE\b\s*[:\-]?\s*([A-Z0-9]{11,16})/i,["cu","payroll","pension","self_employment","property","financial","expense","payment","foreign","other"]],
   ["tax_year","Anno d’imposta",/\b(?:ANNO|PERIODO)\s+(?:D['’]IMPOSTA|DI\s+IMPOSTA)\b[^\d]{0,20}(20\d{2})/i,["cu","payroll","pension","self_employment","property","financial","expense","payment","foreign","other"]],
   ["gross_income","Reddito complessivo",/\bREDDITO\s+COMPLESSIVO\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","other"]],
-  ["employment_income","Redditi da lavoro dipendente",/\b(?:REDDITI?\s+DI\s+LAVORO\s+DIPENDENTE|LAVORO\s+DIPENDENTE)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","other"]],
+  ["employment_income","Redditi da lavoro dipendente",/\b(?:REDDITI?\s+(?:DI|DA)\s+LAVORO\s+DIPENDENTE|LAVORO\s+DIPENDENTE)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","other"]],
   ["taxable_income","Imponibile fiscale",/\bIMPONIBILE\s+FISCALE\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["payroll","pension","cu","other"]],
   ["social_security_base","Imponibile previdenziale",/\bIMPONIBILE\s+PREVIDENZIALE\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["payroll","pension","other"]],
   ["withholding","Ritenute IRPEF",/\b(?:RITENUTE?\s+IRPEF|IRPEF\s+TRATTENUTA)\b[^\d€]{0,30}(?:€\s*)?([\d. ]+,\d{2})/i,["cu","payroll","pension","self_employment","other"]],
