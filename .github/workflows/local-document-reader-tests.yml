@@ -10,6 +10,8 @@ on:
       - "index.html"
       - "sw.js"
       - "src/ui/tax-assistant-page.js"
+      - "src/core/tax/tax-document-reader.mjs"
+      - "tests/tax-document-reader.test.mjs"
       - "tests/browser/tax-assistant-flow.html"
       - "src/core/payroll/payroll-tax-summary.mjs"
       - "src/core/payroll/labour-consultant-engine.mjs"
