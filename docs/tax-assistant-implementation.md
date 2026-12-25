@@ -37,3 +37,18 @@ Prototipo integrato soltanto nel branch `tax-assistant-design`. Non è stato ese
 2. Nessun test su iPhone.
 3. Il prototipo non raccoglie ancora le fonti di reddito, non importa o archivia documenti fiscali, non crea schede ripetibili per più redditi e non effettua controlli fiscali annuali: è una checklist preliminare, non l'assistente universale completo.
 4. Il rilascio resta subordinato al completamento dei controlli automatici e alla successiva verifica manuale, senza merge o deploy automatico.
+
+## Incremento Fase A — mappa delle entrate
+
+Aggiunti sul branch `tax-assistant-design`:
+
+- `src/core/tax/income-map.mjs`: categorie, stato di pertinenza e operazioni pure per aggiungere/rimuovere fonti ripetibili.
+- `src/core/tax/income-map-storage.mjs`: persistenza in IndexedDB dedicato `turnigpg-tax-assistant`, object store `incomeMaps`, separato dagli archivi operativi.
+- `src/ui/tax-assistant-page.js`: nuova sezione "Quali entrate hai?" con otto categorie non preselezionate e più schede per categoria.
+- `tests/tax-income-map.test.mjs`: test del modello e delle regole di integrità.
+- `tests/browser/tax-income-map-flow.html` e `tests/tax-income-map-browser.test.mjs`: fixture e test browser per inserimento di più datori, più categorie, persistenza dopo reload, rimozione e assenza di richieste esterne.
+- `.github/workflows/tax-assistant-phase-a.yml`: workflow CI dedicato.
+
+La guida SPID/CIE/CNS già presente è stata mantenuta. Nessuna modifica al motore del Consulente del lavoro, ai turni, ai cedolini o ai relativi archivi. Non sono stati aggiunti documenti, lettura PDF, calcoli fiscali, accessi automatici o servizi esterni.
+
+Nota tecnica: la mappa viene salvata solo nel database IndexedDB fiscale dedicato; non usa localStorage. Se il browser non supporta IndexedDB, i dati restano temporanei nella sessione e viene mostrato un avviso.
