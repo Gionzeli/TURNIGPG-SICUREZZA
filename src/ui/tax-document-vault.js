@@ -98,6 +98,7 @@ async function renderList(root, caseId) {
     host.append(empty); return;
   }
   const typeLabels = new Map(TAX_DOCUMENT_TYPES.map(item => [item.id,item.label]));
+  const supersededIds = new Set(docs.map(doc => doc.supersedesDocumentId).filter(Boolean));
   for (const doc of docs) {
     const item = document.createElement("article"); item.className = "tax-doc-item";
     const title = document.createElement("strong"); title.textContent = doc.originalFileName;
@@ -106,7 +107,8 @@ async function renderList(root, caseId) {
     const issuer = doc.issuer ? " · " + doc.issuer : "";
     meta.textContent = (typeLabels.get(doc.documentType) || "Documento") + " · redditi " + doc.taxYear + date + issuer;
     const state = document.createElement("p");
-    state.textContent = (doc.status === "versione_sostitutiva" ? "Versione sostitutiva archiviata" : "Originale archiviato") + " · non letto · " + (doc.size / 1024 / 1024).toFixed(2) + " MB";
+    const stateLabel = doc.status === "versione_sostitutiva" ? "Versione sostitutiva archiviata" : supersededIds.has(doc.id) ? "Versione precedente conservata" : "Originale archiviato";
+    state.textContent = stateLabel + " · non letto · " + (doc.size / 1024 / 1024).toFixed(2) + " MB";
     const actions = document.createElement("div"); actions.className = "tax-doc-actions";
     const download = document.createElement("button"); download.type = "button"; download.dataset.taxDocDownload = doc.id; download.textContent = "Scarica copia";
     const remove = document.createElement("button"); remove.type = "button"; remove.dataset.taxDocDelete = doc.id; remove.textContent = "Elimina";

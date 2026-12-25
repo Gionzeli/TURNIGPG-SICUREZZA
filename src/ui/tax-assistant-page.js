@@ -356,6 +356,8 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     annualityRoot.querySelector("#taxIncomeYear").addEventListener("change", () => {
       if (activeTaxCase && Number(annualityRoot.querySelector("#taxIncomeYear").value) !== activeTaxCase.taxYear) {
         incomeRoot.hidden = true;
+        const documentRoot = document.getElementById("taxDocumentVault");
+        if (documentRoot) documentRoot.hidden = true;
         annualityRoot.querySelector("[data-tax-case-status]").textContent = "Hai scelto un’altra annualità. Premi «Apri o crea il fascicolo» per passare ai suoi dati senza modificare il fascicolo attuale.";
       }
     });
