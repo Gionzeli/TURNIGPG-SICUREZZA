@@ -103,3 +103,12 @@ I test dedicati coprono:
 - stato iniziale pending per tutti i campi e assenza di conferme automatiche.
 
 La CI Tax assistant phase A-C tests è riuscita sul commit c3dad4aab8c14e684242d5c2650d11432cc51906, inclusi il passaggio dei test modello e il test browser Playwright. I motori reali PDF.js/Tesseract e l'accuratezza su documenti fiscali reali restano da verificare su dispositivi e file di prova reali; questi test simulati non dimostrano la qualità dell'OCR.
+
+
+### Riconoscimento guidato dal tipo di documento
+
+Il lettore riceve ora il tipo documentale già scelto dall'utente nell'archivio. Le proposte vengono filtrate per evitare, ad esempio, che una voce relativa a locazioni venga proposta durante la lettura di una CU o che dividendi vengano presentati come compensi da lavoro autonomo. Codice fiscale e anno d'imposta restano campi trasversali; per gli altri campi sono previste associazioni conservative per CU, cedolino, pensione, lavoro autonomo, immobili, finanza, spese e documenti generici.
+
+La classificazione del documento è una scelta dell'utente, non un riconoscimento automatico. Se il tipo selezionato non è corretto, l'utente deve correggerlo nell'archivio e rileggere il documento. I campi continuano a essere proposte testuali, non dati fiscali convalidati; nessun calcolo o trasferimento automatico alla mappa reddituale.
+
+Sono stati aggiunti test unitari per il filtraggio per tipologia e test d'integrazione simulati per passare il tipo scelto dalla scheda documento al lettore. Il commit `db8b931bea0ccde295866500538e3ca585208676` non ha ancora un esito CI associato; non va considerato verificato finché il workflow non termina con successo.
