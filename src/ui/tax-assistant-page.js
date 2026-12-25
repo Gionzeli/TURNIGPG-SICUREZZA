@@ -127,6 +127,9 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       #pg_consulente .tax-assistant-step-label{font-size:12px;color:var(--mu);font-weight:700}
       #pg_consulente .tax-assistant-review-summary{display:grid;gap:7px}
       #pg_consulente .tax-assistant-review-summary button{min-height:42px;text-align:left;padding:9px 12px;border:1px solid var(--bd);border-radius:11px;background:var(--card);color:var(--tx);font:inherit;font-size:13px;font-weight:700}
+      #pg_consulente .tax-assistant-review-summary button[data-status="verified"]{border-color:#2e7d32;background:#e8f5e9;color:#1b5e20}
+      #pg_consulente .tax-assistant-review-summary button[data-status="pending"]{border-color:#ed8f00;background:#fff4df;color:#754500}
+      #pg_consulente .tax-assistant-review-summary button[data-status="not-applicable"]{border-color:#9e9e9e;background:#f1f1f1;color:#4f4f4f}
       @media(max-width:420px){#pg_consulente .tax-assistant-card{padding:14px}#pg_consulente .tax-assistant-open{width:100%;text-align:center}#pg_consulente .tax-assistant-answers{display:grid;grid-template-columns:1fr}#pg_consulente .tax-assistant-answers button{text-align:left}}
       #pg_consulente .tax-assistant-answers[hidden]{display:none!important}
       #pg_consulente .tax-income-map{display:grid;gap:14px;margin-top:14px}
@@ -296,11 +299,13 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       summary.className = "tax-assistant-review-summary";
       guidance.insertAdjacentElement("afterend", summary);
     }
+    summary.hidden = false;
     summary.replaceChildren();
     for (const item of reviewed) {
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.taxReviewStep = String(item.index);
+      button.dataset.status = item.status;
       button.textContent = item.step.title + " — " + item.label;
       button.setAttribute("aria-label", "Rivedi " + item.step.title + ": " + item.label);
       summary.append(button);
