@@ -1,7 +1,7 @@
 /* Assistente fiscale essenziale: guida al portale ufficiale, senza autenticazione interna. */
 (() => {
   const ROOT_ID = "taxAssistantCard";
-  const PORTAL_URL = "https://www.agenziaentrate.gov.it/portale/area-riservata";
+  const PORTAL_URL = "https://infoprecompilata.agenziaentrate.gov.it/portale/accedi-precompilata";
   const GUIDE = [
     ["Redditi", "Controlla che siano presenti tutte le Certificazioni Uniche e gli altri redditi dell'anno. Se hai avuto più datori di lavoro o altre entrate, verifica ogni fonte."],
     ["Familiari", "Controlla i dati dei familiari a carico e le eventuali variazioni avvenute durante l'anno."],
@@ -95,7 +95,7 @@
       if (!button) return;
       root.querySelectorAll("[data-tax-method]").forEach(el => el.setAttribute("aria-pressed", String(el === button)));
       const method = button.dataset.taxMethod;
-      root.querySelector(".tax-assistant-selected").textContent = "Hai scelto " + method + ". Ora apri l'area riservata e seleziona lo stesso metodo nella pagina ufficiale.";
+      root.querySelector(".tax-assistant-selected").textContent = "Hai scelto " + method + ". Ora apri la dichiarazione precompilata e scegli " + method + " nella pagina ufficiale.";
     });
   }
 
