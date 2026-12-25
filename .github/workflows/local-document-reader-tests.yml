@@ -70,6 +70,8 @@ jobs:
           node --check tax-assistant-page.mjs
       - name: Run document parser tests
         run: node --test tests/local-document-reader.test.mjs tests/shift-attendance-reconciliation.test.mjs tests/gpg-rest-cycle.test.mjs tests/shift-absence-causes.test.mjs tests/ocr-layout.test.mjs
+      - name: Run tax document reader tests
+        run: node --test tests/tax-document-reader.test.mjs
       - name: Test riepilogo trattenute consulente del lavoro
         run: node --test tests/payroll-tax-summary.test.mjs
       - name: Test ferie, permessi e progressivi cedolini
