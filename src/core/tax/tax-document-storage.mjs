@@ -12,6 +12,7 @@ function openDatabase() {
       if (!db.objectStoreNames.contains("taxCases")) db.createObjectStore("taxCases", { keyPath: "id" });
       if (!db.objectStoreNames.contains("settings")) db.createObjectStore("settings", { keyPath: "id" });
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: "id" });
+      if (!db.objectStoreNames.contains("taxDocumentReads")) db.createObjectStore("taxDocumentReads", { keyPath: "id" });
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error("Impossibile aprire l’archivio documenti."));

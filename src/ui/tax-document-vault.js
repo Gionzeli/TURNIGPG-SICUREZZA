@@ -1,5 +1,7 @@
 import { TAX_DOCUMENT_TYPES } from "../core/tax/tax-document.mjs";
 import { deleteTaxDocument, getTaxDocumentFile, listTaxDocuments, saveTaxDocument } from "../core/tax/tax-document-storage.mjs";
+import { readTaxDocument } from "../core/tax/tax-document-reader.mjs";
+import { listTaxDocumentReads, saveTaxDocumentRead, updateTaxDocumentField } from "../core/tax/tax-document-review-storage.mjs";
 
 const ROOT_ID = "taxDocumentVault";
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp";
@@ -26,6 +28,13 @@ function addStyles() {
     #${ROOT_ID} .tax-doc-item strong{overflow-wrap:anywhere}
     #${ROOT_ID} .tax-doc-status{margin:0;font-size:12px;color:var(--mu)}
     #${ROOT_ID} .tax-doc-empty{padding:12px;border-radius:12px;background:var(--bg);font-size:13px;color:var(--mu)}
+    #${ROOT_ID} .tax-doc-review{display:grid;gap:9px;padding:10px;border-radius:12px;background:var(--bg)}
+    #${ROOT_ID} .tax-doc-field{display:grid;gap:6px;padding:9px;border:1px solid var(--bd);border-radius:10px}
+    #${ROOT_ID} .tax-doc-field label{font-size:12px}
+    #${ROOT_ID} .tax-doc-field input,#${ROOT_ID} .tax-doc-field select{min-height:40px}
+    #${ROOT_ID} .tax-doc-evidence{font-size:12px;color:var(--mu);margin:0;overflow-wrap:anywhere}
+    #${ROOT_ID} .tax-doc-review pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;font-size:12px}
+    #${ROOT_ID} .tax-doc-warning{padding:9px;border-radius:10px;background:var(--warn);color:var(--warn-tx);font-size:12px}
   `;
   document.head.append(style);
 }
@@ -40,9 +49,9 @@ function buildMarkup() {
   const types = TAX_DOCUMENT_TYPES.map(item => `<option value="${item.id}">${esc(item.label)}</option>`).join("");
   return `
     <section id="${ROOT_ID}" class="card" aria-labelledby="taxDocumentVaultTitle" hidden>
-      <span class="tax-assistant-kicker">FASE B · DOCUMENTI LOCALI</span>
+      <span class="tax-assistant-kicker">FASE C · LETTURA LOCALE</span>
       <h2 id="taxDocumentVaultTitle">Documenti del fascicolo</h2>
-      <p class="hint">Aggiungi PDF o immagini dal dispositivo. I file originali restano in questo fascicolo e non vengono inviati o letti automaticamente.</p>
+      <p class="hint">I PDF e le immagini vengono letti su richiesta direttamente nel browser. Il file originale non viene caricato. Per l’OCR, il motore e il modello italiano possono essere scaricati dal CDN; il contenuto del documento resta sul dispositivo.</p>
       <form class="tax-doc-form" data-tax-doc-form>
         <label>Documento da aggiungere
           <input type="file" name="file" accept="${ACCEPT}" required>
@@ -66,7 +75,7 @@ function buildMarkup() {
         </div>
         <div class="tax-doc-actions"><button type="submit" class="pri">Archivia documento</button><button type="reset">Annulla selezione</button></div>
       </form>
-      <p class="tax-doc-status" data-tax-doc-status aria-live="polite">Nessun file viene caricato su server. Limite per file: 25 MB.</p>
+      <p class="tax-doc-status" data-tax-doc-status aria-live="polite">Lettura su richiesta · limite 25 MB · massimo 40 pagine per lettura.</p>
       <div class="tax-doc-list" data-tax-doc-list></div>
     </section>`;
 }
@@ -87,10 +96,41 @@ function revisionOptions(root, docs) {
 function setStatus(root, message) {
   root.querySelector("[data-tax-doc-status]").textContent = message;
 }
+function renderReview(panel, read) {
+  panel.replaceChildren();
+  panel.hidden = false;
+  const heading=document.createElement("strong");
+  heading.textContent="Anteprima della lettura · "+read.method+" · "+read.readPages+"/"+read.pageCount+" pagine";
+  panel.append(heading);
+  const counts=read.fields.reduce((acc,field)=>{acc[field.status]=(acc[field.status]||0)+1;return acc;},{});
+  const summary=document.createElement("p");summary.className="tax-doc-status";
+  summary.textContent=(counts.pending||0)+" da verificare · "+(counts.confirmed||0)+" confermati · "+(counts.corrected||0)+" corretti · "+(counts.ignored||0)+" ignorati";
+  panel.append(summary);
+  for(const warning of read.warnings||[]){const p=document.createElement("p");p.className="tax-doc-warning";p.textContent=warning;panel.append(p);}
+  if(!read.fields.length){const p=document.createElement("p");p.textContent="Nessun dato strutturato riconosciuto. Puoi consultare il testo estratto e verificare manualmente l’originale.";panel.append(p);}
+  const hiddenId=document.createElement("input");hiddenId.type="hidden";hiddenId.dataset.taxReadId=read.id;panel.append(hiddenId);
+  for(const field of read.fields){
+    const row=document.createElement("div");row.className="tax-doc-field";
+    const label=document.createElement("strong");label.textContent=field.label+" · pagina "+field.page;
+    const inputLabel=document.createElement("label");inputLabel.textContent="Valore proposto / valore corretto";
+    const input=document.createElement("input");input.type="text";input.maxLength=300;input.value=field.confirmedValue??field.value;input.dataset.taxFieldValue=field.id;inputLabel.append(input);
+    const selectLabel=document.createElement("label");selectLabel.textContent="Esito della verifica";
+    const select=document.createElement("select");select.dataset.taxFieldStatus=field.id;
+    for(const [value,text] of [["pending","Da verificare"],["confirmed","Confermato"],["corrected","Corretto manualmente"],["ignored","Ignorato"]]){const option=document.createElement("option");option.value=value;option.textContent=text;select.append(option);}
+    select.value=field.status||"pending";selectLabel.append(select);
+    const evidence=document.createElement("p");evidence.className="tax-doc-evidence";evidence.textContent="Evidenza: "+field.evidence+" · affidabilità OCR indicativa "+field.confidence+"%";
+    row.append(label,inputLabel,selectLabel,evidence);panel.append(row);
+  }
+  const details=document.createElement("details");const summaryText=document.createElement("summary");summaryText.textContent="Mostra tutto il testo letto";
+  const pre=document.createElement("pre");pre.textContent=read.text||"Nessun testo estratto.";details.append(summaryText,pre);panel.append(details);
+}
 async function renderList(root, caseId, incomeMap) {
   const host = root.querySelector("[data-tax-doc-list]");
   host.replaceChildren();
   const docs = await listTaxDocuments(caseId);
+  const reads = await listTaxDocumentReads(caseId);
+  const latestReads = new Map();
+  for(const read of reads) if(!latestReads.has(read.documentId)) latestReads.set(read.documentId,read);
   revisionOptions(root, docs);
   if (!docs.length) {
     const empty = document.createElement("p"); empty.className = "tax-doc-empty";
@@ -110,14 +150,21 @@ async function renderList(root, caseId, incomeMap) {
     meta.textContent = (typeLabels.get(doc.documentType) || "Documento") + " · redditi " + doc.taxYear + date + issuer + source;
     const state = document.createElement("p");
     const stateLabel = doc.status === "versione_sostitutiva" ? "Versione sostitutiva archiviata" : supersededIds.has(doc.id) ? "Versione precedente conservata" : "Originale archiviato";
-    state.textContent = stateLabel + " · non letto · " + (doc.size / 1024 / 1024).toFixed(2) + " MB";
+    const latest=latestReads.get(doc.id);
+    const pending=latest?.fields?.filter(field=>field.status==="pending").length||0;
+    const reviewed=latest?.fields?.filter(field=>field.status==="confirmed"||field.status==="corrected").length||0;
+    state.textContent = stateLabel + (latest ? " · letto: "+pending+" da verificare, "+reviewed+" confermati/corretti" : " · non letto") + " · " + (doc.size / 1024 / 1024).toFixed(2) + " MB";
     const actions = document.createElement("div"); actions.className = "tax-doc-actions";
+    const readButton = document.createElement("button"); readButton.type="button"; readButton.dataset.taxDocRead=doc.id; readButton.textContent=latest?"Rileggi documento":"Leggi in locale";
     const download = document.createElement("button"); download.type = "button"; download.dataset.taxDocDownload = doc.id; download.textContent = "Scarica copia";
     const remove = document.createElement("button"); remove.type = "button"; remove.dataset.taxDocDelete = doc.id; remove.textContent = "Elimina";
-    actions.append(download,remove); item.append(title,meta,state,actions); host.append(item);
+    actions.append(readButton,download,remove);
+    const review=document.createElement("div");review.className="tax-doc-review";review.dataset.taxDocReview=doc.id;review.hidden=true;
+    item.append(title,meta,state,actions,review);host.append(item);
+    if(latest) renderReview(review,latest);
   }
 }
-export async function mountTaxDocumentVault({ after, getCase, getIncomeMap }) {
+export async function mountTaxDocumentVault({ after, getCase, getIncomeMap, reader = readTaxDocument }) {
   if (!after || !after.parentNode) return;
   addStyles();
   if (!document.getElementById(ROOT_ID)) after.insertAdjacentHTML("afterend", buildMarkup());
@@ -156,11 +203,24 @@ export async function mountTaxDocumentVault({ after, getCase, getIncomeMap }) {
       finally { submit.disabled = false; }
     });
     root.querySelector("[data-tax-doc-list]").addEventListener("click", async event => {
+      const readButton=event.target.closest("[data-tax-doc-read]");
       const download = event.target.closest("[data-tax-doc-download]");
       const remove = event.target.closest("[data-tax-doc-delete]");
       const taxCase = getCase();
       if (!taxCase) return;
-      if (download) {
+      if(readButton){
+        const id=readButton.dataset.taxDocRead;
+        readButton.disabled=true;
+        try{
+          setStatus(root,"Lettura in corso sul dispositivo…");
+          const source=await getTaxDocumentFile(taxCase.id,id);
+          const result=await reader(source.file,root.querySelector("[data-tax-doc-status]"));
+          await saveTaxDocumentRead({caseId:taxCase.id,documentId:id,result});
+          await renderList(root,taxCase.id,getIncomeMap());
+          setStatus(root,"Lettura salvata localmente. Controlla ogni proposta: nessun valore è stato confermato automaticamente.");
+        }catch(error){setStatus(root,error.message||"Lettura locale non riuscita.");}
+        finally{readButton.disabled=false;}
+      } else if (download) {
         try {
           const result = await getTaxDocumentFile(taxCase.id,download.dataset.taxDocDownload);
           const url = URL.createObjectURL(result.file);
@@ -179,6 +239,29 @@ export async function mountTaxDocumentVault({ after, getCase, getIncomeMap }) {
           setStatus(root,"Documento eliminato dall’archivio locale.");
         } catch (error) { setStatus(root,error.message); }
       }
+    });
+    root.querySelector("[data-tax-doc-list]").addEventListener("change",async event=>{
+      const select=event.target.closest("[data-tax-field-status]");
+      const input=event.target.closest("[data-tax-field-value]");
+      const fieldId=select?.dataset.taxFieldStatus||input?.dataset.taxFieldValue;
+      if(!fieldId)return;
+      const row=event.target.closest(".tax-doc-field");
+      const panel=event.target.closest("[data-tax-doc-review]");
+      const taxCase=getCase();
+      const readId=panel?.querySelector("[data-tax-read-id]")?.value;
+      const currentRead=(await listTaxDocumentReads(taxCase?.id)).find(item=>item.id===readId);
+      if(!currentRead)return;
+      const field=currentRead.fields.find(item=>item.id===fieldId);
+      const value=row.querySelector("[data-tax-field-value]").value;
+      const status=select?.value||field.status||"pending";
+      try{
+        await updateTaxDocumentField({caseId:taxCase.id,readId:currentRead.id,fieldId,status,value});
+        const fresh=(await listTaxDocumentReads(taxCase.id)).find(item=>item.id===currentRead.id);
+        renderReview(panel,fresh);
+        setStatus(root,"Verifica salvata nel fascicolo locale. I dati non modificano la mappa reddituale.");
+        const state=panel.closest(".tax-doc-item")?.querySelector(".tax-doc-item p:nth-of-type(2)");
+        if(state){const pending=fresh.fields.filter(f=>f.status==="pending").length;const reviewed=fresh.fields.filter(f=>f.status==="confirmed"||f.status==="corrected").length;state.textContent="Lettura: "+pending+" da verificare, "+reviewed+" confermati/corretti";}
+      }catch(error){setStatus(root,error.message||"Salvataggio verifica non riuscito.");}
     });
   }
   const taxCase = getCase();
