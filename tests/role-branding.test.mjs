@@ -52,9 +52,9 @@ test("aprire Altro nasconde anche Informazione professionale, evitando la sovrap
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.791"'));
+  assert.ok(html.includes('const APP_VER="3.792"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.791'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.792'));
 });
 
 
@@ -547,7 +547,7 @@ test("le schermate mobili mantengono leggibili dettaglio ore, navigazione e graf
   assert.ok(html.includes('scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"})'));
   assert.ok(html.includes('class="chart-empty"'));
   assert.ok(html.includes('const hasChartData=est.some(v=>Number(v)>0)||real.some(v=>v!=null&&Number(v)>0)'));
-  assert.ok(html.includes('const APP_VER="3.791"'));
+  assert.ok(html.includes('const APP_VER="3.792"'));
 });
 
 test("il PIN resta sbloccato tra schede e viene cancellato solo da Esci", () => {
@@ -566,7 +566,7 @@ test("i controlli secondari di Documenti e Informazione professionale rispettano
   assert.ok(html.includes("#pg_info .info-tabs button.pri{\n  background:var(--pr)!important;"));
   assert.ok(html.includes("#pg_info #infoRefresh{\n  background:var(--pr)!important;"));
   assert.ok(html.includes("#pg_info .news-card .tg{\n  background:var(--soft)!important;"));
-  assert.ok(html.includes('const APP_VER="3.791"'));
+  assert.ok(html.includes('const APP_VER="3.792"'));
 });
 
 
@@ -574,7 +574,7 @@ test("il menu Altro usa superfici e contrasto adattivi Material 3", () => {
   assert.ok(html.includes(".nav-more-panel button[data-p]{\n background:var(--app-tile-surface)!important;"));
   assert.ok(html.includes(".nav-more-panel button[data-p]:before{\n background:var(--soft)!important;"));
   assert.ok(html.includes("outline:3px solid var(--app-focus-ring)!important;"));
-  assert.ok(html.includes('const APP_VER="3.791"'));
+  assert.ok(html.includes('const APP_VER="3.792"'));
 });
 
 test("Material 3 global surface normalization follows theme and role tokens", () => {
@@ -602,7 +602,7 @@ test("l'intestazione usa in modo uniforme il colore e il contrasto della mansion
   assert.ok(html.includes("/* 3.791 — intestazione principale coerente con la palette della mansione. */"));
   assert.ok(html.includes("header{\n background:var(--pr)!important;"));
   assert.ok(html.includes("header button{\n background:color-mix(in srgb,var(--pr-tx) 14%,transparent)!important;"));
-  assert.ok(html.includes('const APP_VER="3.791"'));
+  assert.ok(html.includes('const APP_VER="3.792"'));
 });
 
 
@@ -612,7 +612,7 @@ test("la sezione attiva della navigazione usa il colore adattivo del profilo", (
   assert.ok(html.includes(".nav-more-panel button[data-p].pri,"));
   assert.ok(html.includes("background:var(--pr)!important;"));
   assert.ok(html.includes("color:#E2E8F0!important;"));
-  assert.ok(html.includes('const APP_VER="3.791"'));
+  assert.ok(html.includes('const APP_VER="3.792"'));
 });
 
 test("l'intestazione blu del cedolino mostra tutte le scritte in bianco pieno", () => {
@@ -621,5 +621,14 @@ test("l'intestazione blu del cedolino mostra tutte le scritte in bianco pieno", 
   assert.ok(html.includes("background:var(--pr)!important;"));
   assert.ok(html.includes("header.payslip-header *"));
   assert.ok(html.includes("-webkit-text-fill-color:#FFFFFF!important;"));
-  assert.ok(html.includes('const APP_VER="3.791"'));
+  assert.ok(html.includes('const APP_VER="3.792"'));
+});
+
+
+test("la barra del mese usa superfici Material 3 e controlli compatti su smartphone", () => {
+  assert.ok(html.includes("/* 3.792 — barra del mese coordinata alle superfici Material 3. */"));
+  assert.ok(html.includes("#mbar:not([hidden])"));
+  assert.ok(html.includes("border-radius:var(--app-radius)"));
+  assert.ok(html.includes("#mbar #calendarBatch{grid-column:1/-1}"));
+  assert.ok(html.includes('const APP_VER="3.792"'));
 });
