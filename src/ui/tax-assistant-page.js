@@ -168,7 +168,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
             <button type="button" class="tax-assistant-next" data-tax-next disabled>Continua</button>
           </div>
         </div>
-        <p class="tax-assistant-foot">Le risposte e il punto in cui sei arrivato vengono salvati soltanto su questo dispositivo, per riprendere la guida anche dopo aver chiuso l'app. Non vengono inviati all'Agenzia né a servizi esterni. Per azzerare il percorso, cancella i dati del sito dal browser. Le correzioni, la conferma e l'invio si fanno sul portale ufficiale.</p>
+        <p class="tax-assistant-foot">Le risposte e il punto in cui sei arrivato vengono salvati separatamente per ogni anno soltanto su questo dispositivo, per riprendere la guida anche dopo aver chiuso l'app. Non vengono inviati all'Agenzia né a servizi esterni. Per azzerare il percorso, cancella i dati del sito dal browser. Le correzioni, la conferma e l'invio si fanno sul portale ufficiale.</p>
       </section>`;
   }
 
@@ -461,7 +461,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
         if (documentButton) { documentButton.disabled = true; documentButton.textContent = "Apri prima un fascicolo per aggiungere documenti"; }
         const documentRoot = document.getElementById("taxDocumentVault");
         if (documentRoot) documentRoot.hidden = true;
-        annualityRoot.querySelector("[data-tax-case-status]").textContent = "Hai scelto un’altra annualità. Premi «Apri o crea il fascicolo» per passare ai suoi dati senza modificare il fascicolo attuale.";
+        annualityRoot.querySelector("[data-tax-case-status]").textContent = "Hai scelto un’altra annualità. Premi «Inizia con questo anno» per aprire il fascicolo corrispondente. I dati dell’altro anno restano separati.";
       }
     });
     annualityRoot.addEventListener("click", async event => {
