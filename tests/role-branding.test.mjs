@@ -52,9 +52,9 @@ test("aprire Altro nasconde anche Informazione professionale, evitando la sovrap
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.781"'));
+  assert.ok(html.includes('const APP_VER="3.782"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.781'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.782'));
 });
 
 
@@ -149,8 +149,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.781"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.781"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.782"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.782"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -547,7 +547,7 @@ test("le schermate mobili mantengono leggibili dettaglio ore, navigazione e graf
   assert.ok(html.includes('scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"})'));
   assert.ok(html.includes('class="chart-empty"'));
   assert.ok(html.includes('const hasChartData=est.some(v=>Number(v)>0)||real.some(v=>v!=null&&Number(v)>0)'));
-  assert.ok(html.includes('const APP_VER="3.781"'));
+  assert.ok(html.includes('const APP_VER="3.782"'));
 });
 
 test("il PIN resta sbloccato tra schede e viene cancellato solo da Esci", () => {
