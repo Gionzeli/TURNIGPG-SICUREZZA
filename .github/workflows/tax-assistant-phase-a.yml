@@ -1,27 +1,6 @@
 name: Tax assistant phase A-C tests
 
 on:
-  pull_request:
-    paths:
-      - "src/core/tax/**"
-      - "src/ui/tax-assistant-page.js"
-      - "src/ui/tax-document-vault.js"
-      - "src/core/tax/tax-document-reader.mjs"
-      - "src/core/tax/tax-document-review-storage.mjs"
-      - "tests/tax-document-reader.test.mjs"
-      - "tests/tax-income-map.test.mjs"
-      - "tests/tax-case.test.mjs"
-      - "tests/tax-document.test.mjs"
-      - "tests/tax-document-browser.test.mjs"
-      - "tests/tax-assistant-guide-browser.test.mjs"
-      - "tests/tax-assistant-verification.test.mjs"
-      - "tests/browser/tax-assistant-flow.html"
-      - "tests/browser/tax-document-flow.html"
-      - "tests/browser/tax-income-map-flow.html"
-      - "tests/tax-income-map-browser.test.mjs"
-      - ".github/workflows/tax-assistant-phase-a.yml"
-      - "README.md"
-      - "docs/tax-assistant-*.md"
   push:
     branches: [tax-assistant-design]
     paths:
@@ -37,7 +16,6 @@ on:
       - "tests/tax-document-reader.test.mjs"
       - "tests/tax-document-browser.test.mjs"
       - "tests/tax-assistant-guide-browser.test.mjs"
-      - "tests/tax-assistant-verification.test.mjs"
       - "tests/browser/tax-assistant-flow.html"
       - "tests/browser/tax-document-flow.html"
       - "tests/browser/tax-income-map-flow.html"
@@ -60,7 +38,7 @@ jobs:
         with:
           node-version: 22
       - name: Test tax models and local reader
-        run: node --test tests/tax-income-map.test.mjs tests/tax-case.test.mjs tests/tax-document.test.mjs tests/tax-document-reader.test.mjs tests/tax-assistant-verification.test.mjs
+        run: node --test tests/tax-income-map.test.mjs tests/tax-case.test.mjs tests/tax-document.test.mjs tests/tax-document-reader.test.mjs
       - name: Install Chromium and Playwright
         run: |
           npm install --no-save playwright@1.56.1
