@@ -52,9 +52,9 @@ test("aprire Altro nasconde anche Informazione professionale, evitando la sovrap
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.816"'));
+  assert.ok(html.includes('const APP_VER="3.817"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.816'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.817'));
 });
 
 
@@ -715,4 +715,13 @@ test("Informazione professionale usa schede Material 3 adattive e controlli acce
  assert.ok(html.includes("#pg_info .info-sector a:focus-visible"));
  assert.ok(html.includes("@media(prefers-reduced-motion:reduce)"));
  assert.ok(html.includes('const APP_VER="3.816"'));
+});
+
+
+test("la pagina Aggiornamenti usa superfici Material 3 responsive e accessibili", () => {
+  assert.ok(html.includes('main[id="pg_agg"] #roleInstallUpdate'));
+  assert.ok(html.includes('main[id="pg_agg"] #ulist>.card'));
+  assert.ok(html.includes('main[id="pg_agg"] #roleInstallLink'));
+  assert.ok(html.includes("@media(max-width:560px)"));
+  assert.ok(html.includes("@media(prefers-reduced-motion:no-preference) and (hover:hover)"));
 });
