@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.811",
+    "d": "2026-12-26",
+    "t": "Uniformate le schermate di accesso",
+    "b": "Le schermate PIN e creazione profilo ora hanno riquadri, campi e pulsanti più coerenti con Material 3, leggibili e adattivi al tema. Accesso e dati invariati."
+  },
+  {
     "v": "3.810",
     "d": "2026-12-26",
     "t": "Uniformata la scheda del calendario Turni",
