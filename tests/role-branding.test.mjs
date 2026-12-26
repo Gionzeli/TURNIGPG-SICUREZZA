@@ -630,7 +630,7 @@ test("l'intestazione blu del cedolino mostra tutte le scritte in bianco pieno", 
 
 
 test("la barra del mese usa superfici Material 3 e controlli compatti su smartphone", () => {
-  assert.ok(html.includes("/* 3.800 — barra del mese coordinata alle superfici Material 3. */"));
+  assert.ok(html.includes("/* 3.799 — barra del mese coordinata alle superfici Material 3. */"));
   assert.ok(html.includes("#mbar:not([hidden])"));
   assert.ok(html.includes("border-radius:var(--app-radius)"));
   assert.ok(html.includes("#mbar #calendarBatch{grid-column:1/-1}"));
@@ -639,7 +639,7 @@ test("la barra del mese usa superfici Material 3 e controlli compatti su smartph
 
 
 test("le opzioni del turno usano selezioni Material 3 senza cambiare i campi", () => {
-  assert.ok(html.includes("/* 3.800 — opzioni del turno come selezioni Material 3. */"));
+  assert.ok(html.includes("/* 3.799 — opzioni del turno come selezioni Material 3. */"));
   assert.ok(html.includes('main[id="pg_turni"] .wk .chk'));
   assert.ok(html.includes("background:color-mix(in srgb,var(--pr) 9%,var(--card))"));
   assert.ok(html.includes("accent-color:var(--pr)"));
@@ -648,7 +648,7 @@ test("le opzioni del turno usano selezioni Material 3 senza cambiare i campi", (
 
 
 test("la scheda di inserimento manuale turni usa superfici Material 3", () => {
-  assert.ok(html.includes("/* 3.800 — scheda di inserimento manuale coordinata a Material 3. */"));
+  assert.ok(html.includes("/* 3.799 — scheda di inserimento manuale coordinata a Material 3. */"));
   assert.ok(html.includes('main[id="pg_turni"] #f{'));
   assert.ok(html.includes("border-radius:20px"));
   assert.ok(html.includes('main[id="pg_turni"] #f #save'));
@@ -657,7 +657,7 @@ test("la scheda di inserimento manuale turni usa superfici Material 3", () => {
 
 
 test("le tessere espandibili Turni hanno stati di focus e hover visibili", () => {
-  assert.ok(html.includes("/* 3.800 — stati di interazione accessibili per le tessere espandibili. */"));
+  assert.ok(html.includes("/* 3.799 — stati di interazione accessibili per le tessere espandibili. */"));
   assert.ok(html.includes("summary:focus-visible{outline:3px solid"));
   assert.ok(html.includes("@media(hover:hover)"));
   assert.ok(html.includes('const APP_VER="3.800"'));
