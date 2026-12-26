@@ -53,7 +53,7 @@ try {
 
   // Switching back restores the personal profile's saved answers without mixing them.
   await page.locator("[data-tax-profile-select]").selectOption("personal-default");
-  await page.getByText("Preparazione completata · controlli in attesa", { exact: true }).waitFor();
+  await page.getByText("Domande iniziali completate · controlli in attesa", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Mostra le risposte salvate" }).click();
   for (const row of expectedRows) await page.getByText(row, { exact: true }).waitFor({ state: "visible" });
   assert.deepEqual(errors, []);
