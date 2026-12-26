@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.772",
+    "d": "2026-12-26",
+    "t": "Riepilogo fiscale coerente con la mappa delle entrate",
+    "b": "Distinte le cinque risposte iniziali dalla mappa delle entrate: il riepilogo non dichiara più completata tutta la preparazione quando la mappa è ancora vuota. Mostra quante categorie sono state valutate e quante fonti sono state inserite. Le risposte salvate restano invariate; nessuna modifica a Turni, Busta paga o regole HV17."
+  },
+  {
     "v": "3.771",
     "d": "2026-12-26",
     "t": "Corretta visibilità della mappa delle entrate",
