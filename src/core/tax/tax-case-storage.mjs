@@ -4,6 +4,8 @@ import { TAX_DATABASE_NAME, TAX_DATABASE_VERSION } from "./income-map-storage.mj
 const CASES = "taxCases";
 const SETTINGS = "settings";
 const CURRENT_KEY = "current-tax-case";
+const currentKeyFor = profileId => CURRENT_KEY + ":" + String(profileId || "personal-default");
+const DEFAULT_PROFILE = "personal-default";
 function openDatabase() {
   return new Promise((resolve, reject) => {
     if (!globalThis.indexedDB) return reject(new Error("IndexedDB non disponibile su questo dispositivo."));
@@ -21,29 +23,29 @@ function openDatabase() {
     request.onblocked = () => reject(new Error("Chiudi le altre schede dell'app per aggiornare l'archivio fiscale."));
   });
 }
-export async function listTaxCases() {
+export async function listTaxCases(profileId = DEFAULT_PROFILE) {
   const db = await openDatabase();
   try {
     return await new Promise((resolve, reject) => {
       const tx = db.transaction(CASES, "readonly");
       const req = tx.objectStore(CASES).getAll();
-      req.onsuccess = () => resolve(req.result.map(normalizeTaxCase).filter(Boolean).sort((a,b)=>b.taxYear-a.taxYear));
+      req.onsuccess = () => resolve(req.result.map(normalizeTaxCase).filter(item => item && (item.profileId || DEFAULT_PROFILE) === profileId).sort((a,b)=>b.taxYear-a.taxYear));
       req.onerror = () => reject(req.error || new Error("Elenco dei fascicoli non disponibile."));
       tx.onabort = () => reject(tx.error || new Error("Lettura dei fascicoli interrotta."));
     });
   } finally { db.close(); }
 }
-export async function getCurrentTaxCase() {
+export async function getCurrentTaxCase(profileId = DEFAULT_PROFILE) {
   const db = await openDatabase();
   try {
     return await new Promise((resolve, reject) => {
       const tx = db.transaction([CASES, SETTINGS], "readonly");
-      const req = tx.objectStore(SETTINGS).get(CURRENT_KEY);
+      const req = tx.objectStore(SETTINGS).get(currentKeyFor(profileId));
       req.onsuccess = () => {
         const id = req.result?.caseId;
         if (!id) { resolve(null); return; }
         const caseReq = tx.objectStore(CASES).get(id);
-        caseReq.onsuccess = () => resolve(normalizeTaxCase(caseReq.result));
+        caseReq.onsuccess = () => { const item = normalizeTaxCase(caseReq.result); resolve(item && (item.profileId || DEFAULT_PROFILE) === profileId ? item : null); };
         caseReq.onerror = () => reject(caseReq.error || new Error("Fascicolo corrente non leggibile."));
       };
       req.onerror = () => reject(req.error || new Error("Impostazione del fascicolo non leggibile."));
@@ -51,7 +53,7 @@ export async function getCurrentTaxCase() {
     });
   } finally { db.close(); }
 }
-export async function openTaxCase(taxYear) {
+export async function openTaxCase(taxYear, profileId = DEFAULT_PROFILE) {
   const year = validateTaxYear(taxYear);
   const db = await openDatabase();
   try {
@@ -72,7 +74,7 @@ export async function openTaxCase(taxYear) {
     });
   } finally { db.close(); }
 }
-export async function selectTaxCase(caseId) {
+export async function selectTaxCase(caseId, profileId = DEFAULT_PROFILE) {
   if (typeof caseId !== "string" || !caseId) throw new TypeError("Fascicolo non valido.");
   const db = await openDatabase();
   try {
