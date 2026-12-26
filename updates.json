@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.800",
+    "d": "2026-12-26",
+    "t": "Migliorata la leggibilità del calendario Turni",
+    "b": "Il giorno corrente è più riconoscibile; i giorni con turni e i comandi da tastiera hanno stati visivi più chiari. Calendario e dati invariati."
+  },{
     "v": "3.799",
     "d": "2026-12-26",
     "t": "Migliorati gli stati di interazione delle schede Turni",
