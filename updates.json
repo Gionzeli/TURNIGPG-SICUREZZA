@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.802",
+    "d": "2026-12-26",
+    "t": "Migliorata la leggibilità delle date nei turni mensili",
+    "b": "Il giorno del mese è più evidente e la data è organizzata in una colonna compatta e uniforme. Turni, orari e dati restano invariati."
+  },
+  {
     "v": "3.801",
     "d": "2026-12-26",
     "t": "Uniformati focus e interazione della tessera di inserimento manuale",
@@ -10,7 +16,8 @@
     "d": "2026-12-26",
     "t": "Migliorata la leggibilità del calendario Turni",
     "b": "Il giorno corrente è più riconoscibile; i giorni con turni e i comandi da tastiera hanno stati visivi più chiari. Calendario e dati invariati."
-  },{
+  },
+  {
     "v": "3.799",
     "d": "2026-12-26",
     "t": "Migliorati gli stati di interazione delle schede Turni",
