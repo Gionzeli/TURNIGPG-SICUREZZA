@@ -109,7 +109,12 @@ jobs:
               if (new URL(request.url()).origin !== "http://127.0.0.1:8000") externalRequests.push(request.url());
             });
             await taxPage.goto("http://127.0.0.1:8000/tests/browser/tax-assistant-flow.html", { waitUntil: "load", timeout: 20000 });
+            const annualityCard = taxPage.locator("#taxAnnualityCard");
+            await annualityCard.waitFor({ state: "visible", timeout: 10000 });
             const taxCard = taxPage.locator("#taxAssistantCard");
+            assert.equal(await taxCard.isHidden(), true, "La guida deve attendere la scelta dell’anno.");
+            await annualityCard.locator("#taxIncomeYear").selectOption(String(new Date().getFullYear()));
+            await annualityCard.locator("[data-tax-open-case]").click();
             await taxCard.waitFor({ state: "visible", timeout: 10000 });
             await taxCard.locator('[data-tax-method="SPID"]').click();
             assert.equal(await taxCard.locator('[data-tax-method="SPID"]').getAttribute("aria-pressed"), "true");
@@ -135,7 +140,7 @@ jobs:
             const lastRow = taxCard.locator('[data-tax-review-step="4"]');
             assert.match(await lastRow.textContent(), /Risposto: Sì · Da verificare/);
             await taxCard.locator('[data-tax-verify-step="4"]').click();
-            const saved = await taxPage.evaluate(() => JSON.parse(localStorage.getItem("turnigpg.taxAssistant.v1")));
+            const saved = await taxPage.evaluate(() => JSON.parse(localStorage.getItem("turnigpg.taxAssistant.v1." + new Date().getFullYear())));
             assert.equal(saved.method, "SPID");
             assert.equal(saved.completed, true);
             assert.deepEqual(Object.keys(saved).sort(), ["answers", "completed", "method", "stepIndex", "verified"]);
@@ -145,6 +150,7 @@ jobs:
             assert.equal(await officialLink.getAttribute("href"), "https://infoprecompilata.agenziaentrate.gov.it/portale/accedi-precompilata");
             assert.match(await officialLink.getAttribute("rel"), /noopener/);
             await taxPage.reload();
+            await annualityCard.waitFor({ state: "visible", timeout: 10000 });
             await taxCard.waitFor({ state: "visible", timeout: 10000 });
             assert.equal(await taxCard.locator('[data-tax-method="SPID"]').getAttribute("aria-pressed"), "true");
             assert.equal(await taxCard.locator("[data-tax-title]").textContent(), "Guida conclusa · verifiche aperte");
