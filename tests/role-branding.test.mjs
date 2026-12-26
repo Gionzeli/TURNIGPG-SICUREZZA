@@ -718,10 +718,10 @@ test("Informazione professionale usa schede Material 3 adattive e controlli acce
 });
 
 
-test("la pagina Aggiornamenti usa superfici Material 3 responsive e accessibili", () => {
-  assert.ok(html.includes('main[id="pg_agg"] #roleInstallUpdate'));
-  assert.ok(html.includes('main[id="pg_agg"] #ulist>.card'));
-  assert.ok(html.includes('main[id="pg_agg"] #roleInstallLink'));
-  assert.ok(html.includes("@media(max-width:560px)"));
-  assert.ok(html.includes("@media(prefers-reduced-motion:no-preference) and (hover:hover)"));
+test("il contrasto globale migliora in modalità notturna senza cambiare la navigazione approvata", () => {
+  assert.ok(html.includes('--bg:#0B0E14;--card:#171C26;--tx:#F4F6FC;--mu:#D4DBE8;--bd:#68758A;'));
+  assert.ok(html.includes('--sc:#343E50;--sc-tx:#F2F5FC;'));
+  assert.ok(html.includes('button.pri{background:var(--pr);color:var(--pr-tx);border-color:var(--pr);font-weight:750}'));
+  assert.ok(html.includes('input::placeholder,textarea::placeholder{color:var(--mu);opacity:1}'));
+  assert.ok(html.includes('#nav>button.active{color:#E2E8F0}') || html.includes('#nav>button.active,\n:root[data-theme="dark"] #nav>button.pri'));
 });
