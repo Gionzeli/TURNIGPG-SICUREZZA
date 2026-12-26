@@ -150,11 +150,14 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
         <div class="tax-assistant-access">
           <h3>Prima di iniziare: come accedi?</h3>
           <p class="hint">Scegli il metodo che possiedi. L'autenticazione avviene soltanto sul sito ufficiale.</p>
+          <div data-tax-portal-controls>
           <div class="tax-assistant-methods" role="group" aria-label="Metodo di accesso">
             ${["SPID","CIE","CNS"].map(x=>`<button type="button" data-tax-method="${x}" aria-pressed="false">${x}</button>`).join("")}
           </div>
           <p class="tax-assistant-selected" aria-live="polite">Puoi scegliere il metodo ora oppure direttamente sul portale.</p>
           <a class="tax-assistant-open" href="${PORTAL_URL}" target="_blank" rel="noopener noreferrer">Apri la precompilata sul sito ufficiale ↗</a>
+          </div>
+          <p class="tax-assistant-guidance tax-assistant-portal-notice" data-tax-portal-notice hidden></p>
           <p class="tax-assistant-security">Non inserire SPID, PIN, password o codici OTP nell'app. L'assistente non accede al Cassetto fiscale e non vede la tua dichiarazione.</p>
         </div>
         <div class="tax-assistant-guide" aria-live="polite">
@@ -204,8 +207,27 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     const status = root.querySelector("[data-tax-case-status]");
     status.textContent = cases.length ? "Fascicoli già creati: " + cases.map(item => item.taxYear).join(", ") + ". Seleziona un anno per aprirlo." : "Non hai ancora creato fascicoli fiscali. Scegli un anno per iniziare.";
   }
+  function portalAvailableForYear(year) {
+    const now = new Date();
+    // La precompilata viene resa disponibile nell'anno successivo: fino a maggio non
+    // mostriamo accesso e conferme, evitando di confondere l'anno dei redditi con quello della dichiarazione.
+    return Number(year) < now.getFullYear() && now.getMonth() >= 4;
+  }
+
+  function renderPortalAvailability(root, year) {
+    const available = portalAvailableForYear(year);
+    const controls = root.querySelector("[data-tax-portal-controls]");
+    const notice = root.querySelector("[data-tax-portal-notice]");
+    if (controls) controls.hidden = !available;
+    if (notice) {
+      notice.hidden = available;
+      notice.textContent = "La precompilata per i redditi " + year + " (dichiarazione " + (Number(year) + 1) + ") non è ancora disponibile. Puoi preparare il fascicolo e aggiungere i documenti; quando l’Agenzia pubblicherà la dichiarazione, potrai accedere dal portale ufficiale.";
+    }
+  }
+
   function renderActiveCase(annualityRoot, incomeRoot, cases) {
     const year = activeTaxCase.taxYear;
+    renderPortalAvailability(document.getElementById(ROOT_ID), year);
     annualityRoot.classList.add("is-active");
     annualityRoot.querySelector("[data-tax-change-year]").hidden = false;
     annualityRoot.querySelector("[data-tax-show-docs]").hidden = false;
@@ -267,22 +289,29 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     });
     const pending = reviewed.filter(item => item.status === "pending").length;
     const verifiedCount = reviewed.filter(item => item.status === "verified").length;
+    const portalReady = portalAvailableForYear(activeGuideYear);
     const answered = reviewed.filter(item => !!answers[item.index]).length;
     root.querySelector("[data-tax-step-label]").textContent = "Percorso concluso · " + STEPS.length + " sezioni";
     root.querySelector("[data-tax-progress]").style.width = "100%";
     root.querySelector('[role="progressbar"]').setAttribute("aria-valuenow", String(STEPS.length));
-    root.querySelector("[data-tax-title]").textContent = pending ? "Guida conclusa · verifiche aperte" : "Guida conclusa";
+    root.querySelector("[data-tax-title]").textContent = pending
+      ? (portalReady ? "Guida conclusa · verifiche aperte" : "Preparazione completata · controlli in attesa")
+      : "Guida conclusa";
     root.querySelector("[data-tax-question]").textContent = pending
-      ? "La guida è pronta. Restano " + pending + " controlli da verificare sul portale."
+      ? (portalReady
+          ? "La guida è pronta. Restano " + pending + " controlli da verificare sul portale."
+          : "La precompilata per la dichiarazione " + (Number(activeGuideYear) + 1) + " non è ancora disponibile. I controlli si faranno quando l’Agenzia la pubblicherà.")
       : "Hai completato i controlli che hai confermato.";
-    root.querySelector("[data-tax-help]").textContent = "Le risposte sono salvate. Apri i dettagli solo quando vuoi rivedere una sezione.";
+    root.querySelector("[data-tax-help]").textContent = portalReady
+      ? "Le risposte sono salvate. Apri i dettagli solo quando vuoi rivedere una sezione."
+      : "Le risposte sono salvate sul dispositivo. Per ora puoi preparare il fascicolo e aggiungere i documenti; non devi ripetere il percorso.";
     const answerGroup = root.querySelector(".tax-assistant-answers");
     answerGroup.replaceChildren();
     answerGroup.hidden = true;
     answerGroup.setAttribute("aria-hidden", "true");
     const guidance = root.querySelector("[data-tax-guidance]");
     guidance.hidden = false;
-    guidance.textContent = answered + " risposte salvate · " + verifiedCount + " controlli confermati · " + pending + " ancora da verificare. L’app non accede alla dichiarazione.";
+    guidance.textContent = answered + " risposte salvate · " + verifiedCount + " controlli confermati · " + pending + (portalReady ? " ancora da verificare." : " da verificare quando sarà disponibile la precompilata.") + " L’app non accede alla dichiarazione.";
     let summary = root.querySelector("[data-tax-review-summary]");
     const detailsWereOpen = !!summary && !summary.hidden;
     if (!summary) {
@@ -308,7 +337,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       review.textContent = item.step.title + " — " + item.label;
       review.setAttribute("aria-label", "Rivedi " + item.step.title + ": " + item.label);
       row.append(review);
-      if (answers[item.index]) {
+      if (answers[item.index] && portalReady) {
         const verify = document.createElement("button");
         verify.type = "button";
         verify.dataset.taxVerifyStep = String(item.index);
