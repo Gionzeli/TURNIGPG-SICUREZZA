@@ -26,7 +26,9 @@ test("le vecchie risposte vengono riprese senza trasformarle in verifiche", () =
 
 
 test("la scelta dell'anno precede la guida e ogni annualità salva un percorso separato", () => {
-  assert.ok(source.includes('const storageKeyForYear = year => "turnigpg.taxAssistant.v1." + year;'));
+  assert.ok(source.includes('const storageKeyForYear = year => "turnigpg.taxAssistant.profile." + activeProfileId + "." + year;'));
+  assert.ok(source.includes('let activeProfileId = "personal-default";'));
+  assert.ok(source.includes('activeProfileId === "personal-default"'));
   assert.ok(source.includes('localStorage.setItem(storageKeyForYear(activeGuideYear)'));
   assert.ok(source.includes('restoreState(activeTaxCase.taxYear)'));
   assert.ok(source.includes('restoreState(year)'));
@@ -37,6 +39,8 @@ test("la scelta dell'anno precede la guida e ogni annualità salva un percorso s
 });
 
 test("il vecchio percorso fiscale viene migrato all'anno corrente senza promuovere risposte a verifiche", () => {
+  assert.ok(source.includes('activeProfileId === "personal-default"'));
+  assert.ok(source.includes('localStorage.getItem("turnigpg.taxAssistant.v1." + activeGuideYear)'));
   assert.ok(source.includes('activeGuideYear === new Date().getFullYear() ? localStorage.getItem(LEGACY_STORAGE_KEY) : null'));
   assert.ok(source.includes('if (raw && !localStorage.getItem(currentKey)) localStorage.setItem(currentKey'));
   assert.ok(source.includes('saved.verified[i] === true && answers[i]'));
