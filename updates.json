@@ -1,5 +1,17 @@
 [
   {
+    "v": "3.790",
+    "d": "2026-12-26",
+    "t": "Migliorato il contrasto della voce selezionata",
+    "b": "Il testo della sezione attiva su sfondo blu ora è grigio chiaro per renderlo più leggibile. Navigazione e funzioni invariate."
+  },
+  {
+    "v": "3.789",
+    "d": "2026-12-26",
+    "t": "Evidenziata la sezione attiva nella navigazione",
+    "b": "La voce selezionata nei menu principali e in Altro ora usa chiaramente il colore del profilo attivo, con contrasto e contorno di accessibilità coerenti. Navigazione e funzioni invariate."
+  },
+  {
     "v": "3.788",
     "d": "2026-12-26",
     "t": "Intestazione coordinata ai colori della mansione",
