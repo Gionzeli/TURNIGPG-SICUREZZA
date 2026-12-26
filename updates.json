@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.794",
+    "d": "2026-12-26",
+    "t": "Uniformata la scheda di lettura turni",
+    "b": "La scheda per leggere i PDF dei turni ora ha una superficie Material 3 più coerente, con bordo, sfondo e indicatore di stato coordinati. Pulsante, lettore locale e importazione invariati."
+  },
+  {
     "v": "3.793",
     "d": "2026-12-26",
     "t": "Uniformate le etichette dei giorni nel calendario",
