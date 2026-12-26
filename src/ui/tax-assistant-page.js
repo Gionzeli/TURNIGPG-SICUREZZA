@@ -130,7 +130,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       #pg_consulente .tax-annuality-note{margin:0;padding:11px 13px;border-radius:12px;background:var(--soft);color:var(--soft-tx);font-size:13px}
       #pg_consulente .tax-annuality-status{font-size:13px;color:var(--mu);margin:0}
       #pg_consulente .tax-annuality.is-active{gap:8px;padding:12px 14px}
-      #pg_consulente .tax-annuality.is-active [data-tax-year-intro],#pg_consulente .tax-annuality.is-active [data-tax-year-picker],#pg_consulente .tax-annuality.is-active [data-tax-open-case]{display:none!important}
+      #pg_consulente .tax-annuality.is-active [data-tax-year-intro],#pg_consulente .tax-annuality.is-active [data-tax-year-picker],#pg_consulente .tax-annuality.is-active [data-tax-open-case],#pg_consulente .tax-annuality.is-active .tax-annuality-note{display:none!important}
       #pg_consulente .tax-annuality.is-active [data-tax-change-year]{display:inline-flex!important;justify-self:start;min-height:36px;padding:7px 11px;background:var(--soft);color:var(--soft-tx)}
       #pg_consulente .tax-assistant-review-toggle{justify-self:start;min-height:40px;padding:8px 12px;border:1px solid var(--bd);border-radius:11px;background:var(--card);color:var(--tx);font-weight:750}
       #pg_consulente .tax-assistant-review-summary[hidden]{display:none!important}
@@ -207,7 +207,6 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
   }
   function renderActiveCase(annualityRoot, incomeRoot, cases) {
     const year = activeTaxCase.taxYear;
-    const documentButton = annualityRoot.querySelector("[data-tax-show-docs]");
     annualityRoot.classList.add("is-active");
     annualityRoot.querySelector("[data-tax-change-year]").hidden = false;
     annualityRoot.querySelector("#taxIncomeYear").value = String(year);
@@ -292,9 +291,11 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       guidance.insertAdjacentElement("afterend", summary);
     }
     let toggle = root.querySelector("[data-tax-toggle-review]");
+    const detailsWereOpen = !!summary && !summary.hidden;
     if (!toggle) { toggle = document.createElement("button"); toggle.type = "button"; toggle.className = "tax-assistant-review-toggle"; toggle.dataset.taxToggleReview = ""; summary.insertAdjacentElement("beforebegin", toggle); }
-    toggle.textContent = "Mostra le sezioni da rivedere";
-    summary.hidden = true;
+    toggle.hidden = false;
+    summary.hidden = !detailsWereOpen;
+    toggle.textContent = summary.hidden ? "Mostra le sezioni da rivedere" : "Nascondi i dettagli";
     summary.replaceChildren();
     for (const item of reviewed) {
       const row = document.createElement("div");
@@ -336,6 +337,8 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     root.querySelector("[data-tax-help]").textContent = step.help;
     const reviewSummary = root.querySelector("[data-tax-review-summary]");
     if (reviewSummary) reviewSummary.hidden = true;
+    const reviewToggle = root.querySelector("[data-tax-toggle-review]");
+    if (reviewToggle) reviewToggle.hidden = true;
     const group = root.querySelector(".tax-assistant-answers");
     group.hidden = false;
     group.removeAttribute("aria-hidden");
