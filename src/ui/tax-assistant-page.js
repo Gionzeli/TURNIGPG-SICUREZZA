@@ -249,6 +249,7 @@ import { listTaxProfiles, getActiveTaxProfileId, setActiveTaxProfile, createTaxP
     const otherCases = cases.length - 1;
     annualityRoot.querySelector("[data-tax-case-status]").textContent = "Fascicolo attivo · Redditi " + year + " / dichiarazione " + (year + 1) + (otherCases ? " · " + otherCases + (otherCases === 1 ? " altro fascicolo archiviato." : " altri fascicoli archiviati.") : ".");
     incomeRoot.hidden = false;
+    incomeRoot.classList.add("tax-advanced-open");
     incomeRoot.querySelector("[data-tax-income-year]").textContent = String(year);
     incomeRoot.querySelector("[data-tax-income-status]").textContent = "Archivio separato per l’anno " + year + ". Le informazioni sono salvate solo su questo dispositivo.";
   }
