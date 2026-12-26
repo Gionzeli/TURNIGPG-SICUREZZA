@@ -9,6 +9,7 @@ try {
   page.on("pageerror", error => errors.push(error.stack || error.message));
   page.on("request", request => requests.push(request.url()));
   await page.goto("http://127.0.0.1:8000/tests/browser/tax-income-map-flow.html", { waitUntil: "load" });
+  await page.addStyleTag({ content: "[hidden]{display:none!important}" });
 
   const taxYear = new Date().getFullYear();
   await page.getByRole("heading", { name: "Da quale anno vuoi partire?" }).waitFor({ state: "visible" });
