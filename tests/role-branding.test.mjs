@@ -52,9 +52,9 @@ test("aprire Altro nasconde anche Informazione professionale, evitando la sovrap
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.778"'));
+  assert.ok(html.includes('const APP_VER="3.779"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.778'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.779'));
 });
 
 
@@ -149,8 +149,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.778"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.778"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.779"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.779"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -538,4 +538,13 @@ test("il PIN resta attivo nella sessione e il gesto Indietro naviga dentro l’a
   assert.ok(html.includes("current.page!==page"), "Non creare voci di cronologia duplicate sulla stessa schermata.");
   assert.ok(!html.includes('else if(X.pin&&hid&&Date.now()-hid>60000)lock(true)'));
   assert.ok(html.includes('Tornare all’app o cambiare schermata non interrompe la sessione.'));
+});
+
+test("le schermate mobili mantengono leggibili dettaglio ore, navigazione e grafico vuoto", () => {
+  assert.ok(html.includes('class="head">Ord. / straord.</span>'));
+  assert.ok(html.includes('class="hh pending'));
+  assert.ok(html.includes('scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"})'));
+  assert.ok(html.includes('class="chart-empty"'));
+  assert.ok(html.includes('const hasChartData=est.some(v=>Number(v)>0)||real.some(v=>v!=null&&Number(v)>0)'));
+  assert.ok(html.includes('const APP_VER="3.779"'));
 });
