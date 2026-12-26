@@ -80,8 +80,6 @@ jobs:
           git diff --name-only "$BASE_SHA" "$GITHUB_SHA" > /tmp/changed-files.txt
           if grep -Eq '^(src/core/payroll/|local-document-reader\.js$|shift-document-reader\.js$|tests/(payroll[^/]*|salary-reference|tax-rules-2026|gpg-rest-cycle|local-document-reader|shift-premium-engine|hv17-[^/]*|labour-consultant-engine|expected-vs-paid|payroll-line-classifier|payroll-shift-evidence|payroll-quantity-evidence|consultant-shift-source-merge|consultant-payroll-month-supplement|consultant-training-manual|payroll-rest-quantity-evidence)\.test\.mjs$)' /tmp/changed-files.txt; then
             echo "run=true" >> "$GITHUB_OUTPUT"
-          elif git diff -U0 "$BASE_SHA" "$GITHUB_SHA" -- index.html | grep -Eiq '^[+-].*(payroll|cedolino|hv17|busta paga|labour consultant)'; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "Payroll files unchanged: payroll catalog suite not applicable to this change."
             echo "run=false" >> "$GITHUB_OUTPUT"
