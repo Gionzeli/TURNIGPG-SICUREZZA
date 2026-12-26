@@ -52,11 +52,20 @@ test("aprire Altro nasconde anche Informazione professionale, evitando la sovrap
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.776"'));
+  assert.ok(html.includes('const APP_VER="3.777"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.776'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.777'));
 });
 
+
+
+test("il sistema grafico condiviso uniforma superfici e stati di accessibilità", () => {
+  assert.ok(html.includes("--app-card-border:color-mix(in srgb,var(--bd) 62%,transparent)"));
+  assert.ok(html.includes("main[id^=\"pg_\"] .card{"));
+  assert.ok(html.includes("main[id^=\"pg_\"] button:focus-visible"));
+  assert.ok(html.includes("main[id^=\"pg_\"] input:focus-visible"));
+  assert.ok(html.includes("@media(prefers-reduced-motion:reduce)"));
+});
 
 test("la coerenza tra turni lavorati e causali di riposo viene verificata anche dopo il caricamento dei dati", () => {
   assert.ok(html.includes("function normalizeWorkedRestConflicts(){"));
@@ -140,8 +149,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.776"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.776"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.777"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.777"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
