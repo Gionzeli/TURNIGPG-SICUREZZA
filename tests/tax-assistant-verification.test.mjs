@@ -62,3 +62,15 @@ test("la precompilata non viene presentata come disponibile prima dell'anno succ
   assert.ok(source.includes("La precompilata per i redditi "));
   assert.ok(source.includes("da verificare quando sarà disponibile la precompilata."));
 });
+
+
+test("il fascicolo attivo nasconde davvero la scelta dell'anno e la riapre solo su richiesta", () => {
+  assert.ok(source.includes('element.hidden = true;'));
+  assert.ok(source.includes('annualityRoot.querySelectorAll(selector).forEach(element => { element.hidden = false; })'));
+});
+
+test("prima della precompilata le risposte sono consultabili ma non modificabili né confermabili", () => {
+  assert.ok(source.includes('document.createElement(portalReady ? "button" : "span")'));
+  assert.ok(source.includes('back.hidden = !portalReady;'));
+  assert.ok(source.includes('portalReady ? "Mostra le sezioni da rivedere" : "Mostra le risposte salvate"'));
+});
