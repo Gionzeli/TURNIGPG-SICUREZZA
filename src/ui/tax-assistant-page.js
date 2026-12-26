@@ -183,7 +183,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       <button type="button" data-tax-open-case>Inizia con questo anno</button>
       <p class="tax-annuality-status" data-tax-case-status aria-live="polite">Scegli l’anno e premi «Inizia con questo anno».</p>
       <p class="tax-annuality-note">Molti redditi e molte spese sono già presenti nella precompilata. L’app ti accompagna nel controllo, ma non accede al tuo account e non invia la dichiarazione al posto tuo.</p>
-      <button type="button" data-tax-show-docs>Ho un documento da aggiungere (facoltativo)</button>
+      <button type="button" data-tax-show-docs disabled>Apri prima un fascicolo per aggiungere documenti</button>
       <p class="tax-annuality-status" data-tax-legacy-note hidden></p>
     </section>`;
   }
@@ -202,6 +202,8 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
   }
   function renderActiveCase(annualityRoot, incomeRoot, cases) {
     const year = activeTaxCase.taxYear;
+    const documentButton = annualityRoot.querySelector("[data-tax-show-docs]");
+    if (documentButton) { documentButton.disabled = false; documentButton.textContent = "Ho un documento da aggiungere (facoltativo)"; }
     annualityRoot.querySelector("#taxIncomeYear").value = String(year);
     const otherCases = cases.length - 1;
     annualityRoot.querySelector("[data-tax-case-status]").textContent = "Fascicolo attivo · Redditi " + year + " / dichiarazione " + (year + 1) + (otherCases ? " · " + otherCases + (otherCases === 1 ? " altro fascicolo archiviato." : " altri fascicoli archiviati.") : ".");
@@ -455,6 +457,8 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       if (activeTaxCase && Number(annualityRoot.querySelector("#taxIncomeYear").value) !== activeTaxCase.taxYear) {
         root.hidden = true;
         incomeRoot.hidden = true;
+        const documentButton = annualityRoot.querySelector("[data-tax-show-docs]");
+        if (documentButton) { documentButton.disabled = true; documentButton.textContent = "Apri prima un fascicolo per aggiungere documenti"; }
         const documentRoot = document.getElementById("taxDocumentVault");
         if (documentRoot) documentRoot.hidden = true;
         annualityRoot.querySelector("[data-tax-case-status]").textContent = "Hai scelto un’altra annualità. Premi «Apri o crea il fascicolo» per passare ai suoi dati senza modificare il fascicolo attuale.";
