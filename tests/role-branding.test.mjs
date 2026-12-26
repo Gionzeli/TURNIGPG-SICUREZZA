@@ -52,7 +52,7 @@ test("aprire Altro nasconde anche Informazione professionale, evitando la sovrap
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.817"'));
+  assert.ok(html.includes('const APP_VER="3.818"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
   assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.817'));
 });
