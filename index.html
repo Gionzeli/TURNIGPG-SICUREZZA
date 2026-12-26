@@ -2407,7 +2407,10 @@ const showScreenWithoutHistory=show;
 show=function(p){
  const page=p==="home"?"turni":p;
  if(!handlingAppPopstate){
-  try{history.pushState({...history.state,[APP_NAV_KEY]:true,page,root:false},"",location.href)}catch(e){}
+  const current=history.state;
+  if(!current||!current[APP_NAV_KEY]||current.page!==page){
+   try{history.pushState({...current,[APP_NAV_KEY]:true,page,root:false},"",location.href)}catch(e){}
+  }
  }
  return showScreenWithoutHistory(p);
 };
