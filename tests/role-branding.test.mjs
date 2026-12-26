@@ -529,10 +529,11 @@ test("Altro usa quadrati colorati e mantiene le quattro destinazioni", () => {
 });
 
 test("il PIN resta attivo nella sessione e il gesto Indietro naviga dentro l’app", () => {
-  assert.ok(html.includes('const PIN_SESSION_KEY="turnigpg.pin.session-unlocked"'));
-  assert.ok(html.includes('sessionStorage.getItem(PIN_SESSION_KEY)==="1"'));
-  assert.ok(html.includes('sessionStorage.setItem(PIN_SESSION_KEY,"1")'));
-  assert.ok(html.includes('sessionStorage.removeItem(PIN_SESSION_KEY)'));
+  assert.ok(html.includes('const PIN_SESSION_KEY="turnigpg.pin.unlocked"'));
+  assert.ok(html.includes('localStorage.getItem(PIN_SESSION_KEY)==="1"'));
+  assert.ok(html.includes('localStorage.setItem(PIN_SESSION_KEY,"1")'));
+  assert.ok(html.includes('localStorage.removeItem(PIN_SESSION_KEY)'));
+  assert.ok(html.includes('sessionStorage.getItem("turnigpg.pin.session-unlocked")==="1"'), "Migrazione della vecchia sessione per scheda.");
   assert.ok(html.includes('window.addEventListener("popstate"'));
   assert.ok(html.includes('const APP_NAV_KEY="__turnigpgAppNavigation"'));
   assert.ok(html.includes("current.page!==page"), "Non creare voci di cronologia duplicate sulla stessa schermata.");
