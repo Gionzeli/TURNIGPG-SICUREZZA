@@ -37,10 +37,27 @@ try {
 
   await page.reload();
   await page.getByText("Preparazione completata · controlli in attesa", { exact: true }).waitFor();
+  await page.locator("[data-tax-profile-select]").waitFor({ state: "visible" });
+  await page.getByRole("button", { name: "Mostra le risposte salvate" }).click();
+  for (const row of expectedRows) await page.getByText(row, { exact: true }).waitFor({ state: "visible" });
+
+  // A new collaborator gets a separate guide, even on the same device and tax year.
+  await page.locator("[data-tax-profile-name]").fill("Collaboratore Test");
+  await page.getByRole("button", { name: "Crea profilo" }).click();
+  await page.getByRole("heading", { name: "Da quale anno vuoi partire?" }).waitFor({ state: "visible" });
+  await page.locator("#taxIncomeYear").selectOption(String(taxYear));
+  await page.getByRole("button", { name: "Apri il fascicolo" }).click();
+  await page.locator('[data-tax-answer="unsure"]').waitFor({ state: "visible" });
+  assert.equal(await page.locator("[data-tax-review-step]").count(), 0, "Il nuovo profilo non deve ereditare le risposte del profilo personale.");
+  assert.equal(await page.locator("[data-tax-verify-step]").count(), 0, "Il nuovo profilo non deve ereditare verifiche.");
+
+  // Switching back restores the personal profile's saved answers without mixing them.
+  await page.locator("[data-tax-profile-select]").selectOption("personal-default");
+  await page.getByText("Preparazione completata · controlli in attesa", { exact: true }).waitFor();
   await page.getByRole("button", { name: "Mostra le risposte salvate" }).click();
   for (const row of expectedRows) await page.getByText(row, { exact: true }).waitFor({ state: "visible" });
   assert.deepEqual(errors, []);
-  console.log("PASS — tax guide saves answers by profile/year, shows the saved summary, and keeps checks locked until the precompiled return is available");
+  console.log("PASS — tax guide answers persist by profile/year, new collaborators start separately, and checks stay locked until the precompiled return is available");
 } finally {
   await browser.close();
 }
