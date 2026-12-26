@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.793",
+    "d": "2026-12-26",
+    "t": "Uniformate le etichette dei giorni nel calendario",
+    "b": "Le sigle dei giorni della settimana ora sono presentate su superfici leggere e arrotondate, coordinate con Material 3 e leggibili nei temi chiaro e scuro. Calendario e funzioni invariati."
+  },
+  {
     "v": "3.792",
     "d": "2026-12-26",
     "t": "Uniformata la barra del mese nella sezione Turni",
