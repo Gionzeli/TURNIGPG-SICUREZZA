@@ -229,6 +229,8 @@ import { listTaxProfiles, getActiveTaxProfileId, setActiveTaxProfile, createTaxP
     const controls = root.querySelector("[data-tax-portal-controls]");
     const notice = root.querySelector("[data-tax-portal-notice]");
     if (controls) controls.hidden = !available;
+    const guide = document.querySelector("#" + ROOT_ID + " .tax-assistant-guide");
+    if (guide) guide.hidden = !available;
     if (notice) {
       notice.hidden = available;
       notice.textContent = "La precompilata per i redditi " + year + " (dichiarazione " + (Number(year) + 1) + ") non è ancora disponibile. Puoi preparare il fascicolo e aggiungere i documenti; quando l’Agenzia pubblicherà la dichiarazione, potrai accedere dal portale ufficiale.";
