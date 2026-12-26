@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.788",
+    "d": "2026-12-26",
+    "t": "Intestazione coordinata ai colori della mansione",
+    "b": "Resa uniforme la barra superiore con il colore del profilo GPG, Sicurezza o Portierato, mantenendo contrasto e leggibilità dei comandi. Funzioni e dati invariati."
+  },
+  {
     "v": "3.787",
     "d": "2026-12-26",
     "t": "Rifiniti i dettagli grafici adattivi",
