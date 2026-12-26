@@ -12,6 +12,8 @@ assert.deepEqual(created, {
   annualRulesNote: "Le regole e i modelli ufficiali per questa annualità non sono ancora stati verificati."
 });
 assert.equal(normalizeTaxCase({...created, annualRulesStatus:"verified"}).annualRulesStatus, "unavailable");
+assert.equal(normalizeTaxCase(created).profileId, "personal-default");
+assert.equal(normalizeTaxCase({...created, profileId:"collaborator-1"}).profileId, "collaborator-1");
 assert.equal(normalizeTaxCase({...created, taxYear:9999}), null);
 assert.equal(normalizeTaxCase({...created, id:""}), null);
 assert.equal(normalizeTaxCase({...created, status:"evil"}).status, "in_progress");

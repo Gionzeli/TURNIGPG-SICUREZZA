@@ -2,9 +2,11 @@ name: Tax assistant phase A-C tests
 
 on:
   push:
-    branches: [tax-assistant-design]
+    branches: [main, tax-assistant-design, feature/tax-individual-profiles]
     paths:
       - "src/core/tax/**"
+      - "src/ui/tax-assistant-page.js"
+      - "tests/tax-profile-storage.test.mjs"
       - "src/ui/tax-assistant-page.js"
       - "src/ui/tax-document-vault.js"
       - "src/core/tax/tax-document-reader.mjs"
@@ -38,7 +40,7 @@ jobs:
         with:
           node-version: 22
       - name: Test tax models and local reader
-        run: node --test tests/tax-income-map.test.mjs tests/tax-case.test.mjs tests/tax-document.test.mjs tests/tax-document-reader.test.mjs
+        run: node --test tests/tax-income-map.test.mjs tests/tax-case.test.mjs tests/tax-profile-storage.test.mjs tests/tax-document.test.mjs tests/tax-document-reader.test.mjs
       - name: Install Chromium and Playwright
         run: |
           npm install --no-save playwright@1.56.1

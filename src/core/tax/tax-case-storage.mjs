@@ -4,6 +4,8 @@ import { TAX_DATABASE_NAME, TAX_DATABASE_VERSION } from "./income-map-storage.mj
 const CASES = "taxCases";
 const SETTINGS = "settings";
 const CURRENT_KEY = "current-tax-case";
+const DEFAULT_PROFILE = "personal-default";
+const currentKeyFor = profileId => CURRENT_KEY + ":" + String(profileId || DEFAULT_PROFILE);
 function openDatabase() {
   return new Promise((resolve, reject) => {
     if (!globalThis.indexedDB) return reject(new Error("IndexedDB non disponibile su questo dispositivo."));
@@ -21,37 +23,50 @@ function openDatabase() {
     request.onblocked = () => reject(new Error("Chiudi le altre schede dell'app per aggiornare l'archivio fiscale."));
   });
 }
-export async function listTaxCases() {
+export async function listTaxCases(profileId = DEFAULT_PROFILE) {
   const db = await openDatabase();
   try {
     return await new Promise((resolve, reject) => {
       const tx = db.transaction(CASES, "readonly");
       const req = tx.objectStore(CASES).getAll();
-      req.onsuccess = () => resolve(req.result.map(normalizeTaxCase).filter(Boolean).sort((a,b)=>b.taxYear-a.taxYear));
+      req.onsuccess = () => resolve(req.result.map(normalizeTaxCase).filter(item => item && item.profileId === profileId).sort((a,b)=>b.taxYear-a.taxYear));
       req.onerror = () => reject(req.error || new Error("Elenco dei fascicoli non disponibile."));
       tx.onabort = () => reject(tx.error || new Error("Lettura dei fascicoli interrotta."));
     });
   } finally { db.close(); }
 }
-export async function getCurrentTaxCase() {
+export async function getCurrentTaxCase(profileId = DEFAULT_PROFILE) {
   const db = await openDatabase();
   try {
     return await new Promise((resolve, reject) => {
-      const tx = db.transaction([CASES, SETTINGS], "readonly");
-      const req = tx.objectStore(SETTINGS).get(CURRENT_KEY);
+      const tx = db.transaction([CASES, SETTINGS], "readwrite");
+      const settings = tx.objectStore(SETTINGS);
+      const req = settings.get(currentKeyFor(profileId));
       req.onsuccess = () => {
-        const id = req.result?.caseId;
-        if (!id) { resolve(null); return; }
-        const caseReq = tx.objectStore(CASES).get(id);
-        caseReq.onsuccess = () => resolve(normalizeTaxCase(caseReq.result));
-        caseReq.onerror = () => reject(caseReq.error || new Error("Fascicolo corrente non leggibile."));
+        const useLegacy = profileId === DEFAULT_PROFILE && !req.result;
+        const legacyRequest = useLegacy ? settings.get(CURRENT_KEY) : null;
+        const readCase = setting => {
+          const id = setting?.caseId;
+          if (!id) { resolve(null); return; }
+          const caseReq = tx.objectStore(CASES).get(id);
+          caseReq.onsuccess = () => {
+            const item = normalizeTaxCase(caseReq.result);
+            if (item && item.profileId === profileId && useLegacy) settings.put({ id: currentKeyFor(profileId), caseId: id, updatedAt: new Date().toISOString() });
+            resolve(item && item.profileId === profileId ? item : null);
+          };
+          caseReq.onerror = () => reject(caseReq.error || new Error("Fascicolo corrente non leggibile."));
+        };
+        if (legacyRequest) {
+          legacyRequest.onsuccess = () => readCase(legacyRequest.result);
+          legacyRequest.onerror = () => reject(legacyRequest.error || new Error("Impostazione del fascicolo non leggibile."));
+        } else readCase(req.result);
       };
       req.onerror = () => reject(req.error || new Error("Impostazione del fascicolo non leggibile."));
       tx.onabort = () => reject(tx.error || new Error("Lettura del fascicolo interrotta."));
     });
   } finally { db.close(); }
 }
-export async function openTaxCase(taxYear) {
+export async function openTaxCase(taxYear, profileId = DEFAULT_PROFILE) {
   const year = validateTaxYear(taxYear);
   const db = await openDatabase();
   try {
@@ -61,9 +76,9 @@ export async function openTaxCase(taxYear) {
       const req = store.getAll();
       let selected = null;
       req.onsuccess = () => {
-        selected = req.result.map(normalizeTaxCase).find(item => item?.taxYear === year) || createTaxCase(year);
+        selected = req.result.map(normalizeTaxCase).find(item => item?.taxYear === year && item.profileId === profileId) || { ...createTaxCase(year), profileId };
         if (!req.result.some(item => item?.id === selected.id)) store.add(selected);
-        tx.objectStore(SETTINGS).put({ id: CURRENT_KEY, caseId: selected.id, updatedAt: new Date().toISOString() });
+        tx.objectStore(SETTINGS).put({ id: currentKeyFor(profileId), caseId: selected.id, updatedAt: new Date().toISOString() });
       };
       req.onerror = () => reject(req.error || new Error("Impossibile cercare il fascicolo per l'anno scelto."));
       tx.oncomplete = () => resolve(normalizeTaxCase(selected));
@@ -72,7 +87,7 @@ export async function openTaxCase(taxYear) {
     });
   } finally { db.close(); }
 }
-export async function selectTaxCase(caseId) {
+export async function selectTaxCase(caseId, profileId = DEFAULT_PROFILE) {
   if (typeof caseId !== "string" || !caseId) throw new TypeError("Fascicolo non valido.");
   const db = await openDatabase();
   try {
@@ -82,13 +97,13 @@ export async function selectTaxCase(caseId) {
       let selected = null;
       req.onsuccess = () => {
         selected = normalizeTaxCase(req.result);
-        if (!selected) { tx.abort(); return; }
-        tx.objectStore(SETTINGS).put({ id: CURRENT_KEY, caseId, updatedAt: new Date().toISOString() });
+        if (!selected || selected.profileId !== profileId) { tx.abort(); return; }
+        tx.objectStore(SETTINGS).put({ id: currentKeyFor(profileId), caseId, updatedAt: new Date().toISOString() });
       };
       req.onerror = () => reject(req.error || new Error("Fascicolo non trovato."));
       tx.oncomplete = () => resolve(selected);
       tx.onerror = () => reject(tx.error || new Error("Selezione del fascicolo non riuscita."));
-      tx.onabort = () => reject(tx.error || new Error("Fascicolo non trovato."));
+      tx.onabort = () => reject(tx.error || new Error("Fascicolo non trovato o appartenente a un altro profilo."));
     });
   } finally { db.close(); }
 }
