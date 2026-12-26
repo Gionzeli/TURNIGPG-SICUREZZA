@@ -1,17 +1,47 @@
 [
-  {"v":"3.787","d":"2026-12-26","t":"Rifiniti i dettagli grafici adattivi","b":"Uniformati anche elementi interni di Documenti, Informazioni, aggiornamenti e lettore documenti. Etichette, icone e riquadri rispettano tema chiaro, tema scuro e colore del ruolo."},
-  {"v":"3.787","d":"2026-12-26","t":"Uniformità grafica estesa a tutta l'app","b":"Normalizzati colori, superfici, contrasto di schede e indicatori nelle diverse sezioni. Tema chiaro, tema scuro e colori del ruolo rispettati; nessuna funzione o dato modificato."},
-  {"v":"3.787","d":"2026-12-26","t":"Uniformato il menu Altro","b":"Le schede del menu Altro ora condividono la superficie adattiva, il contrasto e il colore del ruolo dell'intera app, sia in tema chiaro sia scuro. Funzioni e navigazione invariate."},
-  {"v":"3.784","d":"2026-12-26","t":"Uniformati anche i controlli secondari","b":"Pulsanti delle schede, aggiornamento notizie, etichette e chiusura finestre ora usano i colori adattivi del tema e della mansione. Nessuna funzione o dato modificato."},
-  {"v":"3.783","d":"2026-12-26","t":"Completata l’uniformità delle superfici","b":"Allineati i pannelli principali di Busta paga e le schede del Consulente allo stile Material 3, con colori adattivi al tema. Nessuna funzione o dato modificato."},
-  {"v":"3.782","d":"2026-12-26","t":"Uniformate le superfici delle sezioni","b":"Resi coerenti colori, sfondi, bordi e schede nelle sezioni Documenti, Informazioni e Altro, rispettando tema chiaro, tema scuro e colore del ruolo. Nessuna funzione o dato modificato."},
+  {
+    "v": "3.787",
+    "d": "2026-12-26",
+    "t": "Rifiniti i dettagli grafici adattivi",
+    "b": "Uniformati anche elementi interni di Documenti, Informazioni, aggiornamenti e lettore documenti. Etichette, icone e riquadri rispettano tema chiaro, tema scuro e colore del ruolo."
+  },
+  {
+    "v": "3.786",
+    "d": "2026-12-26",
+    "t": "Uniformità grafica estesa a tutta l'app",
+    "b": "Normalizzati colori, superfici, contrasto di schede e indicatori nelle diverse sezioni. Tema chiaro, tema scuro e colori del ruolo rispettati; nessuna funzione o dato modificato."
+  },
+  {
+    "v": "3.785",
+    "d": "2026-12-26",
+    "t": "Uniformato il menu Altro",
+    "b": "Le schede del menu Altro ora condividono la superficie adattiva, il contrasto e il colore del ruolo dell'intera app, sia in tema chiaro sia scuro. Funzioni e navigazione invariate."
+  },
+  {
+    "v": "3.784",
+    "d": "2026-12-26",
+    "t": "Uniformati anche i controlli secondari",
+    "b": "Pulsanti delle schede, aggiornamento notizie, etichette e chiusura finestre ora usano i colori adattivi del tema e della mansione. Nessuna funzione o dato modificato."
+  },
+  {
+    "v": "3.783",
+    "d": "2026-12-26",
+    "t": "Completata l’uniformità delle superfici",
+    "b": "Allineati i pannelli principali di Busta paga e le schede del Consulente allo stile Material 3, con colori adattivi al tema. Nessuna funzione o dato modificato."
+  },
+  {
+    "v": "3.782",
+    "d": "2026-12-26",
+    "t": "Uniformate le superfici delle sezioni",
+    "b": "Resi coerenti colori, sfondi, bordi e schede nelle sezioni Documenti, Informazioni e Altro, rispettando tema chiaro, tema scuro e colore del ruolo. Nessuna funzione o dato modificato."
+  },
   {
     "v": "3.781",
     "d": "2026-12-26",
     "t": "Uniformata la base grafica",
     "b": "Prima revisione del sistema grafico comune: palette chiara e scura coerenti, superfici, pulsanti, campi e navigazione con regole condivise. Le funzioni e i dati esistenti restano invariati."
   },
-{
+  {
     "v": "3.780",
     "d": "2026-12-26",
     "t": "PIN mantenuto tra schede e riaperture",
