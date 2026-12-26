@@ -32,11 +32,13 @@ try {
   });
   await page.goto("http://127.0.0.1:8000/tests/browser/tax-income-map-flow.html", { waitUntil: "load" });
   const taxYear = new Date().getFullYear();
-  await page.getByRole("heading", { name: "Di quale anno vuoi occuparti?" }).waitFor({ state: "visible" });
+  await page.getByRole("heading", { name: "Da quale anno vuoi partire?" }).waitFor({ state: "visible" });
+  await page.locator("[data-tax-profile-select]").waitFor({ state: "visible" });
   await page.locator("[data-tax-legacy-note]").waitFor({ state: "visible" });
   await page.getByText(/dati della mappa precedente/).waitFor({ state: "visible" });
+  await page.locator("[data-tax-change-year]").click();
   await page.locator("#taxIncomeYear").selectOption(String(taxYear));
-  await page.getByRole("button", { name: "Apri o crea il fascicolo" }).click();
+  await page.getByRole("button", { name: "Apri il fascicolo" }).click();
   await page.getByRole("heading", { name: new RegExp("Quali entrate hai avuto nel " + taxYear) }).waitFor({ state: "visible" });
   await page.getByText(/0 fonti inserite/).waitFor({ state: "visible" });
   assert.equal(await page.getByText("Fonte precedente").count(), 0, "I dati legacy non devono essere assegnati automaticamente a un anno.");
@@ -62,6 +64,18 @@ try {
   await pension.getByText("Prestazione 1").waitFor({ state: "visible" });
   await page.getByText(/3 fonti inserite in 2 categorie valutate/).waitFor({ state: "visible" });
 
+  // Un secondo collaboratore sullo stesso dispositivo deve partire da un fascicolo vuoto.
+  await page.locator("[data-tax-profile-name]").fill("Collaboratore Beta");
+  await page.getByRole("button", { name: "Crea profilo" }).click();
+  await page.getByRole("heading", { name: "Da quale anno vuoi partire?" }).waitFor({ state: "visible" });
+  await page.locator("#taxIncomeYear").selectOption(String(taxYear));
+  await page.getByRole("button", { name: "Apri il fascicolo" }).click();
+  await page.getByText(/0 fonti inserite/).waitFor({ state: "visible" });
+  assert.equal(await page.getByText("Datore di lavoro 1").count(), 0, "Il nuovo profilo non deve vedere le fonti dell’utente precedente.");
+  await page.locator("[data-tax-profile-select]").selectOption("personal-default");
+  await page.getByText(/3 fonti inserite in 2 categorie valutate/).waitFor({ state: "visible" });
+
+  await page.locator("[data-tax-change-year]").click();
   await page.locator("#taxIncomeYear").selectOption(String(taxYear - 1));
   await page.getByRole("button", { name: "Apri o crea il fascicolo" }).click();
   await page.getByRole("heading", { name: new RegExp("Quali entrate hai avuto nel " + (taxYear - 1)) }).waitFor({ state: "visible" });
