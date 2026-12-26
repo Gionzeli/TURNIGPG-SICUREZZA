@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.791",
+    "d": "2026-12-26",
+    "t": "Rese bianche tutte le scritte nell'intestazione blu del cedolino",
+    "b": "L'intestazione del cedolino usa testo bianco pieno su blu, compresi titolo, descrizione, etichette e badge. Nessuna funzione o dato modificato."
+  },
+  {
     "v": "3.790",
     "d": "2026-12-26",
     "t": "Migliorato il contrasto della voce selezionata",
