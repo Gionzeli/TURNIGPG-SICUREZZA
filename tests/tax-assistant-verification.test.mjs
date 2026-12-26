@@ -64,7 +64,8 @@ test("la precompilata non viene presentata come disponibile prima dell'anno succ
   assert.ok(source.includes("controls.hidden = !available"));
   assert.ok(source.includes("if (answers[item.index] && portalReady)"));
   assert.ok(source.includes("La precompilata per i redditi "));
-  assert.ok(source.includes("da verificare quando sarà disponibile la precompilata."));
+  assert.ok(source.includes("non è ancora disponibile. Puoi preparare il fascicolo")); 
+  assert.ok(source.includes("guide.hidden = !available"));
 });
 
 
