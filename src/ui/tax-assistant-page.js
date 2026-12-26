@@ -306,11 +306,11 @@ import { listTaxProfiles, getActiveTaxProfileId, setActiveTaxProfile, createTaxP
     const verifiedCount = reviewed.filter(item => item.status === "verified").length;
     const portalReady = portalAvailableForYear(activeGuideYear);
     const answered = reviewed.filter(item => !!answers[item.index]).length;
-    root.querySelector("[data-tax-step-label]").textContent = "Percorso concluso · " + STEPS.length + " sezioni";
+    root.querySelector("[data-tax-step-label]").textContent = "Domande iniziali completate · " + answered + " risposte";
     root.querySelector("[data-tax-progress]").style.width = "100%";
     root.querySelector('[role="progressbar"]').setAttribute("aria-valuenow", String(STEPS.length));
     root.querySelector("[data-tax-title]").textContent = pending
-      ? (portalReady ? "Guida conclusa · verifiche aperte" : "Preparazione completata · controlli in attesa")
+      ? (portalReady ? "Guida conclusa · verifiche aperte" : "Domande iniziali completate · controlli in attesa")
       : "Guida conclusa";
     root.querySelector("[data-tax-question]").textContent = pending
       ? (portalReady
@@ -319,14 +319,16 @@ import { listTaxProfiles, getActiveTaxProfileId, setActiveTaxProfile, createTaxP
       : "Hai completato i controlli che hai confermato.";
     root.querySelector("[data-tax-help]").textContent = portalReady
       ? "Le risposte sono salvate. Apri i dettagli solo quando vuoi rivedere una sezione."
-      : "Le risposte sono salvate sul dispositivo. Per ora puoi preparare il fascicolo e aggiungere i documenti; non devi ripetere il percorso.";
+      : "Le risposte iniziali sono salvate sul dispositivo. La mappa delle entrate è una fase separata: puoi completarla qui sotto e aggiungere i documenti senza ripetere le domande.";
     const answerGroup = root.querySelector(".tax-assistant-answers");
     answerGroup.replaceChildren();
     answerGroup.hidden = true;
     answerGroup.setAttribute("aria-hidden", "true");
     const guidance = root.querySelector("[data-tax-guidance]");
     guidance.hidden = false;
-    guidance.textContent = answered + " risposte salvate · " + verifiedCount + " controlli confermati · " + pending + (portalReady ? " ancora da verificare." : " da verificare quando sarà disponibile la precompilata.") + " L’app non accede alla dichiarazione.";
+    const incomeCategoriesEvaluated = Object.values(incomeMap.categories).filter(category => category.relevance !== "unreviewed").length;
+    const incomeSources = Object.values(incomeMap.categories).reduce((sum, category) => sum + category.sources.length, 0);
+    guidance.textContent = answered + " risposte salvate · " + verifiedCount + " controlli confermati · " + pending + (portalReady ? " ancora da verificare." : " da verificare quando sarà disponibile la precompilata.") + " Mappa entrate: " + incomeCategoriesEvaluated + " categorie valutate · " + incomeSources + " fonti inserite. L’app non accede alla dichiarazione.";
     let summary = root.querySelector("[data-tax-review-summary]");
     const detailsWereOpen = !!summary && !summary.hidden;
     if (!summary) {
