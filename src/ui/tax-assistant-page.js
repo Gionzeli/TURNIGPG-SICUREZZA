@@ -29,11 +29,13 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
   let stepIndex = 0;
   let completed = false;
   const answers = Object.create(null);
+  // Una risposta non equivale a una verifica: questa mappa cambia solo con conferma esplicita dell’utente.
+  const verified = Object.create(null);
   const STORAGE_KEY = "turnigpg.taxAssistant.v1";
   let incomeMap = createIncomeMap();
   let activeTaxCase = null;
   function persistState() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({method,stepIndex,completed,answers:{...answers}})); } catch (_) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({method,stepIndex,completed,answers:{...answers},verified:{...verified}})); } catch (_) {}
   }
   function restoreState() {
     try {
@@ -42,6 +44,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       method = ["SPID","CIE","CNS"].includes(saved.method) ? saved.method : "";
       stepIndex = Number.isInteger(saved.stepIndex) && saved.stepIndex >= 0 && saved.stepIndex < STEPS.length ? saved.stepIndex : 0;
       if (saved.answers && typeof saved.answers === "object") for (let i=0;i<STEPS.length;i++) if (ANSWERS.some(([key])=>key===saved.answers[i])) answers[i]=saved.answers[i];
+      if (saved.verified && typeof saved.verified === "object") for (let i=0;i<STEPS.length;i++) if (saved.verified[i] === true && answers[i]) verified[i]=true;
       completed = saved.completed === true && stepIndex === STEPS.length - 1 && !!answers[stepIndex];
     } catch (_) {}
   }
@@ -92,6 +95,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       #pg_consulente .tax-assistant-review-summary button[data-status="verified"]{border-color:#2e7d32;background:#e8f5e9;color:#1b5e20}
       #pg_consulente .tax-assistant-review-summary button[data-status="pending"]{border-color:#ed8f00;background:#fff4df;color:#754500}
       #pg_consulente .tax-assistant-review-summary button[data-status="not-applicable"]{border-color:#9e9e9e;background:#f1f1f1;color:#4f4f4f}
+      #pg_consulente .tax-assistant-review-summary .tax-assistant-verify{justify-self:start;min-height:36px;padding:8px 12px;font-size:12px;background:var(--soft);color:var(--soft-tx)}
       @media(max-width:420px){#pg_consulente .tax-assistant-card{padding:14px}#pg_consulente .tax-assistant-open{width:100%;text-align:center}#pg_consulente .tax-assistant-answers{display:grid;grid-template-columns:1fr}#pg_consulente .tax-assistant-answers button{text-align:left}}
       #pg_consulente .tax-assistant-answers[hidden]{display:none!important}
       #pg_consulente .tax-income-map{display:none!important;gap:14px;margin-top:14px}.tax-income-map.tax-advanced-open{display:grid!important}#taxDocumentVault{display:none!important}#taxDocumentVault.tax-advanced-open{display:grid!important}
@@ -234,13 +238,18 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
   function renderCompleted(root) {
     const reviewed = STEPS.map((step, index) => {
       const answer = answers[index] || "";
-      const status = answer === "yes" ? "verified" : answer === "na" ? "not-applicable" : "pending";
-      const label = answer === "yes" ? "Dichiari di aver controllato" : answer === "na" ? "Dichiarato non pertinente" : answer === "no" ? "Da verificare" : "Da chiarire";
-      return { step, index, status, label };
+      const answerLabel = ANSWERS.find(([key]) => key === answer)?.[1] || "Nessuna risposta";
+      const isVerified = verified[index] === true;
+      const status = isVerified ? "verified" : "pending";
+      const label = isVerified ? "Verificato da te" :
+        answer === "unsure" ? "Risposto: " + answerLabel + " · Da chiarire" :
+        answer === "na" ? "Risposto: " + answerLabel + " · Da confermare" :
+        "Risposto: " + answerLabel + " · Da verificare";
+      return { step, index, status, label, answerLabel, isVerified };
     });
     const pending = reviewed.filter(item => item.status === "pending").length;
-    const verified = reviewed.filter(item => item.status === "verified").length;
-    const notApplicable = reviewed.filter(item => item.status === "not-applicable").length;
+    const verifiedCount = reviewed.filter(item => item.status === "verified").length;
+    const answered = reviewed.filter(item => !!answers[item.index]).length;
     root.querySelector("[data-tax-step-label]").textContent = "Percorso concluso · " + STEPS.length + " sezioni";
     root.querySelector("[data-tax-progress]").style.width = "100%";
     root.querySelector('[role="progressbar"]').setAttribute("aria-valuenow", String(STEPS.length));
@@ -255,7 +264,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     answerGroup.setAttribute("aria-hidden", "true");
     const guidance = root.querySelector("[data-tax-guidance]");
     guidance.hidden = false;
-    guidance.textContent = "Risposte: " + verified + " controllate · " + pending + " da verificare/chiarire · " + notApplicable + " non pertinenti. Questi stati registrano le tue risposte: l'app non ha letto né verificato la dichiarazione.";
+    guidance.textContent = "Risposte registrate: " + answered + " · " + verifiedCount + " verifiche confermate da te · " + pending + " da verificare/chiarire. L'app non ha letto né verificato la dichiarazione.";
     let summary = root.querySelector("[data-tax-review-summary]");
     if (!summary) {
       summary = document.createElement("div");
@@ -266,13 +275,25 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     summary.hidden = false;
     summary.replaceChildren();
     for (const item of reviewed) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.dataset.taxReviewStep = String(item.index);
-      button.dataset.status = item.status;
-      button.textContent = item.step.title + " — " + item.label;
-      button.setAttribute("aria-label", "Rivedi " + item.step.title + ": " + item.label);
-      summary.append(button);
+      const row = document.createElement("div");
+      row.style.cssText = "display:grid;gap:5px;padding-bottom:7px;border-bottom:1px solid var(--bd)";
+      const review = document.createElement("button");
+      review.type = "button";
+      review.dataset.taxReviewStep = String(item.index);
+      review.dataset.status = item.status;
+      review.textContent = item.step.title + " — " + item.label;
+      review.setAttribute("aria-label", "Rivedi " + item.step.title + ": " + item.label);
+      row.append(review);
+      if (answers[item.index]) {
+        const verify = document.createElement("button");
+        verify.type = "button";
+        verify.dataset.taxVerifyStep = String(item.index);
+        verify.className = "tax-assistant-verify";
+        verify.textContent = item.isVerified ? "Annulla verifica" : "Conferma: ho controllato sul portale";
+        verify.setAttribute("aria-label", (item.isVerified ? "Annulla" : "Conferma") + " la verifica di " + item.step.title);
+        row.append(verify);
+      }
+      summary.append(row);
     }
     const back = root.querySelector("[data-tax-back]");
     back.disabled = false;
@@ -334,6 +355,16 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     // Attiva subito la guida: il caricamento dell’archivio locale prosegue separatamente.
     if (completed) renderCompleted(root); else renderStep(root);
     root.addEventListener("click", event => {
+      const verifyButton = event.target.closest("[data-tax-verify-step]");
+      if (verifyButton) {
+        const index = Number(verifyButton.dataset.taxVerifyStep);
+        if (Number.isInteger(index) && answers[index]) {
+          if (verified[index] === true) delete verified[index]; else verified[index] = true;
+          persistState();
+          renderCompleted(root);
+        }
+        return;
+      }
       const reviewButton = event.target.closest("[data-tax-review-step]");
       if (reviewButton) {
         stepIndex = Number(reviewButton.dataset.taxReviewStep);
@@ -353,6 +384,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       const answerButton = event.target.closest("[data-tax-answer]");
       if (answerButton) {
         answers[stepIndex] = answerButton.dataset.taxAnswer;
+        delete verified[stepIndex];
         persistState();
         renderStep(root);
         return;

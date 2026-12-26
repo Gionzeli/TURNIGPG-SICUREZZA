@@ -71,7 +71,7 @@ jobs:
       - name: Run document parser tests
         run: node --test tests/local-document-reader.test.mjs tests/shift-attendance-reconciliation.test.mjs tests/gpg-rest-cycle.test.mjs tests/shift-absence-causes.test.mjs tests/ocr-layout.test.mjs
       - name: Run tax document reader tests
-        run: node --test tests/tax-document-reader.test.mjs
+        run: node --test tests/tax-document-reader.test.mjs tests/tax-assistant-verification.test.mjs
       - name: Test riepilogo trattenute consulente del lavoro
         run: node --test tests/payroll-tax-summary.test.mjs
       - name: Test ferie, permessi e progressivi cedolini
@@ -130,10 +130,16 @@ jobs:
             await taxCard.locator("[data-tax-next]").click();
             await taxCard.locator("[data-tax-next]").click();
             assert.equal(await taxCard.locator("[data-tax-title]").textContent(), "Guida conclusa · verifiche aperte");
+            const positiveRow = taxCard.locator('[data-tax-review-step="0"]');
+            assert.match(await positiveRow.textContent(), /Risposto: Sì · Da verificare/);
+            const lastRow = taxCard.locator('[data-tax-review-step="4"]');
+            assert.match(await lastRow.textContent(), /Risposto: Sì · Da verificare/);
+            await taxCard.locator('[data-tax-verify-step="4"]').click();
             const saved = await taxPage.evaluate(() => JSON.parse(localStorage.getItem("turnigpg.taxAssistant.v1")));
             assert.equal(saved.method, "SPID");
             assert.equal(saved.completed, true);
-            assert.deepEqual(Object.keys(saved).sort(), ["answers", "completed", "method", "stepIndex"]);
+            assert.deepEqual(Object.keys(saved).sort(), ["answers", "completed", "method", "stepIndex", "verified"]);
+            assert.deepEqual(saved.verified, {"4": true});
             assert.deepEqual(Object.values(saved.answers), ["yes", "no", "unsure", "no", "yes"]);
             const officialLink = taxCard.locator(".tax-assistant-open");
             assert.equal(await officialLink.getAttribute("href"), "https://infoprecompilata.agenziaentrate.gov.it/portale/accedi-precompilata");
@@ -143,6 +149,7 @@ jobs:
             assert.equal(await taxCard.locator('[data-tax-method="SPID"]').getAttribute("aria-pressed"), "true");
             assert.equal(await taxCard.locator("[data-tax-title]").textContent(), "Guida conclusa · verifiche aperte");
             assert.equal(await taxCard.locator(".tax-assistant-answers").isHidden(), true);
+            assert.match(await taxCard.locator('[data-tax-review-step="4"]').textContent(), /Verificato da te/);
             assert.deepEqual(taxErrors, [], "Errori JavaScript nella guida fiscale.");
             assert.deepEqual(externalRequests, [], "La guida fiscale ha effettuato richieste esterne.");
             console.log("PASS guida fiscale: risposte, correzione, persistenza, privacy e collegamento ufficiale");

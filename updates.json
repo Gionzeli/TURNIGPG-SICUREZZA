@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.764",
+    "d": "2026-12-26",
+    "t": "Guida fiscale: risposte separate dalle verifiche",
+    "b": "Corretto il riepilogo della guida alla precompilata: rispondere Sì, No, Non lo so o Non mi riguarda non equivale a una verifica completata. Le risposte restano registrate come da verificare o chiarire; soltanto una conferma esplicita dell’utente dopo il controllo sul portale le segna come verificate. Le risposte già salvate sono mantenute e non vengono promosse automaticamente a verificate."
+  },
+  {
     "v": "3.762",
     "d": "2026-12-25",
     "t": "Guida iniziale alla dichiarazione dei redditi",
