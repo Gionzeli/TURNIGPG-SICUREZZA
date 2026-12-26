@@ -113,7 +113,7 @@ jobs:
             await annualityCard.waitFor({ state: "visible", timeout: 10000 });
             const taxCard = taxPage.locator("#taxAssistantCard");
             assert.equal(await taxCard.isHidden(), true, "La guida deve attendere la scelta dell’anno.");
-            await annualityCard.locator("#taxIncomeYear").selectOption(String(new Date().getFullYear()));
+            await annualityCard.locator("#taxIncomeYear").selectOption(String(new Date().getFullYear() - 1));
             await annualityCard.locator("[data-tax-open-case]").click();
             await taxCard.waitFor({ state: "visible", timeout: 10000 });
             await taxCard.locator('[data-tax-method="SPID"]').click();
@@ -142,7 +142,7 @@ jobs:
             const lastRow = taxCard.locator('[data-tax-review-step="4"]');
             assert.match(await lastRow.textContent(), /Risposto: Sì · Da verificare/);
             await taxCard.locator('[data-tax-verify-step="4"]').click();
-            const saved = await taxPage.evaluate(() => JSON.parse(localStorage.getItem("turnigpg.taxAssistant.v1." + new Date().getFullYear())));
+            const saved = await taxPage.evaluate(() => JSON.parse(localStorage.getItem("turnigpg.taxAssistant.v1." + (new Date().getFullYear() - 1))));
             assert.equal(saved.method, "SPID");
             assert.equal(saved.completed, true);
             assert.deepEqual(Object.keys(saved).sort(), ["answers", "completed", "method", "stepIndex", "verified"]);
@@ -151,13 +151,15 @@ jobs:
             assert.equal(await annualityCard.locator("#taxIncomeYear").isVisible(), false, "Il selettore dell’anno deve richiudersi nel fascicolo attivo.");
             assert.equal(await annualityCard.locator("[data-tax-show-docs]").isVisible(), true, "L’aggiunta documenti deve stare dentro il fascicolo.");
             await annualityCard.locator("[data-tax-change-year]").click();
-            await annualityCard.locator("#taxIncomeYear").selectOption(String(new Date().getFullYear() - 1));
+            await annualityCard.locator("#taxIncomeYear").selectOption(String(new Date().getFullYear()));
             await annualityCard.locator("[data-tax-open-case]").click();
             await taxCard.waitFor({ state: "visible", timeout: 10000 });
             assert.equal(await taxCard.locator("[data-tax-title]").textContent(), "Redditi", "Un’altra annualità deve iniziare con una guida indipendente.");
+            assert.equal(await taxCard.locator("[data-tax-portal-controls]").isVisible(), false, "L’accesso al portale deve restare nascosto per l’anno corrente.");
+            assert.match(await taxCard.locator("[data-tax-portal-notice]").textContent(), /non è ancora disponibile/);
             assert.equal(await taxCard.locator('[data-tax-answer="yes"]').getAttribute("aria-pressed"), "false");
             await annualityCard.locator("[data-tax-change-year]").click();
-            await annualityCard.locator("#taxIncomeYear").selectOption(String(new Date().getFullYear()));
+            await annualityCard.locator("#taxIncomeYear").selectOption(String(new Date().getFullYear() - 1));
             await annualityCard.locator("[data-tax-open-case]").click();
             await taxCard.waitFor({ state: "visible", timeout: 10000 });
             assert.equal(await taxCard.locator("[data-tax-title]").textContent(), "Guida conclusa · verifiche aperte", "Il ritorno all’anno precedente deve ripristinare il suo percorso.");
