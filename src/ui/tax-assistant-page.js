@@ -490,7 +490,7 @@ import { listTaxProfiles, getActiveTaxProfileId, setActiveTaxProfile, createTaxP
       }
     });
     try {
-      const legacyMap = await loadIncomeMap();
+      const legacyMap = activeProfileId === "personal-default" ? await loadIncomeMap() : createIncomeMap();
       const cases = await listTaxCases(activeProfileId);
       const currentCase = await getCurrentTaxCase(activeProfileId);
       const legacyCount = Object.values(legacyMap.categories).reduce((sum, item) => sum + item.sources.length, 0);
