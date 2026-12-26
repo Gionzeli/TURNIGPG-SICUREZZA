@@ -250,10 +250,7 @@ import { listTaxProfiles, getActiveTaxProfileId, setActiveTaxProfile, createTaxP
     annualityRoot.querySelector("#taxIncomeYear").value = String(year);
     const otherCases = cases.length - 1;
     annualityRoot.querySelector("[data-tax-case-status]").textContent = "Fascicolo attivo · Redditi " + year + " / dichiarazione " + (year + 1) + (otherCases ? " · " + otherCases + (otherCases === 1 ? " altro fascicolo archiviato." : " altri fascicoli archiviati.") : ".");
-    incomeRoot.hidden = false;
-    incomeRoot.classList.add("tax-advanced-open");
-    incomeRoot.querySelector("[data-tax-income-year]").textContent = String(year);
-    incomeRoot.querySelector("[data-tax-income-status]").textContent = "Archivio separato per l’anno " + year + ". Le informazioni sono salvate solo su questo dispositivo.";
+    incomeRoot.hidden = true;
   }
 
   function renderIncomeMap(root) {
@@ -328,9 +325,9 @@ import { listTaxProfiles, getActiveTaxProfileId, setActiveTaxProfile, createTaxP
     answerGroup.setAttribute("aria-hidden", "true");
     const guidance = root.querySelector("[data-tax-guidance]");
     guidance.hidden = false;
-    const incomeCategoriesEvaluated = Object.values(incomeMap.categories).filter(category => category.relevance !== "unreviewed").length;
-    const incomeSources = Object.values(incomeMap.categories).reduce((sum, category) => sum + category.sources.length, 0);
-    guidance.textContent = answered + " risposte salvate · " + verifiedCount + " controlli confermati · " + pending + (portalReady ? " ancora da verificare." : " da verificare quando sarà disponibile la precompilata.") + " Mappa entrate: " + incomeCategoriesEvaluated + " categorie valutate · " + incomeSources + " fonti inserite. L’app non accede alla dichiarazione.";
+    guidance.textContent = portalReady
+      ? "Hai completato le domande iniziali. Segui i passaggi sul portale ufficiale e torna qui se desideri una spiegazione."
+      : "Le risposte restano salvate. Quando sarà disponibile la precompilata, riprenderemo da qui, un passaggio alla volta.";
     let summary = root.querySelector("[data-tax-review-summary]");
     const detailsWereOpen = !!summary && !summary.hidden;
     if (!summary) {
