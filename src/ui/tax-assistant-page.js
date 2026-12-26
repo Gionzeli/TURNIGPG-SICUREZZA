@@ -318,7 +318,7 @@ import { listTaxProfiles, getActiveTaxProfileId, setActiveTaxProfile, createTaxP
       : "Hai completato i controlli che hai confermato.";
     root.querySelector("[data-tax-help]").textContent = portalReady
       ? "Le risposte sono salvate. Apri i dettagli solo quando vuoi rivedere una sezione."
-      : "Le risposte iniziali sono salvate sul dispositivo. La mappa delle entrate è una fase separata: puoi completarla qui sotto e aggiungere i documenti senza ripetere le domande.";
+      : "Le risposte restano salvate sul dispositivo. Quando la precompilata sarà disponibile, riprenderemo da qui, un passaggio alla volta.";
     const answerGroup = root.querySelector(".tax-assistant-answers");
     answerGroup.replaceChildren();
     answerGroup.hidden = true;
