@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.812",
+    "d": "2026-12-26",
+    "t": "Uniformata la schermata Accesso collaboratori",
+    "b": "La schermata di accesso ora presenta passaggi, messaggi e campi più chiari, con superfici adattive al tema e controlli più accessibili. Login e dati invariati."
+  },
+  {
     "v": "3.811",
     "d": "2026-12-26",
     "t": "Uniformate le schermate di accesso",
