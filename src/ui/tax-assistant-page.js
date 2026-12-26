@@ -467,7 +467,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       }
     } catch (error) { annualityRoot.querySelector("[data-tax-case-status]").textContent = error.message; }
     renderIncomeMap(incomeRoot);
-    annualityRoot.querySelector("[data-tax-change-year]").addEventListener("click", () => { annualityRoot.classList.remove("is-active"); annualityRoot.querySelector("[data-tax-change-year]").hidden = true; annualityRoot.querySelector("[data-tax-show-docs]").hidden = true; annualityRoot.querySelector("[data-tax-case-status]").textContent = "Scegli un’altra annualità e apri il relativo fascicolo. I dati restano separati."; incomeRoot.classList.remove("tax-advanced-open"); const documentRoot = document.getElementById("taxDocumentVault"); if (documentRoot) { documentRoot.classList.remove("tax-advanced-open"); documentRoot.hidden = true; } const docsButton = annualityRoot.querySelector("[data-tax-show-docs]"); if (docsButton) docsButton.textContent = "Ho un documento da aggiungere (facoltativo)"; });
+    annualityRoot.querySelector("[data-tax-change-year]").addEventListener("click", () => { annualityRoot.classList.remove("is-active"); annualityRoot.querySelector("[data-tax-change-year]").hidden = true; annualityRoot.querySelector("[data-tax-show-docs]").hidden = true; annualityRoot.querySelector("[data-tax-case-status]").textContent = "Scegli un’altra annualità e apri il relativo fascicolo. I dati restano separati."; const documentRoot = document.getElementById("taxDocumentVault"); if (documentRoot) { documentRoot.classList.remove("tax-advanced-open"); documentRoot.hidden = true; } const docsButton = annualityRoot.querySelector("[data-tax-show-docs]"); if (docsButton) docsButton.textContent = "Ho un documento da aggiungere (facoltativo)"; });
     annualityRoot.querySelector("#taxIncomeYear").addEventListener("change", () => {
       if (activeTaxCase && Number(annualityRoot.querySelector("#taxIncomeYear").value) !== activeTaxCase.taxYear) {
         root.hidden = true;
@@ -480,10 +480,9 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     annualityRoot.addEventListener("click", async event => {
       const docsButton = event.target.closest("[data-tax-show-docs]");
       if (docsButton) {
-        incomeRoot.classList.toggle("tax-advanced-open");
         const documentRoot = document.getElementById("taxDocumentVault");
         if (documentRoot) documentRoot.classList.toggle("tax-advanced-open");
-        docsButton.textContent = incomeRoot.classList.contains("tax-advanced-open") ? "Nascondi documenti facoltativi" : "Ho un documento da aggiungere (facoltativo)";
+        docsButton.textContent = documentRoot?.classList.contains("tax-advanced-open") ? "Nascondi documenti facoltativi" : "Ho un documento da aggiungere (facoltativo)";
         return;
       }
       if (!event.target.closest("[data-tax-open-case]")) return;
