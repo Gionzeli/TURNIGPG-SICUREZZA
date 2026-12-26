@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.805",
+    "d": "2026-12-26",
+    "t": "Uniformati i riquadri Informazioni",
+    "b": "Le sezioni informative ora hanno superfici Material 3 più chiare, apertura più leggibile e indicatori coerenti, con focus da tastiera e adattamento agli schermi piccoli. Contenuti invariati."
+  },
+  {
     "v": "3.804",
     "d": "2026-12-26",
     "t": "Migliorati i comandi della barra mensile",
