@@ -8,38 +8,39 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   await page.goto("http://127.0.0.1:8000/tests/browser/tax-assistant-flow.html");
 
+  const taxYear = new Date().getFullYear();
+  await page.getByRole("heading", { name: "Da quale anno vuoi partire?" }).waitFor({ state: "visible" });
+  await page.locator("#taxIncomeYear").selectOption(String(taxYear));
+  await page.getByRole("button", { name: "Apri il fascicolo" }).click();
+  await page.locator('[data-tax-answer="unsure"]').waitFor({ state: "visible" });
+
   const choices = ["unsure", "yes", "no", "na", "unsure"];
   for (const choice of choices) {
     await page.locator(`[data-tax-answer="${choice}"]`).click();
     await page.locator("[data-tax-next]").click();
   }
 
-  await page.getByText("Guida conclusa · verifiche aperte", { exact: true }).waitFor();
-  await page.getByText("1 controllate · 3 da verificare/chiarire · 1 non pertinenti", { exact: false }).waitFor();
-  const expectedRows = [
-    "Redditi — Da chiarire",
-    "Familiari — Dichiari di aver controllato",
-    "Spese — Da verificare",
-    "Altri dati e pagamenti — Dichiarato non pertinente",
-    "Controllo finale — Da chiarire"
-  ];
-  for (let index = 0; index < expectedRows.length; index++) {
-    const row = page.locator(`[data-tax-review-step="${index}"]`);
-    await row.waitFor({ state: "visible" });
-    assert.equal((await row.textContent()).trim(), expectedRows[index]);
-  }
+  await page.getByText("Preparazione completata · controlli in attesa", { exact: true }).waitFor();
+  await page.getByText(/5 risposte salvate · 0 controlli confermati · 5 da verificare quando sarà disponibile la precompilata/).waitFor();
+  await page.getByRole("button", { name: "Mostra le risposte salvate" }).click();
 
-  await page.getByRole("button", { name: "Rivedi Familiari: Dichiari di aver controllato" }).click();
-  await page.getByText("Hai verificato i dati dei familiari e le eventuali variazioni dell'anno?", { exact: true }).waitFor();
-  await page.locator('[data-tax-answer="no"]').click();
-  await page.locator("[data-tax-next]").click();
+  const expectedRows = [
+    "Redditi — Risposto: Non lo so · Da chiarire",
+    "Spese mediche — Risposto: Sì · Da verificare",
+    "Casa e affitto — Risposto: No · Da verificare",
+    "Altre spese — Risposto: Non mi riguarda · Da confermare",
+    "Investimenti e familiari — Risposto: Non lo so · Da chiarire"
+  ];
+  for (const row of expectedRows) await page.getByText(row, { exact: true }).waitFor({ state: "visible" });
+  assert.equal(await page.locator("[data-tax-review-step]").count(), 0, "Prima della precompilata le sezioni non devono diventare modificabili.");
+  assert.equal(await page.locator("[data-tax-verify-step]").count(), 0, "Prima della precompilata non si possono confermare controlli.");
+
   await page.reload();
-  await page.getByText("Hai controllato le spese indicate nella precompilata e quelle che potrebbero mancare?", { exact: true }).waitFor();
-  await page.locator("[data-tax-back]").click();
-  await page.getByText("Hai verificato i dati dei familiari e le eventuali variazioni dell'anno?", { exact: true }).waitFor();
-  assert.equal(await page.locator('[data-tax-answer="no"]').getAttribute("aria-pressed"), "true");
+  await page.getByText("Preparazione completata · controlli in attesa", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Mostra le risposte salvate" }).click();
+  for (const row of expectedRows) await page.getByText(row, { exact: true }).waitFor({ state: "visible" });
   assert.deepEqual(errors, []);
-  console.log("PASS — tax guide summary distinguishes verified, pending and not-applicable answers; any section can be reopened and edits persist");
+  console.log("PASS — tax guide saves answers by profile/year, shows the saved summary, and keeps checks locked until the precompiled return is available");
 } finally {
   await browser.close();
 }
