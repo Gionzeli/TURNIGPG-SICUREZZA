@@ -36,7 +36,6 @@ try {
   await page.locator("[data-tax-profile-select]").waitFor({ state: "visible" });
   await page.locator("[data-tax-legacy-note]").waitFor({ state: "visible" });
   await page.getByText(/dati della mappa precedente/).waitFor({ state: "visible" });
-  await page.locator("[data-tax-change-year]").click();
   await page.locator("#taxIncomeYear").selectOption(String(taxYear));
   await page.getByRole("button", { name: "Apri il fascicolo" }).click();
   await page.getByRole("heading", { name: new RegExp("Quali entrate hai avuto nel " + taxYear) }).waitFor({ state: "visible" });
@@ -77,11 +76,11 @@ try {
 
   await page.locator("[data-tax-change-year]").click();
   await page.locator("#taxIncomeYear").selectOption(String(taxYear - 1));
-  await page.getByRole("button", { name: "Apri o crea il fascicolo" }).click();
+  await page.getByRole("button", { name: "Apri il fascicolo" }).click();
   await page.getByRole("heading", { name: new RegExp("Quali entrate hai avuto nel " + (taxYear - 1)) }).waitFor({ state: "visible" });
   await page.getByText(/0 fonti inserite/).waitFor({ state: "visible" });
   await page.locator("#taxIncomeYear").selectOption(String(taxYear));
-  await page.getByRole("button", { name: "Apri o crea il fascicolo" }).click();
+  await page.getByRole("button", { name: "Apri il fascicolo" }).click();
   await page.getByText(/3 fonti inserite in 2 categorie valutate/).waitFor({ state: "visible" });
 
   await page.waitForFunction(() => indexedDB.databases().then(list => list.some(db => db.name === "turnigpg-tax-assistant")));
