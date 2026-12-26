@@ -113,6 +113,7 @@ jobs:
             await annualityCard.waitFor({ state: "visible", timeout: 10000 });
             const taxCard = taxPage.locator("#taxAssistantCard");
             assert.equal(await taxCard.isHidden(), true, "La guida deve attendere la scelta dell’anno.");
+            await annualityCard.locator("[data-tax-change-year]").click();
             await annualityCard.locator("#taxIncomeYear").selectOption(String(new Date().getFullYear()));
             await annualityCard.locator("[data-tax-open-case]").click();
             await taxCard.waitFor({ state: "visible", timeout: 10000 });
@@ -135,6 +136,8 @@ jobs:
             await taxCard.locator("[data-tax-next]").click();
             await taxCard.locator("[data-tax-next]").click();
             assert.equal(await taxCard.locator("[data-tax-title]").textContent(), "Guida conclusa · verifiche aperte");
+            assert.equal(await taxCard.locator("[data-tax-review-summary]").isHidden(), true, "I dettagli devono essere chiusi in automatico.");
+            await taxCard.locator("[data-tax-toggle-review]").click();
             const positiveRow = taxCard.locator('[data-tax-review-step="0"]');
             assert.match(await positiveRow.textContent(), /Risposto: Sì · Da verificare/);
             const lastRow = taxCard.locator('[data-tax-review-step="4"]');
@@ -146,6 +149,9 @@ jobs:
             assert.deepEqual(Object.keys(saved).sort(), ["answers", "completed", "method", "stepIndex", "verified"]);
             assert.deepEqual(saved.verified, {"4": true});
             assert.deepEqual(Object.values(saved.answers), ["yes", "no", "unsure", "no", "yes"]);
+            assert.equal(await annualityCard.locator("#taxIncomeYear").isVisible(), false, "Il selettore dell’anno deve richiudersi nel fascicolo attivo.");
+            assert.equal(await taxPage.locator("#taxIncomeMapCard [data-tax-show-docs]").isVisible(), true, "L’aggiunta documenti deve stare dentro il fascicolo.");
+            await annualityCard.locator("[data-tax-change-year]").click();
             await annualityCard.locator("#taxIncomeYear").selectOption(String(new Date().getFullYear() - 1));
             await annualityCard.locator("[data-tax-open-case]").click();
             await taxCard.waitFor({ state: "visible", timeout: 10000 });
@@ -165,6 +171,8 @@ jobs:
             assert.equal(await taxCard.locator('[data-tax-method="SPID"]').getAttribute("aria-pressed"), "true");
             assert.equal(await taxCard.locator("[data-tax-title]").textContent(), "Guida conclusa · verifiche aperte");
             assert.equal(await taxCard.locator(".tax-assistant-answers").isHidden(), true);
+            assert.equal(await taxCard.locator("[data-tax-review-summary]").isHidden(), true);
+            await taxCard.locator("[data-tax-toggle-review]").click();
             assert.match(await taxCard.locator('[data-tax-review-step="4"]').textContent(), /Verificato da te/);
             assert.deepEqual(taxErrors, [], "Errori JavaScript nella guida fiscale.");
             assert.deepEqual(externalRequests, [], "La guida fiscale ha effettuato richieste esterne.");
