@@ -8,6 +8,8 @@ test("una risposta positiva non viene classificata automaticamente come verifica
   assert.ok(source.includes('const isVerified = verified[index] === true;'));
   assert.ok(source.includes('const status = isVerified ? "verified" : "pending";'));
   assert.ok(!source.includes('answer === "yes" ? "verified"'));
+  assert.ok(!source.includes('answer === "no" ? "verified"'));
+  assert.ok(!source.includes('answer === "na" ? "not-applicable"'));
 });
 
 test("la verifica richiede una conferma esplicita e viene salvata separatamente dalle risposte", () => {
