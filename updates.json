@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.780",
+    "d": "2026-12-26",
+    "t": "PIN mantenuto tra schede e riaperture",
+    "b": "Lo sblocco viene conservato sul dispositivo anche quando Android ripristina l'app in un'altra scheda o dopo la ricreazione della pagina. Il PIN viene richiesto nuovamente solo con Esci; l'uscita da una scheda blocca anche le altre."
+  },
+  {
     "v": "3.779",
     "d": "2026-12-26",
     "t": "Migliorata la leggibilità delle schermate mobili",
