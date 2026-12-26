@@ -186,6 +186,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       <button type="button" data-tax-open-case>Apri il fascicolo</button>
       <p class="tax-annuality-status" data-tax-case-status aria-live="polite">Scegli l’anno e premi «Apri il fascicolo».</p>
       <button type="button" data-tax-change-year hidden>Cambia anno</button>
+      <button type="button" data-tax-show-docs hidden>Ho un documento da aggiungere (facoltativo)</button>
       <p class="tax-annuality-note">Molti redditi e molte spese sono già presenti nella precompilata. L’app ti accompagna nel controllo, ma non accede al tuo account e non invia la dichiarazione al posto tuo.</p>
       <p class="tax-annuality-status" data-tax-legacy-note hidden></p>
     </section>`;
@@ -193,7 +194,6 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
 
   function incomeMapMarkup() {
     return `<section id="taxIncomeMapCard" class="card tax-income-map" aria-labelledby="taxIncomeMapTitle" hidden>
-      <button type="button" data-tax-show-docs>Ho un documento da aggiungere (facoltativo)</button>
       <div><span class="tax-assistant-kicker">FASE A · MAPPA DELLE ENTRATE</span><h2 id="taxIncomeMapTitle">Quali entrate hai avuto nel <span data-tax-income-year></span>?</h2>
       <p class="hint">Puoi indicare più situazioni contemporaneamente e aggiungere più fonti nella stessa categoria. Non devi decidere tutto adesso: puoi lasciare una voce da chiarire o riprenderla più avanti.</p></div>
       <p class="tax-income-summary" data-tax-income-summary></p><p class="tax-income-status" data-tax-income-status aria-live="polite">Le informazioni sono salvate solo su questo dispositivo. Nessun documento viene caricato.</p>
@@ -208,6 +208,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     const year = activeTaxCase.taxYear;
     annualityRoot.classList.add("is-active");
     annualityRoot.querySelector("[data-tax-change-year]").hidden = false;
+    annualityRoot.querySelector("[data-tax-show-docs]").hidden = false;
     annualityRoot.querySelector("#taxIncomeYear").value = String(year);
     const otherCases = cases.length - 1;
     annualityRoot.querySelector("[data-tax-case-status]").textContent = "Fascicolo attivo · Redditi " + year + " / dichiarazione " + (year + 1) + (otherCases ? " · " + otherCases + (otherCases === 1 ? " altro fascicolo archiviato." : " altri fascicoli archiviati.") : ".");
@@ -466,7 +467,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       }
     } catch (error) { annualityRoot.querySelector("[data-tax-case-status]").textContent = error.message; }
     renderIncomeMap(incomeRoot);
-    annualityRoot.querySelector("[data-tax-change-year]").addEventListener("click", () => { annualityRoot.classList.remove("is-active"); annualityRoot.querySelector("[data-tax-change-year]").hidden = true; annualityRoot.querySelector("[data-tax-case-status]").textContent = "Scegli un’altra annualità e apri il relativo fascicolo. I dati restano separati."; incomeRoot.classList.remove("tax-advanced-open"); const documentRoot = document.getElementById("taxDocumentVault"); if (documentRoot) { documentRoot.classList.remove("tax-advanced-open"); documentRoot.hidden = true; } const docsButton = incomeRoot.querySelector("[data-tax-show-docs]"); if (docsButton) docsButton.textContent = "Ho un documento da aggiungere (facoltativo)"; });
+    annualityRoot.querySelector("[data-tax-change-year]").addEventListener("click", () => { annualityRoot.classList.remove("is-active"); annualityRoot.querySelector("[data-tax-change-year]").hidden = true; annualityRoot.querySelector("[data-tax-show-docs]").hidden = true; annualityRoot.querySelector("[data-tax-case-status]").textContent = "Scegli un’altra annualità e apri il relativo fascicolo. I dati restano separati."; incomeRoot.classList.remove("tax-advanced-open"); const documentRoot = document.getElementById("taxDocumentVault"); if (documentRoot) { documentRoot.classList.remove("tax-advanced-open"); documentRoot.hidden = true; } const docsButton = annualityRoot.querySelector("[data-tax-show-docs]"); if (docsButton) docsButton.textContent = "Ho un documento da aggiungere (facoltativo)"; });
     annualityRoot.querySelector("#taxIncomeYear").addEventListener("change", () => {
       if (activeTaxCase && Number(annualityRoot.querySelector("#taxIncomeYear").value) !== activeTaxCase.taxYear) {
         root.hidden = true;
@@ -477,6 +478,14 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       }
     });
     annualityRoot.addEventListener("click", async event => {
+      const docsButton = event.target.closest("[data-tax-show-docs]");
+      if (docsButton) {
+        incomeRoot.classList.toggle("tax-advanced-open");
+        const documentRoot = document.getElementById("taxDocumentVault");
+        if (documentRoot) documentRoot.classList.toggle("tax-advanced-open");
+        docsButton.textContent = incomeRoot.classList.contains("tax-advanced-open") ? "Nascondi documenti facoltativi" : "Ho un documento da aggiungere (facoltativo)";
+        return;
+      }
       if (!event.target.closest("[data-tax-open-case]")) return;
       const button = annualityRoot.querySelector("[data-tax-open-case]");
       const status = annualityRoot.querySelector("[data-tax-case-status]");
@@ -498,8 +507,6 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       finally { button.disabled = false; }
     });
     incomeRoot.addEventListener("click", async event => {
-      const docsButton = event.target.closest("[data-tax-show-docs]");
-      if (docsButton) { incomeRoot.classList.toggle("tax-advanced-open"); const documentRoot = document.getElementById("taxDocumentVault"); if (documentRoot) documentRoot.classList.toggle("tax-advanced-open"); docsButton.textContent = incomeRoot.classList.contains("tax-advanced-open") ? "Nascondi documenti facoltativi" : "Ho un documento da aggiungere (facoltativo)"; return; }
       const relevance = event.target.closest("[data-tax-income-relevance]");
       if (relevance) {
         incomeMap = setCategoryRelevance(incomeMap, relevance.dataset.taxIncomeCategory, relevance.dataset.taxIncomeRelevance);
