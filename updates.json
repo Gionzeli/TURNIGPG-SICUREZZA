@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.803",
+    "d": "2026-12-26",
+    "t": "Migliorata la finestra delle informazioni sui turni",
+    "b": "La finestra dei dettagli usa uno sfondo adattivo al tema, una scheda più leggibile e valori meglio organizzati. Informazioni e funzioni restano invariate."
+  },
+  {
     "v": "3.802",
     "d": "2026-12-26",
     "t": "Migliorata la leggibilità delle date nei turni mensili",
