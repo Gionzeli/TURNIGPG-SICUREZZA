@@ -156,6 +156,7 @@ jobs:
             await taxCard.waitFor({ state: "visible", timeout: 10000 });
             assert.equal(await taxCard.locator("[data-tax-title]").textContent(), "Redditi", "Un’altra annualità deve iniziare con una guida indipendente.");
             assert.equal(await taxCard.locator('[data-tax-answer="yes"]').getAttribute("aria-pressed"), "false");
+            await annualityCard.locator("[data-tax-change-year]").click();
             await annualityCard.locator("#taxIncomeYear").selectOption(String(new Date().getFullYear()));
             await annualityCard.locator("[data-tax-open-case]").click();
             await taxCard.waitFor({ state: "visible", timeout: 10000 });
