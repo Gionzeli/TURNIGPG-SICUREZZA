@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.810",
+    "d": "2026-12-26",
+    "t": "Uniformata la scheda del calendario Turni",
+    "b": "Il calendario ha ora una superficie più coerente con Material 3, bordi e ombre adattivi al tema e un’apertura più leggibile e accessibile. Turni e funzioni invariati."
+  },
+  {
     "v": "3.809",
     "d": "2026-12-26",
     "t": "Uniformate le finestre Documenti",
