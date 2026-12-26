@@ -52,9 +52,9 @@ test("aprire Altro nasconde anche Informazione professionale, evitando la sovrap
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.794"'));
+  assert.ok(html.includes('const APP_VER="3.795"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.794'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.795'));
 });
 
 
@@ -64,6 +64,7 @@ test("il sistema grafico condiviso uniforma superfici e stati di accessibilità"
   assert.ok(html.includes("main[id^=\"pg_\"] .card{"));
   assert.ok(html.includes('main[id="pg_turni"] #cal .ch{min-height:28px'));
   assert.ok(html.includes('main[id="pg_turni"] #homeTurniReader{\n display:grid;gap:11px;'));
+  assert.equal((html.match(/background:color-mix\(in srgb,var\(--bg\) 72%,transparent\);backdrop-filter:blur\(3px\);/g)||[]).length,2);
   assert.ok(html.includes('background:var(--soft);color:var(--soft-tx);font-weight:650}'));
   assert.ok(html.includes("main[id^=\"pg_\"] button:focus-visible"));
   assert.ok(html.includes("main[id^=\"pg_\"] input:focus-visible"));
@@ -152,8 +153,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.794"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.794"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.795"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.795"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -550,7 +551,7 @@ test("le schermate mobili mantengono leggibili dettaglio ore, navigazione e graf
   assert.ok(html.includes('scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"})'));
   assert.ok(html.includes('class="chart-empty"'));
   assert.ok(html.includes('const hasChartData=est.some(v=>Number(v)>0)||real.some(v=>v!=null&&Number(v)>0)'));
-  assert.ok(html.includes('const APP_VER="3.794"'));
+  assert.ok(html.includes('const APP_VER="3.795"'));
 });
 
 test("il PIN resta sbloccato tra schede e viene cancellato solo da Esci", () => {
@@ -569,7 +570,7 @@ test("i controlli secondari di Documenti e Informazione professionale rispettano
   assert.ok(html.includes("#pg_info .info-tabs button.pri{\n  background:var(--pr)!important;"));
   assert.ok(html.includes("#pg_info #infoRefresh{\n  background:var(--pr)!important;"));
   assert.ok(html.includes("#pg_info .news-card .tg{\n  background:var(--soft)!important;"));
-  assert.ok(html.includes('const APP_VER="3.794"'));
+  assert.ok(html.includes('const APP_VER="3.795"'));
 });
 
 
@@ -577,12 +578,12 @@ test("il menu Altro usa superfici e contrasto adattivi Material 3", () => {
   assert.ok(html.includes(".nav-more-panel button[data-p]{\n background:var(--app-tile-surface)!important;"));
   assert.ok(html.includes(".nav-more-panel button[data-p]:before{\n background:var(--soft)!important;"));
   assert.ok(html.includes("outline:3px solid var(--app-focus-ring)!important;"));
-  assert.ok(html.includes('const APP_VER="3.794"'));
+  assert.ok(html.includes('const APP_VER="3.795"'));
 });
 
 test("Material 3 global surface normalization follows theme and role tokens", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(html.includes('APP_VER="3.794"'));
+  assert.ok(html.includes('APP_VER="3.795"'));
   assert.ok(html.includes("3.791 — normalizzazione finale delle superfici"));
   assert.ok(html.includes("background:var(--card)!important"));
   assert.ok(html.includes("main[id^=\"pg_\"] .kpi:nth-child(n)"));
@@ -591,7 +592,7 @@ test("Material 3 global surface normalization follows theme and role tokens", ()
 
 test("Material 3 detail components use adaptive theme tokens", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(html.includes('APP_VER="3.794"'));
+  assert.ok(html.includes('APP_VER="3.795"'));
   assert.ok(html.includes("3.791 — rifinitura adattiva"));
   assert.ok(html.includes("#pg_skill .document-dashboard-tile>span"));
   assert.ok(html.includes("#pg_info .info-sector:nth-child(n)"));
@@ -605,7 +606,7 @@ test("l'intestazione usa in modo uniforme il colore e il contrasto della mansion
   assert.ok(html.includes("/* 3.791 — intestazione principale coerente con la palette della mansione. */"));
   assert.ok(html.includes("header{\n background:var(--pr)!important;"));
   assert.ok(html.includes("header button{\n background:color-mix(in srgb,var(--pr-tx) 14%,transparent)!important;"));
-  assert.ok(html.includes('const APP_VER="3.794"'));
+  assert.ok(html.includes('const APP_VER="3.795"'));
 });
 
 
@@ -615,7 +616,7 @@ test("la sezione attiva della navigazione usa il colore adattivo del profilo", (
   assert.ok(html.includes(".nav-more-panel button[data-p].pri,"));
   assert.ok(html.includes("background:var(--pr)!important;"));
   assert.ok(html.includes("color:#E2E8F0!important;"));
-  assert.ok(html.includes('const APP_VER="3.794"'));
+  assert.ok(html.includes('const APP_VER="3.795"'));
 });
 
 test("l'intestazione blu del cedolino mostra tutte le scritte in bianco pieno", () => {
@@ -624,14 +625,14 @@ test("l'intestazione blu del cedolino mostra tutte le scritte in bianco pieno", 
   assert.ok(html.includes("background:var(--pr)!important;"));
   assert.ok(html.includes("header.payslip-header *"));
   assert.ok(html.includes("-webkit-text-fill-color:#FFFFFF!important;"));
-  assert.ok(html.includes('const APP_VER="3.794"'));
+  assert.ok(html.includes('const APP_VER="3.795"'));
 });
 
 
 test("la barra del mese usa superfici Material 3 e controlli compatti su smartphone", () => {
-  assert.ok(html.includes("/* 3.794 — barra del mese coordinata alle superfici Material 3. */"));
+  assert.ok(html.includes("/* 3.795 — barra del mese coordinata alle superfici Material 3. */"));
   assert.ok(html.includes("#mbar:not([hidden])"));
   assert.ok(html.includes("border-radius:var(--app-radius)"));
   assert.ok(html.includes("#mbar #calendarBatch{grid-column:1/-1}"));
-  assert.ok(html.includes('const APP_VER="3.794"'));
+  assert.ok(html.includes('const APP_VER="3.795"'));
 });
