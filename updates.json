@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.814",
+    "d": "2026-12-26",
+    "t": "Uniformato il pannello Collaboratori",
+    "b": "Il pannello di gestione ora presenta schede, richieste, inviti e pulsanti con spaziature e stati di focus coerenti con Material 3, anche su smartphone. Gestione accessi e dati invariati."
+  },
+  {
     "v": "3.813",
     "d": "2026-12-26",
     "t": "Uniformata la schermata Aiuto e condivisione",
