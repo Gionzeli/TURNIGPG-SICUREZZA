@@ -1,16 +1,23 @@
 [
   {
+    "v": "3.808",
+    "d": "2026-12-26",
+    "t": "Uniformata la guida iniziale",
+    "b": "La guida illustrata ha una scheda più leggibile, spaziature coerenti, indicatori di avanzamento chiari e controlli più accessibili. Contenuti e funzioni invariati."
+  },
+  {
     "v": "3.807",
     "d": "2026-12-26",
     "t": "Uniformate le schede Informazione professionale",
     "b": "I pulsanti Aggiornamenti e Archivio normativo ora hanno una selezione più chiara, superfici adattive al tema e feedback accessibile anche da tastiera. Contenuti e funzioni invariati."
   },
-{
+  {
     "v": "3.806",
     "d": "2026-12-26",
     "t": "Uniformati i riquadri della sezione Documenti",
     "b": "I sei riquadri principali usano ora superfici coerenti e adattive al tema e al colore della mansione, con icone coordinate e feedback accessibile. Dati e funzioni invariati."
-  },{
+  },
+  {
     "v": "3.805",
     "d": "2026-12-26",
     "t": "Uniformati i riquadri Informazioni",
