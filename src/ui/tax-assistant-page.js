@@ -13,56 +13,15 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
   const ROOT_ID = "taxAssistantCard";
   const PORTAL_URL = "https://infoprecompilata.agenziaentrate.gov.it/portale/accedi-precompilata";
   const STEPS = [
-    {
-      title: "Redditi",
-      question: "Nella precompilata trovi tutti i redditi che hai ricevuto durante l'anno?",
-      help: "Apri la sezione dei redditi e confrontala con i documenti che possiedi. Considera ogni fonte: lavoro, pensione, prestazioni, attività autonoma, affitti, investimenti o altre entrate. Se hai avuto più datori o più fonti, controllale tutte.",
-      yes: "Bene. Verifica comunque che ogni Certificazione Unica e ogni altra fonte che ti riguarda sia presente e riferita all'anno corretto.",
-      no: "Non modificare ancora nulla. Individua quale reddito manca e cerca il documento presso chi lo ha pagato o nel relativo portale ufficiale.",
-      unsure: "Se non sai quali redditi dovrebbero esserci, parti dai documenti ricevuti durante l'anno e dalle Certificazioni Uniche. Puoi controllare anche Agenzia delle Entrate e INPS.",
-      na: "Se ritieni di non avere altre fonti di reddito, confronta comunque la sezione con i documenti dell'anno prima di proseguire."
-    },
-    {
-      title: "Familiari",
-      question: "Hai verificato i dati dei familiari e le eventuali variazioni dell'anno?",
-      help: "Controlla i dati proposti nella precompilata. Considera eventuali cambiamenti avvenuti durante l'anno e verifica che le informazioni siano corrette per il periodo interessato.",
-      yes: "Bene. Se la situazione è cambiata durante l'anno, verifica che siano riportati correttamente i periodi e i dati richiesti.",
-      no: "Apri la sezione dedicata ai familiari e confronta i dati con la tua situazione reale. Se trovi una differenza, annotala per correggerla sul portale ufficiale.",
-      unsure: "Non dare per scontato che un familiare sia fiscalmente a carico. Controlla le condizioni e i dati richiesti nell'annualità della dichiarazione.",
-      na: "Se non hai familiari da indicare o non ci sono variazioni, verifica che i dati presenti siano coerenti con la tua situazione."
-    },
-    {
-      title: "Spese",
-      question: "Hai controllato le spese indicate nella precompilata e quelle che potrebbero mancare?",
-      help: "Controlla le spese sanitarie e le altre spese proposte. Pensa anche a scuola, assicurazioni, mutuo, affitto e altre spese documentate, se pertinenti. La presenza di una ricevuta non significa automaticamente che la spesa sia detraibile o deducibile.",
-      yes: "Bene. Verifica intestatario, importo, anno e requisiti della singola spesa prima di confermarla.",
-      no: "Raccogli ricevute e attestazioni dell'anno. Confrontale con quanto già presente e segna le voci mancanti da verificare sul portale.",
-      unsure: "Parti dalle spese per cui hai ricevute o attestazioni. L'app non può stabilire la detraibilità senza verificare le regole ufficiali dell'anno.",
-      na: "Se non hai altre spese da segnalare, controlla almeno che quelle già presenti siano corrette e riferite all'anno giusto."
-    },
-    {
-      title: "Altri dati e pagamenti",
-      question: "La tua situazione comprende altri elementi da controllare?",
-      help: "Pensa, se pertinenti, a immobili e terreni, locazioni, redditi esteri o finanziari, crediti, ritenute, versamenti F24 e altri pagamenti. Non devi avere necessariamente queste situazioni: serve solo verificare quelle che ti riguardano.",
-      yes: "Apri le sezioni corrispondenti e confronta i dati con documenti, attestazioni e pagamenti dell'anno.",
-      no: "Se hai verificato che queste situazioni non ti riguardano, puoi proseguire. Se non sei sicuro, consulta i documenti e le sezioni pertinenti.",
-      unsure: "Non selezionare o aggiungere dati a caso. Verifica prima se possiedi immobili, hai ricevuto redditi finanziari o esteri, oppure hai effettuato pagamenti fiscali.",
-      na: "Se nessuna di queste situazioni ti riguarda, puoi proseguire dopo aver verificato i dati già presenti."
-    },
-    {
-      title: "Controllo finale",
-      question: "Hai confrontato il riepilogo della dichiarazione con i documenti e risolto gli avvisi?",
-      help: "Rileggi il riepilogo, controlla eventuali differenze, dati mancanti, duplicati e avvisi. Se un punto non è chiaro, fermati e chiedi chiarimenti prima di confermare.",
-      yes: "Hai completato questa guida. La verifica finale e l'eventuale invio restano sul portale ufficiale dell'Agenzia delle Entrate.",
-      no: "Torna alle sezioni da completare e risolvi gli avvisi direttamente sul portale ufficiale.",
-      unsure: "Non confermare finché non hai capito gli avvisi e le differenze. Per i casi dubbi puoi rivolgerti a un CAF o a un professionista abilitato.",
-      na: "Se non ci sono avvisi e hai verificato i dati, puoi passare alle operazioni finali sul portale ufficiale."
-    }
+    { title:"Redditi", question:"Hai ricevuto stipendi, pensioni o altri redditi nell'anno selezionato?", help:"L'Agenzia propone già molti redditi e Certificazioni Uniche nella precompilata.", yes:"Controlleremo che siano presenti tutti i redditi.", no:"Verificheremo comunque i dati già presenti.", unsure:"Non devi saperlo adesso: lo controlliamo nella precompilata.", na:"Va bene. Controlleremo comunque i dati già presenti." },
+    { title:"Spese mediche", question:"Hai avuto spese mediche o acquistato farmaci?", help:"Molte spese sono già presenti nella sezione sanitaria della precompilata.", yes:"Controlliamo il totale già caricato e soltanto le eventuali spese mancanti.", no:"Verifichiamo comunque se risultano spese già comunicate.", unsure:"Le spese comunicate da farmacie e strutture sanitarie si possono controllare sul portale.", na:"Nessun problema: passiamo oltre." },
+    { title:"Casa e affitto", question:"Hai pagato un affitto o un mutuo?", help:"Ti guideremo alla sezione corretta e ti diremo se serve un documento.", yes:"Controlliamo se i dati risultano già nella precompilata e se manca qualcosa.", no:"Passiamo oltre, senza inserire dati inutili.", unsure:"Verifichiamo insieme la sezione dedicata alla casa.", na:"Nessun problema: passiamo oltre." },
+    { title:"Altre spese", question:"Hai altre spese detraibili o familiari a carico?", help:"Per esempio scuola, assicurazioni, spese per familiari e altre spese comunicate all'Agenzia.", yes:"Controlliamo le voci presenti e ti chiediamo soltanto di confermare ciò che ti riguarda.", no:"Controlliamo comunque il riepilogo della precompilata.", unsure:"Non devi conoscere le detrazioni: verifichiamo le voci proposte dall'Agenzia.", na:"Va bene. Passiamo al riepilogo finale." }
   ];
   const ANSWERS = [
-    ["yes", "Sì, ho controllato"],
-    ["no", "No, devo verificare"],
-    ["unsure", "Non so, devo capire"],
+    ["yes", "Sì"],
+    ["no", "No"],
+    ["unsure", "Non lo so"],
     ["na", "Non mi riguarda"]
   ];
   let method = "";
@@ -132,7 +91,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       #pg_consulente .tax-assistant-review-summary button[data-status="not-applicable"]{border-color:#9e9e9e;background:#f1f1f1;color:#4f4f4f}
       @media(max-width:420px){#pg_consulente .tax-assistant-card{padding:14px}#pg_consulente .tax-assistant-open{width:100%;text-align:center}#pg_consulente .tax-assistant-answers{display:grid;grid-template-columns:1fr}#pg_consulente .tax-assistant-answers button{text-align:left}}
       #pg_consulente .tax-assistant-answers[hidden]{display:none!important}
-      #pg_consulente .tax-income-map{display:grid;gap:14px;margin-top:14px}
+      #pg_consulente .tax-income-map{display:none!important;gap:14px;margin-top:14px}.tax-income-map.tax-advanced-open{display:grid!important}#taxDocumentVault{display:none!important}#taxDocumentVault.tax-advanced-open{display:grid!important}
       #pg_consulente .tax-income-category{border:1px solid var(--bd);border-radius:16px;padding:13px;display:grid;gap:9px}
       #pg_consulente .tax-income-category h4{margin:0;font-size:15px}
       #pg_consulente .tax-income-examples{margin:0;color:var(--mu);font-size:12px}
@@ -199,13 +158,14 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     const currentYear = new Date().getFullYear();
     const options = Array.from({length: currentYear - 1999}, (_, i) => currentYear - i).map(year => `<option value="${year}"${year === currentYear ? " selected" : ""}>Redditi ${year} · dichiarazione ${year + 1}</option>`).join("");
     return `<section id="taxAnnualityCard" class="card tax-annuality" aria-labelledby="taxAnnualityTitle">
-      <span class="tax-assistant-kicker">FASE B · FASCICOLO FISCALE LOCALE</span>
-      <h2 id="taxAnnualityTitle">Di quale anno vuoi occuparti?</h2>
-      <p class="hint">Scegli l’anno in cui hai percepito i redditi, non l’anno in cui presenti la dichiarazione. Ogni annualità ha un fascicolo distinto.</p>
+      <span class="tax-assistant-kicker">ANNO DEI REDDITI</span>
+      <h2 id="taxAnnualityTitle">Scegli l’anno della dichiarazione</h2>
+      <p class="hint">Seleziona l’anno a cui si riferiscono i redditi. Il controllo parte dalla precompilata dell’Agenzia.</p>
       <label for="taxIncomeYear">Anno dei redditi</label><select id="taxIncomeYear">${options}</select>
       <button type="button" data-tax-open-case>Apri o crea il fascicolo</button>
       <p class="tax-annuality-status" data-tax-case-status aria-live="polite">Nessun fascicolo aperto. La scelta dell’anno avviene solo quando premi il pulsante.</p>
-      <p class="tax-annuality-note">Le regole fiscali, le detrazioni, i limiti e i modelli non sono ancora attivati: saranno utilizzati soltanto dopo la verifica delle fonti ufficiali specifiche dell’anno.</p>
+      <p class="tax-annuality-note">Molti redditi e molte spese sono già presenti nella precompilata. L’app ti accompagna nel controllo, ma non accede al tuo account e non invia la dichiarazione al posto tuo.</p>
+      <button type="button" data-tax-show-docs>Ho un documento da aggiungere (facoltativo)</button>
       <p class="tax-annuality-status" data-tax-legacy-note hidden></p>
     </section>`;
   }
@@ -398,6 +358,14 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       }
     });
     annualityRoot.addEventListener("click", async event => {
+      if (event.target.closest("[data-tax-show-docs]")) {
+        incomeRoot.classList.toggle("tax-advanced-open");
+        const documentRoot = document.getElementById("taxDocumentVault");
+        if (documentRoot) documentRoot.classList.toggle("tax-advanced-open");
+        const show = incomeRoot.classList.contains("tax-advanced-open");
+        event.target.closest("[data-tax-show-docs]").textContent = show ? "Nascondi documenti facoltativi" : "Ho un documento da aggiungere (facoltativo)";
+        return;
+      }
       if (!event.target.closest("[data-tax-open-case]")) return;
       const button = annualityRoot.querySelector("[data-tax-open-case]");
       const status = annualityRoot.querySelector("[data-tax-case-status]");
