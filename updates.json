@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.795",
+    "d": "2026-12-26",
+    "t": "Adattato lo sfondo delle finestre Turni al tema attivo",
+    "b": "Le finestre di riepilogo e inserimento ora usano una sovrapposizione sfumata basata sui colori del tema chiaro o scuro, con una lieve sfocatura dello sfondo. Apertura e contenuti invariati."
+  },
+  {
     "v": "3.794",
     "d": "2026-12-26",
     "t": "Uniformata la scheda di lettura turni",
