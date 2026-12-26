@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.799",
+    "d": "2026-12-26",
+    "t": "Migliorati gli stati di interazione delle schede Turni",
+    "b": "Le tessere espandibili mostrano un contorno di messa a fuoco ben visibile e un leggero risalto al passaggio del puntatore. Apertura, contenuti e funzioni invariati."
+  },
+  {
     "v": "3.798",
     "d": "2026-12-26",
     "t": "Uniformato l'elenco dei turni del mese",
