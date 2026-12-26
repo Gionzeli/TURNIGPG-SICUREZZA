@@ -6,7 +6,7 @@
 <title>Turni GPG</title>
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-src 'self' https: blob:; worker-src 'self' blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
-<meta name="theme-color" content="#155EEF" id="app-theme-color"><link rel="manifest" id="app-manifest" href="manifest-gpg.webmanifest?v=3.801"><link rel="icon" id="app-favicon" type="image/svg+xml" href="icon-gpg.svg?v=3.801"><link rel="apple-touch-icon" id="app-apple-icon" href="icon-gpg-192.png">
+<meta name="theme-color" content="#155EEF" id="app-theme-color"><link rel="manifest" id="app-manifest" href="manifest-gpg.webmanifest?v=3.802"><link rel="icon" id="app-favicon" type="image/svg+xml" href="icon-gpg.svg?v=3.802"><link rel="apple-touch-icon" id="app-apple-icon" href="icon-gpg-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Turni GPG" id="app-short-title"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{--bg:#F3F5FC;--card:#FFFFFF;--tx:#1A1C20;--mu:#44474F;--bd:#C4C6D0;--pr:#0B57D0;--pr-tx:#FFFFFF;--soft:#D3E3FD;--soft-tx:#041E49;--ok:#C4EED0;--ok-tx:#052E12;--warn:#FFE6A8;--warn-tx:#3B2A00;--bad:#F9DEDC;--bad-tx:#410E0B;--sc:#E3E9F7;--sc-tx:#1C2A44;--sh:0 1px 3px rgba(26,28,32,.14),0 1px 2px rgba(26,28,32,.08);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -1173,6 +1173,10 @@ main[id="pg_turni"] .turni-detail-tiles>#legacyCompatibility[open]>summary::afte
 main[id="pg_turni"] .turni-detail-tiles>#legacyCompatibility .foldbody{width:100%;min-width:0}
 main[id="pg_turni"] .turni-detail-tiles>#legacyCompatibility:active{transform:scale(.99)}
 /* 3.801 — focus e interazione coerenti per la tessera di inserimento manuale. */
+/* 3.802 — colonna data più leggibile nelle schede dei turni mensili. */
+main[id="pg_turni"] #monthTurnsFold #list>.it>.dt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex:0 0 58px;min-width:58px;min-height:64px;background:color-mix(in srgb,var(--pr) 7%,var(--soft));color:var(--mu);font-size:10px;font-weight:700;letter-spacing:.035em;text-align:center;line-height:1.2}
+main[id="pg_turni"] #monthTurnsFold #list>.it>.dt>b{display:block;color:var(--pr);font-size:22px;font-weight:750;line-height:1}
+@media(max-width:420px){main[id="pg_turni"] #monthTurnsFold #list>.it>.dt{flex-basis:52px;min-width:52px;min-height:60px}main[id="pg_turni"] #monthTurnsFold #list>.it>.dt>b{font-size:20px}}
 main[id="pg_turni"] .turni-detail-tiles>#legacyCompatibility>summary{cursor:pointer;transition:background .16s,border-color .16s,transform .16s}
 main[id="pg_turni"] .turni-detail-tiles>#legacyCompatibility>summary:focus-visible{outline:3px solid color-mix(in srgb,var(--pr) 72%,transparent);outline-offset:4px;border-radius:14px}
 @media(hover:hover){main[id="pg_turni"] .turni-detail-tiles>#legacyCompatibility:not([open]):hover{border-color:color-mix(in srgb,var(--pr) 42%,var(--bd));box-shadow:0 5px 16px color-mix(in srgb,var(--pr) 10%,transparent)}}
@@ -2497,7 +2501,7 @@ main[id="pg_turni"] #monthTurnsFold #list>.it .dsum{
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.801",ADMIN_WA="393923801549";
+const APP_VER="3.802",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -4285,7 +4289,7 @@ const roleTxt=()=>ROLES[X.role]||"lavoratore a turni di vigilanza, sicurezza o p
 function applyRole(){
  const role=["gpg","sicurezza","portierato"].includes(X.role)?X.role:"gpg";
  const identity={
-  gpg:{label:"Turni GPG",manifest:"manifest-gpg.webmanifest?v=3.801",icon:"icon-gpg.svg?v=3.801",symbol:"#lgm",bigSymbol:"#lg",theme:"#155EEF"},
+  gpg:{label:"Turni GPG",manifest:"manifest-gpg.webmanifest?v=3.802",icon:"icon-gpg.svg?v=3.802",symbol:"#lgm",bigSymbol:"#lg",theme:"#155EEF"},
   sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.801",icon:"icon-sicurezza.svg?v=3.801",symbol:"#lgm-security",bigSymbol:"#lg-security",theme:"#087A50"},
   portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.801",icon:"icon-portierato.svg?v=3.801",symbol:"#lgm-portierato",bigSymbol:"#lg-portierato",theme:"#087FA5"}
  }[role];
@@ -4377,7 +4381,7 @@ if(!X.onb&&!X.pin)startOnb();
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.11"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
 <script type="module" src="src/ui/tax-assistant-page.js?v=4"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.801-legacy-tile-focus-1").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.802-legacy-tile-focus-1").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
