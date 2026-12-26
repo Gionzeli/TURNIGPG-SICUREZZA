@@ -535,6 +535,7 @@ test("il PIN resta attivo nella sessione e il gesto Indietro naviga dentro l’a
   assert.ok(html.includes('sessionStorage.removeItem(PIN_SESSION_KEY)'));
   assert.ok(html.includes('window.addEventListener("popstate"'));
   assert.ok(html.includes('const APP_NAV_KEY="__turnigpgAppNavigation"'));
+  assert.ok(html.includes("current.page!==page"), "Non creare voci di cronologia duplicate sulla stessa schermata.");
   assert.ok(!html.includes('else if(X.pin&&hid&&Date.now()-hid>60000)lock(true)'));
   assert.ok(html.includes('Tornare all’app o cambiare schermata non interrompe la sessione.'));
 });
