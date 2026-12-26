@@ -2,7 +2,7 @@ name: Tax assistant phase A-C tests
 
 on:
   push:
-    branches: [main, tax-assistant-design]
+    branches: [main, tax-assistant-design, feature/tax-individual-profiles]
     paths:
       - "src/core/tax/**"
       - "src/ui/tax-assistant-page.js"
