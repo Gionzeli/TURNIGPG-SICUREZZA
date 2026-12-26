@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.806",
+    "d": "2026-12-26",
+    "t": "Uniformati i riquadri della sezione Documenti",
+    "b": "I sei riquadri principali usano ora superfici coerenti e adattive al tema e al colore della mansione, con icone coordinate e feedback accessibile. Dati e funzioni invariati."
+  },{
     "v": "3.805",
     "d": "2026-12-26",
     "t": "Uniformati i riquadri Informazioni",
