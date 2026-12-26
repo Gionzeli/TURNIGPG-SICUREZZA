@@ -424,7 +424,9 @@ import { listTaxProfiles, getActiveTaxProfileId, setActiveTaxProfile, createTaxP
       if (selectedLabel) selectedLabel.textContent = "Hai scelto " + method + ". Usa lo stesso metodo quando accedi sul sito dell’Agenzia.";
     }
     const incomeRoot = document.getElementById("taxIncomeMapCard");
-    const annualityRoot = document.getElementById("taxAnnualityCard");\n    activeProfileId = getActiveTaxProfileId();\n    renderProfileSelector(annualityRoot);
+    const annualityRoot = document.getElementById("taxAnnualityCard");
+    activeProfileId = getActiveTaxProfileId();
+    renderProfileSelector(annualityRoot);
     root.addEventListener("click", event => {
       const reviewToggle = event.target.closest("[data-tax-toggle-review]");
       if (reviewToggle) { const summary = root.querySelector("[data-tax-review-summary]"); summary.hidden = !summary.hidden; reviewToggle.textContent = summary.hidden ? (portalAvailableForYear(activeGuideYear) ? "Mostra le sezioni da rivedere" : "Mostra le risposte salvate") : "Nascondi i dettagli"; return; }
@@ -515,7 +517,7 @@ import { listTaxProfiles, getActiveTaxProfileId, setActiveTaxProfile, createTaxP
       }
     } catch (error) { annualityRoot.querySelector("[data-tax-case-status]").textContent = error.message; }
     renderIncomeMap(incomeRoot);
-    annualityRoot.querySelector("[data-tax-profile-select]").addEventListener("change", event => {\n      setActiveTaxProfile(event.target.value);\n      window.location.reload();\n    });\n    annualityRoot.querySelector("[data-tax-profile-create]").addEventListener("click", () => {\n      const input = annualityRoot.querySelector("[data-tax-profile-name]");\n      const status = annualityRoot.querySelector("[data-tax-profile-status]");\n      try { createTaxProfile(input.value); status.textContent = "Profilo creato. Apertura del suo archivio…"; window.location.reload(); }\n      catch (error) { status.textContent = error.message; input.focus(); }\n    });\n    annualityRoot.querySelector("[data-tax-profile-select]").addEventListener("change", event => {
+    annualityRoot.querySelector("[data-tax-profile-select]").addEventListener("change", event => {
       setActiveTaxProfile(event.target.value);
       window.location.reload();
     });
@@ -556,7 +558,7 @@ import { listTaxProfiles, getActiveTaxProfileId, setActiveTaxProfile, createTaxP
         root.querySelectorAll("[data-tax-method]").forEach(el => el.setAttribute("aria-pressed", String(el.dataset.taxMethod === method)));
         root.querySelector(".tax-assistant-selected").textContent = method ? "Hai scelto " + method + ". Usa lo stesso metodo quando accedi sul sito dell’Agenzia." : "Puoi scegliere il metodo ora oppure direttamente sul portale.";
         if (completed) renderCompleted(root); else renderStep(root);
-        const cases = await listTaxCases();
+        const cases = await listTaxCases(activeProfileId);
         renderActiveCase(annualityRoot, incomeRoot, cases);
         renderIncomeMap(incomeRoot);
         await mountTaxDocumentVault({ after: incomeRoot, getCase: () => activeTaxCase, getIncomeMap: () => incomeMap });
