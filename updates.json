@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.774",
+    "d": "2026-12-26",
+    "t": "Uniformità grafica e tema scuro",
+    "b": "Allineati i componenti comuni con raggi e spaziature condivisi; ripristinata la palette scura dopo le regole grafiche più recenti, mantenendo i colori dei profili. Nessuna modifica alle funzioni di Turni, Busta paga, Consulente o HV17."
+  },
+  {
     "v": "3.773",
     "d": "2026-12-26",
     "t": "Guida fiscale semplice in attesa della precompilata",
