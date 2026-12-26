@@ -6,7 +6,7 @@
 <title>Turni GPG</title>
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-src 'self' https: blob:; worker-src 'self' blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
-<meta name="theme-color" content="#155EEF" id="app-theme-color"><link rel="manifest" id="app-manifest" href="manifest-gpg.webmanifest?v=3.778"><link rel="icon" id="app-favicon" type="image/svg+xml" href="icon-gpg.svg?v=3.778"><link rel="apple-touch-icon" id="app-apple-icon" href="icon-gpg-192.png">
+<meta name="theme-color" content="#155EEF" id="app-theme-color"><link rel="manifest" id="app-manifest" href="manifest-gpg.webmanifest?v=3.779"><link rel="icon" id="app-favicon" type="image/svg+xml" href="icon-gpg.svg?v=3.779"><link rel="apple-touch-icon" id="app-apple-icon" href="icon-gpg-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Turni GPG" id="app-short-title"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{--bg:#F3F5FC;--card:#FFFFFF;--tx:#1A1C20;--mu:#44474F;--bd:#C4C6D0;--pr:#0B57D0;--pr-tx:#FFFFFF;--soft:#D3E3FD;--soft-tx:#041E49;--ok:#C4EED0;--ok-tx:#052E12;--warn:#FFE6A8;--warn-tx:#3B2A00;--bad:#F9DEDC;--bad-tx:#410E0B;--sc:#E3E9F7;--sc-tx:#1C2A44;--sh:0 1px 3px rgba(26,28,32,.14),0 1px 2px rgba(26,28,32,.08);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -1792,6 +1792,12 @@ main[id^="pg_"] textarea:focus-visible{
  main[id^="pg_"] button:not(.ic):active{transform:none}
 }
 
+
+/* Rifinitura mobile rilevata dal video: colonne leggibili, tab attiva visibile e stato vuoto esplicito. */
+.hourgrid{grid-template-columns:minmax(0,1.35fr) minmax(64px,.6fr) minmax(100px,.95fr);gap:10px 12px}
+.hourgrid .pending{text-align:center;white-space:nowrap;font-size:12px}
+.chart-empty{min-height:130px;display:grid;place-items:center;text-align:center;padding:18px;border:1px dashed var(--bd);border-radius:16px;background:color-mix(in srgb,var(--soft) 32%,var(--card));color:var(--mu);font-size:13px;line-height:1.5}
+@media(max-width:420px){.hourgrid{grid-template-columns:minmax(0,1.2fr) minmax(58px,.55fr) minmax(92px,.9fr);gap:8px;font-size:12px}.hourgrid .pending{font-size:11px}}
 </style>
 </head>
 <body>
@@ -1951,7 +1957,7 @@ main[id^="pg_"] textarea:focus-visible{
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.778",ADMIN_WA="393923801549";
+const APP_VER="3.779",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -2176,7 +2182,7 @@ function renderHourBreakdown(L){
  const detailNow=new Date(),HM=mergeTurni(L).filter(isWorkEntry).map(s=>({...s,_breakdown:effectiveShiftBreakdownMinutes(s,detailNow)})).filter(s=>s._breakdown.totalMinutes>0),hfmt=n=>String(Math.floor(Math.max(0,Number(n)||0)/60));
  const hagg=getMinutes=>Math.floor(HM.reduce((sum,s)=>sum+Math.max(0,Number(getMinutes(s))||0),0)/60);
  const hrows=[["Totale lavoro",s=>s._breakdown.totalMinutes],["Diurne",s=>s._breakdown.dayMinutes],["Notturne",s=>s._breakdown.nightMinutes],["Domeniche/festivi",s=>s._breakdown.sundayHolidayMinutes],["Piantonamento",s=>s.is_piantonato?s._breakdown.totalMinutes:0],["Riposi lavorati",s=>isWorkedRestShift(s)?s._breakdown.totalMinutes:0]];
- $("hourBreakdown").innerHTML='<p class="hint">Mese selezionato · ore effettivamente trascorse fino all’ora locale attuale. I turni futuri e le parti non ancora svolte del turno in corso restano esclusi. Ogni turno viene conteggiato dal quindicesimo minuto; le ore diurne e notturne sono separate per fascia oraria (notturno 22:00–06:00). Domeniche e festivi sono attribuiti soltanto ai minuti ricadenti nelle relative date. I totali sono arrotondati per difetto a ore intere. La ripartizione tra ordinarie e straordinarie resta da verificare: non viene applicata una soglia giornaliera non confermata. Le categorie possono sovrapporsi e non vanno sommate tra loro.</p><div class="hourgrid"><span></span><span class="head">Totali</span><span class="head">Ord.</span><span class="head">Str.</span>'+hrows.map(([n,getMinutes],i)=>{const z=hagg(getMinutes);return '<span class="name'+(i===0?' total':'')+'">'+n+'</span><span class="hh'+(i===0?' total':'')+'">'+z+' h</span><span class="hh'+(i===0?' total':'')+'">Da verificare</span><span class="hh'+(i===0?' total':'')+'">Da verificare</span>'}).join("")+'</div>'+(!HM.length?'<p class="hint">Nessuna ora di lavoro registrata in questo mese.</p>':'');
+ $("hourBreakdown").innerHTML='<p class="hint">Mese selezionato · ore effettivamente trascorse fino all’ora locale attuale. I turni futuri e le parti non ancora svolte del turno in corso restano esclusi. Ogni turno viene conteggiato dal quindicesimo minuto; le ore diurne e notturne sono separate per fascia oraria (notturno 22:00–06:00). Domeniche e festivi sono attribuiti soltanto ai minuti ricadenti nelle relative date. I totali sono arrotondati per difetto a ore intere. La ripartizione tra ordinarie e straordinarie resta da verificare: non viene applicata una soglia giornaliera non confermata. Le categorie possono sovrapporsi e non vanno sommate tra loro.</p><div class="hourgrid"><span></span><span class="head">Totali</span><span class="head">Ord. / straord.</span>'+hrows.map(([n,getMinutes],i)=>{const z=hagg(getMinutes);return '<span class="name'+(i===0?' total':'')+'">'+n+'</span><span class="hh'+(i===0?' total':'')+'">'+z+' h</span><span class="hh pending'+(i===0?' total':'')+'">Da verificare</span>'}).join(""))+'</div>'+(!HM.length?'<p class="hint">Nessuna ora di lavoro registrata in questo mese.</p>':'');
  const voucherDays=new Set(HM.filter(mealVoucherEligible).map(s=>s.date)).size;
  const restEvidence=HM.filter(isWorkedRestShift).map(s=>({date:s.date,start:s.start_time||"",end:s.end_time||"",minutes:s._breakdown.totalMinutes,role:s.rest_role||""}));const restRoleUncounted=L.filter(s=>s.date.startsWith(S.month)&&["weekly_rest","compensatory_rest"].includes(s.rest_role)&&!isWorkedRestShift(s));
  const restEvidenceHtml=restEvidence.length?restEvidence.map(s=>'<div class="line"><span>'+esc(s.date)+' · '+esc(s.start||"orario non indicato")+'–'+esc(s.end)+' · '+(s.role==="compensatory_rest"?"riposo compensativo":s.role==="weekly_rest"?"riposo settimanale":"riposo lavorato")+'</span><b>'+hfmt(s.minutes)+' h</b></div>').join(""):'<p class="hint">Nessuna registrazione conteggiata.</p>';
@@ -2339,7 +2345,7 @@ $("calendarBatch").onclick=async()=>{
     snack(delivery?.method==="share"?changed.length+" turno/i condivisi come file .ics. Attenzione: non sono ancora in agenda finché non li importi e salvi nel calendario. Al prossimo trasferimento ti chiederò conferma.":changed.length+" turno/i preparati nel file .ics. Aprilo dai Download, scegli il calendario e completa l’importazione: solo dopo compariranno in agenda. Al prossimo trasferimento ti chiederò conferma.");
   }catch(error){snack(error?.message||"Esportazione calendario non riuscita");}
 };
-const skillCalendarExportModulePromise=import("./src/ui/document-calendar-export.js?v=3.778");
+const skillCalendarExportModulePromise=import("./src/ui/document-calendar-export.js?v=3.779");
 const SKILL_CALENDAR_EXPORT_STATE_KEY="tg_skill_calendar_export_state_v1";
 function skillCalendarFingerprint(event){return JSON.stringify({date:event.date,summary:event.summary,description:event.description});}
 $("skillCalendarExport").onclick=async()=>{try{const{createDocumentDeadlineEvents,downloadDocumentCalendarBatch}=await skillCalendarExportModulePromise,events=createDocumentDeadlineEvents(X.skills||[]);if(!events.length){snack("Nessuna scadenza futura da trasferire: registra prima la data di scadenza dei titoli.");return}let state={confirmed:{},pending:{}};try{const saved=JSON.parse(localStorage.getItem(SKILL_CALENDAR_EXPORT_STATE_KEY)||"{}");if(saved&&typeof saved==="object"){state.confirmed=saved.confirmed||{};state.pending=saved.pending||{}}}catch(e){}if(Object.keys(state.pending).length&&window.confirm("Hai già importato nel calendario l’ultimo file delle scadenze? Premi OK se lo hai importato; Annulla se devi ancora farlo.")){state.confirmed={...state.confirmed,...state.pending};state.pending={}}const changed=events.filter(event=>{const ref=state.pending[event.id]||state.confirmed[event.id];return !ref||ref.fingerprint!==skillCalendarFingerprint(event)||!!state.pending[event.id]});if(!changed.length){snack("Calendario già aggiornato: nessuna nuova scadenza da trasferire.");return}if(!window.confirm("Preparo "+changed.length+" promemoria: avvio preparazione un mese prima del termine e consegna azienda 90 giorni prima della scadenza. Continuare?"))return;const entries=changed.map(event=>{const ref=state.pending[event.id]||state.confirmed[event.id],fingerprint=skillCalendarFingerprint(event),sequence=ref?(Number(ref.sequence)||0)+(ref.fingerprint===fingerprint?0:1):0;return{event,sequence,fingerprint}}),delivery=await downloadDocumentCalendarBatch(entries);if(delivery?.cancelled){snack("Condivisione annullata: nessuna scadenza segnata come trasferita.");return}const pending={...state.pending};for(const entry of entries)pending[entry.event.id]={fingerprint:entry.fingerprint,sequence:entry.sequence,exportedAt:new Date().toISOString()};try{localStorage.setItem(SKILL_CALENDAR_EXPORT_STATE_KEY,JSON.stringify({confirmed:state.confirmed,pending}))}catch(e){snack("File creato, ma non ho potuto memorizzare lo stato anti-duplicati. Verifica il calendario prima di ripetere.");return}const st=$("skillCalendarStatus");if(st)st.textContent=delivery?.method==="share"?"File condiviso. Importalo nel calendario del telefono e conferma al prossimo trasferimento.":"File .ics scaricato. Aprilo dai Download, scegli il calendario e completa l’importazione; al prossimo trasferimento ti chiederò conferma.";snack("Scadenze preparate nel file calendario. Importale per attivare gli avvisi del telefono.")}catch(error){const st=$("skillCalendarStatus");if(st)st.textContent=error?.message||"Trasferimento scadenze non riuscito";snack(error?.message||"Trasferimento scadenze non riuscito")}};
@@ -2394,7 +2400,7 @@ let U=null,DB=null,ME=null,ADMIN=false,MEM=null,MYREQ=null,REQ=[],REQD={},MEMS=[
 const STANDALONE=false,LINK=STANDALONE?location.href.split("#")[0].split("?")[0]:"https://gionzeli.github.io/TURNIGPG-SICUREZZA/",fd=d=>d?d.split("-").reverse().join("/"):"";
 const okAccess=()=>{if(ADMIN||STANDALONE)return true;const t=today();return !!(MEM&&MEM.active&&(!MEM.start||t>=MEM.start)&&(!MEM.end||t<=MEM.end))};
 function show(p){if(p==="home")p="turni";if(p==="more"){if(CUR!=="more")PRE_MORE=CUR;CUR="more";["home","turni","paga","consulente","skill","dsm","gate","agg","info","support","adm"].forEach(x=>$("pg_"+x).hidden=true);$("navMorePanel").hidden=false;$("navMoreToggle").classList.add("active");$("navMoreToggle").setAttribute("aria-expanded","true");$("mbar").hidden=true;return}/* Consulente e Documenti sono disponibili a tutti i collaboratori autorizzati: stessa app dell’amministratore. */if((p==="home"||p==="turni"||p==="paga"||p==="consulente"||p==="skill"||p==="dsm"||p==="adm")&&!okAccess())p="gate";CUR=p;if(p==="paga")void refreshArchivedLeavePayslip();if(p==="info")void loadProfessionalFeed(true);if(p==="consulente"){void (async()=>{try{await refreshPayrollRequestPanel();const archiveDocs=await withPayrollArchive(a=>a.list());const monthInput=$("archiveMonthFilter");if(monthInput){const selected=monthInput.value;const hasSelectedPayroll=archiveDocs.some(doc=>doc.type==="cedolino"&&doc.month===selected);if(!hasSelectedPayroll){const latestPayroll=archiveDocs.filter(doc=>doc.type==="cedolino").sort((a,b)=>b.month.localeCompare(a.month)||b.createdAt.localeCompare(a.createdAt))[0];if(latestPayroll)monthInput.value=latestPayroll.month;}}await refreshPayrollArchivePanel();const runButton=$("runLabourConsultant");}catch(error){const status=$("labourConsultantResult");if(status)status.textContent="Archivio documenti non disponibile: "+String(error?.message||error);}})();}["home","turni","paga","consulente","skill","dsm","gate","agg","info","support","adm"].forEach(x=>$("pg_"+x).hidden=x!==p);
-const adm=ADMIN&&!STANDALONE;document.querySelectorAll("#nav button").forEach(b=>{b.className=b.dataset.p===p?"pri":"";if(b.dataset.p==="consulente"||b.dataset.p==="skill")b.hidden=false;else if(b.dataset.p==="home"||b.dataset.p==="turni"||b.dataset.p==="paga"||b.dataset.p==="dsm"||b.dataset.p==="adm")b.hidden=!okAccess()});if(window.TURNI_FIREBASE_CONFIG?.enabled){$("nav_adm").hidden=!ADMIN;const gb=document.querySelector('#nav button[data-p="gate"]');if(gb)gb.textContent=ADMIN?"Account / richieste":"Accesso";}const navMorePanel=$("navMorePanel"),navMoreToggle=$("navMoreToggle");if(navMorePanel)navMorePanel.hidden=true;if(navMoreToggle){navMoreToggle.classList.toggle("active",["agg","support","adm","gate"].includes(p));navMoreToggle.setAttribute("aria-expanded","false");}
+const adm=ADMIN&&!STANDALONE;document.querySelectorAll("#nav button").forEach(b=>{b.className=b.dataset.p===p?"pri":"";if(b.dataset.p==="consulente"||b.dataset.p==="skill")b.hidden=false;else if(b.dataset.p==="home"||b.dataset.p==="turni"||b.dataset.p==="paga"||b.dataset.p==="dsm"||b.dataset.p==="adm")b.hidden=!okAccess()});const activeNavButton=document.querySelector('#nav button[data-p="'+p+'"]');if(activeNavButton&&activeNavButton.scrollIntoView)activeNavButton.scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"});if(window.TURNI_FIREBASE_CONFIG?.enabled){$("nav_adm").hidden=!ADMIN;const gb=document.querySelector('#nav button[data-p="gate"]');if(gb)gb.textContent=ADMIN?"Account / richieste":"Accesso";}const navMorePanel=$("navMorePanel"),navMoreToggle=$("navMoreToggle");if(navMorePanel)navMorePanel.hidden=true;if(navMoreToggle){navMoreToggle.classList.toggle("active",["agg","support","adm","gate"].includes(p));navMoreToggle.setAttribute("aria-expanded","false");}
 $("nav_adm").textContent="Condividi";$("admh").textContent=adm?"Condividi e gestisci collaboratori":"Condividi e supporto";$("invselw").hidden=!adm;
 $("aibox").hidden=!okAccess();$("mbar").hidden=p!=="turni";
 if(ready&&okAccess()&&STANDALONE){if((!X.name||!X.pin)&&!regOpen)showReg();else if(!X.onb&&!obOpen&&!regOpen)startOnb()}
@@ -2520,7 +2526,7 @@ function payrollMonthKey(value){
 async function archiveImportedDocument({file,type,month,company,extraction,periodStart=null,periodEnd=null}){
  try{
   const ownerId=await verifiedLocalOwnerId();
-  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.778");
+  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.779");
   const archive=await archiveModule.openPayrollArchive({ownerId});
   let result;
   try{
@@ -2528,7 +2534,7 @@ async function archiveImportedDocument({file,type,month,company,extraction,perio
   }finally{archive.close();}
   let message=result.status==="duplicate"?"PDF già presente nell'archivio":"PDF originale archiviato sul dispositivo";
   try{
-   const requestModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.778");
+   const requestModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.779");
    const requests=await requestModule.openPayrollDocumentRequests({ownerId});
    try{
     const pending=(await requests.list({status:"requested",month})).filter(item=>item.type===type);
@@ -2574,7 +2580,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.778":"./shift-document-reader.js?v=3.778");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.779":"./shift-document-reader.js?v=3.779");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   fase="riconoscimento locale e preparazione anteprima";
   let o;
@@ -2622,7 +2628,7 @@ if(kind==="p"){
   return {...item,code:regional?"F09110":municipal?"F09130":code};
  }).filter(item=>!((item.code==="F09110"||item.code==="F09130")&&item.withholding===null&&item.competence===null));
  // Registro di controllo: legge gli stessi dati del parser senza modificarli né salvarli.
- const ledgerModule=await import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.778");
+ const ledgerModule=await import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.779");
  const payrollLedger=ledgerModule.adaptParsedPayroll({...o,payroll_items:payrollItems});
  const ledgerMoney=v=>v===null||v===undefined?"non rilevato":Number(v).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
  const ledgerReport=["CONTROLLO REGISTRO CEDOLINO",
@@ -2863,7 +2869,7 @@ function leavePayslipHTML(lp,sourceMonth=""){
  (hasReadableBalance?'<p class="hint">Valori effettivamente leggibili nel cedolino. Le quote annuali e le giornate registrate restano separate.</p>'+ferieRows+permessiRows:'<p class="hint">Il cedolino è presente nell’archivio, ma non contiene valori leggibili per i saldi di ferie o permessi. Nessun saldo viene stimato o inventato.</p>')+'</div>';
 }
 let labourConsultantEngine=null;
-const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.778").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.779").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function labourConsultantPanelHTML(){
  return '<section id="labourConsultantPanel" class="consultant-home">'+
  '<div class="consultant-heading"><div><span class="consultant-kicker">CONTROLLO DEL CEDOLINO</span><h2>Verifica la busta paga</h2><p class="hint">Confronta il cedolino del mese concluso con i turni e i PDF già archiviati. La previsione del mese corrente resta nella sezione Busta paga.</p></div><button type="button" class="consultant-back" data-consultant-home>← Tutte le funzioni</button></div>'+
@@ -2931,7 +2937,7 @@ document.addEventListener("click",async e=>{
    ?archivedPayrollMonths[archivedPayrollMonths.length-1]
    :requestedMonth;
   if(!/^\d{4}-\d{2}$/.test(selectedMonth))throw new Error("Seleziona una competenza valida prima dell'analisi.");
-  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.778");
+  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.779");
   const archived=await withPayrollArchive(async archive=>{
    const docs=await archive.list({month:selectedMonth});
    const entries=await Promise.all(docs.map(async doc=>({doc,extraction:await archive.getExtraction(doc.id)})));
@@ -2956,7 +2962,7 @@ document.addEventListener("click",async e=>{
    try{
     const archivedOriginal=await withPayrollArchive(async archive=>archive.get(archivedPayrollEntry.doc.id));
     if(archivedOriginal?.blob instanceof Blob){
-     const localReader=await import("./local-document-reader.js?v=3.778");
+     const localReader=await import("./local-document-reader.js?v=3.779");
      const reparsed=await localReader.readLocalDocument(archivedOriginal.blob,"p");
      if(reparsed?.summary?.rounding!==null&&reparsed?.summary?.rounding!==undefined){
       archivedPayroll={
@@ -2986,14 +2992,14 @@ document.addEventListener("click",async e=>{
   const legacyPayrollMatches=monthFromLabel(X.payrollItemsMeta?.month||X.payrollItemsMeta?.payroll_month)===selectedMonth;
   const legacyPayroll=legacyPayrollMatches?{profile:{cnel:X.payrollItemsMeta?.cnel||"HV17",level:X.payrollItemsMeta?.level||S.profile?.level||""},values:{paga_base:S.params?.paga_base??null,scatti:S.params?.scatti??null},attendance:X.payrollAttendance||null,payrollItems:Array.isArray(X.payrollItems)?X.payrollItems:[]}:null;
   let payrollSource=archivedPayroll||legacyPayroll;
-  const monthSupplementModule=await import("./src/core/payroll/consultant-payroll-month-supplement.mjs?v=3.778");
+  const monthSupplementModule=await import("./src/core/payroll/consultant-payroll-month-supplement.mjs?v=3.779");
   const monthSupplements=monthSupplementModule.selectConsultantPayrollMonthSupplements({
    archivedPayroll,legacyMatches:legacyPayrollMatches,
    legacyExtra:{payrollLocalTaxes:X.payrollLocalTaxes,leavePayslip:X.leavePayslip}
   });
   let selectedLocalTaxes=monthSupplements.localTaxes;
   let selectedLeavePayslip=monthSupplements.leave;
-  const shiftSourceMerge=await import("./src/core/payroll/consultant-shift-source-merge.mjs?v=3.778");
+  const shiftSourceMerge=await import("./src/core/payroll/consultant-shift-source-merge.mjs?v=3.779");
   const mergedShiftSources=shiftSourceMerge.mergeConsultantShiftSources(
    S.shifts.filter(s=>s.date&&s.date.startsWith(selectedMonth)),archivedShiftRows.filter(s=>s?.date&&s.date.startsWith(selectedMonth))
   );
@@ -3044,9 +3050,9 @@ document.addEventListener("click",async e=>{
   if(previousPayrollPayload){
    const previousItems=[...(Array.isArray(previousPayrollPayload.payrollItems)?previousPayrollPayload.payrollItems:Array.isArray(previousPayrollPayload.payroll_items)?previousPayrollPayload.payroll_items:[]),...makeLeaveBalanceItems(previousPayrollPayload.leave)];
    const [ledgerAdapter,classifier,absenceModule]=await Promise.all([
-    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.778"),
-    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.778"),
-    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.778")
+    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.779"),
+    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.779"),
+    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.779")
    ]);
    const previousLedger=ledgerAdapter.adaptParsedPayroll({payroll_items:previousItems,summary:previousPayrollPayload.summary||previousPayrollPayload.payrollSummary||previousPayrollPayload.ledger?.summary||null});
    const previousLineAnalysis=classifier.analyzePayrollLines(previousLedger.lines||[]);
@@ -3428,7 +3434,7 @@ document.addEventListener("click",async e=>{
  finally{button.disabled=false;}
 });
 let shiftAttendanceReconciliationModule=null;
-const shiftAttendanceReconciliationReady=import("./src/core/payroll/shift-attendance-reconciliation.mjs?v=3.778").then(m=>{shiftAttendanceReconciliationModule=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const shiftAttendanceReconciliationReady=import("./src/core/payroll/shift-attendance-reconciliation.mjs?v=3.779").then(m=>{shiftAttendanceReconciliationModule=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function shiftAttendanceReconciliationHTML(){
  if(!shiftAttendanceReconciliationModule||!X.payrollAttendance||!Array.isArray(X.payrollAttendance.days)||!X.payrollAttendance.days.length)return "";
  const monthPrefix=String(S.month||"");
@@ -3490,7 +3496,7 @@ function payrollStatementHTML(c,monthLabel,documentHtml,reconciliationHtml){
 let payrollArchiveModule=null;
 async function withPayrollArchive(fn){
  const ownerId=await verifiedLocalOwnerId();
- if(!payrollArchiveModule)payrollArchiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.778");
+ if(!payrollArchiveModule)payrollArchiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.779");
  const archive=await payrollArchiveModule.openPayrollArchive({ownerId});
  try{return await fn(archive)}finally{archive.close()}
 }
@@ -3531,7 +3537,7 @@ async function refreshArchivedLeavePayslip(){
 let payrollRequestsModule=null;
 async function withPayrollRequests(fn){
  const ownerId=await verifiedLocalOwnerId();
- if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.778");
+ if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.779");
  const requests=await payrollRequestsModule.openPayrollDocumentRequests({ownerId});
  try{return await fn(requests)}finally{requests.close()}
 }
@@ -3587,15 +3593,21 @@ document.addEventListener("submit",async e=>{
 });
 document.addEventListener("click",async e=>{
  const copy=e.target.closest&&e.target.closest("[data-request-copy]");
- if(copy){copy.disabled=true;try{if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.778");const rows=await withPayrollRequests(r=>r.list()),item=rows.find(x=>x.id===copy.dataset.requestCopy);if(!item)throw new Error("Richiesta non trovata.");const message=payrollRequestsModule.missingDocumentMessage(item);try{await navigator.clipboard.writeText(message);snack("Testo della richiesta copiato.");}catch(_){window.prompt("Copia il testo della richiesta:",message);}}catch(error){snack(error?.message||"Impossibile preparare il testo.");}finally{copy.disabled=false;}return;}
+ if(copy){copy.disabled=true;try{if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.779");const rows=await withPayrollRequests(r=>r.list()),item=rows.find(x=>x.id===copy.dataset.requestCopy);if(!item)throw new Error("Richiesta non trovata.");const message=payrollRequestsModule.missingDocumentMessage(item);try{await navigator.clipboard.writeText(message);snack("Testo della richiesta copiato.");}catch(_){window.prompt("Copia il testo della richiesta:",message);}}catch(error){snack(error?.message||"Impossibile preparare il testo.");}finally{copy.disabled=false;}return;}
  const close=e.target.closest&&e.target.closest("[data-request-close]");
  if(close){close.disabled=true;try{await withPayrollRequests(r=>r.update(close.dataset.requestClose,{status:"closed"}));await refreshPayrollRequestPanel();snack("Richiesta chiusa nell’archivio locale.");}catch(error){snack(error?.message||"Chiusura non riuscita.");}finally{close.disabled=false;}return;}
 });
-function chartHTML(){const yr=S.month.slice(0,4),est=[],real=[];for(let i=1;i<=12;i++){const k=yr+"-"+pad(i),L=S.shifts.filter(s=>s.date.startsWith(k));est.push(L.length?calc(L).net:0);real.push(X.real[k])}
+function chartHTML(){
+const yr=S.month.slice(0,4),est=[],real=[];
+for(let i=1;i<=12;i++){const k=yr+"-"+pad(i),L=S.shifts.filter(s=>s.date.startsWith(k));est.push(L.length?calc(L).net:0);real.push(X.real[k])}
 const top=Math.max(1,...est,...real.map(v=>v||0));let b="";
-est.forEach((v,i)=>{const x=14+i*28,h=Math.round(v/top*100),cur=yr+"-"+pad(i+1)===S.month;b+=`<rect x="${x}" y="${110-h}" width="18" height="${h}" rx="5" style="fill:${cur?"var(--pr)":"var(--soft)"}"/><text x="${x+9}" y="126" text-anchor="middle" style="fill:var(--mu);font-size:9px">${"GFMAMGLASOND"[i]}</text>`;if(real[i]!=null)b+=`<circle cx="${x+9}" cy="${110-Math.round(real[i]/top*100)}" r="4" style="fill:var(--ok-tx)"/>`});
+est.forEach((v,i)=>{const x=14+i*28,h=Math.round(v/top*100),cur=yr+"-"+pad(i+1)===S.month;b+='<rect x="'+x+'" y="'+(110-h)+'" width="18" height="'+h+'" rx="5" style="fill:'+(cur?"var(--pr)":"var(--soft)")+'"/><text x="'+(x+9)+'" y="126" text-anchor="middle" style="fill:var(--mu);font-size:9px">'+ "GFMAMGLASOND"[i] +'</text>';if(real[i]!=null)b+='<circle cx="'+(x+9)+'" cy="'+(110-Math.round(real[i]/top*100))+'" r="4" style="fill:var(--ok-tx)"/>'});
 const r=calc(monthShifts()),rv=X.real[S.month],diff=rv!=null&&r.net!=null?rv-r.net:null,mn=new Date(+S.month.slice(0,4),+S.month.slice(5)-1,1).toLocaleDateString("it-IT",{month:"long"});
-return `<h3>Netto dell’anno e confronto</h3><svg viewBox="0 0 350 132" style="width:100%;height:auto" role="img" aria-label="Netto stimato per mese">${b}</svg><p class="hint">Barre: netto stimato solo quando le trattenute note sono riconciliate. Punti verdi: netto reale inserito.</p><div class="g2" style="align-items:end"><div><label>Netto reale di ${mn} €</label><input data-real inputmode="decimal" value="${rv!=null?String(rv).replace(".",","):""}" placeholder="es. 1350,00"></div><div>${diff==null?'<span class="hint">Inserisci il netto della busta paga per vedere la differenza.</span>':`<b class="${diff<0?"neg":""}">${diff>=0?"+":"−"}${eur(Math.abs(diff))}</b><div class="hint">rispetto alla stima (${eur(r.net)})</div>`}</div></div>`}
+const hasChartData=est.some(v=>Number(v)>0)||real.some(v=>v!=null&&Number(v)>0);
+const chart=hasChartData?'<svg viewBox="0 0 350 132" style="width:100%;height:auto" role="img" aria-label="Netto stimato per mese">'+b+'</svg>':'<div class="chart-empty" role="note">Il grafico comparirà quando saranno disponibili le prime stime attendibili o inserirai un netto reale.</div>';
+const comparison=diff==null?'<span class="hint">Inserisci il netto della busta paga per vedere la differenza.</span>':'<b class="'+(diff<0?"neg":"")+'">'+(diff>=0?"+":"−")+eur(Math.abs(diff))+'</b><div class="hint">rispetto alla stima ('+eur(r.net)+')</div>';
+return '<h3>Netto dell’anno e confronto</h3>'+chart+'<p class="hint">Barre: netto stimato solo quando le trattenute note sono riconciliate. Punti verdi: netto reale inserito.</p><div class="g2" style="align-items:end"><div><label>Netto reale di '+mn+' €</label><input data-real inputmode="decimal" value="'+(rv!=null?String(rv).replace(".",","):"")+'" placeholder="es. 1350,00"></div><div>'+comparison+'</div></div>';
+}
 function qkHTML(){return '<span class="hint" style="width:100%">Turni rapidi: tocca per compilare il modulo</span>'+(X.tpl.length?X.tpl.map((t,i)=>`<span class="chip"><button type="button" data-tp="${i}">${esc(TYPES[t.type][0])}${t.post?" · "+esc(t.post):""}${t.st?" "+t.st+"–"+t.en:""}</button><button type="button" data-td="${i}" aria-label="Elimina">✕</button></span>`).join(""):'<span class="hint">Nessun turno salvato.</span>')+'<button type="button" id="tsave">＋ Salva questo turno</button>'}
 const PIN_SESSION_KEY="turnigpg.pin.session-unlocked";
 let pinEdit=false,tries=0,until=0,hid=0,forgot=0,pinUnlocked=(()=>{try{return sessionStorage.getItem(PIN_SESSION_KEY)==="1"}catch(e){return false}})();
@@ -3731,9 +3743,9 @@ const roleTxt=()=>ROLES[X.role]||"lavoratore a turni di vigilanza, sicurezza o p
 function applyRole(){
  const role=["gpg","sicurezza","portierato"].includes(X.role)?X.role:"gpg";
  const identity={
-  gpg:{label:"Turni GPG",manifest:"manifest-gpg.webmanifest?v=3.778",icon:"icon-gpg.svg?v=3.778",symbol:"#lgm",bigSymbol:"#lg",theme:"#155EEF"},
-  sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.778",icon:"icon-sicurezza.svg?v=3.778",symbol:"#lgm-security",bigSymbol:"#lg-security",theme:"#087A50"},
-  portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.778",icon:"icon-portierato.svg?v=3.778",symbol:"#lgm-portierato",bigSymbol:"#lg-portierato",theme:"#087FA5"}
+  gpg:{label:"Turni GPG",manifest:"manifest-gpg.webmanifest?v=3.779",icon:"icon-gpg.svg?v=3.779",symbol:"#lgm",bigSymbol:"#lg",theme:"#155EEF"},
+  sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.779",icon:"icon-sicurezza.svg?v=3.779",symbol:"#lgm-security",bigSymbol:"#lg-security",theme:"#087A50"},
+  portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.779",icon:"icon-portierato.svg?v=3.779",symbol:"#lgm-portierato",bigSymbol:"#lg-portierato",theme:"#087FA5"}
  }[role];
  const isGpg=role==="gpg";
  document.documentElement.dataset.role=role;
@@ -3823,7 +3835,7 @@ if(!X.onb&&!X.pin)startOnb();
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.11"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
 <script type="module" src="src/ui/tax-assistant-page.js?v=4"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.778-tax-guide-compact-1").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.779-tax-guide-compact-1").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
