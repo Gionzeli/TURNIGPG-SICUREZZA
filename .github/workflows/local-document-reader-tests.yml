@@ -163,7 +163,7 @@ jobs:
               await taxCard.locator('[data-tax-answer="yes"]').click();
               await taxCard.locator("[data-tax-next]").click();
             }
-            assert.equal(await taxCard.locator("[data-tax-title]").textContent(), "Preparazione completata · controlli in attesa");
+            assert.equal(await taxCard.locator("[data-tax-title]").textContent(), "Domande iniziali completate · controlli in attesa");
             assert.equal(await taxCard.locator("[data-tax-back]").isHidden(), true, "Non deve comparire un pulsante per rivedere controlli non ancora disponibili.");
             assert.equal(await taxCard.locator("[data-tax-toggle-review]").textContent(), "Mostra le risposte salvate");
             await taxCard.locator("[data-tax-toggle-review]").click();

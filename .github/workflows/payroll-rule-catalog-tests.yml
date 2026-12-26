@@ -62,51 +62,91 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
+      - name: Determine whether payroll tests are affected
+        id: scope
+        shell: bash
+        run: |
+          BASE_SHA="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --name-only "$BASE_SHA" "$GITHUB_SHA" > /tmp/changed-files.txt
+          if grep -Eq '^(src/core/payroll/|local-document-reader\.js$|shift-document-reader\.js$|tests/(payroll[^/]*|salary-reference|tax-rules-2026|gpg-rest-cycle|local-document-reader|shift-premium-engine|hv17-[^/]*|labour-consultant-engine|expected-vs-paid|payroll-line-classifier|payroll-shift-evidence|payroll-quantity-evidence|consultant-shift-source-merge|consultant-payroll-month-supplement|consultant-training-manual|payroll-rest-quantity-evidence)\.test\.mjs$)' /tmp/changed-files.txt; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Payroll files unchanged: payroll catalog suite not applicable to this change."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Check module syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/rule-catalog.mjs
       - name: Run payroll rule catalog tests
+        if: steps.scope.outputs.run == 'true'
         run: node --test tests/payroll-rule-catalog.test.mjs tests/salary-reference.test.mjs tests/payroll-ledger.test.mjs tests/payroll-ledger-adapter.test.mjs tests/tax-rules-2026.test.mjs tests/gpg-rest-cycle.test.mjs tests/local-document-reader.test.mjs tests/shift-premium-engine.test.mjs tests/hv17-6-1-1-overtime.test.mjs tests/labour-consultant-engine.test.mjs tests/expected-vs-paid.test.mjs tests/payroll-line-classifier.test.mjs tests/payroll-shift-evidence.test.mjs tests/payroll-quantity-evidence.test.mjs tests/hv17-salary-tables.test.mjs tests/hv17-gpg-economic-rules.test.mjs tests/hv17-gpg-fixed-allowances.test.mjs tests/hv17-worked-weekly-rest.test.mjs tests/payroll-tax-summary.test.mjs tests/payroll-rest-quantity-evidence.test.mjs tests/hv17-fixed-accrual-to-date.test.mjs tests/consultant-shift-source-merge.test.mjs tests/consultant-payroll-month-supplement.test.mjs tests/consultant-training-manual.test.mjs
       - name: Check consultant payroll month supplement syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/consultant-payroll-month-supplement.mjs
       - name: Check consultant shift source merge syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/consultant-shift-source-merge.mjs
       - name: Check payroll tax summary module syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/payroll-tax-summary.mjs
       - name: Check worked weekly rest module syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/hv17-worked-weekly-rest.mjs
       - name: Check salary reference module syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/salary-reference.mjs
       - name: Check payroll ledger module syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/payroll-ledger.mjs
       - name: Check payroll ledger adapter syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/payroll-ledger-adapter.mjs
       - name: Check HV17 6+1+1 overtime module syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/hv17-6-1-1-overtime.mjs
       - name: Check shift premium engine module syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/shift-premium-engine.mjs
       - name: Check shift attendance reconciliation module syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/shift-attendance-reconciliation.mjs
       - name: Check GPG rest cycle module syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/gpg-rest-cycle.mjs
       - name: Check HV17 GPG fixed allowances syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/hv17-gpg-fixed-allowances.mjs
       - name: Check HV17 GPG economic rules syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/hv17-gpg-economic-rules.mjs
       - name: Check HV17 salary tables syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/hv17-salary-tables.mjs
       - name: Check payroll shift evidence syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/payroll-shift-evidence.mjs
       - name: Check payroll line classifier syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/payroll-line-classifier.mjs
       - name: Check expected vs paid module syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/expected-vs-paid.mjs
       - name: Check HV17 monthly fixed entitlement syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/hv17-monthly-fixed-entitlement.mjs
       - name: Check labour consultant engine syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/labour-consultant-engine.mjs
       - name: Check 2026 tax rules module syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/tax-rules-2026.mjs
