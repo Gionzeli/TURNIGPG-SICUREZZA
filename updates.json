@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.778",
+    "d": "2026-12-26",
+    "t": "Navigazione Android e sessione PIN stabile",
+    "b": "Il gesto Indietro torna alle schermate precedenti senza riaprire il PIN. La sessione resta attiva quando l’app passa in secondo piano o viene ricaricata; il blocco viene richiesto dopo Esci. Nessuna modifica ai dati dei turni o dei cedolini."
+  },
+  {
     "v": "3.777",
     "d": "2026-12-26",
     "t": "Uniformità grafica: superfici e controlli",
