@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.792",
+    "d": "2026-12-26",
+    "t": "Uniformata la barra del mese nella sezione Turni",
+    "b": "La barra con mese, trasferimento al calendario, navigazione e stampa ora usa superfici Material 3 coerenti con il resto dell'app, con disposizione compatta su smartphone. Nessuna funzione o dato modificato."
+  },
+  {
     "v": "3.791",
     "d": "2026-12-26",
     "t": "Rese bianche tutte le scritte nell'intestazione blu del cedolino",
