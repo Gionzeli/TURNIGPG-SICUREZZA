@@ -229,6 +229,10 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     const year = activeTaxCase.taxYear;
     renderPortalAvailability(document.getElementById(ROOT_ID), year);
     annualityRoot.classList.add("is-active");
+    // Nasconde anche via attributo hidden: il selettore nativo non deve restare esposto nel fascicolo attivo.
+    for (const selector of ["[data-tax-year-intro]", "[data-tax-year-picker]", "[data-tax-open-case]", ".tax-annuality-note"]) {
+      annualityRoot.querySelectorAll(selector).forEach(element => { element.hidden = true; });
+    }
     annualityRoot.querySelector("[data-tax-change-year]").hidden = false;
     annualityRoot.querySelector("[data-tax-show-docs]").hidden = false;
     annualityRoot.querySelector("#taxIncomeYear").value = String(year);
@@ -325,17 +329,19 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     if (!toggle) { toggle = document.createElement("button"); toggle.type = "button"; toggle.className = "tax-assistant-review-toggle"; toggle.dataset.taxToggleReview = ""; summary.insertAdjacentElement("beforebegin", toggle); }
     toggle.hidden = false;
     summary.hidden = !detailsWereOpen;
-    toggle.textContent = summary.hidden ? "Mostra le sezioni da rivedere" : "Nascondi i dettagli";
+    toggle.textContent = summary.hidden ? (portalReady ? "Mostra le sezioni da rivedere" : "Mostra le risposte salvate") : "Nascondi i dettagli";
     summary.replaceChildren();
     for (const item of reviewed) {
       const row = document.createElement("div");
       row.style.cssText = "display:grid;gap:5px;padding-bottom:7px;border-bottom:1px solid var(--bd)";
-      const review = document.createElement("button");
-      review.type = "button";
-      review.dataset.taxReviewStep = String(item.index);
+      const review = document.createElement(portalReady ? "button" : "span");
+      if (portalReady) {
+        review.type = "button";
+        review.dataset.taxReviewStep = String(item.index);
+        review.setAttribute("aria-label", "Rivedi " + item.step.title + ": " + item.label);
+      }
       review.dataset.status = item.status;
       review.textContent = item.step.title + " — " + item.label;
-      review.setAttribute("aria-label", "Rivedi " + item.step.title + ": " + item.label);
       row.append(review);
       if (answers[item.index] && portalReady) {
         const verify = document.createElement("button");
@@ -350,6 +356,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     }
     const back = root.querySelector("[data-tax-back]");
     back.disabled = false;
+    back.hidden = !portalReady;
     back.textContent = "Rivedi controlli";
     root.querySelector("[data-tax-next]").hidden = true;
   }
@@ -379,6 +386,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     guidance.hidden = !answer;
     guidance.textContent = answer ? step[answer] : "";
     const back = root.querySelector("[data-tax-back]");
+    back.hidden = false;
     back.disabled = stepIndex === 0;
     back.textContent = "Indietro";
     const next = root.querySelector("[data-tax-next]");
@@ -409,7 +417,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     const annualityRoot = document.getElementById("taxAnnualityCard");
     root.addEventListener("click", event => {
       const reviewToggle = event.target.closest("[data-tax-toggle-review]");
-      if (reviewToggle) { const summary = root.querySelector("[data-tax-review-summary]"); summary.hidden = !summary.hidden; reviewToggle.textContent = summary.hidden ? "Mostra le sezioni da rivedere" : "Nascondi i dettagli"; return; }
+      if (reviewToggle) { const summary = root.querySelector("[data-tax-review-summary]"); summary.hidden = !summary.hidden; reviewToggle.textContent = summary.hidden ? (portalAvailableForYear(activeGuideYear) ? "Mostra le sezioni da rivedere" : "Mostra le risposte salvate") : "Nascondi i dettagli"; return; }
       const verifyButton = event.target.closest("[data-tax-verify-step]");
       if (verifyButton) {
         const index = Number(verifyButton.dataset.taxVerifyStep);
@@ -497,7 +505,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       }
     } catch (error) { annualityRoot.querySelector("[data-tax-case-status]").textContent = error.message; }
     renderIncomeMap(incomeRoot);
-    annualityRoot.querySelector("[data-tax-change-year]").addEventListener("click", () => { annualityRoot.classList.remove("is-active"); annualityRoot.querySelector("[data-tax-change-year]").hidden = true; annualityRoot.querySelector("[data-tax-show-docs]").hidden = true; annualityRoot.querySelector("[data-tax-case-status]").textContent = "Scegli un’altra annualità e apri il relativo fascicolo. I dati restano separati."; const documentRoot = document.getElementById("taxDocumentVault"); if (documentRoot) { documentRoot.classList.remove("tax-advanced-open"); documentRoot.hidden = true; } const docsButton = annualityRoot.querySelector("[data-tax-show-docs]"); if (docsButton) docsButton.textContent = "Ho un documento da aggiungere (facoltativo)"; });
+    annualityRoot.querySelector("[data-tax-change-year]").addEventListener("click", () => { annualityRoot.classList.remove("is-active"); for (const selector of ["[data-tax-year-intro]", "[data-tax-year-picker]", "[data-tax-open-case]", ".tax-annuality-note"]) annualityRoot.querySelectorAll(selector).forEach(element => { element.hidden = false; }); annualityRoot.querySelector("[data-tax-change-year]").hidden = true; annualityRoot.querySelector("[data-tax-show-docs]").hidden = true; annualityRoot.querySelector("[data-tax-case-status]").textContent = "Scegli un’altra annualità e apri il relativo fascicolo. I dati restano separati."; const documentRoot = document.getElementById("taxDocumentVault"); if (documentRoot) { documentRoot.classList.remove("tax-advanced-open"); documentRoot.hidden = true; } const docsButton = annualityRoot.querySelector("[data-tax-show-docs]"); if (docsButton) docsButton.textContent = "Ho un documento da aggiungere (facoltativo)"; });
     annualityRoot.querySelector("#taxIncomeYear").addEventListener("change", () => {
       if (activeTaxCase && Number(annualityRoot.querySelector("#taxIncomeYear").value) !== activeTaxCase.taxYear) {
         root.hidden = true;
