@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.770",
+    "d": "2026-12-26",
+    "t": "Mappa delle entrate visibile nel fascicolo fiscale",
+    "b": "Corretta la visualizzazione della mappa delle entrate: quando si apre un fascicolo annuale, la sezione è effettivamente visibile e utilizzabile. I profili fiscali e i dati già salvati restano separati. Versione app e cache allineate a 3.770."
+  },
+  {
     "v": "3.768",
     "d": "2026-12-26",
     "t": "Guida fiscale: fascicolo attivo e risposte in attesa",
