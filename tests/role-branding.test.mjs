@@ -583,7 +583,7 @@ test("il menu Altro usa superfici e contrasto adattivi Material 3", () => {
 
 test("Material 3 global surface normalization follows theme and role tokens", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(html.includes('APP_VER="3.817"'));
+  assert.ok(html.includes('APP_VER="3.818"'));
   assert.ok(html.includes("3.791 — normalizzazione finale delle superfici"));
   assert.ok(html.includes("background:var(--card)!important"));
   assert.ok(html.includes("main[id^=\"pg_\"] .kpi:nth-child(n)"));
@@ -592,7 +592,7 @@ test("Material 3 global surface normalization follows theme and role tokens", ()
 
 test("Material 3 detail components use adaptive theme tokens", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(html.includes('APP_VER="3.817"'));
+  assert.ok(html.includes('APP_VER="3.818"'));
   assert.ok(html.includes("3.791 — rifinitura adattiva"));
   assert.ok(html.includes("#pg_skill .document-dashboard-tile>span"));
   assert.ok(html.includes("#pg_info .info-sector:nth-child(n)"));
