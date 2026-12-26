@@ -58,8 +58,12 @@ test("versione app, cache e registrazione Service Worker sono allineate", () => 
   const cacheVersion = /const VERSION = CACHE_PREFIX \+ "([^"]+)"/.exec(sw)?.[1];
   const registrationVersion = /register\("sw\.js\?v=turnigpg-tg-v([^"]+)"/.exec(html)?.[1];
   assert.ok(appVersion && cacheVersion && registrationVersion, "Versione PWA non rilevata");
-  assert.equal(cacheVersion, registrationVersion);
+  // La URL di registrazione del Service Worker può restare stabile: update()
+  // verifica lo script sulla rete. La revisione VERSION deve invece cambiare
+  // per creare una cache nuova e non riutilizzare il lettore fiscale precedente.
   assert.ok(cacheVersion.startsWith(appVersion + "-"), "La revisione tecnica della cache deve partire dalla versione app");
+  assert.ok(registrationVersion.startsWith(appVersion + "-"), "La URL del Service Worker deve partire dalla versione app");
+  assert.notEqual(cacheVersion, "3.762-payroll-panels-1", "La cache non deve riutilizzare la revisione precedente al controllo checksum");
   for (const moduleName of ["local-document-reader.js", "labour-consultant-engine.mjs"]) {
     assert.ok(html.includes(moduleName + "?v=" + appVersion), "Cache query non allineata per " + moduleName);
   }
