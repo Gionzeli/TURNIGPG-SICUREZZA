@@ -146,6 +146,16 @@ jobs:
             assert.deepEqual(Object.keys(saved).sort(), ["answers", "completed", "method", "stepIndex", "verified"]);
             assert.deepEqual(saved.verified, {"4": true});
             assert.deepEqual(Object.values(saved.answers), ["yes", "no", "unsure", "no", "yes"]);
+            await annualityCard.locator("#taxIncomeYear").selectOption(String(new Date().getFullYear() - 1));
+            await annualityCard.locator("[data-tax-open-case]").click();
+            await taxCard.waitFor({ state: "visible", timeout: 10000 });
+            assert.equal(await taxCard.locator("[data-tax-title]").textContent(), "Redditi", "Un’altra annualità deve iniziare con una guida indipendente.");
+            assert.equal(await taxCard.locator('[data-tax-answer="yes"]').getAttribute("aria-pressed"), "false");
+            await annualityCard.locator("#taxIncomeYear").selectOption(String(new Date().getFullYear()));
+            await annualityCard.locator("[data-tax-open-case]").click();
+            await taxCard.waitFor({ state: "visible", timeout: 10000 });
+            assert.equal(await taxCard.locator("[data-tax-title]").textContent(), "Guida conclusa · verifiche aperte", "Il ritorno all’anno precedente deve ripristinare il suo percorso.");
+            assert.match(await taxCard.locator('[data-tax-review-step="4"]').textContent(), /Verificato da te/);
             const officialLink = taxCard.locator(".tax-assistant-open");
             assert.equal(await officialLink.getAttribute("href"), "https://infoprecompilata.agenziaentrate.gov.it/portale/accedi-precompilata");
             assert.match(await officialLink.getAttribute("rel"), /noopener/);
