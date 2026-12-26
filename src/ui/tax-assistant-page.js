@@ -83,7 +83,6 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       #pg_consulente .tax-assistant-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
       #pg_consulente .tax-assistant-kicker{font-size:.7rem;font-weight:800;letter-spacing:.08em;color:var(--pr)}
       #pg_consulente .tax-assistant-head h2{margin:5px 0;font-size:1.25rem}
-      #pg_consulente .tax-assistant-mark{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:14px;background:var(--soft);color:var(--soft-tx);font-weight:900;font-size:22px}
       #pg_consulente .tax-assistant-access,#pg_consulente .tax-assistant-guide{display:grid;gap:10px}
       #pg_consulente .tax-assistant-access h3,#pg_consulente .tax-assistant-guide h3{margin:0}
       #pg_consulente .tax-assistant-methods,#pg_consulente .tax-assistant-answers{display:flex;gap:8px;flex-wrap:wrap}
@@ -129,6 +128,11 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       #pg_consulente .tax-annuality button{min-height:46px;padding:10px 15px;border-radius:12px;background:var(--pr);color:var(--pr-tx);font-weight:800}
       #pg_consulente .tax-annuality-note{margin:0;padding:11px 13px;border-radius:12px;background:var(--soft);color:var(--soft-tx);font-size:13px}
       #pg_consulente .tax-annuality-status{font-size:13px;color:var(--mu);margin:0}
+      #pg_consulente .tax-annuality.is-active{gap:8px;padding:12px 14px}
+      #pg_consulente .tax-annuality.is-active [data-tax-year-intro],#pg_consulente .tax-annuality.is-active [data-tax-year-picker],#pg_consulente .tax-annuality.is-active [data-tax-open-case],#pg_consulente .tax-annuality.is-active .tax-annuality-note{display:none!important}
+      #pg_consulente .tax-annuality.is-active [data-tax-change-year]{display:inline-flex!important;justify-self:start;min-height:36px;padding:7px 11px;background:var(--soft);color:var(--soft-tx)}
+      #pg_consulente .tax-assistant-review-toggle{justify-self:start;min-height:40px;padding:8px 12px;border:1px solid var(--bd);border-radius:11px;background:var(--card);color:var(--tx);font-weight:750}
+      #pg_consulente .tax-assistant-review-summary[hidden]{display:none!important}
       #pg_consulente .tax-annuality[hidden],#pg_consulente .tax-income-map[hidden]{display:none!important}
     `;
     document.head.appendChild(style);
@@ -142,9 +146,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
             <h2 id="taxAssistantTitle">Assistente dichiarazione dei redditi</h2>
             <p class="hint">Ti accompagna nella dichiarazione dell'Agenzia delle Entrate. Non devi ricompilare il modello qui.</p>
           </div>
-          <span class="tax-assistant-mark" aria-hidden="true">€</span>
         </div>
-        <button type="button" class="tax-assistant-back" data-consultant-home>← Tutte le funzioni</button>
         <div class="tax-assistant-access">
           <h3>Prima di iniziare: come accedi?</h3>
           <p class="hint">Scegli il metodo che possiedi. L'autenticazione avviene soltanto sul sito ufficiale.</p>
@@ -168,7 +170,8 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
             <button type="button" class="tax-assistant-next" data-tax-next disabled>Continua</button>
           </div>
         </div>
-        <p class="tax-assistant-foot">Le risposte e il punto in cui sei arrivato vengono salvati separatamente per ogni anno soltanto su questo dispositivo, per riprendere la guida anche dopo aver chiuso l'app. Non vengono inviati all'Agenzia né a servizi esterni. Per azzerare il percorso, cancella i dati del sito dal browser. Le correzioni, la conferma e l'invio si fanno sul portale ufficiale.</p>
+        <p class="tax-assistant-foot">Le risposte sono salvate separatamente per anno, solo su questo dispositivo. Non vengono inviate all’Agenzia. Le verifiche e l’invio si fanno sul portale ufficiale.</p>
+        <button type="button" class="tax-assistant-back" data-consultant-home>← Torna alle funzioni del Consulente</button>
       </section>`;
   }
 
@@ -176,14 +179,15 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     const currentYear = new Date().getFullYear();
     const options = Array.from({length: currentYear - 1999}, (_, i) => currentYear - i).map(year => `<option value="${year}"${year === currentYear ? " selected" : ""}>Redditi ${year} · dichiarazione ${year + 1}</option>`).join("");
     return `<section id="taxAnnualityCard" class="card tax-annuality" aria-labelledby="taxAnnualityTitle">
-      <span class="tax-assistant-kicker">PRIMO PASSO · ANNO DI RIFERIMENTO</span>
-      <h2 id="taxAnnualityTitle">Da quale anno vuoi partire?</h2>
-      <p class="hint">Prima scegli l’anno dei redditi. Risposte, documenti e controlli resteranno nel fascicolo di quell’anno.</p>
-      <label for="taxIncomeYear">Anno dei redditi</label><select id="taxIncomeYear">${options}</select>
-      <button type="button" data-tax-open-case>Inizia con questo anno</button>
-      <p class="tax-annuality-status" data-tax-case-status aria-live="polite">Scegli l’anno e premi «Inizia con questo anno».</p>
+      <span class="tax-assistant-kicker" data-tax-year-intro>PRIMO PASSO · ANNO DI RIFERIMENTO</span>
+      <h2 id="taxAnnualityTitle" data-tax-year-intro>Da quale anno vuoi partire?</h2>
+      <p class="hint" data-tax-year-intro>Prima scegli l’anno dei redditi. Risposte, documenti e controlli resteranno nel fascicolo di quell’anno.</p>
+      <label for="taxIncomeYear" data-tax-year-picker>Anno dei redditi</label><select id="taxIncomeYear" data-tax-year-picker>${options}</select>
+      <button type="button" data-tax-open-case>Apri il fascicolo</button>
+      <p class="tax-annuality-status" data-tax-case-status aria-live="polite">Scegli l’anno e premi «Apri il fascicolo».</p>
+      <button type="button" data-tax-change-year hidden>Cambia anno</button>
+      <button type="button" data-tax-show-docs hidden>Ho un documento da aggiungere (facoltativo)</button>
       <p class="tax-annuality-note">Molti redditi e molte spese sono già presenti nella precompilata. L’app ti accompagna nel controllo, ma non accede al tuo account e non invia la dichiarazione al posto tuo.</p>
-      <button type="button" data-tax-show-docs disabled>Apri prima un fascicolo per aggiungere documenti</button>
       <p class="tax-annuality-status" data-tax-legacy-note hidden></p>
     </section>`;
   }
@@ -202,8 +206,9 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
   }
   function renderActiveCase(annualityRoot, incomeRoot, cases) {
     const year = activeTaxCase.taxYear;
-    const documentButton = annualityRoot.querySelector("[data-tax-show-docs]");
-    if (documentButton) { documentButton.disabled = false; documentButton.textContent = "Ho un documento da aggiungere (facoltativo)"; }
+    annualityRoot.classList.add("is-active");
+    annualityRoot.querySelector("[data-tax-change-year]").hidden = false;
+    annualityRoot.querySelector("[data-tax-show-docs]").hidden = false;
     annualityRoot.querySelector("#taxIncomeYear").value = String(year);
     const otherCases = cases.length - 1;
     annualityRoot.querySelector("[data-tax-case-status]").textContent = "Fascicolo attivo · Redditi " + year + " / dichiarazione " + (year + 1) + (otherCases ? " · " + otherCases + (otherCases === 1 ? " altro fascicolo archiviato." : " altri fascicoli archiviati.") : ".");
@@ -268,24 +273,30 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     root.querySelector('[role="progressbar"]').setAttribute("aria-valuenow", String(STEPS.length));
     root.querySelector("[data-tax-title]").textContent = pending ? "Guida conclusa · verifiche aperte" : "Guida conclusa";
     root.querySelector("[data-tax-question]").textContent = pending
-      ? "Hai attraversato tutte le sezioni, ma alcune risultano ancora da verificare o chiarire."
-      : "Hai completato le risposte della guida. Le verifiche restano quelle che hai dichiarato.";
-    root.querySelector("[data-tax-help]").textContent = "Riepilogo delle risposte: puoi riaprire qualsiasi sezione e modificare la risposta.";
+      ? "La guida è pronta. Restano " + pending + " controlli da verificare sul portale."
+      : "Hai completato i controlli che hai confermato.";
+    root.querySelector("[data-tax-help]").textContent = "Le risposte sono salvate. Apri i dettagli solo quando vuoi rivedere una sezione.";
     const answerGroup = root.querySelector(".tax-assistant-answers");
     answerGroup.replaceChildren();
     answerGroup.hidden = true;
     answerGroup.setAttribute("aria-hidden", "true");
     const guidance = root.querySelector("[data-tax-guidance]");
     guidance.hidden = false;
-    guidance.textContent = "Risposte registrate: " + answered + " · " + verifiedCount + " verifiche confermate da te · " + pending + " da verificare/chiarire. L'app non ha letto né verificato la dichiarazione.";
+    guidance.textContent = answered + " risposte salvate · " + verifiedCount + " controlli confermati · " + pending + " ancora da verificare. L’app non accede alla dichiarazione.";
     let summary = root.querySelector("[data-tax-review-summary]");
+    const detailsWereOpen = !!summary && !summary.hidden;
     if (!summary) {
       summary = document.createElement("div");
       summary.dataset.taxReviewSummary = "";
       summary.className = "tax-assistant-review-summary";
+      summary.hidden = true;
       guidance.insertAdjacentElement("afterend", summary);
     }
-    summary.hidden = false;
+    let toggle = root.querySelector("[data-tax-toggle-review]");
+    if (!toggle) { toggle = document.createElement("button"); toggle.type = "button"; toggle.className = "tax-assistant-review-toggle"; toggle.dataset.taxToggleReview = ""; summary.insertAdjacentElement("beforebegin", toggle); }
+    toggle.hidden = false;
+    summary.hidden = !detailsWereOpen;
+    toggle.textContent = summary.hidden ? "Mostra le sezioni da rivedere" : "Nascondi i dettagli";
     summary.replaceChildren();
     for (const item of reviewed) {
       const row = document.createElement("div");
@@ -327,6 +338,8 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     root.querySelector("[data-tax-help]").textContent = step.help;
     const reviewSummary = root.querySelector("[data-tax-review-summary]");
     if (reviewSummary) reviewSummary.hidden = true;
+    const reviewToggle = root.querySelector("[data-tax-toggle-review]");
+    if (reviewToggle) reviewToggle.hidden = true;
     const group = root.querySelector(".tax-assistant-answers");
     group.hidden = false;
     group.removeAttribute("aria-hidden");
@@ -366,6 +379,8 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     const incomeRoot = document.getElementById("taxIncomeMapCard");
     const annualityRoot = document.getElementById("taxAnnualityCard");
     root.addEventListener("click", event => {
+      const reviewToggle = event.target.closest("[data-tax-toggle-review]");
+      if (reviewToggle) { const summary = root.querySelector("[data-tax-review-summary]"); summary.hidden = !summary.hidden; reviewToggle.textContent = summary.hidden ? "Mostra le sezioni da rivedere" : "Nascondi i dettagli"; return; }
       const verifyButton = event.target.closest("[data-tax-verify-step]");
       if (verifyButton) {
         const index = Number(verifyButton.dataset.taxVerifyStep);
@@ -453,24 +468,22 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       }
     } catch (error) { annualityRoot.querySelector("[data-tax-case-status]").textContent = error.message; }
     renderIncomeMap(incomeRoot);
+    annualityRoot.querySelector("[data-tax-change-year]").addEventListener("click", () => { annualityRoot.classList.remove("is-active"); annualityRoot.querySelector("[data-tax-change-year]").hidden = true; annualityRoot.querySelector("[data-tax-show-docs]").hidden = true; annualityRoot.querySelector("[data-tax-case-status]").textContent = "Scegli un’altra annualità e apri il relativo fascicolo. I dati restano separati."; const documentRoot = document.getElementById("taxDocumentVault"); if (documentRoot) { documentRoot.classList.remove("tax-advanced-open"); documentRoot.hidden = true; } const docsButton = annualityRoot.querySelector("[data-tax-show-docs]"); if (docsButton) docsButton.textContent = "Ho un documento da aggiungere (facoltativo)"; });
     annualityRoot.querySelector("#taxIncomeYear").addEventListener("change", () => {
       if (activeTaxCase && Number(annualityRoot.querySelector("#taxIncomeYear").value) !== activeTaxCase.taxYear) {
         root.hidden = true;
         incomeRoot.hidden = true;
-        const documentButton = annualityRoot.querySelector("[data-tax-show-docs]");
-        if (documentButton) { documentButton.disabled = true; documentButton.textContent = "Apri prima un fascicolo per aggiungere documenti"; }
         const documentRoot = document.getElementById("taxDocumentVault");
         if (documentRoot) documentRoot.hidden = true;
         annualityRoot.querySelector("[data-tax-case-status]").textContent = "Hai scelto un’altra annualità. Premi «Inizia con questo anno» per aprire il fascicolo corrispondente. I dati dell’altro anno restano separati.";
       }
     });
     annualityRoot.addEventListener("click", async event => {
-      if (event.target.closest("[data-tax-show-docs]")) {
-        incomeRoot.classList.toggle("tax-advanced-open");
+      const docsButton = event.target.closest("[data-tax-show-docs]");
+      if (docsButton) {
         const documentRoot = document.getElementById("taxDocumentVault");
         if (documentRoot) documentRoot.classList.toggle("tax-advanced-open");
-        const show = incomeRoot.classList.contains("tax-advanced-open");
-        event.target.closest("[data-tax-show-docs]").textContent = show ? "Nascondi documenti facoltativi" : "Ho un documento da aggiungere (facoltativo)";
+        docsButton.textContent = documentRoot?.classList.contains("tax-advanced-open") ? "Nascondi documenti facoltativi" : "Ho un documento da aggiungere (facoltativo)";
         return;
       }
       if (!event.target.closest("[data-tax-open-case]")) return;
