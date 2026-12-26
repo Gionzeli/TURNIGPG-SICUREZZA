@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.804",
+    "d": "2026-12-26",
+    "t": "Migliorati i comandi della barra mensile",
+    "b": "I pulsanti per cambiare mese, stampare e trasferire i turni al calendario hanno feedback al tocco, al passaggio del puntatore e alla selezione da tastiera. Funzioni e dati invariati."
+  },
+  {
     "v": "3.803",
     "d": "2026-12-26",
     "t": "Migliorata la finestra delle informazioni sui turni",
