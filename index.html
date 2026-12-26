@@ -6,7 +6,7 @@
 <title>Turni GPG</title>
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-src 'self' https: blob:; worker-src 'self' blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
-<meta name="theme-color" content="#155EEF" id="app-theme-color"><link rel="manifest" id="app-manifest" href="manifest-gpg.webmanifest?v=3.777"><link rel="icon" id="app-favicon" type="image/svg+xml" href="icon-gpg.svg?v=3.777"><link rel="apple-touch-icon" id="app-apple-icon" href="icon-gpg-192.png">
+<meta name="theme-color" content="#155EEF" id="app-theme-color"><link rel="manifest" id="app-manifest" href="manifest-gpg.webmanifest?v=3.778"><link rel="icon" id="app-favicon" type="image/svg+xml" href="icon-gpg.svg?v=3.778"><link rel="apple-touch-icon" id="app-apple-icon" href="icon-gpg-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Turni GPG" id="app-short-title"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{--bg:#F3F5FC;--card:#FFFFFF;--tx:#1A1C20;--mu:#44474F;--bd:#C4C6D0;--pr:#0B57D0;--pr-tx:#FFFFFF;--soft:#D3E3FD;--soft-tx:#041E49;--ok:#C4EED0;--ok-tx:#052E12;--warn:#FFE6A8;--warn-tx:#3B2A00;--bad:#F9DEDC;--bad-tx:#410E0B;--sc:#E3E9F7;--sc-tx:#1C2A44;--sh:0 1px 3px rgba(26,28,32,.14),0 1px 2px rgba(26,28,32,.08);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -1951,7 +1951,7 @@ main[id^="pg_"] textarea:focus-visible{
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.777",ADMIN_WA="393923801549";
+const APP_VER="3.778",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -2339,7 +2339,7 @@ $("calendarBatch").onclick=async()=>{
     snack(delivery?.method==="share"?changed.length+" turno/i condivisi come file .ics. Attenzione: non sono ancora in agenda finché non li importi e salvi nel calendario. Al prossimo trasferimento ti chiederò conferma.":changed.length+" turno/i preparati nel file .ics. Aprilo dai Download, scegli il calendario e completa l’importazione: solo dopo compariranno in agenda. Al prossimo trasferimento ti chiederò conferma.");
   }catch(error){snack(error?.message||"Esportazione calendario non riuscita");}
 };
-const skillCalendarExportModulePromise=import("./src/ui/document-calendar-export.js?v=3.777");
+const skillCalendarExportModulePromise=import("./src/ui/document-calendar-export.js?v=3.778");
 const SKILL_CALENDAR_EXPORT_STATE_KEY="tg_skill_calendar_export_state_v1";
 function skillCalendarFingerprint(event){return JSON.stringify({date:event.date,summary:event.summary,description:event.description});}
 $("skillCalendarExport").onclick=async()=>{try{const{createDocumentDeadlineEvents,downloadDocumentCalendarBatch}=await skillCalendarExportModulePromise,events=createDocumentDeadlineEvents(X.skills||[]);if(!events.length){snack("Nessuna scadenza futura da trasferire: registra prima la data di scadenza dei titoli.");return}let state={confirmed:{},pending:{}};try{const saved=JSON.parse(localStorage.getItem(SKILL_CALENDAR_EXPORT_STATE_KEY)||"{}");if(saved&&typeof saved==="object"){state.confirmed=saved.confirmed||{};state.pending=saved.pending||{}}}catch(e){}if(Object.keys(state.pending).length&&window.confirm("Hai già importato nel calendario l’ultimo file delle scadenze? Premi OK se lo hai importato; Annulla se devi ancora farlo.")){state.confirmed={...state.confirmed,...state.pending};state.pending={}}const changed=events.filter(event=>{const ref=state.pending[event.id]||state.confirmed[event.id];return !ref||ref.fingerprint!==skillCalendarFingerprint(event)||!!state.pending[event.id]});if(!changed.length){snack("Calendario già aggiornato: nessuna nuova scadenza da trasferire.");return}if(!window.confirm("Preparo "+changed.length+" promemoria: avvio preparazione un mese prima del termine e consegna azienda 90 giorni prima della scadenza. Continuare?"))return;const entries=changed.map(event=>{const ref=state.pending[event.id]||state.confirmed[event.id],fingerprint=skillCalendarFingerprint(event),sequence=ref?(Number(ref.sequence)||0)+(ref.fingerprint===fingerprint?0:1):0;return{event,sequence,fingerprint}}),delivery=await downloadDocumentCalendarBatch(entries);if(delivery?.cancelled){snack("Condivisione annullata: nessuna scadenza segnata come trasferita.");return}const pending={...state.pending};for(const entry of entries)pending[entry.event.id]={fingerprint:entry.fingerprint,sequence:entry.sequence,exportedAt:new Date().toISOString()};try{localStorage.setItem(SKILL_CALENDAR_EXPORT_STATE_KEY,JSON.stringify({confirmed:state.confirmed,pending}))}catch(e){snack("File creato, ma non ho potuto memorizzare lo stato anti-duplicati. Verifica il calendario prima di ripetere.");return}const st=$("skillCalendarStatus");if(st)st.textContent=delivery?.method==="share"?"File condiviso. Importalo nel calendario del telefono e conferma al prossimo trasferimento.":"File .ics scaricato. Aprilo dai Download, scegli il calendario e completa l’importazione; al prossimo trasferimento ti chiederò conferma.";snack("Scadenze preparate nel file calendario. Importale per attivare gli avvisi del telefono.")}catch(error){const st=$("skillCalendarStatus");if(st)st.textContent=error?.message||"Trasferimento scadenze non riuscito";snack(error?.message||"Trasferimento scadenze non riuscito")}};
@@ -2400,6 +2400,33 @@ $("aibox").hidden=!okAccess();$("mbar").hidden=p!=="turni";
 if(ready&&okAccess()&&STANDALONE){if((!X.name||!X.pin)&&!regOpen)showReg();else if(!X.onb&&!obOpen&&!regOpen)startOnb()}
 if(p!=="adm"&&dnOn){dnOn=false;dnR()}
 }
+/* Navigazione Android: il gesto Indietro attraversa le schermate dell’app e non ricarica la pagina PIN. */
+const APP_NAV_KEY="__turnigpgAppNavigation";
+let handlingAppPopstate=false;
+const showScreenWithoutHistory=show;
+show=function(p){
+ const page=p==="home"?"turni":p;
+ if(!handlingAppPopstate){
+  try{history.pushState({...history.state,[APP_NAV_KEY]:true,page,root:false},"",location.href)}catch(e){}
+ }
+ return showScreenWithoutHistory(p);
+};
+try{
+ history.replaceState({...history.state,[APP_NAV_KEY]:true,page:CUR,root:true},"",location.href);
+ history.pushState({...history.state,[APP_NAV_KEY]:true,page:CUR,root:false},"",location.href);
+}catch(e){}
+window.addEventListener("popstate",event=>{
+ const state=event.state;
+ handlingAppPopstate=true;
+ try{
+  if(state&&state[APP_NAV_KEY])showScreenWithoutHistory(state.page||"turni");
+  else showScreenWithoutHistory(CUR||"turni");
+ }finally{handlingAppPopstate=false}
+ if(!state||!state[APP_NAV_KEY]||state.root){
+  try{history.pushState({...history.state,[APP_NAV_KEY]:true,page:CUR||"turni",root:false},"",location.href)}catch(e){}
+ }
+});
+
 function refresh(){const t=today(),st=$("gstate"),f=$("rf"),pd=$("rpend");f.hidden=true;pd.hidden=true;let step=0,bad=false,msg="";
 if(!ready)msg="Verifica accesso…";
 else if(STANDALONE){step=3;msg="Modalità personale: non serve registrarsi. L’app funziona su questo dispositivo e i tuoi dati restano qui."}
@@ -2490,7 +2517,7 @@ function payrollMonthKey(value){
 async function archiveImportedDocument({file,type,month,company,extraction,periodStart=null,periodEnd=null}){
  try{
   const ownerId=await verifiedLocalOwnerId();
-  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.777");
+  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.778");
   const archive=await archiveModule.openPayrollArchive({ownerId});
   let result;
   try{
@@ -2498,7 +2525,7 @@ async function archiveImportedDocument({file,type,month,company,extraction,perio
   }finally{archive.close();}
   let message=result.status==="duplicate"?"PDF già presente nell'archivio":"PDF originale archiviato sul dispositivo";
   try{
-   const requestModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.777");
+   const requestModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.778");
    const requests=await requestModule.openPayrollDocumentRequests({ownerId});
    try{
     const pending=(await requests.list({status:"requested",month})).filter(item=>item.type===type);
@@ -2544,7 +2571,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.777":"./shift-document-reader.js?v=3.777");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.778":"./shift-document-reader.js?v=3.778");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   fase="riconoscimento locale e preparazione anteprima";
   let o;
@@ -2592,7 +2619,7 @@ if(kind==="p"){
   return {...item,code:regional?"F09110":municipal?"F09130":code};
  }).filter(item=>!((item.code==="F09110"||item.code==="F09130")&&item.withholding===null&&item.competence===null));
  // Registro di controllo: legge gli stessi dati del parser senza modificarli né salvarli.
- const ledgerModule=await import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.777");
+ const ledgerModule=await import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.778");
  const payrollLedger=ledgerModule.adaptParsedPayroll({...o,payroll_items:payrollItems});
  const ledgerMoney=v=>v===null||v===undefined?"non rilevato":Number(v).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
  const ledgerReport=["CONTROLLO REGISTRO CEDOLINO",
@@ -2833,7 +2860,7 @@ function leavePayslipHTML(lp,sourceMonth=""){
  (hasReadableBalance?'<p class="hint">Valori effettivamente leggibili nel cedolino. Le quote annuali e le giornate registrate restano separate.</p>'+ferieRows+permessiRows:'<p class="hint">Il cedolino è presente nell’archivio, ma non contiene valori leggibili per i saldi di ferie o permessi. Nessun saldo viene stimato o inventato.</p>')+'</div>';
 }
 let labourConsultantEngine=null;
-const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.777").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.778").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function labourConsultantPanelHTML(){
  return '<section id="labourConsultantPanel" class="consultant-home">'+
  '<div class="consultant-heading"><div><span class="consultant-kicker">CONTROLLO DEL CEDOLINO</span><h2>Verifica la busta paga</h2><p class="hint">Confronta il cedolino del mese concluso con i turni e i PDF già archiviati. La previsione del mese corrente resta nella sezione Busta paga.</p></div><button type="button" class="consultant-back" data-consultant-home>← Tutte le funzioni</button></div>'+
@@ -2901,7 +2928,7 @@ document.addEventListener("click",async e=>{
    ?archivedPayrollMonths[archivedPayrollMonths.length-1]
    :requestedMonth;
   if(!/^\d{4}-\d{2}$/.test(selectedMonth))throw new Error("Seleziona una competenza valida prima dell'analisi.");
-  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.777");
+  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.778");
   const archived=await withPayrollArchive(async archive=>{
    const docs=await archive.list({month:selectedMonth});
    const entries=await Promise.all(docs.map(async doc=>({doc,extraction:await archive.getExtraction(doc.id)})));
@@ -2926,7 +2953,7 @@ document.addEventListener("click",async e=>{
    try{
     const archivedOriginal=await withPayrollArchive(async archive=>archive.get(archivedPayrollEntry.doc.id));
     if(archivedOriginal?.blob instanceof Blob){
-     const localReader=await import("./local-document-reader.js?v=3.777");
+     const localReader=await import("./local-document-reader.js?v=3.778");
      const reparsed=await localReader.readLocalDocument(archivedOriginal.blob,"p");
      if(reparsed?.summary?.rounding!==null&&reparsed?.summary?.rounding!==undefined){
       archivedPayroll={
@@ -2956,14 +2983,14 @@ document.addEventListener("click",async e=>{
   const legacyPayrollMatches=monthFromLabel(X.payrollItemsMeta?.month||X.payrollItemsMeta?.payroll_month)===selectedMonth;
   const legacyPayroll=legacyPayrollMatches?{profile:{cnel:X.payrollItemsMeta?.cnel||"HV17",level:X.payrollItemsMeta?.level||S.profile?.level||""},values:{paga_base:S.params?.paga_base??null,scatti:S.params?.scatti??null},attendance:X.payrollAttendance||null,payrollItems:Array.isArray(X.payrollItems)?X.payrollItems:[]}:null;
   let payrollSource=archivedPayroll||legacyPayroll;
-  const monthSupplementModule=await import("./src/core/payroll/consultant-payroll-month-supplement.mjs?v=3.777");
+  const monthSupplementModule=await import("./src/core/payroll/consultant-payroll-month-supplement.mjs?v=3.778");
   const monthSupplements=monthSupplementModule.selectConsultantPayrollMonthSupplements({
    archivedPayroll,legacyMatches:legacyPayrollMatches,
    legacyExtra:{payrollLocalTaxes:X.payrollLocalTaxes,leavePayslip:X.leavePayslip}
   });
   let selectedLocalTaxes=monthSupplements.localTaxes;
   let selectedLeavePayslip=monthSupplements.leave;
-  const shiftSourceMerge=await import("./src/core/payroll/consultant-shift-source-merge.mjs?v=3.777");
+  const shiftSourceMerge=await import("./src/core/payroll/consultant-shift-source-merge.mjs?v=3.778");
   const mergedShiftSources=shiftSourceMerge.mergeConsultantShiftSources(
    S.shifts.filter(s=>s.date&&s.date.startsWith(selectedMonth)),archivedShiftRows.filter(s=>s?.date&&s.date.startsWith(selectedMonth))
   );
@@ -3014,9 +3041,9 @@ document.addEventListener("click",async e=>{
   if(previousPayrollPayload){
    const previousItems=[...(Array.isArray(previousPayrollPayload.payrollItems)?previousPayrollPayload.payrollItems:Array.isArray(previousPayrollPayload.payroll_items)?previousPayrollPayload.payroll_items:[]),...makeLeaveBalanceItems(previousPayrollPayload.leave)];
    const [ledgerAdapter,classifier,absenceModule]=await Promise.all([
-    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.777"),
-    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.777"),
-    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.777")
+    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.778"),
+    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.778"),
+    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.778")
    ]);
    const previousLedger=ledgerAdapter.adaptParsedPayroll({payroll_items:previousItems,summary:previousPayrollPayload.summary||previousPayrollPayload.payrollSummary||previousPayrollPayload.ledger?.summary||null});
    const previousLineAnalysis=classifier.analyzePayrollLines(previousLedger.lines||[]);
@@ -3398,7 +3425,7 @@ document.addEventListener("click",async e=>{
  finally{button.disabled=false;}
 });
 let shiftAttendanceReconciliationModule=null;
-const shiftAttendanceReconciliationReady=import("./src/core/payroll/shift-attendance-reconciliation.mjs?v=3.777").then(m=>{shiftAttendanceReconciliationModule=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const shiftAttendanceReconciliationReady=import("./src/core/payroll/shift-attendance-reconciliation.mjs?v=3.778").then(m=>{shiftAttendanceReconciliationModule=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function shiftAttendanceReconciliationHTML(){
  if(!shiftAttendanceReconciliationModule||!X.payrollAttendance||!Array.isArray(X.payrollAttendance.days)||!X.payrollAttendance.days.length)return "";
  const monthPrefix=String(S.month||"");
@@ -3460,7 +3487,7 @@ function payrollStatementHTML(c,monthLabel,documentHtml,reconciliationHtml){
 let payrollArchiveModule=null;
 async function withPayrollArchive(fn){
  const ownerId=await verifiedLocalOwnerId();
- if(!payrollArchiveModule)payrollArchiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.777");
+ if(!payrollArchiveModule)payrollArchiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.778");
  const archive=await payrollArchiveModule.openPayrollArchive({ownerId});
  try{return await fn(archive)}finally{archive.close()}
 }
@@ -3501,7 +3528,7 @@ async function refreshArchivedLeavePayslip(){
 let payrollRequestsModule=null;
 async function withPayrollRequests(fn){
  const ownerId=await verifiedLocalOwnerId();
- if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.777");
+ if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.778");
  const requests=await payrollRequestsModule.openPayrollDocumentRequests({ownerId});
  try{return await fn(requests)}finally{requests.close()}
 }
@@ -3557,7 +3584,7 @@ document.addEventListener("submit",async e=>{
 });
 document.addEventListener("click",async e=>{
  const copy=e.target.closest&&e.target.closest("[data-request-copy]");
- if(copy){copy.disabled=true;try{if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.777");const rows=await withPayrollRequests(r=>r.list()),item=rows.find(x=>x.id===copy.dataset.requestCopy);if(!item)throw new Error("Richiesta non trovata.");const message=payrollRequestsModule.missingDocumentMessage(item);try{await navigator.clipboard.writeText(message);snack("Testo della richiesta copiato.");}catch(_){window.prompt("Copia il testo della richiesta:",message);}}catch(error){snack(error?.message||"Impossibile preparare il testo.");}finally{copy.disabled=false;}return;}
+ if(copy){copy.disabled=true;try{if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.778");const rows=await withPayrollRequests(r=>r.list()),item=rows.find(x=>x.id===copy.dataset.requestCopy);if(!item)throw new Error("Richiesta non trovata.");const message=payrollRequestsModule.missingDocumentMessage(item);try{await navigator.clipboard.writeText(message);snack("Testo della richiesta copiato.");}catch(_){window.prompt("Copia il testo della richiesta:",message);}}catch(error){snack(error?.message||"Impossibile preparare il testo.");}finally{copy.disabled=false;}return;}
  const close=e.target.closest&&e.target.closest("[data-request-close]");
  if(close){close.disabled=true;try{await withPayrollRequests(r=>r.update(close.dataset.requestClose,{status:"closed"}));await refreshPayrollRequestPanel();snack("Richiesta chiusa nell’archivio locale.");}catch(error){snack(error?.message||"Chiusura non riuscita.");}finally{close.disabled=false;}return;}
 });
@@ -3567,14 +3594,15 @@ est.forEach((v,i)=>{const x=14+i*28,h=Math.round(v/top*100),cur=yr+"-"+pad(i+1)=
 const r=calc(monthShifts()),rv=X.real[S.month],diff=rv!=null&&r.net!=null?rv-r.net:null,mn=new Date(+S.month.slice(0,4),+S.month.slice(5)-1,1).toLocaleDateString("it-IT",{month:"long"});
 return `<h3>Netto dell’anno e confronto</h3><svg viewBox="0 0 350 132" style="width:100%;height:auto" role="img" aria-label="Netto stimato per mese">${b}</svg><p class="hint">Barre: netto stimato solo quando le trattenute note sono riconciliate. Punti verdi: netto reale inserito.</p><div class="g2" style="align-items:end"><div><label>Netto reale di ${mn} €</label><input data-real inputmode="decimal" value="${rv!=null?String(rv).replace(".",","):""}" placeholder="es. 1350,00"></div><div>${diff==null?'<span class="hint">Inserisci il netto della busta paga per vedere la differenza.</span>':`<b class="${diff<0?"neg":""}">${diff>=0?"+":"−"}${eur(Math.abs(diff))}</b><div class="hint">rispetto alla stima (${eur(r.net)})</div>`}</div></div>`}
 function qkHTML(){return '<span class="hint" style="width:100%">Turni rapidi: tocca per compilare il modulo</span>'+(X.tpl.length?X.tpl.map((t,i)=>`<span class="chip"><button type="button" data-tp="${i}">${esc(TYPES[t.type][0])}${t.post?" · "+esc(t.post):""}${t.st?" "+t.st+"–"+t.en:""}</button><button type="button" data-td="${i}" aria-label="Elimina">✕</button></span>`).join(""):'<span class="hint">Nessun turno salvato.</span>')+'<button type="button" id="tsave">＋ Salva questo turno</button>'}
-let pinEdit=false,tries=0,until=0,hid=0,forgot=0,pinUnlocked=false;
+const PIN_SESSION_KEY="turnigpg.pin.session-unlocked";
+let pinEdit=false,tries=0,until=0,hid=0,forgot=0,pinUnlocked=(()=>{try{return sessionStorage.getItem(PIN_SESSION_KEY)==="1"}catch(e){return false}})();
 const EYE=`<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>`,EYEOFF=`<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/></svg>`;
 const PWF=(id,ph)=>`<div class="pw"><input id="${id}" type="password" inputmode="numeric" maxlength="6" placeholder="${ph}" autocomplete="off"><button type="button" class="eye" data-eye="${id}" aria-label="Mostra password">${EYE}</button></div>`;
-function secuHTML(){let h='<h3>Blocco con PIN</h3><p class="hint">Chiede un codice quando apri l’app o torni dopo un minuto. Tiene fuori chi usa il tuo telefono; non cifra i dati.</p>';
+function secuHTML(){let h='<h3>Blocco con PIN</h3><p class="hint">Chiede il PIN all’apertura e dopo aver premuto “Esci”. Tornare all’app o cambiare schermata non interrompe la sessione.</p>';
 if(pinEdit)return h+'<div class="g2">'+PWF('pin1','Nuovo PIN (4-6 cifre)')+PWF('pin2','Ripeti PIN')+'</div><div class="row" style="margin-top:8px"><button class="pri" id="pinok">Salva PIN</button><button id="pincancel">Annulla</button></div>';
 return h+(X.pin?'<div class="row"><span class="tg ok">PIN attivo</span><button id="pinset">Cambia PIN</button><button id="pinoff">Rimuovi PIN</button></div>':'<button id="pinset">Imposta PIN</button>')}
 async function hp(pin,salt,it){const en=new TextEncoder(),k=await crypto.subtle.importKey("raw",en.encode(pin),"PBKDF2",false,["deriveBits"]),b=await crypto.subtle.deriveBits({name:"PBKDF2",salt:en.encode(salt),iterations:it||150000,hash:"SHA-256"},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-function lock(force=false){if(!force&&pinUnlocked)return;if(force)pinUnlocked=false;if(X.pin&&(STANDALONE||okAccess())){$("lpin").type="password";$("lock").hidden=false;$("lkh").textContent=X.name?"Ciao "+X.name.split(" ")[0]+", inserisci il PIN":"App bloccata";$("lpin").value="";$("lmsg").textContent=""}else $("lock").hidden=true}
+function lock(force=false){if(!force&&pinUnlocked)return;if(force){pinUnlocked=false;try{sessionStorage.removeItem(PIN_SESSION_KEY)}catch(e){}}if(X.pin&&(STANDALONE||okAccess())){$("lpin").type="password";$("lock").hidden=false;$("lkh").textContent=X.name?"Ciao "+X.name.split(" ")[0]+", inserisci il PIN":"App bloccata";$("lpin").value="";$("lmsg").textContent=""}else $("lock").hidden=true}
 function foldOf(id,title,summ,body){$(id).innerHTML='<summary><span class="ft">'+title+'</span><span class="fs">'+summ+'</span></summary>'+body}
 function extra(){const allMonthShifts=monthShifts(),asOfDate=today(),L=S.month===asOfDate.slice(0,7)?allMonthShifts.filter(s=>s.date<=asOfDate):allMonthShifts,c=calc(L),yr=S.month.slice(0,4),Y=S.shifts.filter(s=>s.date.startsWith(yr)),fe=Y.filter(s=>s.type==="ferie").length,pe=Y.filter(s=>s.type==="permesso").reduce((a,s)=>a+(s.hours||0),0),q=X.quota,mn=new Date(+yr,+S.month.slice(5)-1,1).toLocaleDateString("it-IT",{month:"long"}),nd=new Set(L.map(s=>s.date)).size,rv=X.real[S.month],strip=h=>h.replace(/^<h3[^>]*>.*?<\/h3>/,"");
 $("profA").innerHTML=profHTML();const importedPayrollHtml=payrollArchiveHTML(),reconciliationHtml=shiftAttendanceReconciliationHTML();$("payrollArchive").innerHTML=importedPayrollHtml+reconciliationHtml;$("payrollStatement").innerHTML=payrollStatementHTML(c,mn,importedPayrollHtml,reconciliationHtml);const archiveRoot=$("payrollArchiveManager");if(archiveRoot)archiveRoot.innerHTML=payrollArchiveManagerHTML();const consultantMount=$("labourConsultantMount");if(consultantMount){consultantMount.innerHTML=labourConsultantPanelHTML();}$("profs").textContent=(X.name?X.name+" · ":"")+(X.pin?"PIN attivo":"PIN non impostato");
@@ -3632,11 +3660,11 @@ else if(id==="pinoff"){const before=cloneData(X);X.pin=null;X.salt=null;if(!xsav
 else if(id==="pinok"){const a=$("pin1").value,b=$("pin2").value;if(!/^\d{4,6}$/.test(a)){snack("Il PIN deve avere da 4 a 6 cifre");return}if(a!==b){snack("I due PIN non coincidono");return}if(!(window.crypto&&crypto.subtle)){snack("Blocco non disponibile su questo browser");return}
 try{const salt=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,"0")).join("");const before=cloneData(X);X.pin=await hp(a,salt,600000);X.salt=salt;X.it=600000;if(!xsave()){X=before;extra();return}pinEdit=false;extra();snack("PIN attivato")}catch(x){snack("PIN non impostato")}}};
 $("lok").onclick=async()=>{if(Date.now()<until){$("lmsg").textContent="Troppi tentativi: riprova tra "+Math.ceil((until-Date.now())/1000)+" secondi";return}let ok=false;try{ok=(await hp($("lpin").value,X.salt,X.it))===X.pin}catch(e){}
-if(ok){tries=0;pinUnlocked=true;$("lock").hidden=true}else{tries++;$("lpin").value="";if(tries>=5){until=Date.now()+30000;tries=0;$("lmsg").textContent="PIN errato. Attendi 30 secondi."}else $("lmsg").textContent="PIN errato"}};
+if(ok){tries=0;pinUnlocked=true;try{sessionStorage.setItem(PIN_SESSION_KEY,"1")}catch(e){}$("lock").hidden=true}else{tries++;$("lpin").value="";if(tries>=5){until=Date.now()+30000;tries=0;$("lmsg").textContent="PIN errato. Attendi 30 secondi."}else $("lmsg").textContent="PIN errato"}};
 $("lpin").onkeydown=e=>{if(e.key==="Enter")$("lok").click()};
 async function askAccountPassword(){return new Promise(resolve=>{const overlay=document.createElement("div");overlay.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.68);display:grid;place-items:center;padding:18px";overlay.innerHTML='<div style="background:var(--card,#fff);color:var(--tx,#222);padding:20px;border-radius:16px;max-width:360px;width:100%;box-shadow:0 12px 40px #0005"><h3>Verifica del tuo account</h3><p>Inserisci la password del tuo account per rimuovere il PIN. I turni non verranno cancellati.</p><input id="pin-recovery-pass" type="password" autocomplete="current-password" placeholder="Password account" style="width:100%;padding:12px;margin:8px 0;border-radius:10px"><p id="pin-recovery-msg" style="color:var(--bad-tx,#b00);min-height:1.2em"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="pin-recovery-cancel">Annulla</button><button type="button" class="pri" id="pin-recovery-ok">Verifica</button></div></div>';document.body.appendChild(overlay);const input=overlay.querySelector("#pin-recovery-pass"),msg=overlay.querySelector("#pin-recovery-msg");const finish=v=>{overlay.remove();resolve(v)};overlay.querySelector("#pin-recovery-cancel").onclick=()=>finish(null);overlay.querySelector("#pin-recovery-ok").onclick=()=>{if(!input.value){msg.textContent="Inserisci la password.";return}finish(input.value)};overlay.addEventListener("click",e=>{if(e.target===overlay)finish(null)});input.addEventListener("keydown",e=>{if(e.key==="Enter")overlay.querySelector("#pin-recovery-ok").click();if(e.key==="Escape")finish(null)});input.focus()})}
 $("lforgot").onclick=()=>snack("Per recuperare i dati usa il backup cifrato creato in precedenza.");
-document.addEventListener("visibilitychange",()=>{if(document.hidden)hid=Date.now();else if(X.pin&&hid&&Date.now()-hid>60000)lock(true)});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)hid=0});
 $("csv").onclick=()=>{const L=monthShifts(),r=calc(L),q=v=>{v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'},yn=v=>v?"Sì":"No",mseen=new Set(),mvv=s=>{if(!mealVoucherEligible(s)||mseen.has(s.date))return false;mseen.add(s.date);return true},c=v=>String(v).replace(".",",");
 const rows=[["Data","Tipo","Postazione","Inizio","Fine","Ore","Notturno","Domenica","Piantonato","Riposo n.g.","Buono pasto"],...L.map(s=>[fd(s.date),TYPES[s.type][0],s.post,s.start_time,s.end_time,c(s.hours),yn(s.is_night),yn(s.is_sunday),yn(s.is_piantonato),yn(s.is_rest_not_enjoyed),yn(mvv(s))]),[],["Ore totali","","","","",c(r.h.toFixed(2))],["Lordo stimato","","","","",c(r.gross.toFixed(2))],["Trattenute","","","","",c(r.ded.toFixed(2))],["Netto stimato","","","","",c(r.net==null?"non determinabile":r.net.toFixed(2))]];
 dl("turni-"+S.month+".csv","\ufeff"+rows.map(a=>a.map(q).join(";")).join("\r\n"))};
@@ -3648,7 +3676,7 @@ $("expe").onclick=async()=>{const a=$("bpw").value,b=$("bpw2").value;if(a.length
 snack("Cifratura in corso…");try{const skillDocuments=await exportSkillDocumentPayload();const{env,rc}=await encB3({created:new Date().toISOString(),params:S.params,profile:S.profile,shifts:S.shifts,extra:{quota:X.quota,real:X.real,tpl:X.tpl,skills:X.skills,skillDocuments,leavePayslip:X.leavePayslip,payrollItems:X.payrollItems,payrollItemsImportedAt:X.payrollItemsImportedAt,payrollItemsMeta:X.payrollItemsMeta,provisionalPayslips:X.provisionalPayslips}},a);await decB(env,a);await decB(env,rc);await dl("backup-cifrato-turni-gpg-"+today()+".json",JSON.stringify(env));$("bpw").value=$("bpw2").value="";
 const bx=$("rcbox");bx.hidden=false;bx.innerHTML='<b>Codice di recupero di questo backup</b><span class="rc">'+rc+'</span>Scrivilo o stampalo e conservalo separato dal file. Se dimentichi la password, scrivi questo codice al posto della password quando ripristini. Non verrà più mostrato. <button type="button" id="rccopy">Copia codice</button>';bx.dataset.rc=rc}catch(x){snack("Backup non creato")}};
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-eye]");if(!b)return;const i=$(b.dataset.eye),sh=i.type==="password";i.type=sh?"text":"password";b.innerHTML=sh?EYEOFF:EYE;b.setAttribute("aria-label",sh?"Nascondi password":"Mostra password")});
-function closeApp(){stopSay();["bpw","bpw2","lpin"].forEach(k=>{const e=$(k);if(e){e.value="";e.type="password"}});$("pop").hidden=true;$("bye").hidden=false;setTimeout(()=>{try{window.close()}catch(e){}},150)}
+function closeApp(){stopSay();pinUnlocked=false;try{sessionStorage.removeItem(PIN_SESSION_KEY)}catch(e){}["bpw","bpw2","lpin"].forEach(k=>{const e=$(k);if(e){e.value="";e.type="password"}});$("pop").hidden=true;$("bye").hidden=false;setTimeout(()=>{try{window.close()}catch(e){}},150)}
 $("exit").onclick=closeApp;$("gexit").onclick=closeApp;
 let regOpen=false;
 $("regf").innerHTML=`<div><label>Nome e cognome</label><input id="rg_n" required maxlength="60" autocomplete="name"></div><div><label>Mansione</label><select id="rg_r"><option value="gpg">Guardia giurata (GPG)</option><option value="sicurezza">Sicurezza</option><option value="portierato">Portierato</option></select></div><div><label>PIN (4-6 cifre)</label>${PWF("rg_p1","PIN")}</div><div><label>Ripeti il PIN</label>${PWF("rg_p2","Ripeti il PIN")}</div><button class="pri" type="submit">Crea profilo</button>`;
@@ -3700,9 +3728,9 @@ const roleTxt=()=>ROLES[X.role]||"lavoratore a turni di vigilanza, sicurezza o p
 function applyRole(){
  const role=["gpg","sicurezza","portierato"].includes(X.role)?X.role:"gpg";
  const identity={
-  gpg:{label:"Turni GPG",manifest:"manifest-gpg.webmanifest?v=3.777",icon:"icon-gpg.svg?v=3.777",symbol:"#lgm",bigSymbol:"#lg",theme:"#155EEF"},
-  sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.777",icon:"icon-sicurezza.svg?v=3.777",symbol:"#lgm-security",bigSymbol:"#lg-security",theme:"#087A50"},
-  portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.777",icon:"icon-portierato.svg?v=3.777",symbol:"#lgm-portierato",bigSymbol:"#lg-portierato",theme:"#087FA5"}
+  gpg:{label:"Turni GPG",manifest:"manifest-gpg.webmanifest?v=3.778",icon:"icon-gpg.svg?v=3.778",symbol:"#lgm",bigSymbol:"#lg",theme:"#155EEF"},
+  sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.778",icon:"icon-sicurezza.svg?v=3.778",symbol:"#lgm-security",bigSymbol:"#lg-security",theme:"#087A50"},
+  portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.778",icon:"icon-portierato.svg?v=3.778",symbol:"#lgm-portierato",bigSymbol:"#lg-portierato",theme:"#087FA5"}
  }[role];
  const isGpg=role==="gpg";
  document.documentElement.dataset.role=role;
@@ -3792,7 +3820,7 @@ if(!X.onb&&!X.pin)startOnb();
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.11"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
 <script type="module" src="src/ui/tax-assistant-page.js?v=4"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.777-tax-guide-compact-1").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.778-tax-guide-compact-1").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
