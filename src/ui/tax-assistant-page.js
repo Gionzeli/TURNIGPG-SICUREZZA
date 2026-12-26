@@ -206,7 +206,7 @@ import { listTaxProfiles, getActiveTaxProfileId, setActiveTaxProfile, createTaxP
       <div data-tax-income-categories></div>
     </section>`;
   }
-  function renderProfileSelector(root) {\n    const select = root.querySelector("[data-tax-profile-select]");\n    const profiles = listTaxProfiles();\n    select.replaceChildren(...profiles.map(profile => new Option(profile.name, profile.id)));\n    select.value = activeProfileId;\n  }\n\n  function renderProfileSelector(root) {
+  function renderProfileSelector(root) {
     const select = root.querySelector("[data-tax-profile-select]");
     const profiles = listTaxProfiles();
     select.replaceChildren(...profiles.map(profile => new Option(profile.name, profile.id)));
