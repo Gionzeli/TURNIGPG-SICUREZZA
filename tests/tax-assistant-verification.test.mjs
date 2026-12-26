@@ -52,3 +52,13 @@ test("la schermata attiva è compatta e i dettagli della guida sono nascosti fin
   assert.ok(!source.includes('tax-assistant-mark" aria-hidden="true">€'));
   assert.ok(source.includes('data-consultant-home>← Torna alle funzioni del Consulente'));
 });
+
+
+test("la precompilata non viene presentata come disponibile prima dell'anno successivo", () => {
+  assert.ok(source.includes("function portalAvailableForYear(year)"));
+  assert.ok(source.includes("return Number(year) < now.getFullYear() && now.getMonth() >= 4;"));
+  assert.ok(source.includes("controls.hidden = !available"));
+  assert.ok(source.includes("if (answers[item.index] && portalReady)"));
+  assert.ok(source.includes("La precompilata per i redditi "));
+  assert.ok(source.includes("da verificare quando sarà disponibile la precompilata."));
+});

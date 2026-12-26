@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.767",
+    "d": "2026-12-26",
+    "t": "Guida fiscale: accesso alla precompilata solo quando disponibile",
+    "b": "La guida distingue la preparazione locale del fascicolo dalla consultazione della precompilata. Per l’anno dei redditi in corso, il collegamento al portale e le conferme dei controlli restano nascosti finché la precompilata dell’anno successivo non è disponibile; le risposte già salvate restano intatte. Nessuna modifica a Turni, Busta paga o regole HV17."
+  },
+  {
     "v": "3.766",
     "d": "2026-12-26",
     "t": "Guida fiscale più semplice e compatta",
