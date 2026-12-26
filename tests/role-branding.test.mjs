@@ -52,9 +52,9 @@ test("aprire Altro nasconde anche Informazione professionale, evitando la sovrap
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.777"'));
+  assert.ok(html.includes('const APP_VER="3.778"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.777'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.778'));
 });
 
 
@@ -149,8 +149,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.777"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.777"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.778"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.778"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -526,4 +526,15 @@ test("Altro usa quadrati colorati e mantiene le quattro destinazioni", () => {
   assert.ok(html.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
   assert.ok(html.includes('nav-more-panel button[data-p="agg"]'));
   assert.ok(html.includes('nav-more-panel button[data-p="support"]'));
+});
+
+test("il PIN resta attivo nella sessione e il gesto Indietro naviga dentro l’app", () => {
+  assert.ok(html.includes('const PIN_SESSION_KEY="turnigpg.pin.session-unlocked"'));
+  assert.ok(html.includes('sessionStorage.getItem(PIN_SESSION_KEY)==="1"'));
+  assert.ok(html.includes('sessionStorage.setItem(PIN_SESSION_KEY,"1")'));
+  assert.ok(html.includes('sessionStorage.removeItem(PIN_SESSION_KEY)'));
+  assert.ok(html.includes('window.addEventListener("popstate"'));
+  assert.ok(html.includes('const APP_NAV_KEY="__turnigpgAppNavigation"'));
+  assert.ok(!html.includes('else if(X.pin&&hid&&Date.now()-hid>60000)lock(true)'));
+  assert.ok(html.includes('Tornare all’app o cambiare schermata non interrompe la sessione.'));
 });
