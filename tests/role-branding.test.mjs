@@ -682,7 +682,7 @@ test("il calendario Turni evidenzia giorno corrente e focus accessibile", () => 
 
 
 test("la pagina Aiuto e condivisione usa superfici Material 3 accessibili", () => {
-  assert.ok(html.includes("/* 3.815 — Aiuto e condivisione allineati alle superfici Material 3. */"));
+  assert.ok(html.includes("/* 3.814 — Aiuto e condivisione allineati alle superfici Material 3. */"));
   assert.ok(html.includes("main#pg_support>section.card"));
   assert.ok(html.includes("main#pg_support #support_share_status"));
   assert.ok(html.includes("main#pg_support summary:focus-visible"));
@@ -691,7 +691,7 @@ test("la pagina Aiuto e condivisione usa superfici Material 3 accessibili", () =
 
 
 test("il pannello Collaboratori usa superfici Material 3 accessibili", () => {
-  assert.ok(html.includes("/* 3.815 — Pannello collaboratori allineato a Material 3. */"));
+  assert.ok(html.includes("/* 3.814 — Pannello collaboratori allineato a Material 3. */"));
   assert.ok(html.includes("#pg_adm #adm_cards>.card"));
   assert.ok(html.includes("#pg_adm #inviteFold textarea"));
   assert.ok(html.includes("#pg_adm summary:focus-visible"));
