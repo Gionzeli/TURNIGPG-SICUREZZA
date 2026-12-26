@@ -328,6 +328,57 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     }
     const incomeRoot = document.getElementById("taxIncomeMapCard");
     const annualityRoot = document.getElementById("taxAnnualityCard");
+    // Attiva subito la guida: il caricamento dell’archivio locale prosegue separatamente.
+    if (completed) renderCompleted(root); else renderStep(root);
+    root.addEventListener("click", event => {
+      const reviewButton = event.target.closest("[data-tax-review-step]");
+      if (reviewButton) {
+        stepIndex = Number(reviewButton.dataset.taxReviewStep);
+        completed = false;
+        persistState();
+        renderStep(root);
+        return;
+      }
+      const methodButton = event.target.closest("[data-tax-method]");
+      if (methodButton) {
+        method = methodButton.dataset.taxMethod;
+        root.querySelectorAll("[data-tax-method]").forEach(el => el.setAttribute("aria-pressed", String(el === methodButton)));
+        root.querySelector(".tax-assistant-selected").textContent = "Hai scelto " + method + ". Usa lo stesso metodo quando accedi sul sito dell'Agenzia.";
+        persistState();
+        return;
+      }
+      const answerButton = event.target.closest("[data-tax-answer]");
+      if (answerButton) {
+        answers[stepIndex] = answerButton.dataset.taxAnswer;
+        persistState();
+        renderStep(root);
+        return;
+      }
+      if (event.target.closest("[data-tax-back]") && completed) {
+        completed = false;
+        stepIndex = STEPS.length - 1;
+        persistState();
+        renderStep(root);
+        return;
+      }
+      if (event.target.closest("[data-tax-back]") && stepIndex > 0) {
+        stepIndex--;
+        persistState();
+        renderStep(root);
+        return;
+      }
+      if (event.target.closest("[data-tax-next]") && answers[stepIndex]) {
+        if (stepIndex < STEPS.length - 1) {
+          stepIndex++;
+          persistState();
+          renderStep(root);
+        } else {
+          completed = true;
+          persistState();
+          renderCompleted(root);
+        }
+      }
+    });
     try {
       const legacyMap = await loadIncomeMap();
       const cases = await listTaxCases();
@@ -407,55 +458,6 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
         await persistIncomeMap(); renderIncomeMap(incomeRoot);
         await mountTaxDocumentVault({ after: incomeRoot, getCase: () => activeTaxCase, getIncomeMap: () => incomeMap });
       } catch (error) { incomeRoot.querySelector("[data-tax-income-status]").textContent = error.message; }
-    });
-    root.addEventListener("click", event => {
-      const reviewButton = event.target.closest("[data-tax-review-step]");
-      if (reviewButton) {
-        stepIndex = Number(reviewButton.dataset.taxReviewStep);
-        completed = false;
-        persistState();
-        renderStep(root);
-        return;
-      }
-      const methodButton = event.target.closest("[data-tax-method]");
-      if (methodButton) {
-        method = methodButton.dataset.taxMethod;
-        root.querySelectorAll("[data-tax-method]").forEach(el => el.setAttribute("aria-pressed", String(el === methodButton)));
-        root.querySelector(".tax-assistant-selected").textContent = "Hai scelto " + method + ". Usa lo stesso metodo quando accedi sul sito dell'Agenzia.";
-        persistState();
-        return;
-      }
-      const answerButton = event.target.closest("[data-tax-answer]");
-      if (answerButton) {
-        answers[stepIndex] = answerButton.dataset.taxAnswer;
-        persistState();
-        renderStep(root);
-        return;
-      }
-      if (event.target.closest("[data-tax-back]") && completed) {
-        completed = false;
-        stepIndex = STEPS.length - 1;
-        persistState();
-        renderStep(root);
-        return;
-      }
-      if (event.target.closest("[data-tax-back]") && stepIndex > 0) {
-        stepIndex--;
-        persistState();
-        renderStep(root);
-        return;
-      }
-      if (event.target.closest("[data-tax-next]") && answers[stepIndex]) {
-        if (stepIndex < STEPS.length - 1) {
-          stepIndex++;
-          persistState();
-          renderStep(root);
-        } else {
-          completed = true;
-          persistState();
-          renderCompleted(root);
-        }
-      }
     });
     if (completed) renderCompleted(root);
     else renderStep(root);
