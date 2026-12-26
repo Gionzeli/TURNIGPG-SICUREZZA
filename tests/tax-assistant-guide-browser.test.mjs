@@ -9,6 +9,7 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   page.on("request", request => requests.push(request.url()));
   await page.goto("http://127.0.0.1:8000/tests/browser/tax-assistant-flow.html");
+  await page.addStyleTag({ content: "[hidden]{display:none!important}" });
 
   const taxYear = new Date().getFullYear();
   const declarationYear = taxYear - 1;
