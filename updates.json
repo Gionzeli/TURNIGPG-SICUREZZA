@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.779",
+    "d": "2026-12-26",
+    "t": "Migliorata la leggibilità delle schermate mobili",
+    "b": "Rese più leggibili le colonne del dettaglio ore, mantenuta visibile la sezione selezionata nella barra di navigazione e aggiunto un messaggio chiaro quando il grafico del netto non ha ancora dati. Nessuna modifica ai calcoli o ai dati."
+  },
+  {
     "v": "3.778",
     "d": "2026-12-26",
     "t": "Navigazione Android e sessione PIN stabile",
