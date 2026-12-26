@@ -20,8 +20,8 @@ try {
     await page.locator("[data-tax-next]").click();
   }
 
-  await page.getByText("Preparazione completata · controlli in attesa", { exact: true }).waitFor();
-  await page.getByText(/5 risposte salvate · 0 controlli confermati · 5 da verificare quando sarà disponibile la precompilata/).waitFor();
+  await page.getByText("Domande iniziali completate · controlli in attesa", { exact: true }).waitFor();
+  await page.getByText(/5 risposte salvate · 0 controlli confermati · 5 da verificare quando sarà disponibile la precompilata\. Mappa entrate: 0 categorie valutate · 0 fonti inserite/).waitFor();
   await page.getByRole("button", { name: "Mostra le risposte salvate" }).click();
 
   const expectedRows = [
@@ -36,7 +36,7 @@ try {
   assert.equal(await page.locator("[data-tax-verify-step]").count(), 0, "Prima della precompilata non si possono confermare controlli.");
 
   await page.reload();
-  await page.getByText("Preparazione completata · controlli in attesa", { exact: true }).waitFor();
+  await page.getByText("Domande iniziali completate · controlli in attesa", { exact: true }).waitFor();
   await page.locator("[data-tax-profile-select]").waitFor({ state: "visible" });
   await page.getByRole("button", { name: "Mostra le risposte salvate" }).click();
   for (const row of expectedRows) await page.getByText(row, { exact: true }).waitFor({ state: "visible" });
