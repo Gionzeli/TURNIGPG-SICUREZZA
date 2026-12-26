@@ -150,7 +150,7 @@ jobs:
             assert.deepEqual(saved.verified, {"4": true});
             assert.deepEqual(Object.values(saved.answers), ["yes", "no", "unsure", "no", "yes"]);
             assert.equal(await annualityCard.locator("#taxIncomeYear").isVisible(), false, "Il selettore dell’anno deve richiudersi nel fascicolo attivo.");
-            assert.equal(await taxPage.locator("#taxIncomeMapCard [data-tax-show-docs]").isVisible(), true, "L’aggiunta documenti deve stare dentro il fascicolo.");
+            assert.equal(await annualityCard.locator("[data-tax-show-docs]").isVisible(), true, "L’aggiunta documenti deve stare dentro il fascicolo.");
             await annualityCard.locator("[data-tax-change-year]").click();
             await annualityCard.locator("#taxIncomeYear").selectOption(String(new Date().getFullYear() - 1));
             await annualityCard.locator("[data-tax-open-case]").click();
