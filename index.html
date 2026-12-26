@@ -2949,6 +2949,61 @@ main#pg_support summary:focus-visible{outline:3px solid var(--app-focus-ring,var
 }
 @media(prefers-reduced-motion:reduce){#pg_adm *{scroll-behavior:auto!important;transition:none!important}}
 
+
+/* 3.815 — workspace Turni e cronologia DSM allineato a Material 3. */
+#dsm-core-workspace-root .dsm-workspace{
+ display:grid;gap:14px;min-width:0;padding:clamp(14px,2.4vw,20px);
+ border:1px solid var(--app-card-border);border-radius:var(--app-radius,22px);
+ background:var(--card);color:var(--tx);box-shadow:var(--sh);
+}
+#dsm-core-workspace-root .dsm-workspace>h2{
+ margin:0;font-size:clamp(20px,4vw,24px);font-weight:750;letter-spacing:-.45px;line-height:1.2;
+}
+#dsm-core-workspace-root .dsm-workspace>p.hint{margin:0;line-height:1.5}
+#dsm-core-workspace-root .dsm-workspace>nav{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+ padding:5px;border:1px solid var(--app-tile-border);border-radius:18px;background:var(--soft);
+}
+#dsm-core-workspace-root .dsm-workspace>nav button{
+ min-width:0;min-height:44px;padding:9px 10px;border:1px solid transparent;
+ border-radius:14px;background:transparent;color:var(--soft-tx);
+ font-size:13px;font-weight:700;line-height:1.25;box-shadow:none;
+}
+#dsm-core-workspace-root .dsm-workspace>nav button.pri,
+#dsm-core-workspace-root .dsm-workspace>nav button[aria-pressed="true"]{
+ background:var(--pr);color:var(--pr-tx);border-color:color-mix(in srgb,var(--pr) 70%,var(--bd));
+ box-shadow:0 2px 7px color-mix(in srgb,var(--pr) 16%,transparent);
+}
+#dsm-core-workspace-root .dsm-workspace>nav button:focus-visible{
+ outline:3px solid color-mix(in srgb,var(--pr) 72%,transparent);outline-offset:3px;
+}
+#dsm-core-workspace-root .dsm-workspace>section:not([hidden]){
+ min-width:0;display:grid;gap:12px;
+}
+#dsm-core-workspace-root .dsm-workspace .card{
+ min-width:0;border:1px solid var(--app-card-border);border-radius:18px;
+ background:var(--card);color:var(--tx);box-shadow:var(--sh);
+}
+#dsm-core-workspace-root .dsm-workspace button{
+ min-height:42px;border-radius:14px;font-weight:700;
+}
+#dsm-core-workspace-root .dsm-workspace button:disabled{opacity:.48;cursor:not-allowed}
+#dsm-core-workspace-root .dsm-workspace input,
+#dsm-core-workspace-root .dsm-workspace select{min-height:44px;border-radius:13px}
+#dsm-core-workspace-root .dsm-workspace :focus-visible{
+ outline:3px solid color-mix(in srgb,var(--pr) 68%,transparent);outline-offset:3px;
+}
+@media(max-width:420px){
+ #dsm-core-workspace-root .dsm-workspace{padding:12px;gap:12px;border-radius:19px}
+ #dsm-core-workspace-root .dsm-workspace>nav{gap:5px;padding:4px}
+ #dsm-core-workspace-root .dsm-workspace>nav button{padding:8px 4px;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ #dsm-core-workspace-root .dsm-workspace *,
+ #dsm-core-workspace-root .dsm-workspace *:before,
+ #dsm-core-workspace-root .dsm-workspace *:after{transition:none!important;scroll-behavior:auto!important}
+}
+
 </style>
 </head>
 <body>
@@ -3108,7 +3163,7 @@ main#pg_support summary:focus-visible{outline:3px solid var(--app-focus-ring,var
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.814",ADMIN_WA="393923801549";
+const APP_VER="3.815",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -3731,7 +3786,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.814":"./shift-document-reader.js?v=3.814");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.815":"./shift-document-reader.js?v=3.814");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   fase="riconoscimento locale e preparazione anteprima";
   let o;
@@ -4020,7 +4075,7 @@ function leavePayslipHTML(lp,sourceMonth=""){
  (hasReadableBalance?'<p class="hint">Valori effettivamente leggibili nel cedolino. Le quote annuali e le giornate registrate restano separate.</p>'+ferieRows+permessiRows:'<p class="hint">Il cedolino è presente nell’archivio, ma non contiene valori leggibili per i saldi di ferie o permessi. Nessun saldo viene stimato o inventato.</p>')+'</div>';
 }
 let labourConsultantEngine=null;
-const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.814").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.815").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function labourConsultantPanelHTML(){
  return '<section id="labourConsultantPanel" class="consultant-home">'+
  '<div class="consultant-heading"><div><span class="consultant-kicker">CONTROLLO DEL CEDOLINO</span><h2>Verifica la busta paga</h2><p class="hint">Confronta il cedolino del mese concluso con i turni e i PDF già archiviati. La previsione del mese corrente resta nella sezione Busta paga.</p></div><button type="button" class="consultant-back" data-consultant-home>← Tutte le funzioni</button></div>'+
@@ -4088,7 +4143,7 @@ document.addEventListener("click",async e=>{
    ?archivedPayrollMonths[archivedPayrollMonths.length-1]
    :requestedMonth;
   if(!/^\d{4}-\d{2}$/.test(selectedMonth))throw new Error("Seleziona una competenza valida prima dell'analisi.");
-  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.814");
+  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.815");
   const archived=await withPayrollArchive(async archive=>{
    const docs=await archive.list({month:selectedMonth});
    const entries=await Promise.all(docs.map(async doc=>({doc,extraction:await archive.getExtraction(doc.id)})));
@@ -4113,7 +4168,7 @@ document.addEventListener("click",async e=>{
    try{
     const archivedOriginal=await withPayrollArchive(async archive=>archive.get(archivedPayrollEntry.doc.id));
     if(archivedOriginal?.blob instanceof Blob){
-     const localReader=await import("./local-document-reader.js?v=3.814");
+     const localReader=await import("./local-document-reader.js?v=3.815");
      const reparsed=await localReader.readLocalDocument(archivedOriginal.blob,"p");
      if(reparsed?.summary?.rounding!==null&&reparsed?.summary?.rounding!==undefined){
       archivedPayroll={
@@ -4988,7 +5043,7 @@ if(!X.onb&&!X.pin)startOnb();
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.11"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
 <script type="module" src="src/ui/tax-assistant-page.js?v=4"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.814-collaborator-access-material-1").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.815-dsm-workspace-material-1").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 

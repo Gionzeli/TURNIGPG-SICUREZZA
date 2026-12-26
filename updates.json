@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.815",
+    "d": "2026-12-26",
+    "t": "Uniformati Turni e cronologia DSM",
+    "b": "Il workspace Turni e cronologia ora presenta navigazione, pannelli e campi con superfici Material 3 più chiare e accessibili, anche su smartphone. Dati e procedure invariati."
+  },
+  {
     "v": "3.814",
     "d": "2026-12-26",
     "t": "Uniformato il pannello Collaboratori",
