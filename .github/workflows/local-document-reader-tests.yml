@@ -161,6 +161,7 @@ jobs:
             await annualityCard.locator("[data-tax-open-case]").click();
             await taxCard.waitFor({ state: "visible", timeout: 10000 });
             assert.equal(await taxCard.locator("[data-tax-title]").textContent(), "Guida conclusa · verifiche aperte", "Il ritorno all’anno precedente deve ripristinare il suo percorso.");
+            await taxCard.locator("[data-tax-toggle-review]").click();
             assert.match(await taxCard.locator('[data-tax-review-step="4"]').textContent(), /Verificato da te/);
             const officialLink = taxCard.locator(".tax-assistant-open");
             assert.equal(await officialLink.getAttribute("href"), "https://infoprecompilata.agenziaentrate.gov.it/portale/accedi-precompilata");
