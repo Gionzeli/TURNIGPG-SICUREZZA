@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.797",
+    "d": "2026-12-26",
+    "t": "Uniformata la scheda di inserimento manuale dei turni",
+    "b": "La scheda di inserimento usa una superficie Material 3 più ordinata, con spaziature e campi meglio organizzati anche su smartphone. Campi, registrazione e dati invariati."
+  },
+  {
     "v": "3.796",
     "d": "2026-12-26",
     "t": "Uniformate le opzioni del turno allo stile Material 3",
