@@ -284,14 +284,15 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     guidance.hidden = false;
     guidance.textContent = answered + " risposte salvate · " + verifiedCount + " controlli confermati · " + pending + " ancora da verificare. L’app non accede alla dichiarazione.";
     let summary = root.querySelector("[data-tax-review-summary]");
+    const detailsWereOpen = !!summary && !summary.hidden;
     if (!summary) {
       summary = document.createElement("div");
       summary.dataset.taxReviewSummary = "";
       summary.className = "tax-assistant-review-summary";
+      summary.hidden = true;
       guidance.insertAdjacentElement("afterend", summary);
     }
     let toggle = root.querySelector("[data-tax-toggle-review]");
-    const detailsWereOpen = !!summary && !summary.hidden;
     if (!toggle) { toggle = document.createElement("button"); toggle.type = "button"; toggle.className = "tax-assistant-review-toggle"; toggle.dataset.taxToggleReview = ""; summary.insertAdjacentElement("beforebegin", toggle); }
     toggle.hidden = false;
     summary.hidden = !detailsWereOpen;
