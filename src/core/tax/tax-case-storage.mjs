@@ -40,7 +40,7 @@ export async function getCurrentTaxCase(profileId = DEFAULT_PROFILE) {
   try {
     return await new Promise((resolve, reject) => {
       const tx = db.transaction([CASES, SETTINGS], "readonly");
-      const req = tx.objectStore(SETTINGS).get(currentKeyFor(profileId));
+      const settings = tx.objectStore(SETTINGS);\n      const req = settings.get(currentKeyFor(profileId));
       req.onsuccess = () => {
         const id = req.result?.caseId;
         if (!id) { resolve(null); return; }
