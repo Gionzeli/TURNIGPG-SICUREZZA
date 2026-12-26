@@ -52,9 +52,9 @@ test("aprire Altro nasconde anche Informazione professionale, evitando la sovrap
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.788"'));
+  assert.ok(html.includes('const APP_VER="3.789"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.788'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.789'));
 });
 
 
@@ -149,8 +149,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.788"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.788"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.789"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.789"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -547,7 +547,7 @@ test("le schermate mobili mantengono leggibili dettaglio ore, navigazione e graf
   assert.ok(html.includes('scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"})'));
   assert.ok(html.includes('class="chart-empty"'));
   assert.ok(html.includes('const hasChartData=est.some(v=>Number(v)>0)||real.some(v=>v!=null&&Number(v)>0)'));
-  assert.ok(html.includes('const APP_VER="3.788"'));
+  assert.ok(html.includes('const APP_VER="3.789"'));
 });
 
 test("il PIN resta sbloccato tra schede e viene cancellato solo da Esci", () => {
@@ -566,7 +566,7 @@ test("i controlli secondari di Documenti e Informazione professionale rispettano
   assert.ok(html.includes("#pg_info .info-tabs button.pri{\n  background:var(--pr)!important;"));
   assert.ok(html.includes("#pg_info #infoRefresh{\n  background:var(--pr)!important;"));
   assert.ok(html.includes("#pg_info .news-card .tg{\n  background:var(--soft)!important;"));
-  assert.ok(html.includes('const APP_VER="3.788"'));
+  assert.ok(html.includes('const APP_VER="3.789"'));
 });
 
 
@@ -574,13 +574,13 @@ test("il menu Altro usa superfici e contrasto adattivi Material 3", () => {
   assert.ok(html.includes(".nav-more-panel button[data-p]{\n background:var(--app-tile-surface)!important;"));
   assert.ok(html.includes(".nav-more-panel button[data-p]:before{\n background:var(--soft)!important;"));
   assert.ok(html.includes("outline:3px solid var(--app-focus-ring)!important;"));
-  assert.ok(html.includes('const APP_VER="3.788"'));
+  assert.ok(html.includes('const APP_VER="3.789"'));
 });
 
 test("Material 3 global surface normalization follows theme and role tokens", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(html.includes('APP_VER="3.788"'));
-  assert.ok(html.includes("3.788 — normalizzazione finale delle superfici"));
+  assert.ok(html.includes('APP_VER="3.789"'));
+  assert.ok(html.includes("3.789 — normalizzazione finale delle superfici"));
   assert.ok(html.includes("background:var(--card)!important"));
   assert.ok(html.includes("main[id^=\"pg_\"] .kpi:nth-child(n)"));
   assert.ok(html.includes("#nav>button.active:before"));
@@ -588,8 +588,8 @@ test("Material 3 global surface normalization follows theme and role tokens", ()
 
 test("Material 3 detail components use adaptive theme tokens", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(html.includes('APP_VER="3.788"'));
-  assert.ok(html.includes("3.788 — rifinitura adattiva"));
+  assert.ok(html.includes('APP_VER="3.789"'));
+  assert.ok(html.includes("3.789 — rifinitura adattiva"));
   assert.ok(html.includes("#pg_skill .document-dashboard-tile>span"));
   assert.ok(html.includes("#pg_info .info-sector:nth-child(n)"));
   assert.ok(html.includes("#pg_info .info-feed-toolbar .tg.ok"));
@@ -599,8 +599,17 @@ test("Material 3 detail components use adaptive theme tokens", () => {
 
 
 test("l'intestazione usa in modo uniforme il colore e il contrasto della mansione", () => {
-  assert.ok(html.includes("/* 3.788 — intestazione principale coerente con la palette della mansione. */"));
+  assert.ok(html.includes("/* 3.789 — intestazione principale coerente con la palette della mansione. */"));
   assert.ok(html.includes("header{\n background:var(--pr)!important;"));
   assert.ok(html.includes("header button{\n background:color-mix(in srgb,var(--pr-tx) 14%,transparent)!important;"));
-  assert.ok(html.includes('const APP_VER="3.788"'));
+  assert.ok(html.includes('const APP_VER="3.789"'));
+});
+
+
+test("la sezione attiva della navigazione usa il colore adattivo del profilo", () => {
+  assert.ok(html.includes("/* 3.789 — stato selezionato della navigazione coordinato al profilo. */"));
+  assert.ok(html.includes("#nav>button.pri,"));
+  assert.ok(html.includes(".nav-more-panel button[data-p].pri,"));
+  assert.ok(html.includes("background:var(--pr)!important;"));
+  assert.ok(html.includes('const APP_VER="3.789"'));
 });
