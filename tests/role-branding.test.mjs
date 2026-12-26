@@ -651,6 +651,6 @@ test("la scheda di inserimento manuale turni usa superfici Material 3", () => {
   assert.ok(html.includes("/* 3.797 — scheda di inserimento manuale coordinata a Material 3. */"));
   assert.ok(html.includes('main[id="pg_turni"] #f{'));
   assert.ok(html.includes("border-radius:20px"));
-  assert.ok(html.includes("main[id="pg_turni"] #f #save"));
+  assert.ok(html.includes('main[id="pg_turni"] #f #save'));
   assert.ok(html.includes('const APP_VER="3.797"'));
 });
