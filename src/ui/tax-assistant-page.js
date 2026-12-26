@@ -8,6 +8,7 @@ import {
 import { loadIncomeMap, saveIncomeMap } from "../core/tax/income-map-storage.mjs";
 import { listTaxCases, getCurrentTaxCase, openTaxCase } from "../core/tax/tax-case-storage.mjs";
 import { mountTaxDocumentVault } from "./tax-document-vault.js";
+import { listTaxProfiles, getActiveTaxProfileId, setActiveTaxProfile, createTaxProfile } from "../core/tax/tax-profile-storage.mjs";
 /* Assistente fiscale progressivo: accompagna alla precompilata senza autenticazione interna. */
 (() => {
   const ROOT_ID = "taxAssistantCard";
@@ -46,7 +47,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     for (const key of Object.keys(verified)) delete verified[key];
     try {
       const currentKey = storageKeyForYear(activeGuideYear);
-      const raw = localStorage.getItem(currentKey) || (activeGuideYear === new Date().getFullYear() ? localStorage.getItem(LEGACY_STORAGE_KEY) : null);
+      const raw = localStorage.getItem(currentKey) || (activeProfileId === "personal-default" ? (localStorage.getItem("turnigpg.taxAssistant.v1." + activeGuideYear) || (activeGuideYear === new Date().getFullYear() ? localStorage.getItem(LEGACY_STORAGE_KEY) : null)) : null);
       const saved = JSON.parse(raw || "null");
       if (!saved || typeof saved !== "object") return;
       method = ["SPID","CIE","CNS"].includes(saved.method) ? saved.method : "";
@@ -122,7 +123,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       #pg_consulente .tax-income-form input,#pg_consulente .tax-income-form textarea{width:100%;min-height:42px;border:1px solid var(--bd);border-radius:10px;padding:8px 10px;background:var(--card);color:var(--tx);font:inherit}
       #pg_consulente .tax-income-summary{font-size:13px;color:var(--mu);margin:0}
       #pg_consulente .tax-income-status{font-size:12px;color:var(--mu);margin:0}
-      #pg_consulente .tax-annuality{display:grid;gap:12px;margin-top:14px}
+      #pg_consulente .tax-annuality{display:grid;gap:12px;margin-top:14px}\n      #pg_consulente .tax-profile-switcher{display:grid;gap:7px;padding:12px;border:1px solid var(--bd);border-radius:14px}\n      #pg_consulente .tax-profile-switcher label{font-size:13px;font-weight:750}\n      #pg_consulente .tax-profile-switcher select,#pg_consulente .tax-profile-create input{width:100%;min-height:44px;border:1px solid var(--bd);border-radius:10px;padding:8px 11px;background:var(--card);color:var(--tx);font:inherit}\n      #pg_consulente .tax-profile-create{display:grid;grid-template-columns:1fr auto;gap:7px}\n      #pg_consulente .tax-profile-create button{min-height:44px;padding:8px 12px}
       #pg_consulente .tax-annuality h2{margin:0;font-size:1.15rem}
       #pg_consulente .tax-annuality select{width:100%;min-height:46px;border:1px solid var(--bd);border-radius:12px;padding:8px 12px;background:var(--card);color:var(--tx);font:inherit}
       #pg_consulente .tax-annuality button{min-height:46px;padding:10px 15px;border-radius:12px;background:var(--pr);color:var(--pr-tx);font-weight:800}
@@ -203,7 +204,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       <div data-tax-income-categories></div>
     </section>`;
   }
-  function renderAnnualityCases(root, cases) {
+  function renderProfileSelector(root) {\n    const select = root.querySelector("[data-tax-profile-select]");\n    const profiles = listTaxProfiles();\n    select.replaceChildren(...profiles.map(profile => new Option(profile.name, profile.id)));\n    select.value = activeProfileId;\n  }\n\n  function renderAnnualityCases(root, cases) {
     const status = root.querySelector("[data-tax-case-status]");
     status.textContent = cases.length ? "Fascicoli già creati: " + cases.map(item => item.taxYear).join(", ") + ". Seleziona un anno per aprirlo." : "Non hai ancora creato fascicoli fiscali. Scegli un anno per iniziare.";
   }
@@ -414,7 +415,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       if (selectedLabel) selectedLabel.textContent = "Hai scelto " + method + ". Usa lo stesso metodo quando accedi sul sito dell’Agenzia.";
     }
     const incomeRoot = document.getElementById("taxIncomeMapCard");
-    const annualityRoot = document.getElementById("taxAnnualityCard");
+    const annualityRoot = document.getElementById("taxAnnualityCard");\n    activeProfileId = getActiveTaxProfileId();\n    renderProfileSelector(annualityRoot);
     root.addEventListener("click", event => {
       const reviewToggle = event.target.closest("[data-tax-toggle-review]");
       if (reviewToggle) { const summary = root.querySelector("[data-tax-review-summary]"); summary.hidden = !summary.hidden; reviewToggle.textContent = summary.hidden ? (portalAvailableForYear(activeGuideYear) ? "Mostra le sezioni da rivedere" : "Mostra le risposte salvate") : "Nascondi i dettagli"; return; }
@@ -479,7 +480,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     });
     try {
       const legacyMap = await loadIncomeMap();
-      const cases = await listTaxCases();
+      const cases = await listTaxCases(activeProfileId);
       const currentCase = await getCurrentTaxCase();
       const legacyCount = Object.values(legacyMap.categories).reduce((sum, item) => sum + item.sources.length, 0);
       const legacyMarked = Object.values(legacyMap.categories).some(item => item.relevance !== "unreviewed");
@@ -505,7 +506,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       }
     } catch (error) { annualityRoot.querySelector("[data-tax-case-status]").textContent = error.message; }
     renderIncomeMap(incomeRoot);
-    annualityRoot.querySelector("[data-tax-change-year]").addEventListener("click", () => { annualityRoot.classList.remove("is-active"); for (const selector of ["[data-tax-year-intro]", "[data-tax-year-picker]", "[data-tax-open-case]", ".tax-annuality-note"]) annualityRoot.querySelectorAll(selector).forEach(element => { element.hidden = false; }); annualityRoot.querySelector("[data-tax-change-year]").hidden = true; annualityRoot.querySelector("[data-tax-show-docs]").hidden = true; annualityRoot.querySelector("[data-tax-case-status]").textContent = "Scegli un’altra annualità e apri il relativo fascicolo. I dati restano separati."; const documentRoot = document.getElementById("taxDocumentVault"); if (documentRoot) { documentRoot.classList.remove("tax-advanced-open"); documentRoot.hidden = true; } const docsButton = annualityRoot.querySelector("[data-tax-show-docs]"); if (docsButton) docsButton.textContent = "Ho un documento da aggiungere (facoltativo)"; });
+    annualityRoot.querySelector("[data-tax-profile-select]").addEventListener("change", event => {\n      setActiveTaxProfile(event.target.value);\n      window.location.reload();\n    });\n    annualityRoot.querySelector("[data-tax-profile-create]").addEventListener("click", () => {\n      const input = annualityRoot.querySelector("[data-tax-profile-name]");\n      const status = annualityRoot.querySelector("[data-tax-profile-status]");\n      try { createTaxProfile(input.value); status.textContent = "Profilo creato. Apertura del suo archivio…"; window.location.reload(); }\n      catch (error) { status.textContent = error.message; input.focus(); }\n    });\n    annualityRoot.querySelector("[data-tax-change-year]").addEventListener("click", () => { annualityRoot.classList.remove("is-active"); for (const selector of ["[data-tax-year-intro]", "[data-tax-year-picker]", "[data-tax-open-case]", ".tax-annuality-note"]) annualityRoot.querySelectorAll(selector).forEach(element => { element.hidden = false; }); annualityRoot.querySelector("[data-tax-change-year]").hidden = true; annualityRoot.querySelector("[data-tax-show-docs]").hidden = true; annualityRoot.querySelector("[data-tax-case-status]").textContent = "Scegli un’altra annualità e apri il relativo fascicolo. I dati restano separati."; const documentRoot = document.getElementById("taxDocumentVault"); if (documentRoot) { documentRoot.classList.remove("tax-advanced-open"); documentRoot.hidden = true; } const docsButton = annualityRoot.querySelector("[data-tax-show-docs]"); if (docsButton) docsButton.textContent = "Ho un documento da aggiungere (facoltativo)"; });
     annualityRoot.querySelector("#taxIncomeYear").addEventListener("change", () => {
       if (activeTaxCase && Number(annualityRoot.querySelector("#taxIncomeYear").value) !== activeTaxCase.taxYear) {
         root.hidden = true;
@@ -529,7 +530,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       button.disabled = true;
       try {
         const year = Number(annualityRoot.querySelector("#taxIncomeYear").value);
-        activeTaxCase = await openTaxCase(year);
+        activeTaxCase = await openTaxCase(year, activeProfileId);
         incomeMap = await loadIncomeMap(activeTaxCase.id);
         restoreState(year);
         root.hidden = false;
