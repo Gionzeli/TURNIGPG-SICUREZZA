@@ -142,7 +142,7 @@ jobs:
             const lastRow = taxCard.locator('[data-tax-review-step="4"]');
             assert.match(await lastRow.textContent(), /Risposto: Sì · Da verificare/);
             await taxCard.locator('[data-tax-verify-step="4"]').click();
-            const saved = await taxPage.evaluate(() => JSON.parse(localStorage.getItem("turnigpg.taxAssistant.v1." + (new Date().getFullYear() - 1))));
+            const saved = await taxPage.evaluate(() => JSON.parse(localStorage.getItem("turnigpg.taxAssistant.profile.personal-default." + (new Date().getFullYear() - 1))));
             assert.equal(saved.method, "SPID");
             assert.equal(saved.completed, true);
             assert.deepEqual(Object.keys(saved).sort(), ["answers", "completed", "method", "stepIndex", "verified"]);
