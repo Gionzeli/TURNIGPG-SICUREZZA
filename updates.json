@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.776",
+    "d": "2026-12-26",
+    "t": "Corretto il passaggio alla pagina Altro",
+    "b": "Quando si apre Altro, anche la pagina Informazione professionale viene nascosta correttamente. Le due schermate non si sovrappongono più; contenuti e dati restano invariati."
+  },{
     "v": "3.775",
     "d": "2026-12-26",
     "t": "Navigazione: stato selezionato coerente",
