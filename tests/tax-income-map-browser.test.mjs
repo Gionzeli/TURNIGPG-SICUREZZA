@@ -79,6 +79,7 @@ try {
   await page.getByRole("button", { name: "Apri il fascicolo" }).click();
   await page.getByRole("heading", { name: new RegExp("Quali entrate hai avuto nel " + (taxYear - 1)) }).waitFor({ state: "visible" });
   await page.getByText(/0 fonti inserite/).waitFor({ state: "visible" });
+  await page.locator("[data-tax-change-year]").click();
   await page.locator("#taxIncomeYear").selectOption(String(taxYear));
   await page.getByRole("button", { name: "Apri il fascicolo" }).click();
   await page.getByText(/3 fonti inserite in 2 categorie valutate/).waitFor({ state: "visible" });
