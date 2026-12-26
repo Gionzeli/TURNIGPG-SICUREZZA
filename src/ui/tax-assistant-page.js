@@ -109,7 +109,7 @@ import { listTaxProfiles, getActiveTaxProfileId, setActiveTaxProfile, createTaxP
       #pg_consulente .tax-assistant-review-summary .tax-assistant-verify{justify-self:start;min-height:36px;padding:8px 12px;font-size:12px;background:var(--soft);color:var(--soft-tx)}
       @media(max-width:420px){#pg_consulente .tax-assistant-card{padding:14px}#pg_consulente .tax-assistant-open{width:100%;text-align:center}#pg_consulente .tax-assistant-answers{display:grid;grid-template-columns:1fr}#pg_consulente .tax-assistant-answers button{text-align:left}}
       #pg_consulente .tax-assistant-answers[hidden]{display:none!important}
-      #pg_consulente .tax-income-map{display:none!important;gap:14px;margin-top:14px}.tax-income-map.tax-advanced-open{display:grid!important}#taxDocumentVault{display:none!important}#taxDocumentVault.tax-advanced-open{display:grid!important}
+      #pg_consulente .tax-income-map{display:none!important;gap:14px;margin-top:14px}#pg_consulente .tax-income-map.tax-advanced-open{display:grid!important}#taxDocumentVault{display:none!important}#taxDocumentVault.tax-advanced-open{display:grid!important}
       #pg_consulente .tax-income-category{border:1px solid var(--bd);border-radius:16px;padding:13px;display:grid;gap:9px}
       #pg_consulente .tax-income-category h4{margin:0;font-size:15px}
       #pg_consulente .tax-income-examples{margin:0;color:var(--mu);font-size:12px}
