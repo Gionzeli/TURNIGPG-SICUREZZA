@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.801",
+    "d": "2026-12-26",
+    "t": "Uniformati focus e interazione della tessera di inserimento manuale",
+    "b": "La tessera di inserimento manuale dei turni ora presenta lo stesso contorno di focus da tastiera e lo stesso risalto al passaggio del puntatore delle altre tessere. Funzioni e dati invariati."
+  },
+  {
     "v": "3.800",
     "d": "2026-12-26",
     "t": "Migliorata la leggibilità del calendario Turni",
