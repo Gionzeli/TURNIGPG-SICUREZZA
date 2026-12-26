@@ -77,6 +77,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     style.id = "taxAssistantStyles";
     style.textContent = `
       #pg_consulente .tax-assistant-card{display:grid;gap:15px;margin-top:14px}
+      #pg_consulente .tax-assistant-card[hidden]{display:none!important}
       #pg_consulente .tax-assistant-back{justify-self:start;margin-top:-3px}
 
       #pg_consulente .tax-assistant-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
