@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.796",
+    "d": "2026-12-26",
+    "t": "Uniformate le opzioni del turno allo stile Material 3",
+    "b": "Le caselle Notturno, Domenica, Festivo e Piantonamento ora sono selezioni più chiare, arrotondate e adattate al tema attivo. Registrazione e comportamento invariati."
+  },
+  {
     "v": "3.795",
     "d": "2026-12-26",
     "t": "Adattato lo sfondo delle finestre Turni al tema attivo",
