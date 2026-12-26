@@ -349,7 +349,6 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
       }
     } catch (error) { annualityRoot.querySelector("[data-tax-case-status]").textContent = error.message; }
     renderIncomeMap(incomeRoot);
-    await mountTaxDocumentVault({ after: incomeRoot, getCase: () => activeTaxCase, getIncomeMap: () => incomeMap });
     annualityRoot.querySelector("#taxIncomeYear").addEventListener("change", () => {
       if (activeTaxCase && Number(annualityRoot.querySelector("#taxIncomeYear").value) !== activeTaxCase.taxYear) {
         incomeRoot.hidden = true;
@@ -461,6 +460,11 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     if (completed) renderCompleted(root);
     else renderStep(root);
     mounting = false;
+    // La guida deve essere immediatamente interattiva: il vault documentale è facoltativo e non deve bloccare il primo controllo.
+    mountTaxDocumentVault({ after: incomeRoot, getCase: () => activeTaxCase, getIncomeMap: () => incomeMap }).catch(error => {
+      const status = incomeRoot.querySelector("[data-tax-income-status]");
+      if (status) status.textContent = "Archivio documenti non disponibile in questo momento: " + error.message;
+    });
   }
 
   restoreState();
