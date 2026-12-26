@@ -27,6 +27,7 @@ export function normalizeTaxCase(value) {
     if (typeof value.id !== "string" || !value.id || value.id.length > 100) return null;
     return {
       id: value.id,
+      profileId: typeof value.profileId === "string" && value.profileId ? value.profileId : "personal-default",
       taxYear: year,
       declarationYear: year + 1,
       workflowVersion: 1,
