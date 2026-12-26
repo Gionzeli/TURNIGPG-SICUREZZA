@@ -2510,7 +2510,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.775":"./shift-document-reader.js?v=3.775");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.776":"./shift-document-reader.js?v=3.776");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   fase="riconoscimento locale e preparazione anteprima";
   let o;
@@ -2799,7 +2799,7 @@ function leavePayslipHTML(lp,sourceMonth=""){
  (hasReadableBalance?'<p class="hint">Valori effettivamente leggibili nel cedolino. Le quote annuali e le giornate registrate restano separate.</p>'+ferieRows+permessiRows:'<p class="hint">Il cedolino è presente nell’archivio, ma non contiene valori leggibili per i saldi di ferie o permessi. Nessun saldo viene stimato o inventato.</p>')+'</div>';
 }
 let labourConsultantEngine=null;
-const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.775").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.776").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function labourConsultantPanelHTML(){
  return '<section id="labourConsultantPanel" class="consultant-home">'+
  '<div class="consultant-heading"><div><span class="consultant-kicker">CONTROLLO DEL CEDOLINO</span><h2>Verifica la busta paga</h2><p class="hint">Confronta il cedolino del mese concluso con i turni e i PDF già archiviati. La previsione del mese corrente resta nella sezione Busta paga.</p></div><button type="button" class="consultant-back" data-consultant-home>← Tutte le funzioni</button></div>'+
@@ -2867,7 +2867,7 @@ document.addEventListener("click",async e=>{
    ?archivedPayrollMonths[archivedPayrollMonths.length-1]
    :requestedMonth;
   if(!/^\d{4}-\d{2}$/.test(selectedMonth))throw new Error("Seleziona una competenza valida prima dell'analisi.");
-  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.775");
+  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.776");
   const archived=await withPayrollArchive(async archive=>{
    const docs=await archive.list({month:selectedMonth});
    const entries=await Promise.all(docs.map(async doc=>({doc,extraction:await archive.getExtraction(doc.id)})));
@@ -2892,7 +2892,7 @@ document.addEventListener("click",async e=>{
    try{
     const archivedOriginal=await withPayrollArchive(async archive=>archive.get(archivedPayrollEntry.doc.id));
     if(archivedOriginal?.blob instanceof Blob){
-     const localReader=await import("./local-document-reader.js?v=3.775");
+     const localReader=await import("./local-document-reader.js?v=3.776");
      const reparsed=await localReader.readLocalDocument(archivedOriginal.blob,"p");
      if(reparsed?.summary?.rounding!==null&&reparsed?.summary?.rounding!==undefined){
       archivedPayroll={
