@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.771",
+    "d": "2026-12-26",
+    "t": "Corretta visibilità della mappa delle entrate",
+    "b": "Corretto il selettore grafico che impediva alla mappa delle entrate di apparire nel fascicolo fiscale attivo. La sezione ora si mostra correttamente quando si apre l'annualità. Versione PWA e cache allineate a 3.771."
+  },
+  {
     "v": "3.770",
     "d": "2026-12-26",
     "t": "Mappa delle entrate visibile nel fascicolo fiscale",
