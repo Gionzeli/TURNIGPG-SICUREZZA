@@ -31,21 +31,30 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
   const answers = Object.create(null);
   // Una risposta non equivale a una verifica: questa mappa cambia solo con conferma esplicita dell’utente.
   const verified = Object.create(null);
-  const STORAGE_KEY = "turnigpg.taxAssistant.v1";
+  const LEGACY_STORAGE_KEY = "turnigpg.taxAssistant.v1";
+  let activeGuideYear = null;
+  const storageKeyForYear = year => "turnigpg.taxAssistant.v1." + year;
   let incomeMap = createIncomeMap();
   let activeTaxCase = null;
   function persistState() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({method,stepIndex,completed,answers:{...answers},verified:{...verified}})); } catch (_) {}
+    try { if (activeGuideYear) localStorage.setItem(storageKeyForYear(activeGuideYear), JSON.stringify({method,stepIndex,completed,answers:{...answers},verified:{...verified}})); } catch (_) {}
   }
-  function restoreState() {
+  function restoreState(year) {
+    activeGuideYear = Number(year);
+    method = ""; stepIndex = 0; completed = false;
+    for (const key of Object.keys(answers)) delete answers[key];
+    for (const key of Object.keys(verified)) delete verified[key];
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      const currentKey = storageKeyForYear(activeGuideYear);
+      const raw = localStorage.getItem(currentKey) || (activeGuideYear === new Date().getFullYear() ? localStorage.getItem(LEGACY_STORAGE_KEY) : null);
+      const saved = JSON.parse(raw || "null");
       if (!saved || typeof saved !== "object") return;
       method = ["SPID","CIE","CNS"].includes(saved.method) ? saved.method : "";
       stepIndex = Number.isInteger(saved.stepIndex) && saved.stepIndex >= 0 && saved.stepIndex < STEPS.length ? saved.stepIndex : 0;
       if (saved.answers && typeof saved.answers === "object") for (let i=0;i<STEPS.length;i++) if (ANSWERS.some(([key])=>key===saved.answers[i])) answers[i]=saved.answers[i];
       if (saved.verified && typeof saved.verified === "object") for (let i=0;i<STEPS.length;i++) if (saved.verified[i] === true && answers[i]) verified[i]=true;
       completed = saved.completed === true && stepIndex === STEPS.length - 1 && !!answers[stepIndex];
+      if (raw && !localStorage.getItem(currentKey)) localStorage.setItem(currentKey, JSON.stringify({method,stepIndex,completed,answers:{...answers},verified:{...verified}}));
     } catch (_) {}
   }
 
@@ -126,7 +135,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
 
   function cardMarkup() {
     return `
-      <section id="${ROOT_ID}" class="card tax-assistant-card" aria-labelledby="taxAssistantTitle">
+      <section id="${ROOT_ID}" class="card tax-assistant-card" aria-labelledby="taxAssistantTitle" hidden>
         <div class="tax-assistant-head">
           <div><span class="tax-assistant-kicker">GUIDA ALLA PRECOMPILATA</span>
             <h2 id="taxAssistantTitle">Assistente dichiarazione dei redditi</h2>
@@ -166,12 +175,12 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     const currentYear = new Date().getFullYear();
     const options = Array.from({length: currentYear - 1999}, (_, i) => currentYear - i).map(year => `<option value="${year}"${year === currentYear ? " selected" : ""}>Redditi ${year} · dichiarazione ${year + 1}</option>`).join("");
     return `<section id="taxAnnualityCard" class="card tax-annuality" aria-labelledby="taxAnnualityTitle">
-      <span class="tax-assistant-kicker">ANNO DEI REDDITI</span>
-      <h2 id="taxAnnualityTitle">Scegli l’anno della dichiarazione</h2>
-      <p class="hint">Seleziona l’anno a cui si riferiscono i redditi. Il controllo parte dalla precompilata dell’Agenzia.</p>
+      <span class="tax-assistant-kicker">PRIMO PASSO · ANNO DI RIFERIMENTO</span>
+      <h2 id="taxAnnualityTitle">Da quale anno vuoi partire?</h2>
+      <p class="hint">Prima scegli l’anno dei redditi. Risposte, documenti e controlli resteranno nel fascicolo di quell’anno.</p>
       <label for="taxIncomeYear">Anno dei redditi</label><select id="taxIncomeYear">${options}</select>
-      <button type="button" data-tax-open-case>Apri o crea il fascicolo</button>
-      <p class="tax-annuality-status" data-tax-case-status aria-live="polite">Nessun fascicolo aperto. La scelta dell’anno avviene solo quando premi il pulsante.</p>
+      <button type="button" data-tax-open-case>Inizia con questo anno</button>
+      <p class="tax-annuality-status" data-tax-case-status aria-live="polite">Scegli l’anno e premi «Inizia con questo anno».</p>
       <p class="tax-annuality-note">Molti redditi e molte spese sono già presenti nella precompilata. L’app ti accompagna nel controllo, ma non accede al tuo account e non invia la dichiarazione al posto tuo.</p>
       <button type="button" data-tax-show-docs>Ho un documento da aggiungere (facoltativo)</button>
       <p class="tax-annuality-status" data-tax-legacy-note hidden></p>
@@ -193,7 +202,8 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
   function renderActiveCase(annualityRoot, incomeRoot, cases) {
     const year = activeTaxCase.taxYear;
     annualityRoot.querySelector("#taxIncomeYear").value = String(year);
-    annualityRoot.querySelector("[data-tax-case-status]").textContent = "Fascicolo aperto: redditi " + year + " · dichiarazione " + (year + 1) + ". " + (cases.length - 1) + " altre annualità disponibili.";
+    const otherCases = cases.length - 1;
+    annualityRoot.querySelector("[data-tax-case-status]").textContent = "Fascicolo attivo · Redditi " + year + " / dichiarazione " + (year + 1) + (otherCases ? " · " + otherCases + (otherCases === 1 ? " altro fascicolo archiviato." : " altri fascicoli archiviati.") : ".");
     incomeRoot.hidden = false;
     incomeRoot.querySelector("[data-tax-income-year]").textContent = String(year);
     incomeRoot.querySelector("[data-tax-income-status]").textContent = "Archivio separato per l’anno " + year + ". Le informazioni sono salvate solo su questo dispositivo.";
@@ -340,9 +350,9 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     mounting = true;
     const workspace = document.getElementById("consultantWorkspace");
     if (!workspace || !workspace.parentNode) { mounting = false; return; }
-    workspace.insertAdjacentHTML("afterend", cardMarkup());
-    document.getElementById(ROOT_ID).insertAdjacentHTML("afterend", annualityMarkup());
-    document.getElementById("taxAnnualityCard").insertAdjacentHTML("afterend", incomeMapMarkup());
+    workspace.insertAdjacentHTML("afterend", annualityMarkup());
+    document.getElementById("taxAnnualityCard").insertAdjacentHTML("afterend", cardMarkup());
+    document.getElementById(ROOT_ID).insertAdjacentHTML("afterend", incomeMapMarkup());
     const root = document.getElementById(ROOT_ID);
     if (method) {
       const selectedMethod = root.querySelector(`[data-tax-method="${method}"]`);
@@ -352,8 +362,6 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     }
     const incomeRoot = document.getElementById("taxIncomeMapCard");
     const annualityRoot = document.getElementById("taxAnnualityCard");
-    // Attiva subito la guida: il caricamento dell’archivio locale prosegue separatamente.
-    if (completed) renderCompleted(root); else renderStep(root);
     root.addEventListener("click", event => {
       const verifyButton = event.target.closest("[data-tax-verify-step]");
       if (verifyButton) {
@@ -429,6 +437,13 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
         annualityRoot.querySelector("#taxIncomeYear").value = String(currentCase.taxYear);
         activeTaxCase = currentCase;
         incomeMap = await loadIncomeMap(activeTaxCase.id);
+        restoreState(activeTaxCase.taxYear);
+        root.hidden = false;
+        if (method) {
+          root.querySelector(`[data-tax-method="${method}"]`)?.setAttribute("aria-pressed", "true");
+          root.querySelector(".tax-assistant-selected").textContent = "Hai scelto " + method + ". Usa lo stesso metodo quando accedi sul sito dell’Agenzia.";
+        }
+        if (completed) renderCompleted(root); else renderStep(root);
         renderActiveCase(annualityRoot, incomeRoot, cases);
       } else {
         renderAnnualityCases(annualityRoot, cases);
@@ -437,6 +452,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     renderIncomeMap(incomeRoot);
     annualityRoot.querySelector("#taxIncomeYear").addEventListener("change", () => {
       if (activeTaxCase && Number(annualityRoot.querySelector("#taxIncomeYear").value) !== activeTaxCase.taxYear) {
+        root.hidden = true;
         incomeRoot.hidden = true;
         const documentRoot = document.getElementById("taxDocumentVault");
         if (documentRoot) documentRoot.hidden = true;
@@ -460,6 +476,11 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
         const year = Number(annualityRoot.querySelector("#taxIncomeYear").value);
         activeTaxCase = await openTaxCase(year);
         incomeMap = await loadIncomeMap(activeTaxCase.id);
+        restoreState(year);
+        root.hidden = false;
+        root.querySelectorAll("[data-tax-method]").forEach(el => el.setAttribute("aria-pressed", String(el.dataset.taxMethod === method)));
+        root.querySelector(".tax-assistant-selected").textContent = method ? "Hai scelto " + method + ". Usa lo stesso metodo quando accedi sul sito dell’Agenzia." : "Puoi scegliere il metodo ora oppure direttamente sul portale.";
+        if (completed) renderCompleted(root); else renderStep(root);
         const cases = await listTaxCases();
         renderActiveCase(annualityRoot, incomeRoot, cases);
         renderIncomeMap(incomeRoot);
@@ -504,7 +525,6 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     });
   }
 
-  restoreState();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount, { once: true });
   else mount();
   const observer = new MutationObserver(() => mount());
