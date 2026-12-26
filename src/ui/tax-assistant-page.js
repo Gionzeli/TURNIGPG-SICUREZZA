@@ -65,6 +65,8 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
     style.id = "taxAssistantStyles";
     style.textContent = `
       #pg_consulente .tax-assistant-card{display:grid;gap:15px;margin-top:14px}
+      #pg_consulente .tax-assistant-back{justify-self:start;margin-top:-3px}
+
       #pg_consulente .tax-assistant-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
       #pg_consulente .tax-assistant-kicker{font-size:.7rem;font-weight:800;letter-spacing:.08em;color:var(--pr)}
       #pg_consulente .tax-assistant-head h2{margin:5px 0;font-size:1.25rem}
@@ -128,6 +130,7 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
           </div>
           <span class="tax-assistant-mark" aria-hidden="true">€</span>
         </div>
+        <button type="button" class="tax-assistant-back" data-consultant-home>← Tutte le funzioni</button>
         <div class="tax-assistant-access">
           <h3>Prima di iniziare: come accedi?</h3>
           <p class="hint">Scegli il metodo che possiedi. L'autenticazione avviene soltanto sul sito ufficiale.</p>
