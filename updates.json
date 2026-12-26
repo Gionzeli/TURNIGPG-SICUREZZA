@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.817",
+    "d": "2026-12-26",
+    "t": "Migliorato il contrasto in tutta l’app",
+    "b": "Testi, grigi, pulsanti, campi, bordi e stati sono più leggibili, soprattutto nella modalità notturna. La correzione del contrasto è applicata a tutte le sezioni senza modificare funzioni o dati."
+  },
+  {
     "v": "3.816",
     "d": "2026-12-26",
     "t": "Uniformata Informazione professionale",

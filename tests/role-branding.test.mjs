@@ -52,9 +52,9 @@ test("aprire Altro nasconde anche Informazione professionale, evitando la sovrap
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.816"'));
+  assert.ok(html.includes('const APP_VER="3.817"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.816'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.817'));
 });
 
 
@@ -715,4 +715,13 @@ test("Informazione professionale usa schede Material 3 adattive e controlli acce
  assert.ok(html.includes("#pg_info .info-sector a:focus-visible"));
  assert.ok(html.includes("@media(prefers-reduced-motion:reduce)"));
  assert.ok(html.includes('const APP_VER="3.816"'));
+});
+
+
+test("il contrasto globale migliora in modalità notturna senza cambiare la navigazione approvata", () => {
+  assert.ok(html.includes('--bg:#0B0E14;--card:#171C26;--tx:#F4F6FC;--mu:#D4DBE8;--bd:#68758A;'));
+  assert.ok(html.includes('--sc:#343E50;--sc-tx:#F2F5FC;'));
+  assert.ok(html.includes('button.pri{background:var(--pr);color:var(--pr-tx);border-color:var(--pr);font-weight:750}'));
+  assert.ok(html.includes('input::placeholder,textarea::placeholder{color:var(--mu);opacity:1}'));
+  assert.ok(html.includes('#nav>button.active{color:#E2E8F0}') || html.includes('#nav>button.active,\n:root[data-theme="dark"] #nav>button.pri'));
 });
