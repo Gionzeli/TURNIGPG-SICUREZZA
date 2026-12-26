@@ -113,7 +113,6 @@ jobs:
             await annualityCard.waitFor({ state: "visible", timeout: 10000 });
             const taxCard = taxPage.locator("#taxAssistantCard");
             assert.equal(await taxCard.isHidden(), true, "La guida deve attendere la scelta dell’anno.");
-            await annualityCard.locator("[data-tax-change-year]").click();
             await annualityCard.locator("#taxIncomeYear").selectOption(String(new Date().getFullYear()));
             await annualityCard.locator("[data-tax-open-case]").click();
             await taxCard.waitFor({ state: "visible", timeout: 10000 });
