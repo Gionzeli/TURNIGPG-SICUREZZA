@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.809",
+    "d": "2026-12-26",
+    "t": "Uniformate le finestre Documenti",
+    "b": "Le finestre dell’archivio documenti ora si adattano meglio al tema chiaro o scuro, con sfondo, intestazione e pulsante di chiusura più coerenti e leggibili. Dati e funzioni invariati."
+  },
+  {
     "v": "3.808",
     "d": "2026-12-26",
     "t": "Uniformata la guida iniziale",
