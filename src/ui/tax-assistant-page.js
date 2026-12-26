@@ -148,9 +148,9 @@ import { mountTaxDocumentVault } from "./tax-document-vault.js";
           </div>
         </div>
         <div class="tax-assistant-access">
+          <div data-tax-portal-controls>
           <h3>Prima di iniziare: come accedi?</h3>
           <p class="hint">Scegli il metodo che possiedi. L'autenticazione avviene soltanto sul sito ufficiale.</p>
-          <div data-tax-portal-controls>
           <div class="tax-assistant-methods" role="group" aria-label="Metodo di accesso">
             ${["SPID","CIE","CNS"].map(x=>`<button type="button" data-tax-method="${x}" aria-pressed="false">${x}</button>`).join("")}
           </div>
