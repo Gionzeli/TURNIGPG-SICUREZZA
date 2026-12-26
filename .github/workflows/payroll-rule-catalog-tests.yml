@@ -114,6 +114,7 @@ jobs:
         if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/payroll-ledger-adapter.mjs
       - name: Check HV17 6+1+1 overtime module syntax
+        if: steps.scope.outputs.run == 'true'
         run: node --check src/core/payroll/hv17-6-1-1-overtime.mjs
       - name: Check shift premium engine module syntax
         if: steps.scope.outputs.run == 'true'
