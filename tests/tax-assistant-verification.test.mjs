@@ -41,3 +41,14 @@ test("il vecchio percorso fiscale viene migrato all'anno corrente senza promuove
   assert.ok(source.includes('if (raw && !localStorage.getItem(currentKey)) localStorage.setItem(currentKey'));
   assert.ok(source.includes('saved.verified[i] === true && answers[i]'));
 });
+
+
+test("la schermata attiva è compatta e i dettagli della guida sono nascosti finché richiesti", () => {
+  assert.ok(source.includes('annualityRoot.classList.add("is-active")'));
+  assert.ok(source.includes('data-tax-change-year'));
+  assert.ok(source.includes('data-tax-show-docs>Ho un documento da aggiungere (facoltativo)'));
+  assert.ok(source.includes('data-tax-toggle-review'));
+  assert.ok(source.includes('summary.hidden = !detailsWereOpen'));
+  assert.ok(!source.includes('tax-assistant-mark" aria-hidden="true">€'));
+  assert.ok(source.includes('data-consultant-home>← Torna alle funzioni del Consulente'));
+});
