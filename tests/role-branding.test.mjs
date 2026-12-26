@@ -607,7 +607,7 @@ test("l'intestazione usa in modo uniforme il colore e il contrasto della mansion
 
 
 test("la sezione attiva della navigazione usa il colore adattivo del profilo", () => {
-  assert.ok(html.includes("/* 3.790 — testo grigio chiaro sulla voce selezionata. */"));
+  assert.ok(html.includes("/* 3.790 — stato selezionato della navigazione coordinato al profilo. */"));
   assert.ok(html.includes("#nav>button.pri,"));
   assert.ok(html.includes(".nav-more-panel button[data-p].pri,"));
   assert.ok(html.includes("background:var(--pr)!important;"));
