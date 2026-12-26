@@ -33,7 +33,7 @@ export function setActiveTaxProfile(profileId) {
   return profileId;
 }
 export function createTaxProfile(name) {
-  const clean = String(name || "").trim().replace(/\\s+/g, " ").slice(0, 60);
+  const clean = String(name || "").trim().replace(/\s+/g, " ").slice(0, 60);
   if (clean.length < 2) throw new TypeError("Inserisci un nome di almeno due caratteri.");
   const profiles = listTaxProfiles();
   if (profiles.some(item => item.name.toLocaleLowerCase("it") === clean.toLocaleLowerCase("it"))) throw new TypeError("Esiste già un profilo con questo nome.");
