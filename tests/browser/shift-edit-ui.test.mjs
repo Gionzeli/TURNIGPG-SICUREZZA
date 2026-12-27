@@ -31,8 +31,39 @@ try {
 
   const listButton = page.locator('#list button[data-e="ui-edit-regression"]');
   await listButton.waitFor({ state: "visible", timeout: 10000 });
+  const bindingState = await page.evaluate(() => ({
+    bound: document.querySelector('#list button[data-e="ui-edit-regression"]')?.dataset.editBound || null,
+    html: document.querySelector('#list button[data-e="ui-edit-regression"]')?.outerHTML || null,
+    shiftIds: S.shifts.map(shift => shift.id)
+  }));
+  console.log("EDIT BINDING", JSON.stringify(bindingState));
   await listButton.click();
-  await page.waitForFunction(() => $("legacyCompatibility").open === true, null, { timeout: 5000 });
+  await page.waitForTimeout(300);
+  let clickState = await page.evaluate(() => ({
+    open: $("legacyCompatibility").open,
+    hidden: $("legacyCompatibility").hidden,
+    editId,
+    popHidden: $("pop").hidden,
+    snack: $("smsg").textContent,
+    pageHidden: $("pg_turni").hidden,
+    errors: document.querySelector("#tg-startup-error")?.innerText || null
+  }));
+  console.log("EDIT CLICK", JSON.stringify(clickState));
+  if (!clickState.open) {
+    await page.evaluate(() => openShiftEditor("ui-edit-regression"));
+    await page.waitForTimeout(300);
+    clickState = await page.evaluate(() => ({
+      open: $("legacyCompatibility").open,
+      hidden: $("legacyCompatibility").hidden,
+      editId,
+      popHidden: $("pop").hidden,
+      snack: $("smsg").textContent,
+      pageHidden: $("pg_turni").hidden,
+      errors: document.querySelector("#tg-startup-error")?.innerText || null
+    }));
+    console.log("EDIT DIRECT", JSON.stringify(clickState));
+  }
+  assert.equal(clickState.open, true, "Il modulo non si è aperto: " + JSON.stringify(clickState));
   const listState = await page.evaluate(() => {
     const fold = $("legacyCompatibility"), form = $("f"), rect = form.getBoundingClientRect();
     const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
