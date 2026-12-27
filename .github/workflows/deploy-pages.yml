@@ -12,7 +12,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages-release-validation-3-838
+  group: pages-release-validation-3-839
   cancel-in-progress: true
 
 jobs:
@@ -32,6 +32,9 @@ jobs:
 
       - name: Run role branding regression tests
         run: node --experimental-default-type=module --test tests/role-branding.test.mjs
+
+      - name: Run shift editor overlay regression tests
+        run: node --experimental-default-type=module --test tests/shift-edit-overlay.test.mjs
 
       - name: Run document reader regression tests
         run: node --experimental-default-type=module --test tests/local-document-reader.test.mjs
