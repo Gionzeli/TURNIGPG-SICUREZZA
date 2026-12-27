@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.828",
+    "d": "2026-12-27",
+    "t": "Aggiornamento buono pasto nel calendario e nel mese",
+    "b": "La tariffa unitaria letta dal cedolino viene applicata al parametro personale usato da calendario e riepilogo mensile quando quantità e totale sono coerenti. La verifica contrattuale resta separata e può risultare da verificare; importi non coerenti non modificano il parametro."
+  },
+  {
     "v": "3.827",
     "d": "2026-12-27",
     "t": "Confronto contrattuale del buono pasto GPG Bari-BAT",
