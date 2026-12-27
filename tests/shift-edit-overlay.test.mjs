@@ -12,7 +12,7 @@ test("Modifica turno chiude le finestre sorelle prima di aprire l'editor", async
   const editor = html.slice(start, end);
   assert.match(editor, /const shiftId=String\(id\)/);
   assert.match(editor, /editId=shiftId/);
-  assert.match(editor, /querySelectorAll\("details\\.fold\\[open\\]"\)/);
+  assert.match(editor, /querySelectorAll\("details\.fold\[open\]"\)/);
   assert.match(editor, /if\(fold!==editorFold&&fold\.parentElement===tiles\)fold\.open=false/);
   assert.ok(editor.indexOf("fold.open=false") < editor.indexOf("editorFold.open=true"),
     "le finestre sorelle devono chiudersi prima dell'apertura dell'editor");
