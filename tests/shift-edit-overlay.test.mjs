@@ -75,6 +75,6 @@ test("Il pulsante dal calendario apre il modulo con la data selezionata", async 
   const handler = html.slice(start, end);
   assert.match(handler, /resetForm\(true\)/);
   assert.match(handler, /editorFold\.open=true/);
-  assert.match(handler, /$("date")\.value=date/);
+  assert.match(handler, /\$\("date"\)\.value=date/);
   assert.ok(handler.indexOf("editorFold.open=true") < handler.indexOf('scrollIntoView'));
 });
