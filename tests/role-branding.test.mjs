@@ -61,9 +61,9 @@ test("versione visualizzata e registrazione service worker sono allineate", () =
 
 
 
-test("Modifica turno apre il modulo e lo porta a schermo dopo aver chiuso il dettaglio", () => {
+test("Modifica turno apre il modulo tramite il gestore delegato", () => {
   const start = html.indexOf("function openShiftEditor(id){");
-  const end = html.indexOf("\nfunction bindShiftEditButtons", start);
+  const end = html.indexOf("\nfunction dispatchShiftEdit", start);
   assert.notEqual(start, -1, "funzione Modifica turno mancante");
   assert.notEqual(end, -1, "fine della funzione Modifica turno non trovata");
   const editor = html.slice(start, end);
@@ -73,8 +73,11 @@ test("Modifica turno apre il modulo e lo porta a schermo dopo aver chiuso il det
   assert.ok(closeDetails >= 0, "dettaglio calendario non chiuso");
   assert.ok(scrollEditor > closeDetails, "il modulo deve essere portato a schermo dopo la chiusura del dettaglio");
   assert.ok(!editor.includes("editorFold.style.display"), "non forzare display: deve restare attivo il layout CSS della tessera");
-  assert.ok(html.includes('bindShiftEditButtons($("list"));'), "pulsanti Modifica dell’elenco non collegati");
-  assert.ok(html.includes('bindShiftEditButtons($("popc"));'), "pulsanti Modifica del calendario non collegati");
+  assert.ok(html.includes("function dispatchShiftEdit(event,button)"), "dispatcher Modifica mancante");
+  assert.ok(html.includes('#list button[data-e]'), "pulsanti Modifica dell’elenco non gestiti");
+  assert.ok(html.includes('#popc button[data-e]'), "pulsanti Modifica del calendario non gestiti");
+  assert.ok(html.includes("dispatchShiftEdit(e,tg)"), "gestore delegato non inoltra Modifica");
+  assert.ok(!html.includes("bindShiftEditButtons"), "non devono restare listener diretti duplicati");
 });
 
 test("il sistema grafico condiviso uniforma superfici e stati di accessibilità", () => {
