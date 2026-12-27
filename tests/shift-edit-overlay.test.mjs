@@ -55,3 +55,26 @@ test("Il salvataggio in modifica conserva l'ID e sostituisce il turno esistente"
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /const previous=editId\?cloneData\(S\.shifts\.find\(x=>x\.id===editId\)\):null;if\(editId\)S\.shifts=S\.shifts\.map\(x=>x\.id===editId\?s:x\);else S\.shifts\.push\(s\)/);
 });
+
+
+test("Il campo Data resta visibile e separato dall'indirizzo nel modulo turno", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /<div class="date-field"><label for="date">Data del turno<\/label><input type="date" id="date" required><\/div>/);
+  assert.match(html, /<div class="address-field"><label for="address">Indirizzo del servizio/);
+  assert.match(html, /\.date-field\{grid-column:1;grid-row:2\}/);
+  assert.match(html, /\.address-field\{grid-column:1\/-1;grid-row:3\}/);
+  assert.doesNotMatch(html, /<div style="grid-column:1\/3"><label for="address">/);
+});
+
+test("Il pulsante dal calendario apre il modulo con la data selezionata", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const start = html.indexOf('$("calAddDay").onclick=()=>{');
+  const end = html.indexOf('\n}', start);
+  assert.notEqual(start, -1, "azione Aggiungi / modifica giornata mancante");
+  assert.notEqual(end, -1, "chiusura gestore calendario mancante");
+  const handler = html.slice(start, end);
+  assert.match(handler, /resetForm\(true\)/);
+  assert.match(handler, /editorFold\.open=true/);
+  assert.match(handler, /\$\("date"\)\.value=date/);
+  assert.ok(handler.indexOf("editorFold.open=true") < handler.indexOf('scrollIntoView'));
+});

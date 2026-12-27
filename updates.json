@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.841",
+    "d": "2026-12-27",
+    "t": "Data visibile e modifica dal calendario corretta",
+    "b": "Il campo Data del turno ha una posizione dedicata e non viene più coperto dall’indirizzo. Dal calendario, Aggiungi / modifica giornata apre il modulo con la data selezionata già impostata."
+  },{
     "v": "3.840",
     "d": "2026-12-27",
     "t": "Reso diretto il comando Modifica dei turni",
