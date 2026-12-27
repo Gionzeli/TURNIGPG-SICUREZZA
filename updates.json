@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.826",
+    "d": "2026-12-27",
+    "t": "Riconoscimento buoni pasto indipendente dall'intestazione aziendale",
+    "b": "Il lettore riconosce l'ordine delle colonne della voce buoni pasto dalla posizione dell'unità GG. La tariffa da 2,00 € viene così individuata anche quando il nome dell'azienda non è stato letto; il valore viene applicato solo se quantità e totale coincidono."
+  },
+  {
     "v": "3.825",
     "d": "2026-12-27",
     "t": "Navigazione tra le competenze nel Consulente",
