@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.829",
+    "d": "2026-12-27",
+    "t": "Corregge la modifica dei turni dal calendario e dall'elenco",
+    "b": "Nel dettaglio del giorno del calendario sono disponibili i comandi Modifica ed Elimina per ogni turno. Gli stessi comandi usano il gestore condiviso con l'elenco dei turni, aprendo il modulo sulla voce selezionata e mantenendo l'identificativo del turno."
+  },
+  {
     "v": "3.828",
     "d": "2026-12-27",
     "t": "Aggiornamento buono pasto nel calendario e nel mese",
