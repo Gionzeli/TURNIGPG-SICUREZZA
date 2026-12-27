@@ -772,7 +772,24 @@ test("il Consulente permette di scorrere i cedolini archiviati e controlla il me
   assert.ok(!html.includes("archivedPayrollMonths[archivedPayrollMonths.length-1]"));
 });
 
-test("Modifica turno è collegato direttamente ai pulsanti di elenco e calendario",()=>{assert.ok(html.includes("function openShiftEditor(id)"));assert.ok(html.includes('editorFold.hidden=false'));assert.ok(html.includes('editorFold.style.visibility="visible"'));assert.ok(html.includes('requestAnimationFrame(()=>{if(editorBody)editorBody.scrollTop=0;})'));assert.ok(html.includes("function bindShiftEditButtons(root)"));assert.ok(html.includes('button.addEventListener("click",event=>'));assert.ok(html.includes('bindShiftEditButtons($("list"))'));assert.ok(html.includes('bindShiftEditButtons($("popc"))'));assert.ok(html.includes("if(!tg||tg.dataset.e)return"));assert.ok(html.includes('APP_VER="3.838"'));});
+test("Modifica turno è collegato ai pulsanti e rende visibile il modulo",()=>{
+ const start=html.indexOf("function openShiftEditor(id){");
+ const end=html.indexOf("\nfunction bindShiftEditButtons",start);
+ assert.ok(start>=0&&end>start);
+ const editor=html.slice(start,end);
+ assert.ok(editor.includes("editorFold.hidden=false"));
+ assert.ok(editor.includes("editorFold.open=true;"));
+ assert.ok(!editor.includes("editorFold.style.display"));
+ assert.ok(!editor.includes('editorFold.style.visibility="visible"'));
+ assert.ok(editor.includes('form.scrollIntoView({behavior:"smooth",block:"start"});'));
+ assert.ok(editor.indexOf('if(pop)pop.hidden=true;')<editor.indexOf('form.scrollIntoView({behavior:"smooth",block:"start"});'));
+ assert.ok(html.includes("function bindShiftEditButtons(root)"));
+ assert.ok(html.includes('button.addEventListener("click",event=>'));
+ assert.ok(html.includes('bindShiftEditButtons($("list"));'));
+ assert.ok(html.includes('bindShiftEditButtons($("popc"));'));
+ assert.ok(html.includes("if(!tg||tg.dataset.e)return"));
+ assert.ok(html.includes('APP_VER="3.838"'));
+});
 
 test("Busta paga scorre i soli cedolini archiviati e mostra il mese selezionato",()=>{
  assert.ok(html.includes('data-payslip-month-step="-1"'));
