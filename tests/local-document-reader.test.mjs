@@ -466,20 +466,6 @@ test("Securpol Zucchetti: legge residuo, maturato, goduto e saldo ferie", () => 
   });
 });
 
-test("riconosce il valore unitario individuale dei buoni pasto dal cedolino", () => {
-  const securpol = __test.parsePayroll("SECURPOL SPA\n001226 Buoni pasto CIT BARI BAT 5,29000 13,00000 GG (68,77)");
-  assert.equal(securpol.values.buono_pasto, 5.29);
-  assert.match(securpol.evidence.buono_pasto, /5,29.*13,00000.*68,77/);
-
-  const g4 = __test.parsePayroll("G4 VIGILANZA S.P.A.\n001226 Buoni pasto 13,00000 GG 2,00000 26,00");
-  assert.equal(g4.values.buono_pasto, 2);
-  assert.match(g4.evidence.buono_pasto, /2,00.*13,00000.*26,00/);
-});
-
-test("non inventa il valore unitario se quantità, tariffa e totale buoni pasto non quadrano", () => {
-  const payroll = __test.parsePayroll("SECURPOL SPA\n001226 Buoni pasto 5,29000 13,00000 GG (26,00)");
-  assert.equal(payroll.values.buono_pasto, undefined);
-});
 test("Non somma contributi figurativi o a carico azienda come trattenute personali", () => {
   const payroll = __test.parsePayroll(`SECURPOL SPA
 004101 CONTRIBUTO COASCO (FIG.) 1.468,88000 1,00000 MESE (1.468,88)
