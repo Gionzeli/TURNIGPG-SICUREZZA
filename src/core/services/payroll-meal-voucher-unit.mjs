@@ -1,10 +1,10 @@
 const parseMoney = value => {
   if (value === null || value === undefined || value === "") return null;
-  const raw = String(value).trim().replace(/[€\\s\\u00a0]/g, "").replace(/EUR/gi, "");
+  const raw = String(value).trim().replace(/[€\s\u00a0]/g, "").replace(/EUR/gi, "");
   if (!raw) return null;
   const normalized = raw.includes(",")
-    ? raw.replace(/\\./g, "").replace(",", ".")
-    : /^[-+]?\\d{1,3}(?:\\.\\d{3})+$/.test(raw) ? raw.replace(/\\./g, "") : raw;
+    ? raw.replace(/\./g, "").replace(",", ".")
+    : /^[-+]?\d{1,3}(?:\.\d{3})+$/.test(raw) ? raw.replace(/\./g, "") : raw;
   const number = Number(normalized);
   return Number.isFinite(number) ? Math.round(number * 100) / 100 : null;
 };
@@ -15,7 +15,7 @@ const parseMoney = value => {
  * total as the value of one voucher.
  */
 export function extractPayrollMealVoucherUnit(items) {
-  const rows = (Array.isArray(items) ? items : []).filter(item => /\\bbuoni\\s+pasto\\b/i.test(String(item?.label || "")));
+  const rows = (Array.isArray(items) ? items : []).filter(item => /\bbuoni\s+pasto\b/i.test(String(item?.label || "")));
   if (!rows.length) return { value: null, evidence: null, reason: "Voce buoni pasto non rilevata." };
   const reconciled = rows.map(item => {
     const unit = parseMoney(item.base);
