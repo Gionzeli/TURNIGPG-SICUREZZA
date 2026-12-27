@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.821",
+    "d": "2026-12-27",
+    "t": "Tutela dei turni reali durante la correzione del riepilogo",
+    "b": "Rafforzata la migrazione del riepilogo: le registrazioni con orari e durata vengono ripristinate come turni anche se la precedente migrazione le aveva riclassificate come riposi. La correzione rimuove i soli marcatori automatici e non elimina postazione, orari o durata. Restano escluse le date personali dal calcolo automatico."
+  },
+  {
     "v": "3.820",
     "d": "2026-12-27",
     "t": "Correzione del riepilogo giorni lavorati",
