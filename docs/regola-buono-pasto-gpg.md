@@ -1,49 +1,56 @@
-# Regola buono pasto — GPG
+# Buono pasto GPG — Contratto Integrativo Provinciale Bari-BAT
 
-Stato: specifica funzionale da integrare e testare nel motore economico. Non è ancora attiva nella PWA pubblicata.
+Stato: fonte contrattuale primaria individuata e archiviata nel dossier documentale. La regola deve essere applicata dal motore soltanto quando il profilo individuale e le condizioni contrattuali risultano documentati; non modificare retroattivamente cedolini o dati già archiviati.
 
-## Regola richiesta
+## Fonte primaria
 
-- Il buono pasto è riservato esclusivamente alla sezione contrattuale GPG / vigilanza privata armata.
-- Non attribuirlo a Servizi di sicurezza né a Servizi fiduciari / portierato.
-- Importo di riferimento attuale: **€ 5,29 per giornata di effettivo servizio** (non 5,29 centesimi).
-- È riconosciuto quando la GPG presta effettivamente servizio su una postazione di lavoro.
-- È riconosciuto anche se la prestazione ricade nel giorno classificato come riposo settimanale o riposo compensativo, purché il turno sia effettivamente lavorato e abbia una postazione.
-- Non è riconosciuto per ferie, riposo non lavorato, smonto senza prestazione o altre assenze.
-- Massimo un buono per data di servizio, anche in presenza di più turni/postazioni nella stessa giornata. Per i turni notturni a cavallo della mezzanotte, la giornata di servizio è riferita alla data di inizio del turno, salvo diversa regola aziendale documentata.
-- Il valore va mantenuto come parametro con decorrenza, così da poter storicizzare eventuali variazioni future.
+- **Documento:** Contratto Collettivo Integrativo Territoriale/Provinciale di lavoro per i dipendenti degli Istituti di Vigilanza Privata operanti nella città di Bari e nelle province di Bari e BAT.
+- **Sottoscrizione:** 19 ottobre 2017 (il testo riporta anche la precedente copertina del CIP firmato il 26 ottobre 2014).
+- **Articolo rilevante:** art. 16, “Incentivo nuove assunzioni”, pagina contrattuale 15.
+- **Ambito territoriale:** Bari e BAT, ai sensi dell'art. 1.
+- **Editore della copia ufficiale:** EBINVIP.
+- **PDF originale:** https://www.ebinvip.it/files/documenti/contratti/contratti-integrativi-territoriali/cip-bari-2017.pdf
 
-## Anomalia riscontrata nel codice attuale (main)
+## Regola speciale per le nuove assunzioni
 
-Nel file `index.html`:
-1. Il checkbox `has_meal_voucher` è preselezionato e non è condizionato alla sezione GPG.
-2. Il calcolo usa il flag manuale `s.has_meal_voucher`; se manca o non viene selezionato, il buono non viene conteggiato anche quando il turno è eleggibile.
-3. Il valore predefinito `DEF.buono_pasto` è 0, quindi non applica il valore di riferimento di € 5,29.
-4. La deduplicazione tramite insieme di date evita già più buoni nella stessa data e va conservata.
+L'art. 16 stabilisce che ai nuovi assunti, **sia a tempo determinato sia a tempo indeterminato**, venga corrisposto un buono pasto di **€ 2,00 per ogni giorno di effettiva presenza**, sino al **18° mese di servizio compreso**.
 
-## Regola di eleggibilità da implementare
+La disposizione è collegata alla disciplina delle nuove assunzioni dell'art. 16. Il testo precisa che non sono considerate nuove assunzioni, ai fini di tale articolo, quelle avvenute in regime di cambio appalto. Il testo richiama inoltre l'anzianità di servizio nel settore per la gradualità degli istituti previsti dagli artt. 23 e 24: il Consulente non deve inventare una data iniziale o una anzianità non documentata.
 
-Una prestazione genera il diritto al buono se e solo se:
-- `S.profile.section === "vigilanza_armata"`;
-- il tipo è una prestazione effettiva di lavoro (inclusi turno ordinario, turno svolto nel riposo settimanale e turno svolto nel riposo compensativo);
-- le ore lavorate sono maggiori di zero;
-- è presente una postazione di lavoro valorizzata.
+### Applicazione nel Consulente
 
-Il diritto non deve dipendere da un checkbox manuale per ogni turno. La UI deve mostrare il riconoscimento automatico e spiegare che si applica soltanto alle GPG. Il calcolo deve deduplicare per data di servizio.
+Per il perimetro di questa applicazione, la regola di € 2,00 va proposta al profilo GPG soltanto quando risultano verificati:
+1. istituto/rapporto ricadente nell'ambito della vigilanza privata del CIP Bari-BAT;
+2. territorio contrattuale Bari o BAT;
+3. nuova assunzione effettiva, con data di assunzione documentata;
+4. rapporto a tempo determinato o indeterminato;
+5. assenza di una condizione di cambio appalto che escluda la qualifica di nuova assunzione ai sensi dell'art. 16;
+6. giornata di effettiva presenza al lavoro.
 
-## Test obbligatori
+Il limite dei 18 mesi deve essere calcolato dalla data di assunzione documentata. Se la data, il territorio, il tipo di rapporto o l'eventuale cambio appalto non sono disponibili, il valore non va assegnato automaticamente: il Consulente deve mostrare “da verificare”.
 
-1. GPG + turno ordinario con postazione → 1 buono, € 5,29.
-2. GPG + turno lavorato nel riposo settimanale con postazione → 1 buono, € 5,29.
-3. GPG + turno lavorato nel riposo compensativo con postazione → 1 buono, € 5,29.
-4. GPG + due postazioni/turni nella stessa data → 1 solo buono.
-5. GPG + turno senza postazione o senza ore effettive → nessun buono.
-6. GPG + ferie, riposo non lavorato o smonto senza servizio → nessun buono.
-7. Servizi di sicurezza + turno con postazione → nessun buono.
-8. Portierato / servizi fiduciari + turno con postazione → nessun buono.
-9. Turno notturno a cavallo della mezzanotte → un solo buono sulla data di inizio del servizio.
-10. Valore non impostato o pari a zero → applicare il valore di riferimento € 5,29, salvo una diversa decorrenza tariffaria configurata.
+## Distinzione dal ticket generale dell'art. 21
 
-## Verifica retrospettiva
+L'art. 21 disciplina il ticket generale: il testo prevede € 4,00 per giornata di effettiva presenza e il successivo ripristino a € 5,29 dopo 18 mesi dalla decorrenza prevista dall'accordo. L'art. 16 contiene però la disciplina specifica per i nuovi assunti: € 2,00 fino al 18° mese compreso.
 
-Per il cedolino di settembre 2026 è già stato letto un valore buoni pasto di 13 giornate × € 5,29 = € 68,77. Il sistema dovrà confrontare questo dato con le giornate di effettivo servizio GPG su postazione del mese, incluse eventuali prestazioni in giorni di riposo o compensativo. Non si può dichiarare un numero definitivo di giornate mancanti senza eseguire tale confronto sui turni completi e sul criterio aziendale di attribuzione.
+Pertanto **€ 5,29 non è un valore predefinito universale**. Non deve essere assegnato a tutti i collaboratori senza prima verificare il CIP applicabile e la condizione individuale. L'eventuale trattamento di miglior favore o accordo aziendale documentato va conservato e valutato separatamente.
+
+## Lettura del cedolino
+
+Il lettore deve riconoscere la voce anche tramite il codice **007995**, oltre che attraverso le varianti della descrizione (singolare/plurale). Il codice identifica la voce da analizzare, ma da solo non determina la tariffa: il valore atteso deriva dal profilo contrattuale e dall'art. 16 o dall'art. 21, secondo le condizioni individuali.
+
+Il confronto deve usare giornate effettive e importi documentati. Se quantità × tariffa non coincide con il totale del cedolino, segnalare l'anomalia senza sovrascrivere il parametro personale con un valore incerto.
+
+## Avvertenza sulla vigenza
+
+La copia reperita riporta all'art. 24 una decorrenza dal 1° gennaio 2018 al 30 giugno 2020, con rinnovo per uguale durata salvo disdetta nei termini. Prima di trattare la regola come vigente per una specifica competenza successiva, verificare nel repertorio delle fonti se siano intervenuti disdetta, rinnovi, accordi successivi o condizioni aziendali più favorevoli. La presenza del PDF nell'archivio documentale non equivale da sola a una verifica della vigenza per ogni anno e rapporto.
+
+## Test funzionali richiesti
+
+1. Nuova assunzione GPG Bari/BAT a tempo determinato, entro il 18° mese, giornata di effettiva presenza: € 2,00.
+2. Nuova assunzione GPG Bari/BAT a tempo indeterminato, entro il 18° mese, giornata di effettiva presenza: € 2,00.
+3. Dal 19° mese: non applicare automaticamente € 2,00; verificare la disciplina generale e gli eventuali accordi successivi/migliorativi.
+4. Cambio appalto: non classificare automaticamente come nuova assunzione ai fini dell'art. 16.
+5. Territorio diverso da Bari/BAT: non applicare il CIP Bari-BAT.
+6. Data di assunzione o presenze mancanti: stato “da verificare”, senza inventare importi.
+7. Codice cedolino 007995 con descrizione singolare o plurale: identificare la riga e poi confrontarla con la tariffa contrattuale applicabile.
