@@ -747,21 +747,29 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
       source_line: row.source_line ?? null, original_text: row.text.slice(0,2000),
       evidence: row.text.slice(0,240)
     };
-    // Keep source precision and the printed column order: Securpol Zucchetti
-    // prints base/quantity/unit/amount; G4 prints quantity/base/amount.
-    const printedUnit = row.text.match(/\b(ORE|ORE\s+LAVORATE|GG|GIORNI?|MESE|HH)\b/i)?.[1]?.toUpperCase() || null;
+    // La posizione dell'unità GG identifica l'ordine delle colonne anche
+    // quando l'intestazione aziendale non è stata riconosciuta:
+    // G4: quantità · GG · tariffa · totale; Securpol: tariffa · quantità · GG · totale.
+    const printedUnitMatch = row.text.match(/\b(ORE|ORE\s+LAVORATE|GG|GIORNI?|MESE|HH)\b/i);
+    const printedUnit = printedUnitMatch?.[1]?.toUpperCase() || null;
     const printedRate = row.text.match(/(\d{1,3}(?:\.\d{3})*,\d{2,5})\s*%/);
     if (printedRate && amounts.length >= 3) {
       item.base = amounts[0].raw;
       item.rate = printedRate[1] + "%";
+    } else if (printedUnit && amounts.length >= 3 &&
+      amounts[0].index < printedUnitMatch.index && printedUnitMatch.index < amounts[1].index) {
+      item.quantity = amounts[0].raw;
+      item.base = amounts[1].raw;
+      item.unit = printedUnit;
+    } else if (printedUnit && amounts.length >= 3 &&
+      amounts[1].index < printedUnitMatch.index) {
+      item.base = amounts[0].raw;
+      item.quantity = amounts[1].raw;
+      item.unit = printedUnit;
     } else if (/^G4\s+VIGILANZA/i.test(profile.company || "") && amounts.length >= 3) {
       item.quantity = amounts[0].raw;
       item.base = amounts[1].raw;
       if (printedUnit) item.unit = printedUnit;
-    } else if (printedUnit && amounts.length >= 3) {
-      item.base = amounts[0].raw;
-      item.quantity = amounts[1].raw;
-      item.unit = printedUnit;
     }
     // Imponibili e IRPEF lorda sono basi/valori fiscali informativi, non trattenute nette.
     if (/\birpef\s+lorda\b|\bimponibile\s+(?:irpef|magg\s*\/\s*ind)\b/i.test(label)) {
