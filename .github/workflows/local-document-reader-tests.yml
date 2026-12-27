@@ -45,6 +45,8 @@ on:
       - "tests/payroll-absence-evidence.test.mjs"
       - "tests/labour-consultant-engine.test.mjs"
       - "tests/local-document-reader.test.mjs"
+      - "src/core/services/payroll-meal-voucher-unit.mjs"
+      - "tests/meal-voucher-unit.test.mjs"
       - ".github/workflows/local-document-reader-tests.yml"
 jobs:
   checks:
