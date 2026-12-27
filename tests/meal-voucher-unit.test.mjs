@@ -1,6 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { extractPayrollMealVoucherUnit } from "../src/core/services/payroll-meal-voucher-unit.mjs";
+import { __test } from "../local-document-reader.js";
+
+test("collega il parser reale Securpol e G4 al parametro personale", () => {
+  const securpol = __test.parsePayroll("SECURPOL SPA\n001226 Buoni pasto CIT BARI BAT 5,29000 13,00000 GG (68,77)");
+  assert.equal(extractPayrollMealVoucherUnit(securpol.payroll_items).value, 5.29);
+
+  const g4 = __test.parsePayroll("G4 VIGILANZA S.P.A.\n001226 Buoni pasto 13,00000 GG 2,00000 26,00");
+  assert.equal(extractPayrollMealVoucherUnit(g4.payroll_items).value, 2);
+});
 
 test("riconosce 5,29 euro per buono dal cedolino Securpol quando il totale quadrato", () => {
   const result = extractPayrollMealVoucherUnit([{ label: "Buoni pasto CIT BARI BAT", base: "5,29000", quantity: "13,00000", benefit: 68.77 }]);
