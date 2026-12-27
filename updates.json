@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.832",
+    "d": "2026-12-27",
+    "t": "Corregge il comando Modifica nel calendario giornaliero",
+    "b": "Il pulsante Modifica nel dettaglio della giornata ora trasmette l’identificativo reale del turno; il comando apre il modulo sul turno selezionato. Nessuna modifica automatica ai dati."
+  },
+{
     "v": "3.831",
     "d": "2026-12-27",
     "t": "Rende visibile la modifica del singolo turno",
