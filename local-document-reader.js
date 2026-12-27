@@ -890,23 +890,6 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     for (let i=payrollItems.length-1;i>=0;i--) if (geometricLabels.has(payrollItems[i].label)) payrollItems.splice(i,1);
     payrollItems.push(...byLabel.values());
   }
-  // Ricava il valore unitario del buono pasto solo quando quantità, tariffa e totale sono coerenti.
-  const voucherRows = payrollItems.filter(item => /\bbuoni\s+pasto\b/i.test(item.label || ""));
-  const voucherRates = voucherRows.map(item => {
-    const unit = money(item.base), quantity = money(item.quantity), total = Number(item.benefit);
-    if (!(unit > 0) || !(quantity > 0) || !Number.isFinite(total)) return null;
-    const calculated = Math.round(unit * quantity * 100) / 100;
-    return Math.abs(calculated - Math.abs(total)) <= 0.02 ? Math.round(unit * 100) / 100 : null;
-  }).filter(value => value !== null);
-  const distinctVoucherRates = [...new Set(voucherRates.map(value => value.toFixed(2)))];
-  if (distinctVoucherRates.length === 1) {
-    values.buono_pasto = Number(distinctVoucherRates[0]);
-    const row = voucherRows.find(item => money(item.base) === values.buono_pasto);
-    evidence.buono_pasto = "Valore unitario verificato dal cedolino: " +
-      values.buono_pasto.toLocaleString("it-IT", {minimumFractionDigits:2,maximumFractionDigits:2}) +
-      " € × " + String(row?.quantity || "") + " = " +
-      Number(row?.benefit).toLocaleString("it-IT", {minimumFractionDigits:2,maximumFractionDigits:2}) + " €";
-  }
   const seen = new Set();
   const unique = payrollItems.filter(item=>{const key=[item.code,item.label,item.withholding,item.competence].join("|");if(seen.has(key))return false;seen.add(key);return true;});
   const localTaxes = unique
