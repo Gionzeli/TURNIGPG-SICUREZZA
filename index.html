@@ -3920,7 +3920,15 @@ if(kind==="p"){
   return {...item,code:regional?"F09110":municipal?"F09130":code};
  }).filter(item=>!((item.code==="F09110"||item.code==="F09130")&&item.withholding===null&&item.competence===null));
  // Registro di controllo: legge gli stessi dati del parser senza modificarli né salvarli.
- const ledgerModule=await import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.824");
+ const voucherExtractor=await import("./src/core/services/payroll-meal-voucher-unit.mjs?v=3.824");
+  const voucherUnit=voucherExtractor.extractPayrollMealVoucherUnit(payrollItems);
+  if(voucherUnit.value!==null){
+   parsed.buono_pasto=voucherUnit.value;
+   fresh.buono_pasto=voucherUnit.value;
+   o.details={...(o.details||{}),buono_pasto:{source:voucherUnit.evidence}};
+   previewParts.push("Buono pasto €: "+voucherUnit.value.toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2})+" ← "+voucherUnit.evidence);
+  }
+  const ledgerModule=await import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.824");
  const payrollLedger=ledgerModule.adaptParsedPayroll({...o,payroll_items:payrollItems});
  const ledgerMoney=v=>v===null||v===undefined?"non rilevato":Number(v).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
  const ledgerReport=["CONTROLLO REGISTRO CEDOLINO",
