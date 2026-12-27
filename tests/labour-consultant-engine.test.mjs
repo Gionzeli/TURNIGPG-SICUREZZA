@@ -419,7 +419,7 @@ test("keeps a normal PDF shift separate from a user-confirmed worked weekly-rest
     competenceDate: "2026-11-01",
     shifts: [
       { date: "2026-11-13", type: "turno", start_time: "22:00", end_time: "06:00", hours: 8,
-        post: "Farmacia Modugno", rest_role: "weekly_rest", rest_worked: true, cycle_basis: "user_confirmed" },
+        post: "Postazione", rest_role: "weekly_rest", rest_worked: true, cycle_basis: "user_confirmed" },
       { date: "2026-11-14", type: "riposo_compensativo", hours: 0 }
     ]
   });
@@ -535,7 +535,7 @@ test("reconstructs the 6+1+1 cycle after compensatory rest and recognizes the wo
       { date: "2026-09-03", type: "riposo_compensativo", label: "RIPOSO COMPENSATIVO (6+1+1)" },
       { date: "2026-09-10", type: "riposo", label: "TURNO DI RIPOSO", rest_role: "weekly_rest", cycle_basis: "user_confirmed" },
       { date: "2026-09-11", type: "riposo_compensativo", label: "RIPOSO COMPENSATIVO (6+1+1)" },
-      { date: "2026-09-16", type: "turno", start_time: "22:00", end_time: "06:00", post: "Farmacia Modugno" },
+      { date: "2026-09-16", type: "turno", start_time: "22:00", end_time: "06:00", post: "Postazione" },
       { date: "2026-09-17", type: "turno", start_time: "18:00", end_time: "06:00", post: "PS Varco Viale Ennio" },
       { date: "2026-09-18", type: "turno", start_time: "22:00", end_time: "06:00", post: "Psichiatria universitaria" },
       { date: "2026-09-19", type: "riposo_compensativo", label: "RIPOSO COMPENSATIVO (6+1+1)" },
@@ -544,7 +544,7 @@ test("reconstructs the 6+1+1 cycle after compensatory rest and recognizes the wo
       { date: "2026-09-21", type: "turno", start_time: "14:00", end_time: "18:00", post: "Pronto Soccorso Oculistico" },
       { date: "2026-09-22", type: "turno", start_time: "14:00", end_time: "22:00", post: "Psichiatria universitaria" },
       { date: "2026-09-23", type: "turno", start_time: "14:00", end_time: "22:00", post: "Pronto Soccorso Triage" },
-      { date: "2026-09-24", type: "turno", start_time: "18:00", end_time: "06:00", post: "Farmacia Modugno" },
+      { date: "2026-09-24", type: "turno", start_time: "18:00", end_time: "06:00", post: "Postazione" },
       { date: "2026-09-25", type: "turno", start_time: "18:00", end_time: "22:00", post: "Pronto Soccorso Triage" },
       { date: "2026-09-25", type: "turno", start_time: "22:00", end_time: "06:00", post: "PS Varco Viale Ennio" },
       { date: "2026-09-26", type: "turno", start_time: "22:00", end_time: "08:00", post: "U.O. Farmacia" },
@@ -1336,7 +1336,7 @@ test("uses an explicit local as-of time and excludes a future worked-rest shift 
   const shift = {
     date: "2026-12-23", type: "riposo_lavorato",
     start_time: "18:00", end_time: "06:00",
-    rest_worked: true, rest_role: "weekly_rest", post: "Farmacia Modugno"
+    rest_worked: true, rest_role: "weekly_rest", post: "Postazione"
   };
   const before = buildLabourConsultantReport({
     section: "gpg", level: "4", competenceDate: "2026-12-01",
@@ -1407,27 +1407,17 @@ test("compares official gross, withholding and net totals with the previous arch
 test("includes explicitly marked not-enjoyed weekly or compensatory rest in worked time",()=>{const report=buildLabourConsultantReport({section:"gpg",level:"4",competenceDate:"2026-12-01",shifts:[{date:"2026-12-05",type:"riposo",rest_role:"weekly_rest",is_rest_not_enjoyed:true,start_time:"06:00",end_time:"18:00",hours:12},{date:"2026-12-13",type:"riposo_compensativo",rest_role:"compensatory_rest",is_rest_not_enjoyed:true,start_time:"06:00",end_time:"14:00",hours:8}]});assert.equal(report.time.totals.workedMinutes,1200);assert.equal(report.restCycle.totals.weeklyRestWorkedDays,1);assert.equal(report.restCycle.totals.compensatoryRestWorkedDays,1);});
 
 
-test("links the worked weekly rest to the next compensatory rest and exposes Internet research only as a source workflow", () => {
-  const report = buildLabourConsultantReport({
-    section: "gpg",
-    level: "4",
-    competenceDate: "2026-12-22",
-    scheduleSystem: "6+1+1",
-    shifts: [
-      { date: "2026-12-07", type: "turno", start_time: "18:00", end_time: "06:00", hours: 12 },
-      { date: "2026-12-08", type: "turno" },
-      ...["2026-12-09","2026-12-10","2026-12-11","2026-12-12","2026-12-13","2026-12-14"].map(date => ({ date, type: "turno", start_time: "06:00", end_time: "14:00", hours: 8 })),
-      { date: "2026-12-15", type: "turno", start_time: "23:59", end_time: "08:00", hours: 8.02 },
-      { date: "2026-12-16", type: "turno" }
-    ]
-  });
-  assert.equal(report.restCycle.totals.weeklyRestWorkedDays, 2);
-  assert.equal(report.restCycle.totals.compensatoryRestDays, 2);
-  assert.equal(report.workedWeeklyRest.lines[0].workedDate, "2026-12-07");
-  assert.equal(report.workedWeeklyRest.lines[0].recoveryDate, "2026-12-08");
-  assert.equal(report.workedWeeklyRest.lines[1].workedDate, "2026-12-15");
-  assert.equal(report.workedWeeklyRest.lines[1].recoveryDate, "2026-12-16");
-  assert.equal(report.workedWeeklyRest.lines[0].status, "pending_daily_rate");
-  assert.equal(report.referenceLibrary.internetResearch.noAiAgent, true);
-  assert.ok(report.referenceLibrary.internetResearch.links.some(link => link.id === "cnel"));
+test("does not invent worked weekly rests from dates or a generic roster", () => {
+  const report=buildLabourConsultantReport({section:"gpg",level:"4",competenceDate:"2026-12-22",scheduleSystem:"6+1+1",shifts:[
+    {date:"2026-12-07",type:"turno",start_time:"18:00",end_time:"06:00",hours:12},
+    {date:"2026-12-08",type:"turno"},
+    {date:"2026-12-15",type:"turno",start_time:"06:00",end_time:"14:00",hours:8},
+    {date:"2026-12-16",type:"turno"},
+    {date:"2026-12-23",type:"turno",start_time:"18:00",end_time:"06:00",hours:12}
+  ]});
+  assert.equal(report.restCycle.totals.weeklyRestWorkedDays,0);
+  assert.equal(report.restCycle.totals.compensatoryRestDays,0);
+  assert.equal(report.payrollRestQuantityEvidence.explicitWorkedRestDays,0);
+  assert.equal(report.referenceLibrary.internetResearch.noAiAgent,true);
+  assert.ok(report.referenceLibrary.internetResearch.links.some(link=>link.id==="cnel"));
 });

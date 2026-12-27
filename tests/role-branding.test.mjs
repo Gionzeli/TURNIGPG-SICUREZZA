@@ -28,14 +28,13 @@ test("ogni mansione ha loghi piccoli e grandi con il proprio colore", () => {
 });
 
 
-test("il riepilogo ore riconosce il 7 e il 15 come riposi lavorati ed esclude il 17", () => {
+test("il riepilogo non trasforma date di calendario in riposi lavorati", () => {
   const match = html.match(/const isWorkedRestShift=s=>[^;]+;/);
   assert.ok(match, "classificatore delle ore di riposo lavorato mancante");
   const isWorkedRestShift = new Function("return (" + match[0].slice("const isWorkedRestShift=".length, -1) + ")")();
-  assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-07",start_time:"18:00",end_time:"06:00"}), true);
-  assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-15",start_time:"06:00",end_time:"14:00"}), true);
-  assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-17",start_time:"06:00",end_time:"14:00"}), false);
-  assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-17",start_time:"14:00",end_time:"18:00"}), false);
+  for (const date of ["2026-12-07","2026-12-15","2026-12-23"]) assert.equal(isWorkedRestShift({type:"turno",date,start_time:"06:00",end_time:"14:00"}), false);
+  assert.equal(isWorkedRestShift({type:"turno_riposo",date:"2026-12-17"}), true);
+  assert.equal(isWorkedRestShift({type:"turno",date:"2026-12-17",rest_worked:true}), true);
 });
 
 test("applyRole aggiorna anche i loghi grandi di accesso e onboarding", () => {
@@ -52,9 +51,9 @@ test("aprire Altro nasconde anche Informazione professionale, evitando la sovrap
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.818"'));
+  assert.ok(html.includes('const APP_VER="3.820"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.818'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.820'));
 });
 
 
@@ -78,43 +77,26 @@ test("la coerenza tra turni lavorati e causali di riposo viene verificata anche 
   assert.ok(html.includes('["riposo","riposo_compensativo"].includes(x.type)'));
 });
 
-test("il 7 e il 15 sono riposi settimanali; 8 e 16 sono compensativi", () => {
+test("il classificatore applica soltanto le conferme esplicite ricevute", () => {
   const shifts = [
-    { id:"weekly-worked-7", date:"2026-12-07", type:"turno", start_time:"18:00", end_time:"06:00", hours:12 },
-    { id:"compensatory-8", date:"2026-12-08", type:"turno" },
-    ...["09","10","11","12","13","14"].map(day=>({id:"ordinary-"+day,date:"2026-12-"+day,type:"turno",start_time:"06:00",end_time:"14:00",hours:8})),
-    { id:"weekly-worked-15", date:"2026-12-15", type:"turno", start_time:"06:00", end_time:"14:00", hours:8 },
-    { id:"compensatory-16", date:"2026-12-16", type:"turno" },
-    { id:"ordinary-17", date:"2026-12-17", type:"turno", start_time:"06:00", end_time:"14:00", hours:8 },
-    { id:"weekly-worked-23", date:"2026-12-23", type:"turno", start_time:"18:00", end_time:"06:00", hours:12 }
+    {id:"weekly-2",date:"2026-12-02",type:"turno",start_time:"18:00",end_time:"06:00",hours:12},
+    {id:"comp-3",date:"2026-12-03",type:"turno"},
+    ...["04","05","06","07","08","09"].map(day=>({id:"ordinary-"+day,date:"2026-12-"+day,type:"turno",start_time:"06:00",end_time:"14:00",hours:8})),
+    {id:"weekly-10",date:"2026-12-10",type:"turno",start_time:"06:00",end_time:"14:00",hours:8},
+    {id:"comp-11",date:"2026-12-11",type:"turno"}
   ];
-  const classified = classifyGpgRestDays(shifts, {
-    confirmedWeeklyRestDates:["2026-12-07","2026-12-15","2026-12-23"],
-    confirmedCompensatoryRestDates:["2026-12-08","2026-12-16"]
-  });
-  assert.equal(classified.find(item=>item.date==="2026-12-07").rest_role,"weekly_rest");
-  assert.equal(classified.find(item=>item.date==="2026-12-07").rest_worked,true);
-  assert.equal(classified.find(item=>item.date==="2026-12-08").rest_role,"compensatory_rest");
-  assert.equal(classified.find(item=>item.date==="2026-12-08").rest_worked,false);
-  assert.equal(classified.find(item=>item.date==="2026-12-15").rest_role,"weekly_rest");
-  assert.equal(classified.find(item=>item.date==="2026-12-15").rest_worked,true);
-  assert.equal(classified.find(item=>item.date==="2026-12-16").rest_role,"compensatory_rest");
-  assert.equal(classified.find(item=>item.date==="2026-12-16").rest_worked,false);
-  const ordinary17 = classified.find(item=>item.date==="2026-12-17");
-  assert.equal(ordinary17.type,"turno");
-  assert.notEqual(ordinary17.rest_role,"weekly_rest");
-  assert.notEqual(ordinary17.rest_role,"compensatory_rest");
-  assert.equal(ordinary17.rest_worked,undefined);
-  assert.equal(classified.find(item=>item.date==="2026-12-23").rest_role,"weekly_rest");
-  assert.equal(classified.find(item=>item.date==="2026-12-23").rest_worked,true);
+  const classified=classifyGpgRestDays(shifts,{confirmedWeeklyRestDates:["2026-12-02","2026-12-10"],confirmedCompensatoryRestDates:["2026-12-03","2026-12-11"]});
+  assert.equal(classified.find(item=>item.date==="2026-12-02").rest_worked,true);
+  assert.equal(classified.find(item=>item.date==="2026-12-03").rest_role,"compensatory_rest");
+  assert.equal(classified.find(item=>item.date==="2026-12-10").rest_role,"weekly_rest");
+  assert.equal(classified.find(item=>item.date==="2026-12-11").rest_worked,false);
 });
 
-test("il Consulente distingue i riposi lavorati 7, 15 e 23 dai compensativi 8 e 16", () => {
-  const engine = readFileSync(new URL("../src/core/payroll/labour-consultant-engine.mjs", import.meta.url), "utf8");
-  assert.ok(engine.includes('["2026-12-08", "2026-12-16"]'));
-  assert.ok(engine.includes('["2026-12-07", "2026-12-15", "2026-12-23"]'));
-  assert.ok(engine.includes("workedRestHours: Number((workedRestMinutes / 60).toFixed(2))"));
-  assert.ok(engine.includes("scheduledWorkedRestHours: Number((scheduledWorkedRestMinutes / 60).toFixed(2))"));
+test("il Consulente non assegna date di riposo lavorato in modo automatico", () => {
+  const engine=readFileSync(new URL("../src/core/payroll/labour-consultant-engine.mjs",import.meta.url),"utf8");
+  assert.ok(engine.includes("classifyGpgRestDays(serviceClassifiedShifts)"));
+  assert.ok(!engine.includes("confirmedWorkedRestDates"));
+  assert.ok(!/2026-12-(07|08|15|16|23)/.test(engine));
 });
 test("il riepilogo Consulente non mostra differenze di zero minuti", () => {
   assert.ok(html.includes('delta!==0?" ("+(delta>0?"+":"−")+hoursLabel(Math.abs(delta))+")":""'));
@@ -153,8 +135,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.818"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.818"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.820"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.820"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -343,20 +325,19 @@ test("la cronologia normalizza sia il formato nuovo sia quello storico",()=>{
 
 test("la versione 3.708 prevale sulla vecchia 3.7001 nella cronologia",()=>{assert.ok(html.includes("ver=u=>Number(u.v)||0"));assert.ok(html.includes(".sort((x,y)=>ver(y)-ver(x)"));});
 
-test("la migrazione locale rende espliciti i riposi settimanali lavorati del 7, 15 e 23 dicembre", () => {
- assert.ok(html.includes('new Set(["2026-12-07","2026-12-15","2026-12-23"])'));
- assert.ok(html.includes('type:"turno_riposo",rest_role:"weekly_rest",rest_worked:true,is_rest_not_enjoyed:true,cycle_basis:"user_confirmed"'));
- assert.ok(html.includes('updated.post="Farmacia Modugno";updated.address="Modugno";updated.start_time="18:00";updated.end_time="06:00"'));
+test("la migrazione neutralizza soltanto le righe alterate dalla vecchia correzione globale", () => {
+  assert.ok(html.includes("function removeInjectedDecemberWorkedRestEntries(){"));
+  assert.ok(html.includes('row.rest_confirmation_source!=="user"||row.cycle_basis!=="user_confirmed"'));
+  assert.ok(html.includes('row.id==="user-confirmed-2026-12-23-farmacia-modugno"'));
+  assert.ok(!html.includes("applyConfirmedDecemberWorkedRests"));
+  assert.ok(!html.includes("DEC23_SHIFT"));
+  assert.ok(!html.includes("scheduled-compensatory-rest-2026-12-08"));
 });
-
-
 test("il dettaglio dei riposi lavorati non li etichetta come feriali",()=>{
  assert.ok(html.includes('[wk&&!s.is_sunday&&!isWorkedRestShift(s),"📅 Feriale"'));
  assert.ok(html.includes('["Causale del giorno","⏳ Riposo settimanale lavorato · non è un giorno feriale"]'));
 });
-test("il Consulente forza la causale di riposo lavorato per le tre date confermate anche senza orario leggibile",()=>{
- assert.ok(engine.includes('const confirmedWorkedRestDates = competenceDate.startsWith("2026-12") ? ["2026-12-07", "2026-12-15", "2026-12-23"] : []'));
-});
+
 
 
 test("il Consulente mostra sempre i controlli eseguiti e non certifica un verde senza confronti verificati", () => {
@@ -551,7 +532,7 @@ test("le schermate mobili mantengono leggibili dettaglio ore, navigazione e graf
   assert.ok(html.includes('scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"})'));
   assert.ok(html.includes('class="chart-empty"'));
   assert.ok(html.includes('const hasChartData=est.some(v=>Number(v)>0)||real.some(v=>v!=null&&Number(v)>0)'));
-  assert.ok(html.includes('const APP_VER="3.818"'));
+  assert.ok(html.includes('const APP_VER="3.820"'));
 });
 
 test("il PIN resta sbloccato tra schede e viene cancellato solo da Esci", () => {
@@ -570,7 +551,7 @@ test("i controlli secondari di Documenti e Informazione professionale rispettano
   assert.ok(html.includes("#pg_info .info-tabs button.pri{\n  background:var(--pr)!important;"));
   assert.ok(html.includes("#pg_info #infoRefresh{\n  background:var(--pr)!important;"));
   assert.ok(html.includes("#pg_info .news-card .tg{\n  background:var(--soft)!important;"));
-  assert.ok(html.includes('const APP_VER="3.818"'));
+  assert.ok(html.includes('const APP_VER="3.820"'));
 });
 
 
@@ -578,12 +559,12 @@ test("il menu Altro usa superfici e contrasto adattivi Material 3", () => {
   assert.ok(html.includes(".nav-more-panel button[data-p]{\n background:var(--app-tile-surface)!important;"));
   assert.ok(html.includes(".nav-more-panel button[data-p]:before{\n background:var(--soft)!important;"));
   assert.ok(html.includes("outline:3px solid var(--app-focus-ring)!important;"));
-  assert.ok(html.includes('const APP_VER="3.818"'));
+  assert.ok(html.includes('const APP_VER="3.820"'));
 });
 
 test("Material 3 global surface normalization follows theme and role tokens", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(html.includes('APP_VER="3.818"'));
+  assert.ok(html.includes('APP_VER="3.820"'));
   assert.ok(html.includes("3.791 — normalizzazione finale delle superfici"));
   assert.ok(html.includes("background:var(--card)!important"));
   assert.ok(html.includes("main[id^=\"pg_\"] .kpi:nth-child(n)"));
@@ -592,7 +573,7 @@ test("Material 3 global surface normalization follows theme and role tokens", ()
 
 test("Material 3 detail components use adaptive theme tokens", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(html.includes('APP_VER="3.818"'));
+  assert.ok(html.includes('APP_VER="3.820"'));
   assert.ok(html.includes("3.791 — rifinitura adattiva"));
   assert.ok(html.includes("#pg_skill .document-dashboard-tile>span"));
   assert.ok(html.includes("#pg_info .info-sector:nth-child(n)"));
@@ -606,7 +587,7 @@ test("l'intestazione usa in modo uniforme il colore e il contrasto della mansion
   assert.ok(html.includes("/* 3.791 — intestazione principale coerente con la palette della mansione. */"));
   assert.ok(html.includes("header{\n background:var(--pr)!important;"));
   assert.ok(html.includes("header button{\n background:color-mix(in srgb,var(--pr-tx) 14%,transparent)!important;"));
-  assert.ok(html.includes('const APP_VER="3.818"'));
+  assert.ok(html.includes('const APP_VER="3.820"'));
 });
 
 
@@ -616,7 +597,7 @@ test("la sezione attiva della navigazione usa il colore adattivo del profilo", (
   assert.ok(html.includes(".nav-more-panel button[data-p].pri,"));
   assert.ok(html.includes("background:var(--pr)!important;"));
   assert.ok(html.includes("color:#E2E8F0!important;"));
-  assert.ok(html.includes('const APP_VER="3.818"'));
+  assert.ok(html.includes('const APP_VER="3.820"'));
 });
 
 test("l'intestazione blu del cedolino mostra tutte le scritte in bianco pieno", () => {
@@ -625,7 +606,7 @@ test("l'intestazione blu del cedolino mostra tutte le scritte in bianco pieno", 
   assert.ok(html.includes("background:var(--pr)!important;"));
   assert.ok(html.includes("header.payslip-header *"));
   assert.ok(html.includes("-webkit-text-fill-color:#FFFFFF!important;"));
-  assert.ok(html.includes('const APP_VER="3.818"'));
+  assert.ok(html.includes('const APP_VER="3.820"'));
 });
 
 
@@ -634,7 +615,7 @@ test("la barra del mese usa superfici Material 3 e controlli compatti su smartph
   assert.ok(html.includes("#mbar:not([hidden])"));
   assert.ok(html.includes("border-radius:var(--app-radius)"));
   assert.ok(html.includes("#mbar #calendarBatch{grid-column:1/-1}"));
-  assert.ok(html.includes('const APP_VER="3.818"'));
+  assert.ok(html.includes('const APP_VER="3.820"'));
 });
 
 
@@ -643,7 +624,7 @@ test("le opzioni del turno usano selezioni Material 3 senza cambiare i campi", (
   assert.ok(html.includes('main[id="pg_turni"] .wk .chk'));
   assert.ok(html.includes("background:color-mix(in srgb,var(--pr) 9%,var(--card))"));
   assert.ok(html.includes("accent-color:var(--pr)"));
-  assert.ok(html.includes('const APP_VER="3.818"'));
+  assert.ok(html.includes('const APP_VER="3.820"'));
 });
 
 
@@ -652,7 +633,7 @@ test("la scheda di inserimento manuale turni usa superfici Material 3", () => {
   assert.ok(html.includes('main[id="pg_turni"] #f{'));
   assert.ok(html.includes("border-radius:20px"));
   assert.ok(html.includes('main[id="pg_turni"] #f #save'));
-  assert.ok(html.includes('const APP_VER="3.818"'));
+  assert.ok(html.includes('const APP_VER="3.820"'));
 });
 
 
@@ -660,7 +641,7 @@ test("le tessere espandibili Turni hanno stati di focus e hover visibili", () =>
   assert.ok(html.includes("/* 3.799 — stati di interazione accessibili per le tessere espandibili. */"));
   assert.ok(html.includes("summary:focus-visible{outline:3px solid"));
   assert.ok(html.includes("@media(hover:hover)"));
-  assert.ok(html.includes('const APP_VER="3.818"'));
+  assert.ok(html.includes('const APP_VER="3.820"'));
 });
 
 
@@ -669,7 +650,7 @@ test("la tessera di inserimento manuale Turni ha focus e hover coerenti", () => 
   assert.ok(html.includes('#legacyCompatibility>summary:focus-visible{outline:3px solid'));
   assert.ok(html.includes('#legacyCompatibility:not([open]):hover'));
   assert.ok(html.includes('@media(prefers-reduced-motion:reduce)'));
-  assert.ok(html.includes('const APP_VER="3.818"'));
+  assert.ok(html.includes('const APP_VER="3.820"'));
 });
 
 test("il calendario Turni evidenzia giorno corrente e focus accessibile", () => {
@@ -677,7 +658,7 @@ test("il calendario Turni evidenzia giorno corrente e focus accessibile", () => 
   assert.ok(html.includes("button.cd:focus-visible{position:relative"));
   assert.ok(html.includes("button.cd.td{border:2px solid var(--pr)"));
   assert.ok(html.includes("@media(prefers-reduced-motion:reduce)"));
-  assert.ok(html.includes('const APP_VER="3.818"'));
+  assert.ok(html.includes('const APP_VER="3.820"'));
 });
 
 
@@ -686,7 +667,7 @@ test("la pagina Aiuto e condivisione usa superfici Material 3 accessibili", () =
   assert.ok(html.includes("main#pg_support>section.card"));
   assert.ok(html.includes("main#pg_support #support_share_status"));
   assert.ok(html.includes("main#pg_support summary:focus-visible"));
-  assert.ok(html.includes('const APP_VER="3.818"'));
+  assert.ok(html.includes('const APP_VER="3.820"'));
 });
 
 
@@ -695,7 +676,7 @@ test("il pannello Collaboratori usa superfici Material 3 accessibili", () => {
   assert.ok(html.includes("#pg_adm #adm_cards>.card"));
   assert.ok(html.includes("#pg_adm #inviteFold textarea"));
   assert.ok(html.includes("#pg_adm summary:focus-visible"));
-  assert.ok(html.includes('const APP_VER="3.818"'));
+  assert.ok(html.includes('const APP_VER="3.820"'));
 });
 
 
@@ -704,7 +685,7 @@ test("il workspace Turni e cronologia DSM usa superfici Material 3 accessibili",
   assert.ok(html.includes("#dsm-core-workspace-root .dsm-workspace>nav"));
   assert.ok(html.includes('button[aria-pressed="true"]'));
   assert.ok(html.includes("@media(prefers-reduced-motion:reduce)"));
-  assert.ok(html.includes('const APP_VER="3.818"'));
+  assert.ok(html.includes('const APP_VER="3.820"'));
 });
 
 
@@ -714,7 +695,7 @@ test("Informazione professionale usa schede Material 3 adattive e controlli acce
  assert.ok(html.includes("#pg_info .info-feed-toolbar"));
  assert.ok(html.includes("#pg_info .info-sector a:focus-visible"));
  assert.ok(html.includes("@media(prefers-reduced-motion:reduce)"));
- assert.ok(html.includes('const APP_VER="3.818"'));
+ assert.ok(html.includes('const APP_VER="3.820"'));
 });
 
 

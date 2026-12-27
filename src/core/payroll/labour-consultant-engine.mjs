@@ -389,12 +389,9 @@ export function buildLabourConsultantReport({
   );
 
   const serviceClassifiedShifts = section === "gpg" ? classifyHv17GpgServices(shifts) : shifts;
-  // Conferme utente per dicembre 2026: 7 e 15 sono riposi settimanali lavorati; 8 e 16 sono riposi compensativi; dal 17 riparte il blocco dei sei giorni lavorativi. Il 17 resta un turno ordinario.
-  const confirmedWorkedRestDates = competenceDate.startsWith("2026-12") ? ["2026-12-07", "2026-12-15", "2026-12-23"] : [];
-  const confirmedWeeklyRestDates = competenceDate.startsWith("2026-12") ? ["2026-12-07", "2026-12-15", "2026-12-23"] : [];
-  const confirmedCompensatoryRestDates = competenceDate.startsWith("2026-12") ? ["2026-12-08", "2026-12-16"] : [];
+  // Classifica soltanto le causali e le conferme presenti nei dati del collaboratore.
   const restCycle = section === "gpg"
-    ? classifyGpgRestDays(serviceClassifiedShifts, { confirmedWorkedRestDates, confirmedWeeklyRestDates, confirmedCompensatoryRestDates })
+    ? classifyGpgRestDays(serviceClassifiedShifts)
     : [];
   const gpgCycleAnalysis = section === "gpg" ? analyzeGpgSixPlusOnePlusOne(restCycle) : { status: "not_applicable", cycles: [], ambiguousDates: [] };
   // The source PDF can split one calendar day into multiple postazioni.
