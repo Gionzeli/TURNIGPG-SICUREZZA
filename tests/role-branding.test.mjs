@@ -755,4 +755,4 @@ test("il Consulente permette di scorrere i cedolini archiviati e controlla il me
   assert.ok(!html.includes("archivedPayrollMonths[archivedPayrollMonths.length-1]"));
 });
 
-test("la modifica turno è disponibile sia nell'elenco sia nel dettaglio giorno del calendario",()=>{const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");assert.match(html,/data-e=\"\+esc\(s\.id\)\+\"[^>]*aria-label=\"Modifica turno\"/);assert.match(html,/\$\("popc"\)\.onclick=\$\("list"\)\.onclick/);assert.match(html,/editId=id;\$\("type"\)\.value=s\.type;\$\("date"\)\.value=s\.date/);});
+test("la modifica turno è disponibile sia nell'elenco sia nel dettaglio giorno del calendario",()=>{assert.ok(html.includes("data-e=\"'+esc(s.id)+'\" aria-label=\"Modifica turno\""));assert.ok(html.includes('$("popc").onclick=$("list").onclick'));assert.ok(html.includes('editId=id;$("type").value=s.type;$("date").value=s.date'));});
