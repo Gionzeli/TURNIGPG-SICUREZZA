@@ -4817,13 +4817,13 @@ function payrollStatementHTML(c,monthLabel,documentHtml,reconciliationHtml,month
  const taxes=payrollMatchesMonth?storedTaxes:[];
  const attendance=attendanceMatchesMonth?storedAttendance:null;
  const hasPayroll=items.length>0||taxes.length>0;
- const hasDocument=hasPayroll||!!attendance;
+ const hasDocument=hasPayroll||!!attendance||!!doc;
  const period=String(monthOverride||S.month||"");
  const metaLine=[payrollMatchesMonth?(meta.company||"Azienda non identificata"):"Da confermare con il cedolino",payrollMatchesMonth?(meta.cnel||""):"",payrollMatchesMonth&&meta.level?"Livello "+meta.level:""].filter(Boolean);
  const leaveHours=attendance&&attendance.totals&&Number.isFinite(Number(attendance.totals.ferie))?Number(attendance.totals.ferie):null;
  const attendanceLeave=leaveHours!==null?'<div class="payslip-line"><span>Ferie godute da statino presenze</span><b>'+leaveHours.toLocaleString("it-IT",{maximumFractionDigits:2})+' h</b></div>':"";
  const docSection=hasDocument
-  ?'<section class="payslip-real"><div class="payslip-section-title"><span>Documento importato</span><span class="payslip-tag">'+(hasPayroll?"LETTURA REALE":"STATINO")+'</span></div>'+(hasPayroll&&meta.month&&String(meta.month)!==period?'<p class="hint">Cedolino archiviato: competenza '+esc(meta.month)+'. Il riepilogo progressivo sottostante riguarda '+esc(period)+' e resta separato dal cedolino originale.</p>':"")+documentHtml+'</section>'
+  ?'<section class="payslip-real"><div class="payslip-section-title"><span>Documento importato</span><span class="payslip-tag">'+(hasPayroll?"LETTURA REALE":attendance?"STATINO":"PDF ARCHIVIATO")+'</span></div>'+(hasPayroll&&meta.month&&String(meta.month)!==period?'<p class="hint">Cedolino archiviato: competenza '+esc(meta.month)+'. Il riepilogo progressivo sottostante riguarda '+esc(period)+' e resta separato dal cedolino originale.</p>':"")+documentHtml+'</section>'
   :'<section class="payslip-empty"><b>Nessun cedolino originale importato per questa competenza.</b><p>Qui compariranno soltanto le voci lette dal cedolino e i dati dei documenti importati. Il riepilogo dei turni resta disponibile sopra; non viene trasformato in una stima retributiva.</p></section>';
  const fmt=n=>eur(Number(n)||0);
  const reconcile=reconciliationHtml?'<details class="payslip-check"><summary>Confronto turni e statino presenze</summary>'+reconciliationHtml+'</details>':"";
