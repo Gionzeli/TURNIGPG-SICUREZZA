@@ -6,7 +6,7 @@
 <title>Turni GPG</title>
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-src 'self' https: blob:; worker-src 'self' blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
-<meta name="theme-color" content="#155EEF" id="app-theme-color"><link rel="manifest" id="app-manifest" href="manifest-gpg.webmanifest?v=3.824"><link rel="icon" id="app-favicon" type="image/svg+xml" href="icon-gpg.svg?v=3.824"><link rel="apple-touch-icon" id="app-apple-icon" href="icon-gpg-192.png">
+<meta name="theme-color" content="#155EEF" id="app-theme-color"><link rel="manifest" id="app-manifest" href="manifest-gpg.webmanifest?v=3.825"><link rel="icon" id="app-favicon" type="image/svg+xml" href="icon-gpg.svg?v=3.825"><link rel="apple-touch-icon" id="app-apple-icon" href="icon-gpg-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Turni GPG" id="app-short-title"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{--bg:#F3F5FC;--card:#FFFFFF;--tx:#1A1C20;--mu:#44474F;--bd:#C4C6D0;--pr:#0B57D0;--pr-tx:#FFFFFF;--soft:#D3E3FD;--soft-tx:#041E49;--ok:#C4EED0;--ok-tx:#052E12;--warn:#FFE6A8;--warn-tx:#3B2A00;--bad:#F9DEDC;--bad-tx:#410E0B;--sc:#E3E9F7;--sc-tx:#1C2A44;--sh:0 1px 3px rgba(26,28,32,.14),0 1px 2px rgba(26,28,32,.08);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -3248,7 +3248,7 @@ button:disabled,.btnl[aria-disabled="true"]{opacity:.68;cursor:not-allowed}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.824",ADMIN_WA="393923801549";
+const APP_VER="3.825",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -3637,7 +3637,7 @@ $("calendarBatch").onclick=async()=>{
     snack(delivery?.method==="share"?changed.length+" turno/i condivisi come file .ics. Attenzione: non sono ancora in agenda finché non li importi e salvi nel calendario. Al prossimo trasferimento ti chiederò conferma.":changed.length+" turno/i preparati nel file .ics. Aprilo dai Download, scegli il calendario e completa l’importazione: solo dopo compariranno in agenda. Al prossimo trasferimento ti chiederò conferma.");
   }catch(error){snack(error?.message||"Esportazione calendario non riuscita");}
 };
-const skillCalendarExportModulePromise=import("./src/ui/document-calendar-export.js?v=3.824");
+const skillCalendarExportModulePromise=import("./src/ui/document-calendar-export.js?v=3.825");
 const SKILL_CALENDAR_EXPORT_STATE_KEY="tg_skill_calendar_export_state_v1";
 function skillCalendarFingerprint(event){return JSON.stringify({date:event.date,summary:event.summary,description:event.description});}
 $("skillCalendarExport").onclick=async()=>{try{const{createDocumentDeadlineEvents,downloadDocumentCalendarBatch}=await skillCalendarExportModulePromise,events=createDocumentDeadlineEvents(X.skills||[]);if(!events.length){snack("Nessuna scadenza futura da trasferire: registra prima la data di scadenza dei titoli.");return}let state={confirmed:{},pending:{}};try{const saved=JSON.parse(localStorage.getItem(SKILL_CALENDAR_EXPORT_STATE_KEY)||"{}");if(saved&&typeof saved==="object"){state.confirmed=saved.confirmed||{};state.pending=saved.pending||{}}}catch(e){}if(Object.keys(state.pending).length&&window.confirm("Hai già importato nel calendario l’ultimo file delle scadenze? Premi OK se lo hai importato; Annulla se devi ancora farlo.")){state.confirmed={...state.confirmed,...state.pending};state.pending={}}const changed=events.filter(event=>{const ref=state.pending[event.id]||state.confirmed[event.id];return !ref||ref.fingerprint!==skillCalendarFingerprint(event)||!!state.pending[event.id]});if(!changed.length){snack("Calendario già aggiornato: nessuna nuova scadenza da trasferire.");return}if(!window.confirm("Preparo "+changed.length+" promemoria: avvio preparazione un mese prima del termine e consegna azienda 90 giorni prima della scadenza. Continuare?"))return;const entries=changed.map(event=>{const ref=state.pending[event.id]||state.confirmed[event.id],fingerprint=skillCalendarFingerprint(event),sequence=ref?(Number(ref.sequence)||0)+(ref.fingerprint===fingerprint?0:1):0;return{event,sequence,fingerprint}}),delivery=await downloadDocumentCalendarBatch(entries);if(delivery?.cancelled){snack("Condivisione annullata: nessuna scadenza segnata come trasferita.");return}const pending={...state.pending};for(const entry of entries)pending[entry.event.id]={fingerprint:entry.fingerprint,sequence:entry.sequence,exportedAt:new Date().toISOString()};try{localStorage.setItem(SKILL_CALENDAR_EXPORT_STATE_KEY,JSON.stringify({confirmed:state.confirmed,pending}))}catch(e){snack("File creato, ma non ho potuto memorizzare lo stato anti-duplicati. Verifica il calendario prima di ripetere.");return}const st=$("skillCalendarStatus");if(st)st.textContent=delivery?.method==="share"?"File condiviso. Importalo nel calendario del telefono e conferma al prossimo trasferimento.":"File .ics scaricato. Aprilo dai Download, scegli il calendario e completa l’importazione; al prossimo trasferimento ti chiederò conferma.";snack("Scadenze preparate nel file calendario. Importale per attivare gli avvisi del telefono.")}catch(error){const st=$("skillCalendarStatus");if(st)st.textContent=error?.message||"Trasferimento scadenze non riuscito";snack(error?.message||"Trasferimento scadenze non riuscito")}};
@@ -3818,7 +3818,7 @@ function payrollMonthKey(value){
 async function archiveImportedDocument({file,type,month,company,extraction,periodStart=null,periodEnd=null}){
  try{
   const ownerId=await verifiedLocalOwnerId();
-  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.824");
+  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.825");
   const archive=await archiveModule.openPayrollArchive({ownerId});
   let result;
   try{
@@ -3826,7 +3826,7 @@ async function archiveImportedDocument({file,type,month,company,extraction,perio
   }finally{archive.close();}
   let message=result.status==="duplicate"?"PDF già presente nell'archivio":"PDF originale archiviato sul dispositivo";
   try{
-   const requestModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.824");
+   const requestModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.825");
    const requests=await requestModule.openPayrollDocumentRequests({ownerId});
    try{
     const pending=(await requests.list({status:"requested",month})).filter(item=>item.type===type);
@@ -3872,7 +3872,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.824":"./shift-document-reader.js?v=3.824");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.825":"./shift-document-reader.js?v=3.825");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   fase="riconoscimento locale e preparazione anteprima";
   let o;
@@ -3920,7 +3920,7 @@ if(kind==="p"){
   return {...item,code:regional?"F09110":municipal?"F09130":code};
  }).filter(item=>!((item.code==="F09110"||item.code==="F09130")&&item.withholding===null&&item.competence===null));
  // Registro di controllo: legge gli stessi dati del parser senza modificarli né salvarli.
- const voucherExtractor=await import("./src/core/services/payroll-meal-voucher-unit.mjs?v=3.824");
+ const voucherExtractor=await import("./src/core/services/payroll-meal-voucher-unit.mjs?v=3.825");
   const voucherUnit=voucherExtractor.extractPayrollMealVoucherUnit(payrollItems);
   if(voucherUnit.value!==null){
    parsed.buono_pasto=voucherUnit.value;
@@ -3928,7 +3928,7 @@ if(kind==="p"){
    o.details={...(o.details||{}),buono_pasto:{source:voucherUnit.evidence}};
    previewParts.push("Buono pasto €: "+voucherUnit.value.toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2})+" ← "+voucherUnit.evidence);
   }
-  const ledgerModule=await import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.824");
+  const ledgerModule=await import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.825");
  const payrollLedger=ledgerModule.adaptParsedPayroll({...o,payroll_items:payrollItems});
  const ledgerMoney=v=>v===null||v===undefined?"non rilevato":Number(v).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
  const ledgerReport=["CONTROLLO REGISTRO CEDOLINO",
@@ -4168,12 +4168,13 @@ function leavePayslipHTML(lp,sourceMonth=""){
  (current!==null&&current!==undefined?'<div class="row sp leave-current"><span><b>Ferie residue attuali</b></span><b>'+fmt(current)+(ferieUnit?' '+ferieUnit:'')+'</b></div>':"")+
  (hasReadableBalance?'<p class="hint">Valori effettivamente leggibili nel cedolino. Le quote annuali e le giornate registrate restano separate.</p>'+ferieRows+permessiRows:'<p class="hint">Il cedolino è presente nell’archivio, ma non contiene valori leggibili per i saldi di ferie o permessi. Nessun saldo viene stimato o inventato.</p>')+'</div>';
 }
+let consultantSelectedMonth="";
 let labourConsultantEngine=null;
-const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.824").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.825").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function labourConsultantPanelHTML(){
  return '<section id="labourConsultantPanel" class="consultant-home">'+
  '<div class="consultant-heading"><div><span class="consultant-kicker">CONTROLLO DEL CEDOLINO</span><h2>Verifica la busta paga</h2><p class="hint">Confronta il cedolino del mese concluso con i turni e i PDF già archiviati. La previsione del mese corrente resta nella sezione Busta paga.</p></div><button type="button" class="consultant-back" data-consultant-home>← Tutte le funzioni</button></div>'+
- '<section class="consultant-start"><div class="consultant-start-title"><b>Controllo dei documenti</b><span>Usa turni, statino e cedolini già acquisiti. Mostra le differenze da chiarire.</span><p class="hint">Il Consulente usa due archivi distinti: l’archivio delle regole HV17, aggiornabile con ricerche su Internet e verifica delle fonti, e l’archivio locale dei documenti acquisiti (turni, statini e cedolini), da cui ricava i dati e le prove per correggere i conteggi ed eseguire i calcoli. Se un dato o una regola manca, lo segnala senza inventarlo.</p></div><button type="button" id="runLabourConsultant" class="pri consultant-run">CONTROLLA LA BUSTA PAGA</button></section>'+
+ '<section class="consultant-start"><div class="consultant-start-title"><b>Controllo dei documenti</b><span>Usa turni, statino e cedolini già acquisiti. Mostra le differenze da chiarire.</span><p class="hint">Il Consulente usa due archivi distinti: l’archivio delle regole HV17, aggiornabile con ricerche su Internet e verifica delle fonti, e l’archivio locale dei documenti acquisiti (turni, statini e cedolini), da cui ricava i dati e le prove per correggere i conteggi ed eseguire i calcoli. Se un dato o una regola manca, lo segnala senza inventarlo.</p></div><div class="consultant-month-picker" aria-label="Selezione della competenza da controllare"><label for="archiveMonthFilter">Mese della busta paga da controllare</label><div class="consultant-month-controls"><button type="button" id="consultantMonthPrev" data-consultant-month-step="-1" aria-label="Competenza precedente" title="Competenza precedente">←</button><input id="archiveMonthFilter" type="month" value="'+esc(consultantSelectedMonth||S.month)+'"><button type="button" id="consultantMonthNext" data-consultant-month-step="1" aria-label="Competenza successiva" title="Competenza successiva">→</button></div><p id="consultantMonthStatus" class="hint" aria-live="polite">Le frecce scorrono i mesi per cui è archiviato un cedolino.</p></div><button type="button" id="runLabourConsultant" class="pri consultant-run">CONTROLLA LA BUSTA PAGA</button></section>'+
  '<div id="labourConsultantResult" aria-live="polite" class="consultant-result"><div class="consultant-empty"><b>Il quadro dei tuoi guadagni</b><p>Il riepilogo usa le giornate e i documenti registrati.</p></div></div>'+
  '</section>';
 }
@@ -4224,20 +4225,9 @@ document.addEventListener("click",async e=>{
  const button=e.target.closest&&e.target.closest("#runLabourConsultant");if(!button)return;
  const out=$("labourConsultantResult");button.disabled=true;out.textContent="Analisi in corso…";
  try{
-  const requestedMonth=$("archiveMonthFilter")?.value||S.month;
-  // Se il filtro è rimasto sul mese corrente, il controllo a consuntivo
-  // parte dall'ultimo cedolino archiviato di un mese già concluso.
-  const archivedPayrollMonths=await withPayrollArchive(async archive=>(await archive.list({type:"cedolino"}))
-   .map(doc=>String(doc.month||""))
-   .filter(month=>/^\d{4}-(0[1-9]|1[0-2])$/.test(month)&&month<S.month)
-   .sort());
-  // Il Consulente controlla sempre l'ultimo cedolino archiviato di un mese concluso.
-  // Non lascia che un filtro rimasto su una competenza vecchia selezioni un mese errato.
-  const selectedMonth=archivedPayrollMonths.length
-   ?archivedPayrollMonths[archivedPayrollMonths.length-1]
-   :requestedMonth;
+  const selectedMonth=$("archiveMonthFilter")?.value||consultantSelectedMonth||S.month;
   if(!/^\d{4}-\d{2}$/.test(selectedMonth))throw new Error("Seleziona una competenza valida prima dell'analisi.");
-  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.824");
+  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.825");
   const archived=await withPayrollArchive(async archive=>{
    const docs=await archive.list({month:selectedMonth});
    const entries=await Promise.all(docs.map(async doc=>({doc,extraction:await archive.getExtraction(doc.id)})));
@@ -4262,7 +4252,7 @@ document.addEventListener("click",async e=>{
    try{
     const archivedOriginal=await withPayrollArchive(async archive=>archive.get(archivedPayrollEntry.doc.id));
     if(archivedOriginal?.blob instanceof Blob){
-     const localReader=await import("./local-document-reader.js?v=3.824");
+     const localReader=await import("./local-document-reader.js?v=3.825");
      const reparsed=await localReader.readLocalDocument(archivedOriginal.blob,"p");
      if(reparsed?.summary?.rounding!==null&&reparsed?.summary?.rounding!==undefined){
       archivedPayroll={
@@ -4290,16 +4280,17 @@ document.addEventListener("click",async e=>{
    return month>=0?year+"-"+String(month+1).padStart(2,"0"):"";
   };
   const legacyPayrollMatches=monthFromLabel(X.payrollItemsMeta?.month||X.payrollItemsMeta?.payroll_month)===selectedMonth;
+  if(!archivedPayrollEntry&&!legacyPayrollMatches)throw new Error("Per "+selectedMonth+" non è presente un cedolino leggibile in archivio. Scegli un mese con busta paga acquisita.");
   const legacyPayroll=legacyPayrollMatches?{profile:{cnel:X.payrollItemsMeta?.cnel||"HV17",level:X.payrollItemsMeta?.level||S.profile?.level||""},values:{paga_base:S.params?.paga_base??null,scatti:S.params?.scatti??null},attendance:X.payrollAttendance||null,payrollItems:Array.isArray(X.payrollItems)?X.payrollItems:[]}:null;
   let payrollSource=archivedPayroll||legacyPayroll;
-  const monthSupplementModule=await import("./src/core/payroll/consultant-payroll-month-supplement.mjs?v=3.824");
+  const monthSupplementModule=await import("./src/core/payroll/consultant-payroll-month-supplement.mjs?v=3.825");
   const monthSupplements=monthSupplementModule.selectConsultantPayrollMonthSupplements({
    archivedPayroll,legacyMatches:legacyPayrollMatches,
    legacyExtra:{payrollLocalTaxes:X.payrollLocalTaxes,leavePayslip:X.leavePayslip}
   });
   let selectedLocalTaxes=monthSupplements.localTaxes;
   let selectedLeavePayslip=monthSupplements.leave;
-  const shiftSourceMerge=await import("./src/core/payroll/consultant-shift-source-merge.mjs?v=3.824");
+  const shiftSourceMerge=await import("./src/core/payroll/consultant-shift-source-merge.mjs?v=3.825");
   const mergedShiftSources=shiftSourceMerge.mergeConsultantShiftSources(
    S.shifts.filter(s=>s.date&&s.date.startsWith(selectedMonth)),archivedShiftRows.filter(s=>s?.date&&s.date.startsWith(selectedMonth))
   );
@@ -4350,9 +4341,9 @@ document.addEventListener("click",async e=>{
   if(previousPayrollPayload){
    const previousItems=[...(Array.isArray(previousPayrollPayload.payrollItems)?previousPayrollPayload.payrollItems:Array.isArray(previousPayrollPayload.payroll_items)?previousPayrollPayload.payroll_items:[]),...makeLeaveBalanceItems(previousPayrollPayload.leave)];
    const [ledgerAdapter,classifier,absenceModule]=await Promise.all([
-    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.824"),
-    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.824"),
-    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.824")
+    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.825"),
+    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.825"),
+    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.825")
    ]);
    const previousLedger=ledgerAdapter.adaptParsedPayroll({payroll_items:previousItems,summary:previousPayrollPayload.summary||previousPayrollPayload.payrollSummary||previousPayrollPayload.ledger?.summary||null});
    const previousLineAnalysis=classifier.analyzePayrollLines(previousLedger.lines||[]);
@@ -4727,14 +4718,14 @@ document.addEventListener("click",async e=>{
      :"Cedolino, statino e turni del mese non presentano anomalie nei controlli verificabili.";
   const consultantList=items=>items.map(item=>'<li style="display:grid;gap:3px;border-top:1px solid var(--bd);padding:10px 0"><b>'+esc(item.title)+'</b><span style="text-align:left;color:var(--tx);font-weight:500">'+esc(item.detail)+'</span></li>').join("");
   const consultantAuditHtml='<h3>Controlli eseguiti</h3><ul class="consultant-action-list">'+consultantAuditChecks.map(item=>'<li style="display:grid;gap:3px;border-top:1px solid var(--bd);padding:10px 0"><b>'+esc(item.title)+'</b><span style="font-weight:600;color:'+(item.informational?"var(--muted)":item.ok?"#188038":"#9A6700")+'">'+(item.informational?"Informativo":item.ok?"Verificato":"Non verificato / da approfondire")+'</span><span style="color:var(--tx)">'+esc(item.detail)+'</span></li>').join("")+'</ul>';
-  out.innerHTML='<section class="consultant-overview" style="padding:18px;border:1px solid '+consultantDot+';border-radius:18px;background:var(--card)"><div style="display:flex;align-items:center;gap:10px;font-size:20px;font-weight:850;color:'+consultantDot+'"><span aria-hidden="true" style="width:15px;height:15px;flex:none;border-radius:50%;background:'+consultantDot+';display:inline-block"></span>'+consultantTitle+'</div><p style="margin:10px 0;color:var(--tx)">'+esc(consultantMessage)+'</p>'+consultantAuditHtml+((consultantAnomalies.length||consultantReviews.length)?'<h3>Risultati e differenze da chiarire</h3><ul class="consultant-action-list">'+consultantList(consultantAnomalies)+consultantList(consultantReviews)+'</ul>':"")+'</section>';
+  out.innerHTML='<section class="consultant-overview" style="padding:18px;border:1px solid '+consultantDot+';border-radius:18px;background:var(--card)"><div style="display:flex;align-items:center;gap:10px;font-size:20px;font-weight:850;color:'+consultantDot+'"><span aria-hidden="true" style="width:15px;height:15px;flex:none;border-radius:50%;background:'+consultantDot+';display:inline-block"></span>'+consultantTitle+'</div><p class="hint">Competenza controllata: <b>'+esc(selectedMonth)+'</b></p><p style="margin:10px 0;color:var(--tx)">'+esc(consultantMessage)+'</p>'+consultantAuditHtml+((consultantAnomalies.length||consultantReviews.length)?'<h3>Risultati e differenze da chiarire</h3><ul class="consultant-action-list">'+consultantList(consultantAnomalies)+consultantList(consultantReviews)+'</ul>':"")+'</section>';
 
   
  }catch(error){out.textContent="Analisi non completata: "+String(error?.message||error);}
  finally{button.disabled=false;}
 });
 let shiftAttendanceReconciliationModule=null;
-const shiftAttendanceReconciliationReady=import("./src/core/payroll/shift-attendance-reconciliation.mjs?v=3.824").then(m=>{shiftAttendanceReconciliationModule=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const shiftAttendanceReconciliationReady=import("./src/core/payroll/shift-attendance-reconciliation.mjs?v=3.825").then(m=>{shiftAttendanceReconciliationModule=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function shiftAttendanceReconciliationHTML(){
  if(!shiftAttendanceReconciliationModule||!X.payrollAttendance||!Array.isArray(X.payrollAttendance.days)||!X.payrollAttendance.days.length)return "";
  const monthPrefix=String(S.month||"");
@@ -4796,7 +4787,7 @@ function payrollStatementHTML(c,monthLabel,documentHtml,reconciliationHtml){
 let payrollArchiveModule=null;
 async function withPayrollArchive(fn){
  const ownerId=await verifiedLocalOwnerId();
- if(!payrollArchiveModule)payrollArchiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.824");
+ if(!payrollArchiveModule)payrollArchiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.825");
  const archive=await payrollArchiveModule.openPayrollArchive({ownerId});
  try{return await fn(archive)}finally{archive.close()}
 }
@@ -4837,7 +4828,7 @@ async function refreshArchivedLeavePayslip(){
 let payrollRequestsModule=null;
 async function withPayrollRequests(fn){
  const ownerId=await verifiedLocalOwnerId();
- if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.824");
+ if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.825");
  const requests=await payrollRequestsModule.openPayrollDocumentRequests({ownerId});
  try{return await fn(requests)}finally{requests.close()}
 }
@@ -4857,7 +4848,7 @@ async function refreshPayrollRequestPanel(){
 }
 function payrollArchiveManagerHTML(){
  return '<div class="row sp"><div><b>Archivio documenti sul dispositivo</b><p class="hint" style="margin:3px 0">PDF originali e letture restano in questo telefono.</p></div><span class="tg" id="archiveCount">—</span></div>'+
- '<div class="row" style="align-items:end"><div style="flex:1;min-width:130px"><label for="archiveMonthFilter">Competenza</label><input id="archiveMonthFilter" type="month" value="'+esc(S.month)+'"></div><button type="button" id="archiveRefresh" class="pri">Aggiorna</button></div>'+
+ '<div class="row" style="justify-content:flex-end"><button type="button" id="archiveRefresh" class="pri">Aggiorna archivio</button></div>'+
  '<div id="payrollArchiveList" aria-live="polite" class="hint" style="margin-top:10px">Apertura archivio locale…</div>'+
  '<div id="archiveConsultantStatus" class="hint" aria-live="polite" style="margin-top:8px"></div>'+
  '<p class="hint">Puoi scaricare o rimuovere i PDF. La rimozione elimina anche l’estrazione collegata. Per sicurezza crea periodicamente un backup cifrato dell’app.</p>';
@@ -4868,8 +4859,19 @@ async function refreshPayrollArchivePanel(){
  const listNode=$("payrollArchiveList"),countNode=$("archiveCount");if(!listNode)return;
  listNode.textContent="Lettura archivio…";
  try{
-  const month=$("archiveMonthFilter")?.value||null;
-  const docs=await withPayrollArchive(a=>a.list({month}));
+  const month=$("archiveMonthFilter")?.value||consultantSelectedMonth||null;
+  const {docs,months}=await withPayrollArchive(async archive=>{
+   const [filtered,cedolini]=await Promise.all([archive.list({month}),archive.list({type:"cedolino"})]);
+   const available=[...new Set(cedolini.map(doc=>String(doc.month||"")).filter(value=>/^\d{4}-(0[1-9]|1[0-2])$/.test(value)))].sort();
+   return{docs:filtered,months:available};
+  });
+  const monthIndex=months.indexOf(month||"");
+  const previousButton=$("consultantMonthPrev"),nextButton=$("consultantMonthNext"),monthStatus=$("consultantMonthStatus");
+  if(previousButton)previousButton.disabled=monthIndex<=0;
+  if(nextButton)nextButton.disabled=monthIndex<0||monthIndex>=months.length-1;
+  if(monthStatus)monthStatus.textContent=monthIndex<0
+   ?"Nessun cedolino archiviato per il mese selezionato."
+   :(monthIndex+1)+" di "+months.length+" competenze con cedolino archiviato.";
   if(countNode)countNode.textContent=docs.length+" documenti";
   if(!docs.length){listNode.innerHTML='<p class="hint">Nessun PDF archiviato per questa competenza. Importa e conferma i documenti da Turni o Busta paga.</p>';return;}
   const labels={cedolino:"Cedolino",statino:"Statino presenze",turni:"Turni"};
@@ -4893,7 +4895,7 @@ document.addEventListener("submit",async e=>{
 });
 document.addEventListener("click",async e=>{
  const copy=e.target.closest&&e.target.closest("[data-request-copy]");
- if(copy){copy.disabled=true;try{if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.824");const rows=await withPayrollRequests(r=>r.list()),item=rows.find(x=>x.id===copy.dataset.requestCopy);if(!item)throw new Error("Richiesta non trovata.");const message=payrollRequestsModule.missingDocumentMessage(item);try{await navigator.clipboard.writeText(message);snack("Testo della richiesta copiato.");}catch(_){window.prompt("Copia il testo della richiesta:",message);}}catch(error){snack(error?.message||"Impossibile preparare il testo.");}finally{copy.disabled=false;}return;}
+ if(copy){copy.disabled=true;try{if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.825");const rows=await withPayrollRequests(r=>r.list()),item=rows.find(x=>x.id===copy.dataset.requestCopy);if(!item)throw new Error("Richiesta non trovata.");const message=payrollRequestsModule.missingDocumentMessage(item);try{await navigator.clipboard.writeText(message);snack("Testo della richiesta copiato.");}catch(_){window.prompt("Copia il testo della richiesta:",message);}}catch(error){snack(error?.message||"Impossibile preparare il testo.");}finally{copy.disabled=false;}return;}
  const close=e.target.closest&&e.target.closest("[data-request-close]");
  if(close){close.disabled=true;try{await withPayrollRequests(r=>r.update(close.dataset.requestClose,{status:"closed"}));await refreshPayrollRequestPanel();snack("Richiesta chiusa nell’archivio locale.");}catch(error){snack(error?.message||"Chiusura non riuscita.");}finally{close.disabled=false;}return;}
 });
@@ -5045,9 +5047,9 @@ const roleTxt=()=>ROLES[X.role]||"lavoratore a turni di vigilanza, sicurezza o p
 function applyRole(){
  const role=["gpg","sicurezza","portierato"].includes(X.role)?X.role:"gpg";
  const identity={
-  gpg:{label:"Turni GPG",manifest:"manifest-gpg.webmanifest?v=3.824",icon:"icon-gpg.svg?v=3.824",symbol:"#lgm",bigSymbol:"#lg",theme:"#155EEF"},
-  sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.824",icon:"icon-sicurezza.svg?v=3.824",symbol:"#lgm-security",bigSymbol:"#lg-security",theme:"#087A50"},
-  portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.824",icon:"icon-portierato.svg?v=3.824",symbol:"#lgm-portierato",bigSymbol:"#lg-portierato",theme:"#087FA5"}
+  gpg:{label:"Turni GPG",manifest:"manifest-gpg.webmanifest?v=3.825",icon:"icon-gpg.svg?v=3.825",symbol:"#lgm",bigSymbol:"#lg",theme:"#155EEF"},
+  sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.825",icon:"icon-sicurezza.svg?v=3.825",symbol:"#lgm-security",bigSymbol:"#lg-security",theme:"#087A50"},
+  portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.825",icon:"icon-portierato.svg?v=3.825",symbol:"#lgm-portierato",bigSymbol:"#lg-portierato",theme:"#087FA5"}
  }[role];
  const isGpg=role==="gpg";
  document.documentElement.dataset.role=role;
@@ -5144,7 +5146,7 @@ if(!X.onb&&!X.pin)startOnb();
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.11"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
 <script type="module" src="src/ui/tax-assistant-page.js?v=4"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.824-dsm-workspace-material-1").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.825-dsm-workspace-material-1").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
