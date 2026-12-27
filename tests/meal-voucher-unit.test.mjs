@@ -37,3 +37,19 @@ test("non sceglie arbitrariamente se un cedolino contiene tariffe diverse", () =
   assert.equal(result.value, null);
   assert.match(result.reason, /valori unitari diversi/);
 });
+
+test("riconosce il layout G4 dalla posizione di GG anche senza intestazione aziendale", () => {
+  const parsed = __test.parsePayroll("SECURPOL SPA\n001226 Buoni pasto 13,00000 GG 2,00000 26,00");
+  const row = parsed.payroll_items.find(item => /buoni\s+pasto/i.test(item.label));
+  assert.equal(row?.quantity, "13,00000");
+  assert.equal(row?.base, "2,00000");
+  assert.equal(extractPayrollMealVoucherUnit(parsed.payroll_items).value, 2);
+});
+
+test("riconosce il layout Securpol dalla posizione di GG anche senza intestazione aziendale", () => {
+  const parsed = __test.parsePayroll("G4 VIGILANZA S.P.A.\n001226 Buoni pasto CIT BARI BAT 5,29000 13,00000 GG (68,77)");
+  const row = parsed.payroll_items.find(item => /buoni\s+pasto/i.test(item.label));
+  assert.equal(row?.base, "5,29000");
+  assert.equal(row?.quantity, "13,00000");
+  assert.equal(extractPayrollMealVoucherUnit(parsed.payroll_items).value, 5.29);
+});
