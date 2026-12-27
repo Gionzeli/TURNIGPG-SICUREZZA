@@ -225,11 +225,12 @@ test("le ore dei riposi settimanali e compensativi lavorati vengono conteggiate 
   assert.ok(html.includes('["Riposi lavorati",s=>isWorkedRestShift(s)?s._breakdown.totalMinutes:0]'));
 });
 
-test("l'8 dicembre 2026 appare come riposo compensativo anche se manca la riga locale", () => {
-  assert.ok(html.includes('iso==="2026-12-08"?[{id:"scheduled-compensatory-rest-2026-12-08"'));
-  assert.ok(html.includes('date==="2026-12-08"?[{id:"scheduled-compensatory-rest-2026-12-08"'));
-  assert.ok(html.includes('type:"riposo_compensativo"'));
+test("un riposo compensativo non viene inventato se manca la registrazione locale", () => {
+  assert.ok(!html.includes("scheduled-compensatory-rest-2026-12-08"));
+  assert.ok(html.includes("const storedList=S.shifts.filter(s=>s.date===date)"));
+  assert.ok(html.includes("const list=storedList.sort"));
 });
+
 
 test("il calendario originale mantiene la griglia a sette colonne", () => {
   assert.ok(html.includes(".cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}"));
