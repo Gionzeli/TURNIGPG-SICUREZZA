@@ -1,12 +1,12 @@
 [
   {
-    "v": "3.834",
+    "v": "3.835",
     "d": "2026-12-27",
     "t": "Collega direttamente i pulsanti Modifica al modulo del turno",
     "b": "Il comando Modifica viene collegato direttamente a ciascun pulsante generato nell’elenco e nel dettaglio del calendario. L’apertura del modulo non dipende più dal gestore generale dei clic. Se il turno o il modulo non sono disponibili, l’app mostra un messaggio invece di non reagire. Nessun turno viene modificato o eliminato automaticamente."
   },
  {
-    "v": "3.834",
+    "v": "3.835",
     "d": "2026-12-27",
     "t": "Collega direttamente i pulsanti Modifica al modulo del turno",
     "b": "Il comando Modifica viene collegato direttamente a ciascun pulsante generato nell’elenco e nel dettaglio del calendario. L’apertura del modulo non dipende più dal gestore generale dei clic. Se il turno o il modulo non sono disponibili, l’app mostra un messaggio invece di non reagire. Nessun turno viene modificato o eliminato automaticamente."
