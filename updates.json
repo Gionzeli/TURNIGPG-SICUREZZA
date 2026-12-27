@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.836",
+    "d": "2026-12-27",
+    "t": "Navigazione tra i cedolini archiviati in Busta paga",
+    "b": "Nella schermata Busta paga puoi passare con le frecce al cedolino precedente o successivo già archiviato. Il riquadro mostra le voci del documento selezionato e il riepilogo dei turni della stessa competenza, senza cambiare il mese generale dell’app o gli altri moduli."
+  },
+  {
     "v": "3.835",
     "d": "2026-12-27",
     "t": "Mostra correttamente il modulo Modifica turno",
