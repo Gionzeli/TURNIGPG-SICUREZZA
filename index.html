@@ -3901,7 +3901,8 @@ if(kind==="p"){
  FIELDS.forEach(([k])=>{const v=parsedResult[k];if(v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v)))parsed[k]=Number(v)});
  const detected=o.profile&&typeof o.profile==="object"?o.profile:{},profileParsed={};
  ["ccnl","section","level","role"].forEach(k=>{if(typeof detected[k]==="string"&&detected[k].trim())profileParsed[k]=detected[k].trim().slice(0,100)});
- if(typeof detected.employmentStartDate==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(detected.employmentStartDate))profileParsed.employmentStartDate=detected.employmentStartDate;\n const seniorityRaw=detected.senioritySteps??detected.seniority_steps;
+ if(typeof detected.employmentStartDate==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(detected.employmentStartDate))profileParsed.employmentStartDate=detected.employmentStartDate;
+ const seniorityRaw=detected.senioritySteps??detected.seniority_steps;
  if(seniorityRaw!==null&&seniorityRaw!==undefined&&String(seniorityRaw).trim()!==""&&Number.isInteger(Number(seniorityRaw))&&Number(seniorityRaw)>=0&&Number(seniorityRaw)<=6)profileParsed.senioritySteps=Number(seniorityRaw);
  const profileLabels={ccnl:"CCNL/CNEL",section:"Sezione",level:"Livello",role:"Mansione",senioritySteps:"Scatti di anzianità"};
  if((!Object.prototype.hasOwnProperty.call(parsed,"paga_base")||parsed.paga_base<=0)&&!(Array.isArray(o.payroll_items)&&o.payroll_items.length)){
