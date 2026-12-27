@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.819",
+    "d": "2026-12-27",
+    "t": "Finestra informazioni turno sempre in primo piano",
+    "b": "Corretta l’apertura della finestra «Informazioni sul turno»: ora viene visualizzata davanti ai pannelli a schermo intero, anche quando i dettagli del calendario sono espansi. La finestra resta utilizzabile in verticale e in orizzontale, con contenuto scorrevole sui display più bassi. Correzione comune a GPG, Sicurezza e Portierato. Nessuna modifica ai turni registrati, ai dati archiviati o ai calcoli."
+  },
+  {
     "v": "3.818",
     "d": "2026-12-26",
     "t": "Guida generale rinnovata e aggiornamento dei quattro mesi",
