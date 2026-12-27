@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.840",
+    "d": "2026-12-27",
+    "t": "Reso diretto il comando Modifica dei turni",
+    "b": "Il tocco su Modifica viene gestito da un unico percorso delegato, valido sia nell’elenco mensile sia nel dettaglio del calendario. Il modulo si apre direttamente senza dipendere da collegamenti separati sui singoli pulsanti; il salvataggio continua a conservare l’ID originale del turno."
+  },
+  {
     "v": "3.839",
     "d": "2026-12-27",
     "t": "Corretto il passaggio dal turno al modulo Modifica",
