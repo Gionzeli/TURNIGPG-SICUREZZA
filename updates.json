@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.830",
+    "d": "2026-12-27",
+    "t": "Corregge i comandi Modifica turno già presenti",
+    "b": "Ripristina la gestione condivisa delle azioni sui turni tramite delega click stabile nei contenitori dell'elenco e del dettaglio calendario. Rimossi i comandi duplicati introdotti nella release precedente; i controlli originali restano gli unici presenti."
+  },
+  {
     "v": "3.829",
     "d": "2026-12-27",
     "t": "Corregge la modifica dei turni dal calendario e dall'elenco",
