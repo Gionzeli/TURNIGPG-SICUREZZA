@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.825",
+    "d": "2026-12-27",
+    "t": "Navigazione tra le competenze nel Consulente",
+    "b": "Nel controllo del cedolino puoi passare con le frecce tra tutti i mesi per cui è archiviata una busta paga. Il controllo usa la competenza selezionata, mostra il mese analizzato e consente di ripetere la verifica senza rileggere o reimportare i documenti."
+  },
+  {
     "v": "3.824",
     "d": "2026-12-27",
     "t": "Riconoscimento del valore unitario dei buoni pasto",
