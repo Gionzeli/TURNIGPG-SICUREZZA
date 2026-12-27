@@ -1,11 +1,11 @@
 [
   {
-    "v": "3.834",
+    "v": "3.835",
     "d": "2026-12-27",
-    "t": "Collega direttamente i pulsanti Modifica al modulo del turno",
-    "b": "Il comando Modifica viene collegato direttamente a ciascun pulsante generato nell’elenco e nel dettaglio del calendario. L’apertura del modulo non dipende più dal gestore generale dei clic. Se il turno o il modulo non sono disponibili, l’app mostra un messaggio invece di non reagire. Nessun turno viene modificato o eliminato automaticamente."
+    "t": "Mostra correttamente il modulo Modifica turno",
+    "b": "Quando si modifica un turno dall’elenco o dal calendario, il pannello di inserimento viene reso esplicitamente visibile e aperto in primo piano. Il dettaglio del giorno viene chiuso dopo aver predisposto il modulo; lo scorrimento viene gestito nel pannello corretto. Nessun turno viene modificato automaticamente."
   },
- {
+  {
     "v": "3.834",
     "d": "2026-12-27",
     "t": "Collega direttamente i pulsanti Modifica al modulo del turno",
