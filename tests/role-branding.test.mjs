@@ -772,9 +772,9 @@ test("il Consulente permette di scorrere i cedolini archiviati e controlla il me
   assert.ok(!html.includes("archivedPayrollMonths[archivedPayrollMonths.length-1]"));
 });
 
-test("Modifica turno è collegato ai pulsanti e rende visibile il modulo",()=>{
+test("Modifica turno usa un solo gestore delegato per elenco e calendario",()=>{
  const start=html.indexOf("function openShiftEditor(id){");
- const end=html.indexOf("\nfunction bindShiftEditButtons",start);
+ const end=html.indexOf("\nfunction dispatchShiftEdit",start);
  assert.ok(start>=0&&end>start);
  const editor=html.slice(start,end);
  assert.ok(editor.includes("editorFold.hidden=false"));
@@ -783,11 +783,12 @@ test("Modifica turno è collegato ai pulsanti e rende visibile il modulo",()=>{
  assert.ok(!editor.includes('editorFold.style.visibility="visible"'));
  assert.ok(editor.includes('form.scrollIntoView({behavior:"smooth",block:"start"});'));
  assert.ok(editor.indexOf('if(pop)pop.hidden=true;')<editor.indexOf('form.scrollIntoView({behavior:"smooth",block:"start"});'));
- assert.ok(html.includes("function bindShiftEditButtons(root)"));
- assert.ok(html.includes('button.addEventListener("click",event=>'));
- assert.ok(html.includes('bindShiftEditButtons($("list"));'));
- assert.ok(html.includes('bindShiftEditButtons($("popc"));'));
- assert.ok(html.includes("if(!tg||tg.dataset.e)return"));
+ assert.ok(html.includes("function dispatchShiftEdit(event,button)"));
+ assert.ok(html.includes('#list button[data-e]'));
+ assert.ok(html.includes('#popc button[data-e]'));
+ assert.ok(html.includes("dispatchShiftEdit(e,tg)"));
+ assert.ok(!html.includes("bindShiftEditButtons"));
+ assert.ok(!html.includes("if(!tg||tg.dataset.e)return"));
  assert.ok(html.includes('APP_VER="3.840"'));
 });
 
