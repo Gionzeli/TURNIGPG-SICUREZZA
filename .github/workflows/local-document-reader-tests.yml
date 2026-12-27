@@ -7,6 +7,7 @@ on:
       - "src/core/privacy/ocr-layout.mjs"
       - "tests/ocr-layout.test.mjs"
       - "tests/browser/shift-pdfjs-import.html"
+      - "tests/browser/shift-edit-ui.test.mjs"
       - "index.html"
       - "sw.js"
       - "src/ui/tax-assistant-page.js"
@@ -194,6 +195,12 @@ jobs:
             await browser.close();
           }
           NODE
+      - name: Test Modifica turno da elenco e calendario in Chromium
+        run: |
+          python3 -m http.server 8001 --bind 127.0.0.1 > /tmp/turni-edit-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          node tests/browser/shift-edit-ui.test.mjs
       - name: Check inline application scripts
         run: |
           python3 - <<'PY'
