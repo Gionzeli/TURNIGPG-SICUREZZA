@@ -1,6 +1,6 @@
 // Archivio documentale HV17: solo regole di lettura generiche, mai dati personali o importi individuali.
 export const DOCUMENT_LEARNING_ARCHIVE = Object.freeze({
- id:"turnigpg-hv17-reference",version:"1.1.6",updated:"2026-12-22",
+ id:"turnigpg-hv17-reference",version:"1.1.7",updated:"2026-12-27",
  scope:{employers:["G4","Securpol"],services:["GPG","servizi di sicurezza","portierato"]},
  contract:{
   cnel:"HV17",validityThrough:"2026-12-31",
@@ -103,6 +103,7 @@ export const DOCUMENT_LEARNING_ARCHIVE = Object.freeze({
    }
   },
   sourceRegister:[
+   {id:"SRC-CIP-BARI-BAT-2017-ART16",publisher:"EBINVIP / parti sociali territoriali Bari-BAT",type:"Contratto integrativo provinciale",topic:"buono pasto GPG nuove assunzioni",rule:"Art. 16: ticket da 2,00 euro per giorno di effettiva presenza per nuove assunzioni a tempo determinato o indeterminato nei primi 18 mesi; cambio appalto escluso salvo specifiche condizioni testuali. Oltre il periodo, non calcolare automaticamente la transizione: segnalare da verificare.",source:"https://www.ebinvip.it/files/documenti/contratti/contratti-integrativi-territoriali/cip-bari-2017.pdf",status:"fonte archiviata; confronto in lettura subordinato a profilo GPG, territorio e data assunzione"},
    {id:"SRC-CNEL-ARCHIVE",publisher:"CNEL",type:"Archivio nazionale contratti collettivi",url:"https://www.cnel.it/Archivio-Contratti",use:"codice alfanumerico unico, testo e accordi depositati"},
    {id:"SRC-TULPS",publisher:"Normattiva",type:"R.D. 18 giugno 1931, n. 773",url:"https://www.normattiva.it/atto/caricaDettaglioAtto?atto.articolo.numero=134&atto.articolo.tipoArticolo=1&atto.codiceRedazionale=031U0773&atto.dataPubblicazioneGazzetta=1931-06-26",use:"TULPS, artt. 133-141, guardie particolari e istituti"},
    {id:"SRC-TULPS-REG",publisher:"Normattiva",type:"R.D. 6 maggio 1940, n. 635",url:"https://www.normattiva.it/atto/caricaDettaglioAtto?atto.codiceRedazionale=040U0635&atto.dataPubblicazioneGazzetta=1940-06-26&currentPage=1",use:"regolamento esecutivo TULPS"},
