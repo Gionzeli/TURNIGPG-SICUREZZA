@@ -1,5 +1,10 @@
 [
   {
+    "v": "3.833",
+    "d": "2026-12-27",
+    "t": "Rende affidabile l’apertura di Modifica turno",
+    "b": "I comandi Modifica ed Elimina vengono intercettati nella fase capture del click, limitatamente ai pulsanti dell’elenco e del dettaglio calendario. Il modulo di modifica viene aperto dal gestore comune senza dipendere dalla propagazione degli eventi nei contenitori. Nessun turno viene modificato o eliminato automaticamente."
+  },  {
     "v": "3.832",
     "d": "2026-12-27",
     "t": "Corregge il comando Modifica nel calendario giornaliero",
