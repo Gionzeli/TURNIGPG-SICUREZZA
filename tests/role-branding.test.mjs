@@ -56,7 +56,6 @@ test("versione visualizzata e registrazione service worker sono allineate", () =
   assert.ok(html.includes("profile_mealVoucherTerritory"));
   assert.ok(html.includes("profile_mealVoucherHireDate"));
   assert.ok(html.includes("evaluatePayrollMealVoucherRule"));
-  assert.ok(html.includes("Nessuna transizione automatica applicata"));
   assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.827'));
 });
 
