@@ -15,17 +15,17 @@ export function extractPayrollMealVoucherUnit(items){
  const value=Number(rates[0]),evidence=values.map(x=>value.toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2})+" € × "+x.quantity+" = "+x.total.toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2})+" €").join("; ");
  return{value,evidence,reason:null};
 }
-function addMonthsClamped(iso,months){const p=String(iso||"").split("-").map(Number);if(p.length!==3||p.some(x=>!x))return null;const m=p[1]-1+months,y=p[0]+Math.floor(m/12),mm=((m%12)+12)%12,last=new Date(Date.UTC(y,mm+1,0)).getUTCDate();return new Date(Date.UTC(y,mm,Math.min(p[2],last))).toISOString().slice(0,10);}
+function normalizePayrollMonth(value){const raw=String(value||"").trim().toUpperCase();if(/^\\d{4}-\\d{2}$/.test(raw))return raw;const m=raw.match(/^(GENNAIO|FEBBRAIO|MARZO|APRILE|MAGGIO|GIUGNO|LUGLIO|AGOSTO|SETTEMBRE|OTTOBRE|NOVEMBRE|DICEMBRE)\\s+(20\\d{2})$/);if(!m)return "";const n={GENNAIO:"01",FEBBRAIO:"02",MARZO:"03",APRILE:"04",MAGGIO:"05",GIUGNO:"06",LUGLIO:"07",AGOSTO:"08",SETTEMBRE:"09",OTTOBRE:"10",NOVEMBRE:"11",DICEMBRE:"12"};return m[2]+"-"+n[m[1]];}\nfunction addMonthsClamped(iso,months){const p=String(iso||"").split("-").map(Number);if(p.length!==3||p.some(x=>!x))return null;const m=p[1]-1+months,y=p[0]+Math.floor(m/12),mm=((m%12)+12)%12,last=new Date(Date.UTC(y,mm+1,0)).getUTCDate();return new Date(Date.UTC(y,mm,Math.min(p[2],last))).toISOString().slice(0,10);}
 export function evaluatePayrollMealVoucherRule(items,profile={},payrollMonth=""){
  const actual=extractPayrollMealVoucherUnit(items);
  if(actual.value===null)return{...actual,status:"da_verificare",expected:null,message:actual.reason};
- if(profile?.ccnl!=="HV17"||profile?.section!=="vigilanza_armata")return{...actual,status:"da_verificare",expected:null,message:"Inquadramento HV17 GPG non documentato nel profilo."};
+ const section=String(profile?.section||"").toLowerCase();\n if(profile?.ccnl!=="HV17"||!(section==="vigilanza_armata"||section.includes("vigilanza privata")))return{...actual,status:"da_verificare",expected:null,message:"Inquadramento HV17 GPG non documentato nel profilo."};
  const evidence=(Array.isArray(items)?items:[]).filter(voucherRow).map(x=>[x.label,x.original_text,x.evidence].join(" ")).join(" ");
  const territory=profile.mealVoucherTerritory||(/\bCIT\s*BARI[\s-]*BAT\b/i.test(evidence)?"cip_bari_bat":"");
  if(territory==="cip_bari_bat"){
   const hire=String(profile.mealVoucherHireDate||"");
   if(!/^\d{4}-\d{2}-\d{2}$/.test(hire)||!/^\d{4}-\d{2}$/.test(String(payrollMonth)))return{...actual,status:"da_verificare",expected:2,message:"CIP Bari-BAT individuato: serve la data della prima assunzione per verificare l'art. 16."};
-  const anniversary=addMonthsClamped(hire,18),[y,m]=String(payrollMonth).split("-").map(Number),end=new Date(Date.UTC(y,m,0)).toISOString().slice(0,10);
+  const anniversary=addMonthsClamped(hire,18),[y,m]=competenceMonth.split("-").map(Number),end=new Date(Date.UTC(y,m,0)).toISOString().slice(0,10);
   if(end<anniversary)return{...actual,expected:2,status:actual.value===2?"conforme":"non_conforme",message:actual.value===2?"Art. 16 CIP Bari-BAT: 2,00 € per buono, entro i primi 18 mesi.":"Art. 16 CIP Bari-BAT: attesi 2,00 € per buono; tariffa letta diversa."};
   return{...actual,expected:null,status:"da_verificare",message:"Superamento o sovrapposizione del 18° mese: passaggio contrattuale da verificare. Nessuna transizione automatica applicata."};
  }
