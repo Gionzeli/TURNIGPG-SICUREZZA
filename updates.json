@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.837",
+    "d": "2026-12-27",
+    "t": "Carica i cedolini entrando in Busta paga",
+    "b": "Quando apri Busta paga, l’app legge l’archivio locale e abilita le frecce per scorrere i soli cedolini già archiviati. La competenza selezionata resta indipendente dal mese generale dei turni; nessun altro modulo o dato viene modificato."
+  },
+  {
     "v": "3.836",
     "d": "2026-12-27",
     "t": "Navigazione tra i cedolini archiviati in Busta paga",
