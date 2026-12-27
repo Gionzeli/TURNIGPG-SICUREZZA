@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.823",
+    "d": "2026-12-27",
+    "t": "Segnalazione del rinnovo tramite WhatsApp",
+    "b": "Nella sezione Sostieni il servizio è possibile indicare i mesi richiesti e preparare un messaggio WhatsApp con nome, account e durata del rinnovo. L’amministratore riceve la segnalazione, verifica manualmente il bonifico e aggiorna la scadenza. Nessun rinnovo automatico e nessuna modifica ai dati personali o ai turni."
+  },
+  {
     "v": "3.822",
     "d": "2026-12-27",
     "t": "Correzione dell’avvio e salvataggio locale",
