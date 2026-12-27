@@ -784,6 +784,13 @@ main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
 #pg_consulente .consultant-kicker{font-size:.72rem;letter-spacing:.08em;font-weight:800;color:var(--pr)}
 #pg_consulente .consultant-heading h2{margin:5px 0;font-size:1.35rem}
 #pg_consulente .consultant-heading p{margin:4px 0}
+#pg_consulente .consultant-month-picker{display:grid;gap:7px;margin:12px 0;padding:13px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+#pg_consulente .consultant-month-picker>label{font-weight:750}
+#pg_consulente .consultant-month-controls{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:8px;align-items:center}
+#pg_consulente .consultant-month-controls input{width:100%;min-width:0;text-align:center;font-weight:750}
+#pg_consulente .consultant-month-controls button{min-width:48px;min-height:46px;padding:0;font-size:23px;font-weight:800}
+#pg_consulente .consultant-month-controls button:disabled{opacity:.35;cursor:not-allowed}
+#pg_consulente .consultant-month-picker .hint{margin:0;font-size:12px}
 #pg_consulente .consultant-run{width:100%;min-height:54px;font-size:1.05rem;font-weight:800}
 #pg_consulente .consultant-tools{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card)}
 #pg_consulente .consultant-tools>summary{font-weight:700;cursor:pointer}
@@ -3691,7 +3698,7 @@ fillParams();fillProfile();resetForm();
 let U=null,DB=null,ME=null,ADMIN=false,MEM=null,MYREQ=null,REQ=[],REQD={},MEMS=[],UPD=[],CUR="home",PRE_MORE="turni",ready=false,knownPendingActivationIds=null;
 const STANDALONE=false,LINK=STANDALONE?location.href.split("#")[0].split("?")[0]:"https://gionzeli.github.io/TURNIGPG-SICUREZZA/",fd=d=>d?d.split("-").reverse().join("/"):"";
 const okAccess=()=>{if(ADMIN||STANDALONE)return true;const t=today();return !!(MEM&&MEM.active&&(!MEM.start||t>=MEM.start)&&(!MEM.end||t<=MEM.end))};
-function show(p){if(p==="home")p="turni";if(p==="more"){if(CUR!=="more")PRE_MORE=CUR;CUR="more";["home","turni","paga","consulente","skill","dsm","gate","agg","info","support","adm"].forEach(x=>$("pg_"+x).hidden=true);$("navMorePanel").hidden=false;$("navMoreToggle").classList.add("active");$("navMoreToggle").setAttribute("aria-expanded","true");$("mbar").hidden=true;return}/* Consulente e Documenti sono disponibili a tutti i collaboratori autorizzati: stessa app dell’amministratore. */if((p==="home"||p==="turni"||p==="paga"||p==="consulente"||p==="skill"||p==="dsm"||p==="adm")&&!okAccess())p="gate";CUR=p;if(p==="paga")void refreshArchivedLeavePayslip();if(p==="info")void loadProfessionalFeed(true);if(p==="consulente"){void (async()=>{try{await refreshPayrollRequestPanel();const archiveDocs=await withPayrollArchive(a=>a.list());const monthInput=$("archiveMonthFilter");if(monthInput){const selected=monthInput.value;const hasSelectedPayroll=archiveDocs.some(doc=>doc.type==="cedolino"&&doc.month===selected);if(!hasSelectedPayroll){const latestPayroll=archiveDocs.filter(doc=>doc.type==="cedolino").sort((a,b)=>b.month.localeCompare(a.month)||b.createdAt.localeCompare(a.createdAt))[0];if(latestPayroll)monthInput.value=latestPayroll.month;}}await refreshPayrollArchivePanel();const runButton=$("runLabourConsultant");}catch(error){const status=$("labourConsultantResult");if(status)status.textContent="Archivio documenti non disponibile: "+String(error?.message||error);}})();}["home","turni","paga","consulente","skill","dsm","gate","agg","info","support","adm"].forEach(x=>$("pg_"+x).hidden=x!==p);
+function show(p){if(p==="home")p="turni";if(p==="more"){if(CUR!=="more")PRE_MORE=CUR;CUR="more";["home","turni","paga","consulente","skill","dsm","gate","agg","info","support","adm"].forEach(x=>$("pg_"+x).hidden=true);$("navMorePanel").hidden=false;$("navMoreToggle").classList.add("active");$("navMoreToggle").setAttribute("aria-expanded","true");$("mbar").hidden=true;return}/* Consulente e Documenti sono disponibili a tutti i collaboratori autorizzati: stessa app dell’amministratore. */if((p==="home"||p==="turni"||p==="paga"||p==="consulente"||p==="skill"||p==="dsm"||p==="adm")&&!okAccess())p="gate";CUR=p;if(p==="paga")void refreshArchivedLeavePayslip();if(p==="info")void loadProfessionalFeed(true);if(p==="consulente"){void (async()=>{try{await refreshPayrollRequestPanel();const archiveDocs=await withPayrollArchive(a=>a.list({type:"cedolino"}));const archivedMonths=[...new Set(archiveDocs.map(doc=>String(doc.month||"")).filter(month=>/^\d{4}-(0[1-9]|1[0-2])$/.test(month)))].sort();const monthInput=$("archiveMonthFilter");const selected=archivedMonths.includes(consultantSelectedMonth)?consultantSelectedMonth:(archivedMonths.at(-1)||S.month);consultantSelectedMonth=selected;if(monthInput)monthInput.value=selected;await refreshPayrollArchivePanel();}catch(error){const status=$("labourConsultantResult");if(status)status.textContent="Archivio documenti non disponibile: "+String(error?.message||error);}})();}["home","turni","paga","consulente","skill","dsm","gate","agg","info","support","adm"].forEach(x=>$("pg_"+x).hidden=x!==p);
 const adm=ADMIN&&!STANDALONE;document.querySelectorAll("#nav button").forEach(b=>{b.className=b.dataset.p===p?"pri":"";if(b.dataset.p==="consulente"||b.dataset.p==="skill")b.hidden=false;else if(b.dataset.p==="home"||b.dataset.p==="turni"||b.dataset.p==="paga"||b.dataset.p==="dsm"||b.dataset.p==="adm")b.hidden=!okAccess()});const activeNavButton=document.querySelector('#nav button[data-p="'+p+'"]');if(activeNavButton&&activeNavButton.scrollIntoView)activeNavButton.scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"});if(window.TURNI_FIREBASE_CONFIG?.enabled){$("nav_adm").hidden=!ADMIN;const gb=document.querySelector('#nav button[data-p="gate"]');if(gb)gb.textContent=ADMIN?"Account / richieste":"Accesso";}const navMorePanel=$("navMorePanel"),navMoreToggle=$("navMoreToggle");if(navMorePanel)navMorePanel.hidden=true;if(navMoreToggle){navMoreToggle.classList.toggle("active",["agg","support","adm","gate"].includes(p));navMoreToggle.setAttribute("aria-expanded","false");}
 $("nav_adm").textContent="Condividi";$("admh").textContent=adm?"Condividi e gestisci collaboratori":"Condividi e supporto";$("invselw").hidden=!adm;
 $("aibox").hidden=!okAccess();$("mbar").hidden=p!=="turni";
@@ -4879,12 +4886,38 @@ async function refreshPayrollArchivePanel(){
  }catch(error){listNode.textContent="Archivio non disponibile: "+String(error?.message||error);}
 }
 document.addEventListener("click",async e=>{
+ const monthStep=e.target.closest&&e.target.closest("[data-consultant-month-step]");
+ if(monthStep){
+  const input=$("archiveMonthFilter"),direction=Number(monthStep.dataset.consultantMonthStep);
+  if(!input||![-1,1].includes(direction))return;
+  try{
+   const months=await withPayrollArchive(async archive=>{
+    const docs=await archive.list({type:"cedolino"});
+    return [...new Set(docs.map(doc=>String(doc.month||"")).filter(value=>/^\d{4}-(0[1-9]|1[0-2])$/.test(value)))].sort();
+   });
+   const currentIndex=months.indexOf(input.value),target=months[currentIndex+direction];
+   if(!target)return;
+   input.value=target;consultantSelectedMonth=target;
+   const out=$("labourConsultantResult");
+   if(out)out.innerHTML='<div class="consultant-empty"><b>Competenza selezionata: '+esc(target)+'</b><p>Premi «Controlla la busta paga» per ripetere la verifica di questo mese.</p></div>';
+   await refreshPayrollArchivePanel();
+  }catch(error){snack("Archivio mesi non disponibile: "+String(error?.message||error));}
+  return;
+ }
  const refresh=e.target.closest&&e.target.closest("#archiveRefresh");
  if(refresh){await refreshPayrollArchivePanel();return;}
  const download=e.target.closest&&e.target.closest("[data-archive-download]");
  if(download){download.disabled=true;try{const id=download.getAttribute("data-archive-download");const doc=await withPayrollArchive(a=>a.get(id));if(!doc?.blob)throw new Error("PDF non trovato sul dispositivo.");const url=URL.createObjectURL(doc.blob),a=document.createElement("a");a.href=url;a.download=doc.sourceName||("documento-"+doc.month+".pdf");document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}catch(error){snack(error?.message||"Download non riuscito");}finally{download.disabled=false;}return;}
  const remove=e.target.closest&&e.target.closest("[data-archive-delete]");
  if(remove){const id=remove.getAttribute("data-archive-delete");if(!confirm("Eliminare il PDF originale e la relativa estrazione dall'archivio locale?"))return;remove.disabled=true;try{await withPayrollArchive(a=>a.remove(id));await refreshPayrollArchivePanel();snack("Documento eliminato dall'archivio locale");}catch(error){snack(error?.message||"Eliminazione non riuscita");}finally{remove.disabled=false;}}
+});
+
+document.addEventListener("change",async e=>{
+ if(!e.target||e.target.id!=="archiveMonthFilter")return;
+ consultantSelectedMonth=e.target.value||"";
+ const out=$("labourConsultantResult");
+ if(out)out.innerHTML='<div class="consultant-empty"><b>Competenza selezionata: '+esc(consultantSelectedMonth||"da scegliere")+'</b><p>Premi «Controlla la busta paga» per ripetere la verifica di questo mese.</p></div>';
+ await refreshPayrollArchivePanel();
 });
 
 document.addEventListener("submit",async e=>{
