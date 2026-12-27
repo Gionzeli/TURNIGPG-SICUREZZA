@@ -4873,9 +4873,11 @@ async function refreshPayrollArchivePanel(){
    return{docs:filtered,months:available};
   });
   const monthIndex=months.indexOf(month||"");
+  const previousAvailable=monthIndex>=0?monthIndex>0:months.some(value=>value<(month||""));
+  const nextAvailable=monthIndex>=0?monthIndex<months.length-1:months.some(value=>value>(month||""));
   const previousButton=$("consultantMonthPrev"),nextButton=$("consultantMonthNext"),monthStatus=$("consultantMonthStatus");
-  if(previousButton)previousButton.disabled=monthIndex<=0;
-  if(nextButton)nextButton.disabled=monthIndex<0||monthIndex>=months.length-1;
+  if(previousButton)previousButton.disabled=!previousAvailable;
+  if(nextButton)nextButton.disabled=!nextAvailable;
   if(monthStatus)monthStatus.textContent=monthIndex<0
    ?"Nessun cedolino archiviato per il mese selezionato."
    :(monthIndex+1)+" di "+months.length+" competenze con cedolino archiviato.";
@@ -4895,7 +4897,10 @@ document.addEventListener("click",async e=>{
     const docs=await archive.list({type:"cedolino"});
     return [...new Set(docs.map(doc=>String(doc.month||"")).filter(value=>/^\d{4}-(0[1-9]|1[0-2])$/.test(value)))].sort();
    });
-   const currentIndex=months.indexOf(input.value),target=months[currentIndex+direction];
+   const currentIndex=months.indexOf(input.value);
+   const target=currentIndex>=0
+    ?months[currentIndex+direction]
+    :direction<0?[...months].reverse().find(value=>value<input.value):months.find(value=>value>input.value);
    if(!target)return;
    input.value=target;consultantSelectedMonth=target;
    const out=$("labourConsultantResult");
