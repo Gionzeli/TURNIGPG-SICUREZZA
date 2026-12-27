@@ -1,9 +1,9 @@
 [
   {
-    "v": "3.838",
+    "v": "3.839",
     "d": "2026-12-27",
-    "t": "Mostra il modulo Modifica dopo il clic",
-    "b": "Quando tocchi Modifica dall’elenco o dal calendario, l’app apre il pannello di inserimento, chiude il dettaglio del giorno e porta il modulo visibile nell’area dello schermo. Non modifica automaticamente i turni né altre sezioni."
+    "t": "Corretto il passaggio dal turno al modulo Modifica",
+    "b": "Quando apri Modifica dall’elenco dei turni o dal dettaglio del calendario, l’app chiude prima le altre finestre espandibili a schermo intero e mostra il modulo come unica finestra attiva. Il turno viene individuato e salvato con il suo ID originale: non viene creato un duplicato. Nessuna modifica alle altre sezioni o ai dati già archiviati."
   },
   {
     "v": "3.837",
