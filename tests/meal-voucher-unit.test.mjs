@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { extractPayrollMealVoucherUnit, evaluatePayrollMealVoucherRule } from "../src/core/services/payroll-meal-voucher-unit.mjs";
 import { __test } from "../local-document-reader.js";
 
@@ -58,3 +59,5 @@ test("il parser reale riconosce codice 007995 e descrizione singolare",()=>{cons
 test("applica art. 16 solo a GPG Bari-BAT entro i primi 18 mesi documentati",()=>{const items=[{code:"007995",label:"Buono pasto CIT BARI BAT",base:"2,00",quantity:"10",benefit:"20,00"}],p={ccnl:"HV17",section:"vigilanza_armata",mealVoucherTerritory:"cip_bari_bat",mealVoucherHireDate:"2026-01-15"};assert.equal(evaluatePayrollMealVoucherRule(items,p,"2026-06").status,"conforme");assert.equal(evaluatePayrollMealVoucherRule(items,p,"2027-08").status,"da_verificare");});
 test("non calcola la transizione dopo il 18° mese",()=>{const items=[{code:"007995",label:"Buono pasto",base:"2,00",quantity:"10",benefit:"20,00"}],p={ccnl:"HV17",section:"vigilanza_armata",mealVoucherTerritory:"cip_bari_bat",mealVoucherHireDate:"2025-01-15"},r=evaluatePayrollMealVoucherRule(items,p,"2026-12");assert.equal(r.status,"da_verificare");assert.match(r.message,/Nessuna transizione automatica/);});
 test("confronta il trattamento GPG nazionale/precedente a 5,29 euro",()=>{const items=[{code:"007995",label:"Buoni pasto",base:"5,29",quantity:"10",benefit:"52,90"}],p={ccnl:"HV17",section:"vigilanza_armata",mealVoucherTerritory:"old_gpg_529"};assert.equal(evaluatePayrollMealVoucherRule(items,p,"2026-06").status,"conforme");});
+
+test("la tariffa letta aggiorna il parametro usato dal calendario anche se il controllo contrattuale resta da verificare",()=>{const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");assert.match(html,/if\(voucherRule\.value!==null\)\s*\{\s*parsed\.buono_pasto=voucherRule\.value;\s*fresh\.buono_pasto=voucherRule\.value;/);assert.match(html,/S\.params=fresh/);assert.match(html,/voucherDays\*S\.params\.buono_pasto/);});
