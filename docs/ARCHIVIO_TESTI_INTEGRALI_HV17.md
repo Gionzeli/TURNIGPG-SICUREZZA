@@ -134,3 +134,12 @@ Il motore espone la procedura in `report.training`, con stato delle verifiche e 
 successive. I PDF spiegano le regole ma non provano le presenze individuali. I dati
 mancanti non diventano zero e non si dichiarano crediti senza quantità e importi attesi
 dimostrati. I lettori protetti Turni e Busta paga restano invariati.
+
+
+## Fonte territoriale aggiunta – CIP Bari-BAT, buono pasto per nuove assunzioni
+
+È stata individuata la copia ufficiale EBINVIP del **Contratto Collettivo Integrativo Territoriale per gli Istituti di Vigilanza Privata operanti a Bari e nelle province di Bari e BAT**, sottoscritto il 19/10/2017. PDF: https://www.ebinvip.it/files/documenti/contratti/contratti-integrativi-territoriali/cip-bari-2017.pdf
+
+L'art. 16, pagina contrattuale 15, prevede per i nuovi assunti, a tempo determinato o indeterminato, un buono pasto di **€ 2,00 per ogni giorno di effettiva presenza fino al 18° mese di servizio compreso**. Lo stesso articolo esclude dalla nozione di nuova assunzione, ai fini della disciplina, i passaggi in regime di cambio appalto. L'art. 21 disciplina invece il ticket generale e il valore di € 5,29 dopo il periodo di congelamento: i due articoli non vanno confusi.
+
+La regola è stata documentata anche in [regola-buono-pasto-gpg.md](./regola-buono-pasto-gpg.md). Prima di applicarla a competenze successive occorre verificare eventuali disdette, rinnovi, accordi successivi e condizioni aziendali di miglior favore; la data di assunzione e le presenze individuali devono provenire dai documenti del collaboratore. Il solo codice cedolino 007995 identifica la voce, non determina autonomamente la tariffa.
