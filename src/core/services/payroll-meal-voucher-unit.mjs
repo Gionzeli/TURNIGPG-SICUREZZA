@@ -6,7 +6,7 @@ const parseMoney = value => {
  const n = Number(normalized);
  return Number.isFinite(n) ? Math.round(n * 100) / 100 : null;
 };
-const voucherRow = item => /\bbuoni?\s+pasto\b/i.test(String(item?.label || "")) || String(item?.code || "").replace(/^0+/, "") === "7995";
+const voucherRow = item => /\bbuon[oi]\s+pasto\b/i.test(String(item?.label || "")) || String(item?.code || "").replace(/^0+/, "") === "7995";
 export function extractPayrollMealVoucherUnit(items) {
  const rows = (Array.isArray(items) ? items : []).filter(voucherRow);
  if (!rows.length) return { value: null, evidence: null, reason: "Voce buono pasto (anche codice 007995) non rilevata." };
