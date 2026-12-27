@@ -6,7 +6,7 @@
 <title>Turni GPG</title>
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' https://www.gstatic.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https: wss:; frame-src 'self' https: blob:; worker-src 'self' blob:; object-src 'self' blob:; base-uri 'none'; form-action 'self'">
-<meta name="theme-color" content="#155EEF" id="app-theme-color"><link rel="manifest" id="app-manifest" href="manifest-gpg.webmanifest?v=3.822"><link rel="icon" id="app-favicon" type="image/svg+xml" href="icon-gpg.svg?v=3.822"><link rel="apple-touch-icon" id="app-apple-icon" href="icon-gpg-192.png">
+<meta name="theme-color" content="#155EEF" id="app-theme-color"><link rel="manifest" id="app-manifest" href="manifest-gpg.webmanifest?v=3.823"><link rel="icon" id="app-favicon" type="image/svg+xml" href="icon-gpg.svg?v=3.823"><link rel="apple-touch-icon" id="app-apple-icon" href="icon-gpg-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Turni GPG" id="app-short-title"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root{--bg:#F3F5FC;--card:#FFFFFF;--tx:#1A1C20;--mu:#44474F;--bd:#C4C6D0;--pr:#0B57D0;--pr-tx:#FFFFFF;--soft:#D3E3FD;--soft-tx:#041E49;--ok:#C4EED0;--ok-tx:#052E12;--warn:#FFE6A8;--warn-tx:#3B2A00;--bad:#F9DEDC;--bad-tx:#410E0B;--sc:#E3E9F7;--sc-tx:#1C2A44;--sh:0 1px 3px rgba(26,28,32,.14),0 1px 2px rgba(26,28,32,.08);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -3223,8 +3223,8 @@ button:disabled,.btnl[aria-disabled="true"]{opacity:.68;cursor:not-allowed}
 <section class="card"><h3>Turni GPG / Sicurezza in breve</h3><p>Un’app per registrare i turni, consultare il calendario, stimare la retribuzione, tenere sotto controllo ferie e permessi e archiviare qualifiche e attestati.</p><details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">ⓘ Come si usa</summary><p class="hint">In Turni registra le giornate e le postazioni; in Busta paga consulta ore e stime; in Consulente confronta i documenti del mese; in Documenti conserva attestati e scadenze. Le proposte del lettore vanno sempre controllate prima del salvataggio. Tocca la “i” per le spiegazioni del singolo turno.</p><button type="button" data-guide>Apri la guida illustrata completa</button></details><details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700">ⓘ Privacy e dati personali</summary><p class="hint">Turni, buste paga, parametri, documenti e backup sono conservati sul dispositivo e non sono consultabili dall’amministratore tramite il pannello collaboratori. I servizi di accesso possono trattare i dati tecnici necessari per autenticazione e autorizzazione. Non inviare cedolini o documenti privati all’amministratore.</p><p class="hint">Non disinstallare l’app e non cancellare i dati del browser per effettuare un normale aggiornamento. Per il passaggio tra aree o app separate sarà necessario un trasferimento assistito: non è corretto promettere che i dati locali di due app distinte si uniscano da soli.</p></details></section>
 <section class="card"><h3>Condividi l’app</h3><p class="hint">Aiuta altri colleghi a conoscere Turni GPG/sicurezza. Puoi inviare il link con il menu di condivisione del telefono oppure copiarlo.</p><div class="row"><button class="pri" id="support_share">Condividi app</button><button id="support_copy">Copia link</button></div><p class="hint" id="support_share_status" aria-live="polite"></p></section>
 <div class="card" id="supcard"><h3>Suggerimenti o problemi</h3><p class="hint">Hai un’idea per migliorare l’app o hai trovato qualcosa che non funziona? Scrivi all’amministratore su WhatsApp.</p><div class="row"><a class="btnl" style="background:var(--pr);color:var(--pr-tx)" id="wa_s" target="_blank" rel="noopener">Ho un suggerimento</a><a class="btnl" id="wa_p" target="_blank" rel="noopener">Segnala un problema</a></div></div>
-<div class="card"><h3>Sostieni il servizio</h3><p>Il contributo proposto è di <b>2 € per ogni mese</b> di sostegno (4 € per due mesi, 6 € per tre mesi). Nel bonifico indica sempre <b>nome e cognome</b> nella causale, così il pagamento può essere associato al collaboratore.</p><p class="hint">Attenzione: l’estensione automatica della validità dopo il bonifico non è ancora attiva; il rinnovo richiede la verifica del pagamento. Non considerare il mese rinnovato finché non ricevi conferma.</p><button class="pri" id="dnbtn" style="width:100%;height:52px;font-size:16px">💝 Fai una donazione</button></div>
-<div class="card" id="dnpanel" hidden><h3>Sostieni il servizio</h3><p>Grazie! Puoi fare un bonifico con questi dati.</p><div class="line"><span>Intestatario</span><b id="dn_name"></b></div><div class="line"><span>IBAN</span><b id="dn_iban"></b></div><div class="row" style="margin-top:10px"><button class="pri" id="cpi">Copia IBAN</button><button class="ic" id="dnhide">Nascondi</button></div></div>
+<div class="card"><h3>Sostieni il servizio</h3><p>Il contributo proposto è di <b>2 € per ogni mese</b> di sostegno (4 € per due mesi, 6 € per tre mesi). Nel bonifico indica il tuo <b>nome e cognome</b> nella causale, così il pagamento può essere associato al tuo account.</p><p class="hint">Il rinnovo resta manuale: dopo il bonifico seleziona i mesi richiesti e invia la segnalazione su WhatsApp. L’accesso verrà prolungato soltanto dopo la verifica dell’accredito da parte dell’amministratore.</p><button class="pri" id="dnbtn" style="width:100%;height:52px;font-size:16px">💝 Visualizza i dati per il bonifico</button></div>
+<div class="card" id="dnpanel" hidden><h3>Sostieni il servizio</h3><p>Puoi effettuare il bonifico con questi dati.</p><div class="line"><span>Intestatario</span><b id="dn_name"></b></div><div class="line"><span>IBAN</span><b id="dn_iban"></b></div><p class="hint">Causale consigliata: nome e cognome del collaboratore.</p><label for="dn_months">Mesi di rinnovo richiesti</label><select id="dn_months"><option value="1">1 mese · 2 €</option><option value="2">2 mesi · 4 €</option><option value="3">3 mesi · 6 €</option><option value="6">6 mesi · 12 €</option><option value="12">12 mesi · 24 €</option></select><a class="btnl" id="dn_renew_wa" style="display:flex;justify-content:center;align-items:center;margin-top:10px;min-height:48px;background:var(--pr);color:var(--pr-tx)" target="_blank" rel="noopener">Ho effettuato il rinnovo · Avvisa su WhatsApp</a><p class="hint">WhatsApp aprirà un messaggio già compilato. Premi «Invia» per trasmettere la richiesta. Il messaggio non verifica il pagamento e non rinnova automaticamente l’accesso.</p><div class="row" style="margin-top:10px"><button class="pri" id="cpi">Copia IBAN</button><button class="ic" id="dnhide">Nascondi</button></div></div>
 </main>
 <main id="pg_adm" hidden><section class="page-intro"><h1 id="admh">Collaboratori</h1><p class="hint">Gestione delle richieste di accesso e dei collaboratori autorizzati.</p></section>
 
@@ -3248,7 +3248,7 @@ button:disabled,.btnl[aria-disabled="true"]{opacity:.68;cursor:not-allowed}
 (()=>{let shown=false;const report=(kind,detail)=>{if(shown)return;shown=true;try{let box=document.getElementById("tg-startup-error");if(!box){box=document.createElement("section");box.id="tg-startup-error";box.setAttribute("role","alert");box.style.cssText="position:fixed;inset:12px;z-index:10000;background:#fff;color:#202124;border:2px solid #b3261e;border-radius:16px;padding:20px;overflow:auto;font:16px/1.5 system-ui;box-shadow:0 8px 32px #0005";document.body.appendChild(box)}const h=document.createElement("h2");h.textContent="Problema nell’avvio di Turni GPG";const p=document.createElement("p");p.textContent="È stato rilevato un errore tecnico. I dati non sono stati cancellati. Comunica questo messaggio all’assistenza:";const pre=document.createElement("pre");pre.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px";pre.textContent=kind+": "+String(detail||"errore non specificato");const n=document.createElement("p");n.textContent="Non disinstallare l’app e non cancellare i dati.";box.append(h,p,pre,n)}catch(_){}};window.addEventListener("error",e=>report("JavaScript",e.message+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));window.addEventListener("unhandledrejection",e=>report("Operazione non completata",e.reason?.message||e.reason||"errore asincrono"))})();
 </script>
 <script>
-const APP_VER="3.822",ADMIN_WA="393923801549";
+const APP_VER="3.823",ADMIN_WA="393923801549";
 let SUMALL=false;
 const TYPES={turno:["Turno","tg"],turno_riposo:["Riposo settimanale lavorato","tg w"],riposo_lavorato:["Riposo settimanale lavorato","tg w"],riposo_compensativo_lavorato:["Riposo compensativo lavorato","tg w"],smonto:["Smonto","tg"],permesso_lavorato:["Permesso lavorato","tg w"],riposo:["Riposo","tg"],riposo_compensativo:["Riposo compensativo","tg ok"],ferie:["Ferie","tg ok"],permesso:["Permesso","tg w"],permesso_104:["Permesso Legge 104","tg w"],congedo_parentale:["Congedo parentale","tg w"],congedo_straordinario_151:["Congedo straordinario 151","tg w"],maternita_paternita:["Maternità / paternità","tg w"],malattia_figlio:["Malattia figlio","tg w"],infortunio:["Infortunio","tg b"],malattia:["Malattia","tg b"]};
 const WORK=["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
@@ -3637,7 +3637,7 @@ $("calendarBatch").onclick=async()=>{
     snack(delivery?.method==="share"?changed.length+" turno/i condivisi come file .ics. Attenzione: non sono ancora in agenda finché non li importi e salvi nel calendario. Al prossimo trasferimento ti chiederò conferma.":changed.length+" turno/i preparati nel file .ics. Aprilo dai Download, scegli il calendario e completa l’importazione: solo dopo compariranno in agenda. Al prossimo trasferimento ti chiederò conferma.");
   }catch(error){snack(error?.message||"Esportazione calendario non riuscita");}
 };
-const skillCalendarExportModulePromise=import("./src/ui/document-calendar-export.js?v=3.822");
+const skillCalendarExportModulePromise=import("./src/ui/document-calendar-export.js?v=3.823");
 const SKILL_CALENDAR_EXPORT_STATE_KEY="tg_skill_calendar_export_state_v1";
 function skillCalendarFingerprint(event){return JSON.stringify({date:event.date,summary:event.summary,description:event.description});}
 $("skillCalendarExport").onclick=async()=>{try{const{createDocumentDeadlineEvents,downloadDocumentCalendarBatch}=await skillCalendarExportModulePromise,events=createDocumentDeadlineEvents(X.skills||[]);if(!events.length){snack("Nessuna scadenza futura da trasferire: registra prima la data di scadenza dei titoli.");return}let state={confirmed:{},pending:{}};try{const saved=JSON.parse(localStorage.getItem(SKILL_CALENDAR_EXPORT_STATE_KEY)||"{}");if(saved&&typeof saved==="object"){state.confirmed=saved.confirmed||{};state.pending=saved.pending||{}}}catch(e){}if(Object.keys(state.pending).length&&window.confirm("Hai già importato nel calendario l’ultimo file delle scadenze? Premi OK se lo hai importato; Annulla se devi ancora farlo.")){state.confirmed={...state.confirmed,...state.pending};state.pending={}}const changed=events.filter(event=>{const ref=state.pending[event.id]||state.confirmed[event.id];return !ref||ref.fingerprint!==skillCalendarFingerprint(event)||!!state.pending[event.id]});if(!changed.length){snack("Calendario già aggiornato: nessuna nuova scadenza da trasferire.");return}if(!window.confirm("Preparo "+changed.length+" promemoria: avvio preparazione un mese prima del termine e consegna azienda 90 giorni prima della scadenza. Continuare?"))return;const entries=changed.map(event=>{const ref=state.pending[event.id]||state.confirmed[event.id],fingerprint=skillCalendarFingerprint(event),sequence=ref?(Number(ref.sequence)||0)+(ref.fingerprint===fingerprint?0:1):0;return{event,sequence,fingerprint}}),delivery=await downloadDocumentCalendarBatch(entries);if(delivery?.cancelled){snack("Condivisione annullata: nessuna scadenza segnata come trasferita.");return}const pending={...state.pending};for(const entry of entries)pending[entry.event.id]={fingerprint:entry.fingerprint,sequence:entry.sequence,exportedAt:new Date().toISOString()};try{localStorage.setItem(SKILL_CALENDAR_EXPORT_STATE_KEY,JSON.stringify({confirmed:state.confirmed,pending}))}catch(e){snack("File creato, ma non ho potuto memorizzare lo stato anti-duplicati. Verifica il calendario prima di ripetere.");return}const st=$("skillCalendarStatus");if(st)st.textContent=delivery?.method==="share"?"File condiviso. Importalo nel calendario del telefono e conferma al prossimo trasferimento.":"File .ics scaricato. Aprilo dai Download, scegli il calendario e completa l’importazione; al prossimo trasferimento ti chiederò conferma.";snack("Scadenze preparate nel file calendario. Importale per attivare gli avvisi del telefono.")}catch(error){const st=$("skillCalendarStatus");if(st)st.textContent=error?.message||"Trasferimento scadenze non riuscito";snack(error?.message||"Trasferimento scadenze non riuscito")}};
@@ -3818,7 +3818,7 @@ function payrollMonthKey(value){
 async function archiveImportedDocument({file,type,month,company,extraction,periodStart=null,periodEnd=null}){
  try{
   const ownerId=await verifiedLocalOwnerId();
-  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.822");
+  const archiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.823");
   const archive=await archiveModule.openPayrollArchive({ownerId});
   let result;
   try{
@@ -3826,7 +3826,7 @@ async function archiveImportedDocument({file,type,month,company,extraction,perio
   }finally{archive.close();}
   let message=result.status==="duplicate"?"PDF già presente nell'archivio":"PDF originale archiviato sul dispositivo";
   try{
-   const requestModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.822");
+   const requestModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.823");
    const requests=await requestModule.openPayrollDocumentRequests({ownerId});
    try{
     const pending=(await requests.list({status:"requested",month})).filter(item=>item.type===type);
@@ -3872,7 +3872,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.822":"./shift-document-reader.js?v=3.822");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.823":"./shift-document-reader.js?v=3.823");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   fase="riconoscimento locale e preparazione anteprima";
   let o;
@@ -3920,7 +3920,7 @@ if(kind==="p"){
   return {...item,code:regional?"F09110":municipal?"F09130":code};
  }).filter(item=>!((item.code==="F09110"||item.code==="F09130")&&item.withholding===null&&item.competence===null));
  // Registro di controllo: legge gli stessi dati del parser senza modificarli né salvarli.
- const ledgerModule=await import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.822");
+ const ledgerModule=await import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.823");
  const payrollLedger=ledgerModule.adaptParsedPayroll({...o,payroll_items:payrollItems});
  const ledgerMoney=v=>v===null||v===undefined?"non rilevato":Number(v).toLocaleString("it-IT",{style:"currency",currency:"EUR"});
  const ledgerReport=["CONTROLLO REGISTRO CEDOLINO",
@@ -4161,7 +4161,7 @@ function leavePayslipHTML(lp,sourceMonth=""){
  (hasReadableBalance?'<p class="hint">Valori effettivamente leggibili nel cedolino. Le quote annuali e le giornate registrate restano separate.</p>'+ferieRows+permessiRows:'<p class="hint">Il cedolino è presente nell’archivio, ma non contiene valori leggibili per i saldi di ferie o permessi. Nessun saldo viene stimato o inventato.</p>')+'</div>';
 }
 let labourConsultantEngine=null;
-const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.822").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs?v=3.823").then(m=>{labourConsultantEngine=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function labourConsultantPanelHTML(){
  return '<section id="labourConsultantPanel" class="consultant-home">'+
  '<div class="consultant-heading"><div><span class="consultant-kicker">CONTROLLO DEL CEDOLINO</span><h2>Verifica la busta paga</h2><p class="hint">Confronta il cedolino del mese concluso con i turni e i PDF già archiviati. La previsione del mese corrente resta nella sezione Busta paga.</p></div><button type="button" class="consultant-back" data-consultant-home>← Tutte le funzioni</button></div>'+
@@ -4229,7 +4229,7 @@ document.addEventListener("click",async e=>{
    ?archivedPayrollMonths[archivedPayrollMonths.length-1]
    :requestedMonth;
   if(!/^\d{4}-\d{2}$/.test(selectedMonth))throw new Error("Seleziona una competenza valida prima dell'analisi.");
-  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.822");
+  if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.823");
   const archived=await withPayrollArchive(async archive=>{
    const docs=await archive.list({month:selectedMonth});
    const entries=await Promise.all(docs.map(async doc=>({doc,extraction:await archive.getExtraction(doc.id)})));
@@ -4254,7 +4254,7 @@ document.addEventListener("click",async e=>{
    try{
     const archivedOriginal=await withPayrollArchive(async archive=>archive.get(archivedPayrollEntry.doc.id));
     if(archivedOriginal?.blob instanceof Blob){
-     const localReader=await import("./local-document-reader.js?v=3.822");
+     const localReader=await import("./local-document-reader.js?v=3.823");
      const reparsed=await localReader.readLocalDocument(archivedOriginal.blob,"p");
      if(reparsed?.summary?.rounding!==null&&reparsed?.summary?.rounding!==undefined){
       archivedPayroll={
@@ -4284,14 +4284,14 @@ document.addEventListener("click",async e=>{
   const legacyPayrollMatches=monthFromLabel(X.payrollItemsMeta?.month||X.payrollItemsMeta?.payroll_month)===selectedMonth;
   const legacyPayroll=legacyPayrollMatches?{profile:{cnel:X.payrollItemsMeta?.cnel||"HV17",level:X.payrollItemsMeta?.level||S.profile?.level||""},values:{paga_base:S.params?.paga_base??null,scatti:S.params?.scatti??null},attendance:X.payrollAttendance||null,payrollItems:Array.isArray(X.payrollItems)?X.payrollItems:[]}:null;
   let payrollSource=archivedPayroll||legacyPayroll;
-  const monthSupplementModule=await import("./src/core/payroll/consultant-payroll-month-supplement.mjs?v=3.822");
+  const monthSupplementModule=await import("./src/core/payroll/consultant-payroll-month-supplement.mjs?v=3.823");
   const monthSupplements=monthSupplementModule.selectConsultantPayrollMonthSupplements({
    archivedPayroll,legacyMatches:legacyPayrollMatches,
    legacyExtra:{payrollLocalTaxes:X.payrollLocalTaxes,leavePayslip:X.leavePayslip}
   });
   let selectedLocalTaxes=monthSupplements.localTaxes;
   let selectedLeavePayslip=monthSupplements.leave;
-  const shiftSourceMerge=await import("./src/core/payroll/consultant-shift-source-merge.mjs?v=3.822");
+  const shiftSourceMerge=await import("./src/core/payroll/consultant-shift-source-merge.mjs?v=3.823");
   const mergedShiftSources=shiftSourceMerge.mergeConsultantShiftSources(
    S.shifts.filter(s=>s.date&&s.date.startsWith(selectedMonth)),archivedShiftRows.filter(s=>s?.date&&s.date.startsWith(selectedMonth))
   );
@@ -4342,9 +4342,9 @@ document.addEventListener("click",async e=>{
   if(previousPayrollPayload){
    const previousItems=[...(Array.isArray(previousPayrollPayload.payrollItems)?previousPayrollPayload.payrollItems:Array.isArray(previousPayrollPayload.payroll_items)?previousPayrollPayload.payroll_items:[]),...makeLeaveBalanceItems(previousPayrollPayload.leave)];
    const [ledgerAdapter,classifier,absenceModule]=await Promise.all([
-    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.822"),
-    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.822"),
-    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.822")
+    import("./src/core/payroll/payroll-ledger-adapter.mjs?v=3.823"),
+    import("./src/core/payroll/payroll-line-classifier.mjs?v=3.823"),
+    import("./src/core/payroll/payroll-absence-evidence.mjs?v=3.823")
    ]);
    const previousLedger=ledgerAdapter.adaptParsedPayroll({payroll_items:previousItems,summary:previousPayrollPayload.summary||previousPayrollPayload.payrollSummary||previousPayrollPayload.ledger?.summary||null});
    const previousLineAnalysis=classifier.analyzePayrollLines(previousLedger.lines||[]);
@@ -4726,7 +4726,7 @@ document.addEventListener("click",async e=>{
  finally{button.disabled=false;}
 });
 let shiftAttendanceReconciliationModule=null;
-const shiftAttendanceReconciliationReady=import("./src/core/payroll/shift-attendance-reconciliation.mjs?v=3.822").then(m=>{shiftAttendanceReconciliationModule=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+const shiftAttendanceReconciliationReady=import("./src/core/payroll/shift-attendance-reconciliation.mjs?v=3.823").then(m=>{shiftAttendanceReconciliationModule=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
 function shiftAttendanceReconciliationHTML(){
  if(!shiftAttendanceReconciliationModule||!X.payrollAttendance||!Array.isArray(X.payrollAttendance.days)||!X.payrollAttendance.days.length)return "";
  const monthPrefix=String(S.month||"");
@@ -4788,7 +4788,7 @@ function payrollStatementHTML(c,monthLabel,documentHtml,reconciliationHtml){
 let payrollArchiveModule=null;
 async function withPayrollArchive(fn){
  const ownerId=await verifiedLocalOwnerId();
- if(!payrollArchiveModule)payrollArchiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.822");
+ if(!payrollArchiveModule)payrollArchiveModule=await import("./src/core/payroll/payroll-document-archive.mjs?v=3.823");
  const archive=await payrollArchiveModule.openPayrollArchive({ownerId});
  try{return await fn(archive)}finally{archive.close()}
 }
@@ -4829,7 +4829,7 @@ async function refreshArchivedLeavePayslip(){
 let payrollRequestsModule=null;
 async function withPayrollRequests(fn){
  const ownerId=await verifiedLocalOwnerId();
- if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.822");
+ if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.823");
  const requests=await payrollRequestsModule.openPayrollDocumentRequests({ownerId});
  try{return await fn(requests)}finally{requests.close()}
 }
@@ -4885,7 +4885,7 @@ document.addEventListener("submit",async e=>{
 });
 document.addEventListener("click",async e=>{
  const copy=e.target.closest&&e.target.closest("[data-request-copy]");
- if(copy){copy.disabled=true;try{if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.822");const rows=await withPayrollRequests(r=>r.list()),item=rows.find(x=>x.id===copy.dataset.requestCopy);if(!item)throw new Error("Richiesta non trovata.");const message=payrollRequestsModule.missingDocumentMessage(item);try{await navigator.clipboard.writeText(message);snack("Testo della richiesta copiato.");}catch(_){window.prompt("Copia il testo della richiesta:",message);}}catch(error){snack(error?.message||"Impossibile preparare il testo.");}finally{copy.disabled=false;}return;}
+ if(copy){copy.disabled=true;try{if(!payrollRequestsModule)payrollRequestsModule=await import("./src/core/payroll/payroll-document-requests.mjs?v=3.823");const rows=await withPayrollRequests(r=>r.list()),item=rows.find(x=>x.id===copy.dataset.requestCopy);if(!item)throw new Error("Richiesta non trovata.");const message=payrollRequestsModule.missingDocumentMessage(item);try{await navigator.clipboard.writeText(message);snack("Testo della richiesta copiato.");}catch(_){window.prompt("Copia il testo della richiesta:",message);}}catch(error){snack(error?.message||"Impossibile preparare il testo.");}finally{copy.disabled=false;}return;}
  const close=e.target.closest&&e.target.closest("[data-request-close]");
  if(close){close.disabled=true;try{await withPayrollRequests(r=>r.update(close.dataset.requestClose,{status:"closed"}));await refreshPayrollRequestPanel();snack("Richiesta chiusa nell’archivio locale.");}catch(error){snack(error?.message||"Chiusura non riuscita.");}finally{close.disabled=false;}return;}
 });
@@ -5037,9 +5037,9 @@ const roleTxt=()=>ROLES[X.role]||"lavoratore a turni di vigilanza, sicurezza o p
 function applyRole(){
  const role=["gpg","sicurezza","portierato"].includes(X.role)?X.role:"gpg";
  const identity={
-  gpg:{label:"Turni GPG",manifest:"manifest-gpg.webmanifest?v=3.822",icon:"icon-gpg.svg?v=3.822",symbol:"#lgm",bigSymbol:"#lg",theme:"#155EEF"},
-  sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.822",icon:"icon-sicurezza.svg?v=3.822",symbol:"#lgm-security",bigSymbol:"#lg-security",theme:"#087A50"},
-  portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.822",icon:"icon-portierato.svg?v=3.822",symbol:"#lgm-portierato",bigSymbol:"#lg-portierato",theme:"#087FA5"}
+  gpg:{label:"Turni GPG",manifest:"manifest-gpg.webmanifest?v=3.823",icon:"icon-gpg.svg?v=3.823",symbol:"#lgm",bigSymbol:"#lg",theme:"#155EEF"},
+  sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.823",icon:"icon-sicurezza.svg?v=3.823",symbol:"#lgm-security",bigSymbol:"#lg-security",theme:"#087A50"},
+  portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.823",icon:"icon-portierato.svg?v=3.823",symbol:"#lgm-portierato",bigSymbol:"#lg-portierato",theme:"#087FA5"}
  }[role];
  const isGpg=role==="gpg";
  document.documentElement.dataset.role=role;
@@ -5077,8 +5077,9 @@ $("list").addEventListener("click",e=>{const b=e.target.closest&&e.target.closes
 $("popx").onclick=()=>{$("pop").hidden=true};$("pop").onclick=e=>{if(e.target.id==="pop")$("pop").hidden=true};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("pop").hidden=true}});
 let STATIC_UPD=[];let dnOn=false;const DN={n:"Amministratore",i:"LU62 8100 SATI 0403 6796"};
-function dnR(){$("dnpanel").hidden=!dnOn;$("dnbtn").hidden=dnOn;$("dn_name").textContent=dnOn?DN.n:"";$("dn_iban").textContent=dnOn?DN.i:""}
-$("dnbtn").onclick=()=>{dnOn=true;dnR()};$("dnhide").onclick=()=>{dnOn=false;dnR()};dnR();
+function dnRenewLink(){const months=Math.max(1,Math.min(12,Number($("dn_months")?.value)||1)),name=String(MEM?.name||MYREQ?.name||X.name||"Nome non indicato").trim(),role=({gpg:"GPG",sicurezza:"Sicurezza",portierato:"Portierato"})[X.role]||"",amount=(months*2).toLocaleString("it-IT",{minimumFractionDigits:2,maximumFractionDigits:2}),message=["RICHIESTA DI RINNOVO ACCESSO — Turni GPG/sicurezza","Nome e cognome: "+name,"Account Firebase (UID): "+String(ME||"non disponibile"),role?"Mansione: "+role:"","Mesi richiesti: "+months,"Contributo indicativo: "+amount+" €","Ho effettuato il bonifico. Chiedo di verificare l’accredito e aggiornare manualmente la scadenza."].filter(Boolean).join("\n");$("dn_renew_wa").href="https://wa.me/"+ADMIN_WA+"?text="+encodeURIComponent(message)}
+function dnR(){$("dnpanel").hidden=!dnOn;$("dnbtn").hidden=dnOn;$("dn_name").textContent=dnOn?DN.n:"";$("dn_iban").textContent=dnOn?DN.i:"";dnRenewLink()}
+$("dnbtn").onclick=()=>{dnOn=true;dnR()};$("dn_months").onchange=dnRenewLink;$("dnhide").onclick=()=>{dnOn=false;dnR()};dnR();
 
 const SL=[
 ["LOGO","Benvenuto","Turni GPG e sicurezza è il tuo spazio personale per organizzare i turni, consultare le stime della busta paga e conservare i documenti professionali. La guida ti accompagna nelle funzioni principali: puoi rivederla in qualsiasi momento dal profilo.","#1A73E8"],
@@ -5124,7 +5125,7 @@ render();lock();
 const INFO=`<div class="card info"><h3>Guida generale: orientati nell’app</h3><p>Turni GPG/sicurezza è un’app personale per organizzare le giornate di lavoro, leggere le stime retributive, controllare i documenti e seguire le informazioni professionali. Le sezioni disponibili dipendono dal profilo e dalle autorizzazioni.</p><ul><li><b>Turni:</b> apri il calendario mensile, seleziona un giorno e registra orari, postazione o causale di assenza/riposo. Se svolgi più servizi nella stessa giornata, inserisci i diversi intervalli separatamente. Apri la scheda del giorno o tocca la i per leggere le informazioni.</li><li><b>Busta paga:</b> consulta il riepilogo del mese, le ore per categoria, le stime di lordo e netto, le indennità, le ferie e i buoni pasto. Puoi leggere un cedolino e confrontarlo con i dati dei turni. Il riconoscimento automatico prepara una proposta: verifica i campi prima di confermarli. La stima non è il cedolino ufficiale.</li><li><b>Consulente:</b> usa Controllo cedolino per confrontare turni, statino presenze e cedolino del mese e individuare elementi da verificare. Se un dato o un documento manca, viene segnalato: non va considerato accertato. La Dichiarazione dei redditi è una guida alla precompilata e sarà completabile quando saranno disponibili i dati ufficiali dell’annualità.</li><li><b>Documenti:</b> organizza il fascicolo personale, gli ordini di servizio, le procedure delle postazioni, le qualifiche, gli attestati, le prove di tiro e le scadenze. Puoi allegare PDF o immagini, registrare le date e trasferire le scadenze al calendario.</li><li><b>Aggiornamenti:</b> consulta le novità delle versioni, le correzioni e le istruzioni. Quando compare l’avviso di nuova versione, apri o ricarica l’app con una connessione internet.</li><li><b>Altro:</b> contiene aiuto, condivisione e informazioni professionali; da qui puoi raggiungere anche l’archivio normativo e le risorse disponibili per il tuo ruolo.</li></ul><p class="hint">Per rivedere la guida illustrata, usa il pulsante qui sotto o la voce “Rivedi la guida” nel profilo.</p><button data-guide type="button">Apri la guida illustrata completa</button></div><div class="card info"><h3>Privacy, PIN e backup</h3><ul><li><b>Dati personali sul dispositivo.</b> Turni, buste paga, parametri e documenti sono conservati nel browser del dispositivo. Il sistema di accesso gestisce autenticazione, richieste e autorizzazioni; non significa che l’amministratore possa leggere i tuoi archivi locali.</li><li><b>Lettura locale dei documenti.</b> Il lettore elabora PDF e immagini sul dispositivo. Per le pagine scansionate può essere necessario scaricare una volta le librerie e il modello OCR italiano da un servizio pubblico; serve una connessione internet. I dati riconosciuti sono mostrati in anteprima e vanno controllati prima del salvataggio.</li><li><b>PIN.</b> Scegli un PIN che non sia facile da indovinare e non condividerlo. Il PIN protegge l’accesso sul dispositivo, ma non sostituisce il backup.</li><li><b>Backup cifrato.</b> Proteggi il file con una password robusta e conserva il codice di recupero mostrato una sola volta. Se perdi sia la password sia il codice, il backup non può essere recuperato. Per trasferire gli allegati usa il backup cifrato che li include.</li><li><b>Aggiornamenti.</b> Non disinstallare l’app e non cancellare i dati del browser per aggiornare. Se cambi telefono, prima crea e verifica un backup e segui la procedura di ripristino.</li><li><b>Credenziali.</b> Non comunicare a nessuno password, PIN o codici temporanei. L’app non deve chiederti di inviare credenziali SPID, CIE o OTP.</li></ul><p class="hint">Le stime sono indicative e non sostituiscono il cedolino ufficiale, il contratto applicato o le indicazioni di un professionista. Per norme e procedure verifica sempre le fonti ufficiali e le disposizioni aziendali.</p></div>`
 {const gp=INFO.split('</div><div class="card info">'),sm=h=>h.replace(/<h3>(.*?)<\/h3>/,'<summary><b>$1</b></summary>');$("info_a").innerHTML='<details class="card info">'+sm(gp[0].replace('<div class="card info">',''))+'</details><details class="card info">'+sm(gp[1].replace(/<\/div>$/,''))+'</details>'}
 
-window.addEventListener("turni-firebase-session",e=>{const d=e.detail||{};ME=d.uid||null;ADMIN=!!d.admin;MEM=d.member||null;MYREQ=d.request||null;ready=true;refresh();if(!okAccess()){ $("lock").hidden=true;show("gate")}else{if(CUR==="gate")show("turni");lock()}});
+window.addEventListener("turni-firebase-session",e=>{const d=e.detail||{};ME=d.uid||null;ADMIN=!!d.admin;MEM=d.member||null;MYREQ=d.request||null;dnRenewLink();ready=true;refresh();if(!okAccess()){ $("lock").hidden=true;show("gate")}else{if(CUR==="gate")show("turni");lock()}});
 window.addEventListener("turni-firebase-updates",e=>{mergeUpdates(Array.isArray(e.detail?.items)?e.detail.items:[])});
 boot();
 // Mostra la guida automatica solo al primo avvio, prima che venga impostato il PIN.
@@ -5135,7 +5136,7 @@ if(!X.onb&&!X.pin)startOnb();
 <script type="module" src="firebase-ui-v3-13.js?v=2.3.11"></script>
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
 <script type="module" src="src/ui/tax-assistant-page.js?v=4"></script>
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.822-dsm-workspace-material-1").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.823-dsm-workspace-material-1").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
