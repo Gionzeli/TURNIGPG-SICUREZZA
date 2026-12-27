@@ -790,7 +790,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
       continue;
     }
     // I buoni pasto sono un valore separato, non una trattenuta personale.
-    if (/\bbuoni\s+pasto\b/i.test(label)) item.benefit = Math.abs(last);
+    if (/\bbuoni?\s+pasto\b/i.test(label) || String(row.code).replace(/^0+/, "") === "7995") item.benefit = Math.abs(last);
     else if (deduction.test(label)) item.withholding = last;
     else if (competence.test(label)) item.competence = last;
     else continue;
