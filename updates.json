@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.822",
+    "d": "2026-12-27",
+    "t": "Correzione dell’avvio e salvataggio locale",
+    "b": "Corretta la funzione di salvataggio locale richiamata durante l’avvio e rimossa una variabile residua non dichiarata. La migrazione dei turni può completarsi senza interrompere l'apertura dell'app; i dati restano sul dispositivo."
+  },
+  {
     "v": "3.821",
     "d": "2026-12-27",
     "t": "Tutela dei turni reali durante la correzione del riepilogo",
