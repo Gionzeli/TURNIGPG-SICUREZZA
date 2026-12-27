@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.831",
+    "d": "2026-12-27",
+    "t": "Rende visibile la modifica del singolo turno",
+    "b": "Aprendo Modifica viene aperto automaticamente il riquadro del modulo; nel dettaglio di ogni giornata del calendario è disponibile Modifica sul singolo turno. I dati sono salvati solo dopo conferma."
+  },
+  {
     "v": "3.830",
     "d": "2026-12-27",
     "t": "Corregge i comandi Modifica turno già presenti",
