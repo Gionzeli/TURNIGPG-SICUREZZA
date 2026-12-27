@@ -725,3 +725,10 @@ test("il contrasto globale migliora in modalità notturna senza cambiare la navi
   assert.ok(html.includes('input::placeholder,textarea::placeholder{color:var(--mu);opacity:1}'));
   assert.ok(html.includes('#nav>button.active{color:#E2E8F0}') || html.includes('#nav>button.active,\n:root[data-theme="dark"] #nav>button.pri'));
 });
+
+
+test("la finestra Informazioni sul turno resta sopra i pannelli espansi anche in landscape", () => {
+  assert.match(html, /#pop\{position:fixed;inset:0;z-index:110;/);
+  assert.match(html, /main\[id="pg_turni"\] \.turni-detail-tiles>details\.fold\[open\][\s\S]{0,180}?z-index:100/);
+  assert.match(html, /@media\(orientation:landscape\) and \(max-height:520px\)[\s\S]{0,500}#pop/);
+});
