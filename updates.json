@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.820",
+    "d": "2026-12-27",
+    "t": "Correzione del riepilogo giorni lavorati",
+    "b": "Rimosse le date personali e le registrazioni di riposo lavorato applicate automaticamente a tutti i profili. Riepilogo e Consulente considerano soltanto i turni e le causali presenti nei dati del singolo collaboratore. All'avvio viene ripulito esclusivamente il record automatico identificato e neutralizzate le righe marcate dalla vecchia correzione, conservando le altre registrazioni locali. Nessuna modifica alle regole contrattuali, ai cedolini o agli altri archivi."
+  },
+  {
     "v": "3.819",
     "d": "2026-12-27",
     "t": "Finestra informazioni turno sempre in primo piano",
