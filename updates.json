@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.824",
+    "d": "2026-12-27",
+    "t": "Riconoscimento del valore unitario dei buoni pasto",
+    "b": "Il lettore locale del cedolino ricava il valore del singolo buono pasto dalla tariffa e dalla quantità stampate, soltanto quando il totale mensile coincide. Supporta i layout Securpol e G4 e lascia il dato da verificare se gli importi non sono coerenti."
+  },
+  {
     "v": "3.823",
     "d": "2026-12-27",
     "t": "Segnalazione del rinnovo tramite WhatsApp",
