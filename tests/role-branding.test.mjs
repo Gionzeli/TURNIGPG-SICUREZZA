@@ -191,8 +191,9 @@ test("la Busta paga mostra sempre il riepilogo ore senza simulazione economica",
 test("la Busta paga non riutilizza voci o azienda di un cedolino appartenente a un altro mese", () => {
   assert.ok(html.includes("const items=payrollMatchesMonth?storedItems:[];"));
   assert.ok(html.includes("const taxes=payrollMatchesMonth?storedTaxes:[];"));
-  assert.ok(html.includes('items=payrollMatchesMonth&&Array.isArray(X.payrollItems)?X.payrollItems:[]'));
-  assert.ok(html.includes('attendance=storedAttendance&&String(storedAttendance.period||"")===String(S.month||"")?storedAttendance:null'));
+  assert.ok(html.includes('items=payload?(Array.isArray(payload.payrollItems)?payload.payrollItems:Array.isArray(payload.ledger?.lines)?payload.ledger.lines:[]):payrollMatchesMonth&&Array.isArray(X.payrollItems)?X.payrollItems:[]'));
+  assert.ok(html.includes('attendance=storedAttendance&&String(storedAttendance.period||"")===String(monthOverride||"")?storedAttendance:null'));
+  assert.ok(html.includes('const attendanceMatchesMonth=!!storedAttendance&&String(storedAttendance.period||"")===String(monthOverride||"")'));
   assert.ok(html.includes('[metaLine[1],metaLine[2]].filter(Boolean).join(" · ")'));
   assert.ok(html.includes('payrollMatchesMonth?(meta.company||"Azienda non identificata"):"Da confermare con il cedolino"'));
   assert.ok(html.includes("Cedolino archiviato: competenza"));
@@ -247,7 +248,7 @@ test("il confronto turni/statino alimenta le anomalie del Consulente", () => {
   assert.ok(html.includes("const attendanceTotals=report.attendance?.totals||{}"));
   assert.ok(html.includes("const attendanceRows=(report.attendance?.days||[]).filter(day=>day.status!==\"matched\")"));
   assert.ok(html.includes("Date delle presenze da riallineare"));
-  assert.ok(html.includes("function shiftAttendanceReconciliationHTML()"));
+  assert.ok(html.includes("function shiftAttendanceReconciliationHTML(attendanceOverride=undefined,monthOverride=S.month)"));
 });
 
 
@@ -418,7 +419,7 @@ test("la Busta paga usa la trattenuta sindacale del cedolino e mantiene separato
 
 
 test("il dettaglio del cedolino conserva le trattenute lette senza sommarle una seconda volta", () => {
-  assert.ok(html.includes('function payrollArchiveHTML()'));
+  assert.ok(html.includes('function payrollArchiveHTML(sourceOverride=null,monthOverride=S.month)'));
   assert.ok(html.includes('(item.withholding!=null?"Trattenute "+fmt(item.withholding)'));
   assert.ok(html.includes('Le voci sono conservate come lette dal documento; non vengono sommate automaticamente una seconda volta ai totali del cedolino.'));
 });
