@@ -1,18 +1,22 @@
+import { classifyGpgRestDays } from "./gpg-rest-cycle.mjs";
+
 /**
- * Riepiloga i riposi lavorati per data, usando le causali e i ruoli
- * già definiti dal classificatore GPG. Non deduce riposi dalle sole ore.
- * Un giorno con causali settimanali e compensative in conflitto resta da verificare.
+ * Riepiloga i riposi lavorati per data riutilizzando il classificatore GPG
+ * già adottato dal Consulente. La classificazione è solo in memoria:
+ * non modifica né riscrive i turni archiviati.
  */
 export function summarizeWorkedRestDays(records = []) {
+  if (!Array.isArray(records)) throw new TypeError("records must be an array");
+  const sourceRows = records.map(record => record?.data ?? record).filter(Boolean);
+  const classifiedRows = classifyGpgRestDays(sourceRows);
   const byDate = new Map();
-  for (const record of records) {
-    const data = record?.data ?? record;
-    if (!data || typeof data.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(data.date)) continue;
+  for (const data of classifiedRows) {
+    if (!data || typeof data.date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(data.date)) continue;
     const type = String(data.type || "").trim().toLowerCase();
     const role = String(data.rest_role || "").trim().toLowerCase();
+    if (role === "smonto" || type === "smonto") continue;
     const explicitWorkedType = type === "turno_riposo" || type === "riposo_lavorato" ||
       type === "riposo_compensativo_lavorato";
-    if (role === "smonto" || type === "smonto") continue;
     const worked = explicitWorkedType || data.rest_worked === true || data.is_rest_not_enjoyed === true;
     if (!worked) continue;
     const kinds = byDate.get(data.date) || new Set();
