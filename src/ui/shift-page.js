@@ -37,6 +37,44 @@ function formatDate(value) {
   return new Intl.DateTimeFormat("it-IT", { dateStyle: "medium" }).format(date);
 }
 
+/**
+ * Riepiloga i riposi lavorati per data, usando le causali e i ruoli
+ * già definiti dal classificatore GPG. Non deduce riposi dalle sole ore.
+ * Un giorno con causali settimanali e compensative in conflitto resta da verificare.
+ */
+export function summarizeWorkedRestDays(records = []) {
+  const byDate = new Map();
+  for (const record of records) {
+    const data = record?.data ?? record;
+    if (!data || typeof data.date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(data.date)) continue;
+    const type = String(data.type || "").trim().toLowerCase();
+    const role = String(data.rest_role || "").trim().toLowerCase();
+    const explicitWorkedType = type === "turno_riposo" || type === "riposo_lavorato" ||
+      type === "riposo_compensativo_lavorato";
+    const worked = explicitWorkedType || data.rest_worked === true || data.is_rest_not_enjoyed === true;
+    if (!worked) continue;
+    const kinds = byDate.get(data.date) || new Set();
+    let kind = null;
+    if (type === "riposo_compensativo_lavorato" || role === "compensatory_rest") kind = "compensatory";
+    else if (type === "turno_riposo" || type === "riposo_lavorato" || role === "weekly_rest") kind = "weekly";
+    else if (data.is_rest_not_enjoyed === true && data.rest_not_enjoyed_type === "compensativo") kind = "compensatory";
+    else if (data.is_rest_not_enjoyed === true && data.rest_not_enjoyed_type === "settimanale") kind = "weekly";
+    if (kind) kinds.add(kind);
+    else kinds.add("unclassified");
+    byDate.set(data.date, kinds);
+  }
+  const result = { weekly: 0, compensatory: 0, unclassified: 0, conflicts: 0 };
+  for (const kinds of byDate.values()) {
+    const weekly = kinds.has("weekly");
+    const compensatory = kinds.has("compensatory");
+    if (weekly && compensatory) result.conflicts++;
+    else if (weekly) result.weekly++;
+    else if (compensatory) result.compensatory++;
+    else if (kinds.has("unclassified")) result.unclassified++;
+  }
+  return result;
+}
+
 function shiftLabel(type) {
   return TYPES.find(([value]) => value === type)?.[1] ?? "Tipo non riconosciuto";
 }
@@ -213,22 +251,8 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     if (!isCurrent()) return;
     records.sort((a, b) => b.data.date.localeCompare(a.data.date) || b.createdAt.localeCompare(a.createdAt));
     const monthRecords = records.filter(record => record.data.date.startsWith(currentMonth));
-    // Un riposo lavorato è registrato esplicitamente come "turno_riposo"
-    // oppure marcato sul turno con "Riposo non goduto". Più postazioni
-    // nella stessa data valgono una sola giornata; non si deducono riposi
-    // dai soli turni ordinari e non si contano ferie/permessi/riposi fruiti.
-    const weeklyRestDates = new Set(monthRecords
-      .filter(record => record.data.type === "turno_riposo" ||
-        (record.data.is_rest_not_enjoyed === true && record.data.rest_not_enjoyed_type === "settimanale"))
-      .map(record => record.data.date));
-    const compensatoryRestDates = new Set(monthRecords
-      .filter(record => record.data.is_rest_not_enjoyed === true && record.data.rest_not_enjoyed_type === "compensativo")
-      .map(record => record.data.date));
-    const unclassifiedRestDates = new Set(monthRecords
-      .filter(record => record.data.is_rest_not_enjoyed === true && !record.data.rest_not_enjoyed_type)
-      .map(record => record.data.date));
-    const workedRestDates = new Set([...weeklyRestDates, ...compensatoryRestDates, ...unclassifiedRestDates]);
-    const restSummary = `Riposi lavorati: settimanali ${weeklyRestDates.size} · compensativi ${compensatoryRestDates.size}${unclassifiedRestDates.size ? ` · da classificare ${unclassifiedRestDates.size}` : ""}`;
+    const restCounts = summarizeWorkedRestDays(monthRecords);
+    const restSummary = `Riposi lavorati: settimanali ${restCounts.weekly} · compensativi ${restCounts.compensatory}${restCounts.unclassified ? ` · da classificare ${restCounts.unclassified}` : ""}${restCounts.conflicts ? ` · conflitti ${restCounts.conflicts}` : ""}`;
     const visibleRecords = monthRecords.filter(record => !typeFilter.value || record.data.type === typeFilter.value);
     exportMonth.disabled = visibleRecords.length === 0;
     list.replaceChildren();
