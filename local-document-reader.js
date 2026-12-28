@@ -677,7 +677,7 @@ function parsePayroll(text, pdfPages = [], attendanceText = "") {
     const pdf = pdfLeave?.[kind] || {};
     const parsed = textLeave?.[kind] || {};
     const merged = Object.fromEntries(["opening","maturate","godute","residue","unit"].map(field => [
-      field, pdf[field] !== null && pdf[field] !== undefined && pdf[field] !== "" ? pdf[field] : parsed[field] ?? null
+      field, field === "unit" && parsed[field] === "giorni" ? "giorni" : (pdf[field] !== null && pdf[field] !== undefined && pdf[field] !== "" ? pdf[field] : parsed[field] ?? null)
     ]));
     return [kind, merged];
   })) : null;

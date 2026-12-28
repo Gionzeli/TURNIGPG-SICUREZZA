@@ -1522,3 +1522,25 @@ test("nei ratei ferie l'unità GG prevale su ORE presenti in altre righe vicine"
   assert.equal(leave?.ferie?.godute, 15);
   assert.equal(leave?.ferie?.residue, 40.33);
 });
+
+
+test("la dicitura GG del riquadro RATEI prevale su ORE rilevate in righe PDF vicine", () => {
+  const item = (x, y, str) => ({ str, transform: [1, 0, 0, 1, x, y] });
+  const pdfPages = [{
+    rotate: 0,
+    items: [
+      item(10, 500, "RESIDUO"), item(100, 500, "MATURATO"),
+      item(200, 500, "GODUTO"), item(300, 500, "SALDO"),
+      item(0, 488, "FERIE"), item(10, 488, "34,25000"),
+      item(100, 488, "21,08333"), item(200, 488, "15,00000"),
+      item(300, 488, "40,33333"), item(380, 488, "ORE")
+    ]
+  }];
+  const raw = "RATEI Residuo AP Maturato Goduto Saldo Ferie 34,25000 21,08333 15,00000 40,33333 GG.";
+  const parsed = __test.parsePayroll(raw, pdfPages, raw);
+  assert.equal(parsed.leave?.ferie?.unit, "giorni");
+  assert.equal(parsed.leave?.ferie?.opening, 34.25);
+  assert.equal(parsed.leave?.ferie?.maturate, 21.08);
+  assert.equal(parsed.leave?.ferie?.godute, 15);
+  assert.equal(parsed.leave?.ferie?.residue, 40.33);
+});

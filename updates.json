@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.852",
+    "d": "2026-12-28",
+    "t": "Navigazione mensile indipendente dall’indice archivio e correzione unità ferie",
+    "b": "Le frecce del cedolino passano al mese di calendario precedente/successivo anche se l’indice dei documenti archiviati è incompleto. La selezione non viene scartata se un mese non compare nell’elenco. Nel parser, l’unità GG esplicita nella sezione RATEI prevale su ORE rilevate dalla geometria PDF in righe vicine."
+  },
+  {
     "v": "3.851",
     "d": "2026-12-28",
     "t": "Rende affidabile il cambio mese durante il caricamento",
