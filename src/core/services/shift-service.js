@@ -24,7 +24,9 @@ function normalizeShift(input) {
   if (startTime !== "" && startTime === endTime) {
     validationError("L'orario iniziale e quello finale non possono coincidere.");
   }
-  const restNotEnjoyedType = source.rest_not_enjoyed_type ?? "";\n  if (!["", "settimanale", "compensativo"].includes(restNotEnjoyedType)) validationError("Tipo di riposo non goduto non valido.");\n  if (source.is_rest_not_enjoyed === true && !restNotEnjoyedType) validationError("Indica se il riposo non goduto era settimanale o compensativo.");\n  const hours = source.hours ?? 0;
+  const restNotEnjoyedType = source.rest_not_enjoyed_type ?? "";
+  if (!["", "settimanale", "compensativo"].includes(restNotEnjoyedType)) validationError("Tipo di riposo non goduto non valido.");
+  if (source.is_rest_not_enjoyed === true && !restNotEnjoyedType) validationError("Indica se il riposo non goduto era settimanale o compensativo.");\n  const hours = source.hours ?? 0;
   if (typeof hours !== "number" || !Number.isFinite(hours) || hours < 0 || hours > 48) validationError("Le ore del turno devono essere comprese tra 0 e 48.");
   const flags = {};
   for (const key of FLAGS) {
