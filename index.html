@@ -3479,13 +3479,13 @@ function effectiveShiftBreakdownMinutes(shift,now=new Date()){
  return result;
 }
 function renderHourBreakdown(L){
- const detailNow=new Date(),candidateSource=mergeTurni(L).filter(isWorkEntry).map(s=>({...s,_breakdown:effectiveShiftBreakdownMinutes(s,detailNow)})),HM=candidateSource.filter(s=>s._breakdown.totalMinutes>0),candidateMap=dailyOvertimeMap(candidateSource),profileVerified=String(S.profile?.ccnl||X?.payrollItemsMeta?.cnel||"").toUpperCase()==="HV17"&&(S.profile?.section==="vigilanza_armata"||(/vigilanza\\s+privata/i.test(String(S.profile?.section||""))&&/gpg|guardia.*giur/i.test(String(S.profile?.role||"")))||(!S.profile?.section&&X?.role==="gpg"));
+ const detailNow=new Date(),candidateSource=mergeTurni(L).filter(isWorkEntry).map(s=>({...s,_breakdown:effectiveShiftBreakdownMinutes(s,detailNow)})),HM=candidateSource.filter(s=>s._breakdown.totalMinutes>0),candidateMap=dailyOvertimeMap(candidateSource),profileVerified=String(S.profile?.ccnl||X?.payrollItemsMeta?.cnel||"").toUpperCase()==="HV17"&&(S.profile?.section==="vigilanza_armata"||(/vigilanza\s+privata/i.test(String(S.profile?.section||""))&&/gpg|guardia.*giur/i.test(String(S.profile?.role||"")))||(!S.profile?.section&&X?.role==="gpg"));
  const fmtH=m=>(Math.max(0,Number(m)||0)/60).toFixed(2).replace(".",",")+" h",fmtTime=m=>Math.floor(Math.max(0,m)/60)+" h "+String(Math.max(0,m)%60).padStart(2,"0")+" min";
  const daily=new Map(),tot={all:0,day:0,night:0,sunday:0,holiday:0,candidate:0,candidateDay:0,candidateNight:0,candidateSunday:0,candidateHoliday:0,piant:0,rest:0};
  for(const s of HM){
   const b=s._breakdown,total=b.totalMinutes,candidate=Math.min(total,Math.max(0,Math.round((candidateMap.get(s.id)||0)*60))),candidateStart=total-candidate;
   let cDay=0,cNight=0,cSunday=0,cHoliday=0;
-  if(candidate>0&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(s.date||""))&&/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(String(s.start_time||""))){
+  if(candidate>0&&/^\d{4}-\d{2}-\d{2}$/.test(String(s.date||""))&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(s.start_time||""))){
    const at=new Date(s.date+"T"+s.start_time+":00");
    for(let minute=candidateStart;minute<total;minute++){const d=new Date(at.getTime()+minute*60000),iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");if(d.getHours()>=22||d.getHours()<6)cNight++;else cDay++;if(d.getDay()===0)cSunday++;if(holiday(iso))cHoliday++;}
   }
