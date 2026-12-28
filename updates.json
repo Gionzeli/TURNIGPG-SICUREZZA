@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.853",
+    "d": "2026-12-28",
+    "t": "Collegamento diretto delle frecce del cedolino",
+    "b": "Le frecce precedente/successivo sono collegate direttamente ai rispettivi pulsanti dopo ogni rendering; la selezione del mese in attesa non viene scartata se l'indice mensile dell'archivio è incompleto."
+  },
+  {
     "v": "3.852",
     "d": "2026-12-28",
     "t": "Navigazione mensile indipendente dall’indice archivio e correzione unità ferie",
