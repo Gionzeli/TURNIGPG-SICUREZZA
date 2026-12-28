@@ -292,6 +292,6 @@ test("source payroll rows override stale archived explicit summary values", () =
   assert.equal(result.summary.rounding, 0.45);
   assert.equal(result.summary.netPay, 2137);
   assert.equal(result.reconciliation.arithmetic.status, "balanced");
-  assert.equal(result.reconciliation.arithmetic.expectedNetCents, 213700);
-  assert.equal(result.reconciliation.arithmetic.differenceCents, 0);
+  assert.equal(result.reconciliation.arithmetic.expectedNet, 2137);
+  assert.equal(result.reconciliation.arithmetic.difference, 0);
 });
