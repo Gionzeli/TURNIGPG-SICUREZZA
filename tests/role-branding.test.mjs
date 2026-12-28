@@ -445,7 +445,7 @@ test("il residuo annuale ferie non usa il saldo del cedolino e le quote non impo
   assert.ok(html.includes('Monte ore spettante non impostato'));
   assert.ok(html.includes('(quotaFerie!==null?quotaFerie:"")'));
   assert.ok(html.includes('Number(q.perm)>0?q.perm:""'));
-  assert.ok(html.includes('Il saldo dell’ultimo cedolino è riportato separatamente'));
+  assert.ok(html.includes('Il saldo dell’ultimo cedolino resta separato'));
 });
 
 test("la Busta paga recupera il saldo ferie dal cedolino archiviato senza confonderlo con la quota annuale", () => {
