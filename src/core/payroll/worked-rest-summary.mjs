@@ -17,8 +17,9 @@ export function summarizeWorkedRestDays(records = []) {
     if (!worked) continue;
     const kinds = byDate.get(data.date) || new Set();
     let kind = null;
-    if (type === "riposo_compensativo_lavorato" || role === "compensatory_rest") kind = "compensatory";
-    else if (type === "turno_riposo" || type === "riposo_lavorato" || role === "weekly_rest") kind = "weekly";
+    if (explicitWorkedType) kind = type === "riposo_compensativo_lavorato" ? "compensatory" : "weekly";
+    else if (role === "weekly_rest") kind = "weekly";
+    else if (role === "compensatory_rest") kind = "compensatory";
     else if (data.is_rest_not_enjoyed === true && data.rest_not_enjoyed_type === "compensativo") kind = "compensatory";
     else if (data.is_rest_not_enjoyed === true && data.rest_not_enjoyed_type === "settimanale") kind = "weekly";
     if (kind) kinds.add(kind);
