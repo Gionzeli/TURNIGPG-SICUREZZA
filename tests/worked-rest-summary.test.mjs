@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { summarizeWorkedRestDays } from "../src/ui/shift-page.js";
+
+const row = (date, data) => ({ data: { date, ...data } });
+
+test("riconosce le causali esplicite settimanali e compensative", () => {
+  const result = summarizeWorkedRestDays([
+    row("2026-12-01", { type: "turno_riposo" }),
+    row("2026-12-02", { type: "riposo_lavorato" }),
+    row("2026-12-03", { type: "riposo_compensativo_lavorato" })
+  ]);
+  assert.deepEqual(result, { weekly: 2, compensatory: 1, unclassified: 0, conflicts: 0 });
+});
+
+test("usa il ruolo canonico solo quando il riposo risulta lavorato", () => {
+  const result = summarizeWorkedRestDays([
+    row("2026-12-01", { type: "riposo", rest_role: "weekly_rest", rest_worked: true }),
+    row("2026-12-02", { type: "riposo", rest_role: "compensatory_rest", rest_worked: true }),
+    row("2026-12-03", { type: "riposo", rest_role: "weekly_rest", rest_worked: false })
+  ]);
+  assert.deepEqual(result, { weekly: 1, compensatory: 1, unclassified: 0, conflicts: 0 });
+});
+
+test("deduplica più postazioni nella stessa data", () => {
+  const result = summarizeWorkedRestDays([
+    row("2026-12-01", { type: "turno_riposo", post: "A" }),
+    row("2026-12-01", { type: "turno_riposo", post: "B" })
+  ]);
+  assert.deepEqual(result, { weekly: 1, compensatory: 0, unclassified: 0, conflicts: 0 });
+});
+
+test("segnala una data con categorie settimanale e compensativa in conflitto", () => {
+  const result = summarizeWorkedRestDays([
+    row("2026-12-01", { type: "turno_riposo" }),
+    row("2026-12-01", { type: "riposo_compensativo_lavorato" })
+  ]);
+  assert.deepEqual(result, { weekly: 0, compensatory: 0, unclassified: 0, conflicts: 1 });
+});
+
+test("non deduce riposi da turni ordinari, ore o smonti", () => {
+  const result = summarizeWorkedRestDays([
+    row("2026-12-01", { type: "turno", hours: 12 }),
+    row("2026-12-02", { type: "smonto", rest_role: "smonto", rest_worked: true }),
+    row("2026-12-03", { type: "riposo", hours: 8 })
+  ]);
+  assert.deepEqual(result, { weekly: 0, compensatory: 0, unclassified: 0, conflicts: 0 });
+});
+
+test("mantiene da classificare il riposo lavorato senza categoria verificabile", () => {
+  const result = summarizeWorkedRestDays([
+    row("2026-12-01", { type: "turno", is_rest_not_enjoyed: true }),
+    row("2026-12-02", { type: "riposo", rest_worked: true, rest_role: "rest_unspecified" })
+  ]);
+  assert.deepEqual(result, { weekly: 0, compensatory: 0, unclassified: 2, conflicts: 0 });
+});
