@@ -350,6 +350,9 @@ test("il vecchio monte ferie annuale salvato in ore viene convertito in giorni",
   assert.ok(html.includes('X.quota.ferieUnit="giorni"'));
 });
 test("il dettaglio ore separa diurne, notturne, domeniche, festività e categorie sovrapposte",()=>{
+   assert.ok(html.includes("/vigilanza\\s+privata/i"), "il profilo deve riconoscere la sezione vigilanza privata");
+   assert.ok(html.includes("/^\\d{4}-\\d{2}-\\d{2}$/"), "il dettaglio deve riconoscere le date ISO");
+   assert.ok(html.includes("/^(?:[01]\\d|2[0-3]):[0-5]\\d$/"), "il dettaglio deve riconoscere gli orari HH:mm");
   assert.ok(html.includes("sundayMinutes:0,holidayMinutes:0"));
   assert.ok(html.includes('name">Domenicali</span>'));
   assert.ok(html.includes('name">Festive</span>'));
