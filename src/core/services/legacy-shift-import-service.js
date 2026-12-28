@@ -1,7 +1,7 @@
 import { DatabaseError, DB_ERROR_CODES, toDatabaseError } from "../database/database-errors.js";
 import { abortTransaction, transactionToPromise } from "../database/database-transactions.js";
 
-const ALLOWED_TYPES = new Set(["turno", "turno_riposo"]);
+const ALLOWED_TYPES = new Set(["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato"]);
 
 function fail(message, code = DB_ERROR_CODES.VALIDATION_FAILED) {
   throw new DatabaseError(code, message);
