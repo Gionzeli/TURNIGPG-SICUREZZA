@@ -428,7 +428,7 @@ test("le sezioni secondarie della Busta paga sono riquadri interattivi in grigli
 
 test("la Busta paga usa la trattenuta sindacale del cedolino e mantiene separato il saldo annuale ferie", () => {
   assert.ok(html.includes('remaining=annualRemaining'));
-  assert.ok(html.includes('remainingUnit="giorni"'));
+  assert.ok(html.includes('remainingUnit="ore"'));
   assert.ok(html.includes('out[g].unit=["ore","giorni"].includes'));
 });
 
@@ -441,7 +441,7 @@ test("il dettaglio del cedolino conserva le trattenute lette senza sommarle una 
 
 
 test("il residuo annuale ferie non usa il saldo del cedolino e le quote non impostate restano vuote", () => {
-  assert.ok(html.includes('const quotaFerie=Number(q.ferie)>0?Number(q.ferie):null'));
+  assert.ok(html.includes('const quotaFerie=Number(q.ferieHours)>0?Number(q.ferieHours):Number(q.ferie)>0?Number(q.ferie)*ferieHoursPerDay:null'));
   assert.ok(html.includes('Quota spettante non impostata'));
   assert.ok(html.includes('Number(q.ferie)>0?q.ferie:""'));
   assert.ok(html.includes('Number(q.perm)>0?q.perm:""'));
@@ -456,7 +456,7 @@ test("la Busta paga recupera il saldo ferie dal cedolino archiviato senza confon
   assert.ok(html.includes('if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(selectedMonth)'), "il filtro della competenza deve riconoscere YYYY-MM");
   assert.ok(html.includes("archivedLeavePayslipForDisplay||X.leavePayslip"), "il saldo archiviato non alimenta il riquadro ferie");
   assert.ok(html.includes("leavePayslipHTML(lp,lpMonth)"), "manca l’indicazione della competenza del saldo");
-  assert.ok(html.includes("Quota spettante non impostata"), "il residuo annuale deve restare distinto");
+  assert.ok(html.includes("Monte ore spettante non impostato"), "il residuo annuale deve restare distinto");
 });
 
 
