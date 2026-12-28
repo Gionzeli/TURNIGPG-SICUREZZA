@@ -530,9 +530,15 @@ export function buildLabourConsultantReport({
       })
     : { status: "not_applicable", premiumMinutes: {}, allocatedPremiumMinutes: 0, lines: [], sunday: { minutes: 0, amountCents: 0, status: "not_applicable", cumulationStatus: "not_applicable" } };
 
+  // HV17 art. 68: for GPG on the 6+1+1 system, ordinary daily time is 7h15.
+  // Candidates above this limit still require authorization, recovery and agreement checks.
+  const verifiedDailyContractMinutes = ccnl === "HV17" && section === "gpg" && scheduleSystem === "6+1+1"
+    ? 7 * 60 + 15
+    : null;
   const overtime = analyzeHv17SixPlusOnePlusOne({
     shifts: workedShifts,
     scheduleSystem,
+    dailyContractMinutes: verifiedDailyContractMinutes,
     authorizedOvertimeDates
   });
   const attendanceRecords = attendance.length ? attendance : (Array.isArray(parsedPayroll?.attendance?.days) ? parsedPayroll.attendance.days : []);
