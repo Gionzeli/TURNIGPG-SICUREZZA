@@ -295,13 +295,13 @@ test("le durate salvate vengono ricostruite dagli orari originali e non dal vecc
   assert.ok(html.includes("if(JSON.stringify(normalizedShifts)!==JSON.stringify(shiftsBeforeNormalization))"));
 });
 
-test("nessuna soglia giornaliera fissa di 7 ore e 15 minuti genera straordinario automatico",()=>{
+test("la soglia giornaliera di 7h15 produce soltanto candidati per HV17/GPG",()=>{
   const start=html.indexOf("function dailyOvertimeMap(list){");
   const end=html.indexOf("\n// Inizializzazione anticipata",start);
   const fn=html.slice(start,end);
-  assert.ok(fn.includes("work.forEach(s=>out.set(s.id,0))"));
-  assert.ok(!fn.includes("435"));
-  assert.ok(!fn.includes("Math.max(0,elapsed+minutes-435)"));
+  assert.ok(fn.includes("if(!eligible)return out;"),"la soglia deve essere limitata al profilo HV17/GPG");
+  assert.ok(fn.includes("const candidateMinutes=Math.max(0,next-435)-Math.max(0,elapsed-435)"),"i minuti oltre 7h15 devono essere classificati come candidati");
+  assert.ok(fn.includes("out.set(row.shift.id,candidateMinutes/60)"),"i candidati devono restare associati ai turni");
 });
 
 
