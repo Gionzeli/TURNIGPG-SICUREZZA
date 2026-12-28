@@ -1466,7 +1466,7 @@ test("Securpol Zucchetti: riconosce GG stampato accanto alla sezione RATEI e con
   ] };
   const leave = __test.parsePayrollLeaveFromPdfPages([page]);
   assert.deepEqual(leave.ferie, {
-    opening: 34.25, maturate: 21.08333, godute: 15, residue: 40.33333, unit: "giorni"
+    opening: 34.25, maturate: 21.08, godute: 15, residue: 40.33, unit: "giorni"
   });
 });
 
