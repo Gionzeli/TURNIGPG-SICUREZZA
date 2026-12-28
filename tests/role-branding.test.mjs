@@ -833,6 +833,8 @@ test("il riepilogo calcola candidati straordinario soltanto per profilo HV17/GPG
  const overlap=eligible([{id:"a",date:"2026-12-03",type:"turno",start_time:"06:00",end_time:"14:00"},{id:"b",date:"2026-12-03",type:"turno",start_time:"12:00",end_time:"18:00"}]);
  assert.equal(overlap.get("a"),0);
  assert.equal(overlap.get("b"),0,"le sovrapposizioni non devono generare candidati");
+ const incomplete=eligible([{id:"a",date:"2026-12-04",type:"turno",start_time:"06:00",end_time:"14:00"},{id:"b",date:"2026-12-04",type:"turno",hours:4}]);
+ assert.equal(incomplete.get("a"),0,"un orario mancante nella giornata rende il totale non verificabile");
 });
 
 test("lo straordinario candidato non viene sommato automaticamente alla retribuzione stimata",()=>{
