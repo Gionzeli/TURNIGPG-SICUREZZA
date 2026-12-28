@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.850",
+    "d": "2026-12-28",
+    "t": "Aggiorna l’archivio cedolini e corregge l’unità delle ferie",
+    "b": "Entrando in Busta paga l’elenco delle competenze viene riletto dall’archivio locale, evitando di mantenere una lista mesi non aggiornata. Nel lettore cedolini, l’unità GG del riquadro RATEI prevale su ORE appartenenti a righe vicine: il saldo ferie di novembre resta espresso in giorni e non viene diviso per 7h15. PDF originali e dati archiviati non vengono modificati."
+  },
+  {
     "v": "3.849",
     "d": "2026-12-28",
     "t": "Navigazione tra le competenze archiviate",
