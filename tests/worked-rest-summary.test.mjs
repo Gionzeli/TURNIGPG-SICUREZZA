@@ -89,3 +89,18 @@ test("riutilizza il ciclo GPG 6+1+1 per classificare i turni ordinari già archi
     weekly: 1, compensatory: 1, unclassified: 0, conflicts: 0
   });
 });
+
+
+test("usa il calendario archiviato dei mesi precedenti per classificare il mese selezionato", () => {
+  const records = [
+    row("2026-11-25", { type: "riposo_compensativo" }),
+    ...["26", "27", "28", "29", "30"].map(day =>
+      row(`2026-11-${day}`, { type: "turno", start_time: "08:00", end_time: "16:00", hours: 8 })),
+    row("2026-12-01", { type: "turno", start_time: "08:00", end_time: "16:00", hours: 8 }),
+    row("2026-12-02", { type: "turno", start_time: "08:00", end_time: "16:00", hours: 8 }),
+    row("2026-12-03", { type: "turno", start_time: "08:00", end_time: "16:00", hours: 8 })
+  ];
+  assert.deepEqual(summarizeWorkedRestDays(records, "2026-12"), {
+    weekly: 1, compensatory: 1, unclassified: 0, conflicts: 0
+  });
+});
