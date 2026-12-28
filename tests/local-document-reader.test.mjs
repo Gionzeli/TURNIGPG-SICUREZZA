@@ -1453,6 +1453,23 @@ ARROTONDAMENTO NETTOsDELsMESE
   assert.equal(adapted.reconciliation.arithmetic.difference, 0);
 });
 
+
+test("Securpol Zucchetti: riconosce GG stampato accanto alla sezione RATEI e conserva il saldo in giorni", () => {
+  const item = (x, y, str) => ({ str, width: str.length * 4, transform: [1, 0, 0, 1, x, y] });
+  const page = { rotate: 0, items: [
+    item(100, 500, "RESIDUO"), item(200, 500, "MATURATO"),
+    item(300, 500, "GODUTO"), item(400, 500, "SALDO"),
+    item(40, 488, "Ferie"), item(100, 488, "34,25000"),
+    item(200, 488, "21,08333"), item(300, 488, "15,00000"),
+    item(400, 488, "40,33333"),
+    item(430, 478, "GG.")
+  ] };
+  const leave = __test.parsePayrollLeaveFromPdfPages([page]);
+  assert.deepEqual(leave.ferie, {
+    opening: 34.25, maturate: 21.08333, godute: 15, residue: 40.33333, unit: "giorni"
+  });
+});
+
 test("G4: recupera ferie e permessi anche quando il PDF separa intestazioni e valori in due righe", () => {
   const text = `G4 VIGILANZA S.P.A.
 FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES. PERMESSI A.P. PERMESSI MAT. PERMESSI GOD. PERMESSI RES.

@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.847",
+    "d": "2026-12-28",
+    "t": "Corretto il saldo ferie del cedolino",
+    "b": "Il lettore riconosce l’unità GG anche quando è stampata nelle righe vicine alla sezione RATEI. I saldi espressi in giorni non vengono più divisi per 7h15; la conversione in giorni avviene soltanto quando il cedolino dichiara le ore. Se l’unità non è leggibile, il valore originale viene conservato senza attribuirgli un’unità inventata."
+  },
+  {
     "v": "3.846",
     "d": "2026-12-28",
     "t": "Mostra le ferie in giorni",
