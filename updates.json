@@ -1,6 +1,6 @@
 [
   {
-    "v": "3.845",
+    "v": "3.846",
     "d": "2026-12-28",
     "t": "Mostra lo straordinario candidato nel riepilogo ore",
     "b": "Il riepilogo distingue le ore ordinarie dai candidati oltre 7h15 nella giornata per il solo profilo HV17/GPG esplicitamente selezionato. I candidati sono evidenziati turno per turno e restano separati dalle ore confermate e dagli importi: non vengono conteggiati automaticamente come retribuzione dovuta o pagata. Giornate con orari incompleti o sovrapposizioni restano da verificare."
