@@ -1520,5 +1520,5 @@ test("nei ratei ferie l'unità GG prevale su ORE presenti in altre righe vicine"
   assert.equal(leave?.ferie?.opening, 34.25);
   assert.equal(leave?.ferie?.maturate, 21.08);
   assert.equal(leave?.ferie?.godute, 15);
-  assert.equal(leave?.ferie?.residue, 40.33333);
+  assert.equal(leave?.ferie?.residue, 40.33);
 });
