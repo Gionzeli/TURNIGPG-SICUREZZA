@@ -104,3 +104,23 @@ test("usa il calendario archiviato dei mesi precedenti per classificare il mese 
     weekly: 1, compensatory: 1, unclassified: 0, conflicts: 0
   });
 });
+
+
+test("il riepilogo del mese esclude i riposi lavorati degli altri mesi", () => {
+  const records = [
+    row("2026-11-30", { type: "riposo_lavorato" }),
+    row("2026-12-01", { type: "riposo_lavorato" }),
+    row("2027-01-01", { type: "riposo_compensativo_lavorato" })
+  ];
+  assert.deepEqual(summarizeWorkedRestDays(records, "2026-12"), {
+    weekly: 1, compensatory: 0, unclassified: 0, conflicts: 0
+  });
+});
+
+test("classifica il riposo non goduto usando la categoria esplicita salvata nel turno", () => {
+  const result = summarizeWorkedRestDays([
+    row("2026-12-07", { type: "turno", is_rest_not_enjoyed: true, rest_not_enjoyed_type: "settimanale" }),
+    row("2026-12-08", { type: "turno", is_rest_not_enjoyed: true, rest_not_enjoyed_type: "compensativo" })
+  ], "2026-12");
+  assert.deepEqual(result, { weekly: 1, compensatory: 1, unclassified: 0, conflicts: 0 });
+});
