@@ -356,7 +356,19 @@ test("uses attendance rows embedded by the local payroll reader when no separate
 });
 
 
-test("matches equal payslip and attendance overtime totals when daily shift evidence is unavailable", () => {
+test("calculates GPG 6+1+1 daily overtime candidates above the verified 7h15 limit", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-18", scheduleSystem: "6+1+1",
+    shifts: [{ date: "2026-09-18", type: "turno", start_time: "06:00", end_time: "14:00", hours: 8, post: "Postazione" }]
+  });
+  assert.equal(report.overtime.status, "analysis_only");
+  assert.equal(report.overtime.dailyLimitMinutes, 435);
+  assert.equal(report.overtime.totalCandidateMinutes, 45);
+  assert.equal(report.payrollQuantityEvidence.shiftCandidateHours, 0.75);
+  assert.match(report.overtime.note, /autorizzazione/);
+});
+
+test("flags a difference between shift-derived overtime candidates and equal payslip/attendance quantities", () => {
   const report = buildLabourConsultantReport({
     section: "gpg",
     level: "4",
@@ -375,12 +387,13 @@ test("matches equal payslip and attendance overtime totals when daily shift evid
       ]
     }
   });
-  assert.equal(report.payrollQuantityEvidence.status, "matched");
-  assert.equal(report.payrollQuantityEvidence.shiftCandidateHours, null);
+  assert.equal(report.payrollQuantityEvidence.status, "review");
+  assert.equal(report.payrollQuantityEvidence.shiftCandidateHours, 0.75);
   assert.equal(report.payrollQuantityEvidence.payslipOvertimeHours, 1.5);
   assert.equal(report.payrollQuantityEvidence.attendanceOvertimeHours, 1.5);
-  assert.equal(report.payrollQuantityEvidence.differences.shiftVsPayslipMinutes, null);
-  assert.equal(report.alerts.some(alert => /quantità di straordinario del cedolino\/statino non coincidono/i.test(alert)), false);
+  assert.equal(report.payrollQuantityEvidence.differences.shiftVsPayslipMinutes, -45);
+  assert.equal(report.payrollQuantityEvidence.differences.payslipVsAttendanceMinutes, 0);
+  assert.equal(report.alerts.some(alert => /quantità di straordinario del cedolino\/statino non coincidono/i.test(alert)), true);
 });
 
 
