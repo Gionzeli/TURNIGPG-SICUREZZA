@@ -820,16 +820,18 @@ test("aprire Busta paga carica l'archivio cedolini e abilita le frecce di compet
 test("il riepilogo calcola candidati straordinario soltanto per profilo HV17/GPG e senza sovrapposizioni",()=>{
  const match=html.match(/function dailyOvertimeMap\(list\)\{[\s\S]*?\n\}/);
  assert.ok(match,"calcolo dei candidati straordinario mancante");
- const build=new Function("S","isWorkEntry",match[0]+"; return dailyOvertimeMap;");
+ const build=new Function("S","X","isWorkEntry",match[0]+"; return dailyOvertimeMap;");
  const isWorkEntry=shift=>["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"].includes(shift.type);
  const shifts=[{id:"a",date:"2026-12-01",type:"turno",start_time:"06:00",end_time:"14:00"}];
- const eligible=build({profile:{ccnl:"HV17",section:"vigilanza_armata"}},isWorkEntry);
+ const eligible=build({profile:{ccnl:"HV17",section:"vigilanza_armata"}},{role:"gpg"},isWorkEntry);
  assert.equal(eligible(shifts).get("a"),0.75,"8 ore devono produrre 45 minuti candidati oltre 7h15");
  const split=eligible([{id:"a",date:"2026-12-02",type:"turno",start_time:"06:00",end_time:"14:00"},{id:"b",date:"2026-12-02",type:"turno",start_time:"14:00",end_time:"18:00"}]);
  assert.equal(split.get("a"),0.75);
  assert.equal(split.get("b"),4);
- const otherProfile=build({profile:{ccnl:"HV17",section:"servizi_sicurezza"}},isWorkEntry);
+ const otherProfile=build({profile:{ccnl:"HV17",section:"servizi_sicurezza"}},{role:"gpg"},isWorkEntry);
  assert.equal(otherProfile(shifts).get("a"),0,"non estendere la soglia GPG alle altre sezioni");
+ const importedProfile=build({profile:{section:"VIGILANZA PRIVATA",role:"GUARDIA PART. GIUR."}},{payrollItemsMeta:{cnel:"HV17"}},isWorkEntry);
+ assert.equal(importedProfile(shifts).get("a"),0.75,"riconoscere il profilo HV17/GPG già letto dal cedolino archiviato");
  const overlap=eligible([{id:"a",date:"2026-12-03",type:"turno",start_time:"06:00",end_time:"14:00"},{id:"b",date:"2026-12-03",type:"turno",start_time:"12:00",end_time:"18:00"}]);
  assert.equal(overlap.get("a"),0);
  assert.equal(overlap.get("b"),0,"le sovrapposizioni non devono generare candidati");
