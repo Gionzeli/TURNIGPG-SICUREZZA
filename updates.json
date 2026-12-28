@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.848",
+    "d": "2026-12-28",
+    "t": "Rilettura automatica dei saldi ferie archiviati",
+    "b": "Il Consulente rilegge localmente il PDF già archiviato quando il saldo ferie salvato non riporta l’unità in giorni. I dati aggiornati del lettore prevalgono sulla vecchia estrazione errata; il documento originale e gli altri dati dell’archivio restano invariati."
+  },
+  {
     "v": "3.847",
     "d": "2026-12-28",
     "t": "Corretto il saldo ferie del cedolino",
