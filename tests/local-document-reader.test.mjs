@@ -1500,3 +1500,25 @@ FERIE A.P. FERIE MAT. FERIE GOD. FERIE RES. PERMESSI A.P. PERMESSI MAT. PERMESSI
     permessi: {opening:0,maturate:36,godute:0,residue:36,unit:"ore"}
   });
 });
+
+
+test("nei ratei ferie l'unità GG prevale su ORE presenti in altre righe vicine", () => {
+  const item = (x, y, str) => ({ str, transform: [1, 0, 0, 1, x, y] });
+  const pdfPages = [{
+    rotate: 0,
+    items: [
+      item(10, 500, "RESIDUO"), item(100, 500, "MATURATO"),
+      item(200, 500, "GODUTO"), item(300, 500, "SALDO"),
+      item(0, 488, "FERIE"), item(10, 488, "34,25000"),
+      item(100, 488, "21,08333"), item(200, 488, "15,00000"),
+      item(300, 488, "40,33333"), item(380, 488, "GG."),
+      item(10, 466, "ORE"), item(40, 466, "173,00")
+    ]
+  }];
+  const leave = __test.parsePayrollLeaveFromPdfPages(pdfPages);
+  assert.equal(leave?.ferie?.unit, "giorni");
+  assert.equal(leave?.ferie?.opening, 34.25);
+  assert.equal(leave?.ferie?.maturate, 21.08333);
+  assert.equal(leave?.ferie?.godute, 15);
+  assert.equal(leave?.ferie?.residue, 40.33333);
+});
