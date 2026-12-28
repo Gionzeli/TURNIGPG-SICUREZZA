@@ -5,9 +5,9 @@ import { readFile } from "node:fs/promises";
 test("Busta paga navigates every archived month and keeps cedolini type-specific", async () => {
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const start = html.indexOf("async function refreshArchivedPayslipDisplay");
-  const end = html.indexOf("document.addEventListener(\"click\",async e=>", start);
+  const end = html.indexOf("function stepArchivedPayslipMonth(direction)", start);
   assert.notEqual(start, -1, "refreshArchivedPayslipDisplay must exist");
-  assert.notEqual(end, -1, "month navigation click handler must follow the loader");
+  assert.notEqual(end, -1, "direct month navigation handler must follow the loader");
   const loader = html.slice(start, end);
   assert.match(loader, /const docs=await archive\.list\(\);/, "month list must include every archived document type");
   assert.match(loader, /docs\.map\(doc=>String\(doc\.month\|\|\"\"\)\)/, "archived document months must be included");
@@ -15,9 +15,11 @@ test("Busta paga navigates every archived month and keeps cedolini type-specific
   assert.match(loader, /String\(S\.month\|\|\"\"\)/, "current month must remain selectable even without a payslip PDF");
   assert.match(loader, /doc\.type===\"cedolino\"&&String\(doc\.month\|\|\"\"\)===selected/, "only a real payslip may populate the payslip section");
   assert.ok(loader.includes('if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(String(selected||"")))selected='), "selected month must not be discarded just because the archive month index is incomplete");
-  assert.match(html, /const date=new Date\(year,month-1\+direction,1\)/, "navigation must step through calendar months without relying on archive indexes");
+  assert.match(html, /const date=new Date\(year,month-1\+Number\(direction\),1\)/, "navigation must step through calendar months without relying on archive indexes");
+  assert.ok(html.includes("previous.onclick=()=>stepArchivedPayslipMonth(-1)"), "previous arrow must be bound directly");
+  assert.ok(html.includes("next.onclick=()=>stepArchivedPayslipMonth(1)"), "next arrow must be bound directly");
   assert.match(html, /previous.disabled=month<=\"2000-01\"/, "previous month remains available when the archive month list is incomplete");
   assert.match(html, /if\(p===\"paga\"\)\{void refreshArchivedLeavePayslip\(\);void refreshArchivedPayslipDisplay\(true\)\}/, "entering Busta paga must refresh the archive instead of reusing a stale month list");
   assert.match(html, /if\(payslipArchiveLoading\)\{payslipArchivePendingMonth=target;return;\}/, "month taps during the initial archive load must be queued");
-  assert.match(html, /if\(payslipArchivePendingMonth\)\{const pending=payslipArchivePendingMonth;payslipArchivePendingMonth=\"\";if\(payslipArchiveMonths\.includes\(pending\)\)\{payslipArchiveSelectedMonth=pending;void refreshArchivedPayslipDisplay\(true\);\}\}/, "queued month selection must run after the current archive load finishes");
+  assert.ok(html.includes("payslipArchiveSelectedMonth=pending;void refreshArchivedPayslipDisplay(true);"), "queued calendar month must be applied after loading");
 });
