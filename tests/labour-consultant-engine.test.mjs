@@ -368,7 +368,7 @@ test("calculates GPG 6+1+1 daily overtime candidates above the verified 7h15 lim
   assert.match(report.overtime.note, /autorizzazione/);
 });
 
-test("matches equal payslip and attendance overtime totals when daily shift evidence is unavailable", () => {
+test("flags a difference between shift-derived overtime candidates and equal payslip/attendance quantities", () => {
   const report = buildLabourConsultantReport({
     section: "gpg",
     level: "4",
@@ -387,12 +387,13 @@ test("matches equal payslip and attendance overtime totals when daily shift evid
       ]
     }
   });
-  assert.equal(report.payrollQuantityEvidence.status, "matched");
-  assert.equal(report.payrollQuantityEvidence.shiftCandidateHours, null);
+  assert.equal(report.payrollQuantityEvidence.status, "review");
+  assert.equal(report.payrollQuantityEvidence.shiftCandidateHours, 0.75);
   assert.equal(report.payrollQuantityEvidence.payslipOvertimeHours, 1.5);
   assert.equal(report.payrollQuantityEvidence.attendanceOvertimeHours, 1.5);
-  assert.equal(report.payrollQuantityEvidence.differences.shiftVsPayslipMinutes, null);
-  assert.equal(report.alerts.some(alert => /quantità di straordinario del cedolino\/statino non coincidono/i.test(alert)), false);
+  assert.equal(report.payrollQuantityEvidence.differences.shiftVsPayslipMinutes, -45);
+  assert.equal(report.payrollQuantityEvidence.differences.payslipVsAttendanceMinutes, 0);
+  assert.equal(report.alerts.some(alert => /quantità di straordinario del cedolino\/statino non coincidono/i.test(alert)), true);
 });
 
 
