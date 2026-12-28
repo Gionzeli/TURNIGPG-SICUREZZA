@@ -13,6 +13,7 @@ export function summarizeWorkedRestDays(records = [], monthPrefix = null) {
   const byDate = new Map();
   for (const data of classifiedRows) {
     if (!data || typeof data.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(data.date)) continue;
+    if (monthPrefix && !data.date.startsWith(monthPrefix)) continue;
     const type = String(data.type || "").trim().toLowerCase();
     const role = String(data.rest_role || "").trim().toLowerCase();
     if (role === "smonto" || type === "smonto") continue;
