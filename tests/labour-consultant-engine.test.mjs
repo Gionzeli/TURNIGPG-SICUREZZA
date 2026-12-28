@@ -356,6 +356,18 @@ test("uses attendance rows embedded by the local payroll reader when no separate
 });
 
 
+test("calculates GPG 6+1+1 daily overtime candidates above the verified 7h15 limit", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg", level: "4", competenceDate: "2026-09-18", scheduleSystem: "6+1+1",
+    shifts: [{ date: "2026-09-18", type: "turno", start_time: "06:00", end_time: "14:00", hours: 8, post: "Postazione" }]
+  });
+  assert.equal(report.overtime.status, "analysis_only");
+  assert.equal(report.overtime.dailyLimitMinutes, 435);
+  assert.equal(report.overtime.totalCandidateMinutes, 45);
+  assert.equal(report.payrollQuantityEvidence.shiftCandidateHours, 0.75);
+  assert.match(report.overtime.note, /autorizzazione/);
+});
+
 test("matches equal payslip and attendance overtime totals when daily shift evidence is unavailable", () => {
   const report = buildLabourConsultantReport({
     section: "gpg",
