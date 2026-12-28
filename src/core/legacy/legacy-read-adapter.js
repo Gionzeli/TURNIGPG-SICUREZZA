@@ -596,7 +596,7 @@ export function prepareLegacyShiftImport(rawJson) {
   }
   if (!Array.isArray(source.shifts)) invalid("La sezione shifts deve essere un array.");
   const inspected = inspectLegacySnapshot(JSON.stringify({ shifts: source.shifts }));
-  const eligibleTypes = new Set(["turno", "turno_riposo"]);
+  const eligibleTypes = new Set(["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato"]);
   const records = [];
   const excluded = [];
   for (const item of inspected.shifts.ready) {
