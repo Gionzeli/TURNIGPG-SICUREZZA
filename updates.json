@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.851",
+    "d": "2026-12-28",
+    "t": "Rende affidabile il cambio mese durante il caricamento",
+    "b": "La navigazione del cedolino accoda il mese richiesto se il tocco arriva mentre l’archivio è ancora in caricamento, poi applica la selezione appena il caricamento termina. Evita che la schermata ritorni automaticamente a dicembre."
+  },
+  {
     "v": "3.850",
     "d": "2026-12-28",
     "t": "Aggiorna l’archivio cedolini e corregge l’unità delle ferie",
