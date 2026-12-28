@@ -75,3 +75,17 @@ test("mantiene da classificare il riposo lavorato senza categoria verificabile",
   ]);
   assert.deepEqual(result, { weekly: 0, compensatory: 0, unclassified: 2, conflicts: 0 });
 });
+
+
+test("riutilizza il ciclo GPG 6+1+1 per classificare i turni ordinari già archiviati", () => {
+  const records = [
+    row("2026-12-01", { type: "riposo_compensativo", start_time: "", end_time: "", hours: 0 }),
+    ...["02", "03", "04", "05", "06", "07"].map(day =>
+      row(`2026-12-${day}`, { type: "turno", start_time: "08:00", end_time: "16:00", hours: 8 })),
+    row("2026-12-08", { type: "turno", start_time: "08:00", end_time: "16:00", hours: 8 }),
+    row("2026-12-09", { type: "turno", start_time: "08:00", end_time: "16:00", hours: 8 })
+  ];
+  assert.deepEqual(summarizeWorkedRestDays(records), {
+    weekly: 1, compensatory: 1, unclassified: 0, conflicts: 0
+  });
+});
