@@ -3454,13 +3454,13 @@ function analyzeShiftChecks(L){
 function effectiveShiftBreakdownMinutes(shift,now=new Date()){
  const date=String(shift?.date||""),startTime=String(shift?.start_time||""),endTime=String(shift?.end_time||"");
  const validTime=v=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v);
- const result={totalMinutes:0,dayMinutes:0,nightMinutes:0,sundayHolidayMinutes:0};
+ const result={totalMinutes:0,dayMinutes:0,nightMinutes:0,sundayHolidayMinutes:0,sundayMinutes:0,holidayMinutes:0};
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!validTime(startTime)||!validTime(endTime)){
   const fallback=Math.max(0,Math.floor(effectiveShiftHours(shift,now)*60));
   if(fallback<15)return result;
   result.totalMinutes=fallback;
   if(shift?.is_night)result.nightMinutes=fallback;else result.dayMinutes=fallback;
-  if(shift?.is_sunday)result.sundayHolidayMinutes=fallback;
+  if(shift?.is_sunday){result.sundayHolidayMinutes=fallback;result.sundayMinutes=fallback;}if(holiday(date)){result.sundayHolidayMinutes=Math.max(result.sundayHolidayMinutes,fallback);result.holidayMinutes=fallback;}
   return result;
  }
  const startAt=new Date(date+"T"+startTime+":00");
@@ -3474,22 +3474,46 @@ function effectiveShiftBreakdownMinutes(shift,now=new Date()){
   const d=new Date(startAt.getTime()+i*60000),hour=d.getHours();
   if(hour>=22||hour<6)result.nightMinutes++;else result.dayMinutes++;
   const iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-  if(d.getDay()===0||holiday(iso))result.sundayHolidayMinutes++;
+  if(d.getDay()===0){result.sundayMinutes++;result.sundayHolidayMinutes++;}if(holiday(iso)){result.holidayMinutes++;if(d.getDay()!==0)result.sundayHolidayMinutes++;}
  }
  return result;
 }
 function renderHourBreakdown(L){
- const detailNow=new Date(),candidateSource=mergeTurni(L).filter(isWorkEntry).map(s=>({...s,_breakdown:effectiveShiftBreakdownMinutes(s,detailNow)})),HM=candidateSource.filter(s=>s._breakdown.totalMinutes>0),hfmt=n=>String(Math.floor(Math.max(0,Number(n)||0)/60));
- const hagg=getMinutes=>Math.floor(HM.reduce((sum,s)=>sum+Math.max(0,Number(getMinutes(s))||0),0)/60);
- const candidateMap=dailyOvertimeMap(candidateSource),workedMinutes=HM.reduce((sum,s)=>sum+s._breakdown.totalMinutes,0),candidateHours=[...candidateMap.values()].reduce((sum,value)=>sum+value,0),ordinaryHours=Math.max(0,workedMinutes/60-candidateHours),profileVerified=String(S.profile?.ccnl||X?.payrollItemsMeta?.cnel||"").toUpperCase()==="HV17"&&(S.profile?.section==="vigilanza_armata"||(/vigilanza\s+privata/i.test(String(S.profile?.section||""))&&/gpg|guardia.*giur/i.test(String(S.profile?.role||"")))||(!S.profile?.section&&X?.role==="gpg")),fmtHours=value=>Number(value||0).toFixed(2).replace(".",",");
- const hrows=[["Totale lavoro",s=>s._breakdown.totalMinutes],["Diurne",s=>s._breakdown.dayMinutes],["Notturne",s=>s._breakdown.nightMinutes],["Domeniche/festivi",s=>s._breakdown.sundayHolidayMinutes],["Piantonamento",s=>s.is_piantonato?s._breakdown.totalMinutes:0],["Riposi lavorati",s=>isWorkedRestShift(s)?s._breakdown.totalMinutes:0]];
- const splitLabel=profileVerified?fmtHours(ordinaryHours)+" h ord. · "+fmtHours(candidateHours)+" h candidato":"Da verificare: profilo HV17/GPG non confermato";
- $("hourBreakdown").innerHTML='<p class="hint">Mese selezionato · ore effettivamente trascorse fino all’ora locale attuale. I turni futuri e le parti non ancora svolte del turno in corso restano esclusi. Ogni turno viene conteggiato dal quindicesimo minuto; le ore diurne e notturne sono separate per fascia oraria (notturno 22:00–06:00). Domeniche e festivi sono attribuiti soltanto ai minuti ricadenti nelle relative date. I totali sono arrotondati per difetto a ore intere. Per il profilo HV17/GPG il sistema evidenzia i minuti oltre 7h15 nella giornata come straordinario candidato: non è una conferma di pagamento e resta da confrontare con pause, statino, recuperi e cedolino. Le categorie possono sovrapporsi e non vanno sommate tra loro.</p><div class="hourgrid"><span></span><span class="head">Totali</span><span class="head">Ordinarie / candidato</span>'+hrows.map(([n,getMinutes],i)=>{const z=hagg(getMinutes);return '<span class="name'+(i===0?' total':'')+'">'+n+'</span><span class="hh'+(i===0?' total':'')+'">'+z+' h</span><span class="hh pending'+(i===0?' total':'')+'">'+(i===0?splitLabel:"—")+'</span>'}).join("")+'</div>'+(!HM.length?'<p class="hint">Nessuna ora di lavoro registrata in questo mese.</p>':'');
+ const detailNow=new Date(),candidateSource=mergeTurni(L).filter(isWorkEntry).map(s=>({...s,_breakdown:effectiveShiftBreakdownMinutes(s,detailNow)})),HM=candidateSource.filter(s=>s._breakdown.totalMinutes>0),candidateMap=dailyOvertimeMap(candidateSource),profileVerified=String(S.profile?.ccnl||X?.payrollItemsMeta?.cnel||"").toUpperCase()==="HV17"&&(S.profile?.section==="vigilanza_armata"||(/vigilanza\\s+privata/i.test(String(S.profile?.section||""))&&/gpg|guardia.*giur/i.test(String(S.profile?.role||"")))||(!S.profile?.section&&X?.role==="gpg"));
+ const fmtH=m=>(Math.max(0,Number(m)||0)/60).toFixed(2).replace(".",",")+" h",fmtTime=m=>Math.floor(Math.max(0,m)/60)+" h "+String(Math.max(0,m)%60).padStart(2,"0")+" min";
+ const daily=new Map(),tot={all:0,day:0,night:0,sunday:0,holiday:0,candidate:0,candidateDay:0,candidateNight:0,candidateSunday:0,candidateHoliday:0,piant:0,rest:0};
+ for(const s of HM){
+  const b=s._breakdown,total=b.totalMinutes,candidate=Math.min(total,Math.max(0,Math.round((candidateMap.get(s.id)||0)*60))),candidateStart=total-candidate;
+  let cDay=0,cNight=0,cSunday=0,cHoliday=0;
+  if(candidate>0&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(s.date||""))&&/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(String(s.start_time||""))){
+   const at=new Date(s.date+"T"+s.start_time+":00");
+   for(let minute=candidateStart;minute<total;minute++){const d=new Date(at.getTime()+minute*60000),iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");if(d.getHours()>=22||d.getHours()<6)cNight++;else cDay++;if(d.getDay()===0)cSunday++;if(holiday(iso))cHoliday++;}
+  }
+  const row={...s,day:b.dayMinutes,night:b.nightMinutes,candidate,candidateDay:cDay,candidateNight:cNight,sunday:b.sundayMinutes||0,holiday:b.holidayMinutes||0};
+  row.ordinaryDay=Math.max(0,row.day-cDay);row.ordinaryNight=Math.max(0,row.night-cNight);
+  if(!daily.has(s.date))daily.set(s.date,[]);daily.get(s.date).push(row);
+  tot.all+=total;tot.day+=row.day;tot.night+=row.night;tot.sunday+=row.sunday;tot.holiday+=row.holiday;tot.candidate+=candidate;tot.candidateDay+=cDay;tot.candidateNight+=cNight;tot.candidateSunday+=cSunday;tot.candidateHoliday+=cHoliday;
+  if(s.is_piantonato)tot.piant+=total;if(isWorkedRestShift(s))tot.rest+=total;
+ }
+ const ordinary=tot.all-tot.candidate,ordinaryDay=Math.max(0,tot.day-tot.candidateDay),ordinaryNight=Math.max(0,tot.night-tot.candidateNight);
+ const summary='<div class="hourgrid"><span></span><span class="head">Totali</span><span class="head">Ordinarie / candidato</span>'+
+ '<span class="name total">Totale lavoro</span><span class="hh total">'+Math.floor(tot.all/60)+' h</span><span class="hh pending total">'+(profileVerified?fmtH(ordinary)+' ord. · '+fmtH(tot.candidate)+' candidato':'Profilo HV17/GPG da verificare')+'</span>'+
+ '<span class="name">Diurne</span><span class="hh">'+Math.floor(tot.day/60)+' h</span><span class="hh">'+fmtH(ordinaryDay)+' ord. · '+fmtH(tot.candidateDay)+' candidato</span>'+
+ '<span class="name">Notturne</span><span class="hh">'+Math.floor(tot.night/60)+' h</span><span class="hh">'+fmtH(ordinaryNight)+' ord. · '+fmtH(tot.candidateNight)+' candidato</span>'+
+ '<span class="name">Domenicali</span><span class="hh">'+fmtH(tot.sunday)+'</span><span class="hh">'+(profileVerified?fmtH(Math.max(0,tot.sunday-tot.candidateSunday))+' ord. · '+fmtH(tot.candidateSunday)+' candidato':'—')+'</span>'+
+ '<span class="name">Festive</span><span class="hh">'+fmtH(Math.max(0,tot.holiday-tot.sunday))+'</span><span class="hh">'+(profileVerified?fmtH(Math.max(0,tot.holiday-tot.sunday-tot.candidateHoliday))+' ord. · '+fmtH(Math.max(0,tot.candidateHoliday-tot.candidateSunday))+' candidato':'—')+'</span>'+
+ '<span class="name">Piantonamento</span><span class="hh">'+fmtH(tot.piant)+'</span><span class="hh">Categoria sovrapposta</span>'+
+ '<span class="name">Riposi lavorati</span><span class="hh">'+fmtH(tot.rest)+'</span><span class="hh">Categoria sovrapposta</span></div>';
+ const dayDetails=[...daily.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([date,rows])=>{
+  const d=rows.reduce((a,s)=>({total:a.total+s._breakdown.totalMinutes,day:a.day+s.day,night:a.night+s.night,candidate:a.candidate+s.candidate,ordinaryDay:a.ordinaryDay+s.ordinaryDay,ordinaryNight:a.ordinaryNight+s.ordinaryNight}),{total:0,day:0,night:0,candidate:0,ordinaryDay:0,ordinaryNight:0});
+  const shifts=rows.map(s=>'<div class="line"><span>'+esc(s.start_time||"orario non indicato")+'–'+esc(s.end_time||"")+' · '+esc(s.post||s.type||"turno")+'</span><span>'+fmtTime(s._breakdown.totalMinutes)+' · '+fmtH(s.ordinaryDay+s.ordinaryNight)+' ord. · '+fmtH(s.candidate)+' candidato</span></div>').join("");
+  return '<details class="info"><summary>'+esc(date.split("-").reverse().join("/"))+' · '+fmtTime(d.total)+' ('+fmtH(d.candidate)+' candidato)</summary><div class="hint">Diurne '+fmtTime(d.day)+' · Notturne '+fmtTime(d.night)+' · Ordinarie diurne '+fmtTime(d.ordinaryDay)+' · Ordinarie notturne '+fmtTime(d.ordinaryNight)+'</div>'+shifts+'</details>';
+ }).join("");
  const voucherDays=new Set(HM.filter(mealVoucherEligible).map(s=>s.date)).size;
- const restEvidence=HM.filter(isWorkedRestShift).map(s=>({date:s.date,start:s.start_time||"",end:s.end_time||"",minutes:s._breakdown.totalMinutes,role:s.rest_role||""}));const restRoleUncounted=L.filter(s=>s.date.startsWith(S.month)&&["weekly_rest","compensatory_rest"].includes(s.rest_role)&&!isWorkedRestShift(s));
- const restEvidenceHtml=restEvidence.length?restEvidence.map(s=>'<div class="line"><span>'+esc(s.date)+' · '+esc(s.start||"orario non indicato")+'–'+esc(s.end)+' · '+(s.role==="compensatory_rest"?"riposo compensativo":s.role==="weekly_rest"?"riposo settimanale":"riposo lavorato")+'</span><b>'+hfmt(s.minutes)+' h</b></div>').join(""):'<p class="hint">Nessuna registrazione conteggiata.</p>';
+ const restEvidence=HM.filter(isWorkedRestShift).map(s=>({date:s.date,start:s.start_time||"",end:s.end_time||"",minutes:s._breakdown.totalMinutes,role:s.rest_role||""})),restRoleUncounted=L.filter(s=>s.date.startsWith(S.month)&&["weekly_rest","compensatory_rest"].includes(s.rest_role)&&!isWorkedRestShift(s));
+ const restEvidenceHtml=restEvidence.length?restEvidence.map(s=>'<div class="line"><span>'+esc(s.date)+' · '+esc(s.start||"orario non indicato")+'–'+esc(s.end)+' · '+(s.role==="compensatory_rest"?"riposo compensativo":s.role==="weekly_rest"?"riposo settimanale":"riposo lavorato")+'</span><b>'+fmtTime(s.minutes)+'</b></div>').join(""):'<p class="hint">Nessuna registrazione conteggiata.</p>';
  const restUncountedHtml=restRoleUncounted.length?'<p class="hint">Da verificare: '+restRoleUncounted.map(s=>esc(s.date)+" · causale senza prova oraria completa").join("; ")+'</p>':"";
- $("hourBreakdown").insertAdjacentHTML("beforeend",'<details class="info" style="margin-top:12px"><summary>Prova delle ore di riposo lavorato</summary><p class="hint">Registrazioni incluse nel totale:</p>'+restEvidenceHtml+restUncountedHtml+'</details>');$("hourBreakdown").insertAdjacentHTML("beforeend",'<div class="line" style="margin-top:10px"><span>Buoni pasto · 1 al giorno</span><span><b>'+voucherDays+'</b> · '+(S.params.buono_pasto>0?eur(voucherDays*S.params.buono_pasto):'valore non impostato')+'</span></div>');
+ $("hourBreakdown").innerHTML='<p class="hint">Mese selezionato · ore effettivamente trascorse fino all’ora locale attuale. I turni futuri e le parti non ancora svolte del turno in corso restano esclusi. Le fasce sono calcolate minuto per minuto (notturno 22:00–06:00). Domeniche e festività sono separate; le categorie piantonamento e riposo possono sovrapporsi alle fasce e non vanno sommate di nuovo. Lo straordinario è soltanto candidato oltre 7h15 nel giorno HV17/GPG, non conferma di pagamento. I riepiloghi mostrano ore e minuti per non perdere precisione.</p>'+summary+(!HM.length?'<p class="hint">Nessuna ora di lavoro registrata in questo mese.</p>':'')+'<details class="info" style="margin-top:12px"><summary>Dettaglio giornaliero e singoli turni</summary><div style="display:grid;gap:6px;margin-top:8px">'+(dayDetails||'<p class="hint">Nessun turno disponibile.</p>')+'</div></details><details class="info" style="margin-top:12px"><summary>Prova delle ore di riposo lavorato</summary><p class="hint">Registrazioni incluse nel totale:</p>'+restEvidenceHtml+restUncountedHtml+'</details><div class="line" style="margin-top:10px"><span>Buoni pasto · 1 al giorno</span><span><b>'+voucherDays+'</b> · '+(S.params.buono_pasto>0?eur(voucherDays*S.params.buono_pasto):'valore non impostato')+'</span></div>';
 }
 function render(){
 const shiftsBeforeNormalization=S.shifts,normalizedShifts=S.shifts.map(cleanShift).filter(Boolean);
