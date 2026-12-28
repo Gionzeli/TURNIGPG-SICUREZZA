@@ -7,7 +7,7 @@ const PARAMETER_KEYS = [
   "cessione", "altre_trattenute"
 ];
 const PROFILE_KEYS = ["ccnl", "section", "level", "role", "effective_date"];
-const SHIFT_TYPES = new Set(["turno", "turno_riposo", "riposo", "riposo_compensativo", "ferie", "permesso", "malattia"]);
+const SHIFT_TYPES = new Set(["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato", "riposo", "riposo_compensativo", "ferie", "permesso", "malattia"]);
 const SHIFT_FLAGS = ["is_night", "is_sunday", "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher"];
 const SHIFT_FIELDS = ["date", "type", "post", "start_time", "end_time", ...SHIFT_FLAGS, "rest_not_enjoyed_type", "hours", "id"];
 
