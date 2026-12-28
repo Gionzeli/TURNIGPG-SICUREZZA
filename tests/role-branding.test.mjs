@@ -345,6 +345,10 @@ test("il classificatore include i riposi con causale, orari e durata anche se il
   assert.equal(classify({type:"riposo",rest_role:"compensatory_rest",start_time:"06:00",end_time:"14:00",hours:8}),true);
   assert.equal(classify({type:"riposo",rest_role:"weekly_rest"}),false);
 });
+test("il vecchio monte ferie annuale salvato in ore viene convertito in giorni",()=>{
+  assert.ok(html.includes('String(q.ferieUnit||"").toLowerCase()==="giorni"?Number(q.ferie):Number(q.ferie)/ferieHoursPerDay'));
+  assert.ok(html.includes('X.quota.ferieUnit="giorni"'));
+});
 test("il dettaglio ore separa diurne, notturne, domeniche, festività e categorie sovrapposte",()=>{
   assert.ok(html.includes("sundayMinutes:0,holidayMinutes:0"));
   assert.ok(html.includes('name">Domenicali</span>'));
