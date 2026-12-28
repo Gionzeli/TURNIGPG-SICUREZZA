@@ -116,6 +116,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
   restKindField.hidden = true;
   restNotEnjoyed.addEventListener("change", () => {
     restKindField.hidden = !restNotEnjoyed.checked;
+    restKind.required = restNotEnjoyed.checked;
     if (!restNotEnjoyed.checked) restKind.value = "";
   });
   const mealVoucher = node("input");
@@ -270,6 +271,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         restNotEnjoyed.checked = record.data.is_rest_not_enjoyed;
         restKind.value = record.data.rest_not_enjoyed_type || "";
         restKindField.hidden = !restNotEnjoyed.checked;
+        restKind.required = restNotEnjoyed.checked;
         mealVoucher.checked = record.data.has_meal_voucher;
         submit.textContent = "Salva modifiche";
         cancelEdit.hidden = false;
@@ -359,6 +361,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     hours.value = "0";
     restKind.value = "";
     restKindField.hidden = true;
+    restKind.required = false;
     mealVoucher.checked = true;
     submit.textContent = "Aggiungi turno";
     cancelEdit.hidden = true;
@@ -401,6 +404,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
       hours.value = "0";
       restKind.value = "";
       restKindField.hidden = true;
+      restKind.required = false;
       mealVoucher.checked = true;
       submit.textContent = "Aggiungi turno";
       cancelEdit.hidden = true;
