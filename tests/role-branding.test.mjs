@@ -866,3 +866,10 @@ test("lo straordinario candidato non viene sommato automaticamente alla retribuz
  assert.ok(html.includes("const extraGross=dayCalc.al+dayCalc.restComp"));
  assert.ok(html.includes("straordinario candidato escluso"));
 });
+
+
+test("il saldo ferie archiviato viene riletto dal PDF quando la vecchia unità salvata non è giorni", () => {
+  assert.match(html, /if\(leave\.ferie\?\.unit!==\"giorni\"\)/);
+  assert.match(html, /reparsed\?\.leave\?\.ferie\?\.unit===\"giorni\"\)leave=reparsed\.leave/);
+  assert.match(html, /reparsed\?\.leave\?\.ferie\?\.unit===\"giorni\"\?reparsed\.leave/);
+});
