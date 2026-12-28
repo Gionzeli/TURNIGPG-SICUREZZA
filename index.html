@@ -3360,8 +3360,8 @@ function dailyOvertimeMap(list){
  const days=new Map(),incompleteDays=new Set();
  for(const s of work){
   const date=String(s.date||""),startTime=String(s.start_time||""),endTime=String(s.end_time||"");
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))continue;
-  if(!/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(startTime)||!/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(endTime)){incompleteDays.add(date);continue}
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+  if(!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(startTime)||!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(endTime)){incompleteDays.add(date);continue}
   const [sh,sm]=startTime.split(":").map(Number),[eh,em]=endTime.split(":").map(Number);
   const start=sh*60+sm;let end=eh*60+em;if(end<=start)end+=1440;
   const duration=Number.isFinite(s._breakdown?.totalMinutes)?Math.max(0,Math.floor(s._breakdown.totalMinutes)):end-start;
