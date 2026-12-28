@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.843",
+    "d": "2026-12-28",
+    "t": "Conservate le conferme dei riposi lavorati",
+    "b": "Rimossa una vecchia migrazione che cancellava le conferme dei riposi lavorati in date specifiche. Le causali e le conferme presenti nell’archivio locale non vengono più rimosse automaticamente. Nessun dato viene ricostruito o inventato."
+  },
+  {
     "v": "3.842",
     "d": "2026-12-27",
     "t": "Confermata la modifica dei turni",
