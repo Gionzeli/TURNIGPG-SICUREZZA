@@ -443,7 +443,7 @@ test("il dettaglio del cedolino conserva le trattenute lette senza sommarle una 
 test("il residuo annuale ferie non usa il saldo del cedolino e le quote non impostate restano vuote", () => {
   assert.ok(html.includes('const quotaFerie=Number(q.ferieHours)>0?Number(q.ferieHours):Number(q.ferie)>0?Number(q.ferie)*ferieHoursPerDay:null'));
   assert.ok(html.includes('Monte ore spettante non impostato'));
-  assert.ok(html.includes('Number(q.ferie)>0?q.ferie:""'));
+  assert.ok(html.includes('(quotaFerie!==null?quotaFerie:"")'));
   assert.ok(html.includes('Number(q.perm)>0?q.perm:""'));
   assert.ok(html.includes('Il saldo dell’ultimo cedolino è riportato separatamente'));
 });
