@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { summarizeWorkedRestDays } from "../src/core/payroll/worked-rest-summary.mjs";
+import { prepareLegacyShiftImport } from "../src/core/legacy/legacy-read-adapter.js";
 
 const row = (date, data) => ({ data: { date, ...data } });
 
@@ -11,6 +12,18 @@ test("riconosce le causali esplicite settimanali e compensative", () => {
     row("2026-12-03", { type: "riposo_compensativo_lavorato" })
   ]);
   assert.deepEqual(result, { weekly: 2, compensatory: 1, unclassified: 0, conflicts: 0 });
+});
+
+test("il piano legacy importa entrambe le causali esplicite dei riposi lavorati", () => {
+  const plan = prepareLegacyShiftImport(JSON.stringify({
+    app: "Turni Gpg/sicurezza online",
+    shifts: [
+      { date: "2026-12-01", type: "riposo_lavorato", post: "", start_time: "08:00", end_time: "16:00", hours: 8 },
+      { date: "2026-12-02", type: "riposo_compensativo_lavorato", post: "", start_time: "08:00", end_time: "16:00", hours: 8 }
+    ]
+  }));
+  assert.deepEqual(plan.records.map(item => item.data.type), ["riposo_lavorato", "riposo_compensativo_lavorato"]);
+  assert.equal(plan.eligibleCount, 2);
 });
 
 test("usa il ruolo canonico solo quando il riposo risulta lavorato", () => {
