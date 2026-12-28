@@ -7,7 +7,7 @@ export function summarizeWorkedRestDays(records = []) {
   const byDate = new Map();
   for (const record of records) {
     const data = record?.data ?? record;
-    if (!data || typeof data.date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(data.date)) continue;
+    if (!data || typeof data.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(data.date)) continue;
     const type = String(data.type || "").trim().toLowerCase();
     const role = String(data.rest_role || "").trim().toLowerCase();
     const explicitWorkedType = type === "turno_riposo" || type === "riposo_lavorato" ||
