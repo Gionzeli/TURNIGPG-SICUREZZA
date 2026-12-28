@@ -22,6 +22,14 @@ test("usa il ruolo canonico solo quando il riposo risulta lavorato", () => {
   assert.deepEqual(result, { weekly: 1, compensatory: 1, unclassified: 0, conflicts: 0 });
 });
 
+test("le causali esplicite prevalgono su ruoli discordanti", () => {
+  const result = summarizeWorkedRestDays([
+    row("2026-12-01", { type: "turno_riposo", rest_role: "compensatory_rest", rest_worked: true }),
+    row("2026-12-02", { type: "riposo_compensativo_lavorato", rest_role: "weekly_rest", rest_worked: true })
+  ]);
+  assert.deepEqual(result, { weekly: 1, compensatory: 1, unclassified: 0, conflicts: 0 });
+});
+
 test("deduplica più postazioni nella stessa data", () => {
   const result = summarizeWorkedRestDays([
     row("2026-12-01", { type: "turno_riposo", post: "A" }),
