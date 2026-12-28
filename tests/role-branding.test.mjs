@@ -245,7 +245,7 @@ test("le ore dei riposi settimanali e compensativi lavorati vengono conteggiate 
   assert.equal(isWorkedRestShift({type:"riposo_compensativo_lavorato"}),true);
   assert.equal(isWorkedRestShift({type:"riposo"}),false);
   assert.ok(html.includes("const isRest=isWorkedRestShift(s);if(isRest){restHours+=worked;restDates.add(s.date)}"));
-  assert.ok(html.includes('["Riposi lavorati",s=>isWorkedRestShift(s)?s._breakdown.totalMinutes:0]'));
+  assert.ok(html.includes("if(isWorkedRestShift(s))tot.rest+=total"));
 });
 
 test("un riposo compensativo non viene inventato se manca la registrazione locale", () => {
@@ -367,7 +367,7 @@ test("il dettaglio ore consente di aprire ogni giornata e vedere i singoli turni
 test("il dettaglio espone le giornate e le durate conteggiate come riposi lavorati",()=>{
   assert.ok(html.includes("Prova delle ore di riposo lavorato"));
   assert.ok(html.includes("const restEvidence=HM.filter(isWorkedRestShift)"));
-  assert.ok(html.includes("const restRoleUncounted=L.filter"));
+  assert.ok(html.includes("restRoleUncounted=L.filter"));
 });
 test("la cronologia normalizza sia il formato nuovo sia quello storico",()=>{
   assert.ok(html.includes('v:String(u.v??u.version??"0")'));
@@ -447,7 +447,7 @@ test("le sezioni secondarie della Busta paga sono riquadri interattivi in grigli
 
 test("la Busta paga usa la trattenuta sindacale del cedolino e mantiene separato il saldo annuale ferie", () => {
   assert.ok(html.includes('remaining=annualRemaining'));
-  assert.ok(html.includes('remainingUnit="ore"'));
+  assert.ok(html.includes('remainingUnit="giorni"'));
   assert.ok(html.includes('out[g].unit=["ore","giorni"].includes'));
 });
 
@@ -460,9 +460,9 @@ test("il dettaglio del cedolino conserva le trattenute lette senza sommarle una 
 
 
 test("il residuo annuale ferie non usa il saldo del cedolino e le quote non impostate restano vuote", () => {
-  assert.ok(html.includes('const quotaFerie=Number(q.ferieHours)>0?Number(q.ferieHours):Number(q.ferie)>0?Number(q.ferie)*ferieHoursPerDay:null'));
+  assert.ok(html.includes('quotaDays=Number(q.ferie)>0?(String(q.ferieUnit||"").toLowerCase()==="giorni"?Number(q.ferie):Number(q.ferie)/ferieHoursPerDay):(Number(q.ferieHours)>0?Number(q.ferieHours)/ferieHoursPerDay:null)'));
   assert.ok(html.includes('Monte ore spettante non impostato'));
-  assert.ok(html.includes('(quotaFerie!==null?quotaFerie:"")'));
+  assert.ok(html.includes('(quotaDays!==null?quotaDays:"")'));
   assert.ok(html.includes('Number(q.perm)>0?q.perm:""'));
   assert.ok(html.includes('Il saldo dell’ultimo cedolino resta separato'));
 });
@@ -475,7 +475,7 @@ test("la Busta paga recupera il saldo ferie dal cedolino archiviato senza confon
   assert.ok(html.includes('if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(selectedMonth)'), "il filtro della competenza deve riconoscere YYYY-MM");
   assert.ok(html.includes("archivedLeavePayslipForDisplay||X.leavePayslip"), "il saldo archiviato non alimenta il riquadro ferie");
   assert.ok(html.includes("leavePayslipHTML(lp,lpMonth)"), "manca l’indicazione della competenza del saldo");
-  assert.ok(html.includes("Monte ore spettante non impostato"), "il residuo annuale deve restare distinto");
+  assert.ok(html.includes("Monte ferie spettante non impostato"), "il residuo annuale deve restare distinto");
 });
 
 
