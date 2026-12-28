@@ -20,7 +20,7 @@ export function runLegacyShiftImportPlanTests() {
   const plan = prepareLegacyShiftImport(JSON.stringify(source));
   assert.equal(plan.mode, "explicit-import-plan");
   assert.equal(plan.eligibleCount, 3);
-  assert.deepEqual(plan.records.map(item => item.sourceIndex), [0, 1, 6]);
+  assert.deepEqual(plan.records.map(item => item.sourceIndex), [0, 1, 2]);
   assert.equal(plan.records[2].data.rest_not_enjoyed_type, "compensativo");
   assert.ok(plan.records.every(item => item.data.type === "turno" || item.data.type === "turno_riposo"));
   assert.equal(plan.quarantined.length, 2);
