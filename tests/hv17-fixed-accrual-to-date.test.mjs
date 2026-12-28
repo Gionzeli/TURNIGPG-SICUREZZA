@@ -72,6 +72,7 @@ test("does not allow more than one payable unit per date and caps monthly accrua
     monthlyFixedCents: 152888,
     competenceDate: "2026-09-30",
     asOfDate: "2026-09-30",
+    archivedRule,
     attendance: {
       coveragePeriod: "2026-09",
       days: Array.from({ length: 30 }, (_, index) => ({
