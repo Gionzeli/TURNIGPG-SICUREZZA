@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { summarizeWorkedRestDays } from "../src/ui/shift-page.js";
+import { summarizeWorkedRestDays } from "../src/core/payroll/worked-rest-summary.mjs";
 
 const row = (date, data) => ({ data: { date, ...data } });
 
