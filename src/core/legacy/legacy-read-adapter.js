@@ -9,7 +9,7 @@ const PARAMETER_KEYS = [
 const PROFILE_KEYS = ["ccnl", "section", "level", "role", "effective_date"];
 const SHIFT_TYPES = new Set(["turno", "turno_riposo", "riposo", "riposo_compensativo", "ferie", "permesso", "malattia"]);
 const SHIFT_FLAGS = ["is_night", "is_sunday", "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher"];
-const SHIFT_FIELDS = ["date", "type", "post", "start_time", "end_time", ...SHIFT_FLAGS, "hours", "id"];
+const SHIFT_FIELDS = ["date", "type", "post", "start_time", "end_time", ...SHIFT_FLAGS, "rest_not_enjoyed_type", "hours", "id"];
 
 function invalid(message) {
   throw new DatabaseError(DB_ERROR_CODES.VALIDATION_FAILED, message);
@@ -72,6 +72,9 @@ function inspectShift(item, index, seenIds) {
   for (const key of SHIFT_FLAGS) {
     if (item[key] !== undefined && typeof item[key] !== "boolean") return quarantine(`Indicatore ${key} non booleano; richiede verifica.`);
   }
+  if (item.rest_not_enjoyed_type !== undefined && !["", "settimanale", "compensativo"].includes(item.rest_not_enjoyed_type)) {
+    return quarantine("Categoria del riposo non goduto non riconosciuta.");
+  }
   const unknown = Object.keys(item).filter(key => !SHIFT_FIELDS.includes(key));
   if (unknown.length) return quarantine(`Campi aggiuntivi da mappare esplicitamente: ${unknown.join(", ")}.`);
   let id = null;
@@ -91,6 +94,7 @@ function inspectShift(item, index, seenIds) {
     is_sunday: item.is_sunday ?? false,
     is_piantonato: item.is_piantonato ?? false,
     is_rest_not_enjoyed: item.is_rest_not_enjoyed ?? false,
+    rest_not_enjoyed_type: item.rest_not_enjoyed_type ?? "",
     has_meal_voucher: item.has_meal_voucher ?? false,
     hours: item.hours ?? 0
   };
@@ -618,7 +622,7 @@ function stableShiftValue(data) {
   return JSON.stringify([
     data.date, data.type, data.post, data.start_time, data.end_time,
     data.is_night, data.is_sunday, data.is_piantonato,
-    data.is_rest_not_enjoyed, data.has_meal_voucher, data.hours
+    data.is_rest_not_enjoyed, data.rest_not_enjoyed_type ?? "", data.has_meal_voucher, data.hours
   ]);
 }
 
