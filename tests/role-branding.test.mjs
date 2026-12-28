@@ -282,7 +282,7 @@ test("la normalizzazione dei conflitti tra turno e riposo parte dopo uid", () =>
   const uidIndex=html.indexOf("const uid=()=>");
   const normalizeIndex=html.indexOf("function normalizeWorkedRestConflicts(){");
   assert.ok(uidIndex>=0 && normalizeIndex>uidIndex, "uid deve essere inizializzato prima della normalizzazione");
-  assert.ok(html.includes("normalizeWorkedRestConflicts();\\nFIELDS.forEach"));
+  assert.ok(html.includes("normalizeWorkedRestConflicts();\nFIELDS.forEach"));
   assert.ok(html.includes('["riposo","riposo_compensativo"].includes(x.type)'));
 });
 
