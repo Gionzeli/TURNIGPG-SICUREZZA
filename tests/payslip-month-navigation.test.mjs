@@ -13,5 +13,6 @@ test("Busta paga navigates every archived month and keeps cedolini type-specific
   assert.match(loader, /docs\.map\(doc=>String\(doc\.month\|\|\"\"\)\)/, "archived document months must be included");
   assert.match(loader, /shiftMonths=\(S\.shifts\|\|\[\]\)\.map\(shift=>String\(shift\.date\|\|\"\"\)\.slice\(0,7\)\)/, "months represented by registered shifts must be included");
   assert.match(loader, /String\(S\.month\|\|\"\"\)/, "current month must remain selectable even without a payslip PDF");
-  assert.match(loader, /doc\.type===\"cedolino\"&&String\(doc\.month\|\|\"\"\)===selected/, "only a real payslip may populate the payslip section");\n  assert.match(html, /if\(p===\"paga\"\)\{void refreshArchivedLeavePayslip\(\);void refreshArchivedPayslipDisplay\(true\)\}/, "entering Busta paga must refresh the archive instead of reusing a stale month list");
+  assert.match(loader, /doc\.type===\"cedolino\"&&String\(doc\.month\|\|\"\"\)===selected/, "only a real payslip may populate the payslip section");
+  assert.match(html, /if\(p===\"paga\"\)\{void refreshArchivedLeavePayslip\(\);void refreshArchivedPayslipDisplay\(true\)\}/, "entering Busta paga must refresh the archive instead of reusing a stale month list");
 });
