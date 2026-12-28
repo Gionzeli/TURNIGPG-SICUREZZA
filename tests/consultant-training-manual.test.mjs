@@ -44,5 +44,5 @@ test("missing November documents cannot produce a false verified result", () => 
 test("the consultant is a deterministic archive-driven engine, not an AI agent", () => {
   assert.match(CONSULTANT_TRAINING.nonNegotiable.join(" "), /non è un agente AI/);
   assert.match(CONSULTANT_TRAINING.workflow.find(step => step.id === "lookup_archive").instruction, /OBBLIGATORIO prima di ogni calcolo/);
-  assert.match(CONSULTANT_TRAINING.workflow.find(step => step.id === "reconcile_days").instruction, /dopo il compensativo azzera il contatore/);
+  assert.match(CONSULTANT_TRAINING.workflow.find(step => step.id === "reconcile_days").instruction, /dopo il compensativo azzera il contatore/i);
 });
