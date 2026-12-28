@@ -217,7 +217,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     if (!isCurrent()) return;
     records.sort((a, b) => b.data.date.localeCompare(a.data.date) || b.createdAt.localeCompare(a.createdAt));
     const monthRecords = records.filter(record => record.data.date.startsWith(currentMonth));
-    const restCounts = summarizeWorkedRestDays(monthRecords);
+    const restCounts = summarizeWorkedRestDays(records, currentMonth);
     const restSummary = `Riposi lavorati: settimanali ${restCounts.weekly} · compensativi ${restCounts.compensatory}${restCounts.unclassified ? ` · da classificare ${restCounts.unclassified}` : ""}${restCounts.conflicts ? ` · conflitti ${restCounts.conflicts}` : ""}`;
     const visibleRecords = monthRecords.filter(record => !typeFilter.value || record.data.type === typeFilter.value);
     exportMonth.disabled = visibleRecords.length === 0;
