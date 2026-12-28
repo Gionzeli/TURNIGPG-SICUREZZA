@@ -199,13 +199,21 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     if (!isCurrent()) return;
     records.sort((a, b) => b.data.date.localeCompare(a.data.date) || b.createdAt.localeCompare(a.createdAt));
     const monthRecords = records.filter(record => record.data.date.startsWith(currentMonth));
+    // Un riposo lavorato è registrato esplicitamente come "turno_riposo"
+    // oppure marcato sul turno con "Riposo non goduto". Più postazioni
+    // nella stessa data valgono una sola giornata; non si deducono riposi
+    // dai soli turni ordinari e non si contano ferie/permessi/riposi fruiti.
+    const workedRestDates = new Set(monthRecords
+      .filter(record => record.data.type === "turno_riposo" || record.data.is_rest_not_enjoyed === true)
+      .map(record => record.data.date));
+    const workedRestCount = workedRestDates.size;
     const visibleRecords = monthRecords.filter(record => !typeFilter.value || record.data.type === typeFilter.value);
     exportMonth.disabled = visibleRecords.length === 0;
     list.replaceChildren();
     renderMonthLabel();
     if (visibleRecords.length === 0) {
       list.append(node("li", monthRecords.length ? "Nessun turno corrisponde al filtro selezionato." : "Nessun turno registrato in questo mese."));
-      status.textContent = `Nessun turno presente · ${records.length} in archivio.`;
+      status.textContent = `Nessun turno presente · Riposi lavorati: ${workedRestCount} · ${records.length} in archivio.`;
       return;
     }
     for (const record of visibleRecords) {
@@ -269,7 +277,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
       list.append(item);
     }
     const monthHours = monthRecords.reduce((sum, record) => sum + record.data.hours, 0);
-    status.textContent = `${visibleRecords.length} visualizzati · ${monthRecords.length} turni nel mese · ${monthHours.toLocaleString("it-IT", { maximumFractionDigits: 2 })} ore complessive · ${records.length} nell'archivio.`;
+    status.textContent = `${visibleRecords.length} visualizzati · ${monthRecords.length} turni nel mese · Riposi lavorati: ${workedRestCount} · ${monthHours.toLocaleString("it-IT", { maximumFractionDigits: 2 })} ore complessive · ${records.length} nell'archivio.`;
   }
 
   on(previousMonth, "click", () => moveMonth(-1));
