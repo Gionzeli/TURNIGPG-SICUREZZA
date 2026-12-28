@@ -201,7 +201,7 @@ test("la Busta paga mostra sempre il riepilogo ore senza simulazione economica",
   assert.ok(!html.includes('payslip-visible-facts') || !html.slice(html.indexOf('const simulation='), html.indexOf('const reconcile=')).includes('payslip-visible-facts'),
     "il riepilogo ore non deve essere inserito nel contenuto richiudibile");
   assert.ok(html.includes('Ore totali lavorate'));
-  assert.ok(html.includes('Straordinario classificato'));
+  assert.ok(html.includes('straordinario candidato'));
   assert.ok(html.includes('Riposi lavorati'));
   assert.ok(html.includes('Buoni pasto'));
 });
@@ -286,7 +286,7 @@ test("la normalizzazione dei conflitti tra turno e riposo parte dopo uid", () =>
   assert.ok(html.includes('["riposo","riposo_compensativo"].includes(x.type)'));
 });
 
-test("il dettaglio ore e il calcolo totale includono causali di riposo esplicitamente lavorate",()=>{assert.ok(html.includes('const isWorkEntry=s=>!!s&&(["weekly_rest","compensatory_rest"].includes(s.rest_role)?isWorkedRestShift(s):(WORK.includes(s.type)||isWorkedRestShift(s)));'));assert.ok(html.includes("if(!isWorkEntry(s))return;"));assert.ok(html.includes("const detailNow=new Date(),HM=mergeTurni(L).filter(isWorkEntry).map(s=>({...s,_breakdown:effectiveShiftBreakdownMinutes(s,detailNow)})).filter(s=>s._breakdown.totalMinutes>0)"));assert.ok(html.includes("function effectiveShiftHours(shift,now=new Date())"));});
+test("il dettaglio ore e il calcolo totale includono causali di riposo esplicitamente lavorate",()=>{assert.ok(html.includes('const isWorkEntry=s=>!!s&&(["weekly_rest","compensatory_rest"].includes(s.rest_role)?isWorkedRestShift(s):(WORK.includes(s.type)||isWorkedRestShift(s)));'));assert.ok(html.includes("if(!isWorkEntry(s))return;"));assert.ok(html.includes("const detailNow=new Date(),candidateSource=mergeTurni(L).filter(isWorkEntry).map(s=>({...s,_breakdown:effectiveShiftBreakdownMinutes(s,detailNow)})),HM=candidateSource.filter(s=>s._breakdown.totalMinutes>0)"));assert.ok(html.includes("function effectiveShiftHours(shift,now=new Date())"));});
 
 
 test("le durate salvate vengono ricostruite dagli orari originali e non dal vecchio campo hours",()=>{
@@ -295,13 +295,13 @@ test("le durate salvate vengono ricostruite dagli orari originali e non dal vecc
   assert.ok(html.includes("if(JSON.stringify(normalizedShifts)!==JSON.stringify(shiftsBeforeNormalization))"));
 });
 
-test("nessuna soglia giornaliera fissa di 7 ore e 15 minuti genera straordinario automatico",()=>{
+test("la soglia giornaliera di 7h15 produce soltanto candidati per HV17/GPG",()=>{
   const start=html.indexOf("function dailyOvertimeMap(list){");
   const end=html.indexOf("\n// Inizializzazione anticipata",start);
   const fn=html.slice(start,end);
-  assert.ok(fn.includes("list.filter(isWorkEntry).forEach(s=>out.set(s.id,0))"));
-  assert.ok(!fn.includes("435"));
-  assert.ok(!fn.includes("Math.max(0,elapsed+minutes-435)"));
+  assert.ok(fn.includes("if(!eligible)return out;"),"la soglia deve essere limitata al profilo HV17/GPG");
+  assert.ok(fn.includes("const candidateMinutes=Math.max(0,next-435)-Math.max(0,elapsed-435)"),"i minuti oltre 7h15 devono essere classificati come candidati");
+  assert.ok(fn.includes("out.set(row.shift.id,candidateMinutes/60)"),"i candidati devono restare associati ai turni");
 });
 
 
@@ -560,7 +560,7 @@ test("il PIN resta attivo nella sessione e il gesto Indietro naviga dentro l’a
 });
 
 test("le schermate mobili mantengono leggibili dettaglio ore, navigazione e grafico vuoto", () => {
-  assert.ok(html.includes('class="head">Ord. / straord.</span>'));
+  assert.ok(html.includes('class="head">Ordinarie / candidato</span>'));
   assert.ok(html.includes('class="hh pending'));
   assert.ok(html.includes('scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"})'));
   assert.ok(html.includes('class="chart-empty"'));
