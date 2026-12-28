@@ -406,7 +406,7 @@ function parsePayrollLeaveFromPdfPages(pdfPages) {
     permessi: { opening: null, maturate: null, godute: null, residue: null, unit: null }
   };
   let found = false;
-  const inferLeaveUnit = value => /\b(?:ORE|HH)\b/i.test(String(value||"")) ? "ore" : /\b(?:GG|GIORNI?)\b/i.test(String(value||"")) ? "giorni" : null;
+  const inferLeaveUnit = value => { const source=String(value||""); const hours=/\b(?:ORE|HH)\b/i.test(source); const days=/\b(?:GG|GIORNI?)\b/i.test(source); return hours===days?null:hours?"ore":"giorni"; };
   const amountPattern = /(?<![\w/])(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5}(?!\w)/g;
   for (const page of Array.isArray(pdfPages) ? pdfPages : []) {
     if ([90, 270].includes(((Number(page.rotate) || 0) % 360 + 360) % 360)) continue;
@@ -456,7 +456,8 @@ function parsePayrollLeaveFromPdfPages(pdfPages) {
           const index = groupStarts.reduce((best, x, i) =>
             Math.abs(item.x-x) < Math.abs(item.x-groupStarts[best]) ? i : best, 0);
           const field = ({0:"opening",1:"maturate",2:"godute",3:"residue"})[index];
-          leave[group].unit = leave[group].unit || inferLeaveUnit(g4Header.text + " " + dataRow.text);
+          const nearbyUnitText=rows.filter(candidate=>Math.abs(candidate.y-g4Header.y)<=36).map(candidate=>candidate.text).join(" ");
+          leave[group].unit = leave[group].unit || inferLeaveUnit(g4Header.text + " " + dataRow.text + " " + nearbyUnitText);
           if (field) { leave[group][field] = amount; found = true; }
         }
       }
@@ -487,7 +488,8 @@ function parsePayrollLeaveFromPdfPages(pdfPages) {
           const distance = Math.abs(item.x-nearest.x);
           if (distance > 24) continue;
           const field = ({RESIDUO:"opening",MATURATO:"maturate",GODUTO:"godute",SALDO:"residue"})[nearest.value.toUpperCase()];
-          leave.ferie.unit = leave.ferie.unit || inferLeaveUnit(ferieHeader.text + " " + dataRow.text);
+          const nearbyUnitText=rows.filter(candidate=>Math.abs(candidate.y-ferieHeader.y)<=36).map(candidate=>candidate.text).join(" ");
+          leave.ferie.unit = leave.ferie.unit || inferLeaveUnit(ferieHeader.text + " " + dataRow.text + " " + nearbyUnitText);
           if (field) { leave.ferie[field] = amount; found = true; }
         }
       }
