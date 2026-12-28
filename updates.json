@@ -1,9 +1,9 @@
 [
   {
-    "v": "3.845",
+    "v": "3.846",
     "d": "2026-12-28",
-    "t": "Mostra lo straordinario candidato nel riepilogo ore",
-    "b": "Il riepilogo distingue le ore ordinarie dai candidati oltre 7h15 nella giornata per il solo profilo HV17/GPG esplicitamente selezionato. I candidati sono evidenziati turno per turno e restano separati dalle ore confermate e dagli importi: non vengono conteggiati automaticamente come retribuzione dovuta o pagata. Giornate con orari incompleti o sovrapposizioni restano da verificare."
+    "t": "Mostra le ferie in giorni",
+    "b": "Il conteggio annuale delle ferie mostra giorni fruiti e residui usando 7h15 per giornata nel ciclo GPG 6+1+1. I vecchi monti ferie salvati in ore vengono convertiti in giorni; anche i saldi ferie letti dai cedolini sono visualizzati in giorni, senza modificare i dati originali archiviati. I permessi restano espressi in ore e il saldo del cedolino resta separato dal conteggio annuale."
   },
   {
     "v": "3.844",
