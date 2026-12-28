@@ -300,7 +300,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
       list.append(item);
     }
     const monthHours = monthRecords.reduce((sum, record) => sum + record.data.hours, 0);
-    status.textContent = `${visibleRecords.length} visualizzati · ${monthRecords.length} turni nel mese · Riposi lavorati: ${workedRestCount} · ${monthHours.toLocaleString("it-IT", { maximumFractionDigits: 2 })} ore complessive · ${records.length} nell'archivio.`;
+    status.textContent = `${visibleRecords.length} visualizzati · ${monthRecords.length} turni nel mese · ${restSummary} · ${monthHours.toLocaleString("it-IT", { maximumFractionDigits: 2 })} ore complessive · ${records.length} nell'archivio.`;
   }
 
   on(previousMonth, "click", () => moveMonth(-1));
@@ -357,6 +357,8 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     form.reset();
     date.value = localDateValue();
     hours.value = "0";
+    restKind.value = "";
+    restKindField.hidden = true;
     mealVoucher.checked = true;
     submit.textContent = "Aggiungi turno";
     cancelEdit.hidden = true;
@@ -397,6 +399,8 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
       form.reset();
       date.value = localDateValue();
       hours.value = "0";
+      restKind.value = "";
+      restKindField.hidden = true;
       mealVoucher.checked = true;
       submit.textContent = "Aggiungi turno";
       cancelEdit.hidden = true;
