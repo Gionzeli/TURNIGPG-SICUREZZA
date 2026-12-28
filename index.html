@@ -4899,11 +4899,17 @@ async function refreshArchivedPayslipDisplay(force=false){
  payslipArchiveLoading=true;const token=++payslipArchiveLoadToken;
  try{
   const result=await withPayrollArchive(async archive=>{
-   const docs=await archive.list({type:"cedolino"});
-   const months=[...new Set(docs.map(doc=>String(doc.month||"")).filter(value=>/^\d{4}-(0[1-9]|1[0-2])$/.test(value)))].sort();
+   // La navigazione mensile deve comprendere tutti i documenti locali (cedolini,
+   // statini e turni), oltre al mese corrente e ai mesi presenti nei turni.
+   // Il cedolino resta invece filtrato per tipo: non si mostra mai un altro PDF
+   // come se fosse un cedolino.
+   const docs=await archive.list();
+   const validMonth=value=>/^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||""));
+   const shiftMonths=(S.shifts||[]).map(shift=>String(shift.date||"").slice(0,7)).filter(validMonth);
+   const months=[...new Set([...docs.map(doc=>String(doc.month||"")).filter(validMonth),...shiftMonths,String(S.month||"")].filter(validMonth))].sort();
    let selected=payslipArchiveSelectedMonth;
    if(!selected||!months.includes(selected))selected=months.includes(String(S.month||""))?String(S.month):months[months.length-1]||String(S.month||"");
-   const monthDocs=docs.filter(doc=>String(doc.month||"")===selected).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+   const monthDocs=docs.filter(doc=>doc.type==="cedolino"&&String(doc.month||"")===selected).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
    const doc=monthDocs[0]||null,extraction=doc?await archive.getExtraction(doc.id):null;
    return{months,selected,doc,payload:extraction?.payload||{}};
   });
