@@ -106,6 +106,18 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
   restNotEnjoyed.type = "checkbox";
   const restLabel = field("Riposo non goduto", restNotEnjoyed);
   restLabel.classList.add("dsm-shift-checkbox");
+  const restKind = node("select");
+  for (const [value, label] of [["", "Seleziona il tipo di riposo"], ["settimanale", "Riposo settimanale"], ["compensativo", "Riposo compensativo"]]) {
+    const option = node("option", label);
+    option.value = value;
+    restKind.append(option);
+  }
+  const restKindField = field("Tipo di riposo non goduto", restKind);
+  restKindField.hidden = true;
+  restNotEnjoyed.addEventListener("change", () => {
+    restKindField.hidden = !restNotEnjoyed.checked;
+    if (!restNotEnjoyed.checked) restKind.value = "";
+  });
   const mealVoucher = node("input");
   mealVoucher.type = "checkbox";
   mealVoucher.checked = true;
@@ -155,6 +167,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     sundayLabel,
     piantonatoLabel,
     restLabel,
+    restKindField,
     mealLabel,
     submit,
     cancelEdit
@@ -203,17 +216,25 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     // oppure marcato sul turno con "Riposo non goduto". Più postazioni
     // nella stessa data valgono una sola giornata; non si deducono riposi
     // dai soli turni ordinari e non si contano ferie/permessi/riposi fruiti.
-    const workedRestDates = new Set(monthRecords
-      .filter(record => record.data.type === "turno_riposo" || record.data.is_rest_not_enjoyed === true)
+    const weeklyRestDates = new Set(monthRecords
+      .filter(record => record.data.type === "turno_riposo" ||
+        (record.data.is_rest_not_enjoyed === true && record.data.rest_not_enjoyed_type === "settimanale"))
       .map(record => record.data.date));
-    const workedRestCount = workedRestDates.size;
+    const compensatoryRestDates = new Set(monthRecords
+      .filter(record => record.data.is_rest_not_enjoyed === true && record.data.rest_not_enjoyed_type === "compensativo")
+      .map(record => record.data.date));
+    const unclassifiedRestDates = new Set(monthRecords
+      .filter(record => record.data.is_rest_not_enjoyed === true && !record.data.rest_not_enjoyed_type)
+      .map(record => record.data.date));
+    const workedRestDates = new Set([...weeklyRestDates, ...compensatoryRestDates, ...unclassifiedRestDates]);
+    const restSummary = `Riposi lavorati: settimanali ${weeklyRestDates.size} · compensativi ${compensatoryRestDates.size}${unclassifiedRestDates.size ? ` · da classificare ${unclassifiedRestDates.size}` : ""}`;
     const visibleRecords = monthRecords.filter(record => !typeFilter.value || record.data.type === typeFilter.value);
     exportMonth.disabled = visibleRecords.length === 0;
     list.replaceChildren();
     renderMonthLabel();
     if (visibleRecords.length === 0) {
       list.append(node("li", monthRecords.length ? "Nessun turno corrisponde al filtro selezionato." : "Nessun turno registrato in questo mese."));
-      status.textContent = `Nessun turno presente · Riposi lavorati: ${workedRestCount} · ${records.length} in archivio.`;
+      status.textContent = `Nessun turno presente · ${restSummary} · ${records.length} in archivio.`;
       return;
     }
     for (const record of visibleRecords) {
@@ -227,7 +248,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         record.data.is_night ? "Notturno" : "",
         record.data.is_sunday ? "Domenica/festivo" : "",
         record.data.is_piantonato ? "Piantonato" : "",
-        record.data.is_rest_not_enjoyed ? "Riposo non goduto" : "",
+        record.data.is_rest_not_enjoyed ? `Riposo non goduto (${record.data.rest_not_enjoyed_type || "da classificare"})` : "",
         record.data.has_meal_voucher ? "Buono pasto" : ""
       ].filter(Boolean).join(" · "));
       const edit = node("button", "Modifica");
@@ -247,6 +268,8 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         sunday.checked = record.data.is_sunday;
         piantonato.checked = record.data.is_piantonato;
         restNotEnjoyed.checked = record.data.is_rest_not_enjoyed;
+        restKind.value = record.data.rest_not_enjoyed_type || "";
+        restKindField.hidden = !restNotEnjoyed.checked;
         mealVoucher.checked = record.data.has_meal_voucher;
         submit.textContent = "Salva modifiche";
         cancelEdit.hidden = false;
@@ -299,7 +322,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         return;
       }
       const columns = ["Data", "Tipologia", "Sede o nota", "Inizio", "Fine", "Ore",
-        "Notturno", "Domenica/festivo", "Piantonato", "Riposo non goduto", "Buono pasto"];
+        "Notturno", "Domenica/festivo", "Piantonato", "Riposo non goduto", "Tipo riposo non goduto", "Buono pasto"];
       const cell = value => {
         let text = String(value ?? "");
         if (/^[=+\-@\t\r\n]/.test(text)) text = "'" + text;
@@ -309,7 +332,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         const data = record.data;
         return [data.date, shiftLabel(data.type), data.post, data.start_time, data.end_time,
           data.hours, data.is_night, data.is_sunday, data.is_piantonato,
-          data.is_rest_not_enjoyed, data.has_meal_voucher];
+          data.is_rest_not_enjoyed, data.rest_not_enjoyed_type, data.has_meal_voucher];
       });
       const csv = ["\uFEFF" + [columns, ...rows].map(row => row.map(cell).join(",")).join("\r\n")].join("");
       const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -358,6 +381,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         is_sunday: sunday.checked,
         is_piantonato: piantonato.checked,
         is_rest_not_enjoyed: restNotEnjoyed.checked,
+        rest_not_enjoyed_type: restNotEnjoyed.checked ? restKind.value : "",
         has_meal_voucher: mealVoucher.checked
       };
       if (editingRecord) {
