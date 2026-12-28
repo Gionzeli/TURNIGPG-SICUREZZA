@@ -9,6 +9,9 @@ export function runLegacyShiftImportPlanTests() {
     shifts: [
       { id: "legacy-1", date: "2026-11-27", type: "turno", post: "Sede sintetica", start_time: "08:00", end_time: "16:00", hours: 8 },
       { id: "legacy-2", date: "2026-11-28", type: "turno_riposo", post: "Sede sintetica", start_time: "08:00", end_time: "16:00", hours: 8 },
+      { id: "legacy-7", date: "2026-11-29", type: "turno", post: "", start_time: "08:00", end_time: "16:00", hours: 8, is_rest_not_enjoyed: true, rest_not_enjoyed_type: "compensativo" },
+      { id: "legacy-8", date: "2026-12-01", type: "riposo_lavorato", post: "", start_time: "08:00", end_time: "16:00", hours: 8 },
+      { id: "legacy-9", date: "2026-12-02", type: "riposo_compensativo_lavorato", post: "", start_time: "08:00", end_time: "16:00", hours: 8 },
       { id: "legacy-3", date: "2026-11-29", type: "malattia", post: "", hours: 0 },
       { id: "legacy-4", date: "2026-11-30", type: "ferie", post: "", hours: 0 },
       { id: "legacy-5", date: "2026-11-31", type: "turno", post: "Data impossibile", start_time: "08:00", end_time: "16:00", hours: 8 },
@@ -18,9 +21,12 @@ export function runLegacyShiftImportPlanTests() {
   };
   const plan = prepareLegacyShiftImport(JSON.stringify(source));
   assert.equal(plan.mode, "explicit-import-plan");
-  assert.equal(plan.eligibleCount, 2);
-  assert.deepEqual(plan.records.map(item => item.sourceIndex), [0, 1]);
-  assert.ok(plan.records.every(item => item.data.type === "turno" || item.data.type === "turno_riposo"));
+  assert.equal(plan.eligibleCount, 5);
+  assert.deepEqual(plan.records.map(item => item.sourceIndex), [0, 1, 2, 3, 4]);
+  assert.equal(plan.records[2].data.rest_not_enjoyed_type, "compensativo");
+  assert.equal(plan.records[3].data.type, "riposo_lavorato");
+  assert.equal(plan.records[4].data.type, "riposo_compensativo_lavorato");
+  assert.ok(plan.records.every(item => ["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato"].includes(item.data.type)));
   assert.equal(plan.quarantined.length, 2);
   assert.equal(plan.excluded.length, 2);
   assert.equal(plan.writesPerformed, false);

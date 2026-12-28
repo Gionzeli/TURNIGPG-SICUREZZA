@@ -1,6 +1,10 @@
+import { summarizeWorkedRestDays } from "../core/payroll/worked-rest-summary.mjs";
+
 const TYPES = Object.freeze([
   ["turno", "Turno"],
   ["turno_riposo", "Turno di riposo"],
+  ["riposo_lavorato", "Riposo settimanale lavorato"],
+  ["riposo_compensativo_lavorato", "Riposo compensativo lavorato"],
   ["riposo", "Riposo"],
   ["riposo_compensativo", "Riposo compensativo"],
   ["ferie", "Ferie"],
@@ -106,6 +110,19 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
   restNotEnjoyed.type = "checkbox";
   const restLabel = field("Riposo non goduto", restNotEnjoyed);
   restLabel.classList.add("dsm-shift-checkbox");
+  const restKind = node("select");
+  for (const [value, label] of [["", "Seleziona il tipo di riposo"], ["settimanale", "Riposo settimanale"], ["compensativo", "Riposo compensativo"]]) {
+    const option = node("option", label);
+    option.value = value;
+    restKind.append(option);
+  }
+  const restKindField = field("Tipo di riposo non goduto", restKind);
+  restKindField.hidden = true;
+  restNotEnjoyed.addEventListener("change", () => {
+    restKindField.hidden = !restNotEnjoyed.checked;
+    restKind.required = restNotEnjoyed.checked;
+    if (!restNotEnjoyed.checked) restKind.value = "";
+  });
   const mealVoucher = node("input");
   mealVoucher.type = "checkbox";
   mealVoucher.checked = true;
@@ -155,6 +172,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     sundayLabel,
     piantonatoLabel,
     restLabel,
+    restKindField,
     mealLabel,
     submit,
     cancelEdit
@@ -199,13 +217,15 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     if (!isCurrent()) return;
     records.sort((a, b) => b.data.date.localeCompare(a.data.date) || b.createdAt.localeCompare(a.createdAt));
     const monthRecords = records.filter(record => record.data.date.startsWith(currentMonth));
+    const restCounts = summarizeWorkedRestDays(records, currentMonth);
+    const restSummary = `Riposi lavorati: settimanali ${restCounts.weekly} · compensativi ${restCounts.compensatory}${restCounts.unclassified ? ` · da classificare ${restCounts.unclassified}` : ""}${restCounts.conflicts ? ` · conflitti ${restCounts.conflicts}` : ""}`;
     const visibleRecords = monthRecords.filter(record => !typeFilter.value || record.data.type === typeFilter.value);
     exportMonth.disabled = visibleRecords.length === 0;
     list.replaceChildren();
     renderMonthLabel();
     if (visibleRecords.length === 0) {
       list.append(node("li", monthRecords.length ? "Nessun turno corrisponde al filtro selezionato." : "Nessun turno registrato in questo mese."));
-      status.textContent = `Nessun turno presente · ${records.length} in archivio.`;
+      status.textContent = `Nessun turno presente · ${restSummary} · ${records.length} in archivio.`;
       return;
     }
     for (const record of visibleRecords) {
@@ -219,7 +239,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         record.data.is_night ? "Notturno" : "",
         record.data.is_sunday ? "Domenica/festivo" : "",
         record.data.is_piantonato ? "Piantonato" : "",
-        record.data.is_rest_not_enjoyed ? "Riposo non goduto" : "",
+        record.data.is_rest_not_enjoyed ? `Riposo non goduto (${record.data.rest_not_enjoyed_type || "da classificare"})` : "",
         record.data.has_meal_voucher ? "Buono pasto" : ""
       ].filter(Boolean).join(" · "));
       const edit = node("button", "Modifica");
@@ -239,6 +259,9 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         sunday.checked = record.data.is_sunday;
         piantonato.checked = record.data.is_piantonato;
         restNotEnjoyed.checked = record.data.is_rest_not_enjoyed;
+        restKind.value = record.data.rest_not_enjoyed_type || "";
+        restKindField.hidden = !restNotEnjoyed.checked;
+        restKind.required = restNotEnjoyed.checked;
         mealVoucher.checked = record.data.has_meal_voucher;
         submit.textContent = "Salva modifiche";
         cancelEdit.hidden = false;
@@ -269,7 +292,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
       list.append(item);
     }
     const monthHours = monthRecords.reduce((sum, record) => sum + record.data.hours, 0);
-    status.textContent = `${visibleRecords.length} visualizzati · ${monthRecords.length} turni nel mese · ${monthHours.toLocaleString("it-IT", { maximumFractionDigits: 2 })} ore complessive · ${records.length} nell'archivio.`;
+    status.textContent = `${visibleRecords.length} visualizzati · ${monthRecords.length} turni nel mese · ${restSummary} · ${monthHours.toLocaleString("it-IT", { maximumFractionDigits: 2 })} ore complessive · ${records.length} nell'archivio.`;
   }
 
   on(previousMonth, "click", () => moveMonth(-1));
@@ -291,7 +314,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         return;
       }
       const columns = ["Data", "Tipologia", "Sede o nota", "Inizio", "Fine", "Ore",
-        "Notturno", "Domenica/festivo", "Piantonato", "Riposo non goduto", "Buono pasto"];
+        "Notturno", "Domenica/festivo", "Piantonato", "Riposo non goduto", "Tipo riposo non goduto", "Buono pasto"];
       const cell = value => {
         let text = String(value ?? "");
         if (/^[=+\-@\t\r\n]/.test(text)) text = "'" + text;
@@ -301,7 +324,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         const data = record.data;
         return [data.date, shiftLabel(data.type), data.post, data.start_time, data.end_time,
           data.hours, data.is_night, data.is_sunday, data.is_piantonato,
-          data.is_rest_not_enjoyed, data.has_meal_voucher];
+          data.is_rest_not_enjoyed, data.rest_not_enjoyed_type, data.has_meal_voucher];
       });
       const csv = ["\uFEFF" + [columns, ...rows].map(row => row.map(cell).join(",")).join("\r\n")].join("");
       const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -326,6 +349,9 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
     form.reset();
     date.value = localDateValue();
     hours.value = "0";
+    restKind.value = "";
+    restKindField.hidden = true;
+    restKind.required = false;
     mealVoucher.checked = true;
     submit.textContent = "Aggiungi turno";
     cancelEdit.hidden = true;
@@ -350,6 +376,7 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
         is_sunday: sunday.checked,
         is_piantonato: piantonato.checked,
         is_rest_not_enjoyed: restNotEnjoyed.checked,
+        rest_not_enjoyed_type: restNotEnjoyed.checked ? restKind.value : "",
         has_meal_voucher: mealVoucher.checked
       };
       if (editingRecord) {
@@ -365,6 +392,9 @@ export async function mountShiftPage(container, { shiftService, lifecycleCoordin
       form.reset();
       date.value = localDateValue();
       hours.value = "0";
+      restKind.value = "";
+      restKindField.hidden = true;
+      restKind.required = false;
       mealVoucher.checked = true;
       submit.textContent = "Aggiungi turno";
       cancelEdit.hidden = true;

@@ -5,11 +5,12 @@ Il servizio `ShiftService` normalizza e valida i dati dei turni prima di delegar
 ## Campi accettati
 
 - `date`: data valida nel formato previsto dal validatore comune.
-- `type`: uno tra `turno`, `turno_riposo`, `riposo`, `riposo_compensativo`, `ferie`, `permesso`, `malattia`.
+- `type`: uno tra `turno`, `turno_riposo`, `riposo_lavorato`, `riposo_compensativo_lavorato`, `riposo`, `riposo_compensativo`, `ferie`, `permesso`, `malattia`. Le due causali con suffisso `_lavorato` identificano rispettivamente un riposo settimanale lavorato e un riposo compensativo lavorato.
 - `post`: stringa facoltativa, massimo 80 caratteri.
 - `start_time` e `end_time`: orari `HH:MM`; devono essere entrambi presenti oppure entrambi vuoti. Se presenti non possono coincidere.
 - `hours`: numero finito compreso tra 0 e 48.
 - `is_night`, `is_sunday`, `is_piantonato`, `is_rest_not_enjoyed`, `has_meal_voucher`: valori booleani.
+- `rest_not_enjoyed_type`: facoltativo; se presente accetta `settimanale` o `compensativo`. I record precedenti senza categoria restano validi e vengono lasciati da classificare.
 
 I campi non riconosciuti sono rifiutati. I valori facoltativi omessi ricevono i valori predefiniti definiti dal servizio.
 

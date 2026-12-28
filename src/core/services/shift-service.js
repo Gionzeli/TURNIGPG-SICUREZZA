@@ -1,7 +1,7 @@
 import { validationError, requirePlainObject, validateDate, validateExpectedRevision } from "./service-validation.js";
 
-const SHIFT_TYPES = new Set(["turno", "turno_riposo", "riposo", "riposo_compensativo", "ferie", "permesso", "malattia"]);
-const SHIFT_KEYS = ["date", "type", "post", "legacy_source_id", "start_time", "end_time", "is_night", "is_sunday", "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher", "hours"];
+const SHIFT_TYPES = new Set(["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato", "riposo", "riposo_compensativo", "ferie", "permesso", "malattia"]);
+const SHIFT_KEYS = ["date", "type", "post", "legacy_source_id", "start_time", "end_time", "is_night", "is_sunday", "is_piantonato", "is_rest_not_enjoyed", "rest_not_enjoyed_type", "has_meal_voucher", "hours"];
 const FLAGS = ["is_night", "is_sunday", "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher"];
 
 function normalizeShift(input) {
@@ -24,6 +24,8 @@ function normalizeShift(input) {
   if (startTime !== "" && startTime === endTime) {
     validationError("L'orario iniziale e quello finale non possono coincidere.");
   }
+  const restNotEnjoyedType = source.rest_not_enjoyed_type ?? "";
+  if (!["", "settimanale", "compensativo"].includes(restNotEnjoyedType)) validationError("Tipo di riposo non goduto non valido.");
   const hours = source.hours ?? 0;
   if (typeof hours !== "number" || !Number.isFinite(hours) || hours < 0 || hours > 48) validationError("Le ore del turno devono essere comprese tra 0 e 48.");
   const flags = {};
@@ -32,7 +34,7 @@ function normalizeShift(input) {
     if (typeof value !== "boolean") validationError(`Il campo ${key} deve essere booleano.`);
     flags[key] = value;
   }
-  return { date: source.date, type: source.type, post, legacy_source_id: legacySourceId, start_time: startTime, end_time: endTime, ...flags, hours };
+  return { date: source.date, type: source.type, post, legacy_source_id: legacySourceId, start_time: startTime, end_time: endTime, ...flags, rest_not_enjoyed_type: restNotEnjoyedType, hours };
 }
 
 export class ShiftService {
