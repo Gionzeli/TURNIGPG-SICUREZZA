@@ -51,6 +51,7 @@ export function summarizeWorkedRestDays(records = []) {
     const role = String(data.rest_role || "").trim().toLowerCase();
     const explicitWorkedType = type === "turno_riposo" || type === "riposo_lavorato" ||
       type === "riposo_compensativo_lavorato";
+    if (role === "smonto" || type === "smonto") continue;
     const worked = explicitWorkedType || data.rest_worked === true || data.is_rest_not_enjoyed === true;
     if (!worked) continue;
     const kinds = byDate.get(data.date) || new Set();
