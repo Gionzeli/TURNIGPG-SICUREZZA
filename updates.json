@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.849",
+    "d": "2026-12-28",
+    "t": "Navigazione tra le competenze archiviate",
+    "b": "La schermata Busta paga costruisce i mesi navigabili usando tutti i documenti locali e i mesi dei turni. Il cedolino viene caricato solo quando presente per la competenza selezionata; i dati dei turni restano separati."
+  },
+  {
     "v": "3.848",
     "d": "2026-12-28",
     "t": "Rilettura automatica dei saldi ferie archiviati",
