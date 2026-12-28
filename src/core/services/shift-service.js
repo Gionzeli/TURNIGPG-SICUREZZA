@@ -1,6 +1,6 @@
 import { validationError, requirePlainObject, validateDate, validateExpectedRevision } from "./service-validation.js";
 
-const SHIFT_TYPES = new Set(["turno", "turno_riposo", "riposo", "riposo_compensativo", "ferie", "permesso", "malattia"]);
+const SHIFT_TYPES = new Set(["turno", "turno_riposo", "riposo_lavorato", "riposo_compensativo_lavorato", "riposo", "riposo_compensativo", "ferie", "permesso", "malattia"]);
 const SHIFT_KEYS = ["date", "type", "post", "legacy_source_id", "start_time", "end_time", "is_night", "is_sunday", "is_piantonato", "is_rest_not_enjoyed", "rest_not_enjoyed_type", "has_meal_voucher", "hours"];
 const FLAGS = ["is_night", "is_sunday", "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher"];
 
