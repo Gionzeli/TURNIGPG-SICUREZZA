@@ -345,6 +345,21 @@ test("il classificatore include i riposi con causale, orari e durata anche se il
   assert.equal(classify({type:"riposo",rest_role:"compensatory_rest",start_time:"06:00",end_time:"14:00",hours:8}),true);
   assert.equal(classify({type:"riposo",rest_role:"weekly_rest"}),false);
 });
+test("il dettaglio ore separa diurne, notturne, domeniche, festività e categorie sovrapposte",()=>{
+  assert.ok(html.includes("sundayMinutes:0,holidayMinutes:0"));
+  assert.ok(html.includes('name">Domenicali</span>'));
+  assert.ok(html.includes('name">Festive</span>'));
+  assert.ok(html.includes("candidateDay"));
+  assert.ok(html.includes("candidateNight"));
+  assert.ok(html.includes("Piantonamento"));
+  assert.ok(html.includes("Riposi lavorati"));
+});
+test("il dettaglio ore consente di aprire ogni giornata e vedere i singoli turni",()=>{
+  assert.ok(html.includes("Dettaglio giornaliero e singoli turni"));
+  assert.ok(html.includes("rows.map(s=>'<div class=\"line\"><span>'"));
+  assert.ok(html.includes("Ordinarie diurne"));
+  assert.ok(html.includes("Ordinarie notturne"));
+});
 test("il dettaglio espone le giornate e le durate conteggiate come riposi lavorati",()=>{
   assert.ok(html.includes("Prova delle ore di riposo lavorato"));
   assert.ok(html.includes("const restEvidence=HM.filter(isWorkedRestShift)"));
