@@ -4216,7 +4216,7 @@ function leavePayslipHTML(lp,sourceMonth=""){
  (sourceMonth?'<p class="hint">Cedolino di riferimento: '+esc(sourceMonth)+' · recuperato dall’archivio locale</p>':'<p class="hint">Saldo locale salvato in precedenza · competenza da confermare</p>')+
  (updated?'<p class="hint">Aggiornato il '+esc(updated)+'</p>':"")+
  (current!==null&&current!==undefined?'<div class="row sp leave-current"><span><b>Ferie residue attuali</b></span><b>'+fmt(current)+(ferieUnit?' '+ferieUnit:'')+'</b></div>':"")+
- (hasReadableBalance?'<p class="hint">'+(ferieWasInDays?"Ferie convertite in ore a 7h15 per giornata, secondo il ciclo GPG 6+1+1; il dato originale resta nell’archivio. ":"")+'Le quote annuali e le giornate registrate restano separate.</p>'+ferieRows+permessiRows:'<p class="hint">Il cedolino è presente nell’archivio, ma non contiene valori leggibili per i saldi di ferie o permessi. Nessun saldo viene stimato o inventato.</p>')+'</div>';
+ (hasReadableBalance?'<p class="hint">'+"Ferie espresse in giorni; i valori originali del cedolino restano nell’archivio. "+'Le quote annuali e le giornate registrate restano separate.</p>'+ferieRows+permessiRows:'<p class="hint">Il cedolino è presente nell’archivio, ma non contiene valori leggibili per i saldi di ferie o permessi. Nessun saldo viene stimato o inventato.</p>')+'</div>';
 }
 let consultantSelectedMonth="";
 let labourConsultantEngine=null;
@@ -5116,7 +5116,7 @@ function showCalendarDay(date){
 };
 }
 $("cal").onclick=e=>{const b=e.target.closest("[data-cd]");if(!b)return;showCalendarDay(b.dataset.cd)};
-$("resid").onchange=e=>{const k=e.target.dataset.q;if(!k)return;const before=cloneData(X);const n=num(e.target.value);X.quota[k]=n!==null&&n>=0?n:0;if(!xsave()){X=before;extra();return}extra()};
+$("resid").onchange=e=>{const k=e.target.dataset.q;if(!k)return;const before=cloneData(X);const n=num(e.target.value);X.quota[k]=n!==null&&n>=0?n:0;if(k==="ferie")delete X.quota.ferieHours;if(!xsave()){X=before;extra();return}extra()};
 $("chart").onchange=e=>{if(e.target.dataset.real===undefined)return;const before=cloneData(X);const v=String(e.target.value).trim();if(v==="")delete X.real[S.month];else{const n=num(v);if(n!==null&&n>=0)X.real[S.month]=n}if(!xsave()){X=before;extra();return}extra()};
 const tplH=e=>{const t=e.target,d=t.dataset;
 if(d.tp!==undefined){const x=X.tpl[+d.tp];if(!x)return;$("type").value=x.type;typeUI();$("post").value=x.post;$("st").value=x.st;$("en").value=x.en;$("is_night").checked=x.n;$("is_sunday").checked=x.sun;$("is_piantonato").checked=x.p;$("is_rest_not_enjoyed").checked=x.rs;$("has_meal_voucher").checked=x.mv;applyAuto("date");$("f").scrollIntoView({behavior:"smooth",block:"start"});snack("Modulo compilato: scegli la data e registra")}
