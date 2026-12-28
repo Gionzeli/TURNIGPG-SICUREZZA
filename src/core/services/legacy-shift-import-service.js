@@ -19,7 +19,7 @@ function validRecord(record) {
       !record.data || typeof record.data !== "object" || Array.isArray(record.data)) return false;
   const data = record.data;
   const keys = ["date", "type", "post", "start_time", "end_time", "is_night", "is_sunday",
-    "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher", "hours"];
+    "is_piantonato", "is_rest_not_enjoyed", "rest_not_enjoyed_type", "has_meal_voucher", "hours"];
   if (Object.keys(data).some(key => !keys.includes(key)) ||
       typeof data.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(data.date)) return false;
   const [year, month, day] = data.date.split("-").map(Number);
@@ -34,6 +34,7 @@ function validRecord(record) {
       ((data.start_time === "") !== (data.end_time === "")) ||
       (data.start_time !== "" && data.start_time === data.end_time) ||
       !["is_night", "is_sunday", "is_piantonato", "is_rest_not_enjoyed", "has_meal_voucher"].every(key => typeof data[key] === "boolean") ||
+      (data.rest_not_enjoyed_type !== undefined && !["", "settimanale", "compensativo"].includes(data.rest_not_enjoyed_type)) ||
       typeof data.hours !== "number" || !Number.isFinite(data.hours) || data.hours < 0 || data.hours > 48) return false;
   return true;
 }
@@ -46,8 +47,8 @@ function validIndexedEntry(item) {
 
 function signature(data) {
   return JSON.stringify([data.date, data.type, data.start_time, data.end_time, data.hours,
-    data.is_night, data.is_sunday, data.is_piantonato, data.is_rest_not_enjoyed, data.has_meal_voucher,
-    data.post]);
+    data.is_night, data.is_sunday, data.is_piantonato, data.is_rest_not_enjoyed,
+    data.rest_not_enjoyed_type ?? "", data.has_meal_voucher, data.post]);
 }
 
 function timeKey(data) {
@@ -163,7 +164,7 @@ export class LegacyShiftImportService {
           const id = createId();
           shifts.add({
             id, accountId: account.accountId, createdAt: now, updatedAt: now,
-            revision: 1, schemaVersion: 1, data: { ...data, post: "" }
+            revision: 1, schemaVersion: 1, data: { ...data, rest_not_enjoyed_type: data.rest_not_enjoyed_type ?? "", post: "" }
           });
           history.add({
             id: createId(), accountId: account.accountId, createdAt: now, updatedAt: now,
