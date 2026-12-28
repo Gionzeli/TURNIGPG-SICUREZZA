@@ -818,7 +818,7 @@ test("aprire Busta paga carica l'archivio cedolini e abilita le frecce di compet
 
 
 test("il riepilogo calcola candidati straordinario soltanto per profilo HV17/GPG e senza sovrapposizioni",()=>{
- const match=html.match(/function dailyOvertimeMap\\(list\\)\\{[\\s\\S]*?\\n\\}/);
+ const match=html.match(/function dailyOvertimeMap\(list\)\{[\s\S]*?\n\}/);
  assert.ok(match,"calcolo dei candidati straordinario mancante");
  const build=new Function("S","isWorkEntry",match[0]+"; return dailyOvertimeMap;");
  const isWorkEntry=shift=>["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"].includes(shift.type);
