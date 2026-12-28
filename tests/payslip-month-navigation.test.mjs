@@ -1,0 +1,17 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("Busta paga navigates every archived month and keeps cedolini type-specific", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const start = html.indexOf("async function refreshArchivedPayslipDisplay");
+  const end = html.indexOf("document.addEventListener(\"click\",async e=>", start);
+  assert.notEqual(start, -1, "refreshArchivedPayslipDisplay must exist");
+  assert.notEqual(end, -1, "month navigation click handler must follow the loader");
+  const loader = html.slice(start, end);
+  assert.match(loader, /const docs=await archive\.list\(\);/, "month list must include every archived document type");
+  assert.match(loader, /docs\.map\(doc=>String\(doc\.month\|\|\"\"\)\)/, "archived document months must be included");
+  assert.match(loader, /shiftMonths=\(S\.shifts\|\|\[\]\)\.map\(shift=>String\(shift\.date\|\|\"\"\)\.slice\(0,7\)\)/, "months represented by registered shifts must be included");
+  assert.match(loader, /String\(S\.month\|\|\"\"\)/, "current month must remain selectable even without a payslip PDF");
+  assert.match(loader, /doc\.type===\"cedolino\"&&String\(doc\.month\|\|\"\"\)===selected/, "only a real payslip may populate the payslip section");
+});
