@@ -406,7 +406,8 @@ function parsePayrollLeaveFromPdfPages(pdfPages) {
     permessi: { opening: null, maturate: null, godute: null, residue: null, unit: null }
   };
   let found = false;
-  const inferLeaveUnit = value => { const source=String(value||""); const hours=/\b(?:ORE|HH)\b/i.test(source); const days=/\b(?:GG|GIORNI?)\b/i.test(source); return hours===days?null:hours?"ore":"giorni"; };
+  const inferLeaveUnit = value => { const source=String(value||""); const days=/\b(?:GG|GIORNI?)\b/i.test(source); const hours=/\b(?:ORE|HH)\b/i.test(source); // Nel riquadro RATEI l’unità GG appartiene al saldo ferie: non va sovrascritta da ORE di altre voci vicine.
+    if(days)return "giorni"; if(hours)return "ore"; return null; };
   const amountPattern = /(?<![\w/])(?:\d{1,3}(?:\.\d{3})*|\d+),\d{2,5}(?!\w)/g;
   for (const page of Array.isArray(pdfPages) ? pdfPages : []) {
     if ([90, 270].includes(((Number(page.rotate) || 0) % 360 + 360) % 360)) continue;
@@ -499,7 +500,7 @@ function parsePayrollLeaveFromPdfPages(pdfPages) {
 }
 function parsePayrollLeaveFromText(text) {
   const source = String(text || "");
-  const unit = /\b(?:ORE|HH)\b/i.test(source) ? "ore" : /\b(?:GG|GIORNI?)\b/i.test(source) ? "giorni" : null;
+  const unit = /\b(?:GG|GIORNI?)\b/i.test(source) ? "giorni" : /\b(?:ORE|HH)\b/i.test(source) ? "ore" : null;
   const amount = "(?:\\d{1,3}(?:\\.\\d{3})*|\\d+),\\d{2,5}";
   const labels = [
     ["ferie","opening",/FERIE\s+A\.?\s*P\.?/i],
