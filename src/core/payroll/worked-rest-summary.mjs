@@ -5,9 +5,10 @@ import { classifyGpgRestDays } from "./gpg-rest-cycle.mjs";
  * già adottato dal Consulente. La classificazione è solo in memoria:
  * non modifica né riscrive i turni archiviati.
  */
-export function summarizeWorkedRestDays(records = []) {
+export function summarizeWorkedRestDays(records = [], monthPrefix = null) {
   if (!Array.isArray(records)) throw new TypeError("records must be an array");
   const sourceRows = records.map(record => record?.data ?? record).filter(Boolean);
+  if (monthPrefix !== null && (typeof monthPrefix !== "string" || !/^\\d{4}-\\d{2}$/.test(monthPrefix))) throw new TypeError("monthPrefix must be YYYY-MM or null");
   const classifiedRows = classifyGpgRestDays(sourceRows);
   const byDate = new Map();
   for (const data of classifiedRows) {
