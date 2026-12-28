@@ -3,6 +3,8 @@ import { summarizeWorkedRestDays } from "../core/payroll/worked-rest-summary.mjs
 const TYPES = Object.freeze([
   ["turno", "Turno"],
   ["turno_riposo", "Turno di riposo"],
+  ["riposo_lavorato", "Riposo settimanale lavorato"],
+  ["riposo_compensativo_lavorato", "Riposo compensativo lavorato"],
   ["riposo", "Riposo"],
   ["riposo_compensativo", "Riposo compensativo"],
   ["ferie", "Ferie"],
