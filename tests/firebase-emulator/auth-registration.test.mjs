@@ -1,4 +1,4 @@
-import { after, test } from "node:test";
+import { after, test } from "node:test";\nimport { createAuthOperations } from "../../firebase-auth-operations.js";
 import assert from "node:assert/strict";
 import { initializeApp, deleteApp } from "firebase/app";
 import {
@@ -101,4 +101,31 @@ test("AUTH-REG-03 an unverified account can request a new verification email and
   await secondRetry.user.reload();
   assert.equal(secondRetry.user.emailVerified, false);
   await signOut(auth);
+});
+
+test("AUTH-REG-04 app auth operations register, resend and reject unverified login", async () => {
+  const email = uniqueEmail("app-flow");
+  const password = "Synthetic-test-password-123!";
+  const operations = createAuthOperations({
+    auth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+    signOut, sendEmailVerification
+  });
+  const user = await operations.register(email, password);
+  createdUsers.push({ uid: user.uid, email, password });
+  assert.equal(auth.currentUser, null);
+
+  await assert.rejects(
+    operations.login(email, password),
+    error => error.code === "auth/email-not-verified"
+  );
+  assert.equal(auth.currentUser, null);
+
+  const result = await operations.resendVerification(email, password);
+  assert.deepEqual(result, { alreadyVerified: false });
+  assert.equal(auth.currentUser, null);
+
+  await assert.rejects(
+    createUserWithEmailAndPassword(auth, email, password),
+    error => error.code === "auth/email-already-in-use"
+  );
 });
