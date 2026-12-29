@@ -29,6 +29,10 @@ if(cfg?.enabled){
  const $=id=>document.getElementById(id),safe=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
  let registering=false,submitting=false,current=null,unsubNotes=null,unsubReq=null,unsubMember=null,itemsCache=[],memberCache=[];
  const status=t=>$("fb-status").textContent=t;
+ const registrationProfileKey="turni-firebase-registration-profile";
+ const saveRegistrationProfile=()=>{try{sessionStorage.setItem(registrationProfileKey,JSON.stringify({name:$("fb-name").value.trim().slice(0,60),role:$("fb-role").value}))}catch{}};
+ const restoreRegistrationProfile=()=>{try{const p=JSON.parse(sessionStorage.getItem(registrationProfileKey)||"null");if(!p||typeof p.name!=="string"||!["gpg","sicurezza","portierato"].includes(p.role))return;if(!$("fb-rname").value)$("fb-rname").value=p.name;$("fb-rrole").value=p.role}catch{}};
+ const clearRegistrationProfile=()=>{try{sessionStorage.removeItem(registrationProfileKey)}catch{}};
  $("fb-eye").onclick=()=>{const i=$("fb-pass"),show=i.type==="password";i.type=show?"text":"password";$("fb-eye").setAttribute("aria-label",show?"Nascondi password":"Mostra password");$("fb-eye").title=show?"Nascondi password":"Mostra password"};
  $("fb-toggle").onclick=()=>{if(submitting)return;registering=!registering;$("fb-reg-fields").hidden=!registering;$("fb-name").required=registering;$("fb-submit").textContent=registering?"Registrati":"Accedi";$("fb-toggle").textContent=registering?"Ho già un account":"Crea account";$("fb-pass").autocomplete=registering?"new-password":"current-password"};
  const showLoginAfterExistingAccount=()=>{
@@ -66,7 +70,7 @@ if(cfg?.enabled){
   e.preventDefault();if(submitting)return;submitting=true;$("fb-submit").disabled=true;$("fb-toggle").disabled=true;
   try{
    status(registering?"Creazione account…":"Accesso…");
-   if(registering){await register($("fb-email").value.trim(),$("fb-pass").value);$("fb-resend").hidden=true;status("Account creato. Controlla la posta, verifica l’indirizzo e poi accedi.");}
+   if(registering){saveRegistrationProfile();await register($("fb-email").value.trim(),$("fb-pass").value);$("fb-resend").hidden=true;status("Account creato. Controlla la posta, verifica l’indirizzo e poi accedi.");}
    else await login($("fb-email").value.trim(),$("fb-pass").value);
   }catch(err){status(authMessage(err));console.error("Turni GPG Firebase auth:",err?.code||err)}
   finally{submitting=false;$("fb-submit").disabled=false;$("fb-toggle").disabled=false}
@@ -124,6 +128,7 @@ if(cfg?.enabled){
   const admin=u.email.toLowerCase()===String(cfg.ADMIN_EMAIL).toLowerCase();
   if(admin){await activate(u,true,null,null);return}
   const m=await getAccess(u.uid),snap=await getDoc(doc(db,"accessRequests",u.uid)),r=snap.exists()?snap.data():null;
+  if(!r)restoreRegistrationProfile();
   await activate(u,false,m,r);
   unsubMember=onSnapshot(doc(db,"members",u.uid),async s=>{const fresh=s.exists()?s.data():null;if(memberValid(fresh)){emit(u,false,fresh,r);status("Accesso approvato. Il tuo account è attivo.")}else{emit(u,false,fresh,r);status(fresh?.active?"La collaborazione è scaduta o non è ancora iniziata. Contatta l’amministratore.":"La richiesta è in attesa oppure l’accesso è sospeso.")}});
   }catch(e){
