@@ -298,7 +298,7 @@ test("la normalizzazione conserva le prove esplicite di riposo lavorato e rimuov
   const classifierMatch = html.match(/const isWorkedRestShift=s=>[^;]+;/);
   assert.ok(classifierMatch, "classificatore dei riposi lavorati mancante");
   const isWorkedRestShift = new Function("return (" + classifierMatch[0].slice("const isWorkedRestShift=".length, -1) + ")")();
-  const normalizerMatch = html.match(/function normalizeWorkedRestConflicts\\(\\)\\{[\\s\\S]*?\\n\\}/);
+  const normalizerMatch = html.match(/function normalizeWorkedRestConflicts\(\)\{[\s\S]*?\n\}/);
   assert.ok(normalizerMatch, "normalizzatore dei conflitti mancante");
   const WORK = ["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
   const runNormalizer = state => {
