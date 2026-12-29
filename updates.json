@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.855",
+    "d": "2026-12-29",
+    "t": "Allineati gli aggiornamenti PWA e rafforzati i controlli di navigazione",
+    "b": "Le tre pagine di installazione richiedono la stessa revisione del Service Worker dell'app. Il controllo automatico verifica versioni, cache e attivazione delle frecce cedolino, inclusa la selezione del mese durante il caricamento. Nessun documento o dato locale viene modificato."
+  },
+  {
     "v": "3.854",
     "d": "2026-12-29",
     "t": "Corretto il comando e il layout delle frecce cedolino su smartphone",
