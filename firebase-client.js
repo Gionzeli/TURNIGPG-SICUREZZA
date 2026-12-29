@@ -5,6 +5,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import {
   getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
   signOut, sendEmailVerification, sendPasswordResetEmail, onAuthStateChanged,
+  setPersistence, inMemoryPersistence,
   EmailAuthProvider, reauthenticateWithCredential
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
@@ -36,26 +37,31 @@ export async function verifyPinResetPassword(password) {
 }
 export const logout = () => signOut(auth);
 export const resetPassword = email => sendPasswordResetEmail(auth, email.trim());
-const authWatchers = new Set();
-let suppressAuthWatcherEvents = false;
-export function watchAuth(callback, onError) {
-  const watcher = { callback, onError };
-  authWatchers.add(watcher);
-  const unsubscribe = onAuthStateChanged(auth, user => {
-    if (!suppressAuthWatcherEvents) callback(user);
-  }, error => {
-    if (!suppressAuthWatcherEvents && onError) onError(error);
-  });
-  return () => { authWatchers.delete(watcher); unsubscribe(); };
+export const watchAuth = (callback, onError) => onAuthStateChanged(auth, callback, onError);
+
+// Il reinvio usa un Auth isolato: il login temporaneo non deve attivare
+// gli observer della sessione principale né interferire con l'utente corrente.
+let verificationOperationsPromise;
+async function getVerificationOperations() {
+  if (!verificationOperationsPromise) {
+    verificationOperationsPromise = (async () => {
+      const verificationApp = initializeApp(firebaseConfig, "turni-verification-resend");
+      const verificationAuth = getAuth(verificationApp);
+      await setPersistence(verificationAuth, inMemoryPersistence);
+      return createAuthOperations({
+        auth: verificationAuth, createUserWithEmailAndPassword,
+        signInWithEmailAndPassword, signOut, sendEmailVerification
+      });
+    })().catch(error => {
+      verificationOperationsPromise = null;
+      throw error;
+    });
+  }
+  return verificationOperationsPromise;
 }
 export async function resendVerification(email, password) {
-  suppressAuthWatcherEvents = true;
-  try {
-    return await authOperations.resendVerification(email, password);
-  } finally {
-    suppressAuthWatcherEvents = false;
-    for (const watcher of authWatchers) watcher.callback(auth.currentUser);
-  }
+  const operations = await getVerificationOperations();
+  return operations.resendVerification(email, password);
 }
 
 export async function getAccess(uid) {
