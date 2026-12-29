@@ -22,4 +22,9 @@ test("Busta paga navigates every archived month and keeps cedolini type-specific
   assert.match(html, /previous\.addEventListener\("click".*requestArchivedPayslipMonth\(-1\)/, "previous arrow must have a direct click listener");
   assert.match(html, /next\.addEventListener\("click".*requestArchivedPayslipMonth\(1\)/, "next arrow must have a direct click listener");
   assert.match(html, /pending>="2000-01"&&pending<=String\(S\.month\|\|pending\)/, "queued month selection must not depend on archive month index");
+  const leaveStart = html.indexOf("async function refreshArchivedLeavePayslip");
+  const leaveEnd = html.indexOf("let payrollRequestsModule", leaveStart);
+  const leaveLoader = html.slice(leaveStart, leaveEnd);
+  assert.ok(leaveLoader.includes("const original=await archive.get(doc.id);"), "leave balance must be checked against the archived original PDF");
+  assert.ok(!leaveLoader.includes('if(leave.ferie?.unit!=="giorni")'), "an incorrectly labelled historical extraction must not bypass PDF rereading");
 });
