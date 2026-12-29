@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.853",
+    "d": "2026-12-29",
+    "t": "Collegamento diretto delle frecce del cedolino",
+    "b": "Le frecce della competenza sono collegate direttamente ai rispettivi pulsanti. La selezione richiesta durante il caricamento viene applicata anche quando il mese non compare nell’indice archivio. I documenti e i dati locali restano invariati."
+  },
+  {
     "v": "3.852",
     "d": "2026-12-28",
     "t": "Navigazione mensile indipendente dall’indice archivio e correzione unità ferie",
