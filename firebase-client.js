@@ -26,7 +26,7 @@ const authOperations = createAuthOperations({
   auth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
   signOut, sendEmailVerification
 });
-export const { register, resendVerification, login } = authOperations;
+export const { register, login } = authOperations;
 export async function verifyPinResetPassword(password) {
   const user = auth.currentUser;
   if (!user || !user.email) throw new Error("Sessione Firebase non attiva. Accedi nuovamente al tuo account.");
