@@ -55,6 +55,10 @@ if(cfg?.enabled){
    showLoginAfterExistingAccount();showResend();
    return "L'account è stato creato, ma la verifica non è stata completata. Inserisci email e password e usa «Rinvia verifica email».";
   }
+  if(code==="auth/signout-after-verification-failed"){
+   showLoginAfterExistingAccount();
+   return "Email di verifica inviata, ma la sessione non si è chiusa. Chiudi la schermata e accedi dopo aver verificato l'indirizzo.";
+  }
   if(code==="auth/email-not-verified"){
    showResend();
    return "Indirizzo non ancora verificato. Inserisci email e password e usa «Rinvia verifica email».";
