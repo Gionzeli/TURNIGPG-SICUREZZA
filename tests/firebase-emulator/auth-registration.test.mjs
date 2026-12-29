@@ -1,4 +1,5 @@
-import { after, test } from "node:test";\nimport { createAuthOperations } from "../../firebase-auth-operations.js";
+import { after, test } from "node:test";
+import { createAuthOperations } from "../../firebase-auth-operations.js";
 import assert from "node:assert/strict";
 import { initializeApp, deleteApp } from "firebase/app";
 import {
