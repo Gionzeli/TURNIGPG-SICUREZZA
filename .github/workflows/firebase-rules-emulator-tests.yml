@@ -1,6 +1,14 @@
 name: Firebase auth and rules emulator tests
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "firebase-client.js"
+      - "firestore.rules"
+      - "tests/firebase-emulator/**"
+      - ".github/workflows/firebase-rules-emulator-tests.yml"
   push:
     branches:
       - main
