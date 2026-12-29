@@ -46,6 +46,14 @@ test("la navigazione evidenzia anche l’icona della sezione selezionata", () =>
 });
 
 
+test("Altro contiene Informazione professionale e distingue gli aggiornamenti dell’app", () => {
+  assert.ok(html.includes('<button type="button" data-p="agg">Aggiornamenti app</button><button type="button" data-p="info">Informazione professionale</button>'));
+  assert.ok(!html.includes('<button data-p="info">Informazione professionale</button>'));
+  assert.ok(html.includes('document.querySelectorAll("#nav button[data-p], #navMorePanel button[data-p]")'));
+  assert.ok(html.includes('navMoreToggle.classList.toggle("active",["agg","info","support","adm","gate"].includes(p))'));
+  assert.ok(html.includes('.nav-more-panel button[data-p="info"]:before{content:"ⓘ"}'));
+});
+
 test("aprire Altro nasconde anche Informazione professionale, evitando la sovrapposizione", () => {
   assert.ok(html.includes('CUR="more";["home","turni","paga","consulente","skill","dsm","gate","agg","info","support","adm"].forEach(x=>$("pg_"+x).hidden=true)'));
 });
