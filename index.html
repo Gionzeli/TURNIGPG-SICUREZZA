@@ -3316,7 +3316,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 // contenere anche una causale autonoma di riposo ordinario/compensativo.
 function normalizeWorkedRestConflicts(){
  const workedDates=new Set(S.shifts.filter(x=>WORK.includes(x.type)).map(x=>x.date));
- const next=S.shifts.filter(x=>!(workedDates.has(x.date)&&["riposo","riposo_compensativo"].includes(x.type)));
+ const next=S.shifts.filter(x=>!(workedDates.has(x.date)&&["riposo","riposo_compensativo"].includes(x.type)&&!isWorkedRestShift(x)));
  if(next.length===S.shifts.length)return false;
  const before=S.shifts;S.shifts=next;
  if(!save()){S.shifts=before;return false}
