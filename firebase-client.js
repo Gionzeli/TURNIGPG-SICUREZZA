@@ -1,4 +1,5 @@
-// Modulo Firebase per Turni GPG. Richiede firebase-config.js compilato.\nimport { createAuthOperations } from "./firebase-auth-operations.js";
+// Modulo Firebase per Turni GPG. Richiede firebase-config.js compilato.
+import { createAuthOperations } from "./firebase-auth-operations.js";
 const { firebaseConfig, ADMIN_EMAIL } = window.TURNI_FIREBASE_CONFIG || {};
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
