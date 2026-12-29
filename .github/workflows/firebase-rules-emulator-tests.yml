@@ -22,6 +22,7 @@ on:
     paths:
       - "firebase-client.js"
       - "sw.js"
+      - "index.html"
       - "firebase-auth-operations.js"
       - "firebase-auth-session-guard.js"
       - "firebase-ui-v3-13.js"
