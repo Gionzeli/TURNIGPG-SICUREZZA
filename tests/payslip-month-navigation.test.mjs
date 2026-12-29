@@ -15,7 +15,7 @@ test("Busta paga navigates every archived month and keeps cedolini type-specific
   assert.match(loader, /String\(S\.month\|\|\"\"\)/, "current month must remain selectable even without a payslip PDF");
   assert.match(loader, /doc\.type===\"cedolino\"&&String\(doc\.month\|\|\"\"\)===selected/, "only a real payslip may populate the payslip section");
   assert.ok(loader.includes('if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(String(selected||"")))selected='), "selected month must not be discarded just because the archive month index is incomplete");
-  assert.match(html, /const date=new Date\(year,month-1\+direction,1\)/, "navigation must step through calendar months without relying on archive indexes");
+  assert.match(html, /const date=new Date\(year,month-1\+Number\(direction\),1\)/, "navigation must step through calendar months without relying on archive indexes");
   assert.match(html, /previous.disabled=month<=\"2000-01\"/, "previous month remains available when the archive month list is incomplete");
   assert.match(html, /if\(p===\"paga\"\)\{void refreshArchivedLeavePayslip\(\);void refreshArchivedPayslipDisplay\(true\)\}/, "entering Busta paga must refresh the archive instead of reusing a stale month list");
   assert.match(html, /if\(payslipArchiveLoading\)\{payslipArchivePendingMonth=target;return;\}/, "month taps during the initial archive load must be queued");
