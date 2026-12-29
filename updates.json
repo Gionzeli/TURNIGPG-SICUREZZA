@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.856",
+    "d": "2026-12-29",
+    "t": "Rese persistenti le frecce di navigazione dei cedolini",
+    "b": "La navigazione tra le competenze usa un unico gestore delegato, che resta attivo anche quando la schermata Busta paga ricrea i pulsanti. Nessun PDF, dato locale o turno viene modificato."
+  },
+  {
     "v": "3.855",
     "d": "2026-12-29",
     "t": "Allineati gli aggiornamenti PWA e rafforzati i controlli di navigazione",
