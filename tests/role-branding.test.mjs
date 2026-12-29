@@ -832,9 +832,10 @@ test("aprire Busta paga carica l'archivio cedolini e abilita le frecce di compet
  const showEnd=html.indexOf("/* Navigazione Android",showStart);
  const showCode=html.slice(showStart,showEnd);
  assert.ok(showCode.includes('if(p==="paga"){void refreshArchivedLeavePayslip();void refreshArchivedPayslipDisplay(true)}'));
- assert.ok(html.includes('document.addEventListener("click",async e=>{\n const step=e.target.closest&&e.target.closest("[data-payslip-month-step]")'));
- assert.ok(html.includes('if(previous)previous.disabled=month<="2000-01"'));
- assert.ok(html.includes('if(next)next.disabled=month>=String(S.month||month)'));
+ assert.ok(html.includes('previous.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();requestArchivedPayslipMonth(-1);') );
+ assert.ok(html.includes('next.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();requestArchivedPayslipMonth(1);') );
+ assert.ok(html.includes('previous.disabled=month<="2000-01"'));
+ assert.ok(html.includes('next.disabled=month>=String(S.month||month)'));
  assert.ok(html.includes('const APP_VER="3.853"'));
 });
 
@@ -869,7 +870,7 @@ test("lo straordinario candidato non viene sommato automaticamente alla retribuz
 
 
 test("il saldo ferie archiviato viene riletto dal PDF quando la vecchia unità salvata non è giorni", () => {
-  assert.match(html, /if\(leave\.ferie\?\.unit!==\"giorni\"\)/);
+  assert.ok(!html.includes('if(leave.ferie?.unit!=="giorni")'), "an old extraction incorrectly labelled as days must not bypass PDF rereading");
   assert.match(html, /reparsed\?\.leave\?\.ferie\?\.unit===\"giorni\"\)leave=reparsed\.leave/);
   assert.match(html, /reparsed\?\.leave\?\.ferie\?\.unit===\"giorni\"\?reparsed\.leave/);
 });
