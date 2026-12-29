@@ -20,6 +20,7 @@ on:
       - codex/employee-shift-date-range-query
     paths:
       - "firebase-client.js"
+      - "sw.js"
       - "firebase-auth-operations.js"
       - "firebase-auth-session-guard.js"
       - "firebase-ui-v3-13.js"
