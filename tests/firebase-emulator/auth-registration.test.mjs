@@ -45,18 +45,22 @@ test("AUTH-REG-01 interrupted registration leaves an unverified account that blo
   const password = "Synthetic-test-password-123!";
 
   try {
-    const credential = await createUserWithEmailAndPassword(auth, email, password);
-    createdUsers.push({ uid: credential.user.uid, email, password });
-
-    // Simulate the verification-email step failing after Firebase has already
-    // created the account. This is the partial-registration failure boundary.
-    const sendVerification = async () => {
-      throw Object.assign(new Error("synthetic verification transport failure"), {
-        code: "auth/network-request-failed"
-      });
-    };
-    await assert.rejects(sendVerification(), error => error.code === "auth/network-request-failed");
-
+    // Use the real Auth Emulator for account creation/sign-out, while injecting
+    // only a synthetic verification transport failure at the provider boundary.
+    const operations = createAuthOperations({
+      auth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut,
+      sendEmailVerification: async () => {
+        throw Object.assign(new Error("synthetic verification transport failure"), {
+          code: "auth/network-request-failed"
+        });
+      }
+    });
+    await assert.rejects(
+      operations.register(email, password),
+      error => error.code === "auth/verification-step-failed"
+    );
+    const account = await signInWithEmailAndPassword(auth, email, password);
+    createdUsers.push({ uid: account.user.uid, email, password });
     await signOut(auth);
     await assert.rejects(
       createUserWithEmailAndPassword(auth, email, password),
