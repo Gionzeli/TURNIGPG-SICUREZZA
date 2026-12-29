@@ -12,7 +12,7 @@ test("app, cache PWA e tutte le pagine di installazione usano la stessa revision
   const appVersion = /const APP_VER="([^"]+)"/.exec(html)?.[1];
   const cacheVersion = /const VERSION = CACHE_PREFIX \+ "([^"]+)"/.exec(sw)?.[1];
   const registration = /register\("sw\.js\?v=turnigpg-tg-v([^"]+)"/.exec(html)?.[1];
-  assert.equal(appVersion, "3.855");
+  assert.equal(appVersion, "3.856");
   assert.ok(cacheVersion?.startsWith(appVersion + "-"), "cache PWA non allineata");
   assert.equal(registration, cacheVersion, "URL di registrazione e cache PWA devono avere la stessa revisione");
   for (const [index, installer] of installers.entries()) {
@@ -24,31 +24,32 @@ test("app, cache PWA e tutte le pagine di installazione usano la stessa revision
   }
 });
 
-test("le frecce reali aggiornano la competenza tramite i gestori diretti", () => {
-  const renderStart = html.indexOf("function renderArchivedPayslipDisplay()");
-  const bindingStart = html.indexOf("const previous=stage.querySelector", renderStart);
-  const bindingEnd = html.indexOf("\n}", bindingStart);
-  assert.ok(renderStart >= 0 && bindingStart > renderStart && bindingEnd > bindingStart, "binding delle frecce non trovato");
-  const binding = html.slice(bindingStart, bindingEnd);
+test("le frecce cedolino restano attive anche quando i pulsanti vengono ricreati", () => {
+  const listenerStart = html.indexOf('document.addEventListener("click",event=>{');
+  const listenerEnd = html.indexOf("\n});", listenerStart);
+  assert.ok(listenerStart >= 0 && listenerEnd > listenerStart, "listener delegato delle frecce non trovato");
+  const listener = html.slice(listenerStart, listenerEnd + 4);
   const calls = [];
-  const previous = {}, next = {};
+  let activeButton = { dataset: { payslipMonthStep: "-1" } };
+  let registered;
   const context = {
-    stage: { querySelector(selector) { return selector.includes('"-1"') ? previous : next; } },
-    month: "2026-11",
-    S: { month: "2026-12" },
+    document: { addEventListener(type, callback) { assert.equal(type, "click"); registered = callback; } },
     requestArchivedPayslipMonth(direction) { calls.push(direction); }
   };
-  vm.runInNewContext(binding, context);
-  const event = { prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; } };
-  previous.onclick(event);
-  next.onclick(event);
+  vm.runInNewContext(listener, context);
+  const fire = () => registered({
+    target: { closest(selector) { assert.equal(selector, '#payrollStatement [data-payslip-month-step]'); return activeButton; } },
+    preventDefault() {},
+    stopPropagation() {}
+  });
+  fire();
+  activeButton = { dataset: { payslipMonthStep: "1" } };
+  fire();
   assert.deepEqual(calls, [-1, 1]);
-  assert.equal(previous.disabled, false);
-  assert.equal(next.disabled, false);
-  assert.equal(event.prevented, true);
-  assert.equal(event.stopped, true);
+  const renderStart = html.indexOf("function renderArchivedPayslipDisplay()");
+  const renderEnd = html.indexOf("async function refreshArchivedPayslipDisplay", renderStart);
+  assert.doesNotMatch(html.slice(renderStart, renderEnd), /\.onclick=/, "i pulsanti ricreati non devono avere gestori diretti");
 });
-
 test("la navigazione cambia mese, rispetta i limiti e accoda il tocco durante il caricamento", () => {
   const start = html.indexOf("function requestArchivedPayslipMonth(direction)");
   const end = html.indexOf("\n}", start);
