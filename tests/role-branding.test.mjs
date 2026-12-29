@@ -717,11 +717,16 @@ test("il calendario Turni evidenzia giorno corrente e focus accessibile", () => 
 });
 
 
-test("la pagina Aiuto e condivisione usa superfici Material 3 accessibili", () => {
+test("la pagina Aiuto mantiene la guida accessibile senza duplicare la condivisione", () => {
   assert.ok(html.includes("/* 3.814 — Aiuto e condivisione allineati alle superfici Material 3. */"));
+  assert.ok(html.includes('data-p="support">Aiuto</button>'));
+  assert.ok(html.includes("<h1>Aiuto</h1>"));
   assert.ok(html.includes("main#pg_support>section.card"));
-  assert.ok(html.includes("main#pg_support #support_share_status"));
   assert.ok(html.includes("main#pg_support summary:focus-visible"));
+  assert.ok(!html.includes('id="support_share"'));
+  assert.ok(!html.includes('id="support_copy"'));
+  assert.ok(!html.includes("<h3>Condividi l’app</h3>"));
+  assert.ok(html.includes('id="invsh"'));
   assert.ok(html.includes('const APP_VER="3.857"'));
 });
 
