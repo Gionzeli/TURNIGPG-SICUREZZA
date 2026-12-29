@@ -1,5 +1,6 @@
 import { after, test } from "node:test";
 import { createAuthOperations } from "../../firebase-auth-operations.js";
+import { createAuthSessionGuard } from "../../firebase-auth-session-guard.js";
 import assert from "node:assert/strict";
 import { initializeApp, deleteApp } from "firebase/app";
 import {
@@ -224,4 +225,35 @@ test("AUTH-REG-09 verification resend uses an isolated Auth session without chan
     await signOut(secondaryAuth).catch(() => {});
     await deleteApp(secondaryApp);
   }
+});
+
+test("AUTH-REG-10 stale async session work cannot overwrite a newer account session", async () => {
+  const guard = createAuthSessionGuard();
+  let releaseOld;
+  let releaseNew;
+  const oldGate = new Promise(resolve => { releaseOld = resolve; });
+  const newGate = new Promise(resolve => { releaseNew = resolve; });
+  let oldApplied = false;
+  let newApplied = false;
+
+  const oldSessionIsCurrent = guard.begin("old-user");
+  const oldWork = (async () => {
+    await oldGate;
+    if (oldSessionIsCurrent()) oldApplied = true;
+  })();
+
+  const newSessionIsCurrent = guard.begin("new-user");
+  const newWork = (async () => {
+    await newGate;
+    if (newSessionIsCurrent()) newApplied = true;
+  })();
+
+  // The newer account finishes first; the older request finishes afterwards.
+  releaseNew();
+  await newWork;
+  releaseOld();
+  await oldWork;
+
+  assert.equal(newApplied, true, "the current session may publish its result");
+  assert.equal(oldApplied, false, "stale session work must not publish over the current account");
 });
