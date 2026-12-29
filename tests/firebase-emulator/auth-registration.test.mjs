@@ -11,7 +11,7 @@ import {
   signOut
 } from "firebase/auth";
 
-const projectId = "demo-dsm-auth";
+const projectId = "demo-dsm-rules";
 const app = initializeApp({ apiKey: "demo-api-key", authDomain: "localhost", projectId }, "auth-registration-emulator-tests");
 const auth = getAuth(app);
 connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
