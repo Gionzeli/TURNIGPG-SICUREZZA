@@ -130,3 +130,65 @@ test("AUTH-REG-04 app auth operations register, resend and reject unverified log
     error => error.code === "auth/email-already-in-use"
   );
 });
+
+
+test("AUTH-REG-05 registration reports verification delivery failure and closes the created session", async () => {
+  const user = { emailVerified: false };
+  const authMock = { currentUser: user };
+  const operations = createAuthOperations({
+    auth: authMock,
+    createUserWithEmailAndPassword: async () => ({ user }),
+    signInWithEmailAndPassword: async () => ({ user }),
+    signOut: async auth => { auth.currentUser = null; },
+    sendEmailVerification: async () => { throw Object.assign(new Error("mail transport failed"), { code: "auth/network-request-failed" }); }
+  });
+  await assert.rejects(operations.register("person@example.invalid", "synthetic-password"), error => error.code === "auth/verification-step-failed");
+  assert.equal(authMock.currentUser, null);
+});
+
+test("AUTH-REG-06 registration distinguishes sign-out failure after verification was sent", async () => {
+  const user = { emailVerified: false };
+  const authMock = { currentUser: user };
+  let verificationSent = false;
+  const operations = createAuthOperations({
+    auth: authMock,
+    createUserWithEmailAndPassword: async () => ({ user }),
+    signInWithEmailAndPassword: async () => ({ user }),
+    signOut: async () => { throw new Error("sign-out unavailable"); },
+    sendEmailVerification: async () => { verificationSent = true; }
+  });
+  await assert.rejects(operations.register("person@example.invalid", "synthetic-password"), error => error.code === "auth/signout-after-verification-failed");
+  assert.equal(verificationSent, true);
+});
+
+test("AUTH-REG-07 resend skips sending when the address is already verified", async () => {
+  const user = { emailVerified: true, reload: async () => {} };
+  const authMock = { currentUser: user };
+  let sent = false;
+  let signedOut = false;
+  const operations = createAuthOperations({
+    auth: authMock,
+    createUserWithEmailAndPassword: async () => ({ user }),
+    signInWithEmailAndPassword: async () => ({ user }),
+    signOut: async auth => { signedOut = true; auth.currentUser = null; },
+    sendEmailVerification: async () => { sent = true; }
+  });
+  const result = await operations.resendVerification("person@example.invalid", "synthetic-password");
+  assert.deepEqual(result, { alreadyVerified: true });
+  assert.equal(sent, false);
+  assert.equal(signedOut, true);
+  assert.equal(authMock.currentUser, null);
+});
+
+test("AUTH-REG-08 resend propagates invalid credentials without sending verification", async () => {
+  let sent = false;
+  const operations = createAuthOperations({
+    auth: {},
+    createUserWithEmailAndPassword: async () => ({}),
+    signInWithEmailAndPassword: async () => { throw Object.assign(new Error("invalid credentials"), { code: "auth/invalid-credential" }); },
+    signOut: async () => {},
+    sendEmailVerification: async () => { sent = true; }
+  });
+  await assert.rejects(operations.resendVerification("person@example.invalid", "wrong-password"), error => error.code === "auth/invalid-credential");
+  assert.equal(sent, false);
+});
