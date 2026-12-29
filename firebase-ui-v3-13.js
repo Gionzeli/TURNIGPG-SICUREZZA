@@ -27,7 +27,7 @@ if(cfg?.enabled){
  <div id="fb-request" hidden><label for="fb-rname">Nome e cognome</label><input id="fb-rname" maxlength="60"><label for="fb-rrole">Mansione</label><select id="fb-rrole"><option value="gpg">Guardia giurata (GPG)</option><option value="sicurezza">Sicurezza</option><option value="portierato">Portierato</option></select><button class="pri" id="fb-send-request">Invia richiesta di accesso</button></div><div id="fb-notices"></div><div id="fb-admin"></div><p class="hint">Accesso solo con email e password. Dopo la verifica dell’indirizzo, l’amministratore deve approvare la richiesta. Notifiche solo interne all’app, nessuna push.</p>`;
 
  const $=id=>document.getElementById(id),safe=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
- let registering=false,submitting=false,current=null,unsubNotes=null,unsubReq=null,unsubMember=null,itemsCache=[],memberCache=[];
+ let registering=false,submitting=false,current=null,authGeneration=0,unsubNotes=null,unsubReq=null,unsubMember=null,itemsCache=[],memberCache=[];
  const status=t=>$("fb-status").textContent=t;
  const registrationProfileKey="turni-firebase-registration-profile";
  const saveRegistrationProfile=()=>{try{sessionStorage.setItem(registrationProfileKey,JSON.stringify({name:$("fb-name").value.trim().slice(0,60),role:$("fb-role").value}))}catch{}};
@@ -118,28 +118,35 @@ if(cfg?.enabled){
  else if(b.dataset.mtoggle){const m=memberCache.find(x=>x.id===uid);if(m?.active)await suspendMember(uid);else await updateDoc(doc(db,"members",uid),{active:true});status("Stato collaboratore aggiornato.")}
  else if(b.dataset.mdelete){if(!confirm("Vuoi rimuovere l’autorizzazione di questo collaboratore?"))return;await deleteDoc(doc(db,"members",uid));status("Autorizzazione rimossa.")}
  }catch(x){status(x.message||"Operazione non riuscita.")}};
- async function activate(u,a,m,r){
+ async function activate(u,a,m,r,isCurrent=()=>true){
   emit(u,a,m,r);
   const publishForm=document.getElementById("uf");
   if(publishForm) publishForm.hidden=!a;
   if(!window.__TURNI_UPDATES_WATCH){window.__TURNI_UPDATES_WATCH=true;onSnapshot(collection(db,"updates"),snap=>{const items=snap.docs.map(d=>({id:d.id,...d.data()})).sort((x,y)=>(y.d||0)-(x.d||0));window.dispatchEvent(new CustomEvent("turni-firebase-updates",{detail:{items}}))},()=>status("Aggiornamenti non disponibili al momento."))}
-  if(a||memberValid(m)){status(a?"Accesso amministratore attivo. Apri Aggiornamenti per pubblicare un avviso.":"Accesso approvato. Turni e buste paga restano su questo dispositivo.");if(!unsubNotes)unsubNotes=watchMyNotifications(u.uid,notifications)}
+  if(a||memberValid(m)){status(a?"Accesso amministratore attivo. Apri Aggiornamenti per pubblicare un avviso.":"Accesso approvato. Turni e buste paga restano su questo dispositivo.");if(!unsubNotes)unsubNotes=watchMyNotifications(u.uid,ns=>{if(isCurrent())notifications(ns)})}
   else { $("fb-request").hidden=!!r; status(r?"Richiesta ricevuta: attendi l’approvazione dell’amministratore.":"Inserisci nome e mansione per inviare la richiesta di accesso."); }
-  if(a&&!unsubReq)unsubReq=watchAdminRequests(requests);if(a&&!window.__TURNI_MEMBERS_WATCH){window.__TURNI_MEMBERS_WATCH=true;onSnapshot(collection(db,"members"),snap=>{memberCache=snap.docs.map(d=>({id:d.id,...d.data()}));renderAdmin()},()=>status("Elenco collaboratori non disponibile."))}
+  if(a&&!unsubReq)unsubReq=watchAdminRequests(rs=>{if(isCurrent())requests(rs)});if(a&&!window.__TURNI_MEMBERS_WATCH){window.__TURNI_MEMBERS_WATCH=true;onSnapshot(collection(db,"members"),snap=>{memberCache=snap.docs.map(d=>({id:d.id,...d.data()}));renderAdmin()},()=>status("Elenco collaboratori non disponibile."))}
  }
  watchAuth(async u=>{
+  const generation=++authGeneration;
+  const isCurrent=()=>generation===authGeneration&&(current?.uid||null)===(u?.uid||null);
   try{
   current=u||null;window.__TURNI_CLOUD_READY=false;$("fb-logout").hidden=!u;
   if(unsubNotes){unsubNotes();unsubNotes=null}if(unsubReq){unsubReq();unsubReq=null}if(unsubMember){unsubMember();unsubMember=null}
   if(!u){status("Accedi con email e password oppure crea un account.");emit(null,false,null,null);return}
-  await u.reload();if(!u.emailVerified){status("Verifica l’indirizzo email dal messaggio ricevuto, poi torna qui ed effettua l’accesso.");emit(u,false,null,null);return}
+  await u.reload();if(!isCurrent())return;
+  if(!u.emailVerified){status("Verifica l’indirizzo email dal messaggio ricevuto, poi torna qui ed effettua l’accesso.");emit(u,false,null,null);return}
   const admin=u.email.toLowerCase()===String(cfg.ADMIN_EMAIL).toLowerCase();
-  if(admin){await activate(u,true,null,null);return}
-  const m=await getAccess(u.uid),snap=await getDoc(doc(db,"accessRequests",u.uid)),r=snap.exists()?snap.data():null;
+  if(admin){await activate(u,true,null,null,isCurrent);return}
+  const m=await getAccess(u.uid);if(!isCurrent())return;
+  const snap=await getDoc(doc(db,"accessRequests",u.uid));if(!isCurrent())return;
+  const r=snap.exists()?snap.data():null;
   if(!r)restoreRegistrationProfile();
-  await activate(u,false,m,r);
-  unsubMember=onSnapshot(doc(db,"members",u.uid),async s=>{const fresh=s.exists()?s.data():null;if(memberValid(fresh)){emit(u,false,fresh,r);status("Accesso approvato. Il tuo account è attivo.")}else{emit(u,false,fresh,r);status(fresh?.active?"La collaborazione è scaduta o non è ancora iniziata. Contatta l’amministratore.":"La richiesta è in attesa oppure l’accesso è sospeso.")}});
+  await activate(u,false,m,r,isCurrent);
+  if(!isCurrent())return;
+  unsubMember=onSnapshot(doc(db,"members",u.uid),s=>{if(!isCurrent())return;const fresh=s.exists()?s.data():null;if(memberValid(fresh)){emit(u,false,fresh,r);status("Accesso approvato. Il tuo account è attivo.")}else{emit(u,false,fresh,r);status(fresh?.active?"La collaborazione è scaduta o non è ancora iniziata. Contatta l’amministratore.":"La richiesta è in attesa oppure l’accesso è sospeso.")}});
   }catch(e){
+   if(!isCurrent())return;
    status(e.message||"Errore di collegamento Firebase.");
    window.dispatchEvent(new CustomEvent("turni-firebase-session",{detail:{uid:u?.uid||null,admin:false,member:null,request:null}}));
    console.error("Turni GPG: errore sessione Firebase",e)
