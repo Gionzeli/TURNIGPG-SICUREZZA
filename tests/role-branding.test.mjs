@@ -832,8 +832,8 @@ test("aprire Busta paga carica l'archivio cedolini e abilita le frecce di compet
  const showEnd=html.indexOf("/* Navigazione Android",showStart);
  const showCode=html.slice(showStart,showEnd);
  assert.ok(showCode.includes('if(p==="paga"){void refreshArchivedLeavePayslip();void refreshArchivedPayslipDisplay(true)}'));
- assert.ok(html.includes('previous.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();requestArchivedPayslipMonth(-1);') );
- assert.ok(html.includes('next.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();requestArchivedPayslipMonth(1);') );
+ assert.ok(html.includes('previous.onclick=event=>{event.preventDefault();event.stopPropagation();requestArchivedPayslipMonth(-1);') );
+ assert.ok(html.includes('next.onclick=event=>{event.preventDefault();event.stopPropagation();requestArchivedPayslipMonth(1);') );
  assert.ok(html.includes('previous.disabled=month<="2000-01"'));
  assert.ok(html.includes('next.disabled=month>=String(S.month||month)'));
  assert.ok(html.includes('const APP_VER="3.854"'));
