@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "firebase-client.js"
+      - "firebase-auth-operations.js"
       - "firebase-ui-v3-13.js"
       - "firestore.rules"
       - "tests/firebase-emulator/**"
@@ -17,6 +18,8 @@ on:
       - codex/employee-shift-date-range-query
     paths:
       - "firebase-client.js"
+      - "firebase-auth-operations.js"
+      - "firebase-ui-v3-13.js"
       - "firestore.rules"
       - "tests/firebase-emulator/**"
       - ".github/workflows/firebase-rules-emulator-tests.yml"
@@ -39,6 +42,11 @@ jobs:
       - name: Install test dependencies
         working-directory: tests/firebase-emulator
         run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Check Firebase client and UI module syntax
+        run: |
+          node --input-type=module --check < firebase-client.js
+          node --input-type=module --check < firebase-auth-operations.js
+          node --input-type=module --check < firebase-ui-v3-13.js
       - name: Stage the repository Firestore rules in the emulator project
         run: cp firestore.rules tests/firebase-emulator/firestore.rules
       - name: Run Auth and Firestore tests in local emulators only
