@@ -9,7 +9,9 @@ import {
   connectAuthEmulator,
   sendEmailVerification,
   signInWithEmailAndPassword,
-  signOut
+  signOut,
+  setPersistence,
+  inMemoryPersistence
 } from "firebase/auth";
 
 const projectId = "demo-dsm-rules";
@@ -191,4 +193,35 @@ test("AUTH-REG-08 resend propagates invalid credentials without sending verifica
   });
   await assert.rejects(operations.resendVerification("person@example.invalid", "wrong-password"), error => error.code === "auth/invalid-credential");
   assert.equal(sent, false);
+});
+
+
+test("AUTH-REG-09 verification resend uses an isolated Auth session without changing the primary session", async () => {
+  const email = uniqueEmail("isolated-resend");
+  const password = "Synthetic-test-password-123!";
+  const created = await createUserWithEmailAndPassword(auth, email, password);
+  createdUsers.push({ uid: created.user.uid, email, password });
+  await signOut(auth);
+
+  const secondaryApp = initializeApp(
+    { apiKey: "demo-api-key", authDomain: "localhost", projectId },
+    "auth-resend-isolated-" + Math.random().toString(16).slice(2)
+  );
+  const secondaryAuth = getAuth(secondaryApp);
+  connectAuthEmulator(secondaryAuth, "http://127.0.0.1:9099", { disableWarnings: true });
+  await setPersistence(secondaryAuth, inMemoryPersistence);
+
+  try {
+    const operations = createAuthOperations({
+      auth: secondaryAuth, createUserWithEmailAndPassword,
+      signInWithEmailAndPassword, signOut, sendEmailVerification
+    });
+    const result = await operations.resendVerification(email, password);
+    assert.deepEqual(result, { alreadyVerified: false });
+    assert.equal(auth.currentUser, null, "primary app session must remain untouched");
+    assert.equal(secondaryAuth.currentUser, null, "temporary verification session must be closed");
+  } finally {
+    await signOut(secondaryAuth).catch(() => {});
+    await deleteApp(secondaryApp);
+  }
 });
