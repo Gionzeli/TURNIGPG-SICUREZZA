@@ -14,7 +14,7 @@ if(cfg?.enabled){
   window.dispatchEvent(new CustomEvent("turni-firebase-session",{detail:{uid:null,admin:false,member:null,request:null}}));
   console.error("Turni GPG Firebase init:",error);
  } 
- const { register, login, logout, resetPassword, submitAccessRequest, watchAuth, getAccess, watchMyNotifications, markNotificationRead, watchAdminRequests, approveMember, suspendMember, db } = client||{};
+ const { register, login, resendVerification, logout, resetPassword, submitAccessRequest, watchAuth, getAccess, watchMyNotifications, markNotificationRead, watchAdminRequests, approveMember, suspendMember, db } = client||{};
  const { doc, getDoc, onSnapshot, collection, addDoc, deleteDoc, updateDoc } = firestore||{};
  if(client&&firestore){
  const eyeStyle=document.createElement("style");eyeStyle.textContent=".fb-pw{position:relative}.fb-pw input{padding-right:50px}.fb-eye{position:absolute;right:4px;top:4px;height:40px;width:40px;padding:0;background:transparent;border-radius:50%;color:var(--mu);display:grid;place-items:center;box-shadow:none}";document.head.appendChild(eyeStyle);
@@ -23,14 +23,14 @@ if(cfg?.enabled){
  <div><label for="fb-pass">Password</label><div class="fb-pw"><input id="fb-pass" type="password" autocomplete="current-password" minlength="6" required><button type="button" class="fb-eye" id="fb-eye" aria-label="Mostra password" title="Mostra password"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></button></div></div>
  <div id="fb-reg-fields" hidden><label for="fb-name">Nome e cognome</label><input id="fb-name" maxlength="60" autocomplete="name"><label for="fb-role">Mansione</label><select id="fb-role"><option value="gpg">Guardia giurata (GPG)</option><option value="sicurezza">Sicurezza</option><option value="portierato">Portierato</option></select></div>
  <button class="pri" id="fb-submit">Accedi</button></form>
- <div class="row"><button id="fb-toggle">Crea account</button><button id="fb-reset">Password dimenticata</button><button id="fb-logout" hidden>Esci dall’account</button></div>
+ <div class="row"><button id="fb-toggle">Crea account</button><button id="fb-reset">Password dimenticata</button><button id="fb-resend" hidden>Rinvia verifica email</button><button id="fb-logout" hidden>Esci dall’account</button></div>
  <div id="fb-request" hidden><label for="fb-rname">Nome e cognome</label><input id="fb-rname" maxlength="60"><label for="fb-rrole">Mansione</label><select id="fb-rrole"><option value="gpg">Guardia giurata (GPG)</option><option value="sicurezza">Sicurezza</option><option value="portierato">Portierato</option></select><button class="pri" id="fb-send-request">Invia richiesta di accesso</button></div><div id="fb-notices"></div><div id="fb-admin"></div><p class="hint">Accesso solo con email e password. Dopo la verifica dell’indirizzo, l’amministratore deve approvare la richiesta. Notifiche solo interne all’app, nessuna push.</p>`;
 
  const $=id=>document.getElementById(id),safe=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
- let registering=false,current=null,unsubNotes=null,unsubReq=null,unsubMember=null,itemsCache=[],memberCache=[];
+ let registering=false,submitting=false,current=null,unsubNotes=null,unsubReq=null,unsubMember=null,itemsCache=[],memberCache=[];
  const status=t=>$("fb-status").textContent=t;
  $("fb-eye").onclick=()=>{const i=$("fb-pass"),show=i.type==="password";i.type=show?"text":"password";$("fb-eye").setAttribute("aria-label",show?"Nascondi password":"Mostra password");$("fb-eye").title=show?"Nascondi password":"Mostra password"};
- $("fb-toggle").onclick=()=>{registering=!registering;$("fb-reg-fields").hidden=!registering;$("fb-name").required=registering;$("fb-submit").textContent=registering?"Registrati":"Accedi";$("fb-toggle").textContent=registering?"Ho già un account":"Crea account";$("fb-pass").autocomplete=registering?"new-password":"current-password"};
+ $("fb-toggle").onclick=()=>{if(submitting)return;registering=!registering;$("fb-reg-fields").hidden=!registering;$("fb-name").required=registering;$("fb-submit").textContent=registering?"Registrati":"Accedi";$("fb-toggle").textContent=registering?"Ho già un account":"Crea account";$("fb-pass").autocomplete=registering?"new-password":"current-password"};
  const showLoginAfterExistingAccount=()=>{
   registering=false;
   $("fb-reg-fields").hidden=true;
@@ -39,11 +39,20 @@ if(cfg?.enabled){
   $("fb-toggle").textContent="Crea account";
   $("fb-pass").autocomplete="current-password";
  };
+ const showResend=()=>{$("fb-resend").hidden=false};
  const authMessage=(err)=>{
   const code=String(err?.code||"");
   if(code==="auth/email-already-in-use"){
-   showLoginAfterExistingAccount();
-   return "Questa email risulta già associata a un account. Non crearne un altro: inserisci la password e tocca Accedi. Se non la ricordi, usa Password dimenticata.";
+   showLoginAfterExistingAccount();showResend();
+   return "Questa email è già associata a un account. Se la verifica non è stata completata, inserisci email e password e usa «Rinvia verifica email».";
+  }
+  if(code==="auth/verification-step-failed"){
+   showLoginAfterExistingAccount();showResend();
+   return "L'account è stato creato, ma la verifica non è stata completata. Inserisci email e password e usa «Rinvia verifica email».";
+  }
+  if(code==="auth/email-not-verified"){
+   showResend();
+   return "Indirizzo non ancora verificato. Inserisci email e password e usa «Rinvia verifica email».";
   }
   if(code==="auth/invalid-email")return "Indirizzo email non valido. Controllalo e riprova.";
   if(code==="auth/weak-password")return "Password troppo semplice: usa almeno 6 caratteri.";
@@ -53,7 +62,27 @@ if(cfg?.enabled){
   if(code==="auth/invalid-credential"||code==="auth/wrong-password"||code==="auth/user-not-found")return "Email o password non corrette. Se non ricordi la password, usa Password dimenticata.";
   return "Operazione non riuscita. Riprova; se il problema continua, comunica all’amministratore il codice: "+(code||"non disponibile")+".";
  };
- $("fb-login").onsubmit=async e=>{e.preventDefault();try{status(registering?"Creazione account…":"Accesso…");if(registering){await register($("fb-email").value.trim(),$("fb-pass").value);status("Account creato. Controlla la posta, verifica l’indirizzo e poi accedi.");}else await login($("fb-email").value.trim(),$("fb-pass").value);}catch(err){status(authMessage(err));console.error("Turni GPG Firebase auth:",err?.code||err)}};
+ $("fb-login").onsubmit=async e=>{
+  e.preventDefault();if(submitting)return;submitting=true;$("fb-submit").disabled=true;$("fb-toggle").disabled=true;
+  try{
+   status(registering?"Creazione account…":"Accesso…");
+   if(registering){await register($("fb-email").value.trim(),$("fb-pass").value);$("fb-resend").hidden=true;status("Account creato. Controlla la posta, verifica l’indirizzo e poi accedi.");}
+   else await login($("fb-email").value.trim(),$("fb-pass").value);
+  }catch(err){status(authMessage(err));console.error("Turni GPG Firebase auth:",err?.code||err)}
+  finally{submitting=false;$("fb-submit").disabled=false;$("fb-toggle").disabled=false}
+ };
+ $("fb-resend").onclick=async()=>{
+  const email=$("fb-email").value.trim(),password=$("fb-pass").value;
+  if(!email||!password){status("Inserisci l'email e la password dell'account da verificare.");return}
+  if(submitting)return;submitting=true;$("fb-resend").disabled=true;
+  try{
+   status("Invio email di verifica…");
+   const result=await resendVerification(email,password);
+   if(result.alreadyVerified){$("fb-resend").hidden=true;status("Questo indirizzo risulta già verificato. Ora puoi accedere.");}
+   else status("Nuova email di verifica inviata. Controlla anche la cartella spam, poi torna qui e accedi.");
+  }catch(err){status(authMessage(err));console.error("Turni GPG Firebase resend:",err?.code||err)}
+  finally{submitting=false;$("fb-resend").disabled=false}
+ };
  $("fb-reset").onclick=async()=>{const email=$("fb-email").value.trim();if(!email){status("Inserisci prima il tuo indirizzo email.");return}try{await resetPassword(email);status("Email per reimpostare la password inviata.")}catch(e){status(e.message||"Invio non riuscito.")}};
  $("fb-logout").onclick=()=>logout().catch(e=>status(e.message));
  $("fb-send-request").onclick=async()=>{if(!current)return;try{await submitAccessRequest(current,$("fb-rname").value,$("fb-rrole").value);$("fb-request").hidden=true;status("Richiesta inviata: attendi l’approvazione dell’amministratore.")}catch(e){status(e.message||"Invio richiesta non riuscito.")}};
