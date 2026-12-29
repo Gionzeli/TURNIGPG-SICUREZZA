@@ -23,16 +23,37 @@ export const adminEmail = String(ADMIN_EMAIL || "").toLowerCase();
 
 export async function register(email, password) {
   const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
-  await sendEmailVerification(credential.user);
-  await signOut(auth);
-  return credential.user;
+  try {
+    await sendEmailVerification(credential.user);
+    await signOut(auth);
+    return credential.user;
+  } catch (error) {
+    await signOut(auth).catch(() => {});
+    throw Object.assign(new Error("Account creato, ma l'email di verifica non è stata inviata. Usa «Rinvia verifica» per completare la registrazione."), {
+      code: "auth/verification-step-failed",
+      cause: error
+    });
+  }
+}
+export async function resendVerification(email, password) {
+  const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+  try {
+    await credential.user.reload();
+    if (credential.user.emailVerified) return { alreadyVerified: true };
+    await sendEmailVerification(credential.user);
+    return { alreadyVerified: false };
+  } finally {
+    await signOut(auth).catch(() => {});
+  }
 }
 export async function login(email, password) {
   const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
   await credential.user.reload();
   if (!credential.user.emailVerified) {
     await signOut(auth);
-    throw new Error("Verifica prima il tuo indirizzo email: controlla la posta.");
+    throw Object.assign(new Error("Verifica prima il tuo indirizzo email: controlla la posta, oppure usa «Rinvia verifica»."), {
+      code: "auth/email-not-verified"
+    });
   }
   return credential.user;
 }
