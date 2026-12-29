@@ -4952,18 +4952,17 @@ async function refreshArchivedLeavePayslip(){
     }
     if(!leaveResult&&payload.leave&&typeof payload.leave==="object"){
      let leave=payload.leave;
-     // I dati estratti prima della correzione possono avere l'unità errata:
-     // se il saldo salvato non dichiara giorni, rileggiamo il PDF originale locale.
-     if(leave.ferie?.unit!=="giorni"){
-      try{
-       const original=await archive.get(doc.id);
-       if(original?.blob instanceof Blob){
-        const reader=await import("./local-document-reader.js?v=3.853");
-        const reparsed=await reader.readLocalDocument(original.blob,"p");
-        if(reparsed?.leave?.ferie?.unit==="giorni")leave=reparsed.leave;
-       }
-      }catch(reparseError){console.warn("Aggiornamento locale unità ferie non riuscito",reparseError);}
-     }
+     // Le estrazioni storiche possono riportare "giorni" pur contenendo valori
+     // convertiti in modo errato. La fonte autorevole è il PDF originale locale:
+     // lo rileggiamo sempre e sostituiamo il saldo solo se il parser riconosce GG.
+     try{
+      const original=await archive.get(doc.id);
+      if(original?.blob instanceof Blob){
+       const reader=await import("./local-document-reader.js?v=3.853");
+       const reparsed=await reader.readLocalDocument(original.blob,"p");
+       if(reparsed?.leave?.ferie?.unit==="giorni")leave=reparsed.leave;
+      }
+     }catch(reparseError){console.warn("Aggiornamento locale unità ferie non riuscito",reparseError);}
      leaveResult={month:String(doc.month||""),leave};
     }
     if(leaveResult&&payrollResult)break;
