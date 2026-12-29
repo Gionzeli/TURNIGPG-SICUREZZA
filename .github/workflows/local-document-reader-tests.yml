@@ -30,6 +30,7 @@ on:
       - "tests/shift-absence-causes.test.mjs"
       - "tests/service-worker-cache-manifest.test.mjs"
       - "tests/payslip-month-navigation.test.mjs"
+      - "tests/pwa-release-alignment.test.mjs"
       - ".github/workflows/local-document-reader-tests.yml"
   push:
     branches:
@@ -65,8 +66,8 @@ jobs:
           node --check shift-document-reader.mjs
           cp src/ui/tax-assistant-page.js tax-assistant-page.mjs
           node --check tax-assistant-page.mjs
-      - name: Test navigazione competenze cedolino archiviate
-        run: node --test tests/payslip-month-navigation.test.mjs
+      - name: Test navigazione competenze cedolino archiviate e allineamento PWA
+        run: node --test tests/payslip-month-navigation.test.mjs tests/pwa-release-alignment.test.mjs
       - name: Run meal voucher contract comparison tests
         run: node --test tests/meal-voucher-unit.test.mjs
       - name: Run document parser tests
