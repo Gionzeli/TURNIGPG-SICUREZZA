@@ -62,8 +62,6 @@ test("la navigazione cambia mese, rispetta i limiti e accoda il tocco durante il
     refreshCalls: []
   };
   context.refreshArchivedPayslipDisplay = force => context.refreshCalls.push(force);
-  /*
-  */
   vm.runInNewContext(source, context);
   vm.runInNewContext("requestArchivedPayslipMonth(-1)", context);
   assert.equal(context.payslipArchiveSelectedMonth, "2026-11");
