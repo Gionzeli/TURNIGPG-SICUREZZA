@@ -12,7 +12,7 @@ test("app, cache PWA e tutte le pagine di installazione usano la stessa revision
   const appVersion = /const APP_VER="([^"]+)"/.exec(html)?.[1];
   const cacheVersion = /const VERSION = CACHE_PREFIX \+ "([^"]+)"/.exec(sw)?.[1];
   const registration = /register\("sw\.js\?v=turnigpg-tg-v([^"]+)"/.exec(html)?.[1];
-  assert.equal(appVersion, "3.856");
+  assert.equal(appVersion, "3.857");
   assert.ok(cacheVersion?.startsWith(appVersion + "-"), "cache PWA non allineata");
   assert.equal(registration, cacheVersion, "URL di registrazione e cache PWA devono avere la stessa revisione");
   for (const [index, installer] of installers.entries()) {
