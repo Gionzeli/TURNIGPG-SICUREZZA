@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "firebase-client.js"
+      - "sw.js"
       - "firebase-auth-operations.js"
       - "firebase-auth-session-guard.js"
       - "firebase-ui-v3-13.js"
@@ -50,6 +51,10 @@ jobs:
           node --input-type=module --check < firebase-auth-operations.js
           node --input-type=module --check < firebase-auth-session-guard.js
           node --input-type=module --check < firebase-ui-v3-13.js
+      - name: Check PWA cache includes Firebase auth modules
+        run: |
+          grep -q '"firebase-auth-operations.js"' sw.js
+          grep -q '"firebase-auth-session-guard.js"' sw.js
       - name: Stage the repository Firestore rules in the emulator project
         run: cp firestore.rules tests/firebase-emulator/firestore.rules
       - name: Run Auth and Firestore tests in local emulators only
