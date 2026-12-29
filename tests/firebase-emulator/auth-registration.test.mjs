@@ -82,3 +82,23 @@ test("AUTH-REG-02 successful registration sends verification and leaves the sess
     error => error.code === "auth/email-already-in-use"
   );
 });
+
+test("AUTH-REG-03 an unverified account can request a new verification email and finish signed out", async () => {
+  const email = uniqueEmail("resend");
+  const password = "Synthetic-test-password-123!";
+  const created = await createUserWithEmailAndPassword(auth, email, password);
+  createdUsers.push({ uid: created.user.uid, email, password });
+  await signOut(auth);
+
+  const retry = await signInWithEmailAndPassword(auth, email, password);
+  await retry.user.reload();
+  assert.equal(retry.user.emailVerified, false);
+  await sendEmailVerification(retry.user);
+  await signOut(auth);
+
+  assert.equal(auth.currentUser, null);
+  const secondRetry = await signInWithEmailAndPassword(auth, email, password);
+  await secondRetry.user.reload();
+  assert.equal(secondRetry.user.emailVerified, false);
+  await signOut(auth);
+});
