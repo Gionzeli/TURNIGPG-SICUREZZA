@@ -51,12 +51,12 @@ test("aprire Altro nasconde anche Informazione professionale, evitando la sovrap
 });
 
 test("versione visualizzata e registrazione service worker sono allineate", () => {
-  assert.ok(html.includes('const APP_VER="3.852"'));
+  assert.ok(html.includes('const APP_VER="3.853"'));
   assert.ok(html.includes("Rilettura locale del cedolino archiviato"));
   assert.ok(html.includes("profile_mealVoucherTerritory"));
   assert.ok(html.includes("profile_mealVoucherHireDate"));
   assert.ok(html.includes("evaluatePayrollMealVoucherRule"));
-  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.852'));
+  assert.ok(html.includes('sw.js?v=turnigpg-tg-v3.853'));
 });
 
 
@@ -157,8 +157,8 @@ test("l’archivio documentale è personale e utilizzabile dai collaboratori aut
 
 
 test("nomi installabili e pagine di installazione corrispondono alle mansioni", () => {
-  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.852"'));
-  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.852"'));
+  assert.ok(html.includes('sicurezza:{label:"Turni Sicurezza",manifest:"manifest-sicurezza.webmanifest?v=3.853"'));
+  assert.ok(html.includes('portierato:{label:"Turni Portierato",manifest:"manifest-portierato.webmanifest?v=3.853"'));
 });
 
 test("gli aggiornamenti propongono la pagina di installazione coerente con la mansione salvata", () => {
@@ -197,8 +197,7 @@ test("la Busta paga mostra sempre il riepilogo ore senza simulazione economica",
   assert.notEqual(visible, -1, "riepilogo ore sempre visibile mancante");
   assert.ok(html.includes('docSection+attendanceLeave+reconcile+'));
   assert.ok(!html.includes('docSection+attendanceLeave+simulation+reconcile+'));
-  assert.ok(!html.includes('<details class="payslip-simulation"'));
-  assert.ok(!html.includes('payslip-visible-facts') || !html.slice(html.indexOf('const simulation='), html.indexOf('const reconcile=')).includes('payslip-visible-facts'),
+  assert.ok(!html.includes('<details class="payslip-simulation"'));  assert.ok(!html.includes('payslip-visible-facts') || !html.slice(html.indexOf('const simulation='), html.indexOf('const reconcile=')).includes('payslip-visible-facts'),
     "il riepilogo ore non deve essere inserito nel contenuto richiudibile");
   assert.ok(html.includes('Ore totali lavorate'));
   assert.ok(html.includes('straordinario candidato'));
@@ -397,8 +396,7 @@ test("il dettaglio dei riposi lavorati non li etichetta come feriali",()=>{
 
 test("il Consulente mostra sempre i controlli eseguiti e non certifica un verde senza confronti verificati", () => {
   assert.ok(html.includes('const consultantAuditChecks=['), "registro dei controlli visibile mancante");
-  assert.ok(html.includes('consultantAuditChecks.filter(item=>!item.ok&&!item.informational)'), "i controlli incompleti devono impedire l'esito verde");
-  assert.ok(html.includes("Controlli eseguiti"), "il risultato deve mostrare i singoli controlli");
+  assert.ok(html.includes('consultantAuditChecks.filter(item=>!item.ok&&!item.informational)'), "i controlli incompleti devono impedire l'esito verde");  assert.ok(html.includes("Controlli eseguiti"), "il risultato deve mostrare i singoli controlli");
   assert.ok(html.includes('report.attendance?.status==="matched"'), "il confronto turni/statino deve essere verificato");
   assert.ok(html.includes('expectedItems.length>0&&expectedItems.every(item=>item.status==="matched")'), "non dichiarare regolari le voci senza un confronto");
 });
@@ -587,7 +585,7 @@ test("le schermate mobili mantengono leggibili dettaglio ore, navigazione e graf
   assert.ok(html.includes('scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"})'));
   assert.ok(html.includes('class="chart-empty"'));
   assert.ok(html.includes('const hasChartData=est.some(v=>Number(v)>0)||real.some(v=>v!=null&&Number(v)>0)'));
-  assert.ok(html.includes('const APP_VER="3.852"'));
+  assert.ok(html.includes('const APP_VER="3.853"'));
 });
 
 test("il PIN resta sbloccato tra schede e viene cancellato solo da Esci", () => {
@@ -597,8 +595,7 @@ test("il PIN resta sbloccato tra schede e viene cancellato solo da Esci", () => 
   assert.ok(html.includes('localStorage.removeItem(PIN_SESSION_KEY)'));
   assert.ok(html.includes('window.addEventListener("storage"'));
   assert.ok(html.includes('if(e.key===PIN_SESSION_KEY&&e.newValue!=="1")'));
-  assert.ok(html.includes('sessionStorage.removeItem("turnigpg.pin.session-unlocked")'));
-});
+  assert.ok(html.includes('sessionStorage.removeItem("turnigpg.pin.session-unlocked")'));});
 
 
 test("i controlli secondari di Documenti e Informazione professionale rispettano il tema Material 3", () => {
@@ -606,7 +603,7 @@ test("i controlli secondari di Documenti e Informazione professionale rispettano
   assert.ok(html.includes("#pg_info .info-tabs button.pri{\n  background:var(--pr)!important;"));
   assert.ok(html.includes("#pg_info #infoRefresh{\n  background:var(--pr)!important;"));
   assert.ok(html.includes("#pg_info .news-card .tg{\n  background:var(--soft)!important;"));
-  assert.ok(html.includes('const APP_VER="3.852"'));
+  assert.ok(html.includes('const APP_VER="3.853"'));
 });
 
 
@@ -614,12 +611,12 @@ test("il menu Altro usa superfici e contrasto adattivi Material 3", () => {
   assert.ok(html.includes(".nav-more-panel button[data-p]{\n background:var(--app-tile-surface)!important;"));
   assert.ok(html.includes(".nav-more-panel button[data-p]:before{\n background:var(--soft)!important;"));
   assert.ok(html.includes("outline:3px solid var(--app-focus-ring)!important;"));
-  assert.ok(html.includes('const APP_VER="3.852"'));
+  assert.ok(html.includes('const APP_VER="3.853"'));
 });
 
 test("Material 3 global surface normalization follows theme and role tokens", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(html.includes('APP_VER="3.852"'));
+  assert.ok(html.includes('APP_VER="3.853"'));
   assert.ok(html.includes("3.791 — normalizzazione finale delle superfici"));
   assert.ok(html.includes("background:var(--card)!important"));
   assert.ok(html.includes("main[id^=\"pg_\"] .kpi:nth-child(n)"));
@@ -628,7 +625,7 @@ test("Material 3 global surface normalization follows theme and role tokens", ()
 
 test("Material 3 detail components use adaptive theme tokens", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.ok(html.includes('APP_VER="3.852"'));
+  assert.ok(html.includes('APP_VER="3.853"'));
   assert.ok(html.includes("3.791 — rifinitura adattiva"));
   assert.ok(html.includes("#pg_skill .document-dashboard-tile>span"));
   assert.ok(html.includes("#pg_info .info-sector:nth-child(n)"));
@@ -642,7 +639,7 @@ test("l'intestazione usa in modo uniforme il colore e il contrasto della mansion
   assert.ok(html.includes("/* 3.791 — intestazione principale coerente con la palette della mansione. */"));
   assert.ok(html.includes("header{\n background:var(--pr)!important;"));
   assert.ok(html.includes("header button{\n background:color-mix(in srgb,var(--pr-tx) 14%,transparent)!important;"));
-  assert.ok(html.includes('const APP_VER="3.852"'));
+  assert.ok(html.includes('const APP_VER="3.853"'));
 });
 
 
@@ -652,7 +649,7 @@ test("la sezione attiva della navigazione usa il colore adattivo del profilo", (
   assert.ok(html.includes(".nav-more-panel button[data-p].pri,"));
   assert.ok(html.includes("background:var(--pr)!important;"));
   assert.ok(html.includes("color:#E2E8F0!important;"));
-  assert.ok(html.includes('const APP_VER="3.852"'));
+  assert.ok(html.includes('const APP_VER="3.853"'));
 });
 
 test("l'intestazione blu del cedolino mostra tutte le scritte in bianco pieno", () => {
@@ -661,7 +658,7 @@ test("l'intestazione blu del cedolino mostra tutte le scritte in bianco pieno", 
   assert.ok(html.includes("background:var(--pr)!important;"));
   assert.ok(html.includes("header.payslip-header *"));
   assert.ok(html.includes("-webkit-text-fill-color:#FFFFFF!important;"));
-  assert.ok(html.includes('const APP_VER="3.852"'));
+  assert.ok(html.includes('const APP_VER="3.853"'));
 });
 
 
@@ -670,7 +667,7 @@ test("la barra del mese usa superfici Material 3 e controlli compatti su smartph
   assert.ok(html.includes("#mbar:not([hidden])"));
   assert.ok(html.includes("border-radius:var(--app-radius)"));
   assert.ok(html.includes("#mbar #calendarBatch{grid-column:1/-1}"));
-  assert.ok(html.includes('const APP_VER="3.852"'));
+  assert.ok(html.includes('const APP_VER="3.853"'));
 });
 
 
@@ -679,7 +676,7 @@ test("le opzioni del turno usano selezioni Material 3 senza cambiare i campi", (
   assert.ok(html.includes('main[id="pg_turni"] .wk .chk'));
   assert.ok(html.includes("background:color-mix(in srgb,var(--pr) 9%,var(--card))"));
   assert.ok(html.includes("accent-color:var(--pr)"));
-  assert.ok(html.includes('const APP_VER="3.852"'));
+  assert.ok(html.includes('const APP_VER="3.853"'));
 });
 
 
@@ -688,7 +685,7 @@ test("la scheda di inserimento manuale turni usa superfici Material 3", () => {
   assert.ok(html.includes('main[id="pg_turni"] #f{'));
   assert.ok(html.includes("border-radius:20px"));
   assert.ok(html.includes('main[id="pg_turni"] #f #save'));
-  assert.ok(html.includes('const APP_VER="3.852"'));
+  assert.ok(html.includes('const APP_VER="3.853"'));
 });
 
 
@@ -696,7 +693,7 @@ test("le tessere espandibili Turni hanno stati di focus e hover visibili", () =>
   assert.ok(html.includes("/* 3.799 — stati di interazione accessibili per le tessere espandibili. */"));
   assert.ok(html.includes("summary:focus-visible{outline:3px solid"));
   assert.ok(html.includes("@media(hover:hover)"));
-  assert.ok(html.includes('const APP_VER="3.852"'));
+  assert.ok(html.includes('const APP_VER="3.853"'));
 });
 
 
@@ -705,7 +702,7 @@ test("la tessera di inserimento manuale Turni ha focus e hover coerenti", () => 
   assert.ok(html.includes('#legacyCompatibility>summary:focus-visible{outline:3px solid'));
   assert.ok(html.includes('#legacyCompatibility:not([open]):hover'));
   assert.ok(html.includes('@media(prefers-reduced-motion:reduce)'));
-  assert.ok(html.includes('const APP_VER="3.852"'));
+  assert.ok(html.includes('const APP_VER="3.853"'));
 });
 
 test("il calendario Turni evidenzia giorno corrente e focus accessibile", () => {
@@ -713,7 +710,7 @@ test("il calendario Turni evidenzia giorno corrente e focus accessibile", () => 
   assert.ok(html.includes("button.cd:focus-visible{position:relative"));
   assert.ok(html.includes("button.cd.td{border:2px solid var(--pr)"));
   assert.ok(html.includes("@media(prefers-reduced-motion:reduce)"));
-  assert.ok(html.includes('const APP_VER="3.852"'));
+  assert.ok(html.includes('const APP_VER="3.853"'));
 });
 
 
@@ -722,7 +719,7 @@ test("la pagina Aiuto e condivisione usa superfici Material 3 accessibili", () =
   assert.ok(html.includes("main#pg_support>section.card"));
   assert.ok(html.includes("main#pg_support #support_share_status"));
   assert.ok(html.includes("main#pg_support summary:focus-visible"));
-  assert.ok(html.includes('const APP_VER="3.852"'));
+  assert.ok(html.includes('const APP_VER="3.853"'));
 });
 
 
@@ -731,7 +728,7 @@ test("il pannello Collaboratori usa superfici Material 3 accessibili", () => {
   assert.ok(html.includes("#pg_adm #adm_cards>.card"));
   assert.ok(html.includes("#pg_adm #inviteFold textarea"));
   assert.ok(html.includes("#pg_adm summary:focus-visible"));
-  assert.ok(html.includes('const APP_VER="3.852"'));
+  assert.ok(html.includes('const APP_VER="3.853"'));
 });
 
 
@@ -740,7 +737,7 @@ test("il workspace Turni e cronologia DSM usa superfici Material 3 accessibili",
   assert.ok(html.includes("#dsm-core-workspace-root .dsm-workspace>nav"));
   assert.ok(html.includes('button[aria-pressed="true"]'));
   assert.ok(html.includes("@media(prefers-reduced-motion:reduce)"));
-  assert.ok(html.includes('const APP_VER="3.852"'));
+  assert.ok(html.includes('const APP_VER="3.853"'));
 });
 
 
@@ -750,7 +747,7 @@ test("Informazione professionale usa schede Material 3 adattive e controlli acce
  assert.ok(html.includes("#pg_info .info-feed-toolbar"));
  assert.ok(html.includes("#pg_info .info-sector a:focus-visible"));
  assert.ok(html.includes("@media(prefers-reduced-motion:reduce)"));
- assert.ok(html.includes('const APP_VER="3.852"'));
+ assert.ok(html.includes('const APP_VER="3.853"'));
 });
 
 
@@ -810,7 +807,7 @@ test("Modifica turno usa un solo gestore delegato per elenco e calendario",()=>{
  assert.ok(html.includes("dispatchShiftEdit(e,tg)"));
  assert.ok(!html.includes("bindShiftEditButtons"));
  assert.ok(!html.includes("if(!tg||tg.dataset.e)return"));
- assert.ok(html.includes('APP_VER="3.852"'));
+ assert.ok(html.includes('APP_VER="3.853"'));
 });
 
 test("Busta paga scorre i soli cedolini archiviati e mostra il mese selezionato",()=>{
@@ -832,18 +829,19 @@ test("aprire Busta paga carica l'archivio cedolini e abilita le frecce di compet
  const showEnd=html.indexOf("/* Navigazione Android",showStart);
  const showCode=html.slice(showStart,showEnd);
  assert.ok(showCode.includes('if(p==="paga"){void refreshArchivedLeavePayslip();void refreshArchivedPayslipDisplay(true)}'));
- assert.ok(html.includes('document.addEventListener("click",async e=>{\n const step=e.target.closest&&e.target.closest("[data-payslip-month-step]")'));
+ assert.ok(html.includes("function stepArchivedPayslipMonth(direction)"));
+ assert.ok(html.includes("previous.onclick=()=>stepArchivedPayslipMonth(-1)"));
+ assert.ok(html.includes("next.onclick=()=>stepArchivedPayslipMonth(1)"));
  assert.ok(html.includes('if(previous)previous.disabled=month<="2000-01"'));
  assert.ok(html.includes('if(next)next.disabled=month>=String(S.month||month)'));
- assert.ok(html.includes('const APP_VER="3.852"'));
+ assert.ok(html.includes('const APP_VER="3.853"'));
 });
 
 
 test("il riepilogo calcola candidati straordinario soltanto per profilo HV17/GPG e senza sovrapposizioni",()=>{
  const match=html.match(/function dailyOvertimeMap\(list\)\{[\s\S]*?\n\}/);
  assert.ok(match,"calcolo dei candidati straordinario mancante");
- const build=new Function("S","X","isWorkEntry",match[0]+"; return dailyOvertimeMap;");
- const isWorkEntry=shift=>["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"].includes(shift.type);
+ const build=new Function("S","X","isWorkEntry",match[0]+"; return dailyOvertimeMap;"); const isWorkEntry=shift=>["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"].includes(shift.type);
  const shifts=[{id:"a",date:"2026-12-01",type:"turno",start_time:"06:00",end_time:"14:00"}];
  const eligible=build({profile:{ccnl:"HV17",section:"vigilanza_armata"}},{role:"gpg"},isWorkEntry);
  assert.equal(eligible(shifts).get("a"),0.75,"8 ore devono produrre 45 minuti candidati oltre 7h15");
