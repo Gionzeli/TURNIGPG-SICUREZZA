@@ -294,6 +294,35 @@ test("la normalizzazione dei conflitti tra turno e riposo parte dopo uid", () =>
   assert.ok(html.includes('["riposo","riposo_compensativo"].includes(x.type)'));
 });
 
+test("la normalizzazione conserva le prove esplicite di riposo lavorato e rimuove i conflitti non lavorati", () => {
+  const classifierMatch = html.match(/const isWorkedRestShift=s=>[^;]+;/);
+  assert.ok(classifierMatch, "classificatore dei riposi lavorati mancante");
+  const isWorkedRestShift = new Function("return (" + classifierMatch[0].slice("const isWorkedRestShift=".length, -1) + ")")();
+  const normalizerMatch = html.match(/function normalizeWorkedRestConflicts\(\)\{[\s\S]*?\n\}/);
+  assert.ok(normalizerMatch, "normalizzatore dei conflitti mancante");
+  const WORK = ["turno","turno_riposo","riposo_lavorato","riposo_compensativo_lavorato","permesso_lavorato"];
+  const runNormalizer = state => {
+    let saved = false;
+    const normalize = new Function("S","WORK","isWorkedRestShift","save", normalizerMatch[0] + "; return normalizeWorkedRestConflicts;")(state,WORK,isWorkedRestShift,() => { saved = true; return true; });
+    const changed = normalize();
+    return { changed, saved, state };
+  };
+  const preserved = runNormalizer({shifts:[
+    {id:"work-1",date:"2026-12-17",type:"turno"},
+    {id:"rest-evidence",date:"2026-12-17",type:"riposo",rest_role:"weekly_rest",start_time:"06:00",end_time:"18:00",hours:12}
+  ]});
+  assert.equal(preserved.changed,false,"una prova di riposo lavorato non deve essere eliminata");
+  assert.equal(preserved.state.shifts.length,2);
+  assert.equal(preserved.state.shifts[1].id,"rest-evidence");
+  const removed = runNormalizer({shifts:[
+    {id:"work-2",date:"2026-12-18",type:"turno"},
+    {id:"rest-unworked",date:"2026-12-18",type:"riposo"}
+  ]});
+  assert.equal(removed.changed,true,"la causale di riposo non lavorato in conflitto deve essere rimossa");
+  assert.equal(removed.saved,true,"la modifica deve essere salvata");
+  assert.deepEqual(removed.state.shifts.map(item => item.id),["work-2"]);
+});
+
 test("il dettaglio ore e il calcolo totale includono causali di riposo esplicitamente lavorate",()=>{assert.ok(html.includes('const isWorkEntry=s=>!!s&&(["weekly_rest","compensatory_rest"].includes(s.rest_role)?isWorkedRestShift(s):(WORK.includes(s.type)||isWorkedRestShift(s)));'));assert.ok(html.includes("if(!isWorkEntry(s))return;"));assert.ok(html.includes("const detailNow=new Date(),candidateSource=mergeTurni(L).filter(isWorkEntry).map(s=>({...s,_breakdown:effectiveShiftBreakdownMinutes(s,detailNow)})),HM=candidateSource.filter(s=>s._breakdown.totalMinutes>0)"));assert.ok(html.includes("function effectiveShiftHours(shift,now=new Date())"));});
 
 
