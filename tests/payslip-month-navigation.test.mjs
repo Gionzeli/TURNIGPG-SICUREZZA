@@ -19,6 +19,8 @@ test("Busta paga navigates every archived month and keeps cedolini type-specific
   assert.match(html, /previous.disabled=month<=\"2000-01\"/, "previous month remains available when the archive month list is incomplete");
   assert.match(html, /if\(p===\"paga\"\)\{void refreshArchivedLeavePayslip\(\);void refreshArchivedPayslipDisplay\(true\)\}/, "entering Busta paga must refresh the archive instead of reusing a stale month list");
   assert.match(html, /if\(payslipArchiveLoading\)\{payslipArchivePendingMonth=target;return;\}/, "month taps during the initial archive load must be queued");
+  assert.match(html, /document\.addEventListener\("click",event=>\{[\s\S]*?#payrollStatement \[data-payslip-month-step\][\s\S]*?requestArchivedPayslipMonth\(direction\);\}\);/, "month navigation must use a persistent delegated click handler");
+  assert.doesNotMatch(loader, /previous\.onclick|next\.onclick/, "navigation must not depend on handlers attached to replaceable buttons");
   assert.match(html, /previous\.onclick=event=>\{event\.preventDefault\(\);event\.stopPropagation\(\);requestArchivedPayslipMonth\(-1\);\}/, "previous arrow must activate its direct click handler");
   assert.match(html, /next\.onclick=event=>\{event\.preventDefault\(\);event\.stopPropagation\(\);requestArchivedPayslipMonth\(1\);\}/, "next arrow must activate its direct click handler");
   assert.match(html, /pending>="2000-01"&&pending<=String\(S\.month\|\|pending\)/, "queued month selection must not depend on archive month index");
