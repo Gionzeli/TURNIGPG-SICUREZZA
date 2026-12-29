@@ -36,7 +36,27 @@ export async function verifyPinResetPassword(password) {
 }
 export const logout = () => signOut(auth);
 export const resetPassword = email => sendPasswordResetEmail(auth, email.trim());
-export const watchAuth = (callback, onError) => onAuthStateChanged(auth, callback, onError);
+const authWatchers = new Set();
+let suppressAuthWatcherEvents = false;
+export function watchAuth(callback, onError) {
+  const watcher = { callback, onError };
+  authWatchers.add(watcher);
+  const unsubscribe = onAuthStateChanged(auth, user => {
+    if (!suppressAuthWatcherEvents) callback(user);
+  }, error => {
+    if (!suppressAuthWatcherEvents && onError) onError(error);
+  });
+  return () => { authWatchers.delete(watcher); unsubscribe(); };
+}
+export async function resendVerification(email, password) {
+  suppressAuthWatcherEvents = true;
+  try {
+    return await authOperations.resendVerification(email, password);
+  } finally {
+    suppressAuthWatcherEvents = false;
+    for (const watcher of authWatchers) watcher.callback(auth.currentUser);
+  }
+}
 
 export async function getAccess(uid) {
   const snap = await getDoc(doc(db, "members", uid));
