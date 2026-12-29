@@ -1,3 +1,4 @@
+import { createAuthSessionGuard } from "./firebase-auth-session-guard.js";
 const cfg=window.TURNI_FIREBASE_CONFIG;
 if(cfg?.enabled){
  const gate=document.getElementById("pg_gate"),host=document.createElement("section");
@@ -27,7 +28,7 @@ if(cfg?.enabled){
  <div id="fb-request" hidden><label for="fb-rname">Nome e cognome</label><input id="fb-rname" maxlength="60"><label for="fb-rrole">Mansione</label><select id="fb-rrole"><option value="gpg">Guardia giurata (GPG)</option><option value="sicurezza">Sicurezza</option><option value="portierato">Portierato</option></select><button class="pri" id="fb-send-request">Invia richiesta di accesso</button></div><div id="fb-notices"></div><div id="fb-admin"></div><p class="hint">Accesso solo con email e password. Dopo la verifica dell’indirizzo, l’amministratore deve approvare la richiesta. Notifiche solo interne all’app, nessuna push.</p>`;
 
  const $=id=>document.getElementById(id),safe=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
- let registering=false,submitting=false,current=null,authGeneration=0,unsubNotes=null,unsubReq=null,unsubMember=null,itemsCache=[],memberCache=[];
+ let registering=false,submitting=false,current=null,sessionGuard=createAuthSessionGuard(),unsubNotes=null,unsubReq=null,unsubMember=null,itemsCache=[],memberCache=[];
  const status=t=>$("fb-status").textContent=t;
  const registrationProfileKey="turni-firebase-registration-profile";
  const saveRegistrationProfile=()=>{try{sessionStorage.setItem(registrationProfileKey,JSON.stringify({name:$("fb-name").value.trim().slice(0,60),role:$("fb-role").value}))}catch{}};
@@ -128,8 +129,7 @@ if(cfg?.enabled){
   if(a&&!unsubReq)unsubReq=watchAdminRequests(rs=>{if(isCurrent())requests(rs)});if(a&&!window.__TURNI_MEMBERS_WATCH){window.__TURNI_MEMBERS_WATCH=true;onSnapshot(collection(db,"members"),snap=>{memberCache=snap.docs.map(d=>({id:d.id,...d.data()}));renderAdmin()},()=>status("Elenco collaboratori non disponibile."))}
  }
  watchAuth(async u=>{
-  const generation=++authGeneration;
-  const isCurrent=()=>generation===authGeneration&&(current?.uid||null)===(u?.uid||null);
+  const isCurrent=sessionGuard.begin(u?.uid||null);
   try{
   current=u||null;window.__TURNI_CLOUD_READY=false;$("fb-logout").hidden=!u;
   if(unsubNotes){unsubNotes();unsubNotes=null}if(unsubReq){unsubReq();unsubReq=null}if(unsubMember){unsubMember();unsubMember=null}
