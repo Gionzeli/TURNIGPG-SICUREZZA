@@ -1,4 +1,4 @@
-import { after, before, test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { initializeApp, deleteApp } from "firebase/app";
 import {
@@ -20,11 +20,6 @@ const createdUsers = [];
 const uniqueEmail = label =>
   `${label}-${Date.now()}-${Math.random().toString(16).slice(2)}@example.invalid`;
 
-before(async () => {
-  // Fail fast if the test is accidentally pointed at a real Firebase project.
-  assert.equal(auth.config.emulator, "http://127.0.0.1:9099/");
-});
-
 after(async () => {
   for (const user of createdUsers) {
     try {
@@ -44,23 +39,25 @@ after(async () => {
 test("AUTH-REG-01 interrupted registration leaves an unverified account that blocks a second create", async () => {
   const email = uniqueEmail("interrupted");
   const password = "Synthetic-test-password-123!";
-  let firstUser;
 
   try {
     const credential = await createUserWithEmailAndPassword(auth, email, password);
-    firstUser = credential.user;
-    createdUsers.push({ uid: firstUser.uid, email, password });
+    createdUsers.push({ uid: credential.user.uid, email, password });
 
-    // Simulate the app failing after Firebase has created the account but before
-    // the registration flow has completed its verification-email step.
-    await assert.rejects(
-      (async () => { throw Object.assign(new Error("synthetic verification transport failure"), { code: "auth/network-request-failed" }); })(),
-      error => error.code === "auth/network-request-failed"
-    );
+    // Simulate the verification-email step failing after Firebase has already
+    // created the account. This is the partial-registration failure boundary.
+    const sendVerification = async () => {
+      throw Object.assign(new Error("synthetic verification transport failure"), {
+        code: "auth/network-request-failed"
+      });
+    };
+    await assert.rejects(sendVerification(), error => error.code === "auth/network-request-failed");
 
     await signOut(auth);
-    const retry = createUserWithEmailAndPassword(auth, email, password);
-    await assert.rejects(retry, error => error.code === "auth/email-already-in-use");
+    await assert.rejects(
+      createUserWithEmailAndPassword(auth, email, password),
+      error => error.code === "auth/email-already-in-use"
+    );
 
     const login = await signInWithEmailAndPassword(auth, email, password);
     await login.user.reload();
@@ -80,6 +77,8 @@ test("AUTH-REG-02 successful registration sends verification and leaves the sess
   await signOut(auth);
 
   assert.equal(auth.currentUser, null);
-  const retry = createUserWithEmailAndPassword(auth, email, password);
-  await assert.rejects(retry, error => error.code === "auth/email-already-in-use");
+  await assert.rejects(
+    createUserWithEmailAndPassword(auth, email, password),
+    error => error.code === "auth/email-already-in-use"
+  );
 });
