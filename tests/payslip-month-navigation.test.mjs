@@ -19,5 +19,7 @@ test("Busta paga navigates every archived month and keeps cedolini type-specific
   assert.match(html, /previous.disabled=month<=\"2000-01\"/, "previous month remains available when the archive month list is incomplete");
   assert.match(html, /if\(p===\"paga\"\)\{void refreshArchivedLeavePayslip\(\);void refreshArchivedPayslipDisplay\(true\)\}/, "entering Busta paga must refresh the archive instead of reusing a stale month list");
   assert.match(html, /if\(payslipArchiveLoading\)\{payslipArchivePendingMonth=target;return;\}/, "month taps during the initial archive load must be queued");
-  assert.match(html, /if\(payslipArchivePendingMonth\)\{const pending=payslipArchivePendingMonth;payslipArchivePendingMonth=\"\";if\(payslipArchiveMonths\.includes\(pending\)\)\{payslipArchiveSelectedMonth=pending;void refreshArchivedPayslipDisplay\(true\);\}\}/, "queued month selection must run after the current archive load finishes");
+  assert.match(html, /previous\.addEventListener\("click".*requestArchivedPayslipMonth\(-1\)/, "previous arrow must have a direct click listener");
+  assert.match(html, /next\.addEventListener\("click".*requestArchivedPayslipMonth\(1\)/, "next arrow must have a direct click listener");
+  assert.match(html, /pending>="2000-01"&&pending<=String\(S\.month\|\|pending\)/, "queued month selection must not depend on archive month index");
 });
