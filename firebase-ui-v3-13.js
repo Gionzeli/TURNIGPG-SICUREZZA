@@ -31,7 +31,29 @@ if(cfg?.enabled){
  const status=t=>$("fb-status").textContent=t;
  $("fb-eye").onclick=()=>{const i=$("fb-pass"),show=i.type==="password";i.type=show?"text":"password";$("fb-eye").setAttribute("aria-label",show?"Nascondi password":"Mostra password");$("fb-eye").title=show?"Nascondi password":"Mostra password"};
  $("fb-toggle").onclick=()=>{registering=!registering;$("fb-reg-fields").hidden=!registering;$("fb-name").required=registering;$("fb-submit").textContent=registering?"Registrati":"Accedi";$("fb-toggle").textContent=registering?"Ho già un account":"Crea account";$("fb-pass").autocomplete=registering?"new-password":"current-password"};
- $("fb-login").onsubmit=async e=>{e.preventDefault();try{status(registering?"Creazione account…":"Accesso…");if(registering){await register($("fb-email").value.trim(),$("fb-pass").value,$("fb-name").value,$("fb-role").value);status("Account creato. Controlla la posta, verifica l’indirizzo e poi accedi.");}else await login($("fb-email").value.trim(),$("fb-pass").value);}catch(err){status(err.message||"Operazione non riuscita.")}};
+ const showLoginAfterExistingAccount=()=>{
+  registering=false;
+  $("fb-reg-fields").hidden=true;
+  $("fb-name").required=false;
+  $("fb-submit").textContent="Accedi";
+  $("fb-toggle").textContent="Crea account";
+  $("fb-pass").autocomplete="current-password";
+ };
+ const authMessage=(err)=>{
+  const code=String(err?.code||"");
+  if(code==="auth/email-already-in-use"){
+   showLoginAfterExistingAccount();
+   return "Questa email risulta già associata a un account. Non crearne un altro: inserisci la password e tocca Accedi. Se non la ricordi, usa Password dimenticata.";
+  }
+  if(code==="auth/invalid-email")return "Indirizzo email non valido. Controllalo e riprova.";
+  if(code==="auth/weak-password")return "Password troppo semplice: usa almeno 6 caratteri.";
+  if(code==="auth/operation-not-allowed")return "La registrazione email/password non è attiva nel progetto Firebase. Serve un intervento dell’amministratore.";
+  if(code==="auth/too-many-requests")return "Troppi tentativi. Attendi qualche minuto prima di riprovare.";
+  if(code==="auth/network-request-failed")return "Connessione assente o instabile. Controlla internet e riprova.";
+  if(code==="auth/invalid-credential"||code==="auth/wrong-password"||code==="auth/user-not-found")return "Email o password non corrette. Se non ricordi la password, usa Password dimenticata.";
+  return "Operazione non riuscita. Riprova; se il problema continua, comunica all’amministratore il codice: "+(code||"non disponibile")+".";
+ };
+ $("fb-login").onsubmit=async e=>{e.preventDefault();try{status(registering?"Creazione account…":"Accesso…");if(registering){await register($("fb-email").value.trim(),$("fb-pass").value);status("Account creato. Controlla la posta, verifica l’indirizzo e poi accedi.");}else await login($("fb-email").value.trim(),$("fb-pass").value);}catch(err){status(authMessage(err));console.error("Turni GPG Firebase auth:",err?.code||err)}};
  $("fb-reset").onclick=async()=>{const email=$("fb-email").value.trim();if(!email){status("Inserisci prima il tuo indirizzo email.");return}try{await resetPassword(email);status("Email per reimpostare la password inviata.")}catch(e){status(e.message||"Invio non riuscito.")}};
  $("fb-logout").onclick=()=>logout().catch(e=>status(e.message));
  $("fb-send-request").onclick=async()=>{if(!current)return;try{await submitAccessRequest(current,$("fb-rname").value,$("fb-rrole").value);$("fb-request").hidden=true;status("Richiesta inviata: attendi l’approvazione dell’amministratore.")}catch(e){status(e.message||"Invio richiesta non riuscito.")}};
