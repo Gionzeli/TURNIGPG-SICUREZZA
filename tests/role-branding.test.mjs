@@ -568,7 +568,7 @@ test("Scadenzario documenti: avvisi un mese prima del termine e a 90 giorni dall
 test("Tre prove di tiro annuali e ricevuta marca da bollo sono disponibili nei Documenti",()=>{for(const term of ["Prova di tiro annuale 1/3","Prova di tiro annuale 2/3","Prova di tiro annuale 3/3","Ricevuta marca da bollo €16","shootingPracticeTracker"])assert.ok(html.includes(term));});
 
 
-test("Altro usa quadrati colorati e mantiene le quattro destinazioni", () => {
+test("Altro usa quadrati colorati e mantiene le destinazioni previste", () => {
   assert.ok(html.includes('id="navMorePanel"'));
   for (const target of ['data-p="agg"','data-p="support"','data-p="adm"','data-p="gate"']) assert.ok(html.includes(target));
   assert.ok(html.includes('grid-template-columns:repeat(2,minmax(0,1fr))'));
@@ -620,7 +620,7 @@ test("i controlli secondari di Documenti e Informazione professionale rispettano
 
 test("il menu Altro usa superfici e contrasto adattivi Material 3", () => {
   assert.ok(html.includes(".nav-more-panel button[data-p]{\n background:var(--app-tile-surface)!important;"));
-  assert.ok(html.includes(".nav-more-panel button[data-p]:before{\n background:var(--soft)!important;"));
+  assert.ok(html.includes(".nav-more-panel button[data-p]:before{\n display:inline-grid;place-items:center;flex:none;width:20px;height:20px;margin-right:7px;\n border-radius:7px;background:var(--soft)!important;"));
   assert.ok(html.includes("outline:3px solid var(--app-focus-ring)!important;"));
   assert.ok(html.includes('const APP_VER="3.857"'));
 });
