@@ -87,7 +87,15 @@ if(cfg?.enabled){
   }catch(err){status(authMessage(err));console.error("Turni GPG Firebase resend:",err?.code||err)}
   finally{submitting=false;$("fb-resend").disabled=false}
  };
- $("fb-reset").onclick=async()=>{const email=$("fb-email").value.trim();if(!email){status("Inserisci prima il tuo indirizzo email.");return}try{await resetPassword(email);status("Email per reimpostare la password inviata.")}catch(e){status(e.message||"Invio non riuscito.")}};
+ $("fb-reset").onclick=async()=>{
+  if(submitting)return;
+  const email=$("fb-email").value.trim();
+  if(!email){status("Inserisci prima il tuo indirizzo email.");return}
+  submitting=true;$("fb-reset").disabled=true;
+  try{status("Invio email per reimpostare la password…");await resetPassword(email);status("Email per reimpostare la password inviata.")}
+  catch(e){status(e.message||"Invio non riuscito.")}
+  finally{submitting=false;$("fb-reset").disabled=false}
+ };
  $("fb-logout").onclick=()=>logout().catch(e=>status(e.message));
  $("fb-send-request").onclick=async()=>{if(!current)return;try{await submitAccessRequest(current,$("fb-rname").value,$("fb-rrole").value);clearRegistrationProfile();$("fb-request").hidden=true;status("Richiesta inviata: attendi l’approvazione dell’amministratore.")}catch(e){status(e.message||"Invio richiesta non riuscito.")}};
  const emit=(u,a,m,r)=>window.dispatchEvent(new CustomEvent("turni-firebase-session",{detail:{uid:u?.uid||null,admin:a,member:m,request:r}}));
