@@ -35,7 +35,7 @@ test("le frecce reali aggiornano la competenza tramite i gestori diretti", () =>
   const context = {
     stage: { querySelector(selector) { return selector.includes('"-1"') ? previous : next; } },
     month: "2026-11",
-    S: { month: "2026-11" },
+    S: { month: "2026-12" },
     requestArchivedPayslipMonth(direction) { calls.push(direction); }
   };
   vm.runInNewContext(binding, context);
@@ -59,9 +59,11 @@ test("la navigazione cambia mese, rispetta i limiti e accoda il tocco durante il
     payslipArchiveSelectedMonth: "2026-12",
     payslipArchiveLoading: false,
     payslipArchivePendingMonth: "",
-    refreshCalls: [],
-    refreshArchivedPayslipDisplay(force) { this.refreshCalls.push(force); }
+    refreshCalls: []
   };
+  context.refreshArchivedPayslipDisplay = force => context.refreshCalls.push(force);
+  /*
+  */
   vm.runInNewContext(source, context);
   vm.runInNewContext("requestArchivedPayslipMonth(-1)", context);
   assert.equal(context.payslipArchiveSelectedMonth, "2026-11");
