@@ -248,10 +248,7 @@ async function extractDocumentText(file, status, kind) {
   }
   let text = textPages.join("\n\n");
   const orientationCandidates = [horizontalTextPages.join("\n\n"), verticalTextPages.join("\n\n")];
-  const shiftReadScore = candidate => {
-    const parsed = parseShifts(candidate);
-    return [parsed.filter(item => item.type === "turno" && item.date && item.start_time && item.end_time && item.post).length, parsed.length];
-  };
+  const shiftReadScore = candidate => [countCompleteShiftRecords(candidate), parseShifts(candidate).length];
   for (const candidate of orientationCandidates) {
     const score = shiftReadScore(candidate), current = shiftReadScore(text);
     if (score[0] > current[0] || (score[0] === current[0] && score[1] > current[1])) text = candidate;
@@ -355,6 +352,11 @@ function normalizeTime(value) {
   const m = String(value || "").match(/^(\d{1,2})[.:,](\d{2})$/);
   if (!m || +m[1] > 23 || +m[2] > 59) return "";
   return String(+m[1]).padStart(2,"0") + ":" + m[2];
+}
+function countCompleteShiftRecords(text) {
+  return parseShifts(text).filter(item =>
+    item.type === "turno" && item.date && item.start_time && item.end_time && item.post
+  ).length;
 }
 function parseShifts(text) {
   const lines = String(text || "").split(/\r?\n/).map(cleanText).filter(Boolean);
@@ -579,4 +581,4 @@ export async function readLocalDocument(file, kind, status) {
   }
   return { ...payroll, source: extracted.source, pageCount: extracted.pages, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
 }
-export const __test = { textItemsToLines, findPeriod, parseShifts, parseShiftCandidates, parsePayroll, normalizeTime, classifyGpgRestDays, expandClippedPdfPageBoxes };
+export const __test = { textItemsToLines, findPeriod, parseShifts, parseShiftCandidates, parsePayroll, normalizeTime, classifyGpgRestDays, expandClippedPdfPageBoxes, countCompleteShiftRecords };
