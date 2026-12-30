@@ -88,7 +88,7 @@ test("Modifica turno apre il modulo tramite il gestore delegato", () => {
   assert.ok(!html.includes("bindShiftEditButtons"), "non devono restare listener diretti duplicati");
 });
 
-test("il sistema grafico condiviso uniforma superfici e stati di accessibilità", () => {
+test("i tre profili mantengono colori distinguibili anche con tema scuro esplicito o automatico",()=>{\n  for(const role of ["gpg","sicurezza","portierato"]){\n    assert.ok(html.includes(`:root[data-theme="dark"][data-role="${role}"]`),`tema scuro esplicito mancante: ${role}`);\n    assert.ok(html.includes(`:root:not([data-theme="light"])[data-role="${role}"]`),`tema scuro automatico mancante: ${role}`);\n  }\n});\n\ntest("il sistema grafico condiviso uniforma superfici e stati di accessibilità", () => {
   assert.ok(html.includes("--app-card-border:color-mix(in srgb,var(--bd) 62%,transparent)"));
   assert.ok(html.includes("main[id^=\"pg_\"] .card{"));
   assert.ok(html.includes('main[id="pg_turni"] #cal .ch{min-height:28px'));
