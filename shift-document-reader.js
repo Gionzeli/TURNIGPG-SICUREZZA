@@ -292,12 +292,19 @@ async function extractDocumentText(file, status, kind) {
         rotation: page.rotate || 0,
         words: addNormalizedOcrCoordinates(words, canvas.width, canvas.height)
       });
+    } catch (error) {
+      if (kind !== "s" || nativeShiftScore[0] === 0) throw new Error("OCR non disponibile: controlla la connessione e riprova. Nessun turno è stato importato.", { cause: error });
+      status && (status.textContent = "OCR non disponibile: uso il testo PDF già verificato…");
+      break;
     } finally {
       canvas.width = 0;
       canvas.height = 0;
     }
   }
   const ocrText = ocrPages.join("\n\n");
+  if (!ocrText.replace(/\s/g,"").length && kind === "s" && nativeShiftScore[0] > 0) {
+    return { text, rawText: nativeRawText, pages: pdf.numPages, source: "PDF testuale · OCR non disponibile", ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}) };
+  }
   if (ocrText.replace(/\s/g,"").length < 20) {
     if (kind === "s" && nativeShiftScore[0] > 0) {
       return { text, rawText: nativeRawText, pages: pdf.numPages, source: "PDF testuale · OCR non disponibile", ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}) };
