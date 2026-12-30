@@ -434,9 +434,15 @@ export function buildLabourConsultantReport({
   const daysInCompetenceMonth = new Date(Date.UTC(
     Number(competenceMonth.slice(0, 4)), Number(competenceMonth.slice(5, 7)), 0
   )).getUTCDate();
-  const timeAccrualCutoff = competenceMonth < todayMonth || competenceMonth > todayMonth
+  const timeAccrualCutoff = competenceMonth < todayMonth
     ? competenceMonth + "-" + String(daysInCompetenceMonth).padStart(2, "0")
-    : /^\d{4}-\d{2}-\d{2}$/.test(localTodayIso) ? localTodayIso : null;
+    : competenceMonth > todayMonth
+      ? null
+      : /^\d{4}-\d{2}-\d{2}$/.test(localTodayIso) ? localTodayIso : null;
+  // A future competence has no accrued shifts yet. For secondary checks that
+  // require a valid as-of date, use today rather than the future month start.
+  const evidenceAccrualCutoff = timeAccrualCutoff ||
+    (competenceMonth > todayMonth ? localTodayIso : competenceDate);
   const localTodayMinute = localToday.getHours() * 60 + localToday.getMinutes();
   const applyLiveClockCutoff = localTodayIso === [
     localToday.getFullYear(),
@@ -642,11 +648,11 @@ export function buildLabourConsultantReport({
     : { status: "not_applicable", items: [], pending: [], totalCents: 0, total: 0, note: "Indennità fisse disponibili soltanto per GPG HV17." };
   const archivedPauseRule = applicableKnowledgeRules.find(rule => rule.id === "HV17-ART74-PAUSA");
   const paidPauses = ccnl === "HV17" && section === "gpg"
-    ? analyzeHv17GpgPaidPauses({ shifts: workedShifts.filter(shift => String(shift?.date || "") <= (timeAccrualCutoff || competenceDate)), competenceDate, rule: archivedPauseRule })
+    ? analyzeHv17GpgPaidPauses({ shifts: workedShifts.filter(shift => String(shift?.date || "") <= evidenceAccrualCutoff), competenceDate, rule: archivedPauseRule })
     : { status: "not_applicable", items: [], pending: [], requiredDays: 0, pendingCount: 0, requiredMinutes: 0 };
   let monthlySupplements = ccnl === "HV17"
     ? calculateHv17MonthlySupplements({
-        asOfDate: timeAccrualCutoff || competenceDate,
+        asOfDate: evidenceAccrualCutoff,
         monthlyBaseCents: salary.basePayCents !== null && Number.isSafeInteger(salary.fixedMonthlyCents) ? salary.fixedMonthlyCents : null,
         monthlyBaseComplete: salary.status === "complete",
         pendingSalaryComponents: (salary.pendingComponents || []).map(item => item.code),
