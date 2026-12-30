@@ -59,3 +59,8 @@ L'assistente fiscale è caricato dall'app principale tramite `src/ui/tax-assista
 ## Promemoria documenti
 
 Le scadenze sono personali. Il preavviso di consegna all'azienda non viene più presunto come regola generale: per ogni documento è possibile impostare facoltativamente un numero di giorni, soltanto se previsto dall'azienda o dall'ente. Se il campo resta vuoto, non viene creato alcun promemoria di consegna aziendale.
+
+
+## Configurazione Firebase
+
+Consulta `FIREBASE_SETUP.md`. Il progetto Firebase deve essere creato nella Console Google del proprietario; questo repository contiene l'interfaccia, il client e le regole, ma non può creare il progetto nell'account Google al suo posto.
