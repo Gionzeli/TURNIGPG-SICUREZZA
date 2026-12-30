@@ -1544,3 +1544,20 @@ test("la dicitura GG del riquadro RATEI prevale su ORE rilevate in righe PDF vic
   assert.equal(parsed.leave?.ferie?.godute, 15);
   assert.equal(parsed.leave?.ferie?.residue, 40.33);
 });
+
+
+test("keeps sgravi and defiscalizzazioni separate from cash withholdings", () => {
+  const result = __test.parsePayroll(`SECURPOL SPA
+F07001 Sgravio fiscale mensile 25,00
+F07002 Defiscalizzazione lavoro notturno 18,50
+F03020 Ritenute IRPEF 120,00`);
+  const relief = result.local_taxes.filter(item => item.kind === "agevolazione_fiscale");
+  assert.deepEqual(relief.map(item => [item.label, item.amount]), [
+    ["Sgravio fiscale mensile", 25],
+    ["Defiscalizzazione lavoro notturno", 18.5]
+  ]);
+  const items = result.payroll_items;
+  assert.equal(items.find(item => /Sgravio fiscale/i.test(item.label))?.withholding, null);
+  assert.equal(items.find(item => /Defiscalizzazione/i.test(item.label))?.withholding, null);
+  assert.equal(items.find(item => /Sgravio fiscale/i.test(item.label))?.tax_deduction, 25);
+});
