@@ -30,6 +30,11 @@ if(cfg?.enabled){
  const $=id=>document.getElementById(id),safe=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
  let registering=false,submitting=false,current=null,sessionGuard=createAuthSessionGuard(),unsubNotes=null,unsubReq=null,unsubMember=null,itemsCache=[],memberCache=[];
  const status=t=>$("fb-status").textContent=t;
+ const withAuthWaitNotice=async(label,operation)=>{
+  const timer=setTimeout(()=>status(label+" sta richiedendo più tempo del previsto. La richiesta è ancora attiva: non ripeterla e attendi la risposta."),12000);
+  try{return await operation()}
+  finally{clearTimeout(timer)}
+ };
  const registrationProfileKey="turni-firebase-registration-profile";
  const saveRegistrationProfile=()=>{try{sessionStorage.setItem(registrationProfileKey,JSON.stringify({name:$("fb-name").value.trim().slice(0,60),role:$("fb-role").value}))}catch{}};
  const restoreRegistrationProfile=()=>{try{const p=JSON.parse(sessionStorage.getItem(registrationProfileKey)||"null");if(!p||typeof p.name!=="string"||!["gpg","sicurezza","portierato"].includes(p.role))return;if(!$("fb-rname").value)$("fb-rname").value=p.name;$("fb-rrole").value=p.role}catch{}};
@@ -55,6 +60,14 @@ if(cfg?.enabled){
    showLoginAfterExistingAccount();showResend();
    return "L'account è stato creato, ma la verifica non è stata completata. Inserisci email e password e usa «Rinvia verifica email».";
   }
+  if(code==="auth/verification-and-signout-failed"){
+   showLoginAfterExistingAccount();showResend();
+   return "Account creato, ma verifica e chiusura della sessione non completate. Non ripetere la registrazione: usa «Rinvia verifica» dopo aver riaperto l'app.";
+  }
+  if(code==="auth/login-refresh-failed")return "Accesso non completato: controllo account non riuscito. La sessione è stata chiusa; controlla la connessione e riprova.";
+  if(code==="auth/login-session-cleanup-failed")return "Controllo accesso non riuscito e sessione non chiusa. Riapri l'app prima di riprovare.";
+  if(code==="auth/unverified-session-cleanup-failed")return "Email non verificata e sessione non chiusa. Riapri l'app prima di riprovare.";
+  if(code==="auth/resend-session-cleanup-failed")return "La sessione temporanea non si è chiusa. Riapri l'app e verifica lo stato prima di riprovare.";
   if(code==="auth/signout-after-verification-failed"){
    showLoginAfterExistingAccount();
    return "Email di verifica inviata, ma la sessione non si è chiusa. Chiudi la schermata e accedi dopo aver verificato l'indirizzo.";
@@ -75,8 +88,8 @@ if(cfg?.enabled){
   e.preventDefault();if(submitting)return;submitting=true;$("fb-submit").disabled=true;$("fb-toggle").disabled=true;
   try{
    status(registering?"Creazione account…":"Accesso…");
-   if(registering){saveRegistrationProfile();await register($("fb-email").value.trim(),$("fb-pass").value);$("fb-resend").hidden=true;status("Account creato. Controlla la posta, verifica l’indirizzo e poi accedi.");}
-   else await login($("fb-email").value.trim(),$("fb-pass").value);
+   if(registering){saveRegistrationProfile();await withAuthWaitNotice("La registrazione",()=>register($("fb-email").value.trim(),$("fb-pass").value));$("fb-resend").hidden=true;status("Account creato. Controlla la posta, verifica l’indirizzo e poi accedi.");}
+   else await withAuthWaitNotice("L'accesso",()=>login($("fb-email").value.trim(),$("fb-pass").value));
   }catch(err){status(authMessage(err));console.error("Turni GPG Firebase auth:",err?.code||err)}
   finally{submitting=false;$("fb-submit").disabled=false;$("fb-toggle").disabled=false}
  };
@@ -86,7 +99,7 @@ if(cfg?.enabled){
   if(submitting)return;submitting=true;$("fb-resend").disabled=true;
   try{
    status("Invio email di verifica…");
-   const result=await resendVerification(email,password);
+   const result=await withAuthWaitNotice("Il reinvio della verifica",()=>resendVerification(email,password));
    if(result.alreadyVerified){$("fb-resend").hidden=true;status("Questo indirizzo risulta già verificato. Ora puoi accedere.");}
    else status("Nuova email di verifica inviata. Controlla anche la cartella spam, poi torna qui e accedi.");
   }catch(err){status(authMessage(err));console.error("Turni GPG Firebase resend:",err?.code||err)}
@@ -97,7 +110,7 @@ if(cfg?.enabled){
   const email=$("fb-email").value.trim();
   if(!email){status("Inserisci prima il tuo indirizzo email.");return}
   submitting=true;$("fb-reset").disabled=true;
-  try{status("Invio email per reimpostare la password…");await resetPassword(email);status("Email per reimpostare la password inviata.")}
+  try{status("Invio email per reimpostare la password…");await withAuthWaitNotice("Il recupero password",()=>resetPassword(email));status("Email per reimpostare la password inviata.")}
   catch(e){status(e.message||"Invio non riuscito.")}
   finally{submitting=false;$("fb-reset").disabled=false}
  };
@@ -138,12 +151,12 @@ if(cfg?.enabled){
   current=u||null;window.__TURNI_CLOUD_READY=false;$("fb-logout").hidden=!u;
   if(unsubNotes){unsubNotes();unsubNotes=null}if(unsubReq){unsubReq();unsubReq=null}if(unsubMember){unsubMember();unsubMember=null}
   if(!u){status("Accedi con email e password oppure crea un account.");emit(null,false,null,null);return}
-  await u.reload();if(!isCurrent())return;
+  await withAuthWaitNotice("Il controllo della sessione",()=>u.reload());if(!isCurrent())return;
   if(!u.emailVerified){status("Verifica l’indirizzo email dal messaggio ricevuto, poi torna qui ed effettua l’accesso.");emit(u,false,null,null);return}
   const admin=u.email.toLowerCase()===String(cfg.ADMIN_EMAIL).toLowerCase();
   if(admin){await activate(u,true,null,null,isCurrent);return}
-  const m=await getAccess(u.uid);if(!isCurrent())return;
-  const snap=await getDoc(doc(db,"accessRequests",u.uid));if(!isCurrent())return;
+  const m=await withAuthWaitNotice("La verifica delle autorizzazioni",()=>getAccess(u.uid));if(!isCurrent())return;
+  const snap=await withAuthWaitNotice("La lettura della richiesta di accesso",()=>getDoc(doc(db,"accessRequests",u.uid)));if(!isCurrent())return;
   const r=snap.exists()?snap.data():null;
   if(!r)restoreRegistrationProfile();
   await activate(u,false,m,r,isCurrent);
