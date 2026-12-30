@@ -13,9 +13,9 @@ function classify(item) {
   if (/F03326/.test(code) || /imposta sostitutiva/.test(label)) return "substitute_tax";
   if (/Z00000/.test(code) || /contributo ivs/.test(label)) return "inps";
   if (/Z00055|Z00071|000097/.test(code) || /contributo fis|contributo cigs|contr coasco/.test(label)) return "other_contributions";
-  if (/F09110/.test(code) || /addizionale regionale/.test(label)) return "regional";
-  if (/F09130|F09134|F09140/.test(code) || /addizionale comunale/.test(label)) return "municipal";
-  if (/addizionale provinciale/.test(label)) return "provincial";
+  if (/F09110/.test(code) || /add(?:iz(?:ionale)?)?\.?\s*(?:reg(?:ionale)?|regionale)/.test(label) || /addizionale regionale/.test(label)) return "regional";
+  if (/F09130|F09134|F09140/.test(code) || /add(?:iz(?:ionale)?)?\.?\s*(?:com(?:unale)?|comunale)/.test(label) || /addizionale comunale/.test(label)) return "municipal";
+  if (/add(?:iz(?:ionale)?)?\.?\s*(?:prov(?:inciale)?|provinciale)/.test(label) || /addizionale provinciale/.test(label)) return "provincial";
   if (/\birpef\b|imposta sul reddito/.test(label)) return "irpef";
   if (/\binps\b|contributi previdenziali|contributo previdenziale/.test(label)) return "inps";
   return "other";

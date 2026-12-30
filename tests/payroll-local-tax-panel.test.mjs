@@ -19,3 +19,11 @@ test("le agevolazioni fiscali sono separate dalle imposte e dalle altre voci", (
   assert.match(source, /localTaxReliefs\.map\(localTaxLineHtml\)/);
   assert.match(source, /localTaxDuties\.map\(localTaxLineHtml\)/);
 });
+
+
+test("il riepilogo trattenute mostra le singole righe originali per IRPEF e addizionali", () => {
+  assert.match(source, /taxSummary\[key\]\?\.lines\?\.map/);
+  assert.match(source, /esc\(line\.label\|\|label\)/);
+  assert.match(source, /fmt\(line\.amount\)\+" €"/);
+  assert.match(source, /\["irpef","regional","municipal","provincial"\]\.includes\(key\)/);
+});

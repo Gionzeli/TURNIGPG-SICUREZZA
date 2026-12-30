@@ -132,3 +132,16 @@ test("keeps substitute tax separate from ordinary IRPEF and other deductions", (
   assert.equal(result.other.total, 14.69);
   assert.equal(result.totalClassified, 253.79);
 });
+
+
+test("classifies abbreviated regional, municipal and provincial addizionali by their printed labels", () => {
+  const result = summarizePayrollWithholdings([
+    { label: "RATA ADDIZ.REGIONALE A.P.", withholding: "26,27" },
+    { label: "RATA ADD.COMUNALE A.P.", withholding: "10,74" },
+    { label: "ADDIZ.PROV. SALDO", withholding: "3,50" }
+  ]);
+  assert.equal(result.regional.lines[0].amount, 26.27);
+  assert.equal(result.municipal.lines[0].amount, 10.74);
+  assert.equal(result.provincial.lines[0].amount, 3.50);
+  assert.equal(result.other.count, 0);
+});
