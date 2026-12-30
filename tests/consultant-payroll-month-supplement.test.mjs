@@ -37,3 +37,27 @@ test("reads archived local taxes using the PDF reader snake_case field", () => {
   });
   assert.equal(result.localTaxes[0].amount, 67.49);
 });
+
+
+test("fills missing archived tax rows from same-month legacy data without replacing archived amounts", () => {
+  const result = selectConsultantPayrollMonthSupplements({
+    archivedPayroll: { localTaxes: [{ code: "F09110", label: "Addizionale regionale", amount: 33.75 }] },
+    legacyMatches: true,
+    legacyExtra: { payrollLocalTaxes: [
+      { code: "F09110", label: "Addizionale regionale", amount: 999 },
+      { code: "F09130", label: "Addizionale comunale", amount: 13.54 },
+      { code: "F09140", label: "Acconto addizionale comunale", amount: 6.76 },
+      { code: "9121", label: "Addizionale provinciale", amount: 3.5 }
+    ] }
+  });
+  assert.deepEqual(result.localTaxes.map(item => item.amount), [33.75, 13.54, 6.76, 3.5]);
+});
+
+test("does not use legacy tax rows when their competence does not match", () => {
+  const result = selectConsultantPayrollMonthSupplements({
+    archivedPayroll: { localTaxes: [] },
+    legacyMatches: false,
+    legacyExtra: { payrollLocalTaxes: [{ code: "F09110", amount: 33.75 }] }
+  });
+  assert.deepEqual(result.localTaxes, []);
+});
