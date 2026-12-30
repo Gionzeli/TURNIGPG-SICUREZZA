@@ -753,6 +753,8 @@ test("keeps the consolidated audit incomplete when the source documents are abse
 test("Sunday allowance is not calculated outside the dated HV17 rule validity", () => {
   const report = buildLabourConsultantReport({
     section: "gpg", level: "4", competenceDate: "2027-01-01",
+    analysisAsOfDate: "2027-01-04",
+    analysisAsOfTime: "2027-01-04T12:00:00",
     shifts: [{ date: "2027-01-03", type: "turno", start_time: "06:00", end_time: "14:00", post: "Postazione domenicale" }]
   });
   assert.equal(report.premiumAllocation.sunday.minutes, 480);
