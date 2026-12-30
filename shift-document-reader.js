@@ -260,7 +260,7 @@ async function extractDocumentText(file, status, kind) {
   // Per i turni, intestazione e date isolate non bastano: se il livello testuale
   // non contiene almeno un turno completo con postazione, proviamo anche l'OCR.
   // Evita che PDF fotografati con un livello testuale parziale vengano accettati.
-  if (nativeTextLooksUseful && (kind !== "s" || nativeShiftScore[0] > 0)) {
+  if (nativeTextLooksUseful && (kind !== "s" || nativeShiftScore[0] >= 2)) {
     return { text, rawText: nativeRawText, pages: pdf.numPages, source: "PDF testuale", ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}) };
   }
   status && (status.textContent = nativeTextLooksUseful
