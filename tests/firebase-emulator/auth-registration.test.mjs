@@ -261,3 +261,123 @@ test("AUTH-REG-10 stale async session work cannot overwrite a newer account sess
   assert.equal(newApplied, true, "the current session may publish its result");
   assert.equal(oldApplied, false, "stale session work must not publish over the current account");
 });
+
+
+test("AUTH-REG-11 login closes the session when refreshing the accepted credential fails", async () => {
+  const user = { emailVerified: true, reload: async () => { throw new Error("synthetic reload failure"); } };
+  const authMock = { currentUser: user };
+  const operations = createAuthOperations({
+    auth: authMock,
+    createUserWithEmailAndPassword: async () => ({ user }),
+    signInWithEmailAndPassword: async () => ({ user }),
+    signOut: async auth => { auth.currentUser = null; },
+    sendEmailVerification: async () => {}
+  });
+
+  await assert.rejects(
+    operations.login("person@example.invalid", "synthetic-password"),
+    error => error.code === "auth/login-refresh-failed" && error.cause?.message === "synthetic reload failure"
+  );
+  assert.equal(authMock.currentUser, null, "failed post-login refresh must close the newly opened session");
+});
+
+test("AUTH-REG-12 login reports an uncertain session when refresh and cleanup both fail", async () => {
+  const user = { emailVerified: true, reload: async () => { throw new Error("reload unavailable"); } };
+  const authMock = { currentUser: user };
+  const cleanupError = new Error("sign-out unavailable");
+  const operations = createAuthOperations({
+    auth: authMock,
+    createUserWithEmailAndPassword: async () => ({ user }),
+    signInWithEmailAndPassword: async () => ({ user }),
+    signOut: async () => { throw cleanupError; },
+    sendEmailVerification: async () => {}
+  });
+
+  await assert.rejects(
+    operations.login("person@example.invalid", "synthetic-password"),
+    error => error.code === "auth/login-session-cleanup-failed" &&
+      error.cause?.message === "reload unavailable" && error.cleanupError === cleanupError
+  );
+  assert.equal(authMock.currentUser, user, "test confirms cleanup failure is not misreported as a closed session");
+});
+
+test("AUTH-REG-13 unverified login reports sign-out failure instead of hiding an active session", async () => {
+  const user = { emailVerified: false, reload: async () => {} };
+  const authMock = { currentUser: user };
+  const cleanupError = new Error("sign-out unavailable");
+  const operations = createAuthOperations({
+    auth: authMock,
+    createUserWithEmailAndPassword: async () => ({ user }),
+    signInWithEmailAndPassword: async () => ({ user }),
+    signOut: async () => { throw cleanupError; },
+    sendEmailVerification: async () => {}
+  });
+
+  await assert.rejects(
+    operations.login("person@example.invalid", "synthetic-password"),
+    error => error.code === "auth/unverified-session-cleanup-failed" && error.cleanupError === cleanupError
+  );
+});
+
+test("AUTH-REG-14 resend reports cleanup failure while preserving the original operation error", async () => {
+  const operationError = new Error("verification reload failed");
+  const cleanupError = new Error("temporary session sign-out failed");
+  const user = { emailVerified: false, reload: async () => { throw operationError; } };
+  const authMock = { currentUser: user };
+  const operations = createAuthOperations({
+    auth: authMock,
+    createUserWithEmailAndPassword: async () => ({ user }),
+    signInWithEmailAndPassword: async () => ({ user }),
+    signOut: async () => { throw cleanupError; },
+    sendEmailVerification: async () => {}
+  });
+
+  await assert.rejects(
+    operations.resendVerification("person@example.invalid", "synthetic-password"),
+    error => error.code === "auth/resend-session-cleanup-failed" &&
+      error.cause === operationError && error.cleanupError === cleanupError
+  );
+});
+
+test("AUTH-REG-15 registration reports both verification and cleanup failures", async () => {
+  const verificationError = new Error("verification transport unavailable");
+  const cleanupError = new Error("sign-out unavailable");
+  const user = { emailVerified: false };
+  const authMock = { currentUser: user };
+  const operations = createAuthOperations({
+    auth: authMock,
+    createUserWithEmailAndPassword: async () => ({ user }),
+    signInWithEmailAndPassword: async () => ({ user }),
+    signOut: async () => { throw cleanupError; },
+    sendEmailVerification: async () => { throw verificationError; }
+  });
+
+  await assert.rejects(
+    operations.register("person@example.invalid", "synthetic-password"),
+    error => error.code === "auth/verification-and-signout-failed" &&
+      error.cause === verificationError && error.cleanupError === cleanupError
+  );
+});
+
+test("AUTH-REG-16 a pending account creation is not reported as completed early", async () => {
+  let completeCreation;
+  const creation = new Promise(resolve => { completeCreation = resolve; });
+  const user = { emailVerified: false };
+  const authMock = { currentUser: null };
+  let settled = false;
+  const operations = createAuthOperations({
+    auth: authMock,
+    createUserWithEmailAndPassword: async () => creation,
+    signInWithEmailAndPassword: async () => ({ user }),
+    signOut: async auth => { auth.currentUser = null; },
+    sendEmailVerification: async () => {}
+  });
+
+  const pending = operations.register("person@example.invalid", "synthetic-password")
+    .then(value => { settled = true; return value; });
+  await Promise.resolve();
+  assert.equal(settled, false, "an in-flight account creation must remain in flight");
+  completeCreation({ user });
+  await pending;
+  assert.equal(settled, true);
+});
