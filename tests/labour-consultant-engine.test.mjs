@@ -1328,6 +1328,37 @@ test("stops fixed accrual before the first missing attendance date", () => {
 });
 
 
+test("does not accrue shifts or premiums for a future competence month", () => {
+  const report = buildLabourConsultantReport({
+    section: "gpg",
+    level: "4",
+    competenceDate: "2027-01-01",
+    analysisAsOfDate: "2026-12-30",
+    analysisAsOfTime: "2026-12-30T12:00:00",
+    shifts: [
+      {
+        date: "2027-01-03",
+        type: "riposo_lavorato",
+        start_time: "18:00",
+        end_time: "06:00",
+        rest_worked: true,
+        rest_role: "weekly_rest",
+        post: "Postazione"
+      }
+    ]
+  });
+
+  assert.equal(report.time.totals.workedMinutes, 0);
+  assert.equal(report.time.totals.nightMinutes, 0);
+  assert.equal(report.time.totals.sundayMinutes, 0);
+  assert.equal(report.premiumAllocation.sunday.minutes, 0);
+  assert.equal(report.overtime.totalCandidateMinutes, 0);
+  assert.equal(report.restCycle.totals.workedRestDays, 0);
+  assert.deepEqual(report.restCycle.totals.workedRestDates, []);
+  assert.equal(report.paidPauses.requiredDays, 0);
+  assert.equal(report.monthlySupplements.asOfDate, "2026-12-30");
+});
+
 test("excludes future scheduled Sundays from hours and premiums already accrued", () => {
   const report = buildLabourConsultantReport({
     section: "gpg",
