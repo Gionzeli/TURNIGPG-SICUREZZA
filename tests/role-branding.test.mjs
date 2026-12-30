@@ -88,6 +88,13 @@ test("Modifica turno apre il modulo tramite il gestore delegato", () => {
   assert.ok(!html.includes("bindShiftEditButtons"), "non devono restare listener diretti duplicati");
 });
 
+test("i tre profili mantengono colori distinguibili anche con tema scuro esplicito o automatico", () => {
+  for (const role of ["gpg", "sicurezza", "portierato"]) {
+    assert.ok(html.includes(`:root[data-theme="dark"][data-role="${role}"]`), `tema scuro esplicito mancante: ${role}`);
+    assert.ok(html.includes(`:root:not([data-theme="light"])[data-role="${role}"]`), `tema scuro automatico mancante: ${role}`);
+  }
+});
+
 test("il sistema grafico condiviso uniforma superfici e stati di accessibilità", () => {
   assert.ok(html.includes("--app-card-border:color-mix(in srgb,var(--bd) 62%,transparent)"));
   assert.ok(html.includes("main[id^=\"pg_\"] .card{"));
@@ -593,7 +600,7 @@ test("Informazione professionale copre GPG, portierato e sicurezza con archivio 
 test("Ordini di servizio: allegati associabili a una postazione",()=>{assert.ok(html.includes('id="skillLocation"'));assert.ok(html.includes("Ordine di servizio postazione"));assert.ok(html.includes('site:$("skillLocation")'));});
 
 
-test("Scadenzario documenti: avvisi un mese prima del termine e a 90 giorni dalla scadenza",()=>{const events=createDocumentDeadlineEvents([{id:"decreto-gpg",title:"Decreto GPG",expiry:"2027-05-01"}],{today:"2026-12-24"});assert.deepEqual(events.map(x=>[x.stage,x.date]),[["prepare","2026-12-31"],["submit","2027-01-31"]]);const ics=buildDocumentCalendarBatch(events);assert.equal((ics.match(/BEGIN:VEVENT/g)||[]).length,2);assert.equal((ics.match(/BEGIN:VALARM/g)||[]).length,2);assert.ok(ics.includes("TZID=Europe/Rome"));});
+test("Scadenzario documenti: usa soltanto il preavviso aziendale impostato",()=>{assert.deepEqual(createDocumentDeadlineEvents([{id:"decreto-gpg",title:"Decreto GPG",expiry:"2027-05-01"}],{today:"2026-12-24"}),[]);const events=createDocumentDeadlineEvents([{id:"decreto-gpg",title:"Decreto GPG",expiry:"2027-05-01",companyNoticeDays:90}],{today:"2026-12-24"});assert.deepEqual(events.map(x=>[x.stage,x.date]),[["prepare","2027-01-01"],["submit","2027-01-31"]]);const ics=buildDocumentCalendarBatch(events);assert.equal((ics.match(/BEGIN:VEVENT/g)||[]).length,2);assert.equal((ics.match(/BEGIN:VALARM/g)||[]).length,2);assert.ok(ics.includes("TZID=Europe/Rome"));});
 test("Tre prove di tiro annuali e ricevuta marca da bollo sono disponibili nei Documenti",()=>{for(const term of ["Prova di tiro annuale 1/3","Prova di tiro annuale 2/3","Prova di tiro annuale 3/3","Ricevuta marca da bollo €16","shootingPracticeTracker"])assert.ok(html.includes(term));});
 
 
