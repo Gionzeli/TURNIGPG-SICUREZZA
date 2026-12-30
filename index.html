@@ -3112,6 +3112,15 @@ button:disabled,.btnl[aria-disabled="true"]{opacity:.68;cursor:not-allowed}
  :root:not([data-theme="light"])[data-role="sicurezza"]{--pr:#63D6A0;--pr-tx:#062A1A;--soft:#173F31;--soft-tx:#DDFBEA;--sc:#2C4037;--sc-tx:#E8F7EE}
  :root:not([data-theme="light"])[data-role="portierato"]{--pr:#62C6E8;--pr-tx:#062B3A;--soft:#164052;--soft-tx:#E1F7FF;--sc:#2A414B;--sc-tx:#EAF8FC}
 }
+
+/* Contrasto del netto: ripristina la gerarchia visiva dopo la normalizzazione generale. */
+main[id="pg_paga"] #payrollStatement .kpi.net,
+main[id="pg_paga"] #payrollStatement .kpi.net:nth-child(n){
+ background:var(--pr)!important;
+ color:var(--pr-tx)!important;
+ border-color:color-mix(in srgb,var(--pr) 72%,var(--bd))!important;
+}
+main[id="pg_paga"] #payrollStatement .kpi.net :is(h1,h2,h3,h4,strong,b,small){color:inherit!important}
 </style>
 </head>
 <body>
