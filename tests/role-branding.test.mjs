@@ -933,7 +933,7 @@ test("il netto del cedolino conserva sfondo primario e testo ad alto contrasto d
   assert.ok(normalizer >= 0, "normalizzazione globale KPI non trovata");
   assert.ok(netOverride > normalizer, "eccezione del netto deve prevalere sulla normalizzazione globale");
   const override = html.slice(netOverride, html.indexOf("</style>", netOverride));
-  assert.match(override, /\.kpi\.net\s*\{[\s\S]*?background:\s*var\(--pr\)!important/);
+  assert.match(override, /\.kpi\.net:nth-child\(n\)\s*\{[\s\S]*?background:\s*var\(--pr\)!important/);
   assert.match(override, /color:\s*var\(--pr-tx\)!important/);
   assert.match(override, /\.kpi\.net :is\(h1,h2,h3,h4,strong,b,small\)\{color:inherit!important\}/);
 });
