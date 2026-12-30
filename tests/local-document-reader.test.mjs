@@ -43,6 +43,15 @@ F09130 Addizionale comunale 27,08 13,54`;
   assert.equal(__test.hasUsablePdfText(""), false);
 });
 
+test("un livello testuale parziale del PDF non viene considerato sufficiente per saltare l'OCR", () => {
+  const partial = `PROGRAMMA ORDINE DI SERVIZIO DAL 16/11/2026 AL 22/11/2026
+16 lun 08:00`;
+  const complete = `PROGRAMMA ORDINE DI SERVIZIO DAL 16/11/2026 AL 22/11/2026
+16 lun 08:00 16:00 POLICLINICO - GINECOLOGIA OSTETRICIA`;
+  assert.equal(shift444.countCompleteShiftRecords(partial), 0);
+  assert.equal(shift444.countCompleteShiftRecords(complete), 1);
+});
+
 test("riconosce i sei turni G4 e il riposo programmato", () => {
   const text = `AZIENDA G4 VIGILANZA
 PROGRAMMA ORDINE DI SERVIZIO DAL 16/11/2026 AL 22/11/2026
