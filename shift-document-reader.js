@@ -201,7 +201,7 @@ function expandClippedPdfPageBoxes(input) {
   for (let i = 0; i < repaired.length; i++) output[i] = repaired.charCodeAt(i) & 255;
   return output;
 }
-async function extractDocumentText(file, status) {
+async function extractDocumentText(file, status, kind) {
   const name = String(file.name || "").toLowerCase();
   const isPdf = file.type === "application/pdf" || name.endsWith(".pdf");
   if (!isPdf) {
@@ -256,8 +256,19 @@ async function extractDocumentText(file, status) {
     const score = shiftReadScore(candidate), current = shiftReadScore(text);
     if (score[0] > current[0] || (score[0] === current[0] && score[1] > current[1])) text = candidate;
   }
-  if (text.replace(/\s/g,"").length >= 35 && /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|ORE CCNL|CODICE CNEL)/i.test(text)) return { text, rawText: rawTextPages.join("\n\n"), pages: pdf.numPages, source: "PDF testuale", ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}) };
-  status && (status.textContent = "PDF scansionato: avvio OCR italiano sul dispositivo…");
+  const nativeRawText = rawTextPages.join("\n\n");
+  const nativeTextLooksUseful = text.replace(/\s/g,"").length >= 35 &&
+    /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|ORE CCNL|CODICE CNEL)/i.test(text);
+  const nativeShiftScore = shiftReadScore(text);
+  // Per i turni, intestazione e date isolate non bastano: se il livello testuale
+  // non contiene almeno un turno completo con postazione, proviamo anche l'OCR.
+  // Evita che PDF fotografati con un livello testuale parziale vengano accettati.
+  if (nativeTextLooksUseful && (kind !== "s" || nativeShiftScore[0] > 0)) {
+    return { text, rawText: nativeRawText, pages: pdf.numPages, source: "PDF testuale", ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}) };
+  }
+  status && (status.textContent = nativeTextLooksUseful
+    ? "Testo PDF incompleto: verifica OCR italiano sul dispositivo…"
+    : "PDF scansionato: avvio OCR italiano sul dispositivo…");
   const ocrPages = [];
   const ocrLayoutPages = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
@@ -286,9 +297,21 @@ async function extractDocumentText(file, status) {
       canvas.height = 0;
     }
   }
-  text = ocrPages.join("\n\n");
-  if (text.replace(/\s/g,"").length < 20) throw new Error("OCR completato ma non è stato riconosciuto testo sufficiente. Usa una scansione più nitida.");
-  return { text, pages: pdf.numPages, source: "OCR locale", ...(ocrLayoutPages.length ? { ocrLayoutPages } : {}), ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}) };
+  const ocrText = ocrPages.join("\n\n");
+  if (ocrText.replace(/\s/g,"").length < 20) {
+    if (kind === "s" && nativeShiftScore[0] > 0) {
+      return { text, rawText: nativeRawText, pages: pdf.numPages, source: "PDF testuale · OCR non disponibile", ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}) };
+    }
+    throw new Error("OCR completato ma non è stato riconosciuto testo sufficiente. Usa una scansione più nitida.");
+  }
+  if (kind === "s") {
+    const ocrShiftScore = shiftReadScore(ocrText);
+    if (nativeShiftScore[0] > ocrShiftScore[0] ||
+      (nativeShiftScore[0] === ocrShiftScore[0] && nativeShiftScore[1] > ocrShiftScore[1])) {
+      return { text, rawText: nativeRawText, pages: pdf.numPages, source: "PDF testuale · OCR confrontato", ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}) };
+    }
+  }
+  return { text: ocrText, rawText: nativeRawText, pages: pdf.numPages, source: nativeTextLooksUseful ? "PDF testuale + OCR locale" : "OCR locale", ...(ocrLayoutPages.length ? { ocrLayoutPages } : {}), ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}) };
 }
 const MONTHS = {gennaio:1,febbraio:2,marzo:3,aprile:4,maggio:5,giugno:6,luglio:7,agosto:8,settembre:9,ottobre:10,novembre:11,dicembre:12};
 const DAY_NAMES = "lunedì|lunedi|lun|martedì|martedi|mar|mercoledì|mercoledi|mer|giovedì|giovedi|gio|venerdì|venerdi|ven|sabato|sab|domenica|dom";
@@ -536,7 +559,7 @@ function parsePayroll(text) {
 }
 export async function readLocalDocument(file, kind, status) {
   if (!(file instanceof Blob) || !file.size) throw new Error("Documento vuoto o non valido.");
-  const extracted = await extractDocumentText(file,status);
+  const extracted = await extractDocumentText(file,status,kind);
   status && (status.textContent = "Testo estratto localmente: riconoscimento dei campi…");
   if (kind === "s") {
     const shifts = classifyGpgRestDays(parseShiftCandidates(extracted.text, extracted.rawText || ""));
