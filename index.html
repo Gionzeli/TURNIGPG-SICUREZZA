@@ -3396,8 +3396,8 @@ function dailyOvertimeMap(list){
  for(const [date,rows] of days){
   if(incompleteDays.has(date))continue;
   rows.sort((a,b)=>a.start-b.start||a.end-b.end);
-  let overlap=false;
-  for(let i=1;i<rows.length;i++)if(rows[i].start<rows[i-1].end){overlap=true;break}
+  let overlap=false,maxEnd=-Infinity;
+  for(const row of rows){if(row.start<maxEnd){overlap=true;break}maxEnd=Math.max(maxEnd,row.end)}
   if(overlap)continue;
   let elapsed=0;
   for(const row of rows){
