@@ -3550,8 +3550,8 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
 }else{
  const fixed=Math.max(0,Number(S.params.paga_base)||0)+Math.max(0,Number(S.params.scatti)||0)+Math.max(0,Number(S.params.altre_fisse)||0);
  const profile=S.profile||{};
- const contractLevel=String(profile.level||"").toUpperCase().replace(/^LIVELLO\\s*/,"").trim();
- const contractComponents=profile.ccnl==="HV17"&&profile.section==="vigilanza_armata"&&typeof window.getHv17SalaryComponents==="function"?window.getHv17SalaryComponents({section:"gpg",level:contractLevel,date:S.month+"-01"}):[];
+ const contractLevel=String(profile.level||"").toUpperCase().replace(/^LIVELLO\s*/,"").trim();
+ const contractComponents=profile.ccnl==="HV17"&&profile.section==="vigilanza_armata"&&contractLevel&&typeof window.getHv17SalaryComponents==="function"?window.getHv17SalaryComponents({section:"gpg",level:contractLevel,date:S.month+"-01"}):[];
  const contractBaseComponent=contractComponents.find(item=>item.code==="base_pay"&&item.status==="source_verified");
  const contractMinimum=Number.isSafeInteger(contractBaseComponent?.amountCents)?contractBaseComponent.amountCents/100:null;
  const savedBase=Math.max(0,Number(S.params.paga_base)||0);
