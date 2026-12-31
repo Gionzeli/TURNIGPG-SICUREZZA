@@ -3539,16 +3539,10 @@ function renderHourBreakdown(L){
  const restUncountedHtml=restRoleUncounted.length?'<p class="hint">Da verificare: '+restRoleUncounted.map(s=>esc(s.date)+" · causale senza prova oraria completa").join("; ")+'</p>':"";
  $("hourBreakdown").innerHTML='<p class="hint">Mese selezionato · ore effettivamente trascorse fino all’ora locale attuale. I turni futuri e le parti non ancora svolte del turno in corso restano esclusi. Le fasce sono calcolate minuto per minuto (notturno 22:00–06:00). Domeniche e festività sono separate; le categorie piantonamento e riposo possono sovrapporsi alle fasce e non vanno sommate di nuovo. Lo straordinario è soltanto candidato oltre 7h15 nel giorno HV17/GPG, non conferma di pagamento. I riepiloghi mostrano ore e minuti per non perdere precisione.</p>'+summary+(!HM.length?'<p class="hint">Nessuna ora di lavoro registrata in questo mese.</p>':'')+'<details class="info" style="margin-top:12px"><summary>Dettaglio giornaliero e singoli turni</summary><div style="display:grid;gap:6px;margin-top:8px">'+(dayDetails||'<p class="hint">Nessun turno disponibile.</p>')+'</div></details><details class="info" style="margin-top:12px"><summary>Prova delle ore di riposo lavorato</summary><p class="hint">Registrazioni incluse nel totale:</p>'+restEvidenceHtml+restUncountedHtml+'</details><div class="line" style="margin-top:10px"><span>Buoni pasto · 1 al giorno</span><span><b>'+voucherDays+'</b> · '+(S.params.buono_pasto>0?eur(voucherDays*S.params.buono_pasto):'valore non impostato')+'</span></div>';
 }
-function render(){
-const shiftsBeforeNormalization=S.shifts,normalizedShifts=S.shifts.map(cleanShift).filter(Boolean);
-if(JSON.stringify(normalizedShifts)!==JSON.stringify(shiftsBeforeNormalization)){S.shifts=normalizedShifts;if(!save())S.shifts=shiftsBeforeNormalization;}else S.shifts=normalizedShifts;
-normalizeWorkedRestConflicts();
-FIELDS.forEach(([k])=>{const v=Number(S.params[k]);S.params[k]=Number.isFinite(v)?v:0});
-const[y,m]=S.month.split("-").map(Number);$("mlabel").textContent=new Date(y,m-1,1).toLocaleDateString("it-IT",{month:"long",year:"numeric"});
-const L=monthShifts(),r=calc(L);
-const now=today(),nowDate=new Date(),[cy,cm]=S.month.split("-").map(Number),daysInMonth=new Date(cy,cm,0).getDate(),isCurrent=S.month===now.slice(0,7);
-const forecast=$("forecast");forecast.hidden=false;
-if(!isCurrent){
+function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date()){
+ const isCurrent=S.month===now.slice(0,7);
+ const forecast=$("forecast");forecast.hidden=false;
+ if(!isCurrent){
  forecast.innerHTML='<h3>Prospetto provvisorio progressivo</h3><p class="hint">Seleziona il mese corrente per vedere il maturato aggiornato. Per i mesi precedenti restano disponibili i documenti archiviati e i dati ufficiali.</p>';
 }else{
  const fixed=Math.max(0,Number(S.params.paga_base)||0)+Math.max(0,Number(S.params.scatti)||0)+Math.max(0,Number(S.params.altre_fisse)||0);
@@ -3615,6 +3609,16 @@ if(!isCurrent){
  '<div class="line"><span>Trattenuta sindacale</span><b>'+unionDescription+'</b></div>'+unknownHtml+'</div>'+
  '<details class="forecast-notes"><summary>Come leggere questa stima</summary><p class="hint">Il maturato usa le ore realmente trascorse (soglia minima 15 minuti). La quota fissa è un equivalente orario sul divisore '+monthlyHours+' e si ferma al riferimento mensile: le ore oltre il divisore sono esposte separatamente e non diventano automaticamente retribuzione aggiuntiva. Lo straordinario candidato è una quantità da verificare, non un importo dovuto. La proiezione comprende solo i turni futuri già registrati; i buoni pasto restano separati.</p><p class="hint">Il netto è parziale e usa soltanto le aliquote impostate: non comprende trattenute non riconciliate. Lo straordinario resta escluso finché non viene riconciliato con lo statino. Il dato sindacale storico non viene prorogato né applicato automaticamente a dicembre.</p></details>';
 }
+}
+function render(){
+const shiftsBeforeNormalization=S.shifts,normalizedShifts=S.shifts.map(cleanShift).filter(Boolean);
+if(JSON.stringify(normalizedShifts)!==JSON.stringify(shiftsBeforeNormalization)){S.shifts=normalizedShifts;if(!save())S.shifts=shiftsBeforeNormalization;}else S.shifts=normalizedShifts;
+normalizeWorkedRestConflicts();
+FIELDS.forEach(([k])=>{const v=Number(S.params[k]);S.params[k]=Number.isFinite(v)?v:0});
+const[y,m]=S.month.split("-").map(Number);$("mlabel").textContent=new Date(y,m-1,1).toLocaleDateString("it-IT",{month:"long",year:"numeric"});
+const L=monthShifts(),r=calc(L);
+const now=today(),nowDate=new Date();
+refreshProgressiveForecast(L,now,nowDate);
 $("kpis").innerHTML=`<div class="kpi"><small>Ore</small><b>${r.h.toFixed(1)}h</b><small>${r.h.toFixed(2)}h lavorate · straordinario da riconciliare con lo statino</small></div><div class="kpi"><small>Lordo stimato sui turni inseriti</small><b>${eur(r.gross)}</b></div><div class="kpi"><small>Trattenute</small><b class="neg">${eur(r.ded)}</b></div><div class="kpi net"><small>${r.net==null?"Netto non determinabile":"Netto stimato sui turni inseriti"}</small><b>${Number(S.params.altre_trattenute||0)>0?"—":(r.net==null?"—":eur(r.net))}</b></div>`;
 const ln=(a,b,n)=>`<div class="line${n?" neg":""}"><span>${a}</span><span>${n?"−":""}${eur(b)}</span></div>`;
 $("brk").innerHTML=`<h3>Dettaglio busta paga stimata</h3>${ln("Paga base, scatti e voci fisse",r.fixed)}<div class="line"><span>Straordinario</span><span>In attesa di riconciliazione con lo statino</span></div>${ln(`Riposo lavorato · ${r.restHours.toFixed(2)}h in ${r.restDays} giornate`,r.restComp)}${ln("Indennità notturne, domenicali, festive e piantonamento",r.al)}<div class="line t"><span>Totale lordo</span><span>${eur(r.gross)}</span></div>${ln(`INPS (${S.params.inps_rate}%)`,r.inps,1)}${ln(`IRPEF stimata (${S.params.irpef_rate}%)`,r.irpef,1)}<div class="line"><span>Trattenuta sindacale</span><span>Importo da verificare; il parametro indica una quantità, non euro.</span></div>${ln("Cessione quinto",S.params.cessione,1)}${S.params.addizionale_regionale>0?ln("Addizionale regionale",S.params.addizionale_regionale,1):""}${S.params.addizionale_comunale>0?ln("Addizionale comunale / provinciale",S.params.addizionale_comunale,1):""}${S.params.altre_trattenute>0?ln("Altre trattenute",S.params.altre_trattenute,1):""}<div class="line t"><span>${r.net==null?"NETTO NON DETERMINABILE":"NETTO STIMATO"}</span><span>${Number(S.params.altre_trattenute||0)>0?"—":(r.net==null?"non determinabile":eur(r.net))}</span></div>`;
@@ -5171,8 +5175,8 @@ foldOf("chart","Netto dell’anno","Netto "+mn+": "+(c.net==null?"non determinab
 {const b=$("brk"),raw=b.innerHTML;if(!raw.startsWith("<summary")){const m=raw.match(/^<h3[^>]*>(.*?)<\/h3>([\s\S]*)$/);foldOf("brk",m?m[1]:"Dettaglio busta paga","Lordo "+eur(c.gross)+" · Netto "+(c.net==null?"non determinabile":eur(c.net)),m?m[2]:raw)}}
 $("qk").innerHTML=qkHTML();$("secu").innerHTML=secuHTML();if(CUR==="paga"){void refreshArchivedLeavePayslip();void refreshArchivedPayslipDisplay()}}
 const _render=render;render=function(){_render();extra()};
- setInterval(()=>{if(!document.hidden&&S.month===today().slice(0,7))renderHourBreakdown(monthShifts())},60_000);
- document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.month===today().slice(0,7))renderHourBreakdown(monthShifts())});
+ setInterval(()=>{if(!document.hidden&&S.month===today().slice(0,7)){const list=monthShifts();refreshProgressiveForecast(list,today(),new Date());renderHourBreakdown(list)}},60_000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.month===today().slice(0,7)){const list=monthShifts();refreshProgressiveForecast(list,today(),new Date());renderHourBreakdown(list)}});
 function showCalendarDay(date){
  normalizeWorkedRestConflicts();
  const storedList=S.shifts.filter(s=>s.date===date);
