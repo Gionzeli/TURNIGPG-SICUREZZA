@@ -49,3 +49,20 @@ test("accepts pause evidence on the continuation segment of a continuous service
   assert.equal(result.status, "documented");
   assert.equal(result.items[0].date, "2026-12-10");
 });
+
+test("infers competence only when all dated shifts belong to one month", () => {
+  const result = analyzeHv17GpgPaidPauses({
+    shifts: [{ date: "2026-12-10", start_time: "22:00", end_time: "05:00" }]
+  });
+  assert.equal(result.pendingCount, 1);
+  assert.equal(result.pending[0].date, "2026-12-10");
+});
+
+test("requires an explicit competence when shifts span multiple months", () => {
+  assert.throws(() => analyzeHv17GpgPaidPauses({
+    shifts: [
+      { date: "2026-12-31", start_time: "22:00", end_time: "23:00" },
+      { date: "2027-01-02", start_time: "22:00", end_time: "23:00" }
+    ]
+  }), /competenceDate is required/);
+});
