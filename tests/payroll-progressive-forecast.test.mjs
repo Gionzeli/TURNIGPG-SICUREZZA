@@ -33,7 +33,7 @@ test("candidate overtime excludes a day with nested overlapping shifts", () => {
 function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, monthlyHours = 173 }) {
   const start = index.indexOf("function refreshProgressiveForecast(");
   assert.notEqual(start, -1, "refreshProgressiveForecast must exist");
-  const end = index.indexOf("\\nfunction ", start + 10);
+  const end = index.indexOf("\\nconst _render=render", start + 10);
   assert.notEqual(end, -1, "forecast function boundary must be identifiable");
   const source = index.slice(start, end);
   const elements = { forecast: { hidden: true, innerHTML: "" } };
