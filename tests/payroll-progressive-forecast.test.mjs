@@ -87,3 +87,28 @@ test("the 60-second refresh and app-return refresh both recalculate the forecast
   assert.ok(index.includes("setInterval(()=>{if(!document.hidden&&S.month===today().slice(0,7)){const list=monthShifts();refreshProgressiveForecast(list,today(),new Date())"));
   assert.ok(index.includes('document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.month===today().slice(0,7)){const list=monthShifts();refreshProgressiveForecast(list,today(),new Date())'));
 });
+
+test("contract minimum comparison follows the selected competence and never changes forecast gross", () => {
+  const start = index.indexOf("function refreshProgressiveForecast(");
+  const end = index.indexOf("function render()", start + 10);
+  const source = index.slice(start, end);
+  const elements = { forecast: { hidden: true, innerHTML: "" } };
+  const S = { month: "2026-12", params: { paga_base: 1468.88, scatti: 84.52, altre_fisse: 0, ore_mensili: 173, inps_rate: 0, irpef_rate: 0 }, profile: { ccnl: "HV17", section: "vigilanza_armata", level: "4" } };
+  const X = { role: "gpg", payrollItems: [], payrollItemsMeta: {} };
+  const calc = list => ({ fixed: 1553.4, rate: 12, gross: 1553.4 });
+  const effectiveShiftHours = shift => Number(shift.elapsedHours) || 0;
+  const dailyOvertimeMap = () => new Map();
+  const isWorkEntry = shift => shift.type === "turno";
+  const payrollMonthKey = () => "";
+  const eur = value => Number(value).toFixed(2) + " €";
+  const esc = value => String(value);
+  const run = new Function("$", "S", "X", "monthShifts", "today", "effectiveShiftHours", "dailyOvertimeMap", "calc", "isWorkEntry", "payrollMonthKey", "eur", "esc", "archivedPayrollReferenceItems", "archivedPayrollReferenceMonth", source + "; return refreshProgressiveForecast;")(
+    id => elements[id], S, X, () => [], () => "2026-12-31", effectiveShiftHours, dailyOvertimeMap, calc, isWorkEntry, payrollMonthKey, eur, esc, [], ""
+  );
+  run([], "2026-12-31", new Date("2026-12-31T23:59:59"));
+  assert.match(elements.forecast.innerHTML, /Minimo GPG livello 4 · competenza 2026-12/);
+  assert.match(elements.forecast.innerHTML, /1528\.88 €|1\.528,88 €|1528,88 €|1\.528\.88/);
+  assert.match(elements.forecast.innerHTML, /Differenza rispetto al minimo · da verificare/);
+  assert.match(elements.forecast.innerHTML, /60\.00 €|60,00 €/);
+  assert.match(elements.forecast.innerHTML, /Lordo maturato fino a oggi<\\/small><b>1553\.40 €<\\/b>/);
+});
