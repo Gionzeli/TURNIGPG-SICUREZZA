@@ -30,14 +30,14 @@ test("candidate overtime excludes a day with nested overlapping shifts", () => {
 });
 
 
-function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, monthlyHours = 173 }) {
+function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, monthlyHours = 173, profile = {} }) {
   const start = index.indexOf("function refreshProgressiveForecast(");
   assert.notEqual(start, -1, "refreshProgressiveForecast must exist");
   const end = index.indexOf("function render()", start + 10);
   assert.notEqual(end, -1, "forecast function boundary must be identifiable");
   const source = index.slice(start, end);
   const elements = { forecast: { hidden: true, innerHTML: "" } };
-  const S = { month: now.slice(0, 7), params: { paga_base: fixed, scatti: 0, altre_fisse: 0, ore_mensili: monthlyHours, inps_rate: 0, irpef_rate: 0 }, profile: {} };
+  const S = { month: now.slice(0, 7), params: { paga_base: fixed, scatti: 0, altre_fisse: 0, ore_mensili: monthlyHours, inps_rate: 0, irpef_rate: 0 }, profile };
   const X = { role: "gpg", payrollItems: [], payrollItemsMeta: {} };
   const calc = list => ({ fixed, rate: 12, gross: fixed + list.reduce((sum, shift) => sum + (Number(shift.variableGross) || 0), 0) });
   const effectiveShiftHours = shift => Number(shift.elapsedHours) || 0;
@@ -89,26 +89,26 @@ test("the 60-second refresh and app-return refresh both recalculate the forecast
 });
 
 test("contract minimum comparison follows the selected competence and never changes forecast gross", () => {
-  const start = index.indexOf("function refreshProgressiveForecast(");
-  const end = index.indexOf("function render()", start + 10);
-  const source = index.slice(start, end);
-  const elements = { forecast: { hidden: true, innerHTML: "" } };
-  const S = { month: "2026-12", params: { paga_base: 1468.88, scatti: 84.52, altre_fisse: 0, ore_mensili: 173, inps_rate: 0, irpef_rate: 0 }, profile: { ccnl: "HV17", section: "vigilanza_armata", level: "4" } };
-  const X = { role: "gpg", payrollItems: [], payrollItemsMeta: {} };
-  const calc = list => ({ fixed: 1553.4, rate: 12, gross: 1553.4 });
-  const effectiveShiftHours = shift => Number(shift.elapsedHours) || 0;
-  const dailyOvertimeMap = () => new Map();
-  const isWorkEntry = shift => shift.type === "turno";
-  const payrollMonthKey = () => "";
-  const eur = value => Number(value).toFixed(2) + " €";
-  const esc = value => String(value);
-  const run = new Function("$", "S", "X", "monthShifts", "today", "effectiveShiftHours", "dailyOvertimeMap", "calc", "isWorkEntry", "payrollMonthKey", "eur", "esc", "archivedPayrollReferenceItems", "archivedPayrollReferenceMonth", source + "; return refreshProgressiveForecast;")(
-    id => elements[id], S, X, () => [{ id: "done", type: "turno", date: "2026-12-10", hours: 173, elapsedHours: 173 }], () => "2026-12-31", effectiveShiftHours, dailyOvertimeMap, calc, isWorkEntry, payrollMonthKey, eur, esc, [], ""
-  );
-  run([], "2026-12-31", new Date("2026-12-31T23:59:59"));
-  assert.match(elements.forecast.innerHTML, /Minimo GPG livello 4 · competenza 2026-12/);
-  assert.match(elements.forecast.innerHTML, /1528\.88 €|1\.528,88 €|1528,88 €|1\.528\.88/);
-  assert.match(elements.forecast.innerHTML, /Differenza rispetto al minimo · da verificare/);
-  assert.match(elements.forecast.innerHTML, /60\.00 €|60,00 €/);
-  assert.ok(elements.forecast.innerHTML.includes("Lordo maturato fino a oggi</small><b>1553.40 €</b>"));
+  const html = loadForecastHarness({
+    fixed: 1553.4,
+    profile: { ccnl: "HV17", section: "vigilanza_armata", level: "4" },
+    shifts: [{ id: "done", type: "turno", date: "2026-12-10", hours: 173, elapsedHours: 173, variableGross: 0 }]
+  });
+  assert.ok(html.includes("Minimo GPG livello 4 · competenza 2026-12"));
+  assert.ok(html.includes("1528.88 €"));
+  assert.ok(html.includes("Differenza rispetto al minimo · da verificare"));
+  assert.ok(html.includes("60.00 €"));
+  assert.ok(html.includes("Lordo maturato fino a oggi</small><b>1553.40 €</b>"));
+});
+
+test("HV17 minimum comparison uses the prior table before December 2026", () => {
+  const html = loadForecastHarness({
+    now: "2026-11-30",
+    fixed: 1553.4,
+    profile: { ccnl: "HV17", section: "vigilanza_armata", level: "4" },
+    shifts: [{ id: "done", type: "turno", date: "2026-11-10", hours: 173, elapsedHours: 173, variableGross: 0 }]
+  });
+  assert.ok(html.includes("1468.88 €"));
+  assert.ok(html.includes("Differenza rispetto al minimo · da verificare"));
+  assert.ok(!html.includes("60.00 €"));
 });
