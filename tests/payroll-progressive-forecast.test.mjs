@@ -28,3 +28,53 @@ test("candidate overtime excludes a day with nested overlapping shifts", () => {
   assert.match(block, /row\.start<maxEnd/);
   assert.match(block, /maxEnd=Math\.max\(maxEnd,row\.end\)/);
 });
+
+
+function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, monthlyHours = 173, inpsRate = 0, irpefRate = 0 }) {
+  const start = index.indexOf("function refreshProgressiveForecast(");
+  assert.notEqual(start, -1, "refreshProgressiveForecast must exist");
+  const end = index.indexOf("\\nfunction ", start + 10);
+  assert.notEqual(end, -1, "forecast function boundary must be identifiable");
+  const source = index.slice(start, end);
+  const elements = { forecast: { hidden: true, innerHTML: "" } };
+  const S = { month: now.slice(0, 7), params: { paga_base: fixed, scatti: 0, altre_fisse: 0, ore_mensili: monthlyHours, inps_rate: inpsRate, irpef_rate: irpefRate }, profile: {} };
+  const X = { role: "gpg", payrollItems: [], payrollItemsMeta: {} };
+  const calc = list => ({ fixed, gross: fixed + list.reduce((sum, shift) => sum + (Number(shift.variableGross) || 0), 0) });
+  const effectiveShiftHours = shift => Number(shift.elapsedHours) || 0;
+  const dailyOvertimeMap = list => new Map(list.map(shift => [shift.id, 0]));
+  const isWorkEntry = shift => shift.type === "turno";
+  const payrollMonthKey = () => "";
+  const eur = value => Number(value).toFixed(2) + " €";
+  const esc = value => String(value);
+  const archivedPayrollReferenceItems = [];
+  const archivedPayrollReferenceMonth = "";
+  const run = new Function("$", "S", "X", "monthShifts", "today", "effectiveShiftHours", "dailyOvertimeMap", "calc", "isWorkEntry", "payrollMonthKey", "eur", "esc", "archivedPayrollReferenceItems", "archivedPayrollReferenceMonth", source + "; return refreshProgressiveForecast;")(
+    id => elements[id], S, X, () => shifts, () => now, effectiveShiftHours, dailyOvertimeMap, calc, isWorkEntry, payrollMonthKey, eur, esc, archivedPayrollReferenceItems, archivedPayrollReferenceMonth
+  );
+  run(shifts, now, new Date(now + "T23:59:59"));
+  return elements.forecast.innerHTML;
+}
+
+test("a completed shift with a recognized variable increases accrued gross", () => {
+  const html = loadForecastHarness({ shifts: [{ id: "done", type: "turno", date: "2026-12-10", hours: 200, elapsedHours: 200, variableGross: 25 }] });
+  assert.match(html, /Variabili già consolidate<\\/span><b>25\\.00 €<\\/b>/);
+  assert.match(html, /Lordo maturato fino a oggi<\\/small><b>1578\\.40 €<\\/b>/);
+});
+
+test("a shift still in progress does not count its uncompleted variable component", () => {
+  const html = loadForecastHarness({ shifts: [{ id: "running", type: "turno", date: "2026-12-31", hours: 8, elapsedHours: 3, variableGross: 25 }] });
+  assert.match(html, /Variabili già consolidate<\\/span><b>0\\.00 €<\\/b>/);
+  assert.match(html, /Lordo maturato fino a oggi<\\/small><b>26\\.94 €<\\/b>/);
+});
+
+test("hours beyond the monthly divisor do not increase capped fixed gross by themselves", () => {
+  const html = loadForecastHarness({ shifts: [{ id: "long-month", type: "turno", date: "2026-12-31", hours: 200, elapsedHours: 200, variableGross: 0 }] });
+  assert.match(html, /Ore oltre divisore mensile · non automaticamente retribuite<\\/span><b>27\\.00 h<\\/b>/);
+  assert.match(html, /Variabili già consolidate<\\/span><b>0\\.00 €<\\/b>/);
+  assert.match(html, /Lordo maturato fino a oggi<\\/small><b>1553\\.40 €<\\/b>/);
+});
+
+test("the 60-second refresh and app-return refresh both recalculate the forecast", () => {
+  assert.match(index, /setInterval\\(\\(\\)=>\\{if\\(!document\\.hidden&&S\\.month===today\\(\\)\\.slice\\(0,7)\\)\\{const list=monthShifts\\(\\);refreshProgressiveForecast\\(list,today\\(\\),new Date\\(\\)\\)/);
+  assert.match(index, /document\\.addEventListener\\("visibilitychange",\\(\\)=>\\{if\\(!document\\.hidden&&S\\.month===today\\(\\)\\.slice\\(0,7)\\)\\{const list=monthShifts\\(\\);refreshProgressiveForecast\\(list,today\\(\\),new Date\\(\\)\\)/);
+});
