@@ -91,7 +91,7 @@ test("elapsed hours do not accrue holiday or Sunday premiums scheduled later in 
   const premiumEnd = index.indexOf("function calc(list0)", premiumStart);
   const civil = new Function(index.slice(holidayStart, holidayEnd) + index.slice(premiumStart, premiumEnd) + "; return civilDayPremiumHours;")();
   const premiums = civil({ date: "2026-12-24", start_time: "20:00", end_time: "04:00" }, 3);
-  assert.equal(premiums.holidayHours, 1);
+  assert.equal(premiums.holidayHours, 0);
   assert.equal(premiums.sundayHours, 0);
 });
 
