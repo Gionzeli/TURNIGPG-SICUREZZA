@@ -3554,8 +3554,9 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
  const progressCandidateOvertime=[...progressOvertimeByShift.values()].reduce((sum,value)=>sum+(Number(value)||0),0);
  const completed=L.filter(s=>s.date<=now).filter(s=>{const elapsedHours=effectiveShiftHours(s,nowDate),plannedHours=Math.max(0,Number(s.hours)||0);return elapsedHours>0&&elapsedHours>=plannedHours-0.01;}).map(s=>({...s,hours:effectiveShiftHours(s,nowDate)}));
  const future=L.filter(s=>s.date>now);
- const completedCalc=calc(completed),futureCalc=calc(future);
- const pastVar=Math.max(0,completedCalc.gross-completedCalc.fixed);
+ const completedCalc=calc(completed),elapsedCalc=calc(actualProgress),futureCalc=calc(future);
+ // Accrue premiums from elapsed portions of today’s shifts; keep fixed rest-day compensation pending until the shift is complete.
+ const pastVar=Math.max(0,elapsedCalc.gross-elapsedCalc.fixed-(Number(elapsedCalc.restComp)||0)+(Number(completedCalc.restComp)||0));
  const candidateOvertimeRate=Math.max(0,Number(completedCalc.rate)||0);
  const candidateOvertimeValue=progressCandidateOvertime*candidateOvertimeRate;
  const futureVar=Math.max(0,futureCalc.gross-futureCalc.fixed);
