@@ -2,8 +2,20 @@
 // Il file originale non viene modificato né caricato su servizi esterni.
 let decoderPromise;
 async function loadDecoder() {
-  if (!decoderPromise) decoderPromise = import("https://cdn.jsdelivr.net/npm/heic2any@0.0.4/+esm")
-    .then(module => module.default || module);
+  if (typeof window !== "undefined" && typeof window.heic2any === "function") return window.heic2any;
+  if (!decoderPromise) decoderPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";
+    script.async = true;
+    script.onload = () => typeof window.heic2any === "function"
+      ? resolve(window.heic2any)
+      : reject(new Error("Libreria HEIC caricata ma non disponibile."));
+    script.onerror = () => reject(new Error("Impossibile caricare il decoder HEIC."));
+    document.head.appendChild(script);
+  }).catch(error => {
+    decoderPromise = null;
+    throw error;
+  });
   return decoderPromise;
 }
 export async function decodeHeicImage(file, status) {
