@@ -110,7 +110,7 @@ test("a shift still in progress does not count its uncompleted variable componen
 test("theoretical overtime value is displayed separately and never added to gross", () => {
   const html = loadForecastHarness({ shifts: [{ id: "candidate", type: "turno", date: "2026-12-10", hours: 200, elapsedHours: 200, variableGross: 0, candidateOvertime: 2 }] });
   assert.ok(html.includes("Straordinario candidato sulle ore trascorse · da verificare</span><b>2.00 h</b>"));
-  assert.ok(html.includes("Valore teorico straordinario candidato · mostrato nella simulazione separata</span><b>24.00 €</b>"));
+  assert.ok(html.includes("Valore teorico straordinario candidato · incluso nel totale simulato</span><b>24.00 €</b>"));
   assert.ok(html.includes("Tariffa oraria teorica straordinario</span><b>12.00 €</b>"));
   assert.ok(html.includes("Lordo maturato fino a oggi</small><b>1577.40 €</b>"));
   assert.ok(html.includes("1553.40 € consolidati + 24.00 € candidato"));
@@ -129,11 +129,18 @@ test("the 60-second refresh and app-return refresh both recalculate the forecast
   assert.ok(index.includes('document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.month===today().slice(0,7)){const list=monthShifts();refreshProgressiveForecast(list,today(),new Date())'));
 });
 
-test("candidate overtime appears in separate gross and net simulation without changing consolidated totals", () => {
+test("candidate overtime is integrated in gross and net simulation without changing consolidated totals", () => {
   const html = loadForecastHarness({ shifts: [{ id: "candidate-separate", type: "turno", date: "2026-12-10", hours: 200, elapsedHours: 200, variableGross: 0, candidateOvertime: 2 }] });
   assert.ok(html.includes("Lordo maturato fino a oggi</small><b>1577.40 €</b>"));
   assert.ok(html.includes("Lordo stimato a fine mese</small><b>1577.40 €</b>"));
   assert.ok(html.includes("1553.40 € consolidati + 24.00 € candidato"));
   assert.ok(html.includes("Netto simulato maturato"));
   assert.ok(!html.includes("Simulazione separata con straordinario candidato"));
+});
+
+test("candidate-inclusive simulated taxes use the same gross as the displayed simulated net", () => {
+  assert.match(index, /moneyLine\('INPS sul maturato · '\+inpsRate\+'%',inpsRate>0&&candidateAccruedGross!==null\?candidateAccruedGross\*inpsRate\/100:null\)/);
+  assert.match(index, /moneyLine\('IRPEF sul maturato · '\+irpefRate\+'%',irpefRate>0&&candidateAccruedGross!==null\?Math\.max\(0,candidateAccruedGross-candidateAccruedGross\*inpsRate\/100\)\*irpefRate\/100:null\)/);
+  assert.match(index, /moneyLine\('INPS a fine mese',inpsRate>0&&candidateProjectedGross!==null\?candidateProjectedGross\*inpsRate\/100:null\)/);
+  assert.match(index, /moneyLine\('IRPEF a fine mese',irpefRate>0&&candidateProjectedGross!==null\?Math\.max\(0,candidateProjectedGross-candidateProjectedGross\*inpsRate\/100\)\*irpefRate\/100:null\)/);
 });

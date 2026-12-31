@@ -3610,7 +3610,7 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
  moneyLine('Ore effettive trascorse',progressHours.toFixed(2)+' h')+
  moneyLine('Ore oltre divisore mensile · non automaticamente retribuite',hoursBeyondMonthlyReference.toFixed(2)+' h')+
  moneyLine('Straordinario candidato sulle ore trascorse · da verificare',progressCandidateOvertime.toFixed(2)+' h')+
- moneyLine('Valore teorico straordinario candidato · mostrato nella simulazione separata',candidateOvertimeValue)+
+ moneyLine('Valore teorico straordinario candidato · incluso nel totale simulato',candidateOvertimeValue)+
  moneyLine('Tariffa oraria teorica straordinario',candidateOvertimeRate>0?eur(candidateOvertimeRate):'non impostata')+
  moneyLine('Quota fissa equivalente maturata',fixedAccrued)+
  moneyLine('Variabili già consolidate',pastVar)+
@@ -3619,10 +3619,10 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
  moneyLine('Riferimento mensile fisso',fixed>0?eur(fixed):'non impostato')+
  moneyLine('Avanzamento quota fissa',fixedAccrued===null?'non calcolabile':(baseReached?'riferimento mensile raggiunto':'in maturazione'))+'</div>'+
  '<div class="forecast-section"><h4>Contributi e imposte stimati</h4>'+
- moneyLine('INPS sul maturato · '+inpsRate+'%',inpsRate>0&&accruedGross!==null?accruedGross*inpsRate/100:null)+
- moneyLine('IRPEF sul maturato · '+irpefRate+'%',irpefRate>0&&accruedGross!==null?Math.max(0,accruedGross-accruedGross*inpsRate/100)*irpefRate/100:null)+
- moneyLine('INPS a fine mese',inpsRate>0&&projectedGross!==null?projectedGross*inpsRate/100:null)+
- moneyLine('IRPEF a fine mese',irpefRate>0&&projectedGross!==null?Math.max(0,projectedGross-projectedGross*inpsRate/100)*irpefRate/100:null)+'</div>'+
+ moneyLine('INPS sul maturato · '+inpsRate+'%',inpsRate>0&&candidateAccruedGross!==null?candidateAccruedGross*inpsRate/100:null)+
+ moneyLine('IRPEF sul maturato · '+irpefRate+'%',irpefRate>0&&candidateAccruedGross!==null?Math.max(0,candidateAccruedGross-candidateAccruedGross*inpsRate/100)*irpefRate/100:null)+
+ moneyLine('INPS a fine mese',inpsRate>0&&candidateProjectedGross!==null?candidateProjectedGross*inpsRate/100:null)+
+ moneyLine('IRPEF a fine mese',irpefRate>0&&candidateProjectedGross!==null?Math.max(0,candidateProjectedGross-candidateProjectedGross*inpsRate/100)*irpefRate/100:null)+'</div>'+
  '<div class="forecast-section"><h4>Trattenute da riconciliare</h4>'+
  '<div class="line"><span>Trattenuta sindacale</span><b>'+unionDescription+'</b></div>'+unknownHtml+'</div>'+
  '<details class="forecast-notes"><summary>Come leggere questa stima</summary><p class="hint">Il maturato usa le ore realmente trascorse (soglia minima 15 minuti). La quota fissa è un equivalente orario sul divisore '+monthlyHours+' e si ferma al riferimento mensile: le ore oltre il divisore sono esposte separatamente e non diventano automaticamente retribuzione aggiuntiva. Lo straordinario candidato è una quantità da verificare, non un importo dovuto. Il valore teorico dello straordinario candidato è incluso nel totale simulato, ma resta distinto nella composizione e non diventa una competenza consolidata finché non viene verificato con lo statino. La proiezione comprende solo i turni futuri già registrati; i buoni pasto restano separati.</p><p class="hint">Il netto è parziale e usa soltanto le aliquote impostate: non comprende trattenute non riconciliate. La simulazione con straordinario candidato è solo indicativa e resta da riconciliare con lo statino. Il dato sindacale storico non viene prorogato né applicato automaticamente a dicembre.</p></details>';
