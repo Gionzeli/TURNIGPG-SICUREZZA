@@ -3549,6 +3549,18 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
  forecast.innerHTML='<h3>Prospetto provvisorio progressivo</h3><p class="hint">Seleziona il mese corrente per vedere il maturato aggiornato. Per i mesi precedenti restano disponibili i documenti archiviati e i dati ufficiali.</p>';
 }else{
  const fixed=Math.max(0,Number(S.params.paga_base)||0)+Math.max(0,Number(S.params.scatti)||0)+Math.max(0,Number(S.params.altre_fisse)||0);
+ const profile=S.profile||{};
+ const contractLevel=String(profile.level||"").toUpperCase().replace(/^LIVELLO\\s*/,"").trim();
+ const contractComponents=profile.ccnl==="HV17"&&profile.section==="vigilanza_armata"&&typeof window.getHv17SalaryComponents==="function"?window.getHv17SalaryComponents({section:"gpg",level:contractLevel,date:S.month+"-01"}):[];
+ const contractBaseComponent=contractComponents.find(item=>item.code==="base_pay"&&item.status==="source_verified");
+ const contractMinimum=Number.isSafeInteger(contractBaseComponent?.amountCents)?contractBaseComponent.amountCents/100:null;
+ const savedBase=Math.max(0,Number(S.params.paga_base)||0);
+ const contractBaseDelta=contractMinimum===null?null:Number((contractMinimum-savedBase).toFixed(2));
+ const contractComparisonHtml=contractMinimum===null?"":'<div class="forecast-section"><h4>Confronto informativo con il minimo HV17</h4>'+
+ '<div class="line"><span>Minimo GPG livello '+esc(contractLevel)+' · competenza '+esc(S.month)+'</span><b>'+contractMinimum.toFixed(2)+' €</b></div>'+
+ '<div class="line"><span>Paga base personale configurata</span><b>'+savedBase.toFixed(2)+' €</b></div>'+
+ '<div class="line"><span>Differenza rispetto al minimo · da verificare</span><b>'+contractBaseDelta.toFixed(2)+' €</b></div>'+
+ '<p class="hint">Confronto informativo basato sulla competenza selezionata. Non modifica la paga base, gli scatti, il lordo maturato o la previsione. Verificare eventuali elementi di assorbibilità e l’inquadramento sul cedolino ufficiale.</p></div>';
  const monthlyHours=Number(S.params.ore_mensili)>0?Number(S.params.ore_mensili):173;
  const actualProgress=L.filter(s=>s.date<=now).map(s=>{const hours=effectiveShiftHours(s,nowDate);return{...s,hours,_breakdown:{totalMinutes:Math.round(hours*60)}}}).filter(s=>s.hours>0);
  const progressHours=actualProgress.reduce((sum,s)=>sum+(Number(s.hours)||0),0);
@@ -3606,7 +3618,7 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
  const futureDays=new Set(future.filter(isWorkEntry).map(s=>s.date)).size;
  forecast.innerHTML='<div class="row sp"><h3>Prospetto provvisorio progressivo</h3><span class="tg">Aggiornato al '+now.split("-").reverse().join("/")+'</span></div>'+
  '<div class="forecast-section"><h4>Risultato fino a oggi e previsione</h4><p class="hint">Il totale lordo comprende le voci consolidate e lo straordinario candidato, evidenziato separatamente nella composizione. La parte candidata è teorica e da verificare con lo statino; il netto è una simulazione.</p><div class="kpis forecast-kpis" style="margin:10px 0"><div class="kpi"><small>Lordo maturato fino a oggi</small><b>'+(candidateAccruedGross===null?'—':eur(candidateAccruedGross))+'</b><small>'+eur(accruedGross||0)+' consolidati + '+eur(candidateOvertimeValue)+' candidato</small></div><div class="kpi"><small>Lordo stimato a fine mese</small><b>'+(candidateProjectedGross===null?'—':eur(candidateProjectedGross))+'</b><small>'+eur(projectedGross||0)+' consolidati + '+eur(candidateOvertimeProjectedValue)+' candidato</small></div><div class="kpi net"><small>Netto simulato maturato</small><b>'+(candidateAccruedNet===null?'—':eur(candidateAccruedNet))+'</b><small>Aliquote stimate, trattenute da verificare</small></div><div class="kpi net"><small>Netto simulato previsto</small><b>'+(candidateProjectedNet===null?'—':eur(candidateProjectedNet))+'</b><small>Aliquote stimate, trattenute da verificare</small></div></div></div>'+
- '<div class="forecast-section"><h4>Come si forma il maturato</h4>'+
+ contractComparisonHtml+ '<div class="forecast-section"><h4>Come si forma il maturato</h4>'+
  moneyLine('Ore effettive trascorse',progressHours.toFixed(2)+' h')+
  moneyLine('Ore oltre divisore mensile · non automaticamente retribuite',hoursBeyondMonthlyReference.toFixed(2)+' h')+
  moneyLine('Straordinario candidato sulle ore trascorse · da verificare',progressCandidateOvertime.toFixed(2)+' h')+
@@ -5421,5 +5433,6 @@ if(!X.onb&&!X.pin)startOnb();
 
 
 
+<script type="module" src="./src/ui/hv17-salary-bridge.mjs"></script>
 </body>
 </html>
