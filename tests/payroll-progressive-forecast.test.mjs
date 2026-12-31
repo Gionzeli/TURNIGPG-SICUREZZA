@@ -103,7 +103,7 @@ test("contract minimum comparison follows the selected competence and never chan
   const eur = value => Number(value).toFixed(2) + " €";
   const esc = value => String(value);
   const run = new Function("$", "S", "X", "monthShifts", "today", "effectiveShiftHours", "dailyOvertimeMap", "calc", "isWorkEntry", "payrollMonthKey", "eur", "esc", "archivedPayrollReferenceItems", "archivedPayrollReferenceMonth", source + "; return refreshProgressiveForecast;")(
-    id => elements[id], S, X, () => [], () => "2026-12-31", effectiveShiftHours, dailyOvertimeMap, calc, isWorkEntry, payrollMonthKey, eur, esc, [], ""
+    id => elements[id], S, X, () => [{ id: "done", type: "turno", date: "2026-12-10", hours: 173, elapsedHours: 173 }], () => "2026-12-31", effectiveShiftHours, dailyOvertimeMap, calc, isWorkEntry, payrollMonthKey, eur, esc, [], ""
   );
   run([], "2026-12-31", new Date("2026-12-31T23:59:59"));
   assert.match(elements.forecast.innerHTML, /Minimo GPG livello 4 · competenza 2026-12/);
