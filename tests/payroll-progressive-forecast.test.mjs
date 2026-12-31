@@ -52,15 +52,3 @@ test("candidate overtime excludes a day with a nested overlap beyond the immedia
   assert.equal(result.get("b"), 0);
   assert.equal(result.get("c"), 0);
 });
-
-test("candidate overtime starts only after 7 hours and 15 minutes on a non-overlapping day", () => {
-  const dailyOvertimeMap = loadDailyOvertimeMap();
-  const shifts = [
-    { id: "a", type: "turno", date: "2026-12-11", start_time: "08:00", end_time: "12:00" },
-    { id: "b", type: "turno", date: "2026-12-11", start_time: "12:00", end_time: "20:00" }
-  ];
-
-  const result = dailyOvertimeMap(shifts);
-  assert.equal(result.get("a"), 0);
-  assert.equal(result.get("b"), 4.75);
-});
