@@ -3419,7 +3419,10 @@ function civilDayPremiumHours(s,worked){
  const [sh,sm]=s.start_time.split(":").map(Number),[eh,em]=s.end_time.split(":").map(Number);
  let duration=eh*60+em-(sh*60+sm);if(duration<=0)duration+=1440;
  if(!Number.isFinite(duration)||duration<=0||duration>1440)return fallback;
- const scale=(worked*60)/duration;let cursor=sh*60+sm,end=cursor+duration,sundayMinutes=0,holidayMinutes=0;
+ let cursor=sh*60+sm;
+ const workedMinutes=Math.min(duration,Math.max(0,Math.floor((Number(worked)||0)*60)));
+ const end=cursor+workedMinutes;
+ let sundayMinutes=0,holidayMinutes=0;
  while(cursor<end){
   const offset=Math.floor(cursor/1440),day=new Date(s.date+"T12:00:00");day.setDate(day.getDate()+offset);
   const iso=day.getFullYear()+"-"+String(day.getMonth()+1).padStart(2,"0")+"-"+String(day.getDate()).padStart(2,"0");
@@ -3428,7 +3431,7 @@ function civilDayPremiumHours(s,worked){
   if(holiday(iso))holidayMinutes+=minutes;
   cursor=next;
  }
- return{sundayHours:sundayMinutes/60*scale,holidayHours:holidayMinutes/60*scale};
+ return{sundayHours:sundayMinutes/60,holidayHours:holidayMinutes/60};
 }
 function calc(list0){const list=mergeTurni(list0);const overtimeByShift=dailyOvertimeMap(list);const p=S.params,fixed=p.paga_base+p.scatti+p.altre_fisse;
 const rate=p.straordinario_ora>0?p.straordinario_ora:(fixed/(p.ore_mensili||173))*(1+p.straordinario_perc/100);
