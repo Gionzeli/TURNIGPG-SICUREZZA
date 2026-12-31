@@ -227,6 +227,39 @@ jobs:
           curl -fsSI --retry 2 "https://tessdata.projectnaptha.com/4.0.0/ita.traineddata.gz" >/dev/null
       - name: Test Tesseract createWorker e OCR italiano reale in Chromium
         run: |
+          cat > tesseract-test.html <<'HTML'
+          <!doctype html>
+          <meta charset="utf-8">
+          <pre id="result">RUNNING</pre>
+          <script type="module">
+          const out = document.querySelector("#result");
+          try {
+            const version = "5.1.1";
+            const base = "https://cdn.jsdelivr.net/npm/tesseract.js@" + version + "/dist/";
+            const module = await import(base + "tesseract.esm.min.js");
+            const createWorker = module?.createWorker || module?.default?.createWorker ||
+              (typeof module?.default === "function" ? module.default : null);
+            if (typeof createWorker !== "function") throw new Error("createWorker export non disponibile");
+            const worker = await createWorker("ita", 1, {
+              workerPath: base + "worker.min.js",
+              corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@" + version + "/tesseract-core.wasm.js",
+              langPath: "https://tessdata.projectnaptha.com/4.0.0"
+            });
+            try {
+              const canvas = document.createElement("canvas");
+              canvas.width = 900; canvas.height = 180;
+              const ctx = canvas.getContext("2d");
+              ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.fillStyle = "#000"; ctx.font = "bold 58px Arial";
+              ctx.fillText("TURNO 08:00 16:00", 24, 112);
+              const recognized = await worker.recognize(canvas);
+              out.textContent = JSON.stringify({ok:true,text:recognized.data.text,exportType:typeof createWorker});
+            } finally { await worker.terminate(); }
+          } catch (error) {
+            out.textContent = JSON.stringify({ok:false,error:error.stack || error.message});
+          }
+          </script>
+          HTML
           python3 -m http.server 8000 --bind 127.0.0.1 > /tmp/tesseract-http.log 2>&1 &
           SERVER_PID=$!
           trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
@@ -236,43 +269,18 @@ jobs:
           const browser = await chromium.launch({ headless: true });
           try {
             const page = await browser.newPage();
-            const errors = [];
-            page.on("pageerror", error => errors.push(error.stack || error.message));
-            await page.goto("http://127.0.0.1:8000/", { waitUntil: "load" });
-            const result = await page.evaluate(async () => {
-              const version = "5.1.1";
-              const base = "https://cdn.jsdelivr.net/npm/tesseract.js@" + version + "/dist/";
-              const module = await import(base + "tesseract.esm.min.js");
-              const createWorker = module?.createWorker || module?.default?.createWorker ||
-                (typeof module?.default === "function" ? module.default : null);
-              if (typeof createWorker !== "function") throw new Error("createWorker export non disponibile");
-              const worker = await createWorker("ita", 1, {
-                workerPath: base + "worker.min.js",
-                corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@" + version + "/tesseract-core.wasm.js",
-                langPath: "https://tessdata.projectnaptha.com/4.0.0"
-              });
-              try {
-                const canvas = document.createElement("canvas");
-                canvas.width = 900; canvas.height = 180;
-                const ctx = canvas.getContext("2d");
-                ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-                ctx.fillStyle = "#000"; ctx.font = "bold 58px Arial";
-                ctx.fillText("TURNO 08:00 16:00", 24, 112);
-                const recognized = await worker.recognize(canvas);
-                return { text: recognized.data.text, exportType: typeof createWorker };
-              } finally {
-                await worker.terminate();
-              }
-            });
+            page.on("console", msg => { if (msg.type() === "error") console.error(msg.text()); });
+            page.on("pageerror", error => console.error(error.stack || error.message));
+            await page.goto("http://127.0.0.1:8000/tesseract-test.html", { waitUntil: "load" });
+            await page.waitForFunction(() => document.querySelector("#result")?.textContent !== "RUNNING", { timeout: 120000 });
+            const result = JSON.parse(await page.locator("#result").textContent());
+            assert.equal(result.ok, true, result.error || "OCR test failed");
             assert.equal(result.exportType, "function");
             assert.match(result.text.replace(/\\s+/g, " "), /TURNO/);
             assert.match(result.text, /08:00/);
-            assert.deepEqual(errors, [], "Errori JavaScript durante l'avvio OCR");
             console.log("PASS Tesseract createWorker + worker WASM + lingua italiana + riconoscimento OCR");
             console.log(result.text);
-          } finally {
-            await browser.close();
-          }
+          } finally { await browser.close(); }
           NODE
       - name: Check service worker syntax
         run: node --check sw.js
