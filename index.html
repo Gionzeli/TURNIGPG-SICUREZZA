@@ -3138,11 +3138,11 @@ main[id="pg_paga"] #payrollStatement .kpi.net :is(h1,h2,h3,h4,strong,b,small){co
 <div id="mbar" class="row sp wrap" hidden><div><div class="hint">I tuoi turni</div><h1 id="mlabel"></h1></div><div class="row noprint"><button id="calendarBatch" type="button" class="pri">Trasferisci al calendario</button><button id="prev" aria-label="Mese precedente">‹</button><button id="next" aria-label="Mese successivo">›</button><button id="print">Stampa / PDF</button></div></div>
 <main id="pg_home" hidden></main>
 <main id="pg_turni" hidden>
-  <section class="page-intro"><h1>I miei turni</h1><p class="hint">Calendario, importazione dei PDF e gestione delle giornate di servizio.</p></section>
+  <section class="page-intro"><h1>I miei turni</h1><p class="hint">Calendario, importazione di PDF e screenshot e gestione delle giornate di servizio.</p></section>
   <details class="card fold" id="cal"></details>
   <section class="card noprint" id="homeTurniReader">
     <h3>Leggi i turni</h3>
-    <p class="hint">Carica il PDF dei turni. La lettura avviene sul dispositivo e i dati vengono mostrati in anteprima prima del salvataggio.</p>
+    <p class="hint">Carica il PDF o uno screenshot dei turni. La lettura avviene sul dispositivo e i dati vengono mostrati in anteprima prima del salvataggio.</p>
     <div class="row"><button class="pri" id="ait" type="button">Leggi turni</button><span class="tg w" id="aistatHome">Lettore locale pronto</span></div>
     <p class="hint" id="aistHome" aria-live="polite"></p>
   </section>
@@ -3972,7 +3972,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.857":"./shift-document-reader.js?v=3.857-progressive-payroll-1");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.857":"./shift-document-reader.js?v=3.857-turni-image-copy-1");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   fase="riconoscimento locale e preparazione anteprima";
   let o;
@@ -5395,7 +5395,7 @@ if(!X.onb&&!X.pin)startOnb();
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
 <script type="module" src="src/ui/tax-assistant-page.js?v=4"></script>
 <!-- Registrazione PWA allineata alla revisione dichiarata in sw.js e nelle pagine installer. -->
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.857-progressive-payroll-1").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.857-turni-image-copy-1").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
