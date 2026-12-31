@@ -83,3 +83,54 @@ test("gli allegati restano separati tra account, i backup sono vincolati all'UID
     await browser.close();
   }
 });
+
+test("il ripristino non sovrascrive collisioni e il rollback rimuove soltanto gli allegati creati", async () => {
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    await page.goto("http://127.0.0.1:8000/", { waitUntil: "domcontentloaded" });
+    const result = await page.evaluate(async () => {
+      const store = await import("/src/storage/skill-document-store.mjs");
+      const toBackup = async (id, text) => {
+        const bytes = new TextEncoder().encode(text);
+        let binary = "";
+        for (const byte of bytes) binary += String.fromCharCode(byte);
+        return { id, ownerId: "restore-safety", name: id + ".pdf", type: "application/pdf", size: bytes.length, data: btoa(binary) };
+      };
+      await store.saveSkillDocument("restore-safety", "collision", new File(["original"], "collision.pdf", { type: "application/pdf" }));
+      let collisionRejected = false;
+      try { await store.restoreSkillDocuments("restore-safety", [await toBackup("collision", "different")]); }
+      catch (error) { collisionRejected = /nessun documento è stato sovrascritto/.test(error.message); }
+      const original = await store.getSkillDocument("restore-safety", "collision");
+      const inserted = await store.restoreSkillDocuments("restore-safety", [await toBackup("new-attachment", "new bytes")]);
+      const insertedRecord = await store.getSkillDocument("restore-safety", "new-attachment");
+      const removed = await store.removeRestoredSkillDocuments("restore-safety", inserted.created);
+      const afterRollback = await store.getSkillDocument("restore-safety", "new-attachment");
+      const retained = await store.restoreSkillDocuments("restore-safety", [await toBackup("keep-attachment", "keep bytes")]);
+      const keepResult = await store.removeRestoredSkillDocuments("restore-safety", retained.created, ["keep-attachment"]);
+      const kept = await store.getSkillDocument("restore-safety", "keep-attachment");
+      await store.deleteSkillDocument("restore-safety", "collision");
+      await store.deleteSkillDocument("restore-safety", "keep-attachment");
+      return {
+        collisionRejected,
+        originalText: await original.blob.text(),
+        insertedCreated: inserted.created.length,
+        insertedText: await insertedRecord.blob.text(),
+        removed,
+        removedAfterRollback: afterRollback == null,
+        keepResult,
+        keptText: await kept.blob.text()
+      };
+    });
+    assert.equal(result.collisionRejected, true);
+    assert.equal(result.originalText, "original");
+    assert.equal(result.insertedCreated, 1);
+    assert.equal(result.insertedText, "new bytes");
+    assert.equal(result.removed, 1);
+    assert.equal(result.removedAfterRollback, true);
+    assert.equal(result.keepResult, 0);
+    assert.equal(result.keptText, "keep bytes");
+  } finally {
+    await browser.close();
+  }
+});
