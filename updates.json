@@ -1,5 +1,11 @@
 [
   {
+    "v": "3.857",
+    "d": "2026-12-31",
+    "t": "Nuova icona della tua mansione",
+    "b": "Aggiunte le pagine dedicate per installare Turni GPG, Turni Sicurezza e Turni Portierato con l’icona corretta della mansione. Dopo aver verificato la nuova icona nella schermata Home, è possibile rimuovere quella precedente. I dati locali, i turni e i documenti restano invariati."
+  },
+  {
     "v": "3.856",
     "d": "2026-12-29",
     "t": "Rese persistenti le frecce di navigazione dei cedolini",
