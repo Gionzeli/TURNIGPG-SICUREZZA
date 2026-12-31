@@ -205,10 +205,14 @@ async function extractDocumentText(file, status) {
   const name = String(file.name || "").toLowerCase();
   const isPdf = file.type === "application/pdf" || name.endsWith(".pdf");
   if (!isPdf) {
-    if (!/^image\/(jpeg|png|webp)$/i.test(file.type || "") && !/\.(jpe?g|png|webp)$/i.test(name)) {
-      throw new Error("Formato non supportato: scegli un PDF, JPG, PNG o WEBP.");
+    const isHeic = /\.(heic|heif)$/i.test(name) || /image\/(heic|heif|heic-sequence|heif-sequence)/i.test(file.type || "");
+    if (!isHeic && !/^image\/(jpeg|png|webp)$/i.test(file.type || "") && !/\.(jpe?g|png|webp)$/i.test(name)) {
+      throw new Error("Formato non supportato: scegli un PDF, JPG, PNG, WEBP, HEIC o HEIF.");
     }
-    const detailed = await recognizeImageDetailed(file, status);
+    // La conversione riguarda esclusivamente immagini HEIC/HEIF. Il ramo PDF sottostante
+    // resta invariato e continua a usare la scansione PDF già presente.
+    const imageSource = isHeic ? await (await import("./heic-image-decoder.js")).decodeHeicImage(file, status) : file;
+    const detailed = await recognizeImageDetailed(imageSource, status);
     const text = detailed.text;
     if (text.trim().length < 8) throw new Error("Non riesco a leggere il testo dell'immagine. Prova con una scansione più nitida.");
     const words = detailed.imageWidth > 0 && detailed.imageHeight > 0
