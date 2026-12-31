@@ -112,8 +112,9 @@ test("theoretical overtime value is displayed separately and never added to gros
   assert.ok(html.includes("Straordinario candidato sulle ore trascorse · da verificare</span><b>2.00 h</b>"));
   assert.ok(html.includes("Valore teorico straordinario candidato · mostrato nella simulazione separata</span><b>24.00 €</b>"));
   assert.ok(html.includes("Tariffa oraria teorica straordinario</span><b>12.00 €</b>"));
-  assert.ok(html.includes("Lordo maturato fino a oggi</small><b>1553.40 €</b>"));
-  assert.ok(html.includes("non modifica il lordo consolidato né il relativo netto"));
+  assert.ok(html.includes("Lordo maturato fino a oggi</small><b>1577.40 €</b>"));
+  assert.ok(html.includes("1553.40 € consolidati + 24.00 € candidato"));
+  assert.ok(html.includes("non diventa una competenza consolidata finché non viene verificato"));
 });
 
 test("hours beyond the monthly divisor do not increase capped fixed gross by themselves", () => {
@@ -130,9 +131,9 @@ test("the 60-second refresh and app-return refresh both recalculate the forecast
 
 test("candidate overtime appears in separate gross and net simulation without changing consolidated totals", () => {
   const html = loadForecastHarness({ shifts: [{ id: "candidate-separate", type: "turno", date: "2026-12-10", hours: 200, elapsedHours: 200, variableGross: 0, candidateOvertime: 2 }] });
-  assert.ok(html.includes("Lordo maturato fino a oggi</small><b>1553.40 €</b>"));
-  assert.ok(html.includes("Lordo maturato + candidato</small><b>1577.40 €</b>"));
-  assert.ok(html.includes("Lordo previsto + candidato</small><b>1577.40 €</b>"));
+  assert.ok(html.includes("Lordo maturato fino a oggi</small><b>1577.40 €</b>"));
+  assert.ok(html.includes("Lordo stimato a fine mese</small><b>1577.40 €</b>"));
+  assert.ok(html.includes("1553.40 € consolidati + 24.00 € candidato"));
   assert.ok(html.includes("Netto simulato maturato"));
-  assert.ok(html.includes("Simulazione separata con straordinario candidato"));
+  assert.ok(!html.includes("Simulazione separata con straordinario candidato"));
 });
