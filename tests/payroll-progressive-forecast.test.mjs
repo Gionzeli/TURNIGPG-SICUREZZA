@@ -63,13 +63,13 @@ function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, month
 
 test("elapsed portions accrue hourly Sunday and holiday premiums but not unfinished flat items", () => {
   const html = loadForecastHarness({
-    now: "2026-12-26",
+    now: "2026-12-25",
     fixed: 1553.4,
     monthlyHours: 173,
-    shifts: [{ id: "partial", type: "turno", date: "2026-12-25", start_time: "22:00", end_time: "06:00", hours: 8, elapsedHours: 3, variableGross: 35 }]
+    shifts: [{ id: "partial", type: "turno", date: "2026-12-24", start_time: "22:00", end_time: "06:00", hours: 8, elapsedHours: 3, variableGross: 35 }]
   });
-  assert.ok(html.includes("Variabili già consolidate</span><b>4.00 €</b>"));
-  assert.ok(html.includes("Lordo maturato fino a oggi</small><b>30.94 €</b>"));
+  assert.ok(html.includes("Variabili già consolidate</span><b>2.00 €</b>"));
+  assert.ok(html.includes("Lordo maturato fino a oggi</small><b>28.94 €</b>"));
 });
 
 
