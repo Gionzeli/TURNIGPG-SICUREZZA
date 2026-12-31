@@ -184,6 +184,60 @@ async function recognizeImageDetailed(source, status) {
 async function recognizeImage(source, status) {
   return (await recognizeImageDetailed(source, status)).text;
 }
+// Per le immagini dei turni prova prima l'orientamento originale. Solo se non
+// emergono almeno due turni completi tenta le rotazioni; il PDF segue il suo
+// percorso storico e non viene coinvolto da questa funzione.
+function rotateImageForOcr(source, degrees) {
+  const width = Number(source?.naturalWidth || source?.videoWidth || source?.width || 0);
+  const height = Number(source?.naturalHeight || source?.videoHeight || source?.height || 0);
+  if (!width || !height) throw new Error("Dimensioni immagine non disponibili per la rotazione OCR.");
+  const quarterTurn = degrees === 90 || degrees === 270;
+  const canvas = document.createElement("canvas");
+  canvas.width = quarterTurn ? height : width;
+  canvas.height = quarterTurn ? width : height;
+  const context = canvas.getContext("2d", { alpha: false });
+  context.translate(canvas.width / 2, canvas.height / 2);
+  context.rotate(degrees * Math.PI / 180);
+  context.drawImage(source, -width / 2, -height / 2, width, height);
+  return canvas;
+}
+function scoreRecognizedShiftText(text) {
+  const shifts = parseShiftCandidates(String(text || ""));
+  const complete = shifts.filter(item => item.type === "turno" && item.date &&
+    item.start_time && item.end_time && item.post).length;
+  return { complete, total: shifts.length };
+}
+async function recognizeShiftImageWithOrientation(source, status) {
+  const original = await recognizeImageDetailed(source, status);
+  const originalScore = scoreRecognizedShiftText(original.text);
+  if (originalScore.complete >= 2) return original;
+  let best = original, bestScore = originalScore;
+  for (const degrees of [90, 270]) {
+    status && (status.textContent = "OCR turni: controllo automatico orientamento " + degrees + "°…");
+    const rotated = rotateImageForOcr(source, degrees);
+    try {
+      const candidate = await recognizeImageDetailed(rotated, status);
+      const score = scoreRecognizedShiftText(candidate.text);
+      if (score.complete > bestScore.complete ||
+          (score.complete === bestScore.complete && score.total > bestScore.total)) {
+        if (best.ocrCanvas) {
+          best.ocrCanvas.width = 0;
+          best.ocrCanvas.height = 0;
+        }
+        best = { ...candidate, ocrCanvas: rotated, orientationDegrees: degrees };
+        bestScore = score;
+      } else {
+        rotated.width = 0;
+        rotated.height = 0;
+      }
+    } catch (error) {
+      rotated.width = 0;
+      rotated.height = 0;
+      throw error;
+    }
+  }
+  return best;
+}
 function expandClippedPdfPageBoxes(input) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   let source = "";
@@ -212,7 +266,7 @@ function expandClippedPdfPageBoxes(input) {
   for (let i = 0; i < repaired.length; i++) output[i] = repaired.charCodeAt(i) & 255;
   return output;
 }
-async function extractDocumentText(file, status) {
+async function extractDocumentText(file, status, kind) {
   const name = String(file.name || "").toLowerCase();
   const isPdf = file.type === "application/pdf" || name.endsWith(".pdf");
   if (!isPdf) {
@@ -223,7 +277,9 @@ async function extractDocumentText(file, status) {
     // La conversione riguarda esclusivamente immagini HEIC/HEIF. Il ramo PDF sottostante
     // resta invariato e continua a usare la scansione PDF già presente.
     const imageSource = isHeic ? await (await import("./heic-image-decoder.js")).decodeHeicImage(file, status) : file;
-    const detailed = await recognizeImageDetailed(imageSource, status);
+    const detailed = kind === "s"
+      ? await recognizeShiftImageWithOrientation(imageSource, status)
+      : await recognizeImageDetailed(imageSource, status);
     const text = detailed.text;
     if (text.trim().length < 8) throw new Error("Non riesco a leggere il testo dell'immagine. Prova con una scansione più nitida.");
     const words = detailed.imageWidth > 0 && detailed.imageHeight > 0
@@ -234,6 +290,7 @@ async function extractDocumentText(file, status) {
       imageWidth: detailed.imageWidth, imageHeight: detailed.imageHeight,
       words: addNormalizedOcrCoordinates(words, detailed.imageWidth, detailed.imageHeight)
     } : null;
+    if (detailed.ocrCanvas) { detailed.ocrCanvas.width = 0; detailed.ocrCanvas.height = 0; }
     return { text, pages: 1, source: "OCR locale", ...(layout ? { ocrLayoutPages: [layout] } : {}) };
   }
   if (file.size > 25 * 1024 * 1024) throw new Error("PDF troppo grande: limite di 25 MB.");
@@ -551,7 +608,7 @@ function parsePayroll(text) {
 }
 export async function readLocalDocument(file, kind, status) {
   if (!(file instanceof Blob) || !file.size) throw new Error("Documento vuoto o non valido.");
-  const extracted = await extractDocumentText(file,status);
+  const extracted = await extractDocumentText(file,status,kind);
   status && (status.textContent = "Testo estratto localmente: riconoscimento dei campi…");
   if (kind === "s") {
     const shifts = classifyGpgRestDays(parseShiftCandidates(extracted.text, extracted.rawText || ""));
