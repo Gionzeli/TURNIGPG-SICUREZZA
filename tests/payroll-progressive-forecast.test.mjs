@@ -30,14 +30,14 @@ test("candidate overtime excludes a day with nested overlapping shifts", () => {
 });
 
 
-function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, monthlyHours = 173, inpsRate = 0, irpefRate = 0 }) {
+function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, monthlyHours = 173 }) {
   const start = index.indexOf("function refreshProgressiveForecast(");
   assert.notEqual(start, -1, "refreshProgressiveForecast must exist");
   const end = index.indexOf("\\nfunction ", start + 10);
   assert.notEqual(end, -1, "forecast function boundary must be identifiable");
   const source = index.slice(start, end);
   const elements = { forecast: { hidden: true, innerHTML: "" } };
-  const S = { month: now.slice(0, 7), params: { paga_base: fixed, scatti: 0, altre_fisse: 0, ore_mensili: monthlyHours, inps_rate: inpsRate, irpef_rate: irpefRate }, profile: {} };
+  const S = { month: now.slice(0, 7), params: { paga_base: fixed, scatti: 0, altre_fisse: 0, ore_mensili: monthlyHours, inps_rate: 0, irpef_rate: 0 }, profile: {} };
   const X = { role: "gpg", payrollItems: [], payrollItemsMeta: {} };
   const calc = list => ({ fixed, gross: fixed + list.reduce((sum, shift) => sum + (Number(shift.variableGross) || 0), 0) });
   const effectiveShiftHours = shift => Number(shift.elapsedHours) || 0;
@@ -57,24 +57,24 @@ function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, month
 
 test("a completed shift with a recognized variable increases accrued gross", () => {
   const html = loadForecastHarness({ shifts: [{ id: "done", type: "turno", date: "2026-12-10", hours: 200, elapsedHours: 200, variableGross: 25 }] });
-  assert.match(html, /Variabili già consolidate<\\/span><b>25\\.00 €<\\/b>/);
-  assert.match(html, /Lordo maturato fino a oggi<\\/small><b>1578\\.40 €<\\/b>/);
+  assert.ok(html.includes("Variabili già consolidate</span><b>25.00 €</b>"));
+  assert.ok(html.includes("Lordo maturato fino a oggi</small><b>1578.40 €</b>"));
 });
 
 test("a shift still in progress does not count its uncompleted variable component", () => {
   const html = loadForecastHarness({ shifts: [{ id: "running", type: "turno", date: "2026-12-31", hours: 8, elapsedHours: 3, variableGross: 25 }] });
-  assert.match(html, /Variabili già consolidate<\\/span><b>0\\.00 €<\\/b>/);
-  assert.match(html, /Lordo maturato fino a oggi<\\/small><b>26\\.94 €<\\/b>/);
+  assert.ok(html.includes("Variabili già consolidate</span><b>0.00 €</b>"));
+  assert.ok(html.includes("Lordo maturato fino a oggi</small><b>26.94 €</b>"));
 });
 
 test("hours beyond the monthly divisor do not increase capped fixed gross by themselves", () => {
   const html = loadForecastHarness({ shifts: [{ id: "long-month", type: "turno", date: "2026-12-31", hours: 200, elapsedHours: 200, variableGross: 0 }] });
-  assert.match(html, /Ore oltre divisore mensile · non automaticamente retribuite<\\/span><b>27\\.00 h<\\/b>/);
-  assert.match(html, /Variabili già consolidate<\\/span><b>0\\.00 €<\\/b>/);
-  assert.match(html, /Lordo maturato fino a oggi<\\/small><b>1553\\.40 €<\\/b>/);
+  assert.ok(html.includes("Ore oltre divisore mensile · non automaticamente retribuite</span><b>27.00 h</b>"));
+  assert.ok(html.includes("Variabili già consolidate</span><b>0.00 €</b>"));
+  assert.ok(html.includes("Lordo maturato fino a oggi</small><b>1553.40 €</b>"));
 });
 
 test("the 60-second refresh and app-return refresh both recalculate the forecast", () => {
-  assert.match(index, /setInterval\\(\\(\\)=>\\{if\\(!document\\.hidden&&S\\.month===today\\(\\)\\.slice\\(0,7)\\)\\{const list=monthShifts\\(\\);refreshProgressiveForecast\\(list,today\\(\\),new Date\\(\\)\\)/);
-  assert.match(index, /document\\.addEventListener\\("visibilitychange",\\(\\)=>\\{if\\(!document\\.hidden&&S\\.month===today\\(\\)\\.slice\\(0,7)\\)\\{const list=monthShifts\\(\\);refreshProgressiveForecast\\(list,today\\(\\),new Date\\(\\)\\)/);
+  assert.ok(index.includes("setInterval(()=>{if(!document.hidden&&S.month===today().slice(0,7)){const list=monthShifts();refreshProgressiveForecast(list,today(),new Date())"));
+  assert.ok(index.includes('document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.month===today().slice(0,7)){const list=monthShifts();refreshProgressiveForecast(list,today(),new Date())'));
 });
