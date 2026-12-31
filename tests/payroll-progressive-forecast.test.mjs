@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { getHv17SalaryComponents } from "../src/core/payroll/hv17-salary-tables.mjs";
 
 const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
@@ -48,8 +49,8 @@ function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, pagaB
   const esc = value => String(value);
   const archivedPayrollReferenceItems = [];
   const archivedPayrollReferenceMonth = "";
-  const run = new Function("$", "S", "X", "monthShifts", "today", "effectiveShiftHours", "dailyOvertimeMap", "calc", "isWorkEntry", "payrollMonthKey", "eur", "esc", "archivedPayrollReferenceItems", "archivedPayrollReferenceMonth", source + "; return refreshProgressiveForecast;")(
-    id => elements[id], S, X, () => shifts, () => now, effectiveShiftHours, dailyOvertimeMap, calc, isWorkEntry, payrollMonthKey, eur, esc, archivedPayrollReferenceItems, archivedPayrollReferenceMonth
+  const run = new Function("window", "$", "S", "X", "monthShifts", "today", "effectiveShiftHours", "dailyOvertimeMap", "calc", "isWorkEntry", "payrollMonthKey", "eur", "esc", "archivedPayrollReferenceItems", "archivedPayrollReferenceMonth", source + "; return refreshProgressiveForecast;")(
+    { getHv17SalaryComponents }, id => elements[id], S, X, () => shifts, () => now, effectiveShiftHours, dailyOvertimeMap, calc, isWorkEntry, payrollMonthKey, eur, esc, archivedPayrollReferenceItems, archivedPayrollReferenceMonth
   );
   run(shifts, now, new Date(now + "T23:59:59"));
   return elements.forecast.innerHTML;
