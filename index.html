@@ -3963,7 +3963,7 @@ async function aiImport(kind,f,st){
  try{
   if(aiBadge){aiBadge.textContent="Lettura locale in corso…";aiBadge.className="tg w"}
   if($("aidiag"))$("aidiag").remove();
-  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.857":"./shift-document-reader.js?v=3.857");
+  const localModule=await import(kind==="p"?"./local-document-reader.js?v=3.857":"./shift-document-reader.js?v=3.857-ocr-fix-1");
   lastLocalDocumentResult=await localModule.readLocalDocument(f,kind==="p"?"p":"s",st);
   fase="riconoscimento locale e preparazione anteprima";
   let o;
@@ -5386,7 +5386,7 @@ if(!X.onb&&!X.pin)startOnb();
 <script type="module" src="src/ui/legacy-migration-page.js?v=2"></script>
 <script type="module" src="src/ui/tax-assistant-page.js?v=4"></script>
 <!-- Registrazione PWA allineata alla revisione dichiarata in sw.js e nelle pagine installer. -->
-<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.857-help-only-2").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
+<script>if("serviceWorker"in navigator&&/^https?:/.test(location.protocol)){let swReloading=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(swReloading)return;swReloading=true;location.reload()});window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js?v=turnigpg-tg-v3.857-ocr-fix-1").then(r=>{r.update().catch(()=>{})}).catch(()=>{})})}</script>
 
 
 
