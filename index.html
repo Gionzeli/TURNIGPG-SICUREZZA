@@ -3553,8 +3553,11 @@ if(!isCurrent){
 }else{
  const fixed=Math.max(0,Number(S.params.paga_base)||0)+Math.max(0,Number(S.params.scatti)||0)+Math.max(0,Number(S.params.altre_fisse)||0);
  const monthlyHours=Number(S.params.ore_mensili)>0?Number(S.params.ore_mensili):173;
- const actualProgress=L.filter(s=>s.date<=now).map(s=>({...s,hours:effectiveShiftHours(s,nowDate)})).filter(s=>s.hours>0);
+ const actualProgress=L.filter(s=>s.date<=now).map(s=>{const hours=effectiveShiftHours(s,nowDate);return{...s,hours,_breakdown:{totalMinutes:Math.round(hours*60)}}}).filter(s=>s.hours>0);
  const progressHours=actualProgress.reduce((sum,s)=>sum+(Number(s.hours)||0),0);
+ const hoursBeyondMonthlyReference=Math.max(0,Number((progressHours-monthlyHours).toFixed(2)));
+ const progressOvertimeByShift=dailyOvertimeMap(actualProgress);
+ const progressCandidateOvertime=[...progressOvertimeByShift.values()].reduce((sum,value)=>sum+(Number(value)||0),0);
  const completed=L.filter(s=>s.date<=now).filter(s=>{const elapsedHours=effectiveShiftHours(s,nowDate),plannedHours=Math.max(0,Number(s.hours)||0);return elapsedHours>0&&elapsedHours>=plannedHours-0.01;}).map(s=>({...s,hours:effectiveShiftHours(s,nowDate)}));
  const future=L.filter(s=>s.date>now);
  const completedCalc=calc(completed),futureCalc=calc(future);
@@ -3595,6 +3598,8 @@ if(!isCurrent){
  '<div class="forecast-section"><h4>Risultato fino a oggi e previsione</h4><div class="kpis forecast-kpis" style="margin:10px 0"><div class="kpi"><small>Lordo maturato fino a oggi</small><b>'+(accruedGross===null?'—':eur(accruedGross))+'</b><small>Ore effettive e voci consolidate</small></div><div class="kpi"><small>Lordo stimato a fine mese</small><b>'+(projectedGross===null?'—':eur(projectedGross))+'</b><small>Fisso + turni registrati</small></div><div class="kpi net"><small>Netto parziale maturato</small><b>'+(accruedNet===null?'—':eur(accruedNet))+'</b><small>'+(ratesReady?'Prima delle trattenute da verificare':'Aliquote INPS/IRPEF da impostare')+'</small></div><div class="kpi net"><small>Netto parziale previsto</small><b>'+(projectedNet===null?'—':eur(projectedNet))+'</b><small>'+(ratesReady?'Prima delle trattenute da verificare':'Aliquote INPS/IRPEF da impostare')+'</small></div></div></div>'+
  '<div class="forecast-section"><h4>Come si forma il maturato</h4>'+
  moneyLine('Ore effettive trascorse',progressHours.toFixed(2)+' h')+
+ moneyLine('Ore oltre divisore mensile · non automaticamente retribuite',hoursBeyondMonthlyReference.toFixed(2)+' h')+
+ moneyLine('Straordinario candidato sulle ore trascorse · da verificare',progressCandidateOvertime.toFixed(2)+' h')+
  moneyLine('Quota fissa equivalente maturata',fixedAccrued)+
  moneyLine('Variabili già consolidate',pastVar)+
  moneyLine('Variabili da turni futuri registrati',futureVar)+
@@ -3608,7 +3613,7 @@ if(!isCurrent){
  moneyLine('IRPEF a fine mese',irpefRate>0&&projectedGross!==null?Math.max(0,projectedGross-projectedGross*inpsRate/100)*irpefRate/100:null)+'</div>'+
  '<div class="forecast-section"><h4>Trattenute da riconciliare</h4>'+
  '<div class="line"><span>Trattenuta sindacale</span><b>'+unionDescription+'</b></div>'+unknownHtml+'</div>'+
- '<details class="forecast-notes"><summary>Come leggere questa stima</summary><p class="hint">Il maturato usa le ore realmente trascorse (soglia minima 15 minuti); la quota fissa è un equivalente orario sul divisore '+monthlyHours+' e non sostituisce il cedolino. La proiezione comprende solo i turni futuri già registrati: non inventa giornate o straordinari. I buoni pasto restano separati.</p><p class="hint">Il netto è parziale e usa soltanto le aliquote impostate: non comprende trattenute non riconciliate. Lo straordinario resta escluso finché non viene riconciliato con lo statino. Il dato sindacale storico non viene prorogato né applicato automaticamente a dicembre.</p></details>';
+ '<details class="forecast-notes"><summary>Come leggere questa stima</summary><p class="hint">Il maturato usa le ore realmente trascorse (soglia minima 15 minuti). La quota fissa è un equivalente orario sul divisore '+monthlyHours+' e si ferma al riferimento mensile: le ore oltre il divisore sono esposte separatamente e non diventano automaticamente retribuzione aggiuntiva. Lo straordinario candidato è una quantità da verificare, non un importo dovuto. La proiezione comprende solo i turni futuri già registrati; i buoni pasto restano separati.</p><p class="hint">Il netto è parziale e usa soltanto le aliquote impostate: non comprende trattenute non riconciliate. Lo straordinario resta escluso finché non viene riconciliato con lo statino. Il dato sindacale storico non viene prorogato né applicato automaticamente a dicembre.</p></details>';
 }
 $("kpis").innerHTML=`<div class="kpi"><small>Ore</small><b>${r.h.toFixed(1)}h</b><small>${r.h.toFixed(2)}h lavorate · straordinario da riconciliare con lo statino</small></div><div class="kpi"><small>Lordo stimato sui turni inseriti</small><b>${eur(r.gross)}</b></div><div class="kpi"><small>Trattenute</small><b class="neg">${eur(r.ded)}</b></div><div class="kpi net"><small>${r.net==null?"Netto non determinabile":"Netto stimato sui turni inseriti"}</small><b>${Number(S.params.altre_trattenute||0)>0?"—":(r.net==null?"—":eur(r.net))}</b></div>`;
 const ln=(a,b,n)=>`<div class="line${n?" neg":""}"><span>${a}</span><span>${n?"−":""}${eur(b)}</span></div>`;
