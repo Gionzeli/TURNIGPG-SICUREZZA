@@ -3547,7 +3547,7 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
 }else{
  const fixed=Math.max(0,Number(S.params.paga_base)||0)+Math.max(0,Number(S.params.scatti)||0)+Math.max(0,Number(S.params.altre_fisse)||0);
  const profile=S.profile||{};
- const contractLevel=String(profile.level||"").toUpperCase().replace(/^LIVELLO\\s*/,"").trim();
+ const contractLevel=String(profile.level||"").toUpperCase().replace(/^LIVELLO\s*/,"").trim();
  const gpgBaseRows=[
   {from:"2025-12",values:{Q:2222.60,"1":1914.03,"2":1788.95,"3":1591.31,"4":1418.88,"5":1346.73,"6":1246.73}},
   {from:"2026-04",values:{Q:2319.03,"1":1992.60,"2":1860.38,"3":1651.31,"4":1468.88,"5":1393.87,"6":1293.87}},
@@ -3609,7 +3609,8 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
  const futureDays=new Set(future.filter(isWorkEntry).map(s=>s.date)).size;
  forecast.innerHTML='<div class="row sp"><h3>Prospetto provvisorio progressivo</h3><span class="tg">Aggiornato al '+now.split("-").reverse().join("/")+'</span></div>'+
  '<div class="forecast-section"><h4>Risultato fino a oggi e previsione</h4><div class="kpis forecast-kpis" style="margin:10px 0"><div class="kpi"><small>Lordo maturato fino a oggi</small><b>'+(accruedGross===null?'—':eur(accruedGross))+'</b><small>Ore effettive e voci consolidate</small></div><div class="kpi"><small>Lordo stimato a fine mese</small><b>'+(projectedGross===null?'—':eur(projectedGross))+'</b><small>Fisso + turni registrati</small></div><div class="kpi net"><small>Netto parziale maturato</small><b>'+(accruedNet===null?'—':eur(accruedNet))+'</b><small>'+(ratesReady?'Prima delle trattenute da verificare':'Aliquote INPS/IRPEF da impostare')+'</small></div><div class="kpi net"><small>Netto parziale previsto</small><b>'+(projectedNet===null?'—':eur(projectedNet))+'</b><small>'+(ratesReady?'Prima delle trattenute da verificare':'Aliquote INPS/IRPEF da impostare')+'</small></div></div></div>'+
- contractComparisonHtml+\n '<div class="forecast-section"><h4>Come si forma il maturato</h4>'+
+ contractComparisonHtml+
+ '<div class="forecast-section"><h4>Come si forma il maturato</h4>'+
  moneyLine('Ore effettive trascorse',progressHours.toFixed(2)+' h')+
  moneyLine('Ore oltre divisore mensile · non automaticamente retribuite',hoursBeyondMonthlyReference.toFixed(2)+' h')+
  moneyLine('Straordinario candidato sulle ore trascorse · da verificare',progressCandidateOvertime.toFixed(2)+' h')+
