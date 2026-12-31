@@ -32,6 +32,9 @@ jobs:
       - name: Exercise HEIC decoder in Chromium with the real file
         run: |
           cp /tmp/heic-fixture/real-sample.heic ./real-sample.heic
+          cat > test.html <<'HTML'
+          <!doctype html><meta charset="utf-8"><input id="source" type="file">
+          HTML
           python3 -m http.server 8000 --bind 127.0.0.1 >/tmp/heic-http.log 2>&1 &
           SERVER_PID=$!
           trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
@@ -43,8 +46,7 @@ jobs:
             const page = await browser.newPage();
             const errors = [];
             page.on("pageerror", error => errors.push(error.stack || error.message));
-            await page.goto("http://127.0.0.1:8000/", { waitUntil: "load" });
-            await page.setContent('<input id="source" type="file"><pre id="result">WAIT</pre>');
+            await page.goto("http://127.0.0.1:8000/test.html", { waitUntil: "load" });
             await page.locator("#source").setInputFiles("./real-sample.heic");
             const result = await page.evaluate(async () => {
               const { decodeHeicImage } = await import("/heic-image-decoder.js");
