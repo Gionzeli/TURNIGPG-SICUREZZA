@@ -42,6 +42,7 @@ function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, month
   const calc = list => ({ fixed, rate: 12, gross: fixed + list.reduce((sum, shift) => sum + (Number(shift.variableGross) || 0), 0) });
   const effectiveShiftHours = shift => Number(shift.elapsedHours) || 0;
   const dailyOvertimeMap = list => new Map(list.map(shift => [shift.id, Number(shift.candidateOvertime) || 0]));
+  const civilDayPremiumHours = (shift, worked) => ({ holidayHours: Math.min(worked, Number(shift.holidayHours) || 0), sundayHours: Math.min(worked, Number(shift.sundayHours) || 0) });
   const isWorkEntry = shift => shift.type === "turno";
   const payrollMonthKey = () => "";
   const eur = value => Number(value).toFixed(2) + " €";
@@ -55,15 +56,15 @@ function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, month
   return elements.forecast.innerHTML;
 }
 
-test("elapsed portions of an ongoing shift accrue their recorded premiums without prematurely adding rest compensation", () => {
+test("elapsed portions accrue hourly Sunday and holiday premiums but not unfinished flat items", () => {
   const html = loadForecastHarness({
     now: "2026-12-10",
     fixed: 1553.4,
     monthlyHours: 173,
-    shifts: [{ id: "partial", type: "turno", date: "2026-12-10", hours: 8, elapsedHours: 3, variableGross: 35 }]
+    shifts: [{ id: "partial", type: "turno", date: "2026-12-10", hours: 8, elapsedHours: 3, variableGross: 35, holidayHours: 3 }]
   });
-  assert.ok(html.includes("Variabili già consolidate</span><b>35.00 €</b>"));
-  assert.ok(html.includes("Lordo maturato fino a oggi</small><b>61.94 €</b>"));
+  assert.ok(html.includes("Variabili già consolidate</span><b>6.00 €</b>"));
+  assert.ok(html.includes("Lordo maturato fino a oggi</small><b>32.94 €</b>"));
 });
 
 test("a completed shift with a recognized variable increases accrued gross", () => {
