@@ -23,7 +23,7 @@ test("monthly fixed accrual remains capped and no archive persistence is introdu
 });
 
 test("candidate overtime excludes a day with nested overlapping shifts", () => {
-  const block = index.match(/function dailyOvertimeMap\\(list\\)\\{[\\s\\S]*?\\n\\}/)?.[0] || "";
+  const block = index.match(/function dailyOvertimeMap\(list\)\{[\s\S]*?\n\}/)?.[0] || "";
   assert.match(block, /maxEnd=-Infinity/);
   assert.match(block, /row\.start<maxEnd/);
   assert.match(block, /maxEnd=Math\.max\(maxEnd,row\.end\)/);
