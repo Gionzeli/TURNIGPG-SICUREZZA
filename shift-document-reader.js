@@ -234,11 +234,26 @@ async function resolveShiftOcrImageSource(source) {
   if (!(source instanceof Blob)) throw new Error("Impossibile leggere le dimensioni dello screenshot caricato.");
   if (typeof createImageBitmap === "function") {
     const bitmap = await createImageBitmap(source);
-    if (!bitmap.width || !bitmap.height) {
+    try {
+      if (!bitmap.width || !bitmap.height) {
+        throw new Error("Impossibile determinare le dimensioni dello screenshot caricato.");
+      }
+      // Tesseract.js 5 legge in modo affidabile HTMLImageElement e canvas,
+      // ma non tutte le build/browser Android gestiscono ImageBitmap.
+      // Normalizziamo quindi lo screenshot in un canvas prima dell'OCR.
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const context = canvas.getContext("2d", { alpha: false });
+      if (!context) throw new Error("Impossibile preparare lo screenshot per la lettura OCR.");
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      return {
+        image: canvas,
+        cleanup() { canvas.width = 0; canvas.height = 0; }
+      };
+    } finally {
       bitmap.close?.();
-      throw new Error("Impossibile determinare le dimensioni dello screenshot caricato.");
     }
-    return { image: bitmap, cleanup() { bitmap.close?.(); } };
   }
   const objectUrl = URL.createObjectURL(source);
   try {
