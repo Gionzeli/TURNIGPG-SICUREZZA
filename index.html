@@ -3559,9 +3559,9 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
  const savedBase=Math.max(0,Number(S.params.paga_base)||0);
  const contractBaseDelta=contractMinimum===null?null:Number((contractMinimum-savedBase).toFixed(2));
  const contractComparisonHtml=contractMinimum===null?"":'<div class="forecast-section"><h4>Confronto informativo con il minimo HV17</h4>'+
- moneyLine('Minimo GPG livello '+esc(contractLevel)+' · competenza '+esc(S.month),contractMinimum)+
- moneyLine('Paga base personale configurata',savedBase)+
- moneyLine('Differenza rispetto al minimo · da verificare',contractBaseDelta)+
+ '<div class="line"><span>Minimo GPG livello '+esc(contractLevel)+' · competenza '+esc(S.month)+'</span><b>'+contractMinimum.toFixed(2)+' €</b></div>'+
+ '<div class="line"><span>Paga base personale configurata</span><b>'+savedBase.toFixed(2)+' €</b></div>'+
+ '<div class="line"><span>Differenza rispetto al minimo · da verificare</span><b>'+contractBaseDelta.toFixed(2)+' €</b></div>'+
  '<p class="hint">Confronto informativo basato sulla competenza selezionata. Non modifica la paga base, gli scatti, il lordo maturato o la previsione. Verificare eventuali elementi di assorbibilità e l’inquadramento sul cedolino ufficiale.</p></div>';
  const monthlyHours=Number(S.params.ore_mensili)>0?Number(S.params.ore_mensili):173;
  const actualProgress=L.filter(s=>s.date<=now).map(s=>{const hours=effectiveShiftHours(s,nowDate);return{...s,hours,_breakdown:{totalMinutes:Math.round(hours*60)}}}).filter(s=>s.hours>0);
