@@ -55,6 +55,17 @@ function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, month
   return elements.forecast.innerHTML;
 }
 
+test("elapsed portions of an ongoing shift accrue their recorded premiums without prematurely adding rest compensation", () => {
+  const html = loadForecastHarness({
+    now: "2026-12-10",
+    fixed: 1553.4,
+    monthlyHours: 173,
+    shifts: [{ id: "partial", type: "turno", date: "2026-12-10", hours: 8, elapsedHours: 3, variableGross: 35 }]
+  });
+  assert.ok(html.includes("Variabili già consolidate</span><b>35.00 €</b>"));
+  assert.ok(html.includes("Lordo maturato fino a oggi</small><b>61.91 €</b>"));
+});
+
 test("a completed shift with a recognized variable increases accrued gross", () => {
   const html = loadForecastHarness({ shifts: [{ id: "done", type: "turno", date: "2026-12-10", hours: 200, elapsedHours: 200, variableGross: 25 }] });
   assert.ok(html.includes("Variabili già consolidate</span><b>25.00 €</b>"));
