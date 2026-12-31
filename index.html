@@ -3566,10 +3566,15 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
  const pastVar=Math.max(0,completedCalc.gross-completedCalc.fixed+partialCivilPremiums);
  const candidateOvertimeRate=Math.max(0,Number(completedCalc.rate)||0);
  const candidateOvertimeValue=progressCandidateOvertime*candidateOvertimeRate;
+ const futureCandidateOvertime=Math.max(0,Number(futureCalc.candidateOvertime)||0);
+ const candidateOvertimeProjectedValue=(progressCandidateOvertime+futureCandidateOvertime)*candidateOvertimeRate;
  const futureVar=Math.max(0,futureCalc.gross-futureCalc.fixed);
  const fixedAccrued=fixed>0?Math.min(fixed,fixed/monthlyHours*progressHours):null;
  const accruedGross=fixedAccrued===null?null:fixedAccrued+pastVar;
  const projectedGross=fixed>0?fixed+pastVar+futureVar:null;
+ // La simulazione aggiunge lo straordinario candidato in un totale separato: non modifica il lordo consolidato.
+ const candidateAccruedGross=accruedGross===null?null:accruedGross+candidateOvertimeValue;
+ const candidateProjectedGross=projectedGross===null?null:projectedGross+candidateOvertimeProjectedValue;
  const baseReached=fixedAccrued!==null&&fixedAccrued>=fixed-0.01;
  const unionItems=archivedPayrollReferenceItems.length?archivedPayrollReferenceItems:(Array.isArray(X.payrollItems)?X.payrollItems:[]);
  const unionMonth=archivedPayrollReferenceMonth||payrollMonthKey(X.payrollItemsMeta?.month||"");
@@ -3587,6 +3592,7 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
   return Math.max(0,gross-inps-irpef-unionCurrentAmount);
  };
  const accruedNet=estimateNet(accruedGross),projectedNet=estimateNet(projectedGross);
+ const candidateAccruedNet=estimateNet(candidateAccruedGross),candidateProjectedNet=estimateNet(candidateProjectedGross);
  const moneyLine=(label,value)=>'<div class="line"><span>'+label+'</span><b>'+(value===null?'—':typeof value==='number'?eur(value):esc(value))+'</b></div>';
  const unknownDeductions=[];
  if(!unionFound||unionMonth!==S.month)unknownDeductions.push('Trattenuta sindacale del mese corrente da confermare: il dato storico non viene riutilizzato come addebito.');
@@ -3600,11 +3606,12 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
  const futureDays=new Set(future.filter(isWorkEntry).map(s=>s.date)).size;
  forecast.innerHTML='<div class="row sp"><h3>Prospetto provvisorio progressivo</h3><span class="tg">Aggiornato al '+now.split("-").reverse().join("/")+'</span></div>'+
  '<div class="forecast-section"><h4>Risultato fino a oggi e previsione</h4><div class="kpis forecast-kpis" style="margin:10px 0"><div class="kpi"><small>Lordo maturato fino a oggi</small><b>'+(accruedGross===null?'—':eur(accruedGross))+'</b><small>Ore effettive e voci consolidate</small></div><div class="kpi"><small>Lordo stimato a fine mese</small><b>'+(projectedGross===null?'—':eur(projectedGross))+'</b><small>Fisso + turni registrati</small></div><div class="kpi net"><small>Netto parziale maturato</small><b>'+(accruedNet===null?'—':eur(accruedNet))+'</b><small>'+(ratesReady?'Prima delle trattenute da verificare':'Aliquote INPS/IRPEF da impostare')+'</small></div><div class="kpi net"><small>Netto parziale previsto</small><b>'+(projectedNet===null?'—':eur(projectedNet))+'</b><small>'+(ratesReady?'Prima delle trattenute da verificare':'Aliquote INPS/IRPEF da impostare')+'</small></div></div></div>'+
+ '<div class="forecast-section"><h4>Simulazione separata con straordinario candidato</h4><p class="hint">Importi teorici aggiuntivi, non consolidati e da verificare con lo statino. Non modificano il lordo certo qui sopra.</p><div class="kpis forecast-kpis" style="margin:10px 0"><div class="kpi"><small>Lordo maturato + candidato</small><b>'+(candidateAccruedGross===null?'—':eur(candidateAccruedGross))+'</b><small>'+eur(candidateOvertimeValue)+' di straordinario candidato</small></div><div class="kpi"><small>Lordo previsto + candidato</small><b>'+(candidateProjectedGross===null?'—':eur(candidateProjectedGross))+'</b><small>'+eur(candidateOvertimeProjectedValue)+' di straordinario candidato registrato</small></div><div class="kpi net"><small>Netto simulato maturato</small><b>'+(candidateAccruedNet===null?'—':eur(candidateAccruedNet))+'</b><small>Aliquote stimate, trattenute da verificare</small></div><div class="kpi net"><small>Netto simulato previsto</small><b>'+(candidateProjectedNet===null?'—':eur(candidateProjectedNet))+'</b><small>Aliquote stimate, trattenute da verificare</small></div></div></div>'+
  '<div class="forecast-section"><h4>Come si forma il maturato</h4>'+
  moneyLine('Ore effettive trascorse',progressHours.toFixed(2)+' h')+
  moneyLine('Ore oltre divisore mensile · non automaticamente retribuite',hoursBeyondMonthlyReference.toFixed(2)+' h')+
  moneyLine('Straordinario candidato sulle ore trascorse · da verificare',progressCandidateOvertime.toFixed(2)+' h')+
- moneyLine('Valore teorico straordinario candidato · non incluso nel lordo',candidateOvertimeValue)+
+ moneyLine('Valore teorico straordinario candidato · mostrato nella simulazione separata',candidateOvertimeValue)+
  moneyLine('Tariffa oraria teorica straordinario',candidateOvertimeRate>0?eur(candidateOvertimeRate):'non impostata')+
  moneyLine('Quota fissa equivalente maturata',fixedAccrued)+
  moneyLine('Variabili già consolidate',pastVar)+
@@ -3619,7 +3626,7 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
  moneyLine('IRPEF a fine mese',irpefRate>0&&projectedGross!==null?Math.max(0,projectedGross-projectedGross*inpsRate/100)*irpefRate/100:null)+'</div>'+
  '<div class="forecast-section"><h4>Trattenute da riconciliare</h4>'+
  '<div class="line"><span>Trattenuta sindacale</span><b>'+unionDescription+'</b></div>'+unknownHtml+'</div>'+
- '<details class="forecast-notes"><summary>Come leggere questa stima</summary><p class="hint">Il maturato usa le ore realmente trascorse (soglia minima 15 minuti). La quota fissa è un equivalente orario sul divisore '+monthlyHours+' e si ferma al riferimento mensile: le ore oltre il divisore sono esposte separatamente e non diventano automaticamente retribuzione aggiuntiva. Lo straordinario candidato è una quantità da verificare, non un importo dovuto. Il valore teorico è mostrato separatamente, usando la tariffa oraria configurata (o quella derivata dai parametri), e non viene sommato al lordo maturato o previsto né al netto. La proiezione comprende solo i turni futuri già registrati; i buoni pasto restano separati.</p><p class="hint">Il netto è parziale e usa soltanto le aliquote impostate: non comprende trattenute non riconciliate. Lo straordinario resta escluso finché non viene riconciliato con lo statino. Il dato sindacale storico non viene prorogato né applicato automaticamente a dicembre.</p></details>';
+ '<details class="forecast-notes"><summary>Come leggere questa stima</summary><p class="hint">Il maturato usa le ore realmente trascorse (soglia minima 15 minuti). La quota fissa è un equivalente orario sul divisore '+monthlyHours+' e si ferma al riferimento mensile: le ore oltre il divisore sono esposte separatamente e non diventano automaticamente retribuzione aggiuntiva. Lo straordinario candidato è una quantità da verificare, non un importo dovuto. Il valore teorico è mostrato in una simulazione separata, usando la tariffa oraria configurata (o quella derivata dai parametri): non modifica il lordo consolidato né il relativo netto. La proiezione comprende solo i turni futuri già registrati; i buoni pasto restano separati.</p><p class="hint">Il netto è parziale e usa soltanto le aliquote impostate: non comprende trattenute non riconciliate. La simulazione con straordinario candidato è solo indicativa e resta da riconciliare con lo statino. Il dato sindacale storico non viene prorogato né applicato automaticamente a dicembre.</p></details>';
 }
 }
 function render(){
