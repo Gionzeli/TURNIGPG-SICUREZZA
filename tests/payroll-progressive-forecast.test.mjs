@@ -37,7 +37,7 @@ function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, month
   assert.notEqual(end, -1, "forecast function boundary must be identifiable");
   const source = index.slice(start, end);
   const elements = { forecast: { hidden: true, innerHTML: "" } };
-  const S = { month: now.slice(0, 7), params: { paga_base: fixed, scatti: 0, altre_fisse: 0, ore_mensili: monthlyHours, inps_rate: 0, irpef_rate: 0 }, profile: {} };
+  const S = { month: now.slice(0, 7), params: { paga_base: fixed, scatti: 0, altre_fisse: 0, ore_mensili: monthlyHours, festivo_ora: 2, domenica_ora: 1, inps_rate: 0, irpef_rate: 0 }, profile: {} };
   const X = { role: "gpg", payrollItems: [], payrollItemsMeta: {} };
   const calc = list => ({ fixed, rate: 12, gross: fixed + list.reduce((sum, shift) => sum + (Number(shift.variableGross) || 0), 0) });
   const effectiveShiftHours = shift => Number(shift.elapsedHours) || 0;
@@ -49,7 +49,7 @@ function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, month
   const esc = value => String(value);
   const archivedPayrollReferenceItems = [];
   const archivedPayrollReferenceMonth = "";
-  const run = new Function("$", "S", "X", "monthShifts", "today", "effectiveShiftHours", "dailyOvertimeMap", "calc", "isWorkEntry", "payrollMonthKey", "eur", "esc", "archivedPayrollReferenceItems", "archivedPayrollReferenceMonth", source + "; return refreshProgressiveForecast;")(
+  const run = new Function("$", "S", "X", "monthShifts", "today", "effectiveShiftHours", "dailyOvertimeMap", "calc", "isWorkEntry", "payrollMonthKey", "eur", "esc", "archivedPayrollReferenceItems", "archivedPayrollReferenceMonth", "civilDayPremiumHours", source + "; return refreshProgressiveForecast;")(
     id => elements[id], S, X, () => shifts, () => now, effectiveShiftHours, dailyOvertimeMap, calc, isWorkEntry, payrollMonthKey, eur, esc, archivedPayrollReferenceItems, archivedPayrollReferenceMonth
   );
   run(shifts, now, new Date(now + "T23:59:59"));
