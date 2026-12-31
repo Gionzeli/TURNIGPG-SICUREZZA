@@ -227,7 +227,44 @@ function scoreRecognizedShiftText(text) {
     item.start_time && item.end_time && item.post).length;
   return { complete, total: shifts.length };
 }
+async function resolveShiftOcrImageSource(source) {
+  const width = Number(source?.naturalWidth || source?.videoWidth || source?.width || 0);
+  const height = Number(source?.naturalHeight || source?.videoHeight || source?.height || 0);
+  if (width > 0 && height > 0) return { image: source, cleanup() {} };
+  if (!(source instanceof Blob)) throw new Error("Impossibile leggere le dimensioni dello screenshot caricato.");
+  if (typeof createImageBitmap === "function") {
+    const bitmap = await createImageBitmap(source);
+    if (!bitmap.width || !bitmap.height) {
+      bitmap.close?.();
+      throw new Error("Impossibile determinare le dimensioni dello screenshot caricato.");
+    }
+    return { image: bitmap, cleanup() { bitmap.close?.(); } };
+  }
+  const objectUrl = URL.createObjectURL(source);
+  try {
+    const image = new Image();
+    image.src = objectUrl;
+    if (typeof image.decode === "function") await image.decode();
+    else await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = () => reject(new Error("Impossibile decodificare lo screenshot caricato."));
+    });
+    if (!image.naturalWidth || !image.naturalHeight) throw new Error("Impossibile determinare le dimensioni dello screenshot caricato.");
+    return { image, cleanup() { URL.revokeObjectURL(objectUrl); } };
+  } catch (error) {
+    URL.revokeObjectURL(objectUrl);
+    throw error;
+  }
+}
 async function recognizeShiftImageWithOrientation(source, status) {
+  const resolved = await resolveShiftOcrImageSource(source);
+  try {
+    return await recognizeShiftImageWithOrientationCore(resolved.image, status);
+  } finally {
+    resolved.cleanup();
+  }
+}
+async function recognizeShiftImageWithOrientationCore(source, status) {
   // Prima prova l'ingrandimento solo sui veri screenshot verticali: il contenuto
   // spesso occupa una fascia ridotta della schermata. Non ritagliare evita di
   // perdere intestazione/periodo e mantiene le coordinate normalizzabili.
