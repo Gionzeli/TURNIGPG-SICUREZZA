@@ -50,7 +50,7 @@ function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, month
   const archivedPayrollReferenceItems = [];
   const archivedPayrollReferenceMonth = "";
   const run = new Function("$", "S", "X", "monthShifts", "today", "effectiveShiftHours", "dailyOvertimeMap", "calc", "isWorkEntry", "payrollMonthKey", "eur", "esc", "archivedPayrollReferenceItems", "archivedPayrollReferenceMonth", "civilDayPremiumHours", source + "; return refreshProgressiveForecast;")(
-    id => elements[id], S, X, () => shifts, () => now, effectiveShiftHours, dailyOvertimeMap, calc, isWorkEntry, payrollMonthKey, eur, esc, archivedPayrollReferenceItems, archivedPayrollReferenceMonth
+    id => elements[id], S, X, () => shifts, () => now, effectiveShiftHours, dailyOvertimeMap, calc, isWorkEntry, payrollMonthKey, eur, esc, archivedPayrollReferenceItems, archivedPayrollReferenceMonth, civilDayPremiumHours
   );
   run(shifts, now, new Date(now + "T23:59:59"));
   return elements.forecast.innerHTML;
