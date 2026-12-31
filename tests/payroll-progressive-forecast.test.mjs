@@ -110,5 +110,5 @@ test("contract minimum comparison follows the selected competence and never chan
   assert.match(elements.forecast.innerHTML, /1528\.88 €|1\.528,88 €|1528,88 €|1\.528\.88/);
   assert.match(elements.forecast.innerHTML, /Differenza rispetto al minimo · da verificare/);
   assert.match(elements.forecast.innerHTML, /60\.00 €|60,00 €/);
-  assert.match(elements.forecast.innerHTML, /Lordo maturato fino a oggi<\\/small><b>1553\.40 €<\\/b>/);
+  assert.ok(elements.forecast.innerHTML.includes("Lordo maturato fino a oggi</small><b>1553.40 €</b>"));
 });
