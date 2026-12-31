@@ -30,14 +30,14 @@ test("candidate overtime excludes a day with nested overlapping shifts", () => {
 });
 
 
-function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, pagaBase = fixed, monthlyHours = 173, profile = {} }) {
+function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, pagaBase = fixed, scatti = 0, monthlyHours = 173, profile = {} }) {
   const start = index.indexOf("function refreshProgressiveForecast(");
   assert.notEqual(start, -1, "refreshProgressiveForecast must exist");
   const end = index.indexOf("function render()", start + 10);
   assert.notEqual(end, -1, "forecast function boundary must be identifiable");
   const source = index.slice(start, end);
   const elements = { forecast: { hidden: true, innerHTML: "" } };
-  const S = { month: now.slice(0, 7), params: { paga_base: pagaBase, scatti: 0, altre_fisse: 0, ore_mensili: monthlyHours, inps_rate: 0, irpef_rate: 0 }, profile };
+  const S = { month: now.slice(0, 7), params: { paga_base: pagaBase, scatti, altre_fisse: 0, ore_mensili: monthlyHours, inps_rate: 0, irpef_rate: 0 }, profile };
   const X = { role: "gpg", payrollItems: [], payrollItemsMeta: {} };
   const calc = list => ({ fixed, rate: 12, gross: fixed + list.reduce((sum, shift) => sum + (Number(shift.variableGross) || 0), 0) });
   const effectiveShiftHours = shift => Number(shift.elapsedHours) || 0;
@@ -92,6 +92,7 @@ test("contract minimum comparison follows the selected competence and never chan
   const html = loadForecastHarness({
     fixed: 1553.4,
     pagaBase: 1468.88,
+    scatti: 84.52,
     profile: { ccnl: "HV17", section: "vigilanza_armata", level: "4" },
     shifts: [{ id: "done", type: "turno", date: "2026-12-10", hours: 173, elapsedHours: 173, variableGross: 0 }]
   });
