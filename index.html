@@ -3556,6 +3556,8 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
  const future=L.filter(s=>s.date>now);
  const completedCalc=calc(completed),futureCalc=calc(future);
  const pastVar=Math.max(0,completedCalc.gross-completedCalc.fixed);
+ const candidateOvertimeRate=Math.max(0,Number(completedCalc.rate)||0);
+ const candidateOvertimeValue=progressCandidateOvertime*candidateOvertimeRate;
  const futureVar=Math.max(0,futureCalc.gross-futureCalc.fixed);
  const fixedAccrued=fixed>0?Math.min(fixed,fixed/monthlyHours*progressHours):null;
  const accruedGross=fixedAccrued===null?null:fixedAccrued+pastVar;
@@ -3594,6 +3596,8 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
  moneyLine('Ore effettive trascorse',progressHours.toFixed(2)+' h')+
  moneyLine('Ore oltre divisore mensile · non automaticamente retribuite',hoursBeyondMonthlyReference.toFixed(2)+' h')+
  moneyLine('Straordinario candidato sulle ore trascorse · da verificare',progressCandidateOvertime.toFixed(2)+' h')+
+ moneyLine('Valore teorico straordinario candidato · non incluso nel lordo',candidateOvertimeValue)+
+ moneyLine('Tariffa oraria teorica straordinario',candidateOvertimeRate>0?eur(candidateOvertimeRate):'non impostata')+
  moneyLine('Quota fissa equivalente maturata',fixedAccrued)+
  moneyLine('Variabili già consolidate',pastVar)+
  moneyLine('Variabili da turni futuri registrati',futureVar)+
@@ -3607,7 +3611,7 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
  moneyLine('IRPEF a fine mese',irpefRate>0&&projectedGross!==null?Math.max(0,projectedGross-projectedGross*inpsRate/100)*irpefRate/100:null)+'</div>'+
  '<div class="forecast-section"><h4>Trattenute da riconciliare</h4>'+
  '<div class="line"><span>Trattenuta sindacale</span><b>'+unionDescription+'</b></div>'+unknownHtml+'</div>'+
- '<details class="forecast-notes"><summary>Come leggere questa stima</summary><p class="hint">Il maturato usa le ore realmente trascorse (soglia minima 15 minuti). La quota fissa è un equivalente orario sul divisore '+monthlyHours+' e si ferma al riferimento mensile: le ore oltre il divisore sono esposte separatamente e non diventano automaticamente retribuzione aggiuntiva. Lo straordinario candidato è una quantità da verificare, non un importo dovuto. La proiezione comprende solo i turni futuri già registrati; i buoni pasto restano separati.</p><p class="hint">Il netto è parziale e usa soltanto le aliquote impostate: non comprende trattenute non riconciliate. Lo straordinario resta escluso finché non viene riconciliato con lo statino. Il dato sindacale storico non viene prorogato né applicato automaticamente a dicembre.</p></details>';
+ '<details class="forecast-notes"><summary>Come leggere questa stima</summary><p class="hint">Il maturato usa le ore realmente trascorse (soglia minima 15 minuti). La quota fissa è un equivalente orario sul divisore '+monthlyHours+' e si ferma al riferimento mensile: le ore oltre il divisore sono esposte separatamente e non diventano automaticamente retribuzione aggiuntiva. Lo straordinario candidato è una quantità da verificare, non un importo dovuto. Il valore teorico è mostrato separatamente, usando la tariffa oraria configurata (o quella derivata dai parametri), e non viene sommato al lordo maturato o previsto né al netto. La proiezione comprende solo i turni futuri già registrati; i buoni pasto restano separati.</p><p class="hint">Il netto è parziale e usa soltanto le aliquote impostate: non comprende trattenute non riconciliate. Lo straordinario resta escluso finché non viene riconciliato con lo statino. Il dato sindacale storico non viene prorogato né applicato automaticamente a dicembre.</p></details>';
 }
 }
 function render(){

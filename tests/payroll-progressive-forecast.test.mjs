@@ -39,9 +39,9 @@ function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, month
   const elements = { forecast: { hidden: true, innerHTML: "" } };
   const S = { month: now.slice(0, 7), params: { paga_base: fixed, scatti: 0, altre_fisse: 0, ore_mensili: monthlyHours, inps_rate: 0, irpef_rate: 0 }, profile: {} };
   const X = { role: "gpg", payrollItems: [], payrollItemsMeta: {} };
-  const calc = list => ({ fixed, gross: fixed + list.reduce((sum, shift) => sum + (Number(shift.variableGross) || 0), 0) });
+  const calc = list => ({ fixed, rate: 12, gross: fixed + list.reduce((sum, shift) => sum + (Number(shift.variableGross) || 0), 0) });
   const effectiveShiftHours = shift => Number(shift.elapsedHours) || 0;
-  const dailyOvertimeMap = list => new Map(list.map(shift => [shift.id, 0]));
+  const dailyOvertimeMap = list => new Map(list.map(shift => [shift.id, Number(shift.candidateOvertime) || 0]));
   const isWorkEntry = shift => shift.type === "turno";
   const payrollMonthKey = () => "";
   const eur = value => Number(value).toFixed(2) + " €";
@@ -65,6 +65,15 @@ test("a shift still in progress does not count its uncompleted variable componen
   const html = loadForecastHarness({ shifts: [{ id: "running", type: "turno", date: "2026-12-31", hours: 8, elapsedHours: 3, variableGross: 25 }] });
   assert.ok(html.includes("Variabili già consolidate</span><b>0.00 €</b>"));
   assert.ok(html.includes("Lordo maturato fino a oggi</small><b>26.94 €</b>"));
+});
+
+test("theoretical overtime value is displayed separately and never added to gross", () => {
+  const html = loadForecastHarness({ shifts: [{ id: "candidate", type: "turno", date: "2026-12-10", hours: 200, elapsedHours: 200, variableGross: 0, candidateOvertime: 2 }] });
+  assert.ok(html.includes("Straordinario candidato sulle ore trascorse · da verificare</span><b>2.00 h</b>"));
+  assert.ok(html.includes("Valore teorico straordinario candidato · non incluso nel lordo</span><b>24.00 €</b>"));
+  assert.ok(html.includes("Tariffa oraria teorica straordinario</span><b>12.00 €</b>"));
+  assert.ok(html.includes("Lordo maturato fino a oggi</small><b>1553.40 €</b>"));
+  assert.ok(html.includes("non viene sommato al lordo maturato o previsto né al netto"));
 });
 
 test("hours beyond the monthly divisor do not increase capped fixed gross by themselves", () => {
