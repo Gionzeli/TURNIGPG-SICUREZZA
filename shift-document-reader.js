@@ -15,7 +15,18 @@ async function loadPdfJs() {
   return pdfjsPromise;
 }
 async function loadTesseract() {
-  if (!tesseractPromise) tesseractPromise = import(TESS_CDN + "tesseract.esm.min.js");
+  if (!tesseractPromise) tesseractPromise = import(TESS_CDN + "tesseract.esm.min.js").then(module => {
+    // Le build ESM possono esporre createWorker come export nominato oppure
+    // annidato nel default export. Normalizza entrambi i formati senza
+    // cambiare la versione o il flusso OCR già esistente.
+    const createWorker = module?.createWorker ||
+      module?.default?.createWorker ||
+      (typeof module?.default === "function" ? module.default : null);
+    if (typeof createWorker !== "function") {
+      throw new Error("Il modulo OCR è stato caricato, ma non espone una funzione createWorker valida.");
+    }
+    return { ...module, createWorker };
+  });
   return tesseractPromise;
 }
 const cleanText = value => String(value || "").replace(/\u00a0/g, " ").replace(/[\t ]+/g, " ").trim();
