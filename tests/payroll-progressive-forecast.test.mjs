@@ -37,23 +37,63 @@ function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, month
   assert.notEqual(end, -1, "forecast function boundary must be identifiable");
   const source = index.slice(start, end);
   const elements = { forecast: { hidden: true, innerHTML: "" } };
-  const S = { month: now.slice(0, 7), params: { paga_base: fixed, scatti: 0, altre_fisse: 0, ore_mensili: monthlyHours, inps_rate: 0, irpef_rate: 0 }, profile: {} };
+  const S = { month: now.slice(0, 7), params: { paga_base: fixed, scatti: 0, altre_fisse: 0, ore_mensili: monthlyHours, festivo_ora: 2, domenica_ora: 1, inps_rate: 0, irpef_rate: 0 }, profile: {} };
   const X = { role: "gpg", payrollItems: [], payrollItemsMeta: {} };
   const calc = list => ({ fixed, rate: 12, gross: fixed + list.reduce((sum, shift) => sum + (Number(shift.variableGross) || 0), 0) });
   const effectiveShiftHours = shift => Number(shift.elapsedHours) || 0;
   const dailyOvertimeMap = list => new Map(list.map(shift => [shift.id, Number(shift.candidateOvertime) || 0]));
+  const holidayStart = index.indexOf("function easter(");
+  const holidayEnd = index.indexOf("function auto(", holidayStart);
+  const premiumStart = index.indexOf("function civilDayPremiumHours(");
+  const premiumEnd = index.indexOf("function calc(list0)", premiumStart);
+  assert.ok(holidayStart >= 0 && holidayEnd > holidayStart && premiumStart >= 0 && premiumEnd > premiumStart);
+  const civilDayPremiumHours = new Function(index.slice(holidayStart, holidayEnd) + index.slice(premiumStart, premiumEnd) + "; return civilDayPremiumHours;")();
   const isWorkEntry = shift => shift.type === "turno";
   const payrollMonthKey = () => "";
   const eur = value => Number(value).toFixed(2) + " €";
   const esc = value => String(value);
   const archivedPayrollReferenceItems = [];
   const archivedPayrollReferenceMonth = "";
-  const run = new Function("$", "S", "X", "monthShifts", "today", "effectiveShiftHours", "dailyOvertimeMap", "calc", "isWorkEntry", "payrollMonthKey", "eur", "esc", "archivedPayrollReferenceItems", "archivedPayrollReferenceMonth", source + "; return refreshProgressiveForecast;")(
-    id => elements[id], S, X, () => shifts, () => now, effectiveShiftHours, dailyOvertimeMap, calc, isWorkEntry, payrollMonthKey, eur, esc, archivedPayrollReferenceItems, archivedPayrollReferenceMonth
+  const run = new Function("$", "S", "X", "monthShifts", "today", "effectiveShiftHours", "dailyOvertimeMap", "calc", "isWorkEntry", "payrollMonthKey", "eur", "esc", "archivedPayrollReferenceItems", "archivedPayrollReferenceMonth", "civilDayPremiumHours", source + "; return refreshProgressiveForecast;")(
+    id => elements[id], S, X, () => shifts, () => now, effectiveShiftHours, dailyOvertimeMap, calc, isWorkEntry, payrollMonthKey, eur, esc, archivedPayrollReferenceItems, archivedPayrollReferenceMonth, civilDayPremiumHours
   );
   run(shifts, now, new Date(now + "T23:59:59"));
   return elements.forecast.innerHTML;
 }
+
+test("elapsed portions accrue hourly Sunday and holiday premiums but not unfinished flat items", () => {
+  const html = loadForecastHarness({
+    now: "2026-12-25",
+    fixed: 1553.4,
+    monthlyHours: 173,
+    shifts: [{ id: "partial", type: "turno", date: "2026-12-24", start_time: "22:00", end_time: "06:00", hours: 8, elapsedHours: 3, variableGross: 35 }]
+  });
+  assert.ok(html.includes("Variabili già consolidate</span><b>2.00 €</b>"));
+  assert.ok(html.includes("Lordo maturato fino a oggi</small><b>28.94 €</b>"));
+});
+
+
+test("partial overnight Sunday premium counts only elapsed Sunday minutes", () => {
+  const holidayStart = index.indexOf("function easter(");
+  const holidayEnd = index.indexOf("function auto(", holidayStart);
+  const premiumStart = index.indexOf("function civilDayPremiumHours(");
+  const premiumEnd = index.indexOf("function calc(list0)", premiumStart);
+  const civil = new Function(index.slice(holidayStart, holidayEnd) + index.slice(premiumStart, premiumEnd) + "; return civilDayPremiumHours;")();
+  const premiums = civil({ date: "2026-12-06", start_time: "22:00", end_time: "06:00" }, 3);
+  assert.equal(premiums.sundayHours, 2);
+  assert.equal(premiums.holidayHours, 0);
+});
+
+test("elapsed hours do not accrue holiday or Sunday premiums scheduled later in the shift", () => {
+  const holidayStart = index.indexOf("function easter(");
+  const holidayEnd = index.indexOf("function auto(", holidayStart);
+  const premiumStart = index.indexOf("function civilDayPremiumHours(");
+  const premiumEnd = index.indexOf("function calc(list0)", premiumStart);
+  const civil = new Function(index.slice(holidayStart, holidayEnd) + index.slice(premiumStart, premiumEnd) + "; return civilDayPremiumHours;")();
+  const premiums = civil({ date: "2026-12-24", start_time: "20:00", end_time: "04:00" }, 3);
+  assert.equal(premiums.holidayHours, 0);
+  assert.equal(premiums.sundayHours, 0);
+});
 
 test("a completed shift with a recognized variable increases accrued gross", () => {
   const html = loadForecastHarness({ shifts: [{ id: "done", type: "turno", date: "2026-12-10", hours: 200, elapsedHours: 200, variableGross: 25 }] });
