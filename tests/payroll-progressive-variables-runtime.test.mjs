@@ -45,7 +45,7 @@ function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, month
 
 test("a completed shift with a recognized variable increases accrued gross", () => {
   const html = loadForecastHarness({
-    shifts: [{ id: "done", type: "turno", date: "2026-12-10", hours: 8, elapsedHours: 8, variableGross: 25 }]
+    shifts: [{ id: "done", type: "turno", date: "2026-12-10", hours: 200, elapsedHours: 200, variableGross: 25 }]
   });
   assert.match(html, /Variabili già consolidate<\/span><b>25\.00 €<\/b>/);
   assert.match(html, /Lordo maturato fino a oggi<\/small><b>1578\.40 €<\/b>/);
