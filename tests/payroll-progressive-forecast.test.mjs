@@ -62,5 +62,5 @@ test("candidate overtime starts only after 7 hours and 15 minutes on a non-overl
 
   const result = dailyOvertimeMap(shifts);
   assert.equal(result.get("a"), 0);
-  assert.equal(result.get("b"), 0.75);
+  assert.equal(result.get("b"), 4.75);
 });
