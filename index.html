@@ -3548,14 +3548,9 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
  const fixed=Math.max(0,Number(S.params.paga_base)||0)+Math.max(0,Number(S.params.scatti)||0)+Math.max(0,Number(S.params.altre_fisse)||0);
  const profile=S.profile||{};
  const contractLevel=String(profile.level||"").toUpperCase().replace(/^LIVELLO\s*/,"").trim();
- const gpgBaseRows=[
-  {from:"2025-12",values:{Q:2222.60,"1":1914.03,"2":1788.95,"3":1591.31,"4":1418.88,"5":1346.73,"6":1246.73}},
-  {from:"2026-04",values:{Q:2319.03,"1":1992.60,"2":1860.38,"3":1651.31,"4":1468.88,"5":1393.87,"6":1293.87}},
-  {from:"2026-12",values:{Q:2434.74,"1":2086.89,"2":1946.09,"3":1723.31,"4":1528.88,"5":1450.44,"6":1350.44}}
- ];
- const contractRows=profile.ccnl==="HV17"&&profile.section==="vigilanza_armata"?gpgBaseRows:[];
- const contractRow=contractRows.filter(row=>row.from<=S.month).sort((a,b)=>b.from.localeCompare(a.from))[0]||null;
- const contractMinimum=contractRow&&Number.isFinite(contractRow.values[contractLevel])?contractRow.values[contractLevel]:null;
+ const contractComponents=profile.ccnl==="HV17"&&profile.section==="vigilanza_armata"&&typeof window.getHv17SalaryComponents==="function"?window.getHv17SalaryComponents({section:"gpg",level:contractLevel,date:S.month+"-01"}):[];
+ const contractBaseComponent=contractComponents.find(item=>item.code==="base_pay"&&item.status==="source_verified");
+ const contractMinimum=Number.isFinite(Number(contractBaseComponent?.amount))?Number(contractBaseComponent.amount):null;
  const savedBase=Math.max(0,Number(S.params.paga_base)||0);
  const contractBaseDelta=contractMinimum===null?null:Number((contractMinimum-savedBase).toFixed(2));
  const contractComparisonHtml=contractMinimum===null?"":'<div class="forecast-section"><h4>Confronto informativo con il minimo HV17</h4>'+
@@ -5425,5 +5420,5 @@ if(!X.onb&&!X.pin)startOnb();
 
 
 
-</body>
+\n<script type="module">\nimport { getHv17SalaryComponents } from "./src/core/payroll/hv17-salary-tables.mjs";\nwindow.getHv17SalaryComponents = getHv17SalaryComponents;\n</script>\n</body>
 </html>
