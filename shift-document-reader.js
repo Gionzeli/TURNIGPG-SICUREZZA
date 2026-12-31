@@ -184,6 +184,26 @@ async function recognizeImageDetailed(source, status) {
 async function recognizeImage(source, status) {
   return (await recognizeImageDetailed(source, status)).text;
 }
+// Gli screenshot verticali spesso contengono una tabella orizzontale molto piccola
+// nella parte alta della schermata. Ingrandiamo l'intera immagine (senza ritagliarla)
+// così l'OCR vede meglio i caratteri e le coordinate restano riferite alla pagina intera.
+function upscalePortraitImageForOcr(source) {
+  const width = Number(source?.naturalWidth || source?.videoWidth || source?.width || 0);
+  const height = Number(source?.naturalHeight || source?.videoHeight || source?.height || 0);
+  if (!width || !height || height <= width * 1.08) return null;
+  const scale = Math.min(2.5, 2800 / Math.max(width, height));
+  if (scale <= 1.05) return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const context = canvas.getContext("2d", { alpha: false });
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
 // Per le immagini dei turni prova prima l'orientamento originale. Solo se non
 // emergono almeno due turni completi tenta le rotazioni; il PDF segue il suo
 // percorso storico e non viene coinvolto da questa funzione.
@@ -208,10 +228,40 @@ function scoreRecognizedShiftText(text) {
   return { complete, total: shifts.length };
 }
 async function recognizeShiftImageWithOrientation(source, status) {
+  // Prima prova l'ingrandimento solo sui veri screenshot verticali: il contenuto
+  // spesso occupa una fascia ridotta della schermata. Non ritagliare evita di
+  // perdere intestazione/periodo e mantiene le coordinate normalizzabili.
+  const enlarged = upscalePortraitImageForOcr(source);
+  let best = null, bestScore = { complete: -1, total: -1 };
+  if (enlarged) {
+    status && (status.textContent = "OCR turni: miglioramento immagine verticale…");
+    try {
+      const candidate = await recognizeImageDetailed(enlarged, status);
+      const score = scoreRecognizedShiftText(candidate.text);
+      if (score.complete >= 2) {
+        return { ...candidate, ocrCanvas: enlarged, orientationDegrees: 0 };
+      }
+      best = { ...candidate, ocrCanvas: enlarged, orientationDegrees: 0 };
+      bestScore = score;
+    } catch (error) {
+      enlarged.width = 0;
+      enlarged.height = 0;
+      throw error;
+    }
+  }
   const original = await recognizeImageDetailed(source, status);
   const originalScore = scoreRecognizedShiftText(original.text);
-  if (originalScore.complete >= 2) return original;
-  let best = original, bestScore = originalScore;
+  if (originalScore.complete >= 2) {
+    if (best?.ocrCanvas) { best.ocrCanvas.width = 0; best.ocrCanvas.height = 0; }
+    return original;
+  }
+  if (originalScore.complete > bestScore.complete ||
+      (originalScore.complete === bestScore.complete && originalScore.total > bestScore.total)) {
+    if (best?.ocrCanvas) { best.ocrCanvas.width = 0; best.ocrCanvas.height = 0; }
+    best = original;
+    bestScore = originalScore;
+  }
+  if (!best) { best = original; bestScore = originalScore; }
   for (const degrees of [90, 270]) {
     status && (status.textContent = "OCR turni: controllo automatico orientamento " + degrees + "°…");
     const rotated = rotateImageForOcr(source, degrees);
@@ -220,10 +270,7 @@ async function recognizeShiftImageWithOrientation(source, status) {
       const score = scoreRecognizedShiftText(candidate.text);
       if (score.complete > bestScore.complete ||
           (score.complete === bestScore.complete && score.total > bestScore.total)) {
-        if (best.ocrCanvas) {
-          best.ocrCanvas.width = 0;
-          best.ocrCanvas.height = 0;
-        }
+        if (best.ocrCanvas) { best.ocrCanvas.width = 0; best.ocrCanvas.height = 0; }
         best = { ...candidate, ocrCanvas: rotated, orientationDegrees: degrees };
         bestScore = score;
       } else {
@@ -233,6 +280,7 @@ async function recognizeShiftImageWithOrientation(source, status) {
     } catch (error) {
       rotated.width = 0;
       rotated.height = 0;
+      if (best.ocrCanvas) { best.ocrCanvas.width = 0; best.ocrCanvas.height = 0; }
       throw error;
     }
   }
