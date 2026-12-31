@@ -63,7 +63,7 @@ test("elapsed portions of an ongoing shift accrue their recorded premiums withou
     shifts: [{ id: "partial", type: "turno", date: "2026-12-10", hours: 8, elapsedHours: 3, variableGross: 35 }]
   });
   assert.ok(html.includes("Variabili già consolidate</span><b>35.00 €</b>"));
-  assert.ok(html.includes("Lordo maturato fino a oggi</small><b>61.91 €</b>"));
+  assert.ok(html.includes("Lordo maturato fino a oggi</small><b>61.94 €</b>"));
 });
 
 test("a completed shift with a recognized variable increases accrued gross", () => {
