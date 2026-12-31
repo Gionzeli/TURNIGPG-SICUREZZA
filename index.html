@@ -3550,7 +3550,7 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
  const contractLevel=String(profile.level||"").toUpperCase().replace(/^LIVELLO\s*/,"").trim();
  const contractComponents=profile.ccnl==="HV17"&&profile.section==="vigilanza_armata"&&typeof window.getHv17SalaryComponents==="function"?window.getHv17SalaryComponents({section:"gpg",level:contractLevel,date:S.month+"-01"}):[];
  const contractBaseComponent=contractComponents.find(item=>item.code==="base_pay"&&item.status==="source_verified");
- const contractMinimum=Number.isFinite(Number(contractBaseComponent?.amount))?Number(contractBaseComponent.amount):null;
+ const contractMinimum=Number.isSafeInteger(contractBaseComponent?.amountCents)?contractBaseComponent.amountCents/100:null;
  const savedBase=Math.max(0,Number(S.params.paga_base)||0);
  const contractBaseDelta=contractMinimum===null?null:Number((contractMinimum-savedBase).toFixed(2));
  const contractComparisonHtml=contractMinimum===null?"":'<div class="forecast-section"><h4>Confronto informativo con il minimo HV17</h4>'+
