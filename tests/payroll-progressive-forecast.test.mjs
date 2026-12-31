@@ -110,10 +110,10 @@ test("a shift still in progress does not count its uncompleted variable componen
 test("theoretical overtime value is displayed separately and never added to gross", () => {
   const html = loadForecastHarness({ shifts: [{ id: "candidate", type: "turno", date: "2026-12-10", hours: 200, elapsedHours: 200, variableGross: 0, candidateOvertime: 2 }] });
   assert.ok(html.includes("Straordinario candidato sulle ore trascorse · da verificare</span><b>2.00 h</b>"));
-  assert.ok(html.includes("Valore teorico straordinario candidato · non incluso nel lordo</span><b>24.00 €</b>"));
+  assert.ok(html.includes("Valore teorico straordinario candidato · mostrato nella simulazione separata</span><b>24.00 €</b>"));
   assert.ok(html.includes("Tariffa oraria teorica straordinario</span><b>12.00 €</b>"));
   assert.ok(html.includes("Lordo maturato fino a oggi</small><b>1553.40 €</b>"));
-  assert.ok(html.includes("non viene sommato al lordo maturato o previsto né al netto"));
+  assert.ok(html.includes("non modifica il lordo consolidato né il relativo netto"));
 });
 
 test("hours beyond the monthly divisor do not increase capped fixed gross by themselves", () => {
@@ -126,4 +126,13 @@ test("hours beyond the monthly divisor do not increase capped fixed gross by the
 test("the 60-second refresh and app-return refresh both recalculate the forecast", () => {
   assert.ok(index.includes("setInterval(()=>{if(!document.hidden&&S.month===today().slice(0,7)){const list=monthShifts();refreshProgressiveForecast(list,today(),new Date())"));
   assert.ok(index.includes('document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.month===today().slice(0,7)){const list=monthShifts();refreshProgressiveForecast(list,today(),new Date())'));
+});
+
+test("candidate overtime appears in separate gross and net simulation without changing consolidated totals", () => {
+  const html = loadForecastHarness({ shifts: [{ id: "candidate-separate", type: "turno", date: "2026-12-10", hours: 200, elapsedHours: 200, variableGross: 0, candidateOvertime: 2 }] });
+  assert.ok(html.includes("Lordo maturato fino a oggi</small><b>1553.40 €</b>"));
+  assert.ok(html.includes("Lordo maturato + candidato</small><b>1577.40 €</b>"));
+  assert.ok(html.includes("Lordo previsto + candidato</small><b>1577.40 €</b>"));
+  assert.ok(html.includes("Netto simulato maturato"));
+  assert.ok(html.includes("Simulazione separata con straordinario candidato"));
 });
