@@ -32,8 +32,15 @@ export function analyzeHv17GpgPaidPauses({shifts=[], competenceDate, rule=null}=
  const required = Number.isSafeInteger(rule?.pauseMinutes) && rule.pauseMinutes > 0 ? rule.pauseMinutes : 10;
  const recoveryWithinDays = Number.isSafeInteger(rule?.recoveryWithinDays) && rule.recoveryWithinDays >= 0 ? rule.recoveryWithinDays : 30;
  if(!Array.isArray(shifts))throw new TypeError("shifts must be an array");
- if(!validDate(competenceDate))throw new TypeError("competenceDate must be a real YYYY-MM-DD date");
- const month=competenceDate.slice(0,7),items=[],pending=[];
+ let resolvedCompetenceDate=competenceDate;
+ if(resolvedCompetenceDate==null||resolvedCompetenceDate===""){
+  const months=[...new Set(shifts.filter(shift=>shift&&validDate(shift.date)).map(shift=>shift.date.slice(0,7)))];
+  if(months.length===0)return {status:"not_applicable",items:[],pending:[],requiredDays:0,pendingCount:0,requiredMinutes:0,note:"Nessun turno datato da verificare."};
+  if(months.length!==1)throw new TypeError("competenceDate is required when shifts span multiple months");
+  resolvedCompetenceDate=months[0]+"-01";
+ }
+ if(!validDate(resolvedCompetenceDate))throw new TypeError("competenceDate must be a real YYYY-MM-DD date");
+ const month=resolvedCompetenceDate.slice(0,7),items=[],pending=[];
  const monthStart=month+"-01";
  const nextMonthStart=shiftDate(monthStart,32).slice(0,7)+"-01";
  const monthEnd=shiftDate(nextMonthStart,-1);
