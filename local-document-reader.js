@@ -50,6 +50,30 @@ async function loadTesseract() {
   })().catch(error => { tesseractPromise = null; throw error; });
   return tesseractPromise;
 }
+
+async function createTesseractWorkerWithFallback(createWorker, status) {
+  const preferred = TESS_CDN_FALLBACKS.indexOf(activeTesseractCdn);
+  const order = TESS_CDN_FALLBACKS.map((_, index) => index)
+    .sort((a, b) => (a === preferred ? -1 : b === preferred ? 1 : a - b));
+  const failures = [];
+  for (const index of order) {
+    try {
+      return await createWorker("ita", 1, {
+        workerPath: TESS_CDN_FALLBACKS[index] + "worker.min.js",
+        corePath: TESS_CORE_CDNS[index] + "tesseract-core.wasm.js",
+        langPath: "https://tessdata.projectnaptha.com/4.0.0",
+        logger: message => {
+          if (status && message && message.status === "recognizing text") {
+            status.textContent = "OCR locale in corso: " + Math.round((message.progress || 0) * 100) + "%…";
+          }
+        }
+      });
+    } catch (error) {
+      failures.push(TESS_CDN_FALLBACKS[index] + ": " + (error?.message || error));
+    }
+  }
+  throw new Error("Impossibile avviare OCR dai server disponibili. " + failures.join(" | "));
+}
 // Zucchetti Securpol: alcuni font esportano il separatore tra parole come una "s" minuscola (es. TOTALEsCOMPETENZE). Normalizzalo solo tra lettere maiuscole.
 const cleanText = value => String(value || "").replace(/\u00a0/g, " ").replace(/(?<=[A-Z])s(?=[A-Z])/g, " ").replace(/[\t ]+/g, " ").trim();
 function textItemsToLines(items, pageRotation = 0, forceHorizontal = false) {
@@ -184,16 +208,7 @@ function textItemsToLines(items, pageRotation = 0, forceHorizontal = false) {
 async function recognizeImageDetailed(source, status) {
   const { createWorker } = await loadTesseract();
   status && (status.textContent = "Scansione locale: caricamento riconoscimento italiano…");
-  const worker = await createWorker("ita", 1, {
-    workerPath: activeTesseractCdn + "worker.min.js",
-    corePath: activeTesseractCoreCdn + "tesseract-core.wasm.js",
-    langPath: "https://tessdata.projectnaptha.com/4.0.0",
-    logger: message => {
-      if (status && message && message.status === "recognizing text") {
-        status.textContent = "OCR locale in corso: " + Math.round((message.progress || 0) * 100) + "%…";
-      }
-    }
-  });
+  const worker = await createTesseractWorkerWithFallback(createWorker, status);
   try {
     const result = await worker.recognize(source);
     const data = result.data || {};
@@ -1022,4 +1037,4 @@ export async function readLocalDocument(file, kind, status) {
   }
   return { ...payroll, source: extracted.source, pageCount: extracted.pages, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
 }
-export const __test = { importWithFallback, normalizeTesseractModule, createOcrLayoutPage, hasUsablePdfText, textItemsToLines, findPeriod, parseShifts, parsePayroll, normalizeTime, parsePayrollLeaveFromPdfPages, parsePayrollAttendanceFromText };
+export const __test = { importWithFallback, normalizeTesseractModule, createTesseractWorkerWithFallback, createOcrLayoutPage, hasUsablePdfText, textItemsToLines, findPeriod, parseShifts, parsePayroll, normalizeTime, parsePayrollLeaveFromPdfPages, parsePayrollAttendanceFromText };
