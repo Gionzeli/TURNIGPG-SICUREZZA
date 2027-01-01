@@ -33,10 +33,33 @@ function normalizeTesseractModule(module) {
   }
   return { ...module, createWorker };
 }
+async function findAvailableAsset(bases, asset, fetcher = fetch) {
+  const failures = [];
+  for (const base of bases) {
+    const url = base + asset;
+    try {
+      const response = await fetcher(url, {
+        method: "GET",
+        mode: "cors",
+        cache: "no-store",
+        headers: { Range: "bytes=0-0" }
+      });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      if (response.body && typeof response.body.cancel === "function") await response.body.cancel();
+      return url;
+    } catch (error) {
+      failures.push(url + ": " + (error?.message || error));
+    }
+  }
+  throw new Error("Impossibile raggiungere " + asset + " dai server disponibili. " + failures.join(" | "));
+}
 async function loadPdfJs() {
   if (!pdfjsPromise) pdfjsPromise = (async () => {
     const loaded = await importWithFallback(PDFJS_CDN_FALLBACKS, "pdf.min.mjs", url => import(url));
-    loaded.module.GlobalWorkerOptions.workerSrc = loaded.base + "pdf.worker.min.mjs";
+    loaded.module.GlobalWorkerOptions.workerSrc = await findAvailableAsset(
+      [loaded.base, ...PDFJS_CDN_FALLBACKS.filter(base => base !== loaded.base)],
+      "pdf.worker.min.mjs"
+    );
     return loaded.module;
   })().catch(error => { pdfjsPromise = null; throw error; });
   return pdfjsPromise;
@@ -798,4 +821,4 @@ export async function readLocalDocument(file, kind, status) {
   }
   return { ...payroll, source: extracted.source, pageCount: extracted.pages, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
 }
-export const __test = { importWithFallback, normalizeTesseractModule, createTesseractWorkerWithFallback, textItemsToLines, findPeriod, parseShifts, parseShiftCandidates, parsePayroll, normalizeTime, classifyGpgRestDays, expandClippedPdfPageBoxes, countCompleteShiftRecords };
+export const __test = { importWithFallback, findAvailableAsset, normalizeTesseractModule, createTesseractWorkerWithFallback, textItemsToLines, findPeriod, parseShifts, parseShiftCandidates, parsePayroll, normalizeTime, classifyGpgRestDays, expandClippedPdfPageBoxes, countCompleteShiftRecords };
