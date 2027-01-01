@@ -5,6 +5,116 @@ import { __test } from "../local-document-reader.js";
 import { __test as shift444 } from "../shift-document-reader.js";
 import { adaptParsedPayroll } from "../src/core/payroll/payroll-ledger-adapter.mjs";
 
+test("i lettori riprovano il modulo sul CDN alternativo e mantengono l'URL effettivo", async () => {
+  for (const reader of [__test, shift444]) {
+    const attempts = [];
+    const loaded = await reader.importWithFallback(
+      ["https://cdn-a.example/", "https://cdn-b.example/"],
+      "reader.mjs",
+      async url => {
+        attempts.push(url);
+        if (url.startsWith("https://cdn-a.")) throw new Error("CDN primario non disponibile");
+        return { ready: true };
+      }
+    );
+    assert.deepEqual(attempts, [
+      "https://cdn-a.example/reader.mjs",
+      "https://cdn-b.example/reader.mjs"
+    ]);
+    assert.equal(loaded.base, "https://cdn-b.example/");
+    assert.deepEqual(loaded.module, { ready: true });
+  }
+});
+
+test("PDF.js verifica il worker e sceglie il CDN alternativo se il primario non risponde", async () => {
+  for (const reader of [__test, shift444]) {
+    const attempts = [];
+    const selected = await reader.findAvailableAsset(
+      ["https://cdn-a.example/", "https://cdn-b.example/"],
+      "pdf.worker.min.mjs",
+      async (url, options) => {
+        attempts.push({ url, options });
+        if (url.startsWith("https://cdn-a.")) throw new Error("worker primario non disponibile");
+        return { ok: true, body: { cancel: async () => {} } };
+      }
+    );
+    assert.equal(selected, "https://cdn-b.example/pdf.worker.min.mjs");
+    assert.equal(attempts.length, 2);
+    assert.equal(attempts[0].options.method, "GET");
+    assert.equal(attempts[0].options.headers.Range, "bytes=0-0");
+  }
+});
+
+test("PDF.js interrompe il caricamento se nessun CDN fornisce il worker", async () => {
+  for (const reader of [__test, shift444]) {
+    let attempts = 0;
+    await assert.rejects(
+      reader.findAvailableAsset(["https://cdn-a.example/", "https://cdn-b.example/"], "pdf.worker.min.mjs", async () => {
+        attempts++;
+        throw new Error("offline");
+      }),
+      /Impossibile raggiungere pdf\.worker\.min\.mjs dai server disponibili/
+    );
+    assert.equal(attempts, 2);
+  }
+});
+
+test("il fallback dei lettori segnala entrambi i CDN indisponibili senza bloccare tentativi futuri", async () => {
+  for (const reader of [__test, shift444]) {
+    const attempts = [];
+    await assert.rejects(
+      reader.importWithFallback(["https://cdn-a.example/", "https://cdn-b.example/"], "asset.js", async url => {
+        attempts.push(url);
+        throw new Error("offline");
+      }),
+      /Impossibile caricare asset\.js dai server disponibili/
+    );
+    assert.equal(attempts.length, 2);
+  }
+});
+
+test("Tesseract riprova worker e WASM sul CDN alternativo se il primario fallisce", async () => {
+  for (const reader of [__test, shift444]) {
+    const attempts = [];
+    const worker = { recognize: async () => ({ data: { text: "ok" } }), terminate: async () => {} };
+    const result = await reader.createTesseractWorkerWithFallback(async (_language, _count, options) => {
+      attempts.push(options);
+      if (attempts.length === 1) throw new Error("worker primario non disponibile");
+      return worker;
+    }, null);
+    assert.equal(result, worker);
+    assert.equal(attempts.length, 2);
+    assert.match(attempts[0].workerPath, /cdn\.jsdelivr\.net/);
+    assert.match(attempts[1].workerPath, /unpkg\.com/);
+    assert.match(attempts[0].corePath, /cdn\.jsdelivr\.net/);
+    assert.match(attempts[1].corePath, /unpkg\.com/);
+    assert.equal(attempts[0].langPath, "https://tessdata.projectnaptha.com/4.0.0");
+  }
+});
+
+test("Tesseract restituisce un errore esplicito se worker e WASM falliscono su entrambi i CDN", async () => {
+  for (const reader of [__test, shift444]) {
+    let attempts = 0;
+    await assert.rejects(
+      reader.createTesseractWorkerWithFallback(async () => {
+        attempts++;
+        throw new Error("offline");
+      }, null),
+      /Impossibile avviare OCR dai server disponibili/
+    );
+    assert.equal(attempts, 2);
+  }
+});
+
+test("la normalizzazione Tesseract accetta export nominato e default senza perdere la funzione", () => {
+  const named = () => "named";
+  const nested = () => "nested";
+  assert.equal(__test.normalizeTesseractModule({ createWorker: named }).createWorker, named);
+  assert.equal(shift444.normalizeTesseractModule({ default: { createWorker: nested } }).createWorker, nested);
+  assert.equal(shift444.normalizeTesseractModule({ default: named }).createWorker, named);
+  assert.throws(() => __test.normalizeTesseractModule({}), /non espone una funzione createWorker valida/);
+});
+
 
 test("Il lettore turni amplia in memoria il CropBox anomalo fino al MediaBox senza modificare il PDF originale", () => {
   const source = Buffer.from("%PDF-1.3\n5 0 obj<</Type/Page/CropBox[0 0 595 714]/MediaBox[0 0 595 841]>>endobj\n%%EOF", "latin1");
