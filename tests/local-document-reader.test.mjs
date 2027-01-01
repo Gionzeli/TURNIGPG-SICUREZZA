@@ -40,6 +40,39 @@ test("il fallback dei lettori segnala entrambi i CDN indisponibili senza bloccar
   }
 });
 
+test("Tesseract riprova worker e WASM sul CDN alternativo se il primario fallisce", async () => {
+  for (const reader of [__test, shift444]) {
+    const attempts = [];
+    const worker = { recognize: async () => ({ data: { text: "ok" } }), terminate: async () => {} };
+    const result = await reader.createTesseractWorkerWithFallback(async (_language, _count, options) => {
+      attempts.push(options);
+      if (attempts.length === 1) throw new Error("worker primario non disponibile");
+      return worker;
+    }, null);
+    assert.equal(result, worker);
+    assert.equal(attempts.length, 2);
+    assert.match(attempts[0].workerPath, /cdn\.jsdelivr\.net/);
+    assert.match(attempts[1].workerPath, /unpkg\.com/);
+    assert.match(attempts[0].corePath, /cdn\.jsdelivr\.net/);
+    assert.match(attempts[1].corePath, /unpkg\.com/);
+    assert.equal(attempts[0].langPath, "https://tessdata.projectnaptha.com/4.0.0");
+  }
+});
+
+test("Tesseract restituisce un errore esplicito se worker e WASM falliscono su entrambi i CDN", async () => {
+  for (const reader of [__test, shift444]) {
+    let attempts = 0;
+    await assert.rejects(
+      reader.createTesseractWorkerWithFallback(async () => {
+        attempts++;
+        throw new Error("offline");
+      }, null),
+      /Impossibile avviare OCR dai server disponibili/
+    );
+    assert.equal(attempts, 2);
+  }
+});
+
 test("la normalizzazione Tesseract accetta export nominato e default senza perdere la funzione", () => {
   const named = () => "named";
   const nested = () => "nested";
