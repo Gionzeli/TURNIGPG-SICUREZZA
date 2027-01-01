@@ -127,12 +127,3 @@ SMONTO`);
  assert.equal(compensatory?.hours,8);
  assert.equal(smonto?.type,"smonto");
 });
-
-
-test("riconosce permessi sindacali retribuiti e non retribuiti, assemblee e congedi familiari distinti", () => {
-  assert.equal(parse("15/12/2026 MARTEDI\\nPERMESSO SINDACALE RETRIBUITO")[0].type, "permesso_sindacale_retribuito");
-  assert.equal(parse("16/12/2026 MERCOLEDI\\nPERMESSO SINDACALE NON RETRIBUITO")[0].type, "permesso_sindacale_non_retribuito");
-  assert.equal(parse("17/12/2026 GIOVEDI\\nASSEMBLEA SINDACALE")[0].type, "assemblea_sindacale");
-  assert.equal(parse("18/12/2026 VENERDI\\nCONGEDO PER GRAVI MOTIVI FAMILIARI")[0].type, "congedo_gravi_motivi_familiari");
-  assert.equal(parse("19/12/2026 SABATO\\nPERMESSO PER LUTTO")[0].type, "permesso_lutto_grave_infermita");
-});

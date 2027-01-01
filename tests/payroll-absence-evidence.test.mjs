@@ -189,3 +189,10 @@ test("classifica e confronta separatamente 104, parentale, congedo familiare e c
   }
   assert.equal(result.safeguards.leaveTreatedAsWorkedTime, false);
 });
+
+
+test("mantiene da verificare il permesso sindacale senza indicazione di retribuzione", () => {
+  const result = analyzePayrollLines([{ label: "Permesso sindacale" }]);
+  assert.equal(result.lines[0].category, "union_leave_unspecified");
+  assert.equal(result.lines[0].leaveType, "union_unspecified");
+});

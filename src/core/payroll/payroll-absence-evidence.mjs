@@ -15,6 +15,7 @@ const CATEGORY_PATTERNS = Object.freeze({
   family_serious_leave_unpaid: /gravi motivi familiari|congedo familiare non retribuito/,
   family_event_leave_paid: /permess[oi].*(lutto|grave infermita)|lutto|grave infermita/,
   union_leave_unpaid: /permess[oi] sindacal[ei].*non retribuit|non retribuit.*permess[oi] sindacal[ei]/,
+  union_leave_unspecified: /permess[oi] sindacal[ei]/,
   union_leave_paid: /permess[oi] sindacal[ei].*retribuit|retribuit.*permess[oi] sindacal[ei]/,
   union_assembly_paid: /assemblea sindacal[ei]/,
   sickness: /malattia|\bmal\b|carenza malattia|integrazione malattia/,
