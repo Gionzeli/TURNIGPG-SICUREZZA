@@ -3,18 +3,51 @@ import { normalizeOcrWords, addNormalizedOcrCoordinates, normalizePdfTextItems }
 const PDFJS_VERSION = "4.10.38";
 const TESS_VERSION = "5.1.1";
 const PDFJS_CDN = "https://cdn.jsdelivr.net/npm/pdfjs-dist@" + PDFJS_VERSION + "/build/";
+const PDFJS_CDN_FALLBACKS = [PDFJS_CDN, "https://unpkg.com/pdfjs-dist@" + PDFJS_VERSION + "/build/"];
 const TESS_CDN = "https://cdn.jsdelivr.net/npm/tesseract.js@" + TESS_VERSION + "/dist/";
-let pdfjsPromise, tesseractPromise;
+const TESS_CDN_FALLBACKS = [TESS_CDN, "https://unpkg.com/tesseract.js@" + TESS_VERSION + "/dist/"];
+const TESS_CORE_CDNS = [
+  "https://cdn.jsdelivr.net/npm/tesseract.js-core@" + TESS_VERSION + "/",
+  "https://unpkg.com/tesseract.js-core@" + TESS_VERSION + "/"
+];
+let pdfjsPromise, tesseractPromise, activeTesseractCdn = TESS_CDN, activeTesseractCoreCdn = TESS_CORE_CDNS[0];
 
+async function importWithFallback(bases, asset, importer) {
+  const failures = [];
+  for (const base of bases) {
+    try {
+      return { module: await importer(base + asset), base };
+    } catch (error) {
+      failures.push(base + ": " + (error?.message || error));
+    }
+  }
+  throw new Error("Impossibile caricare " + asset + " dai server disponibili. " + failures.join(" | "));
+}
+function normalizeTesseractModule(module) {
+  const createWorker = module?.createWorker ||
+    module?.default?.createWorker ||
+    (typeof module?.default === "function" ? module.default : null);
+  if (typeof createWorker !== "function") {
+    throw new Error("Il modulo OCR è stato caricato, ma non espone una funzione createWorker valida.");
+  }
+  return { ...module, createWorker };
+}
 async function loadPdfJs() {
-  if (!pdfjsPromise) pdfjsPromise = import(PDFJS_CDN + "pdf.min.mjs").then(pdf => {
-    pdf.GlobalWorkerOptions.workerSrc = PDFJS_CDN + "pdf.worker.min.mjs";
-    return pdf;
-  });
+  if (!pdfjsPromise) pdfjsPromise = (async () => {
+    const loaded = await importWithFallback(PDFJS_CDN_FALLBACKS, "pdf.min.mjs", url => import(url));
+    loaded.module.GlobalWorkerOptions.workerSrc = loaded.base + "pdf.worker.min.mjs";
+    return loaded.module;
+  })().catch(error => { pdfjsPromise = null; throw error; });
   return pdfjsPromise;
 }
 async function loadTesseract() {
-  if (!tesseractPromise) tesseractPromise = import(TESS_CDN + "tesseract.esm.min.js");
+  if (!tesseractPromise) tesseractPromise = (async () => {
+    const loaded = await importWithFallback(TESS_CDN_FALLBACKS, "tesseract.esm.min.js", url => import(url));
+    activeTesseractCdn = loaded.base;
+    const index = TESS_CDN_FALLBACKS.indexOf(loaded.base);
+    activeTesseractCoreCdn = TESS_CORE_CDNS[index >= 0 ? index : 0];
+    return normalizeTesseractModule(loaded.module);
+  })().catch(error => { tesseractPromise = null; throw error; });
   return tesseractPromise;
 }
 // Zucchetti Securpol: alcuni font esportano il separatore tra parole come una "s" minuscola (es. TOTALEsCOMPETENZE). Normalizzalo solo tra lettere maiuscole.
@@ -152,8 +185,8 @@ async function recognizeImageDetailed(source, status) {
   const { createWorker } = await loadTesseract();
   status && (status.textContent = "Scansione locale: caricamento riconoscimento italiano…");
   const worker = await createWorker("ita", 1, {
-    workerPath: TESS_CDN + "worker.min.js",
-    corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@" + TESS_VERSION + "/tesseract-core.wasm.js",
+    workerPath: activeTesseractCdn + "worker.min.js",
+    corePath: activeTesseractCoreCdn + "tesseract-core.wasm.js",
     langPath: "https://tessdata.projectnaptha.com/4.0.0",
     logger: message => {
       if (status && message && message.status === "recognizing text") {
@@ -989,4 +1022,4 @@ export async function readLocalDocument(file, kind, status) {
   }
   return { ...payroll, source: extracted.source, pageCount: extracted.pages, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
 }
-export const __test = { createOcrLayoutPage, hasUsablePdfText, textItemsToLines, findPeriod, parseShifts, parsePayroll, normalizeTime, parsePayrollLeaveFromPdfPages, parsePayrollAttendanceFromText };
+export const __test = { importWithFallback, normalizeTesseractModule, createOcrLayoutPage, hasUsablePdfText, textItemsToLines, findPeriod, parseShifts, parsePayroll, normalizeTime, parsePayrollLeaveFromPdfPages, parsePayrollAttendanceFromText };
