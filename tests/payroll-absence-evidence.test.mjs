@@ -223,3 +223,18 @@ test("non presume il trattamento economico di una voce generica congedo familiar
   });
   assert.equal(result.categories.find(item => item.category === "family_serious_leave_unspecified").status, "present_both");
 });
+
+
+test("non classifica un permesso sindacale non retribuito anche come retribuito", () => {
+  const payrollLineAnalysis = analyzePayrollLines([{ label: "Permesso sindacale non retribuito" }]);
+  assert.equal(payrollLineAnalysis.lines[0].category, "union_leave_unpaid");
+  const result = reconcileAbsenceEvidence({
+    payrollLineAnalysis,
+    attendance: [],
+    shifts: [{ date: "2026-12-06", type: "permesso_sindacale_non_retribuito", sourceCausale: "Permesso sindacale non retribuito" }]
+  });
+  assert.equal(result.categories.find(item => item.category === "union_leave_unpaid").status, "present_both");
+  assert.equal(result.categories.find(item => item.category === "union_leave_paid").status, "no_explicit_evidence");
+  assert.equal(result.categories.find(item => item.category === "union_leave_unspecified").status, "no_explicit_evidence");
+  assert.equal(result.status, "informational");
+});
