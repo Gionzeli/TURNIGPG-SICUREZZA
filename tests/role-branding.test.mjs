@@ -210,7 +210,7 @@ test("le pagine installer non vengono intercettate dal fallback navigazione dell
 test("la Busta paga mostra sempre il riepilogo ore senza simulazione economica", () => {
   const visible = html.indexOf('class="payslip-visible-facts"');
   assert.notEqual(visible, -1, "riepilogo ore sempre visibile mancante");
-  assert.ok(html.includes('docSection+attendanceLeave+reconcile+'));
+  assert.ok(html.includes('docSection+permissionSummaryHtml+attendanceLeave+reconcile+'));
   assert.ok(!html.includes('docSection+attendanceLeave+simulation+reconcile+'));
   assert.ok(!html.includes('<details class="payslip-simulation"'));
   assert.ok(!html.includes('payslip-visible-facts') || !html.slice(html.indexOf('const simulation='), html.indexOf('const reconcile=')).includes('payslip-visible-facts'),
