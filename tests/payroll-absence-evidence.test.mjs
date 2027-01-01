@@ -187,6 +187,8 @@ test("classifica e confronta separatamente 104, parentale, congedo familiare e c
   for (const category of ["law_104_leave", "parental_leave", "union_leave_paid", "family_serious_leave_unpaid"]) {
     assert.equal(result.categories.find(item => item.category === category).status, "present_both");
   }
+  assert.equal(result.categories.find(item => item.category === "union_leave_unspecified").status, "no_explicit_evidence",
+    "un permesso sindacale esplicitamente retribuito non deve generare una seconda anomalia generica");
   assert.equal(result.safeguards.leaveTreatedAsWorkedTime, false);
 });
 
