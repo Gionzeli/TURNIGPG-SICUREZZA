@@ -242,19 +242,15 @@ jobs:
           <meta charset="utf-8">
           <pre id="result">RUNNING</pre>
           <script type="module">
+          import { __test } from "./shift-document-reader.js";
           const out = document.querySelector("#result");
           try {
             const version = "5.1.1";
             const base = "https://cdn.jsdelivr.net/npm/tesseract.js@" + version + "/dist/";
             const module = await import(base + "tesseract.esm.min.js");
-            const createWorker = module?.createWorker || module?.default?.createWorker ||
-              (typeof module?.default === "function" ? module.default : null);
+            const createWorker = __test.normalizeTesseractModule(module).createWorker;
             if (typeof createWorker !== "function") throw new Error("createWorker export non disponibile");
-            const worker = await createWorker("ita", 1, {
-              workerPath: base + "worker.min.js",
-              corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@" + version + "/tesseract-core.wasm.js",
-              langPath: "https://tessdata.projectnaptha.com/4.0.0"
-            });
+            const worker = await __test.createTesseractWorkerWithFallback(createWorker, null);
             try {
               const canvas = document.createElement("canvas");
               canvas.width = 900; canvas.height = 180;
@@ -281,6 +277,9 @@ jobs:
             const page = await browser.newPage();
             page.on("console", msg => { if (msg.type() === "error") console.error(msg.text()); });
             page.on("pageerror", error => console.error(error.stack || error.message));
+            // Forza il fallback reale di worker e core WASM sul CDN unpkg.
+            await page.route("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js", route => route.abort());
+            await page.route("https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/tesseract-core.wasm.js", route => route.abort());
             await page.goto("http://127.0.0.1:8000/tesseract-test.html", { waitUntil: "load" });
             await page.waitForFunction(() => document.querySelector("#result")?.textContent !== "RUNNING", { timeout: 120000 });
             const result = JSON.parse(await page.locator("#result").textContent());
