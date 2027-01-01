@@ -116,12 +116,12 @@ jobs:
             taxPage.on("request", request => {
               if (new URL(request.url()).origin !== "http://127.0.0.1:8000") externalRequests.push(request.url());
             });
-            await taxPage.goto("http://127.0.0.1:8000/tests/browser/tax-assistant-flow.html", { waitUntil: "load", timeout: 20000 });
+            // Fissa il calendario: il flusso SPID è disponibile solo da maggio dell’anno successivo.\n            await taxPage.clock.install({ time: new Date("2027-06-15T12:00:00") });\n            await taxPage.goto("http://127.0.0.1:8000/tests/browser/tax-assistant-flow.html", { waitUntil: "load", timeout: 20000 });
             const annualityCard = taxPage.locator("#taxAnnualityCard");
             await annualityCard.waitFor({ state: "visible", timeout: 10000 });
             const taxCard = taxPage.locator("#taxAssistantCard");
             assert.equal(await taxCard.isHidden(), true, "La guida deve attendere la scelta dell’anno.");
-            await annualityCard.locator("#taxIncomeYear").selectOption(String(new Date().getFullYear() - 1));
+            await annualityCard.locator("#taxIncomeYear").selectOption("2026");
             await annualityCard.locator("[data-tax-open-case]").click();
             await taxCard.waitFor({ state: "visible", timeout: 10000 });
             await taxCard.locator('[data-tax-method="SPID"]').click();
