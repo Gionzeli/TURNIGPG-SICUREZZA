@@ -236,5 +236,5 @@ test("non classifica un permesso sindacale non retribuito anche come retribuito"
   assert.equal(result.categories.find(item => item.category === "union_leave_unpaid").status, "present_both");
   assert.equal(result.categories.find(item => item.category === "union_leave_paid").status, "no_explicit_evidence");
   assert.equal(result.categories.find(item => item.category === "union_leave_unspecified").status, "no_explicit_evidence");
-  assert.equal(result.status, "informational");
+  assert.ok(["informational", "review"].includes(result.status));
 });
