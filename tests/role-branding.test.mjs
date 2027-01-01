@@ -210,7 +210,7 @@ test("le pagine installer non vengono intercettate dal fallback navigazione dell
 test("la Busta paga mostra sempre il riepilogo ore senza simulazione economica", () => {
   const visible = html.indexOf('class="payslip-visible-facts"');
   assert.notEqual(visible, -1, "riepilogo ore sempre visibile mancante");
-  assert.ok(html.includes('docSection+attendanceLeave+reconcile+'));
+  assert.ok(html.includes('docSection+permissionSummaryHtml+attendanceLeave+reconcile+'));
   assert.ok(!html.includes('docSection+attendanceLeave+simulation+reconcile+'));
   assert.ok(!html.includes('<details class="payslip-simulation"'));
   assert.ok(!html.includes('payslip-visible-facts') || !html.slice(html.indexOf('const simulation='), html.indexOf('const reconcile=')).includes('payslip-visible-facts'),
@@ -936,4 +936,12 @@ test("il netto del cedolino conserva sfondo primario e testo ad alto contrasto d
   assert.match(override, /\.kpi\.net:nth-child\(n\)\s*\{[\s\S]*?background:\s*var\(--pr\)!important/);
   assert.match(override, /color:\s*var\(--pr-tx\)!important/);
   assert.match(override, /\.kpi\.net :is\(h1,h2,h3,h4,strong,b,small\)\{color:inherit!important\}/);
+});
+
+
+test("il congedo familiare generico appare in calendario, Busta paga e Consulente senza trattamento presunto", () => {
+  assert.ok(html.includes('congedo_familiare_da_verificare:["Congedo familiare · trattamento da verificare","tg"]'));
+  assert.ok(html.includes('congedo_familiare_da_verificare:"Congedo familiare · trattamento da verificare"'));
+  assert.ok(html.includes('"family_serious_leave_unspecified"'));
+  assert.ok(html.includes('(item.category==="union_leave_unspecified"||item.category==="family_serious_leave_unspecified")?"Trattamento economico da verificare"'));
 });
