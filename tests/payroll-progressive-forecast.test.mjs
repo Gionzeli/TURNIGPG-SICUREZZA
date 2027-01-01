@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { getHv17SalaryComponents } from "../src/core/payroll/hv17-salary-tables.mjs";
 
 const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
@@ -30,14 +31,14 @@ test("candidate overtime excludes a day with nested overlapping shifts", () => {
 });
 
 
-function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, monthlyHours = 173 }) {
+function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, monthlyHours = 173, pagaBase = fixed, scatti = 0, profile = {} }) {
   const start = index.indexOf("function refreshProgressiveForecast(");
   assert.notEqual(start, -1, "refreshProgressiveForecast must exist");
   const end = index.indexOf("function render()", start + 10);
   assert.notEqual(end, -1, "forecast function boundary must be identifiable");
   const source = index.slice(start, end);
   const elements = { forecast: { hidden: true, innerHTML: "" } };
-  const S = { month: now.slice(0, 7), params: { paga_base: fixed, scatti: 0, altre_fisse: 0, ore_mensili: monthlyHours, festivo_ora: 2, domenica_ora: 1, inps_rate: 0, irpef_rate: 0 }, profile: {} };
+  const S = { month: now.slice(0, 7), params: { paga_base: pagaBase, scatti, altre_fisse: 0, ore_mensili: monthlyHours, festivo_ora: 2, domenica_ora: 1, inps_rate: 0, irpef_rate: 0 }, profile };
   const X = { role: "gpg", payrollItems: [], payrollItemsMeta: {} };
   const calc = list => ({ fixed, rate: 12, gross: fixed + list.reduce((sum, shift) => sum + (Number(shift.variableGross) || 0), 0) });
   const effectiveShiftHours = shift => Number(shift.elapsedHours) || 0;
@@ -54,8 +55,8 @@ function loadForecastHarness({ shifts, now = "2026-12-31", fixed = 1553.4, month
   const esc = value => String(value);
   const archivedPayrollReferenceItems = [];
   const archivedPayrollReferenceMonth = "";
-  const run = new Function("$", "S", "X", "monthShifts", "today", "effectiveShiftHours", "dailyOvertimeMap", "calc", "isWorkEntry", "payrollMonthKey", "eur", "esc", "archivedPayrollReferenceItems", "archivedPayrollReferenceMonth", "civilDayPremiumHours", source + "; return refreshProgressiveForecast;")(
-    id => elements[id], S, X, () => shifts, () => now, effectiveShiftHours, dailyOvertimeMap, calc, isWorkEntry, payrollMonthKey, eur, esc, archivedPayrollReferenceItems, archivedPayrollReferenceMonth, civilDayPremiumHours
+  const run = new Function("window", "$", "S", "X", "monthShifts", "today", "effectiveShiftHours", "dailyOvertimeMap", "calc", "isWorkEntry", "payrollMonthKey", "eur", "esc", "archivedPayrollReferenceItems", "archivedPayrollReferenceMonth", "civilDayPremiumHours", source + "; return refreshProgressiveForecast;")(
+    { getHv17SalaryComponents }, id => elements[id], S, X, () => shifts, () => now, effectiveShiftHours, dailyOvertimeMap, calc, isWorkEntry, payrollMonthKey, eur, esc, archivedPayrollReferenceItems, archivedPayrollReferenceMonth, civilDayPremiumHours
   );
   run(shifts, now, new Date(now + "T23:59:59"));
   return elements.forecast.innerHTML;
@@ -143,4 +144,40 @@ test("candidate-inclusive simulated taxes use the same gross as the displayed si
   assert.match(index, /moneyLine\('IRPEF sul maturato · '\+irpefRate\+'%',irpefRate>0&&candidateAccruedGross!==null\?Math\.max\(0,candidateAccruedGross-candidateAccruedGross\*inpsRate\/100\)\*irpefRate\/100:null\)/);
   assert.match(index, /moneyLine\('INPS a fine mese',inpsRate>0&&candidateProjectedGross!==null\?candidateProjectedGross\*inpsRate\/100:null\)/);
   assert.match(index, /moneyLine\('IRPEF a fine mese',irpefRate>0&&candidateProjectedGross!==null\?Math\.max\(0,candidateProjectedGross-candidateProjectedGross\*inpsRate\/100\)\*irpefRate\/100:null\)/);
+});
+
+test("HV17 minimum comparison follows the selected competence and leaves simulated gross unchanged", () => {
+  const profile = { ccnl: "HV17", section: "vigilanza_armata", level: "4" };
+  const shifts = [{ id: "candidate", type: "turno", date: "2026-12-10", hours: 200, elapsedHours: 200, variableGross: 0, candidateOvertime: 2 }];
+  const html = loadForecastHarness({ fixed: 1553.4, pagaBase: 1468.88, scatti: 84.52, profile, shifts });
+  const withoutProfile = loadForecastHarness({ fixed: 1553.4, pagaBase: 1468.88, scatti: 84.52, shifts });
+  assert.ok(html.includes("Minimo GPG livello 4 · competenza 2026-12"));
+  assert.ok(html.includes("1528.88 €"));
+  assert.ok(html.includes("Paga base personale configurata</span><b>1468.88 €"));
+  assert.ok(html.includes("Differenza rispetto al minimo · da verificare</span><b>60.00 €"));
+  assert.ok(html.includes("Lordo maturato fino a oggi</small><b>1577.40 €</b>"));
+  assert.ok(withoutProfile.includes("Lordo maturato fino a oggi</small><b>1577.40 €</b>"));
+  assert.ok(!withoutProfile.includes("Confronto informativo con il minimo HV17"));
+});
+
+test("HV17 minimum comparison uses the table effective before December 2026", () => {
+  const html = loadForecastHarness({
+    now: "2026-11-30", fixed: 1553.4, pagaBase: 1468.88,
+    profile: { ccnl: "HV17", section: "vigilanza_armata", level: "4" }, shifts: []
+  });
+  assert.ok(html.includes("Minimo GPG livello 4 · competenza 2026-11"));
+  assert.ok(html.includes("1468.88 €"));
+  assert.ok(html.includes("Differenza rispetto al minimo · da verificare</span><b>0.00 €"));
+  assert.ok(!html.includes("60.00 €"));
+});
+
+test("HV17 comparison is omitted for incomplete or non-GPG profiles", () => {
+  for (const profile of [
+    { ccnl: "HV17", section: "servizi_sicurezza", level: "4" },
+    { ccnl: "HV17", section: "vigilanza_armata", level: "" },
+    { ccnl: "", section: "vigilanza_armata", level: "4" }
+  ]) {
+    const html = loadForecastHarness({ profile, shifts: [] });
+    assert.ok(!html.includes("Confronto informativo con il minimo HV17"));
+  }
 });
