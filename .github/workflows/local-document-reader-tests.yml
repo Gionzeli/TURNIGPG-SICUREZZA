@@ -99,6 +99,9 @@ jobs:
             const page = await browser.newPage();
             const errors = [];
             page.on("pageerror", error => errors.push(error.stack || error.message));
+            // Simula il CDN primario irraggiungibile solo per il worker PDF.js:
+            // il modulo principale può caricarsi, ma il lettore deve scegliere il worker unpkg.
+            await page.route("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs", route => route.abort());
             await page.goto("http://127.0.0.1:8000/tests/browser/shift-pdfjs-import.html", { waitUntil: "load", timeout: 20000 });
             await page.locator("#run").click({ timeout: 10000 });
             await page.waitForFunction(() => /^(PASS|FAIL)/.test(document.querySelector("#status")?.textContent || ""), null, { timeout: 90000 });
@@ -223,9 +226,14 @@ jobs:
         run: |
           curl -fsSI --retry 2 "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs" >/dev/null
           curl -fsSI --retry 2 "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs" >/dev/null
+          curl -fsSI --retry 2 "https://unpkg.com/pdfjs-dist@4.10.38/build/pdf.min.mjs" >/dev/null
+          curl -fsSI --retry 2 "https://unpkg.com/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs" >/dev/null
           curl -fsSI --retry 2 "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js" >/dev/null
           curl -fsSI --retry 2 "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js" >/dev/null
+          curl -fsSI --retry 2 "https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.esm.min.js" >/dev/null
+          curl -fsSI --retry 2 "https://unpkg.com/tesseract.js@5.1.1/dist/worker.min.js" >/dev/null
           curl -fsSI --retry 2 "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/tesseract-core.wasm.js" >/dev/null
+          curl -fsSI --retry 2 "https://unpkg.com/tesseract.js-core@5.1.1/tesseract-core.wasm.js" >/dev/null
           curl -fsSI --retry 2 "https://tessdata.projectnaptha.com/4.0.0/ita.traineddata.gz" >/dev/null
       - name: Test Tesseract createWorker e OCR italiano reale in Chromium
         run: |
