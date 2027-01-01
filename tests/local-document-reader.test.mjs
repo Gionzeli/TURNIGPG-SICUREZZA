@@ -1561,3 +1561,13 @@ F03020 Ritenute IRPEF 120,00`);
   assert.equal(items.find(item => /Defiscalizzazione/i.test(item.label))?.withholding, null);
   assert.equal(items.find(item => /Sgravio fiscale/i.test(item.label))?.tax_deduction, 25);
 });
+
+
+test("un livello testuale parziale del PDF non viene considerato sufficiente per saltare l'OCR dei turni", () => {
+  const partial = `PROGRAMMA ORDINE DI SERVIZIO DAL 16/11/2026 AL 22/11/2026
+16 lun 08:00`;
+  const complete = `PROGRAMMA ORDINE DI SERVIZIO DAL 16/11/2026 AL 22/11/2026
+16 lun 08:00 16:00 POLICLINICO - GINECOLOGIA OSTETRICIA`;
+  assert.equal(shift444.countCompleteShiftRecords(partial), 0);
+  assert.equal(shift444.countCompleteShiftRecords(complete), 1);
+});

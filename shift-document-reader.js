@@ -420,16 +420,23 @@ async function extractDocumentText(file, status, kind) {
   }
   let text = textPages.join("\n\n");
   const orientationCandidates = [horizontalTextPages.join("\n\n"), verticalTextPages.join("\n\n")];
-  const shiftReadScore = candidate => {
-    const parsed = parseShifts(candidate);
-    return [parsed.filter(item => item.type === "turno" && item.date && item.start_time && item.end_time && item.post).length, parsed.length];
-  };
+  const shiftReadScore = candidate => [countCompleteShiftRecords(candidate), parseShifts(candidate).length];
   for (const candidate of orientationCandidates) {
     const score = shiftReadScore(candidate), current = shiftReadScore(text);
     if (score[0] > current[0] || (score[0] === current[0] && score[1] > current[1])) text = candidate;
   }
-  if (text.replace(/\s/g,"").length >= 35 && /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|ORE CCNL|CODICE CNEL)/i.test(text)) return { text, rawText: rawTextPages.join("\n\n"), pages: pdf.numPages, source: "PDF testuale", ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}) };
-  status && (status.textContent = "PDF scansionato: avvio OCR italiano sul dispositivo…");
+  const nativeRawText = rawTextPages.join("\n\n");
+  const nativeTextLooksUseful = text.replace(/\s/g,"").length >= 35 &&
+    /(?:\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}|PROGRAMMA|ORDINE DI SERVIZIO|MESE RETRIBUITO|ORE CCNL|CODICE CNEL)/i.test(text);
+  const nativeShiftScore = shiftReadScore(text);
+  // Per i PDF dei turni, intestazioni o date isolate non bastano: se il testo
+  // non contiene almeno due turni completi, confrontiamo anche il risultato OCR.
+  if (nativeTextLooksUseful && (kind !== "s" || nativeShiftScore[0] >= 2)) {
+    return { text, rawText: nativeRawText, pages: pdf.numPages, source: "PDF testuale", ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}) };
+  }
+  status && (status.textContent = nativeTextLooksUseful
+    ? "Testo PDF incompleto: verifica OCR italiano sul dispositivo…"
+    : "PDF scansionato: avvio OCR italiano sul dispositivo…");
   const ocrPages = [];
   const ocrLayoutPages = [];
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
@@ -453,14 +460,35 @@ async function extractDocumentText(file, status, kind) {
         rotation: page.rotate || 0,
         words: addNormalizedOcrCoordinates(words, canvas.width, canvas.height)
       });
+    } catch (error) {
+      if (kind !== "s" || nativeShiftScore[0] === 0) {
+        throw new Error("OCR non disponibile: controlla la connessione e riprova. Nessun turno è stato importato.", { cause: error });
+      }
+      status && (status.textContent = "OCR non disponibile: uso il testo PDF già verificato…");
+      break;
     } finally {
       canvas.width = 0;
       canvas.height = 0;
     }
   }
-  text = ocrPages.join("\n\n");
-  if (text.replace(/\s/g,"").length < 20) throw new Error("OCR completato ma non è stato riconosciuto testo sufficiente. Usa una scansione più nitida.");
-  return { text, pages: pdf.numPages, source: "OCR locale", ...(ocrLayoutPages.length ? { ocrLayoutPages } : {}), ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}) };
+  const ocrText = ocrPages.join("\n\n");
+  if (!ocrText.replace(/\s/g,"").length && kind === "s" && nativeShiftScore[0] > 0) {
+    return { text, rawText: nativeRawText, pages: pdf.numPages, source: "PDF testuale · OCR non disponibile", ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}) };
+  }
+  if (ocrText.replace(/\s/g,"").length < 20) {
+    if (kind === "s" && nativeShiftScore[0] > 0) {
+      return { text, rawText: nativeRawText, pages: pdf.numPages, source: "PDF testuale · OCR non disponibile", ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}) };
+    }
+    throw new Error("OCR completato ma non è stato riconosciuto testo sufficiente. Usa una scansione più nitida.");
+  }
+  if (kind === "s") {
+    const ocrShiftScore = shiftReadScore(ocrText);
+    if (nativeShiftScore[0] > ocrShiftScore[0] ||
+      (nativeShiftScore[0] === ocrShiftScore[0] && nativeShiftScore[1] > ocrShiftScore[1])) {
+      return { text, rawText: nativeRawText, pages: pdf.numPages, source: "PDF testuale · OCR confrontato", ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}) };
+    }
+  }
+  return { text: ocrText, rawText: nativeRawText, pages: pdf.numPages, source: nativeTextLooksUseful ? "PDF testuale + OCR locale" : "OCR locale", ...(ocrLayoutPages.length ? { ocrLayoutPages } : {}), ...(pdfTextLayoutPages.length ? { pdfTextLayoutPages } : {}) };
 }
 const MONTHS = {gennaio:1,febbraio:2,marzo:3,aprile:4,maggio:5,giugno:6,luglio:7,agosto:8,settembre:9,ottobre:10,novembre:11,dicembre:12};
 const DAY_NAMES = "lunedì|lunedi|lun|martedì|martedi|mar|mercoledì|mercoledi|mer|giovedì|giovedi|gio|venerdì|venerdi|ven|sabato|sab|domenica|dom";
@@ -497,6 +525,11 @@ function normalizeTime(value) {
   const m = String(value || "").match(/^(\d{1,2})[.:,](\d{2})$/);
   if (!m || +m[1] > 23 || +m[2] > 59) return "";
   return String(+m[1]).padStart(2,"0") + ":" + m[2];
+}
+function countCompleteShiftRecords(text) {
+  return parseShifts(text).filter(item =>
+    item.type === "turno" && item.date && item.start_time && item.end_time && item.post
+  ).length;
 }
 function parseShifts(text) {
   const lines = String(text || "").split(/\r?\n/).map(cleanText).filter(Boolean);
@@ -728,4 +761,4 @@ export async function readLocalDocument(file, kind, status) {
   }
   return { ...payroll, source: extracted.source, pageCount: extracted.pages, ...(extracted.ocrLayoutPages ? { ocrLayoutPages: extracted.ocrLayoutPages } : {}), ...(extracted.pdfTextLayoutPages ? { pdfTextLayoutPages: extracted.pdfTextLayoutPages } : {}) };
 }
-export const __test = { textItemsToLines, findPeriod, parseShifts, parseShiftCandidates, parsePayroll, normalizeTime, classifyGpgRestDays, expandClippedPdfPageBoxes };
+export const __test = { textItemsToLines, findPeriod, parseShifts, parseShiftCandidates, parsePayroll, normalizeTime, classifyGpgRestDays, expandClippedPdfPageBoxes, countCompleteShiftRecords };
