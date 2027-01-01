@@ -196,3 +196,16 @@ test("mantiene da verificare il permesso sindacale senza indicazione di retribuz
   assert.equal(result.lines[0].category, "union_leave_unspecified");
   assert.equal(result.lines[0].leaveType, "union_unspecified");
 });
+
+
+test("il permesso sindacale senza specifica retribuzione resta da verificare nel Consulente", () => {
+  const payrollLineAnalysis = analyzePayrollLines([{ label: "Permesso sindacale" }]);
+  const result = reconcileAbsenceEvidence({
+    payrollLineAnalysis,
+    attendance: [],
+    shifts: [{ date: "2026-12-05", type: "permesso_sindacale_da_verificare", sourceCausale: "Permesso sindacale" }]
+  });
+  const item = result.categories.find(category => category.category === "union_leave_unspecified");
+  assert.equal(item.status, "present_both");
+  assert.equal(result.safeguards.leaveTreatedAsWorkedTime, false);
+});
