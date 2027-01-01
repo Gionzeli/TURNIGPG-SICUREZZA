@@ -5,6 +5,50 @@ import { __test } from "../local-document-reader.js";
 import { __test as shift444 } from "../shift-document-reader.js";
 import { adaptParsedPayroll } from "../src/core/payroll/payroll-ledger-adapter.mjs";
 
+test("i lettori riprovano il modulo sul CDN alternativo e mantengono l'URL effettivo", async () => {
+  for (const reader of [__test, shift444]) {
+    const attempts = [];
+    const loaded = await reader.importWithFallback(
+      ["https://cdn-a.example/", "https://cdn-b.example/"],
+      "reader.mjs",
+      async url => {
+        attempts.push(url);
+        if (url.startsWith("https://cdn-a.")) throw new Error("CDN primario non disponibile");
+        return { ready: true };
+      }
+    );
+    assert.deepEqual(attempts, [
+      "https://cdn-a.example/reader.mjs",
+      "https://cdn-b.example/reader.mjs"
+    ]);
+    assert.equal(loaded.base, "https://cdn-b.example/");
+    assert.deepEqual(loaded.module, { ready: true });
+  }
+});
+
+test("il fallback dei lettori segnala entrambi i CDN indisponibili senza bloccare tentativi futuri", async () => {
+  for (const reader of [__test, shift444]) {
+    const attempts = [];
+    await assert.rejects(
+      reader.importWithFallback(["https://cdn-a.example/", "https://cdn-b.example/"], "asset.js", async url => {
+        attempts.push(url);
+        throw new Error("offline");
+      }),
+      /Impossibile caricare asset\.js dai server disponibili/
+    );
+    assert.equal(attempts.length, 2);
+  }
+});
+
+test("la normalizzazione Tesseract accetta export nominato e default senza perdere la funzione", () => {
+  const named = () => "named";
+  const nested = () => "nested";
+  assert.equal(__test.normalizeTesseractModule({ createWorker: named }).createWorker, named);
+  assert.equal(shift444.normalizeTesseractModule({ default: { createWorker: nested } }).createWorker, nested);
+  assert.equal(shift444.normalizeTesseractModule({ default: named }).createWorker, named);
+  assert.throws(() => __test.normalizeTesseractModule({}), /non espone una funzione createWorker valida/);
+});
+
 
 test("Il lettore turni amplia in memoria il CropBox anomalo fino al MediaBox senza modificare il PDF originale", () => {
   const source = Buffer.from("%PDF-1.3\n5 0 obj<</Type/Page/CropBox[0 0 595 714]/MediaBox[0 0 595 841]>>endobj\n%%EOF", "latin1");
