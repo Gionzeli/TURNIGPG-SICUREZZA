@@ -541,6 +541,7 @@ function parseShifts(text) {
       { re: /ASSEMBLEA\s+SINDACAL[EI]/i, type: "assemblea_sindacale" },
       { re: /PERMESS[OI]?\s+SINDACAL[EI]/i, type: "permesso_sindacale_da_verificare" },
       { re: /CONGEDO\s+(?:PER\s+)?GRAVI\s+MOTIVI\s+FAMILIARI|ART\.?\s*4\s*(?:L\.?\s*)?53(?:\/2000)?/i, type: "congedo_gravi_motivi_familiari" },
+      { re: /CONGEDO\s+FAMILIARE/i, type: "congedo_familiare_da_verificare" },
       { re: /PERMESS[OI]?\s+(?:PER\s+)?(?:LUTTO|GRAVE\s+INFERMIT[AÀ])/i, type: "permesso_lutto_grave_infermita" },
       { re: /CONGEDO\s+PARENTALE/i, type: "congedo_parentale" },
       { re: /CONGEDO\s+STRAORDINARIO|ART\.?\s*42(?:\s+D\.?LGS\.?\s*151(?:\/2001)?)?/i, type: "congedo_straordinario_151" },

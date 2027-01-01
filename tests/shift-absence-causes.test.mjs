@@ -136,3 +136,10 @@ test("riconosce permessi sindacali retribuiti e non retribuiti, assemblee e cong
   assert.equal(parse("18/12/2026 VENERDI\\nCONGEDO PER GRAVI MOTIVI FAMILIARI")[0].type, "congedo_gravi_motivi_familiari");
   assert.equal(parse("19/12/2026 SABATO\\nPERMESSO PER LUTTO")[0].type, "permesso_lutto_grave_infermita");
 });
+
+
+test("mantiene da verificare il congedo familiare non specificato", () => {
+  const [x] = parse("20/12/2026 DOMENICA\nCONGEDO FAMILIARE");
+  assert.equal(x.type, "congedo_familiare_da_verificare");
+  assert.equal(x.hours, 0);
+});

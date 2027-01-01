@@ -13,9 +13,9 @@ const CATEGORY_PATTERNS = Object.freeze({
   parental_leave: /congedo parentale/,
   family_care_leave_151: /congedo straordinario|art 42/,
   family_serious_leave_unpaid: /gravi motivi familiari|congedo familiare non retribuito/,
+  family_serious_leave_unspecified: /congedo familiare/,
   family_event_leave_paid: /permess[oi].*(lutto|grave infermita)|lutto|grave infermita/,
   union_leave_unpaid: /permess[oi] sindacal[ei].*non retribuit|non retribuit.*permess[oi] sindacal[ei]/,
-  union_leave_unspecified: /permess[oi] sindacal[ei]/,
   union_leave_unspecified: /permess[oi] sindacal[ei]/,
   union_leave_paid: /permess[oi] sindacal[ei].*retribuit|retribuit.*permess[oi] sindacal[ei]/,
   union_assembly_paid: /assemblea sindacal[ei]/,
@@ -45,7 +45,7 @@ export function reconcileAbsenceEvidence({ payrollLineAnalysis = {}, attendance 
       const type = String(record?.type || "").toLowerCase();
       if (category === "weekly_rest_not_worked" && (type === "riposo_lavorato" || record?.rest_worked === true)) return false;
       if (category === "compensatory_rest_not_worked" && (type === "riposo_compensativo_lavorato" || record?.rest_worked === true)) return false;
-      if (category === "vacation" || category === "paid_leave" || category === "law_104_leave" || category === "parental_leave" || category === "family_care_leave_151" || category === "family_serious_leave_unpaid" || category === "family_event_leave_paid" || category === "union_leave_unpaid" || category === "union_leave_unspecified" || category === "union_leave_paid" || category === "union_assembly_paid" || category === "smonto" || category === "weekly_rest_not_worked" || category === "compensatory_rest_not_worked") {
+      if (category === "vacation" || category === "paid_leave" || category === "law_104_leave" || category === "parental_leave" || category === "family_care_leave_151" || category === "family_serious_leave_unpaid" || category === "family_serious_leave_unspecified" || category === "family_event_leave_paid" || category === "union_leave_unpaid" || category === "union_leave_unspecified" || category === "union_leave_paid" || category === "union_assembly_paid" || category === "smonto" || category === "weekly_rest_not_worked" || category === "compensatory_rest_not_worked") {
         return pattern.test(explicitCausal(record));
       }
       return false;
@@ -103,7 +103,7 @@ export function reconcileAbsenceEvidence({ payrollLineAnalysis = {}, attendance 
   // I riposi settimanali/compensativi programmati e non lavorati sono causali di calendario, non voci paga autonome.
   // La loro assenza dal cedolino non costituisce una differenza retributiva: si conservano le date come evidenza informativa.
   const review = categories.some(item =>
-    ["vacation", "paid_leave", "sickness", "law_104_leave", "parental_leave", "family_care_leave_151", "family_event_leave_paid", "union_leave_paid", "union_assembly_paid", "union_leave_unspecified"].includes(item.category) &&
+    ["vacation", "paid_leave", "sickness", "law_104_leave", "parental_leave", "family_care_leave_151", "family_serious_leave_unpaid", "family_serious_leave_unspecified", "family_event_leave_paid", "union_leave_paid", "union_assembly_paid", "union_leave_unspecified"].includes(item.category) &&
     (item.status === "paid_line_without_attendance_causal" || item.status === "attendance_causal_without_paid_line")
   );
   const leaveBalances = categories.filter(item => item.category === "vacation" || item.category === "paid_leave")

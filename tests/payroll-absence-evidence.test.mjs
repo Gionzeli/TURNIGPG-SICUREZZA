@@ -209,3 +209,15 @@ test("il permesso sindacale senza specifica retribuzione resta da verificare nel
   assert.equal(item.status, "present_both");
   assert.equal(result.safeguards.leaveTreatedAsWorkedTime, false);
 });
+
+
+test("non presume il trattamento economico di una voce generica congedo familiare", () => {
+  const payrollLineAnalysis = analyzePayrollLines([{ label: "Congedo familiare" }]);
+  assert.equal(payrollLineAnalysis.lines[0].category, "family_serious_leave_unspecified");
+  const result = reconcileAbsenceEvidence({
+    payrollLineAnalysis,
+    attendance: [],
+    shifts: [{ date: "2026-12-20", type: "congedo_familiare_da_verificare", sourceCausale: "Congedo familiare" }]
+  });
+  assert.equal(result.categories.find(item => item.category === "family_serious_leave_unspecified").status, "present_both");
+});
