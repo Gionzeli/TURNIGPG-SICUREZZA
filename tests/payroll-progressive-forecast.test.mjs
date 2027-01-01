@@ -23,11 +23,35 @@ test("monthly fixed accrual remains capped and no archive persistence is introdu
   assert.doesNotMatch(index, /localStorage\.setItem\([^\n]*(?:forecast|progressive)/i);
 });
 
-test("candidate overtime excludes a day with nested overlapping shifts", () => {
-  const block = index.match(/function dailyOvertimeMap\(list\)\{[\s\S]*?\n\}/)?.[0] || "";
-  assert.match(block, /maxEnd=-Infinity/);
-  assert.match(block, /row\.start<maxEnd/);
-  assert.match(block, /maxEnd=Math\.max\(maxEnd,row\.end\)/);
+function loadDailyOvertimeMap() {
+  const block = index.match(/function dailyOvertimeMap\(list\)\{[\s\S]*?\n\}/)?.[0];
+  assert.ok(block, "dailyOvertimeMap must be present in index.html");
+  return new Function(
+    "WORK",
+    "isWorkEntry",
+    "S",
+    "X",
+    block + "; return dailyOvertimeMap;"
+  )(
+    ["turno"],
+    shift => shift.type === "turno",
+    { profile: { ccnl: "HV17", section: "vigilanza_armata", role: "GPG" } },
+    { role: "gpg" }
+  );
+}
+
+test("candidate overtime excludes a day with a nested overlap beyond the immediately previous shift", () => {
+  const dailyOvertimeMap = loadDailyOvertimeMap();
+  const shifts = [
+    { id: "a", type: "turno", date: "2026-12-10", start_time: "08:00", end_time: "20:00" },
+    { id: "b", type: "turno", date: "2026-12-10", start_time: "09:00", end_time: "10:00" },
+    { id: "c", type: "turno", date: "2026-12-10", start_time: "11:00", end_time: "12:00" }
+  ];
+
+  const result = dailyOvertimeMap(shifts);
+  assert.equal(result.get("a"), 0);
+  assert.equal(result.get("b"), 0);
+  assert.equal(result.get("c"), 0);
 });
 
 
