@@ -162,3 +162,30 @@ test("scheduled weekly and compensatory rests without work do not create payroll
   assert.deepEqual(rests.shiftDates, ["2026-11-06","2026-11-14","2026-11-22","2026-11-30"]);
   assert.equal(result.status, "informational");
 });
+
+
+test("classifica e confronta separatamente 104, parentale, congedo familiare e causali sindacali", () => {
+  const payrollLineAnalysis = analyzePayrollLines([
+    { label: "Indennità permessi Legge 104" },
+    { label: "Indennità congedo parentale" },
+    { label: "Permesso sindacale retribuito" },
+    { label: "Congedo per gravi motivi familiari" }
+  ]);
+  assert.deepEqual(payrollLineAnalysis.lines.map(line => line.category), [
+    "law_104_leave", "parental_leave", "union_leave_paid", "family_serious_leave_unpaid"
+  ]);
+  const result = reconcileAbsenceEvidence({
+    payrollLineAnalysis,
+    attendance: [],
+    shifts: [
+      { date: "2026-12-01", type: "permesso_104", sourceCausale: "Permesso Legge 104" },
+      { date: "2026-12-02", type: "congedo_parentale", sourceCausale: "Congedo parentale" },
+      { date: "2026-12-03", type: "permesso_sindacale_retribuito", sourceCausale: "Permesso sindacale retribuito" },
+      { date: "2026-12-04", type: "congedo_gravi_motivi_familiari", sourceCausale: "Congedo per gravi motivi familiari" }
+    ]
+  });
+  for (const category of ["law_104_leave", "parental_leave", "union_leave_paid", "family_serious_leave_unpaid"]) {
+    assert.equal(result.categories.find(item => item.category === category).status, "present_both");
+  }
+  assert.equal(result.safeguards.leaveTreatedAsWorkedTime, false);
+});

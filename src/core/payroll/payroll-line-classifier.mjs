@@ -16,6 +16,14 @@ const RULES = [
   ["night_work", /notturn[oa]|maggiorazione notte|lavoro notturno|ind lav nott/],
   ["sunday_work", /domenical[ei]|ind lav domenic|lavoro domenicale/],
   ["holiday_work", /festiv[oa]|lavoro festivo/],
+  ["law_104_leave", /legge 104|permessi? 104|art 33/],
+  ["parental_leave", /congedo parentale/],
+  ["family_care_leave_151", /congedo straordinario|art 42/],
+  ["family_serious_leave_unpaid", /gravi motivi familiari|congedo familiare non retribuito/],
+  ["family_event_leave_paid", /permess[oi].*(lutto|grave infermita)|lutto|grave infermita/],
+  ["union_leave_unpaid", /permess[oi] sindacal[ei].*non retribuit|non retribuit.*permess[oi] sindacal[ei]/],
+  ["union_leave_paid", /permess[oi] sindacal[ei].*retribuit|retribuit.*permess[oi] sindacal[ei]/],
+  ["union_assembly_paid", /assemblea sindacal[ei]/],
   ["leave", /ferie|permess[oi]|\brol\b|ex festivita|banca ore/],
   ["sickness", /malattia|carenza malattia|integrazione malattia/],
   ["smonto", /smonto/],
@@ -40,8 +48,16 @@ export function classifyPayrollLine(line = {}) {
   if (!normalizedLabel) return { category: "unclassified", confidence: "none", basis: "Etichetta assente." };
   const match = RULES.find(([, pattern]) => pattern.test(normalizedLabel));
   if (match) {
-    const leaveType = /ferie/.test(normalizedLabel) ? "vacation"
-      : /permess[oi]|\brol\b|ex festivita|banca ore/.test(normalizedLabel) ? "paid_leave" : null;
+    const leaveType = match[0] === "law_104_leave" ? "law_104"
+      : match[0] === "parental_leave" ? "parental"
+      : match[0] === "family_care_leave_151" ? "family_care_151"
+      : match[0] === "family_serious_leave_unpaid" ? "family_serious_unpaid"
+      : match[0] === "family_event_leave_paid" ? "family_event_paid"
+      : match[0] === "union_leave_unpaid" ? "union_unpaid"
+      : match[0] === "union_leave_paid" ? "union_paid"
+      : match[0] === "union_assembly_paid" ? "union_assembly"
+      : /ferie/.test(normalizedLabel) ? "vacation"
+      : /permess[oi]|\\brol\\b|ex festivita|banca ore/.test(normalizedLabel) ? "paid_leave" : null
     return { category: match[0], ...(leaveType ? { leaveType } : {}), confidence: "label_match", basis: "Classificazione lessicale dell'etichetta originale; non prova la spettanza." };
   }
   return { category: "unclassified", confidence: "none", basis: "Etichetta non riconosciuta automaticamente; revisione manuale necessaria." };
