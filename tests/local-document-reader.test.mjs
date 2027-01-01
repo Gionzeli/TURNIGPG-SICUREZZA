@@ -26,6 +26,39 @@ test("i lettori riprovano il modulo sul CDN alternativo e mantengono l'URL effet
   }
 });
 
+test("PDF.js verifica il worker e sceglie il CDN alternativo se il primario non risponde", async () => {
+  for (const reader of [__test, shift444]) {
+    const attempts = [];
+    const selected = await reader.findAvailableAsset(
+      ["https://cdn-a.example/", "https://cdn-b.example/"],
+      "pdf.worker.min.mjs",
+      async (url, options) => {
+        attempts.push({ url, options });
+        if (url.startsWith("https://cdn-a.")) throw new Error("worker primario non disponibile");
+        return { ok: true, body: { cancel: async () => {} } };
+      }
+    );
+    assert.equal(selected, "https://cdn-b.example/pdf.worker.min.mjs");
+    assert.equal(attempts.length, 2);
+    assert.equal(attempts[0].options.method, "GET");
+    assert.equal(attempts[0].options.headers.Range, "bytes=0-0");
+  }
+});
+
+test("PDF.js interrompe il caricamento se nessun CDN fornisce il worker", async () => {
+  for (const reader of [__test, shift444]) {
+    let attempts = 0;
+    await assert.rejects(
+      reader.findAvailableAsset(["https://cdn-a.example/", "https://cdn-b.example/"], "pdf.worker.min.mjs", async () => {
+        attempts++;
+        throw new Error("offline");
+      }),
+      /Impossibile raggiungere pdf\.worker\.min\.mjs dai server disponibili/
+    );
+    assert.equal(attempts, 2);
+  }
+});
+
 test("il fallback dei lettori segnala entrambi i CDN indisponibili senza bloccare tentativi futuri", async () => {
   for (const reader of [__test, shift444]) {
     const attempts = [];
