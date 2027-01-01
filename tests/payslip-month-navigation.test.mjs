@@ -1,0 +1,29 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("Busta paga navigates every archived month and keeps cedolini type-specific", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const start = html.indexOf("async function refreshArchivedPayslipDisplay");
+  const end = html.indexOf("document.addEventListener(\"click\",async e=>", start);
+  assert.notEqual(start, -1, "refreshArchivedPayslipDisplay must exist");
+  assert.notEqual(end, -1, "month navigation click handler must follow the loader");
+  const loader = html.slice(start, end);
+  assert.match(loader, /const docs=await archive\.list\(\);/, "month list must include every archived document type");
+  assert.match(loader, /docs\.map\(doc=>String\(doc\.month\|\|\"\"\)\)/, "archived document months must be included");
+  assert.match(loader, /shiftMonths=\(S\.shifts\|\|\[\]\)\.map\(shift=>String\(shift\.date\|\|\"\"\)\.slice\(0,7\)\)/, "months represented by registered shifts must be included");
+  assert.match(loader, /String\(S\.month\|\|\"\"\)/, "current month must remain selectable even without a payslip PDF");
+  assert.match(loader, /doc\.type===\"cedolino\"&&String\(doc\.month\|\|\"\"\)===selected/, "only a real payslip may populate the payslip section");
+  assert.ok(loader.includes('if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(String(selected||"")))selected='), "selected month must not be discarded just because the archive month index is incomplete");
+  assert.match(html, /const date=new Date\(year,month-1\+Number\(direction\),1\)/, "navigation must step through calendar months without relying on archive indexes");
+  assert.match(html, /previous.disabled=month<=\"2000-01\"/, "previous month remains available when the archive month list is incomplete");
+  assert.match(html, /if\(p===\"paga\"\)\{void refreshArchivedLeavePayslip\(\);void refreshArchivedPayslipDisplay\(true\)\}/, "entering Busta paga must refresh the archive instead of reusing a stale month list");
+  assert.match(html, /if\(payslipArchiveLoading\)\{payslipArchivePendingMonth=target;return;\}/, "month taps during the initial archive load must be queued");
+  assert.match(html, /document\.addEventListener\("click",event=>\{[\s\S]*?#payrollStatement \[data-payslip-month-step\][\s\S]*?requestArchivedPayslipMonth\(direction\);\s*\}\);/, "month navigation must use a persistent delegated click handler");
+  assert.match(html, /pending>="2000-01"&&pending<=String\(S\.month\|\|pending\)/, "queued month selection must not depend on archive month index");
+  const leaveStart = html.indexOf("async function refreshArchivedLeavePayslip");
+  const leaveEnd = html.indexOf("let payrollRequestsModule", leaveStart);
+  const leaveLoader = html.slice(leaveStart, leaveEnd);
+  assert.ok(leaveLoader.includes("const original=await archive.get(doc.id);"), "leave balance must be checked against the archived original PDF");
+  assert.ok(!leaveLoader.includes('if(leave.ferie?.unit!=="giorni")'), "an incorrectly labelled historical extraction must not bypass PDF rereading");
+});
