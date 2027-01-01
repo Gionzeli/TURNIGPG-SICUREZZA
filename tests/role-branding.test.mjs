@@ -937,3 +937,11 @@ test("il netto del cedolino conserva sfondo primario e testo ad alto contrasto d
   assert.match(override, /color:\s*var\(--pr-tx\)!important/);
   assert.match(override, /\.kpi\.net :is\(h1,h2,h3,h4,strong,b,small\)\{color:inherit!important\}/);
 });
+
+
+test("il congedo familiare generico appare in calendario, Busta paga e Consulente senza trattamento presunto", () => {
+  assert.ok(html.includes('congedo_familiare_da_verificare:["Congedo familiare · trattamento da verificare","tg"]'));
+  assert.ok(html.includes('congedo_familiare_da_verificare:"Congedo familiare · trattamento da verificare"'));
+  assert.ok(html.includes('"family_serious_leave_unspecified"'));
+  assert.ok(html.includes('(item.category==="union_leave_unspecified"||item.category==="family_serious_leave_unspecified")?"Trattamento economico da verificare"'));
+});
