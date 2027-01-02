@@ -52,6 +52,19 @@ def fetch_feed(feed_url, attempts=3):
             if attempt + 1 < attempts:
                 time.sleep(delays[min(attempt, len(delays) - 1)])
     raise RuntimeError(f"feed non raggiungibile dopo {attempts} tentativi: {last_error}")
+def parse_feed(payload):
+    """Parse only recognized RSS, RDF or Atom documents."""
+    root = ET.fromstring(payload)
+    root_name = root.tag.rsplit("}", 1)[-1].lower()
+    if root_name not in ("rss", "rdf", "feed"):
+        raise ValueError(f"documento non RSS/Atom: {root_name}")
+    if root_name == "rss" and not any(
+            child.tag.rsplit("}", 1)[-1].lower() == "channel"
+            for child in root):
+        raise ValueError("feed RSS privo del canale")
+    return root
+
+
 def clean(value):
     value = re.sub(r"<[^>]+>", " ", value or "")
     return re.sub(r"\s+", " ", html.unescape(value)).strip()
@@ -119,7 +132,7 @@ def main():
     for feed_url, source_name in FEEDS:
         try:
             payload = fetch_feed(feed_url)
-            root = ET.fromstring(payload)
+            root = parse_feed(payload)
             successful_sources.append({"name": source_name, "url": feed_url})
             def child_text(node, names):
                 for child in node.iter():
