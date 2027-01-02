@@ -52,6 +52,15 @@ test("un errore nel recupero ferie riabilita il tentativo per la stessa competen
   assert.notEqual(catchStart, -1, "the leave loader must handle archive failures");
   assert.notEqual(renderAfterCatch, -1, "the leave loader must finish its UI refresh");
   const failurePath = loader.slice(catchStart, renderAfterCatch);
-  assert.match(failurePath, /if\(archivedLeaveLookupKey===selectedMonth\)archivedLeaveLookupKey=""/, "a failed lookup must clear only its own month marker");
+  assert.match(failurePath, /if\\(archivedLeaveLookupKey===selectedMonth\\)archivedLeaveLookupKey=""/, "a failed lookup must clear only its own month marker");
+  assert.match(failurePath, /archivedLeaveLookupFailedMonth=selectedMonth/, "a failed month must be remembered to prevent an immediate retry loop");
+  assert.match(loader, /async function refreshArchivedLeavePayslip\\(force=false\\)/, "the loader must support an explicit retry on a new Busta paga entry");
+  assert.match(loader, /!force&&archivedLeaveLookupFailedMonth===selectedMonth/, "ordinary renders must not retry a month that just failed");
   assert.match(loader, /archivedLeaveLookupKey===selectedMonth\)return/, "successful or in-flight lookups must remain deduplicated");
+});
+
+test("il recupero ferie riprova al nuovo ingresso in Busta paga senza creare cicli di richieste", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /if\(p==="paga"\)\{void refreshArchivedLeavePayslip\(true\);/, "opening Busta paga must explicitly allow a retry");
+  assert.match(html, /if\(CUR==="paga"\)\{void refreshArchivedLeavePayslip\(\);/, "ordinary renders must use the guarded non-forced path");
 });
