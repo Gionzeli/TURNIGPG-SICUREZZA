@@ -5014,7 +5014,7 @@ async function refreshArchivedPayslipDisplay(force=false){
   renderArchivedPayslipDisplay();
  }catch(error){
   if(token!==payslipArchiveLoadToken)return;
-  payslipArchiveMonths=[];payslipArchiveSelectedMonth=String(S.month||"");payslipArchiveDoc=null;payslipArchivePayload=null;payslipArchiveLoaded=true;
+  payslipArchiveMonths=[];payslipArchiveSelectedMonth=String(S.month||"");payslipArchiveDoc=null;payslipArchivePayload=null;payslipArchiveLoaded=false;
   console.warn("Lettura archivio cedolini per la schermata Busta paga non riuscita",error);
   renderArchivedPayslipDisplay();
  }finally{if(token===payslipArchiveLoadToken){payslipArchiveLoading=false;if(payslipArchivePendingMonth){const pending=payslipArchivePendingMonth;payslipArchivePendingMonth="";if(/^\d{4}-(0[1-9]|1[0-2])$/.test(pending)&&pending>="2000-01"&&pending<=String(S.month||pending)){payslipArchiveSelectedMonth=pending;void refreshArchivedPayslipDisplay(true);}}}}
@@ -5080,6 +5080,7 @@ async function refreshArchivedLeavePayslip(){
   archivedPayrollReferenceMonth=result?.payroll?.month||"";
  }catch(error){
   if(token!==archivedLeaveLookupToken)return;
+  if(archivedLeaveLookupKey===selectedMonth)archivedLeaveLookupKey="";
   archivedLeavePayslipForDisplay=null;archivedLeavePayslipMonth="";
   archivedPayrollReferenceItems=[];archivedPayrollReferenceMonth="";
   console.warn("Recupero saldi e voci dall’archivio locale non riuscito",error);
