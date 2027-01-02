@@ -5204,8 +5204,9 @@ document.addEventListener("click",async e=>{
  if(close){close.disabled=true;try{await withPayrollRequests(r=>r.update(close.dataset.requestClose,{status:"closed"}));await refreshPayrollRequestPanel();snack("Richiesta chiusa nell’archivio locale.");}catch(error){snack(error?.message||"Chiusura non riuscita.");}finally{close.disabled=false;}return;}
 });
 function chartHTML(){
-const yr=S.month.slice(0,4),est=[],real=[];
-for(let i=1;i<=12;i++){const k=yr+"-"+pad(i),L=S.shifts.filter(s=>s.date.startsWith(k));est.push(L.length?calc(L).net:0);real.push(X.real[k])}
+const yr=S.month.slice(0,4),est=[],real=[],byMonth=new Map();
+for(const shift of S.shifts){const key=shift.date.slice(0,7);if(key.startsWith(yr+"-")){if(!byMonth.has(key))byMonth.set(key,[]);byMonth.get(key).push(shift)}}
+for(let i=1;i<=12;i++){const k=yr+"-"+pad(i),L=byMonth.get(k)||[];est.push(L.length?calc(L).net:0);real.push(X.real[k])}
 const top=Math.max(1,...est,...real.map(v=>v||0));let b="";
 est.forEach((v,i)=>{const x=14+i*28,h=Math.round(v/top*100),cur=yr+"-"+pad(i+1)===S.month;b+='<rect x="'+x+'" y="'+(110-h)+'" width="18" height="'+h+'" rx="5" style="fill:'+(cur?"var(--pr)":"var(--soft)")+'"/><text x="'+(x+9)+'" y="126" text-anchor="middle" style="fill:var(--mu);font-size:9px">'+ "GFMAMGLASOND"[i] +'</text>';if(real[i]!=null)b+='<circle cx="'+(x+9)+'" cy="'+(110-Math.round(real[i]/top*100))+'" r="4" style="fill:var(--ok-tx)"/>'});
 const r=calc(monthShifts()),rv=X.real[S.month],diff=rv!=null&&r.net!=null?rv-r.net:null,mn=new Date(+S.month.slice(0,4),+S.month.slice(5)-1,1).toLocaleDateString("it-IT",{month:"long"});
