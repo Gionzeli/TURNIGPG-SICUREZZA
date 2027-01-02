@@ -3402,7 +3402,7 @@ function save(){
  }
 }
 let editId=null,undoItem=null,snackT=null;
-try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);S.params={...DEF,...(o.params||{})};S.profile={...S.profile,...(o.profile||{})};S.shifts=Array.isArray(o.shifts)?o.shifts:[];if(typeof o.month==="string"&&/^\d{4}-\d{2}$/.test(o.month))S.month=o.month}}catch(e){}
+let monthRollover=false;try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);S.params={...DEF,...(o.params||{})};S.profile={...S.profile,...(o.profile||{})};S.shifts=Array.isArray(o.shifts)?o.shifts:[];if(typeof o.month==="string"&&/^\d{4}-\d{2}$/.test(o.month)){if(o.month.slice(0,4)<today().slice(0,4)){S.month=today().slice(0,7);monthRollover=true}else S.month=o.month}}}catch(e){}if(monthRollover)save();
 const HISTORY_KEY="tg_change_history_v1";
 const cloneData=o=>o==null?o:JSON.parse(JSON.stringify(o));
 let changeHistory=[];try{const h=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");if(Array.isArray(h))changeHistory=h.slice(-50)}catch(e){}
