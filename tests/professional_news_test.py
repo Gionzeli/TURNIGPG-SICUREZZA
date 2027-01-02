@@ -9,6 +9,28 @@ SPEC = importlib.util.spec_from_file_location("professional_news", MODULE_PATH)
 news = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(news)
 class ProfessionalNewsFilterTests(unittest.TestCase):
+    def test_items_from_failed_source_are_retained(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "feed.json"
+            output.write_text(json.dumps({"items": [
+                {"id": "old-ministry", "source": "Ministero del Lavoro"},
+                {"id": "old-gazzetta", "source": "Gazzetta Ufficiale · Serie Generale"},
+            ]}), encoding="utf-8")
+            fresh = [{"id": "new-gazzetta", "source": "Gazzetta Ufficiale · Serie Generale"}]
+            merged = news.retain_items_from_unavailable_sources(
+                fresh, ["Ministero del Lavoro"], output)
+            ids = {item["id"] for item in merged}
+            self.assertEqual(ids, {"old-ministry", "new-gazzetta"})
+
+    def test_no_failed_sources_does_not_retain_old_items(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "feed.json"
+            output.write_text(json.dumps({"items": [
+                {"id": "old-ministry", "source": "Ministero del Lavoro"}
+            ]}), encoding="utf-8")
+            fresh = [{"id": "new-gazzetta", "source": "Gazzetta Ufficiale · Serie Generale"}]
+            self.assertEqual(news.retain_items_from_unavailable_sources(fresh, [], output), fresh)
+
     def test_empty_refresh_preserves_existing_nonempty_feed(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "feed.json"
