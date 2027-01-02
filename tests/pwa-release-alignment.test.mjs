@@ -57,6 +57,7 @@ test("la navigazione cambia mese, rispetta i limiti e accoda il tocco durante il
   const source = html.slice(start, end + 2);
   const context = {
     S: { month: "2026-12" },
+    today: () => "2027-01-02",
     payslipArchiveSelectedMonth: "2026-12",
     payslipArchiveLoading: false,
     payslipArchivePendingMonth: "",
@@ -71,12 +72,16 @@ test("la navigazione cambia mese, rispetta i limiti e accoda il tocco durante il
   assert.equal(context.payslipArchiveSelectedMonth, "2026-12");
   assert.deepEqual(context.refreshCalls, [true, true]);
   vm.runInNewContext("requestArchivedPayslipMonth(1)", context);
-  assert.equal(context.payslipArchiveSelectedMonth, "2026-12", "non deve superare il mese corrente");
+  assert.equal(context.payslipArchiveSelectedMonth, "2027-01", "deve consentire il mese corrente anche se S.month è dicembre");
+  assert.deepEqual(context.refreshCalls, [true, true, true]);
+  vm.runInNewContext("requestArchivedPayslipMonth(1)", context);
+  assert.equal(context.payslipArchiveSelectedMonth, "2027-01", "non deve superare il mese corrente reale");
+  context.payslipArchiveSelectedMonth = "2026-12";
   context.payslipArchiveLoading = true;
-  vm.runInNewContext("requestArchivedPayslipMonth(-1)", context);
-  assert.equal(context.payslipArchiveSelectedMonth, "2026-11");
-  assert.equal(context.payslipArchivePendingMonth, "2026-11");
-  assert.deepEqual(context.refreshCalls, [true, true], "durante il caricamento la richiesta va accodata, non persa");
+  vm.runInNewContext("requestArchivedPayslipMonth(1)", context);
+  assert.equal(context.payslipArchiveSelectedMonth, "2027-01");
+  assert.equal(context.payslipArchivePendingMonth, "2027-01");
+  assert.deepEqual(context.refreshCalls, [true, true, true], "durante il caricamento la richiesta va accodata, non persa");
 });
 
 test("il motore del Consulente viene caricato solo quando si avvia il controllo", () => {
