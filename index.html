@@ -3826,7 +3826,7 @@ fillParams();fillProfile();resetForm();
 let U=null,DB=null,ME=null,ADMIN=false,MEM=null,MYREQ=null,REQ=[],REQD={},MEMS=[],UPD=[],CUR="home",PRE_MORE="turni",ready=false,knownPendingActivationIds=null;
 const STANDALONE=false,LINK=STANDALONE?location.href.split("#")[0].split("?")[0]:"https://gionzeli.github.io/TURNIGPG-SICUREZZA/",fd=d=>d?d.split("-").reverse().join("/"):"";
 const okAccess=()=>{if(ADMIN||STANDALONE)return true;const t=today();return !!(MEM&&MEM.active&&(!MEM.start||t>=MEM.start)&&(!MEM.end||t<=MEM.end))};
-function show(p){if(p==="home")p="turni";if(p==="more"){if(CUR!=="more")PRE_MORE=CUR;CUR="more";["home","turni","paga","consulente","skill","dsm","gate","agg","info","support","adm"].forEach(x=>$("pg_"+x).hidden=true);$("navMorePanel").hidden=false;$("navMoreToggle").classList.add("active");$("navMoreToggle").setAttribute("aria-expanded","true");$("mbar").hidden=true;return}/* Consulente e Documenti sono disponibili a tutti i collaboratori autorizzati: stessa app dell’amministratore. */if((p==="home"||p==="turni"||p==="paga"||p==="consulente"||p==="skill"||p==="dsm"||p==="adm")&&!okAccess())p="gate";CUR=p;if(p==="paga"){void refreshArchivedLeavePayslip();void refreshArchivedPayslipDisplay(true)}if(p==="info")void loadProfessionalFeed(true);if(p==="consulente"){void (async()=>{try{await refreshPayrollRequestPanel();const archiveDocs=await withPayrollArchive(a=>a.list({type:"cedolino"}));const archivedMonths=[...new Set(archiveDocs.map(doc=>String(doc.month||"")).filter(month=>/^\d{4}-(0[1-9]|1[0-2])$/.test(month)))].sort();const monthInput=$("archiveMonthFilter");const selected=archivedMonths.includes(consultantSelectedMonth)?consultantSelectedMonth:(archivedMonths.at(-1)||S.month);consultantSelectedMonth=selected;if(monthInput)monthInput.value=selected;await refreshPayrollArchivePanel();}catch(error){const status=$("labourConsultantResult");if(status)status.textContent="Archivio documenti non disponibile: "+String(error?.message||error);}})();}["home","turni","paga","consulente","skill","dsm","gate","agg","info","support","adm"].forEach(x=>$("pg_"+x).hidden=x!==p);
+function show(p){if(p==="home")p="turni";if(p==="more"){if(CUR!=="more")PRE_MORE=CUR;CUR="more";["home","turni","paga","consulente","skill","dsm","gate","agg","info","support","adm"].forEach(x=>$("pg_"+x).hidden=true);$("navMorePanel").hidden=false;$("navMoreToggle").classList.add("active");$("navMoreToggle").setAttribute("aria-expanded","true");$("mbar").hidden=true;return}/* Consulente e Documenti sono disponibili a tutti i collaboratori autorizzati: stessa app dell’amministratore. */if((p==="home"||p==="turni"||p==="paga"||p==="consulente"||p==="skill"||p==="dsm"||p==="adm")&&!okAccess())p="gate";CUR=p;if(p==="paga"){void refreshArchivedLeavePayslip(true);void refreshArchivedPayslipDisplay(true)}if(p==="info")void loadProfessionalFeed(true);if(p==="consulente"){void (async()=>{try{await refreshPayrollRequestPanel();const archiveDocs=await withPayrollArchive(a=>a.list({type:"cedolino"}));const archivedMonths=[...new Set(archiveDocs.map(doc=>String(doc.month||"")).filter(month=>/^\d{4}-(0[1-9]|1[0-2])$/.test(month)))].sort();const monthInput=$("archiveMonthFilter");const selected=archivedMonths.includes(consultantSelectedMonth)?consultantSelectedMonth:(archivedMonths.at(-1)||S.month);consultantSelectedMonth=selected;if(monthInput)monthInput.value=selected;await refreshPayrollArchivePanel();}catch(error){const status=$("labourConsultantResult");if(status)status.textContent="Archivio documenti non disponibile: "+String(error?.message||error);}})();}["home","turni","paga","consulente","skill","dsm","gate","agg","info","support","adm"].forEach(x=>$("pg_"+x).hidden=x!==p);
 const adm=ADMIN&&!STANDALONE;document.querySelectorAll("#nav button[data-p], #navMorePanel button[data-p]").forEach(b=>{b.className=b.dataset.p===p?"pri":"";if(b.dataset.p==="consulente"||b.dataset.p==="skill")b.hidden=false;else if(b.dataset.p==="home"||b.dataset.p==="turni"||b.dataset.p==="paga"||b.dataset.p==="dsm"||b.dataset.p==="adm")b.hidden=!okAccess()});const activeNavButton=document.querySelector('#nav button[data-p="'+p+'"], #navMorePanel button[data-p="'+p+'"]');if(activeNavButton&&activeNavButton.scrollIntoView)activeNavButton.scrollIntoView({block:"nearest",inline:"nearest",behavior:"smooth"});if(window.TURNI_FIREBASE_CONFIG?.enabled){$("nav_adm").hidden=!ADMIN;const gb=document.querySelector('#nav button[data-p="gate"]');if(gb)gb.textContent=ADMIN?"Account / richieste":"Accesso";}const navMorePanel=$("navMorePanel"),navMoreToggle=$("navMoreToggle");if(navMorePanel)navMorePanel.hidden=true;if(navMoreToggle){navMoreToggle.classList.toggle("active",["agg","info","support","adm","gate"].includes(p));navMoreToggle.setAttribute("aria-expanded","false");}
 $("nav_adm").textContent="Condividi";$("admh").textContent=adm?"Condividi e gestisci collaboratori":"Condividi e supporto";$("invselw").hidden=!adm;
 $("aibox").hidden=!okAccess();$("mbar").hidden=p!=="turni";
@@ -5014,7 +5014,7 @@ async function refreshArchivedPayslipDisplay(force=false){
   renderArchivedPayslipDisplay();
  }catch(error){
   if(token!==payslipArchiveLoadToken)return;
-  payslipArchiveMonths=[];payslipArchiveSelectedMonth=String(S.month||"");payslipArchiveDoc=null;payslipArchivePayload=null;payslipArchiveLoaded=true;
+  payslipArchiveMonths=[];payslipArchiveSelectedMonth=String(S.month||"");payslipArchiveDoc=null;payslipArchivePayload=null;payslipArchiveLoaded=false;
   console.warn("Lettura archivio cedolini per la schermata Busta paga non riuscita",error);
   renderArchivedPayslipDisplay();
  }finally{if(token===payslipArchiveLoadToken){payslipArchiveLoading=false;if(payslipArchivePendingMonth){const pending=payslipArchivePendingMonth;payslipArchivePendingMonth="";if(/^\d{4}-(0[1-9]|1[0-2])$/.test(pending)&&pending>="2000-01"&&pending<=String(S.month||pending)){payslipArchiveSelectedMonth=pending;void refreshArchivedPayslipDisplay(true);}}}}
@@ -5038,10 +5038,10 @@ document.addEventListener("click",event=>{
  const direction=Number(button.dataset.payslipMonthStep);
  if([-1,1].includes(direction))requestArchivedPayslipMonth(direction);
 });
-let archivedLeavePayslipForDisplay=null,archivedLeavePayslipMonth="",archivedLeaveLookupKey="",archivedLeaveLookupToken=0;
-async function refreshArchivedLeavePayslip(){
+let archivedLeavePayslipForDisplay=null,archivedLeavePayslipMonth="",archivedLeaveLookupKey="",archivedLeaveLookupFailedMonth="",archivedLeaveLookupToken=0;
+async function refreshArchivedLeavePayslip(force=false){
  const selectedMonth=String(S.month||"");
- if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(selectedMonth)||archivedLeaveLookupKey===selectedMonth)return;
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(selectedMonth)||archivedLeaveLookupKey===selectedMonth||(!force&&archivedLeaveLookupFailedMonth===selectedMonth))return;
  archivedLeaveLookupKey=selectedMonth;
  const token=++archivedLeaveLookupToken;
  try{
@@ -5075,11 +5075,14 @@ async function refreshArchivedLeavePayslip(){
   });
   if(token!==archivedLeaveLookupToken)return;
   archivedLeavePayslipForDisplay=result?.leave?.leave||null;
+  archivedLeaveLookupFailedMonth=archivedLeaveLookupFailedMonth===selectedMonth?"":archivedLeaveLookupFailedMonth;
   archivedLeavePayslipMonth=result?.leave?.month||"";
   archivedPayrollReferenceItems=Array.isArray(result?.payroll?.items)?result.payroll.items:[];
   archivedPayrollReferenceMonth=result?.payroll?.month||"";
  }catch(error){
   if(token!==archivedLeaveLookupToken)return;
+  if(archivedLeaveLookupKey===selectedMonth)archivedLeaveLookupKey="";
+  archivedLeaveLookupFailedMonth=selectedMonth;
   archivedLeavePayslipForDisplay=null;archivedLeavePayslipMonth="";
   archivedPayrollReferenceItems=[];archivedPayrollReferenceMonth="";
   console.warn("Recupero saldi e voci dall’archivio locale non riuscito",error);
