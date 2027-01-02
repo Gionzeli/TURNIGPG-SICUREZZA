@@ -23,7 +23,7 @@ test("extra() aggiorna soltanto i pannelli della pagina attiva", async () => {
     "hidden payslip panels must not be rebuilt on Turni");
   assert.match(paga, /payrollArchiveHTML\(\)/, "payslip archive should be rebuilt on Busta paga");
   assert.match(paga, /payrollStatementHTML\(/, "payslip statement should be rebuilt on Busta paga");
-  assert.match(paga, /refreshArchivedLeavePayslip\(\);\\s*void refreshArchivedPayslipDisplay\(\)/,
+  assert.match(paga, /refreshArchivedLeavePayslip\\(\\);\\s*void refreshArchivedPayslipDisplay\\(\\)/,
     "existing leave and payslip archive refreshes must remain active on Busta paga");
   assert.doesNotMatch(paga, /calHTML\(\)|chartHTML\(\)|labourConsultantPanelHTML\(/,
     "hidden Turni and consultant panels must not be rebuilt on Busta paga");
