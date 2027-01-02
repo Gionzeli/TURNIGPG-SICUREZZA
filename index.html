@@ -5136,20 +5136,28 @@ async function refreshArchivedLeavePayslip(force=false){
      const items=Array.isArray(payload.payrollItems)?payload.payrollItems:Array.isArray(payload.ledger?.lines)?payload.ledger.lines:[];
      if(items.length)payrollResult={month:String(doc.month||""),items};
     }
-    if(!leaveResult&&payload.leave&&typeof payload.leave==="object"){
-     let leave=payload.leave;
-     // Le estrazioni storiche possono riportare "giorni" pur contenendo valori
-     // convertiti in modo errato. La fonte autorevole è il PDF originale locale:
-     // lo rileggiamo sempre e sostituiamo il saldo solo se il parser riconosce GG.
+    if(!leaveResult){
+     // L'estrazione può non contenere affatto il blocco ferie: in tal caso
+     // non dobbiamo saltare il PDF originale, che resta la fonte primaria.
+     let leave=payload.leave&&typeof payload.leave==="object"?payload.leave:null;
      try{
       const original=await archive.get(doc.id);
       if(original?.blob instanceof Blob){
        const reader=await import("./local-document-reader.js?v=3.857");
        const reparsed=await reader.readLocalDocument(original.blob,"p");
-       if(reparsed?.leave?.ferie?.unit==="giorni")leave=reparsed.leave;
+       const parsedLeave=reparsed?.leave;
+       const hasParsedLeave=parsedLeave&&["ferie","permessi"].some(group=>
+        parsedLeave[group]&&["opening","maturate","godute","residue"].some(field=>
+         parsedLeave[group][field]!==null&&parsedLeave[group][field]!==undefined
+        )
+       );
+       const parsedUnit=String(parsedLeave?.ferie?.unit||"").toLowerCase();
+       // Se manca l'estrazione usiamo i valori riconosciuti nel PDF; se esiste,
+       // la sostituiamo solo con un'unità esplicita e verificata dal documento.
+       if(hasParsedLeave&&(!leave||parsedUnit==="giorni"||parsedUnit==="ore"))leave=parsedLeave;
       }
-     }catch(reparseError){console.warn("Aggiornamento locale unità ferie non riuscito",reparseError);}
-     leaveResult={month:String(doc.month||""),leave};
+     }catch(reparseError){console.warn("Lettura locale del saldo ferie non riuscita",reparseError);}
+     if(leave)leaveResult={month:String(doc.month||""),leave};
     }
     if(leaveResult&&payrollResult)break;
    }
