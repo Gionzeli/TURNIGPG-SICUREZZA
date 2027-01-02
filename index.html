@@ -5084,7 +5084,8 @@ async function refreshArchivedPayslipDisplay(force=false){
    const docs=await archive.list();
    const validMonth=value=>/^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||""));
    const shiftMonths=(S.shifts||[]).map(shift=>String(shift.date||"").slice(0,7)).filter(validMonth);
-   const currentMonth=today().slice(0,7);\n   const months=[...new Set([...docs.map(doc=>String(doc.month||"")).filter(validMonth),...shiftMonths,String(S.month||""),currentMonth].filter(validMonth))].sort();
+   const currentMonth=today().slice(0,7);
+   const months=[...new Set([...docs.map(doc=>String(doc.month||"")).filter(validMonth),...shiftMonths,String(S.month||""),currentMonth].filter(validMonth))].sort();
    let selected=payslipArchiveSelectedMonth;
    if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(selected||"")))selected=months[months.length-1]||String(S.month||currentMonth);
    const monthDocs=docs.filter(doc=>doc.type==="cedolino"&&String(doc.month||"")===selected).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
@@ -5107,7 +5108,8 @@ function requestArchivedPayslipMonth(direction){
  if(!year||!month)return;
  const date=new Date(year,month-1+Number(direction),1);
  const target=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");
- const latestMonth=[String(S.month||""),today().slice(0,7)].filter(Boolean).sort().at(-1)||target;\n if(target<"2000-01"||target>latestMonth)return;
+ const latestMonth=[String(S.month||""),today().slice(0,7)].filter(Boolean).sort().at(-1)||target;
+ if(target<"2000-01"||target>latestMonth)return;
  payslipArchiveSelectedMonth=target;
  if(payslipArchiveLoading){payslipArchivePendingMonth=target;return;}
  void refreshArchivedPayslipDisplay(true);
