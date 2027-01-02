@@ -4884,8 +4884,16 @@ document.addEventListener("click",async e=>{
  }catch(error){out.textContent="Analisi non completata: "+String(error?.message||error);}
  finally{button.disabled=false;}
 });
-let shiftAttendanceReconciliationModule=null;
-const shiftAttendanceReconciliationReady=import("./src/core/payroll/shift-attendance-reconciliation.mjs?v=3.857").then(m=>{shiftAttendanceReconciliationModule=m;try{if(typeof render==="function")render()}catch(_){}}).catch(()=>null);
+let shiftAttendanceReconciliationModule=null,shiftAttendanceReconciliationLoading=null;
+function ensureShiftAttendanceReconciliation(){
+ if(shiftAttendanceReconciliationModule)return Promise.resolve(shiftAttendanceReconciliationModule);
+ if(!shiftAttendanceReconciliationLoading)shiftAttendanceReconciliationLoading=import("./src/core/payroll/shift-attendance-reconciliation.mjs?v=3.857").then(module=>{
+  shiftAttendanceReconciliationModule=module;shiftAttendanceReconciliationLoading=null;
+  if(CUR==="paga"){try{if(typeof render==="function")render()}catch(_){}}
+  return module;
+ }).catch(()=>{shiftAttendanceReconciliationLoading=null;return null;});
+ return shiftAttendanceReconciliationLoading;
+}
 function shiftAttendanceReconciliationHTML(attendanceOverride=undefined,monthOverride=S.month){
  const attendanceSource=attendanceOverride===undefined?X.payrollAttendance:attendanceOverride;
  if(!shiftAttendanceReconciliationModule||!attendanceSource||!Array.isArray(attendanceSource.days)||!attendanceSource.days.length)return "";
@@ -5231,6 +5239,7 @@ $("qk").innerHTML=qkHTML();$("secu").innerHTML=secuHTML();
 return;
 }
 if(CUR==="paga"){
+if(!shiftAttendanceReconciliationModule)void ensureShiftAttendanceReconciliation();
 const allMonthShifts=monthShifts(),asOfDate=today(),L=S.month===asOfDate.slice(0,7)?allMonthShifts.filter(s=>s.date<=asOfDate):allMonthShifts,c=calc(L),yr=S.month.slice(0,4),mn=new Date(+yr,+S.month.slice(5)-1,1).toLocaleDateString("it-IT",{month:"long"});
 const importedPayrollHtml=payrollArchiveHTML(),reconciliationHtml=shiftAttendanceReconciliationHTML();
 $("payrollArchive").innerHTML=importedPayrollHtml+reconciliationHtml;

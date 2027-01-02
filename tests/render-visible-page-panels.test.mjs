@@ -44,3 +44,17 @@ test("il cambio pagina aggiorna subito i pannelli della nuova schermata", async 
   assert.match(html, /const _render=render;render=function\(\)\{_render\(\);extra\(\)\}/,
     "data changes must continue to refresh the currently active page");
 });
+
+test("la riconciliazione dello statino viene caricata soltanto entrando in Busta paga", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.doesNotMatch(html, /const shiftAttendanceReconciliationReady=import\(/,
+    "the reconciliation engine must not be downloaded during startup");
+  assert.match(html, /function ensureShiftAttendanceReconciliation\(\)/,
+    "the reconciliation engine must have a guarded on-demand loader");
+  assert.match(html, /if\(CUR==="paga"\)\{\s*if\(!shiftAttendanceReconciliationModule\)void ensureShiftAttendanceReconciliation\(\);/,
+    "the reconciliation engine must load when Busta paga becomes active");
+  assert.match(html, /if\(CUR==="paga"\)\{try\{if\(typeof render==="function"\)render\(\)\}/,
+    "the active payslip page must refresh after the engine finishes loading");
+  assert.match(html, /shiftAttendanceReconciliationLoading/,
+    "concurrent renders must share one in-flight import");
+});
