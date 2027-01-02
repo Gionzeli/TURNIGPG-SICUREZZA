@@ -27,3 +27,31 @@ test("Busta paga navigates every archived month and keeps cedolini type-specific
   assert.ok(leaveLoader.includes("const original=await archive.get(doc.id);"), "leave balance must be checked against the archived original PDF");
   assert.ok(!leaveLoader.includes('if(leave.ferie?.unit!=="giorni")'), "an incorrectly labelled historical extraction must not bypass PDF rereading");
 });
+
+test("un errore nella lettura dell'archivio cedolini consente un nuovo tentativo", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const start = html.indexOf("async function refreshArchivedPayslipDisplay");
+  const end = html.indexOf("function requestArchivedPayslipMonth", start);
+  const loader = html.slice(start, end);
+  const catchStart = loader.indexOf("}catch(error){");
+  const finallyStart = loader.indexOf("}finally{", catchStart);
+  assert.notEqual(catchStart, -1, "the archive loader must handle read failures");
+  assert.notEqual(finallyStart, -1, "the archive loader must always release its loading lock");
+  const failurePath = loader.slice(catchStart, finallyStart);
+  assert.match(failurePath, /payslipArchiveLoaded=false/, "a failed read must not be cached as a successful archive load");
+  assert.match(loader, /if\(payslipArchiveLoaded&&!force\)return;/, "successful reads must still be cached until a forced refresh");
+});
+
+test("un errore nel recupero ferie riabilita il tentativo per la stessa competenza", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const start = html.indexOf("async function refreshArchivedLeavePayslip");
+  const end = html.indexOf("let payrollRequestsModule", start);
+  const loader = html.slice(start, end);
+  const catchStart = loader.lastIndexOf("}catch(error){");
+  const renderAfterCatch = loader.indexOf('if(CUR==="paga")render();', catchStart);
+  assert.notEqual(catchStart, -1, "the leave loader must handle archive failures");
+  assert.notEqual(renderAfterCatch, -1, "the leave loader must finish its UI refresh");
+  const failurePath = loader.slice(catchStart, renderAfterCatch);
+  assert.match(failurePath, /if\(archivedLeaveLookupKey===selectedMonth\)archivedLeaveLookupKey=""/, "a failed lookup must clear only its own month marker");
+  assert.match(loader, /archivedLeaveLookupKey===selectedMonth\)return/, "successful or in-flight lookups must remain deduplicated");
+});
