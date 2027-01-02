@@ -86,6 +86,17 @@ def category(text):
                             "sicurezza aeroportuale", "inail")):
         return "Sicurezza sul lavoro e servizi"
     return "Lavoro e contratti"
+def should_preserve_previous_feed(items, output_path=OUT):
+    """Keep the last non-empty feed when a successful fetch yields no relevant items."""
+    if items or not output_path.exists():
+        return False
+    try:
+        previous = json.loads(output_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return bool(previous.get("items"))
+
+
 def main():
     items = []
     successful_sources = []
@@ -132,6 +143,9 @@ def main():
         raise RuntimeError("Nessuna fonte ufficiale raggiungibile; il feed precedente resta invariato.")
     unique = {item["id"]: item for item in items}
     items = sorted(unique.values(), key=lambda x: x["published"], reverse=True)[:MAX_ITEMS]
+    if should_preserve_previous_feed(items):
+        print("Nessuna notizia pertinente trovata; il feed precedente resta invariato.")
+        return
     document = {"updated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
                 "sources": successful_sources, "items": items}
     OUT.parent.mkdir(parents=True, exist_ok=True)
