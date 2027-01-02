@@ -1,11 +1,32 @@
 import importlib.util
 import unittest
+from unittest import mock
 from pathlib import Path
 MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "update_professional_news.py"
 SPEC = importlib.util.spec_from_file_location("professional_news", MODULE_PATH)
 news = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(news)
 class ProfessionalNewsFilterTests(unittest.TestCase):
+    def test_feed_fetch_retries_transient_failures(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b"<rss/>"
+        with mock.patch.object(news.urllib.request, "urlopen",
+                               side_effect=[TimeoutError("temporary timeout"), response]) as urlopen, \
+             mock.patch.object(news.time, "sleep") as sleep:
+            payload = news.fetch_feed("https://official.example/rss")
+        self.assertEqual(payload, b"<rss/>")
+        self.assertEqual(urlopen.call_count, 2)
+        sleep.assert_called_once_with(2)
+
+    def test_feed_fetch_fails_after_bounded_retries(self):
+        with mock.patch.object(news.urllib.request, "urlopen",
+                               side_effect=OSError("offline")) as urlopen, \
+             mock.patch.object(news.time, "sleep") as sleep:
+            with self.assertRaisesRegex(RuntimeError, "3 tentativi"):
+                news.fetch_feed("https://official.example/rss")
+        self.assertEqual(urlopen.call_count, 3)
+        self.assertEqual(sleep.call_count, 2)
+
     def test_excludes_unrelated_general_official_publications(self):
         self.assertFalse(news.is_relevant("Regolamento sulla gestione collettiva del risparmio"))
         self.assertFalse(news.is_relevant("Accreditamento per il trattamento di informazioni commerciali"))
