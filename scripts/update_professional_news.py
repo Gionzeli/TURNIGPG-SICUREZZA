@@ -86,20 +86,36 @@ def category(text):
                             "sicurezza aeroportuale", "inail")):
         return "Sicurezza sul lavoro e servizi"
     return "Lavoro e contratti"
+def read_previous_feed(output_path=OUT):
+    try:
+        return json.loads(output_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def retain_items_from_unavailable_sources(items, failed_sources, output_path=OUT):
+    """Retain last known items only for sources that failed this refresh."""
+    if not failed_sources:
+        return items
+    previous = read_previous_feed(output_path)
+    retained = [item for item in previous.get("items", [])
+                if item.get("source") in failed_sources]
+    merged = {item.get("id") or item.get("url") or item.get("title"): item
+              for item in retained + items}
+    return list(merged.values())
+
+
 def should_preserve_previous_feed(items, output_path=OUT):
     """Keep the last non-empty feed when a successful fetch yields no relevant items."""
     if items or not output_path.exists():
         return False
-    try:
-        previous = json.loads(output_path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return False
-    return bool(previous.get("items"))
+    return bool(read_previous_feed(output_path).get("items"))
 
 
 def main():
     items = []
     successful_sources = []
+    failed_sources = []
     for feed_url, source_name in FEEDS:
         try:
             payload = fetch_feed(feed_url)
@@ -138,9 +154,11 @@ def main():
                     "source": source_name,
                 })
         except Exception as error:
+            failed_sources.append(source_name)
             print("Fonte temporaneamente non disponibile:", source_name, str(error))
     if not successful_sources:
         raise RuntimeError("Nessuna fonte ufficiale raggiungibile; il feed precedente resta invariato.")
+    items = retain_items_from_unavailable_sources(items, failed_sources)
     unique = {item["id"]: item for item in items}
     items = sorted(unique.values(), key=lambda x: x["published"], reverse=True)[:MAX_ITEMS]
     if should_preserve_previous_feed(items):
