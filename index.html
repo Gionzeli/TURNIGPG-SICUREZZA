@@ -3129,6 +3129,68 @@ main[id="pg_paga"] #legacyPayrollTools .foldbody>details>summary:focus-visible{
  main[id="pg_paga"] .payroll-quick-tiles>details{transition:none}
 }
 
+
+/* Material 3 Expressive — uniforma le schede della sezione Documenti in chiaro e scuro. */
+#pg_skill .page-intro{
+ border:1px solid var(--bd)!important;
+ border-radius:22px;
+ background:linear-gradient(125deg,var(--card),color-mix(in srgb,var(--soft) 28%,var(--card)))!important;
+ color:var(--tx);
+ box-shadow:var(--sh);
+}
+#pg_skill .page-intro:before{content:none!important}
+#pg_skill .document-dashboard-tile,
+#pg_skill .document-category-tile{
+ position:relative;
+ min-width:0;
+ border:1px solid var(--bd)!important;
+ border-radius:20px;
+ background:color-mix(in srgb,var(--soft) 28%,var(--card))!important;
+ color:var(--tx)!important;
+ box-shadow:var(--sh);
+ text-align:left;
+ overflow-wrap:anywhere;
+}
+#pg_skill .document-dashboard-tile{min-height:124px;padding:14px}
+#pg_skill .document-dashboard-tile>span,
+#pg_skill .document-category-tile>span{
+ display:grid;place-items:center;
+ width:38px;height:38px;flex:none;
+ border-radius:13px;
+ background:var(--pr)!important;color:var(--pr-tx)!important;
+ box-shadow:none;
+}
+#pg_skill .document-dashboard-tile b,
+#pg_skill .document-dashboard-tile small,
+#pg_skill .document-category-tile b,
+#pg_skill .document-category-tile small{color:inherit!important;opacity:1}
+#pg_skill .document-dashboard-tile small,
+#pg_skill .document-category-tile small{opacity:.82}
+#pg_skill .document-dashboard-tile:after{content:none!important}
+#pg_skill .document-dashboard-tile:focus-visible,
+#pg_skill .document-category-tile:focus-visible{
+ outline:3px solid var(--app-focus-ring,var(--pr));
+ outline-offset:3px;
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ #pg_skill .document-dashboard-tile,
+ #pg_skill .document-category-tile{transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}
+ #pg_skill .document-dashboard-tile:hover,
+ #pg_skill .document-category-tile:hover{
+  transform:translateY(-2px);
+  border-color:var(--pr)!important;
+  box-shadow:0 7px 18px color-mix(in srgb,var(--pr) 12%,transparent),var(--sh);
+ }
+}
+@media(max-width:420px){
+ #pg_skill .document-dashboard-tile{min-height:116px;padding:12px;border-radius:18px}
+ #pg_skill .document-category-tile{padding:12px;border-radius:18px}
+}
+@media(prefers-reduced-motion:reduce){
+ #pg_skill .document-dashboard-tile,
+ #pg_skill .document-category-tile{transition:none!important;transform:none!important}
+}
+
 </style>
 </head>
 <body>

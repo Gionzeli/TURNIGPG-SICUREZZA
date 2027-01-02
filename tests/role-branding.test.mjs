@@ -958,3 +958,12 @@ test("i pannelli espandibili della Busta paga mostrano apertura e focus in stile
  assert.ok(html.includes('main[id="pg_paga"] #legacyPayrollTools .foldbody>details>summary:focus-visible'));
  assert.ok(html.includes("@media(prefers-reduced-motion:reduce){\n main[id=\"pg_paga\"] .payroll-quick-tiles>details{transition:none}"));
 });
+
+test("Documenti usa schede Material 3 coerenti, accessibili e leggibili nei temi chiaro e scuro",()=>{
+ assert.ok(html.includes("/* Material 3 Expressive — uniforma le schede della sezione Documenti in chiaro e scuro. */"));
+ assert.ok(html.includes("#pg_skill .document-dashboard-tile,\n#pg_skill .document-category-tile{"));
+ assert.ok(html.includes("background:color-mix(in srgb,var(--soft) 28%,var(--card))!important"));
+ assert.ok(html.includes("color:var(--tx)!important"));
+ assert.ok(html.includes("#pg_skill .document-dashboard-tile:focus-visible"));
+ assert.ok(html.includes("@media(prefers-reduced-motion:reduce){\n #pg_skill .document-dashboard-tile,"));
+});
