@@ -3050,6 +3050,60 @@ main[id="pg_paga"] #payrollStatement .kpi.net:nth-child(n){
  border-color:color-mix(in srgb,var(--pr) 72%,var(--bd))!important;
 }
 main[id="pg_paga"] #payrollStatement .kpi.net :is(h1,h2,h3,h4,strong,b,small){color:inherit!important}
+
+/* Material 3 Expressive — navigazione principale uniforme e leggibile. */
+#nav{
+ display:flex;align-items:center;gap:8px;
+ padding:7px 9px;border:1px solid var(--bd);
+ border-radius:18px;background:var(--card);
+ box-shadow:var(--sh);
+}
+#nav>button{
+ display:inline-flex;align-items:center;justify-content:center;gap:8px;
+ flex:0 0 auto;min-height:44px;height:44px;padding:0 16px;
+ border:1px solid transparent;border-radius:14px;
+ background:transparent;color:var(--mu);font-weight:650;
+ white-space:nowrap;transition:background-color .18s,color .18s,box-shadow .18s;
+}
+#nav>button.pri,#nav>button.active,#nav>button[aria-current="page"]{
+ background:var(--pr)!important;color:var(--pr-tx)!important;
+ border-color:color-mix(in srgb,var(--pr) 78%,var(--bd))!important;
+ box-shadow:0 3px 9px color-mix(in srgb,var(--pr) 24%,transparent)!important;
+}
+#nav>button.pri:before,#nav>button.active:before,#nav>button[aria-current="page"]:before{
+ background:color-mix(in srgb,var(--pr-tx) 18%,transparent)!important;
+ color:var(--pr-tx)!important;
+}
+#nav #navMoreToggle[aria-expanded="true"]{
+ background:var(--soft);color:var(--soft-tx);
+ border-color:color-mix(in srgb,var(--pr) 38%,var(--bd));
+}
+.nav-more-panel{
+ gap:8px;padding:10px;margin:6px auto 10px;
+ border:1px solid var(--bd);border-radius:16px;background:var(--card);
+ box-shadow:var(--sh);
+}
+.nav-more-panel button{
+ min-height:42px;border-radius:13px;
+ background:var(--sc);color:var(--sc-tx);
+ border:1px solid color-mix(in srgb,var(--bd) 76%,transparent);
+ font-weight:650;
+}
+.nav-more-panel button.pri,.nav-more-panel button.active,
+.nav-more-panel button[aria-current="page"]{
+ background:var(--pr)!important;color:var(--pr-tx)!important;
+ border-color:var(--pr)!important;
+}
+@media(max-width:640px){
+ #nav{margin:10px 8px 4px;padding:6px;gap:6px;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+ #nav::-webkit-scrollbar{display:none}
+ #nav>button{min-height:42px;height:42px;padding:0 13px;border-radius:13px;font-size:13px}
+ .nav-more-panel{margin:6px 8px 10px;padding:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ #nav>button{transition:none}
+}
+
 </style>
 </head>
 <body>
