@@ -872,7 +872,11 @@ test("Busta paga scorre i soli cedolini archiviati e mostra il mese selezionato"
  assert.ok(html.includes("const selectedShifts=S.shifts.filter(s=>s.date&&s.date.startsWith(month))"));
  assert.ok(html.includes("payrollArchiveHTML(source,month)"));
  assert.ok(html.includes("payrollStatementHTML(c,label,documentHtml,reconciliationHtml,month,source)"));
- assert.ok(html.includes('if(CUR==="paga"){void refreshArchivedLeavePayslip();void refreshArchivedPayslipDisplay()}'));
+ const extraStart=html.indexOf("function extra(){");
+ const pagaStart=html.indexOf('if(CUR==="paga"){',extraStart);
+ const consultantStart=html.indexOf('if(CUR==="consulente"){',pagaStart);
+ const pagaBlock=html.slice(pagaStart,consultantStart);
+ assert.ok(pagaBlock.includes("void refreshArchivedLeavePayslip();void refreshArchivedPayslipDisplay();"));
 });
 
 
