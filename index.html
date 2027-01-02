@@ -5235,6 +5235,7 @@ const allMonthShifts=monthShifts(),asOfDate=today(),L=S.month===asOfDate.slice(0
 const importedPayrollHtml=payrollArchiveHTML(),reconciliationHtml=shiftAttendanceReconciliationHTML();
 $("payrollArchive").innerHTML=importedPayrollHtml+reconciliationHtml;
 $("payrollStatement").innerHTML=payrollStatementHTML(c,mn,importedPayrollHtml,reconciliationHtml);
+void refreshArchivedLeavePayslip();void refreshArchivedPayslipDisplay();
 return;
 }
 if(CUR==="consulente"){
