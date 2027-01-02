@@ -949,3 +949,12 @@ test("il congedo familiare generico appare in calendario, Busta paga e Consulent
   assert.ok(html.includes('"family_serious_leave_unspecified"'));
   assert.ok(html.includes('(item.category==="union_leave_unspecified"||item.category==="family_serious_leave_unspecified")?"Trattamento economico da verificare"'));
 });
+
+test("i pannelli espandibili della Busta paga mostrano apertura e focus in stile Material 3",()=>{
+ assert.ok(html.includes("/* Material 3 Expressive — stati chiari per i pannelli espandibili della Busta paga. */"));
+ assert.ok(html.includes('main[id="pg_paga"] .payroll-quick-tiles>details[open]'));
+ assert.ok(html.includes("border-color:color-mix(in srgb,var(--pr) 42%,var(--app-card-border,var(--bd)))"));
+ assert.ok(html.includes('main[id="pg_paga"] .payroll-quick-tiles>details>summary:focus-visible'));
+ assert.ok(html.includes('main[id="pg_paga"] #legacyPayrollTools .foldbody>details>summary:focus-visible'));
+ assert.ok(html.includes("@media(prefers-reduced-motion:reduce){\n main[id=\"pg_paga\"] .payroll-quick-tiles>details{transition:none}"));
+});
