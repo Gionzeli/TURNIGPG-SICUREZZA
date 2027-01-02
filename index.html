@@ -3427,8 +3427,9 @@ function hours(s,e){const[a,b]=s.split(":").map(Number),[c,d]=e.split(":").map(N
   const duration=end.getTime()-start.getTime();
   if(!Number.isFinite(duration)||duration<=0||duration>86400000)return 0;
   const elapsed=Math.max(0,Math.min(duration,now.getTime()-start.getTime()));
-  if(elapsed<15*60*1000)return 0;
-  return Math.floor(elapsed/60000)/60;
+  // I primi 14 minuti non sono conteggiabili: il conteggio parte dal 15° minuto.
+  const creditedElapsed=Math.max(0,elapsed-14*60*1000);
+  return Math.floor(creditedElapsed/60000)/60;
  }
 const PIANT=/pianton/i;
 const TCI={turno:["🕘","#1A73E8"],turno_riposo:["⚡","#E8710A"],riposo:["🛌","#607D8B"],riposo_compensativo:["🔄","#1E8E3E"],ferie:["🏖️","#12B5CB"],permesso:["📝","#F9AB00"],permesso_104:["♿","#5E35B1"],permesso_sindacale_retribuito:["✊","#008577"],permesso_sindacale_non_retribuito:["✊","#607D8B"],permesso_sindacale_da_verificare:["✊","#F9AB00"],assemblea_sindacale:["👥","#008577"],congedo_parentale:["👨‍👧","#5E35B1"],congedo_gravi_motivi_familiari:["🏠","#607D8B"],permesso_lutto_grave_infermita:["🕊️","#607D8B"],congedo_straordinario_151:["🤝","#5E35B1"],malattia:["🤒","#D93025"]};
@@ -3564,11 +3565,13 @@ function effectiveShiftBreakdownMinutes(shift,now=new Date()){
  const endAt=new Date(date+"T"+endTime+":00");
  if(endAt<=startAt)endAt.setDate(endAt.getDate()+1);
  const elapsedEnd=Math.min(endAt.getTime(),now.getTime());
- const minutes=Math.max(0,Math.floor((elapsedEnd-startAt.getTime())/60000));
- if(minutes<15)return result;
+ // Allinea il dettaglio al conteggio: esclude i primi 14 minuti del turno.
+ const creditedStart=new Date(startAt.getTime()+14*60000);
+ const minutes=Math.max(0,Math.floor((elapsedEnd-creditedStart.getTime())/60000));
+ if(minutes<=0)return result;
  result.totalMinutes=minutes;
  for(let i=0;i<minutes;i++){
-  const d=new Date(startAt.getTime()+i*60000),hour=d.getHours();
+  const d=new Date(creditedStart.getTime()+i*60000),hour=d.getHours();
   if(hour>=22||hour<6)result.nightMinutes++;else result.dayMinutes++;
   const iso=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
   if(d.getDay()===0){result.sundayMinutes++;result.sundayHolidayMinutes++;}if(holiday(iso)){result.holidayMinutes++;if(d.getDay()!==0)result.sundayHolidayMinutes++;}
@@ -3637,7 +3640,7 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
  const hoursBeyondMonthlyReference=Math.max(0,Number((progressHours-monthlyHours).toFixed(2)));
  const progressOvertimeByShift=dailyOvertimeMap(actualProgress);
  const progressCandidateOvertime=[...progressOvertimeByShift.values()].reduce((sum,value)=>sum+(Number(value)||0),0);
- const completed=L.filter(s=>s.date<=now).filter(s=>{const elapsedHours=effectiveShiftHours(s,nowDate),plannedHours=Math.max(0,Number(s.hours)||0);return elapsedHours>0&&elapsedHours>=plannedHours-0.01;}).map(s=>({...s,hours:effectiveShiftHours(s,nowDate)}));
+ const completed=L.filter(s=>s.date<=now).filter(s=>{const elapsedHours=effectiveShiftHours(s,nowDate),plannedHours=Math.max(0,Number(s.hours)||0),hasClockTimes=/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(s.start_time||""))&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(s.end_time||"")),creditedPlan=hasClockTimes?Math.max(0,plannedHours-14/60):plannedHours;return elapsedHours>0&&elapsedHours>=creditedPlan-0.01;}).map(s=>({...s,hours:effectiveShiftHours(s,nowDate)}));
  const future=L.filter(s=>s.date>now);
  const completedCalc=calc(completed),futureCalc=calc(future);
  // Accrue hour-based Sunday/holiday premiums for elapsed portions; fixed per-shift allowances and worked-rest compensation wait until completion.
