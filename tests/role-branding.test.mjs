@@ -97,7 +97,7 @@ test("i tre profili mantengono colori distinguibili anche con tema scuro esplici
 
 test("il sistema grafico condiviso uniforma superfici e stati di accessibilità", () => {
   assert.ok(html.includes("--app-card-border:color-mix(in srgb,var(--bd) 76%,transparent)"));
-  assert.ok(html.includes("main[id^=\"pg_\"] .card{"));
+  assert.ok(html.includes("main[id^=\"pg_\"] .card,\nmain[id^=\"pg_\"] .kpi"));
   assert.ok(html.includes('main[id="pg_turni"] #cal .ch{min-height:28px'));
   assert.ok(html.includes('main[id="pg_turni"] #homeTurniReader{\n display:grid;gap:11px;'));
   assert.equal((html.match(/background:color-mix\(in srgb,var\(--bg\) 72%,transparent\);backdrop-filter:blur\(3px\);/g)||[]).length,2);
