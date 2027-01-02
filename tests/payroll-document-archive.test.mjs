@@ -38,6 +38,11 @@ test("validates and normalizes PDF provenance",()=>{
  assert.throws(()=>normalizeArchiveSource({channel:"mailbox_full_access"}));
 });
 
+function archiveRequest(result) {
+ const req={result,onerror:null};
+ Object.defineProperty(req,"onsuccess",{set(callback){queueMicrotask(()=>callback());}});
+ return req;
+}
 function archiveDb(records) {
  const calls={getAll:0,indexQueries:[]};
  return {
@@ -45,12 +50,12 @@ function archiveDb(records) {
   transaction(){
    return {objectStore(){
     return {
-     getAll(){calls.getAll++;return {onsuccess:null,onerror:null,result:records};},
+     getAll(){calls.getAll++;return archiveRequest(records);},
      index(name){
       assert.equal(name,"type");
       return {getAll(query){
        calls.indexQueries.push(query);
-       return {onsuccess:null,onerror:null,result:records.filter(record=>record.type===query)};
+       return archiveRequest(records.filter(record=>record.type===query));
       }};
      }
     };
