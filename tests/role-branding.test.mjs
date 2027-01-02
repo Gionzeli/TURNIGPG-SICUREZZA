@@ -890,7 +890,7 @@ test("aprire Busta paga carica l'archivio cedolini e abilita le frecce di compet
  assert.ok(html.includes("requestArchivedPayslipMonth(direction);"));
  assert.ok(!html.includes("previous.onclick")&&!html.includes("next.onclick"));
  assert.ok(html.includes('previous.disabled=month<="2000-01"'));
- assert.ok(html.includes('next.disabled=month>=String(S.month||month)'));
+ assert.ok(html.includes('next.disabled=month>=([String(S.month||""),today().slice(0,7)].filter(Boolean).sort().at(-1)||month)'));
  assert.ok(html.includes('const APP_VER="3.857"'));
 });
 
