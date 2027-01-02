@@ -3104,6 +3104,31 @@ main[id="pg_paga"] #payrollStatement .kpi.net :is(h1,h2,h3,h4,strong,b,small){co
  #nav>button{transition:none}
 }
 
+
+/* Material 3 Expressive — stati chiari per i pannelli espandibili della Busta paga. */
+main[id="pg_paga"] .payroll-quick-tiles>details{
+ transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease;
+}
+main[id="pg_paga"] .payroll-quick-tiles>details[open]{
+ border-color:color-mix(in srgb,var(--pr) 42%,var(--app-card-border,var(--bd)));
+ box-shadow:0 4px 14px color-mix(in srgb,var(--pr) 9%,transparent),var(--sh);
+}
+main[id="pg_paga"] .payroll-quick-tiles>details>summary:focus-visible,
+main[id="pg_paga"] #legacyPayrollTools .foldbody>details>summary:focus-visible{
+ outline:3px solid var(--app-focus-ring,var(--pr));
+ outline-offset:-3px;
+ border-radius:14px;
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ main[id="pg_paga"] .payroll-quick-tiles>details:not([open])>summary:hover,
+ main[id="pg_paga"] #legacyPayrollTools .foldbody>details:not([open])>summary:hover{
+  background:color-mix(in srgb,var(--soft) 30%,var(--card));
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ main[id="pg_paga"] .payroll-quick-tiles>details{transition:none}
+}
+
 </style>
 </head>
 <body>
