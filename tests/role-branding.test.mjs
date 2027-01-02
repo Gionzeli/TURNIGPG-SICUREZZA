@@ -981,3 +981,21 @@ test("il saldo ferie viene riletto dal PDF originale anche se l'estrazione archi
   assert.match(source, /if\(hasParsedLeave&&\(!leave\|\|parsedUnit==="giorni"\|\|parsedUnit==="ore"\)\)leave=parsedLeave/);
   assert.doesNotMatch(source, /if\(!leaveResult&&payload\.leave&&typeof payload\.leave==="object"\)/);
 });
+
+
+test("la navigazione del cedolino raggiunge il mese corrente anche se S.month è rimasto al mese precedente", () => {
+  const start = html.indexOf("function renderArchivedPayslipDisplay");
+  const end = html.indexOf('let archivedLeavePayslipForDisplay', start);
+  assert.ok(start >= 0 && end > start);
+  const source = html.slice(start, end);
+  assert.match(source, /const currentMonth=today\(\)\.slice\(0,7\)/);
+  assert.match(source, /String\(S\.month\|\|""\),currentMonth/);
+  assert.match(source, /month>=\(\[String\(S\.month\|\|""\),today\(\)\.slice\(0,7\)\]/);
+  assert.match(source, /target>latestMonth/);
+});
+
+test("il cedolino resta centrato e non taglia intestazione e mese sui telefoni", () => {
+  assert.match(html, /main\[id="pg_paga"\] #payrollStatement,main\[id="pg_paga"\] \.payslip-stage,main\[id="pg_paga"\] \.payslip-paper\{width:100%;max-width:100%;min-width:0/);
+  assert.match(html, /@media\(max-width:560px\)\{main\[id="pg_paga"\] \.payslip-header\{display:flex;flex-direction:column/);
+  assert.match(html, /main\[id="pg_paga"\] \.payslip-month-nav\{display:flex;flex-wrap:wrap/);
+});
