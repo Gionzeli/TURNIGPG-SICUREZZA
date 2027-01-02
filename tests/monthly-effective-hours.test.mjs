@@ -48,8 +48,8 @@ test("keeps the December 15 shift duration exact after excluding the first 14 mi
 test("applies the same 14-minute exclusion to day/night and Sunday/holiday breakdowns", () => {
   const result = effectiveShiftBreakdownMinutes(dec23, new Date("2026-12-24T06:00:00"));
   assert.equal(result.totalMinutes, 706);
-  assert.equal(result.nightMinutes, 466);
-  assert.equal(result.dayMinutes, 240);
+  assert.equal(result.nightMinutes, 480);
+  assert.equal(result.dayMinutes, 226);
   assert.equal(result.sundayMinutes, 0);
   assert.equal(result.holidayMinutes, 0);
 });
