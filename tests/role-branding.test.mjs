@@ -967,3 +967,17 @@ test("Documenti usa schede Material 3 coerenti, accessibili e leggibili nei temi
  assert.ok(html.includes("#pg_skill .document-dashboard-tile:focus-visible"));
  assert.ok(html.includes("@media(prefers-reduced-motion:reduce){\n #pg_skill .document-dashboard-tile,"));
 });
+
+
+test("il saldo ferie viene riletto dal PDF originale anche se l'estrazione archiviata non contiene leave", () => {
+  const start = html.indexOf("async function refreshArchivedLeavePayslip");
+  const end = html.indexOf("let payrollRequestsModule", start);
+  assert.notEqual(start, -1);
+  assert.ok(end > start);
+  const source = html.slice(start, end);
+  assert.match(source, /if\(!leaveResult\)\s*\{/);
+  assert.match(source, /const original=await archive\.get\(doc\.id\)/);
+  assert.match(source, /reader\.readLocalDocument\(original\.blob,"p"\)/);
+  assert.match(source, /if\(hasParsedLeave&&\(!leave\|\|parsedUnit==="giorni"\|\|parsedUnit==="ore"\)\)leave=parsedLeave/);
+  assert.doesNotMatch(source, /if\(!leaveResult&&payload\.leave&&typeof payload\.leave==="object"\)/);
+});
