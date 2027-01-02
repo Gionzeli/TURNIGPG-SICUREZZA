@@ -5,6 +5,7 @@ import email.utils
 import html
 import json
 import re
+import time
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -29,6 +30,28 @@ TOPIC_PHRASES = (
 LEGAL = ("legge", "decreto", "regolamento", "circolare", "ordinanza",
          "contratto", "ccnl", "delibera", "provvedimento")
 MAX_ITEMS = 100
+def fetch_feed(feed_url, attempts=3):
+    """Fetch an official RSS feed, retrying transient network and HTTP failures."""
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; TURNIGPG-ProfessionalNews/1.2)",
+               "Accept": "application/rss+xml, application/xml, text/xml, */*",
+               "Referer": "https://www.lavoro.gov.it/notizie/Pagine/Notizie"}
+    delays = (2, 5)
+    last_error = None
+    for attempt in range(attempts):
+        try:
+            request = urllib.request.Request(feed_url, headers=headers)
+            with urllib.request.urlopen(request, timeout=20) as response:
+                payload = response.read()
+            # Reject empty responses; they must not replace the last valid feed.
+            if not payload.strip():
+                raise ValueError("risposta RSS vuota")
+            return payload
+        except Exception as error:
+            last_error = error
+            print(f"Tentativo {attempt + 1}/{attempts} non riuscito per {feed_url}: {error}")
+            if attempt + 1 < attempts:
+                time.sleep(delays[min(attempt, len(delays) - 1)])
+    raise RuntimeError(f"feed non raggiungibile dopo {attempts} tentativi: {last_error}")
 def clean(value):
     value = re.sub(r"<[^>]+>", " ", value or "")
     return re.sub(r"\s+", " ", html.unescape(value)).strip()
@@ -68,14 +91,7 @@ def main():
     successful_sources = []
     for feed_url, source_name in FEEDS:
         try:
-            request = urllib.request.Request(
-                feed_url,
-                headers={"User-Agent": "Mozilla/5.0 (compatible; TURNIGPG-ProfessionalNews/1.1)",
-                         "Accept": "application/rss+xml, application/xml, text/xml, */*",
-                         "Referer": "https://www.lavoro.gov.it/notizie/Pagine/Notizie"},
-            )
-            with urllib.request.urlopen(request, timeout=30) as response:
-                payload = response.read()
+            payload = fetch_feed(feed_url)
             root = ET.fromstring(payload)
             successful_sources.append({"name": source_name, "url": feed_url})
             def child_text(node, names):
