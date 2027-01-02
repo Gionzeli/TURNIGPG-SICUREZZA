@@ -78,3 +78,14 @@ test("la navigazione cambia mese, rispetta i limiti e accoda il tocco durante il
   assert.equal(context.payslipArchivePendingMonth, "2026-11");
   assert.deepEqual(context.refreshCalls, [true, true], "durante il caricamento la richiesta va accodata, non persa");
 });
+
+test("il motore del Consulente viene caricato solo quando si avvia il controllo", () => {
+  assert.ok(
+    !html.includes('const labourConsultantReady=import("./src/core/payroll/labour-consultant-engine.mjs'),
+    "il motore del Consulente non deve essere scaricato all'apertura dell'app"
+  );
+  assert.ok(
+    html.includes('if(!labourConsultantEngine)labourConsultantEngine=await import("./src/core/payroll/labour-consultant-engine.mjs?v=3.857")'),
+    "il motore deve essere caricato al primo avvio del controllo paghe"
+  );
+});
