@@ -754,7 +754,18 @@ main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
 .payslip-check{margin-top:0}
 .payslip-check>div{padding:10px}
 .payslip-footer{padding:12px 16px 16px;color:var(--mu);font-size:11px;text-align:center}
-@media(max-width:560px){.payslip-header{padding:15px}.payslip-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.payslip-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.payslip-columns{grid-template-columns:1fr;gap:12px}.payslip-simulation,.payslip-check{margin:10px}.payslip-real{padding:12px}}\n/* Busta paga mobile: mese corrente indipendente dal mese turni e contenuti sempre dentro la scheda. */\nmain[id="pg_paga"] #payrollStatement,main[id="pg_paga"] .payslip-stage,main[id="pg_paga"] .payslip-paper{width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin-inline:auto}\nmain[id="pg_paga"] .payslip-header>div{min-width:0;max-width:100%}\nmain[id="pg_paga"] .payslip-month-nav{min-width:0;max-width:100%;flex-wrap:wrap}\nmain[id="pg_paga"] .payslip-month-nav b,main[id="pg_paga"] .payslip-month-nav>span{white-space:normal;overflow-wrap:anywhere}\nmain[id="pg_paga"] .payslip-meta>div,main[id="pg_paga"] .payslip-facts>div{min-width:0}\n@media(max-width:560px){main[id="pg_paga"] .payslip-header{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:15px}\nmain[id="pg_paga"] .payslip-header>.payslip-tag{align-self:flex-start}\nmain[id="pg_paga"] .payslip-month-nav{display:flex;flex-wrap:wrap;gap:7px}\nmain[id="pg_paga"] .payslip-month-nav b{font-size:clamp(16px,4.6vw,21px)}\nmain[id="pg_paga"] .payslip-meta{grid-template-columns:repeat(2,minmax(0,1fr))}\nmain[id="pg_paga"] .payslip-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.payslip-header{padding:15px}.payslip-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.payslip-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.payslip-columns{grid-template-columns:1fr;gap:12px}.payslip-simulation,.payslip-check{margin:10px}.payslip-real{padding:12px}}\n/* Busta paga mobile: mese corrente indipendente dal mese turni e contenuti sempre dentro la scheda. */
+main[id="pg_paga"] #payrollStatement,main[id="pg_paga"] .payslip-stage,main[id="pg_paga"] .payslip-paper{width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin-inline:auto}
+main[id="pg_paga"] .payslip-header>div{min-width:0;max-width:100%}
+main[id="pg_paga"] .payslip-month-nav{min-width:0;max-width:100%;flex-wrap:wrap}
+main[id="pg_paga"] .payslip-month-nav b,main[id="pg_paga"] .payslip-month-nav>span{white-space:normal;overflow-wrap:anywhere}
+main[id="pg_paga"] .payslip-meta>div,main[id="pg_paga"] .payslip-facts>div{min-width:0}
+@media(max-width:560px){main[id="pg_paga"] .payslip-header{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:15px}
+main[id="pg_paga"] .payslip-header>.payslip-tag{align-self:flex-start}
+main[id="pg_paga"] .payslip-month-nav{display:flex;flex-wrap:wrap;gap:7px}
+main[id="pg_paga"] .payslip-month-nav b{font-size:clamp(16px,4.6vw,21px)}
+main[id="pg_paga"] .payslip-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+main[id="pg_paga"] .payslip-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{.payslip-paper{box-shadow:none;transform:none;border:1px solid #999}.payslip-simulation>summary{display:none}.payslip-simulation{display:block}.payslip-stage{perspective:none}}
 
 /* Lettore cedolino sempre visibile sopra al documento, con gerarchia chiara. */
