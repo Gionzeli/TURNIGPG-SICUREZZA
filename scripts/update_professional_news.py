@@ -158,12 +158,12 @@ def main():
             print("Fonte temporaneamente non disponibile:", source_name, str(error))
     if not successful_sources:
         raise RuntimeError("Nessuna fonte ufficiale raggiungibile; il feed precedente resta invariato.")
-    items = retain_items_from_unavailable_sources(items, failed_sources)
-    unique = {item["id"]: item for item in items}
-    items = sorted(unique.values(), key=lambda x: x["published"], reverse=True)[:MAX_ITEMS]
     if should_preserve_previous_feed(items):
         print("Nessuna notizia pertinente trovata; il feed precedente resta invariato.")
         return
+    items = retain_items_from_unavailable_sources(items, failed_sources)
+    unique = {item["id"]: item for item in items}
+    items = sorted(unique.values(), key=lambda x: x["published"], reverse=True)[:MAX_ITEMS]
     document = {"updated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
                 "sources": successful_sources, "items": items}
     OUT.parent.mkdir(parents=True, exist_ok=True)
