@@ -48,8 +48,9 @@ test("i moduli caricati dal Consulente e dal lettore hanno tutte le dipendenze s
 });
 
 test("l'installazione è fail-closed e non attiva una cache incompleta", () => {
-  assert.match(sw, /await Promise\.all\(ASSETS\.filter/);
-  assert.doesNotMatch(sw, /Promise\.allSettled/);
+  assert.match(sw, /fetchAssetWithRetry/);
+  assert.match(sw, /Promise\.allSettled/);
+  assert.match(sw, /await caches\.delete\(VERSION\)/);
   assert.match(sw, /await self\.skipWaiting\(\)/);
 });
 
