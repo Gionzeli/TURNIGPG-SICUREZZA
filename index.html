@@ -754,7 +754,18 @@ main[id^="pg_"] .it{min-width:0;overflow-wrap:anywhere}
 .payslip-check{margin-top:0}
 .payslip-check>div{padding:10px}
 .payslip-footer{padding:12px 16px 16px;color:var(--mu);font-size:11px;text-align:center}
-@media(max-width:560px){.payslip-header{padding:15px}.payslip-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.payslip-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.payslip-columns{grid-template-columns:1fr;gap:12px}.payslip-simulation,.payslip-check{margin:10px}.payslip-real{padding:12px}}
+@media(max-width:560px){.payslip-header{padding:15px}.payslip-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.payslip-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.payslip-columns{grid-template-columns:1fr;gap:12px}.payslip-simulation,.payslip-check{margin:10px}.payslip-real{padding:12px}}\n/* Busta paga mobile: mese corrente indipendente dal mese turni e contenuti sempre dentro la scheda. */
+main[id="pg_paga"] #payrollStatement,main[id="pg_paga"] .payslip-stage,main[id="pg_paga"] .payslip-paper{width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin-inline:auto}
+main[id="pg_paga"] .payslip-header>div{min-width:0;max-width:100%}
+main[id="pg_paga"] .payslip-month-nav{min-width:0;max-width:100%;flex-wrap:wrap}
+main[id="pg_paga"] .payslip-month-nav b,main[id="pg_paga"] .payslip-month-nav>span{white-space:normal;overflow-wrap:anywhere}
+main[id="pg_paga"] .payslip-meta>div,main[id="pg_paga"] .payslip-facts>div{min-width:0}
+@media(max-width:560px){main[id="pg_paga"] .payslip-header{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:15px}
+main[id="pg_paga"] .payslip-header>.payslip-tag{align-self:flex-start}
+main[id="pg_paga"] .payslip-month-nav{display:flex;flex-wrap:wrap;gap:7px}
+main[id="pg_paga"] .payslip-month-nav b{font-size:clamp(16px,4.6vw,21px)}
+main[id="pg_paga"] .payslip-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+main[id="pg_paga"] .payslip-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{.payslip-paper{box-shadow:none;transform:none;border:1px solid #999}.payslip-simulation>summary{display:none}.payslip-simulation{display:block}.payslip-stage{perspective:none}}
 
 /* Lettore cedolino sempre visibile sopra al documento, con gerarchia chiara. */
@@ -5069,7 +5080,7 @@ function renderArchivedPayslipDisplay(){
  stage.innerHTML=payrollStatementHTML(c,label,documentHtml,reconciliationHtml,month,source);
  const previous=stage.querySelector('[data-payslip-month-step="-1"]'),next=stage.querySelector('[data-payslip-month-step="1"]');
  if(previous)previous.disabled=month<="2000-01";
- if(next)next.disabled=month>=String(S.month||month);
+ if(next)next.disabled=month>=([String(S.month||""),today().slice(0,7)].filter(Boolean).sort().at(-1)||month);
 }
 async function refreshArchivedPayslipDisplay(force=false){
  if(CUR!=="paga"||payslipArchiveLoading)return;
@@ -5084,9 +5095,10 @@ async function refreshArchivedPayslipDisplay(force=false){
    const docs=await archive.list();
    const validMonth=value=>/^\d{4}-(0[1-9]|1[0-2])$/.test(String(value||""));
    const shiftMonths=(S.shifts||[]).map(shift=>String(shift.date||"").slice(0,7)).filter(validMonth);
-   const months=[...new Set([...docs.map(doc=>String(doc.month||"")).filter(validMonth),...shiftMonths,String(S.month||"")].filter(validMonth))].sort();
+   const currentMonth=today().slice(0,7);
+   const months=[...new Set([...docs.map(doc=>String(doc.month||"")).filter(validMonth),...shiftMonths,String(S.month||""),currentMonth].filter(validMonth))].sort();
    let selected=payslipArchiveSelectedMonth;
-   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(selected||"")))selected=months.includes(String(S.month||""))?String(S.month):months[months.length-1]||String(S.month||"");
+   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(selected||"")))selected=months[months.length-1]||String(S.month||currentMonth);
    const monthDocs=docs.filter(doc=>doc.type==="cedolino"&&String(doc.month||"")===selected).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
    const doc=monthDocs[0]||null,extraction=doc?await archive.getExtraction(doc.id):null;
    return{months,selected,doc,payload:extraction?.payload||{}};
@@ -5099,7 +5111,7 @@ async function refreshArchivedPayslipDisplay(force=false){
   payslipArchiveMonths=[];payslipArchiveSelectedMonth=String(S.month||"");payslipArchiveDoc=null;payslipArchivePayload=null;payslipArchiveLoaded=false;
   console.warn("Lettura archivio cedolini per la schermata Busta paga non riuscita",error);
   renderArchivedPayslipDisplay();
- }finally{if(token===payslipArchiveLoadToken){payslipArchiveLoading=false;if(payslipArchivePendingMonth){const pending=payslipArchivePendingMonth;payslipArchivePendingMonth="";if(/^\d{4}-(0[1-9]|1[0-2])$/.test(pending)&&pending>="2000-01"&&pending<=String(S.month||pending)){payslipArchiveSelectedMonth=pending;void refreshArchivedPayslipDisplay(true);}}}}
+ }finally{if(token===payslipArchiveLoadToken){payslipArchiveLoading=false;if(payslipArchivePendingMonth){const pending=payslipArchivePendingMonth;payslipArchivePendingMonth="";if(/^\d{4}-(0[1-9]|1[0-2])$/.test(pending)&&pending>="2000-01"&&pending<=([String(S.month||""),today().slice(0,7)].filter(Boolean).sort().at(-1)||pending)){payslipArchiveSelectedMonth=pending;void refreshArchivedPayslipDisplay(true);}}}}
 }
 function requestArchivedPayslipMonth(direction){
  if(![-1,1].includes(Number(direction)))return;
@@ -5107,7 +5119,8 @@ function requestArchivedPayslipMonth(direction){
  if(!year||!month)return;
  const date=new Date(year,month-1+Number(direction),1);
  const target=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");
- if(target<"2000-01"||target>String(S.month||target))return;
+ const latestMonth=[String(S.month||""),today().slice(0,7)].filter(Boolean).sort().at(-1)||target;
+ if(target<"2000-01"||target>latestMonth)return;
  payslipArchiveSelectedMonth=target;
  if(payslipArchiveLoading){payslipArchivePendingMonth=target;return;}
  void refreshArchivedPayslipDisplay(true);
