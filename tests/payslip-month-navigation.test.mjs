@@ -20,7 +20,7 @@ test("Busta paga navigates every archived month and keeps cedolini type-specific
   assert.match(html, /if\(p==="paga"\)\{void refreshArchivedLeavePayslip\(true\);void refreshArchivedPayslipDisplay\(true\)\}/, "entering Busta paga must refresh the archive and retry failed leave lookups");
   assert.match(html, /if\(payslipArchiveLoading\)\{payslipArchivePendingMonth=target;return;\}/, "month taps during the initial archive load must be queued");
   assert.match(html, /document\.addEventListener\("click",event=>\{[\s\S]*?#payrollStatement \[data-payslip-month-step\][\s\S]*?requestArchivedPayslipMonth\(direction\);\s*\}\);/, "month navigation must use a persistent delegated click handler");
-  assert.match(html, /pending>="2000-01"&&pending<=String\(S\.month\|\|pending\)/, "queued month selection must not depend on archive month index");
+  assert.match(html, /pending>="2000-01"&&pending<=\(\[String\(S\.month\|\|""\),today\(\)\.slice\(0,7\)\]\.filter\(Boolean\)\.sort\(\)\.at\(-1\)\|\|pending\)/, "queued month selection must allow the real current month");
   const leaveStart = html.indexOf("async function refreshArchivedLeavePayslip");
   const leaveEnd = html.indexOf("let payrollRequestsModule", leaveStart);
   const leaveLoader = html.slice(leaveStart, leaveEnd);
