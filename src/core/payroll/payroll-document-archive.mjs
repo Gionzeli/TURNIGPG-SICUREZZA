@@ -101,7 +101,10 @@ export function createPayrollArchive(db) {
     return Boolean(doc.periodStart&&doc.periodEnd&&doc.periodStart<=end&&doc.periodEnd>=start);
   };
   async function list({month=null,type=null,company=null}={}) {
-    const tx=db.transaction(DOCS,"readonly"), all=await request(tx.objectStore(DOCS).getAll());
+    const tx=db.transaction(DOCS,"readonly"), store=tx.objectStore(DOCS);
+    // Use the existing type index to avoid loading unrelated PDFs and metadata.
+    // The remaining filters intentionally stay in JS to preserve period-overlap behavior.
+    const all=await request(type?store.index("type").getAll(type):store.getAll());
     return all.filter(d=>overlapsMonth(d,month)&&(!type||d.type===type)&&(!company||d.company===company))
       .sort((a,b)=>b.month.localeCompare(a.month)||b.createdAt.localeCompare(a.createdAt)).map(stripBlob);
   }
