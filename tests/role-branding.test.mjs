@@ -102,8 +102,8 @@ test("il sistema grafico condiviso uniforma superfici e stati di accessibilità"
   assert.ok(html.includes('main[id="pg_turni"] #homeTurniReader{\n display:grid;gap:11px;'));
   assert.equal((html.match(/background:color-mix\(in srgb,var\(--bg\) 72%,transparent\);backdrop-filter:blur\(3px\);/g)||[]).length,2);
   assert.ok(html.includes('background:var(--soft);color:var(--soft-tx);font-weight:650}'));
-  assert.ok(html.includes("main[id^=\"pg_\"] button:focus-visible"));
-  assert.ok(html.includes("main[id^=\"pg_\"] input:focus-visible"));
+  assert.ok(html.includes("button:focus-visible,a:focus-visible,summary:focus-visible"));
+  assert.ok(html.includes("input:focus-visible,select:focus-visible,textarea:focus-visible,"));
   assert.ok(html.includes("@media(prefers-reduced-motion:reduce)"));
 });
 
