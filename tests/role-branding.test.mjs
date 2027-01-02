@@ -924,10 +924,10 @@ test("lo straordinario candidato non viene sommato automaticamente alla retribuz
 });
 
 
-test("il saldo ferie archiviato viene riletto dal PDF quando la vecchia unità salvata non è giorni", () => {
+test("il saldo ferie archiviato viene verificato sul PDF originale per entrambe le unità", () => {
   assert.ok(!html.includes('if(leave.ferie?.unit!=="giorni")'), "an old extraction incorrectly labelled as days must not bypass PDF rereading");
-  assert.match(html, /reparsed\?\.leave\?\.ferie\?\.unit===\"giorni\"\)leave=reparsed\.leave/);
-  assert.match(html, /reparsed\?\.leave\?\.ferie\?\.unit===\"giorni\"\?reparsed\.leave/);
+  assert.match(html, /if\(hasParsedLeave&&\(!leave\|\|parsedUnit==="giorni"\|\|parsedUnit==="ore"\)\)leave=parsedLeave/);
+  assert.match(html, /const parsedUnit=String\(parsedLeave\?\.ferie\?\.unit\|\|""\)\.toLowerCase\(\)/);
 });
 
 
