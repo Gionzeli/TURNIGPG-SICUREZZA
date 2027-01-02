@@ -45,6 +45,18 @@ class ProfessionalNewsFilterTests(unittest.TestCase):
             self.assertFalse(news.should_preserve_previous_feed([], output))
             self.assertFalse(news.should_preserve_previous_feed([], Path(directory) / "missing.json"))
 
+    def test_accepts_valid_rss_and_atom_feeds(self):
+        rss = news.parse_feed(b"<rss version='2.0'><channel><title>Official</title></channel></rss>")
+        atom = news.parse_feed(b"<feed xmlns='http://www.w3.org/2005/Atom'><title>Official</title></feed>")
+        self.assertEqual(rss.tag, "rss")
+        self.assertTrue(atom.tag.endswith("feed"))
+
+    def test_rejects_non_feed_xml_and_rss_without_channel(self):
+        with self.assertRaisesRegex(ValueError, "non RSS/Atom"):
+            news.parse_feed(b"<html><body>Access denied</body></html>")
+        with self.assertRaisesRegex(ValueError, "privo del canale"):
+            news.parse_feed(b"<rss version='2.0'/>")
+
     def test_feed_fetch_retries_transient_failures(self):
         response = mock.MagicMock()
         response.__enter__.return_value.read.return_value = b"<rss/>"
