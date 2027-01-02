@@ -38,5 +38,5 @@ test("chartHTML groups annual shifts in one pass instead of filtering the archiv
   assert.match(result, /Netto dell’anno e confronto/);
   assert.match(result, /<svg/);
   assert.equal(filterCalls, 1, "only the selected-month helper should filter the shifts");
-  assert.equal(calcCalls, 3, "January and February estimates plus the selected-month comparison");
+  assert.equal(calcCalls, 2, "the selected-month comparison must reuse its annual chart estimate");
 });
