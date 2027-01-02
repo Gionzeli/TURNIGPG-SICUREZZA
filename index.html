@@ -3640,7 +3640,7 @@ function refreshProgressiveForecast(L=monthShifts(),now=today(),nowDate=new Date
  const hoursBeyondMonthlyReference=Math.max(0,Number((progressHours-monthlyHours).toFixed(2)));
  const progressOvertimeByShift=dailyOvertimeMap(actualProgress);
  const progressCandidateOvertime=[...progressOvertimeByShift.values()].reduce((sum,value)=>sum+(Number(value)||0),0);
- const completed=L.filter(s=>s.date<=now).filter(s=>{const elapsedHours=effectiveShiftHours(s,nowDate),plannedHours=Math.max(0,Number(s.hours)||0),hasClockTimes=/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(String(s.start_time||""))&&/^(?:[01]\\d|2[0-3]):[0-5]\\d$/.test(String(s.end_time||"")),creditedPlan=hasClockTimes?Math.max(0,plannedHours-14/60):plannedHours;return elapsedHours>0&&elapsedHours>=creditedPlan-0.01;}).map(s=>({...s,hours:effectiveShiftHours(s,nowDate)}));
+ const completed=L.filter(s=>s.date<=now).filter(s=>{const elapsedHours=effectiveShiftHours(s,nowDate),plannedHours=Math.max(0,Number(s.hours)||0),hasClockTimes=/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(s.start_time||""))&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(s.end_time||"")),creditedPlan=hasClockTimes?Math.max(0,plannedHours-14/60):plannedHours;return elapsedHours>0&&elapsedHours>=creditedPlan-0.01;}).map(s=>({...s,hours:effectiveShiftHours(s,nowDate)}));
  const future=L.filter(s=>s.date>now);
  const completedCalc=calc(completed),futureCalc=calc(future);
  // Accrue hour-based Sunday/holiday premiums for elapsed portions; fixed per-shift allowances and worked-rest compensation wait until completion.
